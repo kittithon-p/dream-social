@@ -6,7 +6,7 @@ GO_PKGS := ./cmd/... ./internal/... ./api/... ./db/...
 VERSION ?= $(shell git describe --tags --always --dirty 2>/dev/null || echo dev)
 LDFLAGS := -s -w -X github.com/kittithon-p/dream-social/internal/app.Version=$(VERSION)
 
-.PHONY: help dev-up dev-down test-db test test-unit lint vet fmt sqlc build web-install web-check migrate-up migrate-down migrate-status bootstrap run-api run-worker run-scheduler vuln check
+.PHONY: seed-test-users help dev-up dev-down test-db test test-unit lint vet fmt sqlc build web-install web-check migrate-up migrate-down migrate-status bootstrap run-api run-worker run-scheduler vuln check
 
 help: ## list targets
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "%-16s %s\n", $$1, $$2}'
@@ -62,6 +62,9 @@ migrate-status: ## show migration state
 
 bootstrap: ## create first owner + workspace + default brands (BOOTSTRAP_EMAIL, BOOTSTRAP_PASSWORD)
 	go run ./cmd/api bootstrap
+
+seed-test-users: ## create role-based test users via the invitation flow (dev only; needs api, worker, scheduler, Mailpit)
+	set -a; source ./.env; set +a; node scripts/dev/seed-test-users.mjs
 
 run-api: ## run the API locally (loads .env)
 	set -a; source .env; set +a; go run ./cmd/api serve

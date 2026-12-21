@@ -11,3 +11,4 @@ apps/web/*.tsbuildinfo
 .DS_Store
 graphify-out/
 infrastructure/deployment/caddy-data/
+.dev/

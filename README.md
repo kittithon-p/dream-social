@@ -34,6 +34,29 @@ cd apps/web && npm install && npm run dev  # http://localhost:3000
 
 `bootstrap` สร้างเจ้าของระบบ, Workspace แรก และแบรนด์ `SunnyBooks`, `Green4Living` (ปรับได้ด้วย `BOOTSTRAP_BRANDS`) และจะไม่ทำงานถ้ามีผู้ใช้อยู่แล้ว
 
+### ผู้ใช้ทดสอบ (development เท่านั้น)
+
+```bash
+make seed-test-users   # ต้องเปิด api + worker + scheduler + Mailpit อยู่; รันซ้ำได้
+```
+
+สร้างผู้ใช้ผ่าน flow จริง (เชิญทางอีเมล → อ่านลิงก์จาก Mailpit → ตอบรับคำเชิญ) รหัสผ่านทุกคน `Test-Password-2026` (เปลี่ยนได้ด้วย `TEST_PASSWORD`) สคริปต์ปฏิเสธ URL ที่ไม่ใช่ localhost
+
+| อีเมล | บทบาท | ใช้ทดสอบ |
+|---|---|---|
+| `admin@dreamsocial.test` | Admin | จัดการทุกอย่าง ยกเว้นลบ Workspace / Billing |
+| `manager@dreamsocial.test` | Manager | จัดการแบรนด์ + ดูทีม แต่เชิญ/ลบสมาชิกไม่ได้ |
+| `editor@dreamsocial.test` | Editor | ดูได้ แก้แบรนด์ไม่ได้, ไม่เห็นเมนูทีม/API keys |
+| `editor.g4l@dreamsocial.test` | Editor (เฉพาะ Green4Living) | Brand isolation: ไม่เห็น SunnyBooks เลย |
+| `creator@dreamsocial.test` | Content Creator | สิทธิ์สร้างแบบร่าง (ใช้จริงใน Phase 2) |
+| `reviewer@dreamsocial.test` | Reviewer | สิทธิ์อนุมัติ (ใช้จริงใน Phase 2) |
+| `analyst@dreamsocial.test` | Analyst | อ่านอย่างเดียว + analytics |
+| `viewer@dreamsocial.test` | Viewer | อ่านอย่างเดียว |
+| `mfa@dreamsocial.test` | Editor + เปิด 2FA | หน้ากรอกรหัส 2FA / recovery code |
+| `outsider@dreamsocial.test` | Owner ของ Workspace อื่น | Tenant isolation: มองไม่เห็น Workspace Dream Social |
+
+TOTP secret และ recovery codes ของ `mfa@…` กับ API key ของ AI agent ทดสอบ ถูกเขียนลง `.dev/test-users.md` (อยู่ใน `.gitignore`)
+
 ## ทดสอบ
 
 ```bash

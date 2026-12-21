@@ -22,6 +22,7 @@
 - Next.js 16 dashboard: login/MFA/reset/invite/register, 20 เมนู, Dashboard, Brands, Team (members/invitations/roles), API & MCP, Activity, Settings (profile/security/workspace), Light/Dark, Thai-first i18n
 - Docker (distroless), docker-compose (postgres, redis, migrate, api, worker, scheduler, web, caddy), Caddyfile, GitHub Actions CI, Dependabot
 - Smoke scripts: `scripts/smoke/recovery.sh`, `scripts/smoke/web-e2e.js`
+- `make seed-test-users` (`scripts/dev/seed-test-users.mjs`): ผู้ใช้ทดสอบ 10 คนครบทุกบทบาท + brand-scoped + 2FA + ต่าง Workspace + AI-agent API key ผ่าน flow เชิญจริง
 
 ### Fixed (ระหว่างการทดสอบ)
 - Outbox ใช้นาฬิกาของ DB สำหรับ event ทันที (แก้ clock skew)
