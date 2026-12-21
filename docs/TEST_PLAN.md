@@ -405,3 +405,109 @@ func RunContract(t *testing.T, newProvider func(t *testing.T, script Script) soc
 | `Validate` | ข้อความยาวเกิน, จำนวนสื่อเกิน, สัดส่วนผิด, วิดีโอยาวเกิน → `ValidationIssue` พร้อม code และ `message_th`; ไม่มี network call |
 | Publish สำเร็จ | คืน external id และ URL; ทุก id ระหว่างทางถูกส่งผ่าน `Checkpoint` ก่อนก้าวถัดไป |
 | 5xx / connection refused ก่อนส่ง | `Retryable` |
+| 429 / header usage เกิน | `RateLimited` พร้อม `RetryAfter` > 0 ที่อ่านจาก header |
+| 401 / token invalid | `AuthExpired` |
+| 400 validation ของแพลตฟอร์ม | `Permanent` พร้อม code ที่เสถียร |
+| timeout หลังเขียน request body ครบ | `Unknown` (ห้ามเป็น `Retryable`) |
+| `Reconcile` หลัง Unknown | พบ → `found=true` + id; ไม่พบ → `found=false`; ตรวจไม่ได้ → error ชนิดที่ทำให้คง `UNKNOWN` |
+| Redaction | error/log ทุกกรณีไม่มี access token (scan ข้อความด้วย pattern) |
+| Context cancel | หยุดภายใน 1 วินาทีและไม่ปล่อย goroutine ค้าง (`goleak`) |
+| Mock ใน production | `social.NewRegistry(cfg{APP_ENV: production})` ไม่มี provider `mock`; ตั้ง `ENABLE_MOCK_PROVIDER=true` ใน production แล้ว config load ล้ม |
+| Real publishing guard | `ALLOW_REAL_PUBLISHING=false` หรือ `publish_mode=validate_only` → adapter จริงคืน `Permanent(real_publishing_disabled)` โดย **ไม่มี HTTP request ออกไป** (ตรวจด้วย transport ที่ fail ทุก request) |
+
+Mock provider scripts ที่ใช้ในหัวข้อ 7: `success`, `fail_retryable(n)`, `rate_limited(retry_after)`, `auth_expired(refresh_ok)`, `permanent(code)`, `timeout_after_send(reconcile=found|not_found|unknowable)`, `slow(duration)` และตัวนับจำนวนครั้งที่ถูกเรียกแต่ละ method เพื่อใช้ assert "ไม่ส่งซ้ำ"
+
+Fixture ของ adapter จริงบันทึกจากเอกสารทางการหรือจากการเรียกด้วยบัญชีทดสอบที่เจ้าของอนุญาต (🔑) และต้องลบ token/ข้อมูลส่วนตัวออกก่อน commit
+
+---
+
+<a id="timezone-tests"></a>
+## 9. Timezone tests
+
+ปัจจุบัน ✅: `TestLoginSessionLogout` ยืนยันว่า JSON เป็น UTC (`Z`) แม้เครื่องรัน test อยู่ Asia/Bangkok (เครื่องพัฒนาตั้ง `/etc/localtime` เป็น Asia/Bangkok และ pgx scan `timestamptz` เป็น UTC ตาม `internal/platform/db/db.go:34-36`); web `datetime.test.ts` ยืนยันการแสดงผล UTC → Asia/Bangkok และวันที่ข้ามขอบวัน
+
+เพิ่มใน Phase 2 (table-driven, รันทั้ง `TZ=UTC` และ `TZ=Asia/Bangkok` ใน CI):
+
+| # | กรณี | Input | ค่าที่คาด |
+|---|---|---|---|
+| T1 | "พรุ่งนี้ 09:00 น." เวลาไทย | now = 2026-12-21T15:00+07:00, zone Asia/Bangkok | `2026-12-22T02:00:00Z` |
+| T2 | "วันนี้" ของ calendar | 2026-12-21 Asia/Bangkok | `[2026-12-20T17:00:00Z, 2026-12-21T17:00:00Z)` |
+| T3 | last_7_days | today = 2026-12-21 Asia/Bangkok | 2026-12-14 ถึง 2026-12-20 = `[2026-12-13T17:00:00Z, 2026-12-20T17:00:00Z)` |
+| T4 | ขอบปี | 2026-12-31 23:30 +07:00 | `2026-12-31T16:30:00Z` และ "เดือนนี้" ของ ai_usage = 2026-12 (ไม่ใช่ 2027-01 แม้ UTC จะยังเป็นวันที่ 31) |
+| T5 | ขอบเดือน + recurring รายเดือนวันที่ 31 | recurring "ทุกวันที่ 31 เวลา 09:00" | เดือนที่ไม่มีวันที่ 31 (ก.พ., เม.ย. ...) ใช้นโยบายที่กำหนด (ข้าม, ตาม RFC 5545 `BYMONTHDAY=31`) ไม่เลื่อนไปวันที่ 1 ของเดือนถัดไปโดยไม่ตั้งใจ |
+| T6 | ปีอธิกสุรทิน | recurring 29 ก.พ. | 2028-02-29 มี, 2027 ข้าม |
+| T7 | daily limit ตามวันท้องถิ่น | โพสต์ 23:30 และ 00:30 เวลาไทย | นับเป็นคนละวัน (แม้ UTC จะเป็นวันเดียวกัน 16:30 และ 17:30) |
+| T8 | DST spring forward (New York) | slot 02:30 ของ 2027-03-14 America/New_York | เวลานี้ไม่มีจริง → เลื่อนเป็น 03:00 EDT = `2027-03-14T07:00:00Z` พร้อม warning |
+| T9 | DST fall back (New York) | slot 01:30 ของ 2027-11-07 America/New_York | เกิดสองครั้ง → ใช้ครั้งแรก (EDT, UTC−4) = `2027-11-07T05:30:00Z` |
+| T10 | DST (London) | 01:30 ของ 2027-03-28 Europe/London | ไม่มีจริง → 02:00 BST = `2027-03-28T01:00:00Z` |
+| T11 | DST ซีกโลกใต้ (Sydney) | 02:30 ของ 2027-04-04 Australia/Sydney | เกิดสองครั้ง → ครั้งแรก (AEDT, UTC+11) = `2027-04-03T15:30:00Z` |
+| T12 | recurring ข้าม DST | "ทุกวัน 09:00 America/New_York" 2027-03-13 → 2027-03-15 | 14:00Z, 13:00Z, 13:00Z (เวลาบนนาฬิกาคงที่ 09:00) |
+| T13 | Reels lead time | now 08:20+07:00 ขอ slot Reel 09:00+07:00 | ปฏิเสธ (ห่าง 40 นาที < 45) และเสนอ slot ถัดไป |
+| T14 | min interval ข้ามเที่ยงคืน | โพสต์ 23:00 แล้วขอ 00:30 บัญชีเดียวกัน | ปฏิเสธ (90 นาที < 120) |
+| T15 | zone ไม่ถูกต้อง | `Asia/Bangkokk`, `Local`, ว่าง | 422 (มีแล้วใน `auth.ValidTimezone` ✅ ใช้ร่วม) |
+| T16 | tzdata ใน container | `time.LoadLocation("Asia/Bangkok")` ใน image `distroless/static` | สำเร็จ (image มี tzdata ตาม README ของ distroless; เพิ่ม `import _ "time/tzdata"` เป็นตัวสำรองได้) ⏳ smoke test ใน container |
+
+ค่าที่คาดใน T1-T4 และ T8-T11 ตรวจกับฐานข้อมูล IANA ผ่าน `Intl.DateTimeFormat` เมื่อ 2026-12-21 ก่อนเขียนลงเอกสารนี้
+
+---
+
+## 10. Concurrency tests
+
+| Test | สถานะ |
+|---|---|
+| ทุก Go test รันด้วย `-race` | ✅ |
+| Idempotency-Key เดียว 8 request พร้อมกัน → ผลเดียว (`TestIdempotencyConcurrent`) | ✅ |
+| Relay 4 ตัวพร้อมกัน ไม่ dispatch ซ้ำ (`TestConcurrentRelaysDoNotDoubleDispatch`) | ✅ |
+| Advisory lock 6 ตัวพร้อมกัน รัน 1 (`TestAdvisoryLockGivesMutualExclusion`) | ✅ |
+| รับคำเชิญเดียวกันพร้อมกัน → สมาชิก 1 คน (`GetOpenInvitationByToken ... FOR UPDATE`) | ⏳ เพิ่ม test (โค้ดรองรับแล้ว) |
+| ลด role owner สองคนพร้อมกันจนไม่เหลือ owner → อย่างน้อยหนึ่งคำขอล้มเหลว (`last_owner`) | ⏳ เพิ่ม test (ต้องตรวจว่าการนับ owner ใน transaction ป้องกัน write skew ได้ หรือใช้ `SELECT ... FOR UPDATE` บนแถว owner) |
+| Lease lock ต่อ social account: 5 worker แย่งบัญชีเดียว → ส่งทีละโพสต์ตามลำดับ, fencing token กันผลจาก worker เก่า | ⏳ Phase 2 |
+| Token refresh พร้อมกัน → refresh 1 ครั้ง | ⏳ Phase 2/3 |
+| approve พร้อมกับ edit → ไม่มีกรณี approved version ≠ version ที่ถูก schedule | ⏳ Phase 2 |
+| AI budget: 10 คำขอพร้อมกันที่รวมแล้วเกินงบ → คำขอที่เกินถูกปฏิเสธ | ⏳ Phase 5 |
+
+---
+
+## 11. Security และ Tenant isolation tests
+
+รายการเต็ม (S1-S30) พร้อมสถานะอยู่ใน [SECURITY.md หัวข้อ 20](SECURITY.md#20-security-test-list) สรุปกฎ:
+
+- ทุก endpoint ใหม่ที่เป็นข้อมูลของ tenant ต้องมี test อย่างน้อย 3 แบบ: (1) ผู้ใช้ workspace อื่น → 404, (2) สมาชิกที่ถูกจำกัดแบรนด์อื่น → 404, (3) role ที่ไม่มีสิทธิ์ → 403 `forbidden`
+- ทุกตารางใหม่ที่อ้างอิงแบรนด์ต้องมี test ระดับ SQL ว่า composite FK ปฏิเสธแถวข้ามแบรนด์ (⏳ Phase 2)
+- ทุก endpoint ที่คืน secret ครั้งเดียวต้องเรียก `idempotency.MarkSensitive` และมี test แบบ `TestIdempotencyNeverStoresSecrets`
+- test ไม่ใช้ production credential: `testdb.New` ปฏิเสธ host ที่ไม่ใช่ loopback ✅
+
+---
+
+<a id="release-gate-checklist"></a>
+## 12. Release gate checklist
+
+ทุก release (และทุก Phase ตามกฎข้อ 11) ต้องผ่านทั้งหมด:
+
+| # | Gate | คำสั่ง / หลักฐาน | อยู่ใน CI |
+|---|---|---|---|
+| G1 | Go build ทุก binary | `make build` (`CGO_ENABLED=0 go build ./cmd/...`) | ✅ (ผ่าน `docker build`) |
+| G2 | gofmt | `gofmt -l cmd internal api db` ว่าง | ✅ |
+| G3 | go vet | `go vet ./...` | ✅ |
+| G4 | golangci-lint (รวม gosec) | `make lint` | ✅ |
+| G5 | sqlc generated code ตรง | `sqlc diff` | ✅ |
+| G6 | Go tests + race + PostgreSQL จริง | `make test` ไม่มี skip ของ integration test (ต้องตั้ง `TEST_DATABASE_URL`) | ✅ |
+| G7 | Migration up/down | `TestMigrationsRoundTrip` + บน staging: `api migrate up`, `api migrate status`, ทดลอง `migrate down` 1 ครั้งบนสำเนา DB | ✅ test / ⏳ staging |
+| G8 | OpenAPI ↔ router | `TestOpenAPICoversEveryRoute` | ✅ |
+| G9 | govulncheck | `make vuln` ไม่มีช่องโหว่ที่ reachable | ✅ |
+| G10 | Web: lint, typecheck, test, build | `make web-check` | ✅ |
+| G11 | npm audit | `npm audit --audit-level=high --omit=dev` | ✅ |
+| G12 | Docker image build + Trivy scan | `docker build` ✅ / `trivy image` ⏳ | ✅ / ⏳ |
+| G13 | Recovery smoke | `scripts/smoke/recovery.sh` PASS | ⏳ manual (ควรเข้า CI แบบ nightly) |
+| G14 | E2E (Playwright) critical journeys | ⏳ Phase 2 | ⏳ |
+| G15 | ไม่มีโพสต์จริงใน test | ตรวจว่า CI ไม่มี `ALLOW_REAL_PUBLISHING=true` และไม่มี secret ของแพลตฟอร์ม | ⏳ Phase 3 |
+| G16 | เอกสารอัปเดต | TASKS.md, PROGRESS.md, CHANGELOG.md, เอกสารที่เกี่ยวข้อง (สถานะ ✅/⏳ ตรงกับโค้ด) | manual |
+| G17 | Backup ก่อน deploy production + อนุญาตจากเจ้าของ | ตาม DEPLOYMENT.md (กฎข้อ 17) | manual |
+
+ข้อเสนอปรับปรุง CI (ยังไม่ทำ):
+
+1. รัน Go test ซ้ำด้วย `TZ=Asia/Bangkok` และ `TZ=UTC` เพื่อจับ bug ที่ขึ้นกับ timezone ของเครื่อง
+2. กัน `apps/web/node_modules` ออกจาก `./...` (เช่น ใช้ `go test ./cmd/... ./internal/... ./db/... ./api/...` หรือเพิ่ม `go.work`/ไฟล์ `go.mod` ว่างใน `apps/web`) เพราะตอนนี้ `go test ./...` เดินเข้า `apps/web/node_modules/flatted/golang/pkg/flatted`
+3. เพิ่ม smoke test ใน container ว่า `time.LoadLocation("Asia/Bangkok")` ทำงาน (image `gcr.io/distroless/static` มี tzdata ตาม README ของ distroless แต่ควรมี test กันการเปลี่ยน base image) หรือฝัง `time/tzdata` เป็นตัวสำรอง
+4. ย้าย `scripts/smoke/recovery.sh` เข้า CI แบบ nightly ด้วย service container
+5. เพิ่ม coverage report (`go test -coverprofile`) เพื่อดูแนวโน้ม ไม่ตั้งเกณฑ์ตายตัว

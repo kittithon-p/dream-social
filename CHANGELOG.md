@@ -29,6 +29,7 @@
 - Timestamp ใน API เป็น UTC เสมอ
 - Idempotency store ไม่เก็บ response ที่มี secret (API key token, TOTP secret, recovery codes)
 - ตัวอักษรย่อ avatar ของชื่อภาษาไทยข้ามสระนำ (เ แ โ ใ ไ)
+- กู้คืน `docs/ARCHITECTURE.md` (1,093 บรรทัด), `docs/TEST_PLAN.md` (513) และ `docs/FUNCTIONAL_REQUIREMENTS.md` (4,685; FR 442 ข้อครบ) ที่ถูกตัดท้ายใน commit แรก — สาเหตุ: การแก้ไขแบบอ่านทั้งไฟล์แล้วเขียนทับ โดยการอ่านถูกจำกัดจำนวนบรรทัด; ตรวจซ้ำด้วย mermaid parser (52 แผนภาพผ่าน) และตรวจลิงก์ภายในทั้งหมด
 - `.env.example`: ใส่เครื่องหมายคำพูดให้ค่าที่มีช่องว่าง (`MAIL_FROM`, `BOOTSTRAP_WORKSPACE`) — เดิม `make run-api` ที่ `source .env` จะ error (พบจากการ run จริง)
 
 ### Security
