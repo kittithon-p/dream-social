@@ -54,6 +54,28 @@ func TestLoadRejectsBadKeyring(t *testing.T) {
 	}
 }
 
+func TestPublishingSafetyDefaults(t *testing.T) {
+	c, err := Load(env(map[string]string{"DATABASE_URL": "x", "ENCRYPTION_KEYS": testKey}))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if c.Publishing.AllowRealPublishing {
+		t.Fatal("real publishing must be off unless explicitly enabled")
+	}
+	if !c.Publishing.AllowMockProvider || c.Media.Driver != "local" || c.Media.Bucket != "dream-social-media" {
+		t.Fatalf("dev defaults: %+v %+v", c.Publishing, c.Media)
+	}
+	_, err = Load(env(map[string]string{"APP_ENV": "production", "DATABASE_URL": "x", "ENCRYPTION_KEYS": testKey, "APP_URL": "https://s.example.com",
+		"ALLOW_MOCK_PROVIDER": "true", "MEDIA_DRIVER": "local"}))
+	if err == nil || !strings.Contains(err.Error(), "ALLOW_MOCK_PROVIDER") || !strings.Contains(err.Error(), "MEDIA_DRIVER") {
+		t.Fatalf("production must refuse the mock provider and local media: %v", err)
+	}
+	c, _ = Load(env(map[string]string{"APP_ENV": "production", "DATABASE_URL": "x", "ENCRYPTION_KEYS": testKey, "APP_URL": "https://s.example.com", "MEDIA_DRIVER": "s3"}))
+	if c == nil || c.Publishing.AllowMockProvider {
+		t.Fatal("mock provider must default to off in production")
+	}
+}
+
 func TestTrustedProxies(t *testing.T) {
 	c, err := Load(env(map[string]string{"DATABASE_URL": "x", "ENCRYPTION_KEYS": testKey, "TRUSTED_PROXIES": "10.0.0.0/8, 127.0.0.1"}))
 	if err != nil {

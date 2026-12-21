@@ -44,8 +44,38 @@ type Config struct {
 	AuditRetention    time.Duration
 	WorkerConcurrency int
 
-	Mail   MailConfig
-	Google GoogleConfig
+	Mail       MailConfig
+	Google     GoogleConfig
+	Media      MediaConfig
+	Publishing PublishingConfig
+	// Providers holds raw per-platform app settings (e.g. "META_APP_ID"), read lazily by the provider registry.
+	Providers map[string]string
+}
+
+// MediaConfig configures media storage. Driver "local" stores files on disk (development); "s3" uses any
+// S3-compatible service (AWS S3, Cloudflare R2, MinIO).
+type MediaConfig struct {
+	Driver         string
+	LocalDir       string
+	Bucket         string
+	Region         string
+	Endpoint       string
+	AccessKeyID    string
+	SecretKey      string
+	ForcePathStyle bool
+	URLTTL         time.Duration
+	MaxImageBytes  int64
+	MaxVideoBytes  int64
+}
+
+// PublishingConfig guards real publishing. Real (non-mock) providers are only called when AllowRealPublishing is
+// true AND the account's publish_mode is "live".
+type PublishingConfig struct {
+	AllowRealPublishing bool
+	AllowMockProvider   bool
+	Timeout             time.Duration
+	VideoTimeout        time.Duration
+	MaxAttempts         int
 }
 
 // MailConfig configures outgoing e-mail. Driver "smtp" sends real mail, "memory" keeps messages in process (tests only).
@@ -108,6 +138,32 @@ func Load(getenv func(string) string) (*Config, error) {
 			AllowedDomains: r.list("GOOGLE_ALLOWED_DOMAINS"),
 		},
 	}
+	c.Media = MediaConfig{
+		Driver:         r.str("MEDIA_DRIVER", "local"),
+		LocalDir:       r.str("MEDIA_LOCAL_DIR", "./var/media"),
+		Bucket:         r.str("S3_BUCKET", "dream-social-media"),
+		Region:         r.str("S3_REGION", "ap-southeast-1"),
+		Endpoint:       r.str("S3_ENDPOINT", ""),
+		AccessKeyID:    r.str("S3_ACCESS_KEY_ID", ""),
+		SecretKey:      r.str("S3_SECRET_ACCESS_KEY", ""),
+		ForcePathStyle: r.boolean("S3_FORCE_PATH_STYLE", false),
+		URLTTL:         r.duration("MEDIA_URL_TTL", 6*time.Hour),
+		MaxImageBytes:  int64(r.integer("MEDIA_MAX_IMAGE_MB", 20)) << 20,
+		MaxVideoBytes:  int64(r.integer("MEDIA_MAX_VIDEO_MB", 1024)) << 20,
+	}
+	c.Publishing = PublishingConfig{
+		AllowRealPublishing: r.boolean("ALLOW_REAL_PUBLISHING", false),
+		AllowMockProvider:   r.boolean("ALLOW_MOCK_PROVIDER", c.Env != EnvProduction),
+		Timeout:             r.duration("PUBLISH_TIMEOUT", 2*time.Minute),
+		VideoTimeout:        r.duration("PUBLISH_VIDEO_TIMEOUT", 10*time.Minute),
+		MaxAttempts:         r.integer("PUBLISH_MAX_ATTEMPTS", 6),
+	}
+	c.Providers = map[string]string{}
+	for _, k := range providerEnvKeys {
+		if v := r.str(k, ""); v != "" {
+			c.Providers[k] = v
+		}
+	}
 	c.LogLevel = r.level("LOG_LEVEL", slog.LevelInfo)
 	c.AppURL = r.url("APP_URL", "http://localhost:3000")
 	c.TrustedProxies = r.prefixes("TRUSTED_PROXIES")
@@ -150,7 +206,27 @@ func (c *Config) validate() error {
 	if c.WorkerConcurrency < 1 {
 		errs = append(errs, errors.New("WORKER_CONCURRENCY must be >= 1"))
 	}
+	switch c.Media.Driver {
+	case "local", "s3":
+	default:
+		errs = append(errs, errors.New("MEDIA_DRIVER must be local or s3"))
+	}
+	if c.Media.Driver == "s3" && c.Media.Bucket == "" {
+		errs = append(errs, errors.New("S3_BUCKET is required when MEDIA_DRIVER=s3"))
+	}
+	if c.Media.URLTTL < time.Minute || c.Media.URLTTL > 7*24*time.Hour {
+		errs = append(errs, errors.New("MEDIA_URL_TTL must be between 1m and 168h (S3 presign limit)"))
+	}
+	if c.Publishing.MaxAttempts < 1 || c.Publishing.MaxAttempts > 20 {
+		errs = append(errs, errors.New("PUBLISH_MAX_ATTEMPTS must be 1-20"))
+	}
 	if c.IsProduction() {
+		if c.Publishing.AllowMockProvider {
+			errs = append(errs, errors.New("ALLOW_MOCK_PROVIDER must be false in production"))
+		}
+		if c.Media.Driver == "local" {
+			errs = append(errs, errors.New("MEDIA_DRIVER=local is for development only; use s3 in production"))
+		}
 		if !c.CookieSecure {
 			errs = append(errs, errors.New("COOKIE_SECURE must be true in production"))
 		}
@@ -162,6 +238,20 @@ func (c *Config) validate() error {
 		}
 	}
 	return errors.Join(errs...)
+}
+
+// providerEnvKeys are the per-platform app settings the provider registry understands (see
+// internal/social/providers/README.md). Values are secrets: never log Config.Providers.
+var providerEnvKeys = []string{
+	"META_APP_ID", "META_APP_SECRET", "META_GRAPH_VERSION",
+	"THREADS_APP_ID", "THREADS_APP_SECRET",
+	"X_CLIENT_ID", "X_CLIENT_SECRET",
+	"TIKTOK_CLIENT_KEY", "TIKTOK_CLIENT_SECRET",
+	"YOUTUBE_CLIENT_ID", "YOUTUBE_CLIENT_SECRET",
+	"LINKEDIN_CLIENT_ID", "LINKEDIN_CLIENT_SECRET", "LINKEDIN_VERSION",
+	"PINTEREST_APP_ID", "PINTEREST_APP_SECRET",
+	"GBP_CLIENT_ID", "GBP_CLIENT_SECRET",
+	"MASTODON_DEFAULT_INSTANCE",
 }
 
 type reader struct {
