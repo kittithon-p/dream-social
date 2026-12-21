@@ -43,10 +43,16 @@ type PublishingRules struct {
 }
 
 // ApprovalPolicy configures the brand's approval workflow (§6.9).
+//
+// RequireDifferentApprover defaults to false because the primary operator is a solo developer who must be able to
+// approve their own posts; teams can turn it on so a submitter never approves their own work. AI-agent principals
+// can never approve their own submissions unless AllowAISelfApproval is explicitly enabled (master prompt §6.9).
+// With Levels > 1 every level must be approved by a different person.
 type ApprovalPolicy struct {
-	Mode                string `json:"mode"` // manual | automatic | risk_based
-	Levels              int    `json:"levels"`
-	AllowAISelfApproval bool   `json:"allow_ai_self_approval"`
+	Mode                     string `json:"mode"` // manual | automatic | risk_based
+	Levels                   int    `json:"levels"`
+	RequireDifferentApprover bool   `json:"require_different_approver"`
+	AllowAISelfApproval      bool   `json:"allow_ai_self_approval"`
 }
 
 // DefaultPublishingRules follow the SunnyBooks defaults in the master prompt.

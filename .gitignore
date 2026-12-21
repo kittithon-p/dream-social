@@ -12,3 +12,5 @@ apps/web/*.tsbuildinfo
 graphify-out/
 infrastructure/deployment/caddy-data/
 .dev/
+var/
+infrastructure/monitoring/metrics_token
