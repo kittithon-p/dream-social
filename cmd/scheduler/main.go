@@ -1,0 +1,68 @@
+// Command scheduler runs periodic work: relaying the transactional outbox to Asynq, re-queuing events lost in Redis,
+// and data-retention cleanup. Every tick takes a PostgreSQL advisory lock, so several scheduler instances can run
+// for availability without doing the same work twice.
+package main
+
+import (
+	"context"
+	"fmt"
+	"net/http"
+	"os"
+	"os/signal"
+	"syscall"
+	"time"
+
+	"github.com/go-chi/chi/v5"
+	"github.com/hibiken/asynq"
+	"golang.org/x/sync/errgroup"
+
+	"github.com/kittithon-p/dream-social/internal/app"
+	"github.com/kittithon-p/dream-social/internal/outbox"
+	"github.com/kittithon-p/dream-social/internal/platform/health"
+	"github.com/kittithon-p/dream-social/internal/platform/metrics"
+	"github.com/kittithon-p/dream-social/internal/scheduler"
+)
+
+func main() {
+	if err := run(); err != nil {
+		fmt.Fprintln(os.Stderr, "error:", err)
+		os.Exit(1)
+	}
+}
+
+func run() error {
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+	rt, err := app.Bootstrap(ctx, "scheduler")
+	if err != nil {
+		return err
+	}
+	defer rt.Close()
+	client := asynq.NewClient(rt.RedisOpt)
+	defer func() { _ = client.Close() }()
+	relay := &outbox.Relay{Pool: rt.Pool, Queue: client, Log: rt.Log, BatchSize: 100, MaxAttempts: 20, TaskRetries: 8}
+	sch := scheduler.New(rt.Pool, rt.Log)
+	sch.Every("outbox_relay", 2*time.Second, func(ctx context.Context) error {
+		_, err := relay.RelayOnce(ctx)
+		return err
+	})
+	sch.Every("outbox_requeue_stale", 5*time.Minute, func(ctx context.Context) error {
+		n, err := relay.RequeueStale(ctx, 30*time.Minute)
+		if n > 0 {
+			rt.Log.Warn("re-queued outbox events that were dispatched but never processed", "count", n)
+		}
+		return err
+	})
+	sch.Every("retention_cleanup", time.Hour, scheduler.Retention(rt.Pool, rt.Cfg.AuditRetention, rt.Log))
+
+	m := metrics.New("scheduler")
+	r := chi.NewRouter()
+	r.Get("/healthz", health.Live)
+	r.Get("/readyz", health.Ready(app.Version, health.Check{Name: "postgres", Fn: rt.Pool.Ping}, health.Check{Name: "redis", Fn: func(ctx context.Context) error { return rt.Redis.Ping(ctx).Err() }}))
+	r.Method(http.MethodGet, "/metrics", m.Handler(rt.Cfg.MetricsToken))
+
+	g, gctx := errgroup.WithContext(ctx)
+	g.Go(func() error { sch.Run(gctx); return nil })
+	g.Go(func() error { return app.Serve(gctx, app.NewHTTPServer(rt.Cfg.SchedulerAddr, r), rt.Log) })
+	return g.Wait()
+}

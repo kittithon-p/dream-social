@@ -1,0 +1,13 @@
+bin/
+.env
+.env.local
+*.out
+coverage.*
+apps/web/node_modules/
+apps/web/.next/
+apps/web/out/
+apps/web/next-env.d.ts
+apps/web/*.tsbuildinfo
+.DS_Store
+graphify-out/
+infrastructure/deployment/caddy-data/

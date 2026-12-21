@@ -1,0 +1,105 @@
+// Package app wires shared process bootstrap (config, logger, database, Redis, keyring) for every binary.
+package app
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"log/slog"
+	"net/http"
+	"os"
+	"time"
+
+	"github.com/hibiken/asynq"
+	"github.com/jackc/pgx/v5/pgxpool"
+	"github.com/redis/go-redis/v9"
+
+	"github.com/kittithon-p/dream-social/internal/config"
+	"github.com/kittithon-p/dream-social/internal/platform/db"
+	"github.com/kittithon-p/dream-social/internal/platform/logging"
+	"github.com/kittithon-p/dream-social/internal/platform/mail"
+	"github.com/kittithon-p/dream-social/internal/platform/security"
+)
+
+// Version is set at build time with -ldflags "-X github.com/kittithon-p/dream-social/internal/app.Version=...".
+var Version = "dev"
+
+// Runtime holds the resources shared by api, worker and scheduler.
+type Runtime struct {
+	Cfg      *config.Config
+	Log      *slog.Logger
+	Pool     *pgxpool.Pool
+	Redis    *redis.Client
+	RedisOpt asynq.RedisConnOpt
+	Keys     *security.Keyring
+}
+
+// Bootstrap loads configuration and connects to PostgreSQL and Redis.
+func Bootstrap(ctx context.Context, service string) (*Runtime, error) {
+	cfg, err := config.Load(os.Getenv)
+	if err != nil {
+		return nil, fmt.Errorf("config: %w", err)
+	}
+	log := logging.New(os.Stdout, cfg.LogFormat, cfg.LogLevel, service)
+	slog.SetDefault(log)
+	keys, err := security.NewKeyring(cfg.EncryptionKeys, cfg.EncryptionActiveKey)
+	if err != nil {
+		return nil, err
+	}
+	pool, err := db.Connect(ctx, cfg.DatabaseURL)
+	if err != nil {
+		return nil, err
+	}
+	redisOpts, err := redis.ParseURL(cfg.RedisURL)
+	if err != nil {
+		pool.Close()
+		return nil, fmt.Errorf("REDIS_URL: %w", err)
+	}
+	asynqOpt, err := asynq.ParseRedisURI(cfg.RedisURL)
+	if err != nil {
+		pool.Close()
+		return nil, fmt.Errorf("REDIS_URL: %w", err)
+	}
+	return &Runtime{Cfg: cfg, Log: log, Pool: pool, Redis: redis.NewClient(redisOpts), RedisOpt: asynqOpt, Keys: keys}, nil
+}
+
+// Close releases connections.
+func (rt *Runtime) Close() {
+	_ = rt.Redis.Close()
+	rt.Pool.Close()
+}
+
+// Mailer builds the configured mail sender.
+func (rt *Runtime) Mailer() (mail.Sender, error) {
+	if rt.Cfg.Mail.Driver == "memory" {
+		return &mail.Memory{}, nil
+	}
+	m := rt.Cfg.Mail
+	return mail.NewSMTP(mail.SMTPConfig{From: m.From, Host: m.Host, Port: m.Port, Username: m.Username, Password: m.Password, TLSMode: m.TLSMode})
+}
+
+// Serve runs srv until ctx is cancelled, then shuts down gracefully.
+func Serve(ctx context.Context, srv *http.Server, log *slog.Logger) error {
+	errCh := make(chan error, 1)
+	go func() {
+		log.Info("http listening", "addr", srv.Addr)
+		if err := srv.ListenAndServe(); err != nil && !errors.Is(err, http.ErrServerClosed) {
+			errCh <- err
+		}
+		close(errCh)
+	}()
+	select {
+	case err := <-errCh:
+		return err
+	case <-ctx.Done():
+	}
+	shutdownCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 20*time.Second)
+	defer cancel()
+	log.Info("http shutting down")
+	return srv.Shutdown(shutdownCtx)
+}
+
+// NewHTTPServer returns a server with conservative timeouts.
+func NewHTTPServer(addr string, h http.Handler) *http.Server {
+	return &http.Server{Addr: addr, Handler: h, ReadHeaderTimeout: 10 * time.Second, ReadTimeout: 60 * time.Second, WriteTimeout: 60 * time.Second, IdleTimeout: 120 * time.Second, MaxHeaderBytes: 1 << 20}
+}

@@ -1,0 +1,75 @@
+# Dream Social — developer commands. Requires Go 1.27+, Docker, Node 22.12+.
+SHELL := /bin/bash
+TEST_DATABASE_URL ?= postgres://test:test@127.0.0.1:55432/postgres?sslmode=disable
+# Explicit package roots: ./... would also walk apps/web/node_modules (some npm packages ship Go files).
+GO_PKGS := ./cmd/... ./internal/... ./api/... ./db/...
+VERSION ?= $(shell git describe --tags --always --dirty 2>/dev/null || echo dev)
+LDFLAGS := -s -w -X github.com/kittithon-p/dream-social/internal/app.Version=$(VERSION)
+
+.PHONY: help dev-up dev-down test-db test test-unit lint vet fmt sqlc build web-install web-check migrate-up migrate-down migrate-status bootstrap run-api run-worker run-scheduler vuln check
+
+help: ## list targets
+	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "%-16s %s\n", $$1, $$2}'
+
+dev-up: ## start postgres, redis and mailpit for local development
+	docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d postgres redis mailpit
+
+dev-down: ## stop local services
+	docker compose -f docker-compose.yml -f docker-compose.dev.yml down
+
+test-db: ## start a throw-away PostgreSQL 18 for integration tests on 127.0.0.1:55432
+	@docker ps --format '{{.Names}}' | grep -q '^ds-test-pg$$' || docker run -d --rm --name ds-test-pg -e POSTGRES_USER=test -e POSTGRES_PASSWORD=test -p 127.0.0.1:55432:5432 postgres:18-alpine >/dev/null
+	@until docker exec ds-test-pg pg_isready -U test >/dev/null 2>&1; do sleep 0.5; done; echo test database ready
+
+test: test-db ## run every Go test (unit + PostgreSQL integration) with the race detector
+	TEST_DATABASE_URL='$(TEST_DATABASE_URL)' go test -race -count=1 $(GO_PKGS)
+
+test-unit: ## run Go tests that need no database
+	go test -race -count=1 $(GO_PKGS)
+
+fmt: ## format Go code
+	gofmt -w cmd internal api db
+
+vet: ## go vet
+	go vet $(GO_PKGS)
+
+lint: vet ## golangci-lint (+ vet)
+	golangci-lint run $(GO_PKGS)
+
+vuln: ## scan Go dependencies for known vulnerabilities
+	go run golang.org/x/vuln/cmd/govulncheck@latest $(GO_PKGS)
+
+sqlc: ## regenerate internal/store from db/queries
+	sqlc generate
+
+build: ## build all Go binaries into bin/
+	CGO_ENABLED=0 go build -trimpath -ldflags='$(LDFLAGS)' -o bin/ ./cmd/...
+
+web-install: ## install web dependencies
+	cd apps/web && npm ci
+
+web-check: ## lint, typecheck, test and build the web app
+	cd apps/web && npm run lint && npm run typecheck && npm test && npm run build
+
+migrate-up: ## apply migrations (reads DATABASE_URL)
+	go run ./cmd/api migrate up
+
+migrate-down: ## revert one migration
+	go run ./cmd/api migrate down
+
+migrate-status: ## show migration state
+	go run ./cmd/api migrate status
+
+bootstrap: ## create first owner + workspace + default brands (BOOTSTRAP_EMAIL, BOOTSTRAP_PASSWORD)
+	go run ./cmd/api bootstrap
+
+run-api: ## run the API locally (loads .env)
+	set -a; source .env; set +a; go run ./cmd/api serve
+
+run-worker: ## run the worker locally
+	set -a; source .env; set +a; go run ./cmd/worker
+
+run-scheduler: ## run the scheduler locally
+	set -a; source .env; set +a; go run ./cmd/scheduler
+
+check: vet test web-check ## full pre-merge gate

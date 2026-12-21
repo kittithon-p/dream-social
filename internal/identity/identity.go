@@ -1,0 +1,75 @@
+// Package identity carries the authenticated principal and workspace access through request contexts.
+package identity
+
+import (
+	"context"
+
+	"github.com/google/uuid"
+
+	"github.com/kittithon-p/dream-social/internal/rbac"
+)
+
+// Principal kinds.
+const (
+	KindUser   = "user"
+	KindAPIKey = "api_key"
+)
+
+// Principal is whoever made the request: a signed-in user (session cookie) or an API key (Bearer token).
+type Principal struct {
+	Kind         string
+	UserID       uuid.UUID // for API keys: the key's creator, whose live permissions cap the key
+	Email        string
+	DisplayName  string
+	Locale       string
+	Timezone     string
+	IsSuperAdmin bool
+	SessionID    uuid.UUID
+
+	APIKeyID          uuid.UUID
+	APIKeyName        string
+	APIKeyWorkspaceID uuid.UUID
+	APIKeyScopes      []string
+	APIKeyBrandIDs    []uuid.UUID // nil = all brands
+	IsAIAgent         bool
+}
+
+// IsAPIKey reports whether the request was authenticated with an API key.
+func (p *Principal) IsAPIKey() bool { return p != nil && p.Kind == KindAPIKey }
+
+// IdempotencyScope namespaces idempotency keys per principal.
+func (p *Principal) IdempotencyScope() string {
+	if p.IsAPIKey() {
+		return "key:" + p.APIKeyID.String()
+	}
+	return "user:" + p.UserID.String()
+}
+
+type ctxKey int
+
+const (
+	principalKey ctxKey = iota
+	accessKey
+)
+
+// WithPrincipal stores p in ctx.
+func WithPrincipal(ctx context.Context, p *Principal) context.Context {
+	return context.WithValue(ctx, principalKey, p)
+}
+
+// PrincipalFrom returns the principal, or nil for anonymous requests.
+func PrincipalFrom(ctx context.Context) *Principal {
+	p, _ := ctx.Value(principalKey).(*Principal)
+	return p
+}
+
+// WithAccess stores the workspace access in ctx.
+func WithAccess(ctx context.Context, a *rbac.Access) context.Context {
+	return context.WithValue(ctx, accessKey, a)
+}
+
+// AccessFrom returns the workspace access resolved for this request, or nil outside workspace routes.
+func AccessFrom(ctx context.Context) *rbac.Access {
+	a, _ := ctx.Value(accessKey).(*rbac.Access)
+	return a
+}

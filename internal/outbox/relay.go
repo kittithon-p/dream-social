@@ -1,0 +1,82 @@
+package outbox
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"log/slog"
+	"time"
+
+	"github.com/hibiken/asynq"
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/kittithon-p/dream-social/internal/store"
+)
+
+// Enqueuer is the subset of *asynq.Client the relay needs.
+type Enqueuer interface {
+	EnqueueContext(ctx context.Context, task *asynq.Task, opts ...asynq.Option) (*asynq.TaskInfo, error)
+}
+
+// Relay moves due outbox events into Asynq. Several relays may run: FOR UPDATE SKIP LOCKED prevents double claims and
+// the Asynq TaskID (= event id) deduplicates while a task is still in Redis.
+type Relay struct {
+	Pool        *pgxpool.Pool
+	Queue       Enqueuer
+	Log         *slog.Logger
+	BatchSize   int32
+	MaxAttempts int32
+	TaskRetries int
+}
+
+// RelayOnce dispatches one batch and returns how many events were handed to Asynq.
+func (r *Relay) RelayOnce(ctx context.Context) (int, error) {
+	dispatched := 0
+	err := pgx.BeginFunc(ctx, r.Pool, func(tx pgx.Tx) error {
+		q := store.New(tx)
+		events, err := q.ClaimOutboxBatch(ctx, r.BatchSize)
+		if err != nil {
+			return err
+		}
+		for _, ev := range events {
+			payload, _ := json.Marshal(TaskPayload{EventID: ev.ID})
+			_, err := r.Queue.EnqueueContext(ctx, asynq.NewTask(TaskType, payload), asynq.TaskID(ev.ID.String()), asynq.MaxRetry(r.TaskRetries),
+				asynq.Queue(QueueFor(ev.Topic)), asynq.Timeout(2*time.Minute), asynq.Retention(24*time.Hour))
+			switch {
+			case err == nil, errors.Is(err, asynq.ErrTaskIDConflict):
+				if err := q.MarkOutboxDispatched(ctx, ev.ID); err != nil {
+					return err
+				}
+				dispatched++
+			default:
+				backoff := time.Duration(1<<min(ev.Attempts, 10)) * time.Second
+				r.Log.WarnContext(ctx, "outbox enqueue failed", "event_id", ev.ID, "err", err)
+				if err := q.MarkOutboxRetry(ctx, store.MarkOutboxRetryParams{ID: ev.ID, LastError: ptr(err.Error()), AvailableAt: time.Now().Add(backoff), MaxAttempts: r.MaxAttempts}); err != nil {
+					return err
+				}
+			}
+		}
+		return nil
+	})
+	return dispatched, err
+}
+
+// RequeueStale hands events back to the relay when they were dispatched long ago but never processed — the signature
+// of a Redis restart that lost queued tasks.
+func (r *Relay) RequeueStale(ctx context.Context, olderThan time.Duration) (int64, error) {
+	before := time.Now().Add(-olderThan)
+	return store.New(r.Pool).RequeueStaleDispatched(ctx, &before)
+}
+
+// QueueFor maps a topic to an Asynq queue.
+func QueueFor(topic string) string {
+	switch topic {
+	case TopicEmailSend:
+		return "critical"
+	default:
+		return "default"
+	}
+}
+
+func ptr[T any](v T) *T { return &v }

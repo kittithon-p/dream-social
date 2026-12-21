@@ -1,0 +1,267 @@
+'use client'
+
+import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { Loader2, MoreHorizontal, ShieldCheck, ShieldOff, Tags, UserMinus, UserRoundCheck, UserRoundX } from 'lucide-react'
+import { useState } from 'react'
+import { toast } from 'sonner'
+
+import { useApp } from '@/components/app/app-context'
+import { ConfirmDialog } from '@/components/common/confirm-dialog'
+import { EmptyState, ErrorState, LoadingState } from '@/components/common/states'
+import { Time } from '@/components/common/time'
+import { useI18n } from '@/components/providers/i18n-provider'
+import { Badge } from '@/components/ui/badge'
+import { Button } from '@/components/ui/button'
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu'
+import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select'
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
+import { useMembers, useRoles } from '@/lib/api/hooks'
+import { api, type MemberPatch } from '@/lib/api/endpoints'
+import { queryKeys } from '@/lib/api/query-keys'
+import type { Member, Role } from '@/lib/api/schemas'
+import { errorMessage } from '@/lib/errors'
+import { hasAllPermissions } from '@/lib/permissions'
+
+import { BrandAccessPicker, brandScopeLabel } from './brand-picker'
+
+export function MembersPanel() {
+  const { dict, t } = useI18n()
+  const { workspaceId, can, user, brands, access } = useApp()
+  const queryClient = useQueryClient()
+  const members = useMembers(workspaceId)
+  const canManage = can('members.manage')
+  const roles = useRoles(workspaceId, canManage)
+  const [removing, setRemoving] = useState<Member | null>(null)
+  const [editingBrands, setEditingBrands] = useState<Member | null>(null)
+
+  const update = useMutation({
+    mutationFn: ({ member, patch }: { member: Member; patch: MemberPatch }) => api.members.update(workspaceId, member.id, patch),
+    onSuccess: async (_data, { member, patch }) => {
+      await queryClient.invalidateQueries({ queryKey: queryKeys.members(workspaceId) })
+      const name = member.display_name || member.email
+      if (patch.status === 'suspended') toast.success(t(dict.team.members.suspendedToast, { name }))
+      else if (patch.status === 'active') toast.success(t(dict.team.members.activatedToast, { name }))
+      else toast.success(dict.team.members.updated)
+      setEditingBrands(null)
+    },
+    onError: (error) => toast.error(errorMessage(error, dict)),
+  })
+  const remove = useMutation({
+    mutationFn: (member: Member) => api.members.remove(workspaceId, member.id),
+    onSuccess: async (_data, member) => {
+      await queryClient.invalidateQueries({ queryKey: queryKeys.members(workspaceId) })
+      toast.success(t(dict.team.members.removed, { name: member.display_name || member.email }))
+      setRemoving(null)
+    },
+    onError: (error) => toast.error(errorMessage(error, dict)),
+  })
+
+  // A caller may only assign roles whose permissions they hold themselves (backend: role_escalation).
+  const assignableRoles: Role[] = (roles.data ?? []).filter((role) => hasAllPermissions(access, role.permissions))
+
+  if (members.isPending) return <LoadingState rows={4} />
+  if (members.isError) return <ErrorState error={members.error} onRetry={() => void members.refetch()} />
+  if (members.data.length === 0) return <EmptyState title={dict.team.members.empty} />
+
+  return (
+    <>
+      <div className="overflow-x-auto rounded-lg border border-border bg-card">
+        <Table>
+          <TableHeader>
+            <TableRow>
+              <TableHead className="pl-5">{dict.team.members.columns.member}</TableHead>
+              <TableHead>{dict.team.members.columns.role}</TableHead>
+              <TableHead className="hidden md:table-cell">{dict.team.members.columns.brands}</TableHead>
+              <TableHead className="hidden sm:table-cell">{dict.team.members.columns.twoFactor}</TableHead>
+              <TableHead className="hidden lg:table-cell">{dict.team.members.columns.lastLogin}</TableHead>
+              {canManage ? (
+                <TableHead className="w-12 pr-5">
+                  <span className="sr-only">{dict.common.actions}</span>
+                </TableHead>
+              ) : null}
+            </TableRow>
+          </TableHeader>
+          <TableBody>
+            {members.data.map((member) => {
+              const isSelf = member.user_id === user.id
+              const name = member.display_name || member.email
+              const rowPending = update.isPending && update.variables?.member.id === member.id
+              return (
+                <TableRow key={member.id} className={member.status === 'suspended' ? 'opacity-70' : undefined}>
+                  <TableCell className="pl-5">
+                    <div className="min-w-0">
+                      <p className="flex items-center gap-2 font-medium">
+                        <span className="truncate">{name}</span>
+                        {isSelf ? <Badge variant="secondary">{dict.common.you}</Badge> : null}
+                        {member.status === 'suspended' ? <Badge variant="outline">{dict.common.suspended}</Badge> : null}
+                      </p>
+                      <p className="truncate text-xs text-muted-foreground">{member.email}</p>
+                    </div>
+                  </TableCell>
+                  <TableCell>
+                    {canManage && !isSelf && roles.data ? (
+                      <div className="flex items-center gap-2">
+                        <NativeSelect
+                          size="sm"
+                          aria-label={t(dict.team.members.roleFor, { name })}
+                          value={member.role_id}
+                          disabled={rowPending}
+                          onChange={(event) => update.mutate({ member, patch: { role_id: event.target.value } })}
+                          className="w-44"
+                        >
+                          {assignableRoles.some((role) => role.id === member.role_id) ? null : (
+                            <NativeSelectOption value={member.role_id} disabled>
+                              {member.role_name}
+                            </NativeSelectOption>
+                          )}
+                          {assignableRoles.map((role) => (
+                            <NativeSelectOption key={role.id} value={role.id}>
+                              {role.name}
+                            </NativeSelectOption>
+                          ))}
+                        </NativeSelect>
+                        {rowPending ? <Loader2 className="size-4 animate-spin text-muted-foreground" aria-label={dict.common.saving} /> : null}
+                      </div>
+                    ) : (
+                      <span>{member.role_name}</span>
+                    )}
+                  </TableCell>
+                  <TableCell className="hidden max-w-56 truncate text-muted-foreground md:table-cell">
+                    {brandScopeLabel(member.all_brands, member.brand_ids, brands, dict.common.allBrands)}
+                  </TableCell>
+                  <TableCell className="hidden sm:table-cell">
+                    {member.totp_enabled ? (
+                      <span className="inline-flex items-center gap-1.5 text-sm text-success">
+                        <ShieldCheck className="size-4" aria-hidden />
+                        {dict.team.members.twoFactorOn}
+                      </span>
+                    ) : (
+                      <span className="inline-flex items-center gap-1.5 text-sm text-muted-foreground">
+                        <ShieldOff className="size-4" aria-hidden />
+                        {dict.team.members.twoFactorOff}
+                      </span>
+                    )}
+                  </TableCell>
+                  <TableCell className="hidden text-muted-foreground lg:table-cell">
+                    {member.last_login_at ? <Time value={member.last_login_at} relative className="text-sm" /> : dict.common.never}
+                  </TableCell>
+                  {canManage ? (
+                    <TableCell className="pr-5 text-right">
+                      {isSelf ? null : (
+                        <DropdownMenu>
+                          <DropdownMenuTrigger asChild>
+                            <Button type="button" variant="ghost" size="icon-sm" aria-label={`${dict.common.moreActions}: ${name}`}>
+                              <MoreHorizontal aria-hidden />
+                            </Button>
+                          </DropdownMenuTrigger>
+                          <DropdownMenuContent align="end" className="w-56">
+                            <DropdownMenuItem onSelect={() => setEditingBrands(member)} className="gap-2">
+                              <Tags className="size-4" aria-hidden />
+                              {dict.team.members.editBrands}
+                            </DropdownMenuItem>
+                            {member.status === 'active' ? (
+                              <DropdownMenuItem onSelect={() => update.mutate({ member, patch: { status: 'suspended' } })} className="gap-2">
+                                <UserRoundX className="size-4" aria-hidden />
+                                {dict.team.members.suspend}
+                              </DropdownMenuItem>
+                            ) : (
+                              <DropdownMenuItem onSelect={() => update.mutate({ member, patch: { status: 'active' } })} className="gap-2">
+                                <UserRoundCheck className="size-4" aria-hidden />
+                                {dict.team.members.activate}
+                              </DropdownMenuItem>
+                            )}
+                            <DropdownMenuSeparator />
+                            <DropdownMenuItem onSelect={() => setRemoving(member)} className="gap-2 text-destructive focus:text-destructive">
+                              <UserMinus className="size-4" aria-hidden />
+                              {dict.common.remove}
+                            </DropdownMenuItem>
+                          </DropdownMenuContent>
+                        </DropdownMenu>
+                      )}
+                    </TableCell>
+                  ) : null}
+                </TableRow>
+              )
+            })}
+          </TableBody>
+        </Table>
+      </div>
+
+      <Dialog open={editingBrands !== null} onOpenChange={(open) => (open ? undefined : setEditingBrands(null))}>
+        <DialogContent>
+          {editingBrands ? (
+            <MemberBrandsForm
+              member={editingBrands}
+              pending={update.isPending}
+              onSubmit={(patch) => update.mutate({ member: editingBrands, patch })}
+            />
+          ) : null}
+        </DialogContent>
+      </Dialog>
+
+      <ConfirmDialog
+        open={removing !== null}
+        onOpenChange={(open) => (open ? undefined : setRemoving(null))}
+        title={t(dict.team.members.removeTitle, { name: removing?.display_name || removing?.email || '' })}
+        description={dict.team.members.removeBody}
+        confirmLabel={dict.common.remove}
+        pending={remove.isPending}
+        onConfirm={() => removing && remove.mutate(removing)}
+      />
+    </>
+  )
+}
+
+function MemberBrandsForm({ member, pending, onSubmit }: { member: Member; pending: boolean; onSubmit: (patch: MemberPatch) => void }) {
+  const { dict, t } = useI18n()
+  const { brands } = useApp()
+  const [allBrands, setAllBrands] = useState(member.all_brands)
+  const [brandIds, setBrandIds] = useState<string[]>(member.brand_ids)
+  const [error, setError] = useState<string | undefined>()
+  return (
+    <form
+      className="grid gap-4"
+      onSubmit={(event) => {
+        event.preventDefault()
+        if (!allBrands && brandIds.length === 0) {
+          setError(dict.validation.minOneBrand)
+          return
+        }
+        onSubmit({ all_brands: allBrands, brand_ids: allBrands ? [] : brandIds })
+      }}
+    >
+      <DialogHeader>
+        <DialogTitle>{t(dict.team.members.editBrandsTitle, { name: member.display_name || member.email })}</DialogTitle>
+        <DialogDescription>{member.email}</DialogDescription>
+      </DialogHeader>
+      <BrandAccessPicker
+        name="member-brands"
+        legend={dict.team.invitations.brandAccess}
+        brands={brands}
+        allBrands={allBrands}
+        brandIds={brandIds}
+        allLabel={dict.team.invitations.allBrands}
+        selectedLabel={dict.team.invitations.selectedBrands}
+        error={error}
+        onChange={(next) => {
+          setError(undefined)
+          setAllBrands(next.allBrands)
+          setBrandIds(next.brandIds)
+        }}
+      />
+      <DialogFooter>
+        <Button type="submit" disabled={pending} aria-busy={pending}>
+          {pending ? <Loader2 className="animate-spin" aria-hidden /> : null}
+          {pending ? dict.common.saving : dict.common.save}
+        </Button>
+      </DialogFooter>
+    </form>
+  )
+}

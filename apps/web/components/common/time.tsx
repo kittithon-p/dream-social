@@ -1,0 +1,18 @@
+'use client'
+
+import { useI18n } from '@/components/providers/i18n-provider'
+import { useViewerTimeZone } from '@/components/app/app-context'
+import { formatDateTime, formatRelative, isoOrUndefined, type DateTimeStyle } from '@/lib/datetime'
+
+/** Renders an RFC 3339 timestamp in the viewer's time zone with a machine-readable <time>. */
+export function Time({ value, style = 'datetime', relative = false, className }: { value: string | null | undefined; style?: DateTimeStyle; relative?: boolean; className?: string }) {
+  const { locale, dict } = useI18n()
+  const timeZone = useViewerTimeZone()
+  if (!value) return <span className={className}>{dict.common.dash}</span>
+  const absolute = formatDateTime(value, { locale, timeZone, style })
+  return (
+    <time dateTime={isoOrUndefined(value)} title={relative ? absolute : undefined} className={className}>
+      {relative ? formatRelative(value, locale) : absolute}
+    </time>
+  )
+}

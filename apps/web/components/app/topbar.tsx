@@ -1,0 +1,167 @@
+'use client'
+
+import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { Check, Languages, LogOut, Menu, Monitor, Moon, Settings, ShieldCheck, Sun, UserRound } from 'lucide-react'
+import Link from 'next/link'
+import { useTheme } from 'next-themes'
+import { toast } from 'sonner'
+
+import { useI18n } from '@/components/providers/i18n-provider'
+import { Button } from '@/components/ui/button'
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuLabel,
+  DropdownMenuRadioGroup,
+  DropdownMenuRadioItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu'
+import { api } from '@/lib/api/endpoints'
+import { queryKeys } from '@/lib/api/query-keys'
+import type { Me } from '@/lib/api/schemas'
+import { errorMessage } from '@/lib/errors'
+import type { AppLocale } from '@/lib/i18n'
+import { useUiStore } from '@/lib/stores/ui-store'
+
+import { useApp } from './app-context'
+import { BrandFilter } from './brand-filter'
+import { useSignOut } from './use-sign-out'
+import { avatarInitial } from '@/lib/initials'
+
+export function Topbar() {
+  const { dict } = useI18n()
+  const setMobileOpen = useUiStore((state) => state.setMobileNavOpen)
+  return (
+    <header className="sticky top-0 z-30 flex h-16 items-center gap-3 border-b border-border bg-background/95 px-4 backdrop-blur supports-[backdrop-filter]:bg-background/80 sm:px-6 lg:px-8">
+      <Button type="button" variant="ghost" size="icon" className="lg:hidden" onClick={() => setMobileOpen(true)} aria-label={dict.common.openMenu}>
+        <Menu aria-hidden />
+      </Button>
+      <BrandFilter />
+      <div className="ml-auto flex items-center gap-1">
+        <ThemeMenu />
+        <AccountMenu />
+      </div>
+    </header>
+  )
+}
+
+function ThemeMenu() {
+  const { dict } = useI18n()
+  const { theme, setTheme } = useTheme()
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button type="button" variant="ghost" size="icon" aria-label={dict.shell.theme}>
+          <Sun className="dark:hidden" aria-hidden />
+          <Moon className="hidden dark:block" aria-hidden />
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="w-44">
+        <DropdownMenuLabel className="text-xs text-muted-foreground">{dict.shell.theme}</DropdownMenuLabel>
+        <DropdownMenuRadioGroup value={theme ?? 'system'} onValueChange={setTheme}>
+          <DropdownMenuRadioItem value="light" className="gap-2">
+            <Sun className="size-4" aria-hidden />
+            {dict.shell.themeLight}
+          </DropdownMenuRadioItem>
+          <DropdownMenuRadioItem value="dark" className="gap-2">
+            <Moon className="size-4" aria-hidden />
+            {dict.shell.themeDark}
+          </DropdownMenuRadioItem>
+          <DropdownMenuRadioItem value="system" className="gap-2">
+            <Monitor className="size-4" aria-hidden />
+            {dict.shell.themeSystem}
+          </DropdownMenuRadioItem>
+        </DropdownMenuRadioGroup>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  )
+}
+
+function AccountMenu() {
+  const { dict, locale } = useI18n()
+  const { user } = useApp()
+  const queryClient = useQueryClient()
+  const signOut = useSignOut()
+  const localeMutation = useMutation({
+    mutationFn: (next: AppLocale) => api.me.update({ locale: next }),
+    onSuccess: ({ user: updated }) => {
+      queryClient.setQueryData<Me>(queryKeys.me, (previous) => (previous ? { ...previous, user: updated } : previous))
+      toast.success(updated.locale === 'en' ? 'Language updated' : 'เปลี่ยนภาษาแล้ว')
+    },
+    onError: (error) => toast.error(errorMessage(error, dict)),
+  })
+  const initial = avatarInitial(user.display_name || user.email)
+
+  return (
+    <DropdownMenu>
+      <DropdownMenuTrigger asChild>
+        <Button type="button" variant="ghost" className="h-10 gap-2 px-1.5 sm:px-2" aria-label={`${dict.shell.account}: ${user.display_name || user.email}`}>
+          <span className="flex size-8 items-center justify-center rounded-full bg-primary text-sm font-semibold text-primary-foreground" aria-hidden>
+            {initial}
+          </span>
+          <span className="hidden max-w-40 truncate text-sm font-medium md:block">{user.display_name || user.email}</span>
+        </Button>
+      </DropdownMenuTrigger>
+      <DropdownMenuContent align="end" className="w-64">
+        <DropdownMenuLabel className="font-normal">
+          <span className="block truncate font-medium">{user.display_name}</span>
+          <span className="block truncate text-xs text-muted-foreground">{user.email}</span>
+        </DropdownMenuLabel>
+        <DropdownMenuSeparator />
+        <DropdownMenuItem asChild>
+          <Link href="/settings?tab=profile" className="gap-2">
+            <UserRound className="size-4" aria-hidden />
+            {dict.shell.profile}
+          </Link>
+        </DropdownMenuItem>
+        <DropdownMenuItem asChild>
+          <Link href="/settings?tab=security" className="gap-2">
+            <ShieldCheck className="size-4" aria-hidden />
+            {dict.shell.security}
+          </Link>
+        </DropdownMenuItem>
+        <DropdownMenuItem asChild>
+          <Link href="/settings?tab=workspace" className="gap-2">
+            <Settings className="size-4" aria-hidden />
+            {dict.nav.items.settings}
+          </Link>
+        </DropdownMenuItem>
+        <DropdownMenuSeparator />
+        <DropdownMenuLabel className="flex items-center gap-2 text-xs font-normal text-muted-foreground">
+          <Languages className="size-3.5" aria-hidden />
+          {dict.shell.language}
+        </DropdownMenuLabel>
+        {(['th', 'en'] as const).map((option) => (
+          <DropdownMenuItem
+            key={option}
+            lang={option}
+            disabled={localeMutation.isPending}
+            onSelect={(event) => {
+              event.preventDefault()
+              if (option !== locale) localeMutation.mutate(option)
+            }}
+            className="gap-2"
+          >
+            <span className="flex size-4 items-center justify-center">{option === locale ? <Check className="size-4 text-primary" aria-hidden /> : null}</span>
+            {option === 'th' ? 'ไทย' : 'English'}
+            {option === locale ? <span className="sr-only">(✓)</span> : null}
+          </DropdownMenuItem>
+        ))}
+        <DropdownMenuSeparator />
+        <DropdownMenuItem
+          onSelect={(event) => {
+            event.preventDefault()
+            signOut.mutate()
+          }}
+          disabled={signOut.isPending}
+          className="gap-2"
+        >
+          <LogOut className="size-4" aria-hidden />
+          {signOut.isPending ? dict.shell.signingOut : dict.shell.signOut}
+        </DropdownMenuItem>
+      </DropdownMenuContent>
+    </DropdownMenu>
+  )
+}

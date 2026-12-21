@@ -1,0 +1,27 @@
+'use client'
+
+import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { toast } from 'sonner'
+
+import { useI18n } from '@/components/providers/i18n-provider'
+import { api } from '@/lib/api/endpoints'
+import { hardNavigate } from '@/lib/auth-redirect'
+import { errorMessage } from '@/lib/errors'
+import { useWorkspaceStore } from '@/lib/stores/workspace-store'
+
+/** Signs out, clears every cached query and hard-navigates to /login so no stale data survives. */
+export function useSignOut() {
+  const { dict } = useI18n()
+  const queryClient = useQueryClient()
+  const resetWorkspace = useWorkspaceStore((state) => state.reset)
+  return useMutation({
+    mutationFn: api.auth.logout,
+    meta: { skipAuthRedirect: true },
+    onSuccess: () => {
+      queryClient.clear()
+      resetWorkspace()
+      hardNavigate('/login?reason=signed_out')
+    },
+    onError: (error) => toast.error(errorMessage(error, dict)),
+  })
+}

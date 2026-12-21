@@ -1,0 +1,507 @@
+openapi: 3.1.1
+info:
+  title: Dream Social API
+  version: 0.1.0
+  summary: Self-hosted social media management platform (Phase 1 foundation).
+  description: |
+    REST API ของ Dream Social. ทุกเวลาเป็น RFC 3339 UTC. Response สำเร็จห่อด้วย `{"data": ...}`;
+    ข้อผิดพลาดใช้ `{"error": {code, message, details?}, "request_id"}`.
+    Browser ใช้ cookie `ds_session` + header `X-CSRF-Token` (ค่าจาก cookie `ds_csrf`) สำหรับ unsafe methods;
+    integration ใช้ `Authorization: Bearer dsk_...` (API key). Mutation รองรับ `Idempotency-Key`.
+  license:
+    name: Proprietary
+    identifier: LicenseRef-Proprietary
+servers:
+  - url: https://social.sunnybooks.com
+  - url: http://localhost:8080
+tags:
+  - name: system
+  - name: auth
+  - name: me
+  - name: workspaces
+  - name: brands
+  - name: team
+  - name: api-keys
+  - name: audit
+security:
+  - cookieAuth: []
+  - bearerAuth: []
+paths:
+  /healthz:
+    get: {tags: [system], operationId: healthLive, security: [], summary: Liveness probe, responses: {'200': {description: OK}}}
+  /readyz:
+    get: {tags: [system], operationId: healthReady, security: [], summary: 'Readiness (PostgreSQL, Redis)', responses: {'200': {description: Ready}, '503': {description: Degraded}}}
+  /metrics:
+    get: {tags: [system], operationId: metrics, security: [{metricsToken: []}], summary: Prometheus metrics, responses: {'200': {description: Metrics}, '401': {description: Missing token}}}
+  /api/openapi.yaml:
+    get: {tags: [system], operationId: openapi, security: [], summary: This document, responses: {'200': {description: OpenAPI YAML}}}
+
+  /api/v1/auth/config:
+    get:
+      tags: [auth]
+      operationId: authConfig
+      security: []
+      responses:
+        '200': {description: Sign-in options, content: {application/json: {schema: {$ref: '#/components/schemas/AuthConfigEnvelope'}}}}
+  /api/v1/auth/login:
+    post:
+      tags: [auth]
+      operationId: login
+      security: []
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/LoginRequest'}}}}
+      responses:
+        '200': {description: Signed in or MFA challenge (sets ds_session + ds_csrf cookies), content: {application/json: {schema: {$ref: '#/components/schemas/LoginEnvelope'}}}}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '422': {$ref: '#/components/responses/ValidationFailed'}
+        '429': {$ref: '#/components/responses/RateLimited'}
+  /api/v1/auth/mfa/verify:
+    post:
+      tags: [auth]
+      operationId: verifyMFA
+      security: [{cookieAuth: []}]
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/MFAVerifyRequest'}}}}
+      responses:
+        '200': {description: Session upgraded, content: {application/json: {schema: {$ref: '#/components/schemas/UserEnvelope'}}}}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '422': {$ref: '#/components/responses/ValidationFailed'}
+        '429': {$ref: '#/components/responses/RateLimited'}
+  /api/v1/auth/logout:
+    post: {tags: [auth], operationId: logout, responses: {'204': {description: Signed out}}}
+  /api/v1/auth/register:
+    post:
+      tags: [auth]
+      operationId: register
+      security: []
+      description: Disabled unless ALLOW_SIGNUP=true.
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/RegisterRequest'}}}}
+      responses:
+        '201': {description: Account and workspace created, content: {application/json: {schema: {$ref: '#/components/schemas/UserEnvelope'}}}}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/ValidationFailed'}
+        '429': {$ref: '#/components/responses/RateLimited'}
+  /api/v1/auth/password/forgot:
+    post:
+      tags: [auth]
+      operationId: forgotPassword
+      security: []
+      requestBody: {required: true, content: {application/json: {schema: {type: object, required: [email], additionalProperties: false, properties: {email: {type: string, format: email}}}}}}
+      responses:
+        '202': {description: 'Always accepted (no account enumeration)'}
+        '422': {$ref: '#/components/responses/ValidationFailed'}
+        '429': {$ref: '#/components/responses/RateLimited'}
+  /api/v1/auth/password/reset:
+    post:
+      tags: [auth]
+      operationId: resetPassword
+      security: []
+      requestBody: {required: true, content: {application/json: {schema: {type: object, required: [token, password], additionalProperties: false, properties: {token: {type: string}, password: {type: string, minLength: 12, maxLength: 128}}}}}}
+      responses:
+        '204': {description: 'Password changed; every session revoked'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '422': {$ref: '#/components/responses/ValidationFailed'}
+  /api/v1/auth/google/start:
+    get:
+      tags: [auth]
+      operationId: googleStart
+      security: []
+      parameters: [{name: redirect, in: query, schema: {type: string}, description: Same-site path to return to}]
+      responses: {'302': {description: 'Redirect to Google (PKCE + nonce)'}}
+  /api/v1/auth/google/callback:
+    get:
+      tags: [auth]
+      operationId: googleCallback
+      security: []
+      responses: {'302': {description: 'Redirect to app, /login/mfa or /login?error=<code>'}}
+  /api/v1/invitations/lookup:
+    get:
+      tags: [team]
+      operationId: lookupInvitation
+      security: []
+      parameters: [{name: token, in: query, required: true, schema: {type: string}}]
+      responses:
+        '200': {description: Invitation summary, content: {application/json: {schema: {$ref: '#/components/schemas/InvitationLookupEnvelope'}}}}
+        '404': {$ref: '#/components/responses/NotFound'}
+  /api/v1/invitations/accept:
+    post:
+      tags: [team]
+      operationId: acceptInvitation
+      security: []
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/AcceptInvitationRequest'}}}}
+      responses:
+        '200': {description: Joined the workspace, content: {application/json: {schema: {$ref: '#/components/schemas/AcceptInvitationEnvelope'}}}}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+        '404': {$ref: '#/components/responses/NotFound'}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/ValidationFailed'}
+
+  /api/v1/me:
+    get:
+      tags: [me]
+      operationId: getMe
+      responses:
+        '200': {description: Current user and workspaces, content: {application/json: {schema: {$ref: '#/components/schemas/MeEnvelope'}}}}
+        '401': {$ref: '#/components/responses/Unauthorized'}
+    patch:
+      tags: [me]
+      operationId: updateMe
+      security: [{cookieAuth: []}]
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/UpdateMeRequest'}}}}
+      responses:
+        '200': {description: Updated, content: {application/json: {schema: {$ref: '#/components/schemas/UserEnvelope'}}}}
+        '422': {$ref: '#/components/responses/ValidationFailed'}
+  /api/v1/me/password:
+    post:
+      tags: [me]
+      operationId: changePassword
+      security: [{cookieAuth: []}]
+      requestBody: {required: true, content: {application/json: {schema: {type: object, required: [current_password, new_password], additionalProperties: false, properties: {current_password: {type: string}, new_password: {type: string, minLength: 12, maxLength: 128}}}}}}
+      responses:
+        '204': {description: 'Changed; other sessions revoked'}
+        '400': {$ref: '#/components/responses/BadRequest'}
+        '422': {$ref: '#/components/responses/ValidationFailed'}
+        '429': {$ref: '#/components/responses/RateLimited'}
+  /api/v1/me/sessions:
+    get:
+      tags: [me]
+      operationId: listSessions
+      security: [{cookieAuth: []}]
+      responses: {'200': {description: Active devices, content: {application/json: {schema: {type: object, required: [data], properties: {data: {type: array, items: {$ref: '#/components/schemas/Session'}}}}}}}}
+  /api/v1/me/sessions/{sessionID}:
+    delete:
+      tags: [me]
+      operationId: revokeSession
+      security: [{cookieAuth: []}]
+      parameters: [{$ref: '#/components/parameters/SessionID'}]
+      responses: {'204': {description: Revoked}, '404': {$ref: '#/components/responses/NotFound'}}
+  /api/v1/me/sessions/revoke-others:
+    post:
+      tags: [me]
+      operationId: revokeOtherSessions
+      security: [{cookieAuth: []}]
+      responses: {'200': {description: Count revoked, content: {application/json: {schema: {type: object, properties: {data: {type: object, properties: {revoked: {type: integer}}}}}}}}}
+  /api/v1/me/2fa/setup:
+    post:
+      tags: [me]
+      operationId: setupTOTP
+      security: [{cookieAuth: []}]
+      responses:
+        '200': {description: New secret (not yet enabled), content: {application/json: {schema: {type: object, properties: {data: {type: object, required: [secret, otpauth_url], properties: {secret: {type: string}, otpauth_url: {type: string}}}}}}}}
+        '409': {$ref: '#/components/responses/Conflict'}
+  /api/v1/me/2fa/enable:
+    post:
+      tags: [me]
+      operationId: enableTOTP
+      security: [{cookieAuth: []}]
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/CodeRequest'}}}}
+      responses:
+        '200': {description: 'Enabled; one-time recovery codes', content: {application/json: {schema: {$ref: '#/components/schemas/RecoveryCodesEnvelope'}}}}
+        '409': {$ref: '#/components/responses/Conflict'}
+        '422': {$ref: '#/components/responses/ValidationFailed'}
+  /api/v1/me/2fa/disable:
+    post:
+      tags: [me]
+      operationId: disableTOTP
+      security: [{cookieAuth: []}]
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/CodeRequest'}}}}
+      responses: {'204': {description: Disabled}, '409': {$ref: '#/components/responses/Conflict'}, '422': {$ref: '#/components/responses/ValidationFailed'}}
+  /api/v1/me/2fa/recovery-codes:
+    post:
+      tags: [me]
+      operationId: regenerateRecoveryCodes
+      security: [{cookieAuth: []}]
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/CodeRequest'}}}}
+      responses: {'200': {description: New codes, content: {application/json: {schema: {$ref: '#/components/schemas/RecoveryCodesEnvelope'}}}}, '422': {$ref: '#/components/responses/ValidationFailed'}}
+  /api/v1/permissions:
+    get:
+      tags: [team]
+      operationId: listPermissions
+      responses: {'200': {description: Permission catalog, content: {application/json: {schema: {type: object, properties: {data: {type: array, items: {$ref: '#/components/schemas/Permission'}}}}}}}}
+
+  /api/v1/workspaces:
+    get:
+      tags: [workspaces]
+      operationId: listWorkspaces
+      responses: {'200': {description: Workspaces of the caller, content: {application/json: {schema: {type: object, properties: {data: {type: array, items: {$ref: '#/components/schemas/Workspace'}}}}}}}}
+    post:
+      tags: [workspaces]
+      operationId: createWorkspace
+      security: [{cookieAuth: []}]
+      parameters: [{$ref: '#/components/parameters/IdempotencyKey'}]
+      requestBody: {required: true, content: {application/json: {schema: {type: object, required: [name], additionalProperties: false, properties: {name: {type: string, maxLength: 120}, slug: {type: string, pattern: '^[a-z0-9]+(-[a-z0-9]+)*$', maxLength: 60}, timezone: {type: string, examples: [Asia/Bangkok]}}}}}}
+      responses: {'201': {description: Created, content: {application/json: {schema: {type: object, properties: {data: {$ref: '#/components/schemas/Workspace'}}}}}}, '422': {$ref: '#/components/responses/ValidationFailed'}}
+  /api/v1/workspaces/{workspaceID}:
+    parameters: [{$ref: '#/components/parameters/WorkspaceID'}]
+    get:
+      tags: [workspaces]
+      operationId: getWorkspace
+      x-permission: workspace.read
+      responses:
+        '200': {description: "Workspace and the caller's effective access", content: {application/json: {schema: {$ref: '#/components/schemas/WorkspaceAccessEnvelope'}}}}
+        '404': {$ref: '#/components/responses/NotFound'}
+    patch:
+      tags: [workspaces]
+      operationId: updateWorkspace
+      x-permission: workspace.manage
+      requestBody: {required: true, content: {application/json: {schema: {type: object, additionalProperties: false, properties: {name: {type: string}, timezone: {type: string}, locale: {type: string, enum: [th, en]}, currency: {type: string, pattern: '^[A-Z]{3}$'}}}}}}
+      responses: {'200': {description: Updated, content: {application/json: {schema: {type: object, properties: {data: {$ref: '#/components/schemas/Workspace'}}}}}}, '403': {$ref: '#/components/responses/Forbidden'}, '422': {$ref: '#/components/responses/ValidationFailed'}}
+
+  /api/v1/workspaces/{workspaceID}/brands:
+    parameters: [{$ref: '#/components/parameters/WorkspaceID'}]
+    get:
+      tags: [brands]
+      operationId: listBrands
+      x-permission: brands.read
+      description: Members restricted to specific brands only see those brands.
+      responses: {'200': {description: Brands, content: {application/json: {schema: {type: object, properties: {data: {type: array, items: {$ref: '#/components/schemas/Brand'}}}}}}}}
+    post:
+      tags: [brands]
+      operationId: createBrand
+      x-permission: brands.manage
+      parameters: [{$ref: '#/components/parameters/IdempotencyKey'}]
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/BrandInput'}}}}
+      responses: {'201': {description: Created, content: {application/json: {schema: {type: object, properties: {data: {$ref: '#/components/schemas/Brand'}}}}}}, '403': {$ref: '#/components/responses/Forbidden'}, '422': {$ref: '#/components/responses/ValidationFailed'}}
+  /api/v1/workspaces/{workspaceID}/brands/{brandID}:
+    parameters: [{$ref: '#/components/parameters/WorkspaceID'}, {$ref: '#/components/parameters/BrandID'}]
+    get: {tags: [brands], operationId: getBrand, x-permission: brands.read, responses: {'200': {description: Brand, content: {application/json: {schema: {type: object, properties: {data: {$ref: '#/components/schemas/Brand'}}}}}}, '404': {$ref: '#/components/responses/NotFound'}}}
+    patch:
+      tags: [brands]
+      operationId: updateBrand
+      x-permission: brands.manage
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/BrandInput'}}}}
+      responses: {'200': {description: Updated, content: {application/json: {schema: {type: object, properties: {data: {$ref: '#/components/schemas/Brand'}}}}}}, '404': {$ref: '#/components/responses/NotFound'}, '422': {$ref: '#/components/responses/ValidationFailed'}}
+    delete: {tags: [brands], operationId: deleteBrand, x-permission: brands.manage, description: Soft delete, responses: {'204': {description: Deleted}, '404': {$ref: '#/components/responses/NotFound'}}}
+  /api/v1/workspaces/{workspaceID}/brands/{brandID}/websites:
+    parameters: [{$ref: '#/components/parameters/WorkspaceID'}, {$ref: '#/components/parameters/BrandID'}]
+    get: {tags: [brands], operationId: listWebsites, x-permission: brands.read, responses: {'200': {description: Websites, content: {application/json: {schema: {type: object, properties: {data: {type: array, items: {$ref: '#/components/schemas/Website'}}}}}}}}}
+    post:
+      tags: [brands]
+      operationId: createWebsite
+      x-permission: websites.manage
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/WebsiteInput'}}}}
+      responses: {'201': {description: Created, content: {application/json: {schema: {type: object, properties: {data: {$ref: '#/components/schemas/Website'}}}}}}, '422': {$ref: '#/components/responses/ValidationFailed'}}
+  /api/v1/workspaces/{workspaceID}/brands/{brandID}/websites/{websiteID}:
+    parameters: [{$ref: '#/components/parameters/WorkspaceID'}, {$ref: '#/components/parameters/BrandID'}, {name: websiteID, in: path, required: true, schema: {type: string, format: uuid}}]
+    patch:
+      tags: [brands]
+      operationId: updateWebsite
+      x-permission: websites.manage
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/WebsiteInput'}}}}
+      responses: {'200': {description: Updated, content: {application/json: {schema: {type: object, properties: {data: {$ref: '#/components/schemas/Website'}}}}}}, '404': {$ref: '#/components/responses/NotFound'}}
+    delete: {tags: [brands], operationId: deleteWebsite, x-permission: websites.manage, responses: {'204': {description: Deleted}, '404': {$ref: '#/components/responses/NotFound'}}}
+
+  /api/v1/workspaces/{workspaceID}/members:
+    parameters: [{$ref: '#/components/parameters/WorkspaceID'}]
+    get: {tags: [team], operationId: listMembers, x-permission: members.read, x-session-only: true, responses: {'200': {description: Members, content: {application/json: {schema: {type: object, properties: {data: {type: array, items: {$ref: '#/components/schemas/Member'}}}}}}}}}
+  /api/v1/workspaces/{workspaceID}/members/{memberID}:
+    parameters: [{$ref: '#/components/parameters/WorkspaceID'}, {name: memberID, in: path, required: true, schema: {type: string, format: uuid}}]
+    patch:
+      tags: [team]
+      operationId: updateMember
+      x-permission: members.manage
+      x-session-only: true
+      requestBody: {required: true, content: {application/json: {schema: {type: object, additionalProperties: false, properties: {role_id: {type: string, format: uuid}, all_brands: {type: boolean}, brand_ids: {type: array, items: {type: string, format: uuid}}, status: {type: string, enum: [active, suspended]}}}}}}
+      responses: {'204': {description: Updated}, '403': {$ref: '#/components/responses/Forbidden'}, '409': {$ref: '#/components/responses/Conflict'}}
+    delete: {tags: [team], operationId: removeMember, x-permission: members.manage, x-session-only: true, responses: {'204': {description: Removed}, '403': {$ref: '#/components/responses/Forbidden'}, '409': {$ref: '#/components/responses/Conflict'}}}
+  /api/v1/workspaces/{workspaceID}/invitations:
+    parameters: [{$ref: '#/components/parameters/WorkspaceID'}]
+    get: {tags: [team], operationId: listInvitations, x-permission: members.manage, x-session-only: true, responses: {'200': {description: Open invitations, content: {application/json: {schema: {type: object, properties: {data: {type: array, items: {$ref: '#/components/schemas/Invitation'}}}}}}}}}
+    post:
+      tags: [team]
+      operationId: createInvitation
+      x-permission: members.manage
+      x-session-only: true
+      requestBody: {required: true, content: {application/json: {schema: {type: object, required: [email, role_id], additionalProperties: false, properties: {email: {type: string, format: email}, role_id: {type: string, format: uuid}, all_brands: {type: boolean}, brand_ids: {type: array, items: {type: string, format: uuid}}}}}}}
+      responses: {'201': {description: Invitation e-mailed, content: {application/json: {schema: {type: object, properties: {data: {$ref: '#/components/schemas/Invitation'}}}}}}, '403': {$ref: '#/components/responses/Forbidden'}, '409': {$ref: '#/components/responses/Conflict'}}
+  /api/v1/workspaces/{workspaceID}/invitations/{invitationID}:
+    parameters: [{$ref: '#/components/parameters/WorkspaceID'}, {name: invitationID, in: path, required: true, schema: {type: string, format: uuid}}]
+    delete: {tags: [team], operationId: revokeInvitation, x-permission: members.manage, x-session-only: true, responses: {'204': {description: Revoked}, '404': {$ref: '#/components/responses/NotFound'}}}
+  /api/v1/workspaces/{workspaceID}/roles:
+    parameters: [{$ref: '#/components/parameters/WorkspaceID'}]
+    get: {tags: [team], operationId: listRoles, x-permission: members.read, x-session-only: true, responses: {'200': {description: System and custom roles, content: {application/json: {schema: {type: object, properties: {data: {type: array, items: {$ref: '#/components/schemas/Role'}}}}}}}}}
+    post:
+      tags: [team]
+      operationId: createRole
+      x-permission: roles.manage
+      x-session-only: true
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/RoleInput'}}}}
+      responses: {'201': {description: Created, content: {application/json: {schema: {type: object, properties: {data: {$ref: '#/components/schemas/Role'}}}}}}, '403': {$ref: '#/components/responses/Forbidden'}, '422': {$ref: '#/components/responses/ValidationFailed'}}
+  /api/v1/workspaces/{workspaceID}/roles/{roleID}:
+    parameters: [{$ref: '#/components/parameters/WorkspaceID'}, {name: roleID, in: path, required: true, schema: {type: string, format: uuid}}]
+    patch:
+      tags: [team]
+      operationId: updateRole
+      x-permission: roles.manage
+      x-session-only: true
+      requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/RoleInput'}}}}
+      responses: {'200': {description: Updated, content: {application/json: {schema: {type: object, properties: {data: {$ref: '#/components/schemas/Role'}}}}}}, '403': {$ref: '#/components/responses/Forbidden'}}
+    delete: {tags: [team], operationId: deleteRole, x-permission: roles.manage, x-session-only: true, responses: {'204': {description: Deleted}, '409': {$ref: '#/components/responses/Conflict'}}}
+  /api/v1/workspaces/{workspaceID}/api-keys:
+    parameters: [{$ref: '#/components/parameters/WorkspaceID'}]
+    get: {tags: [api-keys], operationId: listAPIKeys, x-permission: api_keys.manage, x-session-only: true, responses: {'200': {description: 'Keys (no secrets)', content: {application/json: {schema: {type: object, properties: {data: {type: array, items: {$ref: '#/components/schemas/APIKey'}}}}}}}}}
+    post:
+      tags: [api-keys]
+      operationId: createAPIKey
+      x-permission: api_keys.manage
+      x-session-only: true
+      description: Scopes must be a subset of the creator's permissions. AI-agent keys can never hold posts.approve or posts.publish.
+      requestBody: {required: true, content: {application/json: {schema: {type: object, required: [name, scopes], additionalProperties: false, properties: {name: {type: string, maxLength: 80}, scopes: {type: array, minItems: 1, items: {type: string}}, brand_ids: {type: array, items: {type: string, format: uuid}}, is_ai_agent: {type: boolean}, expires_in_days: {type: integer, minimum: 1, maximum: 3650}}}}}}
+      responses:
+        '201': {description: 'Created; token shown once', content: {application/json: {schema: {type: object, properties: {data: {type: object, required: [api_key, token], properties: {api_key: {$ref: '#/components/schemas/APIKey'}, token: {type: string}}}}}}}}
+        '403': {$ref: '#/components/responses/Forbidden'}
+        '422': {$ref: '#/components/responses/ValidationFailed'}
+  /api/v1/workspaces/{workspaceID}/api-keys/{keyID}:
+    parameters: [{$ref: '#/components/parameters/WorkspaceID'}, {name: keyID, in: path, required: true, schema: {type: string, format: uuid}}]
+    delete: {tags: [api-keys], operationId: revokeAPIKey, x-permission: api_keys.manage, x-session-only: true, responses: {'204': {description: Revoked}, '404': {$ref: '#/components/responses/NotFound'}}}
+  /api/v1/workspaces/{workspaceID}/audit-logs:
+    parameters: [{$ref: '#/components/parameters/WorkspaceID'}]
+    get:
+      tags: [audit]
+      operationId: listAuditLogs
+      x-permission: audit.read
+      parameters:
+        - {name: action, in: query, schema: {type: string, maxLength: 64}, description: 'Action prefix filter, e.g. brand.'}
+        - {name: actor_user_id, in: query, schema: {type: string, format: uuid}}
+        - {name: cursor, in: query, schema: {type: string, format: uuid}}
+        - {name: limit, in: query, schema: {type: integer, minimum: 1, maximum: 200, default: 50}}
+      responses: {'200': {description: Newest first, content: {application/json: {schema: {type: object, required: [data, next_cursor], properties: {data: {type: array, items: {$ref: '#/components/schemas/AuditLog'}}, next_cursor: {type: [string, 'null']}}}}}}}
+
+components:
+  securitySchemes:
+    cookieAuth: {type: apiKey, in: cookie, name: ds_session, description: 'Browser session; unsafe methods also need X-CSRF-Token equal to the ds_csrf cookie.'}
+    bearerAuth: {type: http, scheme: bearer, bearerFormat: 'dsk_<prefix>_<secret>'}
+    metricsToken: {type: http, scheme: bearer}
+  parameters:
+    WorkspaceID: {name: workspaceID, in: path, required: true, schema: {type: string, format: uuid}}
+    BrandID: {name: brandID, in: path, required: true, schema: {type: string, format: uuid}}
+    SessionID: {name: sessionID, in: path, required: true, schema: {type: string, format: uuid}}
+    IdempotencyKey: {name: Idempotency-Key, in: header, required: false, schema: {type: string, minLength: 8, maxLength: 255}}
+  responses:
+    BadRequest: {description: Bad request, content: {application/json: {schema: {$ref: '#/components/schemas/ErrorEnvelope'}}}}
+    Unauthorized: {description: 'unauthenticated | invalid_credentials | mfa_required | invalid_api_key', content: {application/json: {schema: {$ref: '#/components/schemas/ErrorEnvelope'}}}}
+    Forbidden: {description: 'forbidden | csrf_failed | origin_mismatch | session_required | role_escalation', content: {application/json: {schema: {$ref: '#/components/schemas/ErrorEnvelope'}}}}
+    NotFound: {description: "Not found (also returned for resources outside the caller's tenant or brand scope)", content: {application/json: {schema: {$ref: '#/components/schemas/ErrorEnvelope'}}}}
+    Conflict: {description: Conflict, content: {application/json: {schema: {$ref: '#/components/schemas/ErrorEnvelope'}}}}
+    ValidationFailed: {description: validation_failed with field details, content: {application/json: {schema: {$ref: '#/components/schemas/ErrorEnvelope'}}}}
+    RateLimited: {description: 'rate_limited (Retry-After header)', content: {application/json: {schema: {$ref: '#/components/schemas/ErrorEnvelope'}}}}
+  schemas:
+    ErrorEnvelope:
+      type: object
+      required: [error, request_id]
+      properties:
+        error: {type: object, required: [code, message], properties: {code: {type: string}, message: {type: string}, details: {type: object, additionalProperties: {type: string}}}}
+        request_id: {type: string}
+    AuthConfigEnvelope: {type: object, properties: {data: {type: object, required: [google_enabled, signup_enabled], properties: {google_enabled: {type: boolean}, signup_enabled: {type: boolean}}}}}
+    LoginRequest: {type: object, required: [email, password], additionalProperties: false, properties: {email: {type: string}, password: {type: string, maxLength: 1024}}}
+    LoginEnvelope: {type: object, properties: {data: {type: object, required: [mfa_required], properties: {mfa_required: {type: boolean}, user: {$ref: '#/components/schemas/User'}}}}}
+    MFAVerifyRequest: {type: object, additionalProperties: false, properties: {code: {type: string, pattern: '^[0-9 ]{6,7}$'}, recovery_code: {type: string}}, description: 'Exactly one of code or recovery_code.'}
+    RegisterRequest: {type: object, required: [email, password, display_name, workspace_name], additionalProperties: false, properties: {email: {type: string, format: email}, password: {type: string, minLength: 12, maxLength: 128}, display_name: {type: string, maxLength: 120}, workspace_name: {type: string, maxLength: 120}}}
+    UpdateMeRequest: {type: object, additionalProperties: false, properties: {display_name: {type: string, maxLength: 120}, locale: {type: string, enum: [th, en]}, timezone: {type: string}}}
+    CodeRequest: {type: object, additionalProperties: false, properties: {code: {type: string}, password: {type: string}}}
+    RecoveryCodesEnvelope: {type: object, properties: {data: {type: object, required: [recovery_codes], properties: {recovery_codes: {type: array, items: {type: string}, minItems: 10, maxItems: 10}}}}}
+    AcceptInvitationRequest: {type: object, required: [token], additionalProperties: false, properties: {token: {type: string}, display_name: {type: string}, password: {type: string}}}
+    AcceptInvitationEnvelope: {type: object, properties: {data: {type: object, required: [workspace_id, mfa_required], properties: {workspace_id: {type: string, format: uuid}, mfa_required: {type: boolean}}}}}
+    InvitationLookupEnvelope: {type: object, properties: {data: {type: object, required: [workspace_name, email, role_name, user_exists], properties: {workspace_name: {type: string}, email: {type: string}, role_name: {type: string}, user_exists: {type: boolean}, expires_at: {type: string, format: date-time}}}}}
+    User:
+      type: object
+      required: [id, email, display_name, locale, timezone, is_super_admin, totp_enabled, email_verified, has_password, created_at]
+      properties:
+        id: {type: string, format: uuid}
+        email: {type: string, format: email}
+        display_name: {type: string}
+        locale: {type: string, enum: [th, en]}
+        timezone: {type: string}
+        is_super_admin: {type: boolean}
+        totp_enabled: {type: boolean}
+        email_verified: {type: boolean}
+        has_password: {type: boolean}
+        created_at: {type: string, format: date-time}
+    UserEnvelope: {type: object, properties: {data: {type: object, required: [user], properties: {user: {$ref: '#/components/schemas/User'}}}}}
+    MeEnvelope:
+      type: object
+      properties:
+        data:
+          type: object
+          required: [user, workspaces]
+          properties:
+            user: {$ref: '#/components/schemas/User'}
+            workspaces: {type: array, items: {type: object, required: [id, name, slug, timezone, role_key, role_name], properties: {id: {type: string, format: uuid}, name: {type: string}, slug: {type: string}, timezone: {type: string}, role_key: {type: string}, role_name: {type: string}}}}
+    Session:
+      type: object
+      required: [id, auth_method, user_agent, ip, created_at, last_seen_at, expires_at, current]
+      properties: {id: {type: string, format: uuid}, auth_method: {type: string, enum: [password, google]}, user_agent: {type: string}, ip: {type: string}, created_at: {type: string, format: date-time}, last_seen_at: {type: string, format: date-time}, expires_at: {type: string, format: date-time}, current: {type: boolean}}
+    Permission: {type: object, required: [key, category, description_th, description_en], properties: {key: {type: string}, category: {type: string}, description_th: {type: string}, description_en: {type: string}}}
+    Workspace:
+      type: object
+      required: [id, name, slug, timezone, locale, currency, plan_code, created_at, updated_at]
+      properties: {id: {type: string, format: uuid}, name: {type: string}, slug: {type: string}, timezone: {type: string}, locale: {type: string}, currency: {type: string}, plan_code: {type: string}, created_at: {type: string, format: date-time}, updated_at: {type: string, format: date-time}}
+    WorkspaceAccessEnvelope:
+      type: object
+      properties:
+        data:
+          type: object
+          required: [workspace, access]
+          properties:
+            workspace: {$ref: '#/components/schemas/Workspace'}
+            access: {type: object, required: [role_key, role_name, permissions, all_brands, brand_ids], properties: {role_key: {type: string}, role_name: {type: string}, permissions: {type: array, items: {type: string}}, all_brands: {type: boolean}, brand_ids: {type: array, items: {type: string, format: uuid}}}}
+    AISettings:
+      type: object
+      properties: {system_prompt: {type: string}, tone_of_voice: {type: string}, target_audience: {type: string}, forbidden_words: {type: array, items: {type: string}, maxItems: 500}, hashtag_rules: {type: string}, cta_rules: {type: string}, logo_rules: {type: string}, content_guidelines: {type: string}, model: {type: string}, monthly_budget_thb: {type: number, minimum: 0}}
+    PublishingRules:
+      type: object
+      properties: {min_interval_minutes: {type: integer, minimum: 0, maximum: 10080, default: 120}, daily_post_limit: {type: integer, minimum: 0, maximum: 1000}, reels_min_lead_minutes: {type: integer, minimum: 0, default: 45}, duplicate_check: {type: boolean, default: true}, block_expired_content: {type: boolean, default: true}}
+    ApprovalPolicy:
+      type: object
+      properties: {mode: {type: string, enum: [manual, automatic, risk_based]}, levels: {type: integer, minimum: 0, maximum: 5}, allow_ai_self_approval: {type: boolean, default: false}}
+    BrandInput:
+      type: object
+      additionalProperties: false
+      properties:
+        name: {type: string, maxLength: 120}
+        slug: {type: string, pattern: '^[a-z0-9]+(-[a-z0-9]+)*$', maxLength: 60}
+        color: {type: string, pattern: '^#[0-9A-Fa-f]{6}$'}
+        description: {type: string, maxLength: 2000}
+        timezone: {type: string}
+        default_language: {type: string, enum: [th, en]}
+        status: {type: string, enum: [active, archived], description: Update only}
+        guidelines: {type: string, maxLength: 20000}
+        ai_settings: {$ref: '#/components/schemas/AISettings'}
+        publishing_rules: {$ref: '#/components/schemas/PublishingRules'}
+        approval_policy: {$ref: '#/components/schemas/ApprovalPolicy'}
+    Brand:
+      type: object
+      required: [id, workspace_id, name, slug, color, description, timezone, default_language, status, guidelines, ai_settings, publishing_rules, approval_policy, created_at, updated_at]
+      properties:
+        id: {type: string, format: uuid}
+        workspace_id: {type: string, format: uuid}
+        name: {type: string}
+        slug: {type: string}
+        color: {type: string}
+        description: {type: string}
+        timezone: {type: string}
+        default_language: {type: string}
+        status: {type: string, enum: [active, archived]}
+        guidelines: {type: string}
+        ai_settings: {$ref: '#/components/schemas/AISettings'}
+        publishing_rules: {$ref: '#/components/schemas/PublishingRules'}
+        approval_policy: {$ref: '#/components/schemas/ApprovalPolicy'}
+        created_at: {type: string, format: date-time}
+        updated_at: {type: string, format: date-time}
+    WebsiteInput: {type: object, additionalProperties: false, properties: {name: {type: string, maxLength: 120}, url: {type: string, format: uri}, cms_type: {type: string, enum: [none, ghost, wordpress, custom, rss]}}}
+    Website: {type: object, required: [id, brand_id, name, url, cms_type, created_at], properties: {id: {type: string, format: uuid}, brand_id: {type: string, format: uuid}, name: {type: string}, url: {type: string}, cms_type: {type: string}, created_at: {type: string, format: date-time}}}
+    Member:
+      type: object
+      required: [id, user_id, email, display_name, role_id, role_key, role_name, all_brands, brand_ids, status, totp_enabled, last_login_at, created_at]
+      properties: {id: {type: string, format: uuid}, user_id: {type: string, format: uuid}, email: {type: string}, display_name: {type: string}, role_id: {type: string, format: uuid}, role_key: {type: string}, role_name: {type: string}, all_brands: {type: boolean}, brand_ids: {type: array, items: {type: string, format: uuid}}, status: {type: string, enum: [active, suspended]}, totp_enabled: {type: boolean}, last_login_at: {type: [string, 'null'], format: date-time}, created_at: {type: string, format: date-time}}
+    Invitation: {type: object, required: [id, email, role_id, all_brands, brand_ids, expires_at, created_at], properties: {id: {type: string, format: uuid}, email: {type: string}, role_id: {type: string, format: uuid}, role_name: {type: string}, all_brands: {type: boolean}, brand_ids: {type: array, items: {type: string, format: uuid}}, expires_at: {type: string, format: date-time}, created_at: {type: string, format: date-time}}}
+    RoleInput: {type: object, additionalProperties: false, properties: {key: {type: string, pattern: '^[a-z0-9_]{2,40}$', description: Create only}, name: {type: string, maxLength: 80}, description: {type: string, maxLength: 500}, permissions: {type: array, items: {type: string}}}}
+    Role: {type: object, required: [id, key, name, description, is_system, permissions], properties: {id: {type: string, format: uuid}, key: {type: string}, name: {type: string}, description: {type: string}, is_system: {type: boolean}, permissions: {type: array, items: {type: string}}}}
+    APIKey:
+      type: object
+      required: [id, name, prefix, scopes, brand_ids, is_ai_agent, expires_at, last_used_at, revoked_at, created_at]
+      properties: {id: {type: string, format: uuid}, name: {type: string}, prefix: {type: string}, scopes: {type: array, items: {type: string}}, brand_ids: {type: [array, 'null'], items: {type: string, format: uuid}}, is_ai_agent: {type: boolean}, expires_at: {type: [string, 'null'], format: date-time}, last_used_at: {type: [string, 'null'], format: date-time}, revoked_at: {type: [string, 'null'], format: date-time}, created_at: {type: string, format: date-time}}
+    AuditLog:
+      type: object
+      required: [id, action, actor_type, target_type, target_id, ip, metadata, created_at]
+      properties: {id: {type: string, format: uuid}, action: {type: string}, actor_type: {type: string, enum: [user, api_key, system]}, actor_email: {type: [string, 'null']}, actor_name: {type: [string, 'null']}, actor_key_name: {type: [string, 'null']}, brand_id: {type: [string, 'null'], format: uuid}, target_type: {type: string}, target_id: {type: string}, ip: {type: string}, metadata: {type: object}, created_at: {type: string, format: date-time}}

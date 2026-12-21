@@ -1,0 +1,107 @@
+# DESIGN.md — Dream Social web
+
+แหล่งความจริงเดียวของระบบออกแบบ (CSS tokens ใน `app/globals.css` และ components เป็นภาพสะท้อนของไฟล์นี้)
+
+## 1. Discovery
+
+- **Artifact**: SaaS application / operations dashboard (settings-heavy in Phase 1, publishing desk later)
+- **ผู้ใช้**: นักพัฒนาเดี่ยวชาวไทยและทีมเล็กของ SunnyBooks / Green4Living ใช้งานทุกวัน หลายชั่วโมง
+- **Primary job**: ตั้งค่าแบรนด์ ทีม และสิทธิ์ให้ถูกต้อง แล้ว (ตั้งแต่ Phase 2) วางแผนและเผยแพร่โพสต์อย่างมีระเบียบ
+- **Brand adjectives**: ไว้ใจได้ (trustworthy), เป็นระเบียบ (orderly), สงบ (calm), แม่นยำ (precise), อบอุ่นแบบไทย (warm-Thai)
+- **Aesthetic essence**: “navy editorial desk”
+
+## 2. Aesthetic commitment
+
+Editorial operations desk: navy rail (#1B2138) แบบหนังสือพิมพ์/โต๊ะบรรณาธิการ + พื้นที่ทำงานสีอ่อน (#F8FAFC) ความหนาแน่นปานกลาง
+เน้นตาราง ตัวเลข tabular และ hairline borders ไม่ใช้ gradient, glow, glassmorphism หรือ emoji
+
+**Signature move**: แถบนำทาง navy ถาวรพร้อม *phase badges* (P2–P6) ที่บอกตรง ๆ ว่าเมนูไหนยังไม่พร้อม และ
+หน้า placeholder ที่มี roadmap 8 Phase แทนข้อมูลปลอม (ความซื่อสัตย์เป็นส่วนหนึ่งของแบรนด์)
+
+## 3. Typography
+
+- Body + UI: **IBM Plex Sans Thai** (ไทย + ละติน) ต่อด้วย IBM Plex Sans (ละตินที่ละเอียดกว่า)
+- Mono: **IBM Plex Mono** สำหรับ slug, permission keys, API key prefix, IP, request id
+- เหตุผล: Plex เป็น humanist-grotesque ที่ “แม่นยำแต่ไม่เย็นชา” ตรงกับ adjectives และตระกูลเดียวกันครอบคลุมไทย/ละติน/mono
+- line-height body 1.7 (ภาษาไทยมีสระบน-ล่างซ้อน), heading 1.35, `text-wrap: balance`
+- Scale (ratio 1.2, base 14px UI / 16px mobile input): 12 · 14 · 16 · 20 · 24 · 30
+- ตัวเลขในตารางและสถิติใช้ `.tabular` (tabular-nums)
+
+## 4. Color (OKLCH)
+
+| Role | Light | Dark |
+|---|---|---|
+| background | oklch(0.984 0.003 247.9) = #F8FAFC | oklch(0.165 0.022 272) |
+| foreground | oklch(0.254 0.044 271.8) = #1B2138 | oklch(0.94 0.01 268) |
+| card | white | oklch(0.205 0.026 272) |
+| primary | oklch(0.488 0.195 268.8) = #354FCC | oklch(0.70 0.14 268) (desaturated, lighter) |
+| muted-foreground | oklch(0.48 0.03 265) | oklch(0.70 0.025 268) |
+| border (decorative) | oklch(0.905 0.01 262) | oklch(0.30 0.028 272) |
+| input (control edge) | oklch(0.64 0.02 262) | oklch(0.52 0.03 270) |
+| destructive | oklch(0.54 0.2 27) | oklch(0.70 0.16 25) |
+| success / warning | oklch(0.50 0.12 155) / oklch(0.52 0.12 65) | oklch(0.75 0.14 155) / oklch(0.80 0.13 75) |
+| sidebar | #1B2138 | oklch(0.135 0.02 272) |
+
+Distribution ≈ 60 neutral / 30 navy / 10 primary blue. Primary ใช้กับ action หลัก, focus ring, active state เท่านั้น
+
+### Contrast (คำนวณจาก OKLCH → sRGB, WCAG 2.x)
+
+| Pair | Ratio |
+|---|---|
+| light fg / bg | 15.2 : 1 |
+| light muted-fg / bg | 6.3 : 1 |
+| white on primary (button) | 6.7 : 1 |
+| primary text on bg | 6.4 : 1 |
+| input border vs white (non-text ≥ 3:1) | 3.4 : 1 |
+| sidebar fg / sidebar | 11.1 : 1 |
+| sidebar muted / sidebar | 5.5 : 1 |
+| sidebar active text / sidebar-accent | 7.5 : 1 |
+| dark fg / bg | 16.2 : 1 |
+| dark muted-fg / card | 6.7 : 1 |
+| dark primary text / card | 6.6 : 1 |
+| dark primary-fg on primary (button) | 6.9 : 1 |
+| dark input border vs card | 3.1 : 1 |
+| success/warning/destructive subtle pairs (both themes) | ≥ 5.8 : 1 |
+
+## 5. Tokens
+
+- Spacing base 4px; tight within groups (gap-1.5/2), generous between sections (space-y-6/8/10)
+- Radius: 8px (`--radius`) for controls/cards, full for pills/avatars — max 2 values
+- Shadow: **none on cards** (defined-edge approach: 1px border). Overlays (dialog, menu) keep one elevation shadow
+- Motion: `--duration-fast 120ms`, `--duration-base 180ms`, ease-out; only opacity/transform; `prefers-reduced-motion` collapses all
+
+## 6. Craft decisions
+
+- **Layout**: desktop ≥1024px persistent navy rail (collapsible to icons, persisted); tablet/mobile → left drawer (Radix Dialog sheet). Content max-w-6xl. Forms use a two-column section grid (label column 16rem + fields).
+- **Navigation**: 20 items in master-prompt order, grouped Content (1–10) / Insights (11–13) / Workspace (14–20). Items hidden when the user lacks the read permission. Upcoming items are dimmed + `P{n}` badge with screen-reader text.
+- **Components**: shadcn/ui (new-york) over radix-ui, shadows stripped from controls. Native `<select>` for time zone / role / brand filter (best keyboard + SR behaviour, 400+ zones).
+- **States**: every data region has skeleton loading (`role=status`, `aria-busy`), empty (dashed border + copy), error (`role=alert` + request id + retry), success (sonner toasts, aria-live).
+- **Forms**: real `<label>`s, hints + errors wired via `aria-describedby`, `aria-invalid`; 422 `details` mapped onto fields; first invalid field focused.
+- **Iconography**: lucide 1.x at 16px, 2px stroke, one set only. Brand mark is a custom crescent + post-lines glyph.
+- **Imagery**: no stock/AI art. Auth aside uses an abstract week-grid drawn from the product's own calendar.
+- **Dark mode**: designed, not inverted — near-black navy surfaces, elevation by lightness (bg < card < popover), primary desaturated to 0.70 L with dark text on buttons.
+- **Destructive actions**: confirm dialog (AlertDialog), stays open while pending; secrets (API token, recovery codes) require an explicit acknowledgement before dismissal.
+
+## 7. Accessibility gate
+
+- Skip link → `#main-content`; `aria-current=page` on nav; `aria-current=date` in mini calendar
+- Visible focus ring (`outline 2px var(--ring)`), never removed without replacement
+- Targets ≥ 32px (controls 36px; icon buttons 32–36px)
+- Color never the only signal (status badges carry text/icons)
+- `<html lang>` follows the active locale
+- Manual checks still needed: screen-reader announcement order for toasts, 200% zoom reflow on the brand form
+
+## 8. Slop audit (self-check)
+
+| Tell | Status |
+|---|---|
+| Inter/Roboto primary | ✅ avoided (IBM Plex Sans Thai) |
+| Purple/indigo gradient | ✅ none (brand blue #354FCC solid, no gradients) |
+| Icon tile above heading cards | ✅ avoided (stat tiles are text-first) |
+| Border + diffuse shadow stacked | ✅ removed from cards/inputs |
+| Gradient text / glow / glass | ✅ none |
+| Fake metrics | ✅ none — later-phase widgets show honest phase states |
+
+## Changelog
+
+- 2026-12-21 — v1: Phase 1 foundation (tokens, shell, auth, brands, team, API keys, activity, settings)

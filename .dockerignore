@@ -1,0 +1,9 @@
+.git
+apps/web/node_modules
+apps/web/.next
+bin
+docs
+**/*_test.go
+.env
+.env.*
+!.env.example

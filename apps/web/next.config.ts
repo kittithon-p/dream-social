@@ -1,0 +1,29 @@
+import type { NextConfig } from 'next'
+
+/**
+ * API_ORIGIN is read when the config loads. Rewrites are serialized at build time into the standalone
+ * output, so Docker builds must pass API_ORIGIN as a build argument. In production Caddy routes /api/*
+ * straight to the Go API, so these rewrites only matter for local development.
+ */
+const apiOrigin = (process.env.API_ORIGIN ?? 'http://localhost:8080').replace(/\/+$/, '')
+
+const securityHeaders = [
+  { key: 'X-Content-Type-Options', value: 'nosniff' },
+  { key: 'X-Frame-Options', value: 'DENY' },
+  { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
+  { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=(), browsing-topics=()' },
+]
+
+const nextConfig: NextConfig = {
+  output: 'standalone',
+  poweredByHeader: false,
+  reactStrictMode: true,
+  async rewrites() {
+    return [{ source: '/api/:path*', destination: `${apiOrigin}/api/:path*` }]
+  },
+  async headers() {
+    return [{ source: '/:path*', headers: securityHeaders }]
+  },
+}
+
+export default nextConfig

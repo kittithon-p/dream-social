@@ -1,0 +1,129 @@
+# Production-like stack for one VPS. Secrets come from .env (never committed). See docs/DEPLOYMENT.md.
+name: dream-social
+
+x-go-service: &go-service
+  image: ${DS_IMAGE:-dream-social:local}
+  build:
+    context: .
+    args:
+      VERSION: ${DS_VERSION:-dev}
+  env_file:
+    - path: .env
+      required: true
+  restart: unless-stopped
+  depends_on:
+    postgres: {condition: service_healthy}
+    redis: {condition: service_healthy}
+  read_only: true
+  security_opt: ["no-new-privileges:true"]
+  networks: [backend]
+
+services:
+  postgres:
+    image: postgres:18-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-dream_social}
+      POSTGRES_USER: ${POSTGRES_USER:-dream_social}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD in .env}
+    volumes:
+      - pgdata:/var/lib/postgresql
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    networks: [backend]
+
+  redis:
+    image: redis:8-alpine
+    restart: unless-stopped
+    # AOF keeps queued jobs across restarts; PostgreSQL remains the source of truth either way.
+    command: ["redis-server", "--appendonly", "yes", "--requirepass", "${REDIS_PASSWORD:?set REDIS_PASSWORD in .env}", "--maxmemory-policy", "noeviction"]
+    volumes:
+      - redisdata:/data
+    healthcheck:
+      test: ["CMD-SHELL", "redis-cli -a \"$$REDIS_PASSWORD\" --no-auth-warning ping | grep -q PONG"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+    environment:
+      REDIS_PASSWORD: ${REDIS_PASSWORD}
+    networks: [backend]
+
+  migrate:
+    <<: *go-service
+    command: ["migrate", "up"]
+    restart: "no"
+
+  api:
+    <<: *go-service
+    command: ["serve"]
+    depends_on:
+      migrate: {condition: service_completed_successfully}
+    expose: ["8080"]
+    healthcheck:
+      test: ["CMD", "/app/api", "healthcheck", "http://127.0.0.1:8080/healthz"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+    networks: [backend, edge]
+
+  worker:
+    <<: *go-service
+    entrypoint: ["/app/worker"]
+    command: []
+    healthcheck:
+      test: ["CMD", "/app/api", "healthcheck", "http://127.0.0.1:8081/healthz"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+    depends_on:
+      migrate: {condition: service_completed_successfully}
+
+  scheduler:
+    <<: *go-service
+    entrypoint: ["/app/scheduler"]
+    command: []
+    healthcheck:
+      test: ["CMD", "/app/api", "healthcheck", "http://127.0.0.1:8082/healthz"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+    depends_on:
+      migrate: {condition: service_completed_successfully}
+
+  web:
+    image: ${DS_WEB_IMAGE:-dream-social-web:local}
+    build:
+      context: apps/web
+      args:
+        API_ORIGIN: http://api:8080   # baked into Next rewrites at build time (Caddy also routes /api/* to Go)
+    restart: unless-stopped
+    environment:
+      API_ORIGIN: http://api:8080
+      NODE_ENV: production
+    depends_on: [api]
+    expose: ["3000"]
+    networks: [backend, edge]
+
+  caddy:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    ports: ["80:80", "443:443"]
+    environment:
+      DS_DOMAIN: ${DS_DOMAIN:-social.sunnybooks.com}
+    volumes:
+      - ./infrastructure/deployment/Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddydata:/data
+    depends_on: [web, api]
+    networks: [edge]
+
+volumes:
+  pgdata:
+  redisdata:
+  caddydata:
+
+networks:
+  backend:
+  edge:

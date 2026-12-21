@@ -1,0 +1,80 @@
+// Command worker processes background jobs from Asynq (Redis). Job state lives in PostgreSQL; Redis only transports
+// event ids, so a Redis or worker restart never loses work (the scheduler re-relays unprocessed outbox events).
+package main
+
+import (
+	"context"
+	"fmt"
+	"net/http"
+	"os"
+	"os/signal"
+	"syscall"
+	"time"
+
+	"github.com/go-chi/chi/v5"
+	"github.com/hibiken/asynq"
+	"golang.org/x/sync/errgroup"
+
+	"github.com/kittithon-p/dream-social/internal/app"
+	"github.com/kittithon-p/dream-social/internal/jobs"
+	"github.com/kittithon-p/dream-social/internal/outbox"
+	"github.com/kittithon-p/dream-social/internal/platform/health"
+	"github.com/kittithon-p/dream-social/internal/platform/metrics"
+)
+
+func main() {
+	if err := run(); err != nil {
+		fmt.Fprintln(os.Stderr, "error:", err)
+		os.Exit(1)
+	}
+}
+
+func run() error {
+	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
+	rt, err := app.Bootstrap(ctx, "worker")
+	if err != nil {
+		return err
+	}
+	defer rt.Close()
+	mailer, err := rt.Mailer()
+	if err != nil {
+		return err
+	}
+	proc := &outbox.Processor{Pool: rt.Pool, Log: rt.Log, Handlers: jobs.Handlers(rt.Keys, mailer)}
+	srv := asynq.NewServer(rt.RedisOpt, asynq.Config{
+		Concurrency:     rt.Cfg.WorkerConcurrency,
+		Queues:          map[string]int{"critical": 6, "default": 3, "low": 1},
+		ShutdownTimeout: 25 * time.Second,
+		Logger:          asynqLogger{rt},
+		RetryDelayFunc:  jobs.RetryDelay,
+	})
+	mux := asynq.NewServeMux()
+	mux.HandleFunc(outbox.TaskType, proc.ProcessTask)
+
+	m := metrics.New("worker")
+	r := chi.NewRouter()
+	r.Get("/healthz", health.Live)
+	r.Get("/readyz", health.Ready(app.Version, health.Check{Name: "postgres", Fn: rt.Pool.Ping}, health.Check{Name: "redis", Fn: func(ctx context.Context) error { return rt.Redis.Ping(ctx).Err() }}))
+	r.Method(http.MethodGet, "/metrics", m.Handler(rt.Cfg.MetricsToken))
+
+	g, gctx := errgroup.WithContext(ctx)
+	g.Go(func() error {
+		if err := srv.Start(mux); err != nil {
+			return err
+		}
+		<-gctx.Done()
+		srv.Shutdown()
+		return nil
+	})
+	g.Go(func() error { return app.Serve(gctx, app.NewHTTPServer(rt.Cfg.WorkerAddr, r), rt.Log) })
+	return g.Wait()
+}
+
+type asynqLogger struct{ rt *app.Runtime }
+
+func (l asynqLogger) Debug(args ...any) { l.rt.Log.Debug(fmt.Sprint(args...)) }
+func (l asynqLogger) Info(args ...any)  { l.rt.Log.Info(fmt.Sprint(args...)) }
+func (l asynqLogger) Warn(args ...any)  { l.rt.Log.Warn(fmt.Sprint(args...)) }
+func (l asynqLogger) Error(args ...any) { l.rt.Log.Error(fmt.Sprint(args...)) }
+func (l asynqLogger) Fatal(args ...any) { l.rt.Log.Error(fmt.Sprint(args...)); os.Exit(1) }

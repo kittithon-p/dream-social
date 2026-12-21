@@ -1,0 +1,86 @@
+'use client'
+
+import { BrandMark } from '@/components/app/brand-mark'
+import { useI18n } from '@/components/providers/i18n-provider'
+import { cn } from '@/lib/utils'
+
+/** Split auth layout: form column + navy brand panel (lg and up). */
+export function AuthFrame({ children }: { children: React.ReactNode }) {
+  const { dict, locale, setGuestLocale } = useI18n()
+  return (
+    <div className="grid min-h-dvh lg:grid-cols-[minmax(0,1fr)_minmax(0,0.9fr)]">
+      <div className="flex flex-col px-6 py-8 sm:px-10">
+        <div className="flex items-center justify-between gap-4">
+          <div className="flex items-center gap-2.5">
+            <BrandMark />
+            <span className="font-semibold tracking-tight">Dream Social</span>
+          </div>
+          <div role="group" aria-label={dict.shell.language} className="flex rounded-md border border-border p-0.5 text-xs">
+            {(['th', 'en'] as const).map((option) => (
+              <button
+                key={option}
+                type="button"
+                lang={option}
+                aria-pressed={locale === option}
+                onClick={() => setGuestLocale(option)}
+                className={cn(
+                  'min-h-7 min-w-10 rounded px-2 font-medium transition-colors',
+                  locale === option ? 'bg-secondary text-secondary-foreground' : 'text-muted-foreground hover:text-foreground',
+                )}
+              >
+                {option === 'th' ? 'ไทย' : 'EN'}
+              </button>
+            ))}
+          </div>
+        </div>
+        <main id="main-content" className="flex flex-1 items-center justify-center py-10">
+          <div className="w-full max-w-sm">{children}</div>
+        </main>
+        <p className="text-xs text-muted-foreground">{dict.auth.trustLine}</p>
+      </div>
+      <aside className="relative hidden overflow-hidden bg-sidebar text-sidebar-foreground lg:flex lg:flex-col lg:justify-end lg:p-12">
+        <AuthPanelGraphic />
+        <div className="relative max-w-md space-y-3">
+          <p className="text-2xl leading-snug font-semibold text-sidebar-accent-foreground">{dict.auth.asideTitle}</p>
+          <p className="text-sm text-sidebar-foreground">{dict.auth.asideBody}</p>
+        </div>
+      </aside>
+    </div>
+  )
+}
+
+/** A schematic week grid: the product's calendar rendered as an abstract graphic, not stock imagery. */
+function AuthPanelGraphic() {
+  const slots = [
+    [1, 0, 2, 0, 1, 0, 0],
+    [0, 2, 0, 1, 0, 2, 0],
+    [2, 0, 1, 0, 2, 0, 1],
+    [0, 1, 0, 2, 0, 0, 2],
+  ]
+  return (
+    <div className="absolute inset-x-12 top-12 grid grid-cols-7 gap-2 opacity-90" aria-hidden>
+      {slots.flatMap((row, rowIndex) =>
+        row.map((value, colIndex) => (
+          <div key={`${rowIndex}-${colIndex}`} className="flex aspect-square flex-col justify-end gap-1 rounded-md border border-sidebar-border p-1.5">
+            {value === 1 ? <span className="h-1.5 rounded-full bg-sidebar-primary" /> : null}
+            {value === 2 ? (
+              <>
+                <span className="h-1.5 rounded-full bg-[#7FD1AE]" />
+                <span className="h-1.5 w-2/3 rounded-full bg-sidebar-primary/60" />
+              </>
+            ) : null}
+          </div>
+        )),
+      )}
+    </div>
+  )
+}
+
+export function AuthHeading({ title, description }: { title: string; description?: React.ReactNode }) {
+  return (
+    <div className="mb-8 space-y-2">
+      <h1 className="text-2xl font-semibold tracking-tight">{title}</h1>
+      {description ? <p className="text-sm text-muted-foreground">{description}</p> : null}
+    </div>
+  )
+}

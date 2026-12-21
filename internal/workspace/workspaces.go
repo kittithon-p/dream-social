@@ -1,0 +1,206 @@
+package workspace
+
+import (
+	"net/http"
+	"regexp"
+	"strings"
+	"time"
+	"unicode/utf8"
+
+	"github.com/google/uuid"
+
+	"github.com/kittithon-p/dream-social/internal/audit"
+	"github.com/kittithon-p/dream-social/internal/auth"
+	"github.com/kittithon-p/dream-social/internal/identity"
+	"github.com/kittithon-p/dream-social/internal/platform/db"
+	"github.com/kittithon-p/dream-social/internal/platform/httpx"
+	"github.com/kittithon-p/dream-social/internal/rbac"
+	"github.com/kittithon-p/dream-social/internal/store"
+	"github.com/kittithon-p/dream-social/internal/workspace/slug"
+)
+
+// WorkspaceDTO is the API view of a workspace.
+type WorkspaceDTO struct {
+	ID        uuid.UUID `json:"id"`
+	Name      string    `json:"name"`
+	Slug      string    `json:"slug"`
+	Timezone  string    `json:"timezone"`
+	Locale    string    `json:"locale"`
+	Currency  string    `json:"currency"`
+	PlanCode  string    `json:"plan_code"`
+	CreatedAt time.Time `json:"created_at"`
+	UpdatedAt time.Time `json:"updated_at"`
+}
+
+func toWorkspaceDTO(w store.Workspace) WorkspaceDTO {
+	return WorkspaceDTO{ID: w.ID, Name: w.Name, Slug: w.Slug, Timezone: w.Timezone, Locale: w.Locale, Currency: w.Currency, PlanCode: w.PlanCode, CreatedAt: w.CreatedAt, UpdatedAt: w.UpdatedAt}
+}
+
+// AccessDTO tells the web app what the caller may do in the workspace.
+type AccessDTO struct {
+	RoleKey     string      `json:"role_key"`
+	RoleName    string      `json:"role_name"`
+	Permissions []string    `json:"permissions"`
+	AllBrands   bool        `json:"all_brands"`
+	BrandIDs    []uuid.UUID `json:"brand_ids"`
+}
+
+var currencyRe = regexp.MustCompile(`^[A-Z]{3}$`)
+
+func (s *Service) handleListPermissions(w http.ResponseWriter, r *http.Request) error {
+	rows, err := s.q().ListPermissions(r.Context())
+	if err != nil {
+		return err
+	}
+	httpx.Data(w, http.StatusOK, rows)
+	return nil
+}
+
+func (s *Service) handleListWorkspaces(w http.ResponseWriter, r *http.Request) error {
+	ctx := r.Context()
+	p := identity.PrincipalFrom(ctx)
+	out := []WorkspaceDTO{}
+	if p.IsAPIKey() {
+		ws, err := s.q().GetWorkspace(ctx, p.APIKeyWorkspaceID)
+		if err != nil {
+			return err
+		}
+		httpx.Data(w, http.StatusOK, append(out, toWorkspaceDTO(ws)))
+		return nil
+	}
+	rows, err := s.q().ListWorkspacesForUser(ctx, p.UserID)
+	if err != nil {
+		return err
+	}
+	for _, row := range rows {
+		out = append(out, toWorkspaceDTO(store.Workspace{ID: row.ID, Name: row.Name, Slug: row.Slug, Timezone: row.Timezone, Locale: row.Locale, Currency: row.Currency, PlanCode: row.PlanCode, CreatedAt: row.CreatedAt, UpdatedAt: row.UpdatedAt}))
+	}
+	httpx.Data(w, http.StatusOK, out)
+	return nil
+}
+
+type createWorkspaceRequest struct {
+	Name     string `json:"name"`
+	Slug     string `json:"slug"`
+	Timezone string `json:"timezone"`
+}
+
+func (s *Service) handleCreateWorkspace(w http.ResponseWriter, r *http.Request) error {
+	var req createWorkspaceRequest
+	if err := httpx.DecodeJSON(w, r, &req); err != nil {
+		return err
+	}
+	ctx := r.Context()
+	p := identity.PrincipalFrom(ctx)
+	req.Name = strings.TrimSpace(req.Name)
+	if req.Slug == "" {
+		req.Slug = slug.Make(req.Name)
+	}
+	if req.Timezone == "" {
+		req.Timezone = "Asia/Bangkok"
+	}
+	v := httpx.Validation{}
+	v.Check(validText(req.Name, 1, 120), "name", "must be 1-120 characters")
+	v.Check(slug.Valid(req.Slug), "slug", "lowercase letters, digits and single dashes, max 60")
+	v.Check(auth.ValidTimezone(req.Timezone), "timezone", "must be an IANA time zone")
+	if err := v.Err(); err != nil {
+		return err
+	}
+	var ws store.Workspace
+	err := db.InTx(ctx, s.Pool, func(q *store.Queries) error {
+		owner, err := q.GetSystemRoleByKey(ctx, rbac.RoleOwner)
+		if err != nil {
+			return err
+		}
+		ws, err = q.CreateWorkspace(ctx, store.CreateWorkspaceParams{Name: req.Name, Slug: req.Slug, Timezone: req.Timezone, Locale: "th", Currency: "THB", CreatedBy: &p.UserID})
+		if db.IsNotFound(err) {
+			return httpx.Validation{"slug": "already taken"}.Err()
+		}
+		if err != nil {
+			return err
+		}
+		if _, err := q.AddMember(ctx, store.AddMemberParams{WorkspaceID: ws.ID, UserID: p.UserID, RoleID: owner.ID, AllBrands: true}); err != nil {
+			return err
+		}
+		return audit.Record(ctx, q, r.UserAgent(), audit.Entry{WorkspaceID: &ws.ID, Action: "workspace.create", TargetType: "workspace", TargetID: ws.ID.String()})
+	})
+	if err != nil {
+		return err
+	}
+	httpx.Data(w, http.StatusCreated, toWorkspaceDTO(ws))
+	return nil
+}
+
+func (s *Service) handleGetWorkspace(w http.ResponseWriter, r *http.Request) error {
+	ctx := r.Context()
+	a := identity.AccessFrom(ctx)
+	ws, err := s.q().GetWorkspace(ctx, a.WorkspaceID)
+	if err != nil {
+		return err
+	}
+	brands := a.BrandIDs
+	if brands == nil {
+		brands = []uuid.UUID{}
+	}
+	httpx.Data(w, http.StatusOK, map[string]any{"workspace": toWorkspaceDTO(ws), "access": AccessDTO{RoleKey: a.RoleKey, RoleName: a.RoleName, Permissions: a.Permissions(), AllBrands: a.AllBrands, BrandIDs: brands}})
+	return nil
+}
+
+type updateWorkspaceRequest struct {
+	Name     *string `json:"name"`
+	Timezone *string `json:"timezone"`
+	Locale   *string `json:"locale"`
+	Currency *string `json:"currency"`
+}
+
+func (s *Service) handleUpdateWorkspace(w http.ResponseWriter, r *http.Request) error {
+	var req updateWorkspaceRequest
+	if err := httpx.DecodeJSON(w, r, &req); err != nil {
+		return err
+	}
+	ctx := r.Context()
+	a := identity.AccessFrom(ctx)
+	cur, err := s.q().GetWorkspace(ctx, a.WorkspaceID)
+	if err != nil {
+		return err
+	}
+	arg := store.UpdateWorkspaceParams{ID: cur.ID, Name: cur.Name, Timezone: cur.Timezone, Locale: cur.Locale, Currency: cur.Currency}
+	v := httpx.Validation{}
+	if req.Name != nil {
+		arg.Name = strings.TrimSpace(*req.Name)
+		v.Check(validText(arg.Name, 1, 120), "name", "must be 1-120 characters")
+	}
+	if req.Timezone != nil {
+		arg.Timezone = *req.Timezone
+		v.Check(auth.ValidTimezone(arg.Timezone), "timezone", "must be an IANA time zone")
+	}
+	if req.Locale != nil {
+		arg.Locale = *req.Locale
+		v.Check(arg.Locale == "th" || arg.Locale == "en", "locale", "must be th or en")
+	}
+	if req.Currency != nil {
+		arg.Currency = strings.ToUpper(*req.Currency)
+		v.Check(currencyRe.MatchString(arg.Currency), "currency", "must be an ISO 4217 code such as THB")
+	}
+	if err := v.Err(); err != nil {
+		return err
+	}
+	var ws store.Workspace
+	err = db.InTx(ctx, s.Pool, func(q *store.Queries) error {
+		var err error
+		if ws, err = q.UpdateWorkspace(ctx, arg); err != nil {
+			return err
+		}
+		return audit.Record(ctx, q, r.UserAgent(), audit.Entry{WorkspaceID: &ws.ID, Action: "workspace.update", TargetType: "workspace", TargetID: ws.ID.String()})
+	})
+	if err != nil {
+		return err
+	}
+	httpx.Data(w, http.StatusOK, toWorkspaceDTO(ws))
+	return nil
+}
+
+func validText(s string, min, max int) bool {
+	n := utf8.RuneCountInString(s)
+	return n >= min && n <= max
+}
