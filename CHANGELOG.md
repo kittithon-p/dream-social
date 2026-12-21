@@ -28,6 +28,7 @@
 - Timestamp ใน API เป็น UTC เสมอ
 - Idempotency store ไม่เก็บ response ที่มี secret (API key token, TOTP secret, recovery codes)
 - ตัวอักษรย่อ avatar ของชื่อภาษาไทยข้ามสระนำ (เ แ โ ใ ไ)
+- `.env.example`: ใส่เครื่องหมายคำพูดให้ค่าที่มีช่องว่าง (`MAIL_FROM`, `BOOTSTRAP_WORKSPACE`) — เดิม `make run-api` ที่ `source .env` จะ error (พบจากการ run จริง)
 
 ### Security
 - ไม่มี production credential ใน repo/test; integration test ยอมเฉพาะ DB บน loopback
