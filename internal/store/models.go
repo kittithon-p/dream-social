@@ -10,6 +10,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5/pgtype"
 )
 
 type ApiKey struct {
@@ -26,6 +27,43 @@ type ApiKey struct {
 	LastUsedAt  *time.Time  `json:"last_used_at"`
 	RevokedAt   *time.Time  `json:"revoked_at"`
 	CreatedAt   time.Time   `json:"created_at"`
+}
+
+type ApprovalHistory struct {
+	ID                uuid.UUID  `json:"id"`
+	WorkspaceID       uuid.UUID  `json:"workspace_id"`
+	ApprovalRequestID uuid.UUID  `json:"approval_request_id"`
+	Level             int16      `json:"level"`
+	Action            string     `json:"action"`
+	Comment           string     `json:"comment"`
+	ActorType         string     `json:"actor_type"`
+	ActorUserID       *uuid.UUID `json:"actor_user_id"`
+	ActorApiKeyID     *uuid.UUID `json:"actor_api_key_id"`
+	Via               string     `json:"via"`
+	ContentHash       []byte     `json:"content_hash"`
+	CreatedAt         time.Time  `json:"created_at"`
+}
+
+type ApprovalRequest struct {
+	ID                  uuid.UUID       `json:"id"`
+	WorkspaceID         uuid.UUID       `json:"workspace_id"`
+	BrandID             uuid.UUID       `json:"brand_id"`
+	PostID              uuid.UUID       `json:"post_id"`
+	PostVersionID       uuid.UUID       `json:"post_version_id"`
+	ContentHash         []byte          `json:"content_hash"`
+	PolicySnapshot      json.RawMessage `json:"policy_snapshot"`
+	RiskLevel           string          `json:"risk_level"`
+	LevelsRequired      int16           `json:"levels_required"`
+	LevelsApproved      int16           `json:"levels_approved"`
+	Status              string          `json:"status"`
+	SubmittedByType     string          `json:"submitted_by_type"`
+	SubmittedByUserID   *uuid.UUID      `json:"submitted_by_user_id"`
+	SubmittedByApiKeyID *uuid.UUID      `json:"submitted_by_api_key_id"`
+	SubmittedAt         time.Time       `json:"submitted_at"`
+	DueAt               *time.Time      `json:"due_at"`
+	DecidedAt           *time.Time      `json:"decided_at"`
+	CreatedAt           time.Time       `json:"created_at"`
+	UpdatedAt           time.Time       `json:"updated_at"`
 }
 
 type AuditLog struct {
@@ -64,6 +102,37 @@ type Brand struct {
 	DeletedAt       *time.Time      `json:"deleted_at"`
 }
 
+type Campaign struct {
+	ID          uuid.UUID   `json:"id"`
+	WorkspaceID uuid.UUID   `json:"workspace_id"`
+	BrandID     uuid.UUID   `json:"brand_id"`
+	Name        string      `json:"name"`
+	Description string      `json:"description"`
+	Color       string      `json:"color"`
+	Status      string      `json:"status"`
+	StartsOn    pgtype.Date `json:"starts_on"`
+	EndsOn      pgtype.Date `json:"ends_on"`
+	UtmCampaign *string     `json:"utm_campaign"`
+	CreatedBy   *uuid.UUID  `json:"created_by"`
+	CreatedAt   time.Time   `json:"created_at"`
+	UpdatedAt   time.Time   `json:"updated_at"`
+	DeletedAt   *time.Time  `json:"deleted_at"`
+}
+
+type ContentTemplate struct {
+	ID                uuid.UUID       `json:"id"`
+	WorkspaceID       uuid.UUID       `json:"workspace_id"`
+	BrandID           *uuid.UUID      `json:"brand_id"`
+	Name              string          `json:"name"`
+	Body              string          `json:"body"`
+	PlatformOverrides json.RawMessage `json:"platform_overrides"`
+	Hashtags          []string        `json:"hashtags"`
+	CreatedBy         *uuid.UUID      `json:"created_by"`
+	CreatedAt         time.Time       `json:"created_at"`
+	UpdatedAt         time.Time       `json:"updated_at"`
+	DeletedAt         *time.Time      `json:"deleted_at"`
+}
+
 type IdempotencyKey struct {
 	ID              uuid.UUID       `json:"id"`
 	Scope           string          `json:"scope"`
@@ -92,6 +161,66 @@ type Invitation struct {
 	AcceptedAt  *time.Time  `json:"accepted_at"`
 	RevokedAt   *time.Time  `json:"revoked_at"`
 	CreatedAt   time.Time   `json:"created_at"`
+}
+
+type MediaAsset struct {
+	ID              uuid.UUID       `json:"id"`
+	WorkspaceID     uuid.UUID       `json:"workspace_id"`
+	BrandID         uuid.UUID       `json:"brand_id"`
+	FolderID        *uuid.UUID      `json:"folder_id"`
+	Kind            string          `json:"kind"`
+	Purpose         string          `json:"purpose"`
+	Status          string          `json:"status"`
+	StorageDriver   string          `json:"storage_driver"`
+	Bucket          string          `json:"bucket"`
+	StorageKey      string          `json:"storage_key"`
+	OriginalName    string          `json:"original_name"`
+	MimeType        string          `json:"mime_type"`
+	SizeBytes       int64           `json:"size_bytes"`
+	Width           *int32          `json:"width"`
+	Height          *int32          `json:"height"`
+	DurationMs      *int32          `json:"duration_ms"`
+	Sha256          []byte          `json:"sha256"`
+	Phash           *int64          `json:"phash"`
+	DuplicateOf     *uuid.UUID      `json:"duplicate_of"`
+	AltText         string          `json:"alt_text"`
+	Tags            []string        `json:"tags"`
+	Metadata        json.RawMessage `json:"metadata"`
+	Variants        json.RawMessage `json:"variants"`
+	ProcessingError *string         `json:"processing_error"`
+	UploadedBy      *uuid.UUID      `json:"uploaded_by"`
+	CreatedAt       time.Time       `json:"created_at"`
+	UpdatedAt       time.Time       `json:"updated_at"`
+	DeletedAt       *time.Time      `json:"deleted_at"`
+}
+
+type MediaFolder struct {
+	ID          uuid.UUID  `json:"id"`
+	WorkspaceID uuid.UUID  `json:"workspace_id"`
+	BrandID     uuid.UUID  `json:"brand_id"`
+	ParentID    *uuid.UUID `json:"parent_id"`
+	Name        string     `json:"name"`
+	CreatedBy   *uuid.UUID `json:"created_by"`
+	CreatedAt   time.Time  `json:"created_at"`
+	UpdatedAt   time.Time  `json:"updated_at"`
+	DeletedAt   *time.Time `json:"deleted_at"`
+}
+
+type Notification struct {
+	ID          uuid.UUID       `json:"id"`
+	WorkspaceID uuid.UUID       `json:"workspace_id"`
+	UserID      uuid.UUID       `json:"user_id"`
+	BrandID     *uuid.UUID      `json:"brand_id"`
+	Type        string          `json:"type"`
+	Severity    string          `json:"severity"`
+	Title       string          `json:"title"`
+	Body        string          `json:"body"`
+	LinkPath    *string         `json:"link_path"`
+	Data        json.RawMessage `json:"data"`
+	Channels    []string        `json:"channels"`
+	ReadAt      *time.Time      `json:"read_at"`
+	EmailedAt   *time.Time      `json:"emailed_at"`
+	CreatedAt   time.Time       `json:"created_at"`
 }
 
 type OauthIdentity struct {
@@ -134,6 +263,219 @@ type Permission struct {
 	DescriptionEn string `json:"description_en"`
 }
 
+type Post struct {
+	ID                uuid.UUID  `json:"id"`
+	WorkspaceID       uuid.UUID  `json:"workspace_id"`
+	BrandID           uuid.UUID  `json:"brand_id"`
+	CampaignID        *uuid.UUID `json:"campaign_id"`
+	ArticleID         *uuid.UUID `json:"article_id"`
+	Title             string     `json:"title"`
+	ContentKind       string     `json:"content_kind"`
+	Status            string     `json:"status"`
+	StatusReason      *string    `json:"status_reason"`
+	StatusChangedAt   time.Time  `json:"status_changed_at"`
+	CurrentVersionID  *uuid.UUID `json:"current_version_id"`
+	ApprovedVersionID *uuid.UUID `json:"approved_version_id"`
+	ExpiresAt         *time.Time `json:"expires_at"`
+	Source            string     `json:"source"`
+	DuplicatedFrom    *uuid.UUID `json:"duplicated_from"`
+	CreatedByType     string     `json:"created_by_type"`
+	CreatedByUserID   *uuid.UUID `json:"created_by_user_id"`
+	CreatedByApiKeyID *uuid.UUID `json:"created_by_api_key_id"`
+	FirstPublishedAt  *time.Time `json:"first_published_at"`
+	LockVersion       int32      `json:"lock_version"`
+	CreatedAt         time.Time  `json:"created_at"`
+	UpdatedAt         time.Time  `json:"updated_at"`
+	DeletedAt         *time.Time `json:"deleted_at"`
+}
+
+type PostMedium struct {
+	ID                    uuid.UUID       `json:"id"`
+	WorkspaceID           uuid.UUID       `json:"workspace_id"`
+	BrandID               uuid.UUID       `json:"brand_id"`
+	PostVersionID         uuid.UUID       `json:"post_version_id"`
+	MediaAssetID          uuid.UUID       `json:"media_asset_id"`
+	TargetSocialAccountID *uuid.UUID      `json:"target_social_account_id"`
+	Position              int16           `json:"position"`
+	AltText               string          `json:"alt_text"`
+	Crop                  json.RawMessage `json:"crop"`
+	CreatedAt             time.Time       `json:"created_at"`
+}
+
+type PostSchedule struct {
+	ID              uuid.UUID   `json:"id"`
+	WorkspaceID     uuid.UUID   `json:"workspace_id"`
+	BrandID         uuid.UUID   `json:"brand_id"`
+	PostID          uuid.UUID   `json:"post_id"`
+	Mode            string      `json:"mode"`
+	ScheduledAt     *time.Time  `json:"scheduled_at"`
+	LocalDate       pgtype.Date `json:"local_date"`
+	LocalTime       pgtype.Time `json:"local_time"`
+	Timezone        string      `json:"timezone"`
+	RecurrenceRule  *string     `json:"recurrence_rule"`
+	RecurrenceUntil *time.Time  `json:"recurrence_until"`
+	NextRunAt       *time.Time  `json:"next_run_at"`
+	Priority        int16       `json:"priority"`
+	Active          bool        `json:"active"`
+	CreatedBy       *uuid.UUID  `json:"created_by"`
+	CreatedAt       time.Time   `json:"created_at"`
+	UpdatedAt       time.Time   `json:"updated_at"`
+}
+
+type PostTarget struct {
+	ID                   uuid.UUID       `json:"id"`
+	WorkspaceID          uuid.UUID       `json:"workspace_id"`
+	BrandID              uuid.UUID       `json:"brand_id"`
+	PostID               uuid.UUID       `json:"post_id"`
+	PostVersionID        uuid.UUID       `json:"post_version_id"`
+	SocialAccountID      uuid.UUID       `json:"social_account_id"`
+	Provider             string          `json:"provider"`
+	ContentFormat        string          `json:"content_format"`
+	CaptionOverride      *string         `json:"caption_override"`
+	FirstCommentOverride *string         `json:"first_comment_override"`
+	Options              json.RawMessage `json:"options"`
+	Status               string          `json:"status"`
+	StatusReason         *string         `json:"status_reason"`
+	ScheduledAt          *time.Time      `json:"scheduled_at"`
+	ExternalPostID       *string         `json:"external_post_id"`
+	ExternalUrl          *string         `json:"external_url"`
+	PublishedAt          *time.Time      `json:"published_at"`
+	AttemptCount         int32           `json:"attempt_count"`
+	LastErrorCode        *string         `json:"last_error_code"`
+	LastErrorMessage     *string         `json:"last_error_message"`
+	CreatedAt            time.Time       `json:"created_at"`
+	UpdatedAt            time.Time       `json:"updated_at"`
+}
+
+type PostVersion struct {
+	ID                uuid.UUID       `json:"id"`
+	WorkspaceID       uuid.UUID       `json:"workspace_id"`
+	BrandID           uuid.UUID       `json:"brand_id"`
+	PostID            uuid.UUID       `json:"post_id"`
+	VersionNo         int32           `json:"version_no"`
+	Caption           string          `json:"caption"`
+	FirstComment      string          `json:"first_comment"`
+	LinkUrl           *string         `json:"link_url"`
+	Utm               json.RawMessage `json:"utm"`
+	Hashtags          []string        `json:"hashtags"`
+	PlatformOverrides json.RawMessage `json:"platform_overrides"`
+	ContentHash       []byte          `json:"content_hash"`
+	ChangeNote        string          `json:"change_note"`
+	CreatedByType     string          `json:"created_by_type"`
+	CreatedByUserID   *uuid.UUID      `json:"created_by_user_id"`
+	CreatedByApiKeyID *uuid.UUID      `json:"created_by_api_key_id"`
+	CreatedAt         time.Time       `json:"created_at"`
+}
+
+type PostingRule struct {
+	ID                  uuid.UUID       `json:"id"`
+	WorkspaceID         uuid.UUID       `json:"workspace_id"`
+	BrandID             uuid.UUID       `json:"brand_id"`
+	SocialAccountID     *uuid.UUID      `json:"social_account_id"`
+	Timezone            string          `json:"timezone"`
+	MinIntervalMinutes  int32           `json:"min_interval_minutes"`
+	DailyPostLimit      int32           `json:"daily_post_limit"`
+	ReelsMinLeadMinutes int32           `json:"reels_min_lead_minutes"`
+	DuplicateWindowDays int32           `json:"duplicate_window_days"`
+	BlockExpiredContent bool            `json:"block_expired_content"`
+	Blackouts           json.RawMessage `json:"blackouts"`
+	Holidays            []pgtype.Date   `json:"holidays"`
+	CreatedAt           time.Time       `json:"created_at"`
+	UpdatedAt           time.Time       `json:"updated_at"`
+}
+
+type PostingSlot struct {
+	ID              uuid.UUID   `json:"id"`
+	WorkspaceID     uuid.UUID   `json:"workspace_id"`
+	BrandID         uuid.UUID   `json:"brand_id"`
+	SocialAccountID *uuid.UUID  `json:"social_account_id"`
+	Weekday         int16       `json:"weekday"`
+	LocalTime       pgtype.Time `json:"local_time"`
+	Timezone        string      `json:"timezone"`
+	ContentKind     *string     `json:"content_kind"`
+	Source          string      `json:"source"`
+	Enabled         bool        `json:"enabled"`
+	CreatedAt       time.Time   `json:"created_at"`
+	UpdatedAt       time.Time   `json:"updated_at"`
+}
+
+type PublishingAttempt struct {
+	ID                uuid.UUID       `json:"id"`
+	WorkspaceID       uuid.UUID       `json:"workspace_id"`
+	PublishingJobID   uuid.UUID       `json:"publishing_job_id"`
+	AttemptNo         int32           `json:"attempt_no"`
+	IdempotencyKey    string          `json:"idempotency_key"`
+	WorkerID          string          `json:"worker_id"`
+	FencingToken      int64           `json:"fencing_token"`
+	RequestHash       []byte          `json:"request_hash"`
+	ProviderState     json.RawMessage `json:"provider_state"`
+	Outcome           string          `json:"outcome"`
+	HttpStatus        *int32          `json:"http_status"`
+	ErrorCode         *string         `json:"error_code"`
+	ErrorMessage      *string         `json:"error_message"`
+	RetryAfterSeconds *int32          `json:"retry_after_seconds"`
+	ExternalPostID    *string         `json:"external_post_id"`
+	ExternalUrl       *string         `json:"external_url"`
+	StartedAt         time.Time       `json:"started_at"`
+	FinishedAt        *time.Time      `json:"finished_at"`
+}
+
+type PublishingJob struct {
+	ID                     uuid.UUID  `json:"id"`
+	WorkspaceID            uuid.UUID  `json:"workspace_id"`
+	BrandID                uuid.UUID  `json:"brand_id"`
+	PostTargetID           uuid.UUID  `json:"post_target_id"`
+	SocialAccountID        uuid.UUID  `json:"social_account_id"`
+	Kind                   string     `json:"kind"`
+	Status                 string     `json:"status"`
+	RunAt                  time.Time  `json:"run_at"`
+	Priority               int16      `json:"priority"`
+	AttemptCount           int32      `json:"attempt_count"`
+	MaxAttempts            int32      `json:"max_attempts"`
+	ProviderIdempotencyKey string     `json:"provider_idempotency_key"`
+	LockedBy               *string    `json:"locked_by"`
+	LockedUntil            *time.Time `json:"locked_until"`
+	FencingToken           *int64     `json:"fencing_token"`
+	DispatchedAt           *time.Time `json:"dispatched_at"`
+	StartedAt              *time.Time `json:"started_at"`
+	FinishedAt             *time.Time `json:"finished_at"`
+	LastErrorKind          *string    `json:"last_error_kind"`
+	LastErrorCode          *string    `json:"last_error_code"`
+	LastErrorMessage       *string    `json:"last_error_message"`
+	CreatedByType          string     `json:"created_by_type"`
+	CreatedByUserID        *uuid.UUID `json:"created_by_user_id"`
+	CreatedAt              time.Time  `json:"created_at"`
+	UpdatedAt              time.Time  `json:"updated_at"`
+}
+
+type PublishingLog struct {
+	ID                  uuid.UUID       `json:"id"`
+	WorkspaceID         uuid.UUID       `json:"workspace_id"`
+	PublishingJobID     uuid.UUID       `json:"publishing_job_id"`
+	PublishingAttemptID *uuid.UUID      `json:"publishing_attempt_id"`
+	Level               string          `json:"level"`
+	Step                string          `json:"step"`
+	Message             string          `json:"message"`
+	Data                json.RawMessage `json:"data"`
+	CreatedAt           time.Time       `json:"created_at"`
+}
+
+type QueuePause struct {
+	ID              uuid.UUID  `json:"id"`
+	WorkspaceID     uuid.UUID  `json:"workspace_id"`
+	BrandID         *uuid.UUID `json:"brand_id"`
+	SocialAccountID *uuid.UUID `json:"social_account_id"`
+	ContentKind     *string    `json:"content_kind"`
+	Reason          string     `json:"reason"`
+	IsEmergency     bool       `json:"is_emergency"`
+	PausedByType    string     `json:"paused_by_type"`
+	PausedByUserID  *uuid.UUID `json:"paused_by_user_id"`
+	PausedAt        time.Time  `json:"paused_at"`
+	ResumeAt        *time.Time `json:"resume_at"`
+	ResumedAt       *time.Time `json:"resumed_at"`
+	ResumedBy       *uuid.UUID `json:"resumed_by"`
+}
+
 type Role struct {
 	ID          uuid.UUID  `json:"id"`
 	WorkspaceID *uuid.UUID `json:"workspace_id"`
@@ -163,6 +505,55 @@ type Session struct {
 	ExpiresAt     time.Time   `json:"expires_at"`
 	RevokedAt     *time.Time  `json:"revoked_at"`
 	RevokedReason *string     `json:"revoked_reason"`
+}
+
+type SocialAccount struct {
+	ID                uuid.UUID       `json:"id"`
+	WorkspaceID       uuid.UUID       `json:"workspace_id"`
+	BrandID           uuid.UUID       `json:"brand_id"`
+	Provider          string          `json:"provider"`
+	ExternalAccountID string          `json:"external_account_id"`
+	InstanceUrl       *string         `json:"instance_url"`
+	DisplayName       string          `json:"display_name"`
+	Username          *string         `json:"username"`
+	AvatarUrl         *string         `json:"avatar_url"`
+	AccountType       *string         `json:"account_type"`
+	Status            string          `json:"status"`
+	PublishMode       string          `json:"publish_mode"`
+	CapabilityFlags   json.RawMessage `json:"capability_flags"`
+	Timezone          *string         `json:"timezone"`
+	RateLimitedUntil  *time.Time      `json:"rate_limited_until"`
+	LastValidatedAt   *time.Time      `json:"last_validated_at"`
+	LastErrorCode     *string         `json:"last_error_code"`
+	ConnectedBy       *uuid.UUID      `json:"connected_by"`
+	CreatedAt         time.Time       `json:"created_at"`
+	UpdatedAt         time.Time       `json:"updated_at"`
+	DeletedAt         *time.Time      `json:"deleted_at"`
+}
+
+type SocialAccountLock struct {
+	SocialAccountID uuid.UUID `json:"social_account_id"`
+	Holder          string    `json:"holder"`
+	FencingToken    int64     `json:"fencing_token"`
+	LeaseUntil      time.Time `json:"lease_until"`
+	AcquiredAt      time.Time `json:"acquired_at"`
+}
+
+type SocialCredential struct {
+	ID               uuid.UUID  `json:"id"`
+	WorkspaceID      uuid.UUID  `json:"workspace_id"`
+	SocialAccountID  uuid.UUID  `json:"social_account_id"`
+	AuthType         string     `json:"auth_type"`
+	AccessTokenEnc   *string    `json:"access_token_enc"`
+	RefreshTokenEnc  *string    `json:"refresh_token_enc"`
+	ExtraEnc         *string    `json:"extra_enc"`
+	Scopes           []string   `json:"scopes"`
+	ExpiresAt        *time.Time `json:"expires_at"`
+	RefreshExpiresAt *time.Time `json:"refresh_expires_at"`
+	LastRefreshedAt  *time.Time `json:"last_refreshed_at"`
+	RefreshFailures  int32      `json:"refresh_failures"`
+	CreatedAt        time.Time  `json:"created_at"`
+	UpdatedAt        time.Time  `json:"updated_at"`
 }
 
 type SystemSetting struct {

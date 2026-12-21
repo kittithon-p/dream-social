@@ -1,0 +1,88 @@
+-- name: CreatePublishingJob :one
+INSERT INTO publishing_jobs (workspace_id, brand_id, post_target_id, social_account_id, kind, status, run_at, priority, max_attempts, provider_idempotency_key, created_by_type, created_by_user_id)
+VALUES (@workspace_id, @brand_id, @post_target_id, @social_account_id, @kind, 'queued', @run_at, @priority, @max_attempts, @provider_idempotency_key, @created_by_type, sqlc.narg(created_by_user_id))
+ON CONFLICT (post_target_id, kind) WHERE status NOT IN ('succeeded', 'failed', 'dead', 'cancelled') DO UPDATE SET run_at = EXCLUDED.run_at, priority = EXCLUDED.priority
+RETURNING *;
+
+-- name: GetPublishingJob :one
+SELECT * FROM publishing_jobs WHERE id = $1;
+
+-- name: GetPublishingJobForUpdate :one
+SELECT * FROM publishing_jobs WHERE id = $1 FOR UPDATE;
+
+-- ClaimDueJobs hands due jobs to this dispatcher. SKIP LOCKED makes concurrent schedulers safe; the lease lets a
+-- crashed worker's job be recovered by RecoverStaleJobs.
+-- name: ClaimDueJobs :many
+UPDATE publishing_jobs SET status = 'dispatched', dispatched_at = now(), locked_by = @locked_by, locked_until = now() + make_interval(secs => @lease_seconds::float8)
+WHERE id IN (SELECT id FROM publishing_jobs WHERE status IN ('queued', 'retry_wait') AND run_at <= now() ORDER BY priority DESC, run_at LIMIT @row_limit FOR UPDATE SKIP LOCKED)
+RETURNING *;
+
+-- name: StartJob :one
+UPDATE publishing_jobs SET status = 'running', started_at = now(), attempt_count = attempt_count + 1, locked_by = @locked_by,
+  locked_until = now() + make_interval(secs => @lease_seconds::float8), fencing_token = @fencing_token
+WHERE id = @id AND status IN ('dispatched', 'queued', 'retry_wait', 'reconciling') RETURNING *;
+
+-- name: FinishJob :exec
+UPDATE publishing_jobs SET status = @status, finished_at = CASE WHEN @status IN ('succeeded', 'failed', 'dead', 'cancelled') THEN now() ELSE finished_at END,
+  locked_by = NULL, locked_until = NULL, run_at = COALESCE(sqlc.narg(run_at), run_at),
+  last_error_kind = sqlc.narg(last_error_kind), last_error_code = sqlc.narg(last_error_code), last_error_message = sqlc.narg(last_error_message)
+WHERE id = @id;
+
+-- name: RequeueJob :exec
+UPDATE publishing_jobs SET status = 'queued', run_at = @run_at, locked_by = NULL, locked_until = NULL WHERE id = @id;
+
+-- RecoverStaleJobs returns jobs whose worker lease expired (worker crash, restart, lost Redis task). Running jobs become
+-- 'reconciling' because the provider call may already have happened.
+-- name: RecoverStaleJobs :many
+UPDATE publishing_jobs SET status = CASE WHEN status = 'running' THEN 'reconciling' ELSE 'queued' END, locked_by = NULL, locked_until = NULL, run_at = now()
+WHERE status IN ('dispatched', 'running', 'reconciling') AND locked_until < now()
+RETURNING id, status;
+
+-- name: ClaimReconcilingJobs :many
+UPDATE publishing_jobs SET status = 'dispatched', locked_by = @locked_by, locked_until = now() + make_interval(secs => @lease_seconds::float8)
+WHERE id IN (SELECT id FROM publishing_jobs WHERE status = 'reconciling' AND locked_until IS NULL ORDER BY run_at LIMIT @row_limit FOR UPDATE SKIP LOCKED)
+RETURNING *;
+
+-- name: CancelOpenJobsForTargets :execrows
+UPDATE publishing_jobs SET status = 'cancelled', finished_at = now(), locked_by = NULL, locked_until = NULL
+WHERE post_target_id = ANY(@target_ids::uuid[]) AND status IN ('queued', 'retry_wait', 'dispatched');
+
+-- name: ListJobsForTarget :many
+SELECT * FROM publishing_jobs WHERE post_target_id = $1 ORDER BY created_at DESC;
+
+-- name: ListDeadJobs :many
+SELECT j.*, t.post_id FROM publishing_jobs j JOIN post_targets t ON t.id = j.post_target_id
+WHERE j.workspace_id = @workspace_id AND j.status IN ('dead', 'failed') AND (sqlc.narg(brand_ids)::uuid[] IS NULL OR j.brand_id = ANY(sqlc.narg(brand_ids)::uuid[]))
+ORDER BY j.finished_at DESC NULLS LAST LIMIT 100;
+
+-- name: CreateAttempt :one
+INSERT INTO publishing_attempts (workspace_id, publishing_job_id, attempt_no, idempotency_key, worker_id, fencing_token, request_hash, provider_state)
+VALUES (@workspace_id, @publishing_job_id, @attempt_no, @idempotency_key, @worker_id, @fencing_token, @request_hash, @provider_state) RETURNING *;
+
+-- name: CheckpointAttempt :exec
+UPDATE publishing_attempts SET provider_state = @provider_state WHERE id = @id AND outcome = 'in_flight';
+
+-- name: FinishAttempt :exec
+UPDATE publishing_attempts SET outcome = @outcome, http_status = sqlc.narg(http_status), error_code = sqlc.narg(error_code), error_message = sqlc.narg(error_message),
+  retry_after_seconds = sqlc.narg(retry_after_seconds), external_post_id = sqlc.narg(external_post_id), external_url = sqlc.narg(external_url), finished_at = now()
+WHERE id = @id;
+
+-- name: LatestAttempt :one
+SELECT * FROM publishing_attempts WHERE publishing_job_id = $1 ORDER BY attempt_no DESC LIMIT 1;
+
+-- name: ListAttemptsForTarget :many
+SELECT a.* FROM publishing_attempts a JOIN publishing_jobs j ON j.id = a.publishing_job_id WHERE j.post_target_id = $1 ORDER BY a.started_at DESC LIMIT 50;
+
+-- name: LatestProviderState :one
+SELECT a.provider_state FROM publishing_attempts a JOIN publishing_jobs j ON j.id = a.publishing_job_id
+WHERE j.post_target_id = @post_target_id AND j.kind = 'publish' AND a.provider_state <> '{}'::jsonb ORDER BY a.started_at DESC LIMIT 1;
+
+-- name: InsertPublishingLog :exec
+INSERT INTO publishing_logs (workspace_id, publishing_job_id, publishing_attempt_id, level, step, message, data)
+VALUES (@workspace_id, @publishing_job_id, sqlc.narg(publishing_attempt_id), @level, @step, @message, @data);
+
+-- name: ListPublishingLogsForTarget :many
+SELECT l.* FROM publishing_logs l JOIN publishing_jobs j ON j.id = l.publishing_job_id WHERE j.post_target_id = $1 ORDER BY l.created_at DESC LIMIT 200;
+
+-- name: DeletePublishingLogsBefore :execrows
+DELETE FROM publishing_logs WHERE created_at < $1;

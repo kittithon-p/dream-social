@@ -1,0 +1,324 @@
+package social
+
+import (
+	"context"
+	"errors"
+	"fmt"
+	"io"
+	"net/http"
+	"strconv"
+	"strings"
+	"time"
+)
+
+// Provider keys stored in social_accounts.provider. They match the capability matrix keys except that YouTube Shorts
+// is a content format of the youtube provider (capability key youtube_shorts).
+const (
+	Facebook       = "facebook"
+	Instagram      = "instagram"
+	Threads        = "threads"
+	X              = "x"
+	TikTok         = "tiktok"
+	YouTube        = "youtube"
+	LinkedIn       = "linkedin"
+	Pinterest      = "pinterest"
+	LineOA         = "line_oa"
+	GoogleBusiness = "google_business"
+	Bluesky        = "bluesky"
+	Mastodon       = "mastodon"
+	Mock           = "mock"
+)
+
+// AllProviders lists every real provider key (mock excluded).
+var AllProviders = []string{Facebook, Instagram, Threads, X, TikTok, YouTube, LinkedIn, Pinterest, LineOA, GoogleBusiness, Bluesky, Mastodon}
+
+// Content formats of a post target.
+const (
+	FormatFeed      = "feed"
+	FormatReel      = "reel"
+	FormatStory     = "story"
+	FormatCarousel  = "carousel"
+	FormatVideo     = "video"
+	FormatShort     = "short"
+	FormatText      = "text"
+	FormatPin       = "pin"
+	FormatBroadcast = "broadcast"
+)
+
+// Credential is the decrypted secret material of one connected account. It never leaves the worker process and is
+// never logged (String redacts it).
+type Credential struct {
+	AccessToken      string
+	RefreshToken     string
+	Extra            map[string]string // page token, DPoP key, channel secret, instance client secret ...
+	Scopes           []string
+	ExpiresAt        *time.Time
+	RefreshExpiresAt *time.Time
+}
+
+// String implements fmt.Stringer without exposing secrets.
+func (Credential) String() string { return "social.Credential{REDACTED}" }
+
+// GoString implements fmt.GoStringer without exposing secrets.
+func (c Credential) GoString() string { return c.String() }
+
+// NeedsRefresh reports whether the access token expires within skew.
+func (c Credential) NeedsRefresh(now time.Time, skew time.Duration) bool {
+	return c.ExpiresAt != nil && c.ExpiresAt.Before(now.Add(skew))
+}
+
+// Account identifies the connected account a request is for.
+type Account struct {
+	ID                uuidString // internal social_accounts.id
+	ExternalAccountID string     // page id, ig user id, channel id, DID, acct@instance
+	InstanceURL       string     // Mastodon instance / Bluesky PDS (https://...)
+	Username          string
+	Flags             map[string]bool // capability_flags, e.g. tiktok.direct_post_audited
+}
+
+// uuidString keeps this package free of a uuid dependency for adapters.
+type uuidString = string
+
+// Media is one attachment, already validated and stored. Providers that pull from a URL use URL (a signed URL valid
+// long enough for the provider to fetch it); providers that need bytes call Open.
+type Media struct {
+	AssetID    string
+	Kind       string // image | video | gif
+	MimeType   string
+	URL        string
+	SizeBytes  int64
+	Width      int
+	Height     int
+	DurationMs int
+	AltText    string
+	Open       func(ctx context.Context) (io.ReadCloser, error)
+}
+
+// PublishRequest is everything a provider needs to publish one post target.
+type PublishRequest struct {
+	Account        Account
+	Format         string
+	Caption        string // final caption for this platform (overrides already applied, UTM already appended)
+	FirstComment   string
+	LinkURL        string
+	Media          []Media
+	Options        map[string]any // provider specific: board_id, privacy_level, title, scheduled_publish_time ...
+	IdempotencyKey string         // stable per target attempt series; sent where the provider supports it
+	// PriorState is the provider_state persisted by an earlier attempt (container ids, upload ids). Adapters must
+	// resume from it instead of creating duplicates.
+	PriorState map[string]any
+	// Checkpoint persists intermediate provider state before the next remote step, so a crash or timeout can be
+	// reconciled without re-creating the post.
+	Checkpoint func(ctx context.Context, state map[string]any) error
+}
+
+// PublishResult describes a published post.
+type PublishResult struct {
+	ExternalID      string
+	URL             string
+	PublishedAt     time.Time
+	FirstCommentID  string
+	FirstCommentErr *Error // first comment failure does not fail the post
+}
+
+// ReconcileResult answers "was this actually published?" after an UNKNOWN outcome.
+type ReconcileResult struct {
+	Found      bool
+	ExternalID string
+	URL        string
+	// Definitive is false when the provider gives no reliable way to tell (e.g. TikTok private posts); the target
+	// then stays UNKNOWN for a human to resolve instead of being retried blindly.
+	Definitive bool
+}
+
+// AccountInfo is returned when connecting or validating an account.
+type AccountInfo struct {
+	ExternalAccountID string
+	DisplayName       string
+	Username          string
+	AvatarURL         string
+	AccountType       string
+	InstanceURL       string
+	Credential        *Credential // per-account credential when the provider issues one (Facebook page tokens)
+}
+
+// Provider is implemented by every platform adapter and by the mock provider.
+type Provider interface {
+	Key() string
+	// Publish performs the publish sequence. It must return *Error for every failure so the engine can decide between
+	// retry, re-auth, give up and UNKNOWN.
+	Publish(ctx context.Context, cred Credential, req PublishRequest) (PublishResult, error)
+	// Reconcile checks whether a previous attempt that ended UNKNOWN actually created the post.
+	Reconcile(ctx context.Context, cred Credential, req PublishRequest) (ReconcileResult, error)
+	// ValidateAccount confirms the credential still works for the account.
+	ValidateAccount(ctx context.Context, cred Credential, acct Account) (AccountInfo, error)
+}
+
+// Refresher is implemented by providers whose tokens expire and can be refreshed.
+type Refresher interface {
+	Refresh(ctx context.Context, cred Credential) (Credential, error)
+}
+
+// Deleter is implemented by providers whose API can delete a published post.
+type Deleter interface {
+	Delete(ctx context.Context, cred Credential, acct Account, externalID string) error
+}
+
+// OAuthConnector is implemented by providers connected through an OAuth authorization-code flow.
+type OAuthConnector interface {
+	AuthorizeURL(state, codeVerifier, redirectURI string) string
+	// Exchange trades the code for credentials and returns the accounts the user may connect (e.g. every Facebook page).
+	Exchange(ctx context.Context, code, codeVerifier, redirectURI string) (Credential, []AccountInfo, error)
+}
+
+// ErrorKind classifies provider failures for the publishing engine.
+type ErrorKind string
+
+// Error kinds.
+const (
+	Retryable   ErrorKind = "retryable"    // transient: retry with backoff
+	RateLimited ErrorKind = "rate_limited" // retry after RetryAfter, mark account rate_limited
+	AuthExpired ErrorKind = "auth_expired" // refresh token or ask the user to reconnect; never blind-retry
+	Permanent   ErrorKind = "permanent"    // invalid content/permission: fail the target
+	Unknown     ErrorKind = "unknown"      // request may have succeeded: reconcile before any retry
+)
+
+// Error is the typed error every adapter returns.
+type Error struct {
+	Kind       ErrorKind
+	Code       string // stable code, e.g. media_not_ready, duplicate_content, token_expired
+	Message    string // platform message, must not contain secrets
+	HTTPStatus int
+	RetryAfter time.Duration
+	Err        error
+}
+
+func (e *Error) Error() string {
+	if e.HTTPStatus != 0 {
+		return fmt.Sprintf("%s %s (http %d): %s", e.Kind, e.Code, e.HTTPStatus, e.Message)
+	}
+	return fmt.Sprintf("%s %s: %s", e.Kind, e.Code, e.Message)
+}
+
+func (e *Error) Unwrap() error { return e.Err }
+
+// AsError extracts *Error; anything else is treated as Unknown (the safe default: reconcile, never blind-retry).
+func AsError(err error) *Error {
+	var e *Error
+	if errors.As(err, &e) {
+		return e
+	}
+	if errors.Is(err, context.DeadlineExceeded) {
+		return &Error{Kind: Unknown, Code: "timeout", Message: "request timed out before a response was received", Err: err}
+	}
+	return &Error{Kind: Unknown, Code: "unclassified", Message: "unclassified error", Err: err}
+}
+
+// ClassifyHTTP maps an HTTP status to an error kind. sent reports whether the request may have reached the provider:
+// a transport failure after sending is Unknown, before sending is Retryable.
+func ClassifyHTTP(status int, header http.Header, code, message string) *Error {
+	e := &Error{HTTPStatus: status, Code: code, Message: message}
+	switch {
+	case status == http.StatusTooManyRequests:
+		e.Kind = RateLimited
+		e.RetryAfter = ParseRetryAfter(header, time.Now())
+	case status == http.StatusUnauthorized:
+		e.Kind = AuthExpired
+	case status == http.StatusRequestTimeout, status == http.StatusGatewayTimeout:
+		e.Kind = Unknown
+	case status >= 500:
+		e.Kind = Retryable
+	default:
+		e.Kind = Permanent
+	}
+	if e.Code == "" {
+		e.Code = "http_" + strconv.Itoa(status)
+	}
+	return e
+}
+
+// ParseRetryAfter reads Retry-After (seconds or HTTP date); zero when absent.
+func ParseRetryAfter(h http.Header, now time.Time) time.Duration {
+	v := strings.TrimSpace(h.Get("Retry-After"))
+	if v == "" {
+		return 0
+	}
+	if s, err := strconv.Atoi(v); err == nil && s >= 0 {
+		return time.Duration(s) * time.Second
+	}
+	if t, err := http.ParseTime(v); err == nil && t.After(now) {
+		return t.Sub(now)
+	}
+	return 0
+}
+
+// Registry maps provider keys to adapters.
+type Registry struct{ providers map[string]Provider }
+
+// NewRegistry builds a registry. allowMock must be false in production so the mock can never publish there.
+func NewRegistry(allowMock bool, providers ...Provider) (*Registry, error) {
+	r := &Registry{providers: map[string]Provider{}}
+	for _, p := range providers {
+		if p.Key() == Mock && !allowMock {
+			return nil, errors.New("social: mock provider is not allowed in this environment")
+		}
+		if _, dup := r.providers[p.Key()]; dup {
+			return nil, fmt.Errorf("social: provider %q registered twice", p.Key())
+		}
+		r.providers[p.Key()] = p
+	}
+	return r, nil
+}
+
+// Get returns the adapter for key.
+func (r *Registry) Get(key string) (Provider, bool) {
+	p, ok := r.providers[key]
+	return p, ok
+}
+
+// Keys lists the registered providers.
+func (r *Registry) Keys() []string {
+	out := make([]string, 0, len(r.providers))
+	for k := range r.providers {
+		out = append(out, k)
+	}
+	return out
+}
+
+// CapabilityKey maps a provider + content format to the capability-matrix platform key.
+func CapabilityKey(provider, format string) string {
+	if provider == YouTube && format == FormatShort {
+		return "youtube_shorts"
+	}
+	return provider
+}
+
+// FormatCapability maps a content format to the capability that must be enabled for it.
+func FormatCapability(format string, mediaKinds []string) string {
+	switch format {
+	case FormatReel, FormatShort:
+		return "reels_short"
+	case FormatStory:
+		return "stories"
+	case FormatCarousel:
+		return "carousel"
+	case FormatVideo:
+		return "video"
+	case FormatText, FormatBroadcast:
+		if len(mediaKinds) == 0 {
+			return "text"
+		}
+	}
+	for _, k := range mediaKinds {
+		if k == "video" {
+			return "video"
+		}
+	}
+	if len(mediaKinds) > 1 {
+		return "carousel"
+	}
+	if len(mediaKinds) == 1 {
+		return "image"
+	}
+	return "text"
+}
