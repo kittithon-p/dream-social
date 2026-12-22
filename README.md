@@ -10,8 +10,8 @@ Dream Social is a social media manager you host yourself. Write a post once, ada
 
 | Area | Features | State |
 |---|---|---|
-| Posts | One caption with per-platform versions, media library, link tracking (UTM), first comment, live preview, drafts and campaigns | Works with mock accounts |
-| Planning | Calendar with drag and drop, queue, minimum gaps, daily limits, next free slot, emergency stop | Works. Fixed posting times, quiet hours and holidays have no screen yet |
+| Posts | One caption with per-platform versions, media library, link tracking (UTM), first comment, live preview, drafts, templates and campaigns | Works with mock accounts |
+| Planning | Calendar with drag and drop, queue, posting times, minimum gaps, daily limits, quiet hours, holidays, next free slot, emergency stop | Works |
 | Teams | Workspaces, unlimited brands, 9 built-in roles plus custom ones, several approval levels, activity log | Works |
 | Security | Two-factor sign-in, encrypted credentials, API keys with limited scopes, isolation between brands and workspaces | Works |
 | Platforms | Facebook, Instagram, Threads, X, TikTok, YouTube, LinkedIn Pages, Pinterest, LINE Official Account, Google Business, Bluesky, Mastodon | Written, not yet used with real accounts |
@@ -23,7 +23,7 @@ Dream Social is a social media manager you host yourself. Write a post once, ada
 
 The interface is available in English, Thai, Simplified Chinese, Spanish, Brazilian Portuguese, French, German, Japanese, Korean, Indonesian, Vietnamese, Arabic, Hindi and Russian. All except English and Thai were translated by AI and have not been checked by a fluent speaker yet. [Corrections are welcome](docs/TRANSLATING.md).
 
-Pictures and videos are published as they were uploaded, **including any location the camera saved in the file**. For pictures this is being fixed. For videos, switch on video conversion (`VIDEO_TRANSCODING`, see `.env.example`). Conversion also makes the file fit what the platforms accept.
+Before a picture or video leaves your server, location, camera data and other hidden metadata are removed, without changing the picture itself. A few rare video formats may keep some; [the security notes](docs/SECURITY.md) say which. Optional video conversion (`VIDEO_TRANSCODING`, see `.env.example`) makes files fit what the platforms accept.
 
 ## Try it on your computer
 
