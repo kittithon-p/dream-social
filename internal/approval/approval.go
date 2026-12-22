@@ -497,7 +497,7 @@ func (s *Service) handleSubmit(w http.ResponseWriter, r *http.Request) error {
 		if err != nil {
 			return err
 		}
-		out = SubmitResponse{Request: toRequestDTO(res.Request), AutoApproved: res.AutoApproved, PostStatus: "PENDING_REVIEW", RiskReasons: res.RiskReasons, Issues: issues}
+		out = SubmitResponse{Request: toRequestDTO(res.Request), AutoApproved: res.AutoApproved, PostStatus: "PENDING_REVIEW", RiskReasons: res.RiskReasons, Issues: append([]compose.Issue{}, issues...)}
 		if res.AutoApproved {
 			out.PostStatus = "APPROVED"
 		}

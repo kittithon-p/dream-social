@@ -13,6 +13,7 @@ import (
 	"strconv"
 	"strings"
 
+	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/kittithon-p/dream-social/internal/locales"
 	"github.com/kittithon-p/dream-social/internal/platform/security"
 )
@@ -118,11 +119,22 @@ func WriteJSON(w http.ResponseWriter, status int, v any) {
 // Data wraps a single resource or list as {"data": v}.
 func Data(w http.ResponseWriter, status int, v any) { WriteJSON(w, status, map[string]any{"data": v}) }
 
+// Unstorable says whether PostgreSQL refused text of the request: a zero byte or broken encoding.
+func Unstorable(err error) bool {
+	var pgErr *pgconn.PgError
+	return errors.As(err, &pgErr) && (pgErr.Code == "22021" || pgErr.Code == "22P05")
+}
+
 // WriteError renders err. Unknown errors become a 500 without leaking internals and are logged.
 func WriteError(w http.ResponseWriter, r *http.Request, err error) {
 	var apiErr *Error
 	if errors.Is(err, security.ErrBusy) {
 		apiErr = &Error{Status: http.StatusTooManyRequests, Code: "rate_limited", Message: "the server is busy, try again", RetryAfter: 5}
+	}
+	// Text that PostgreSQL cannot store (a zero byte, broken encoding) is the caller's mistake, wherever it came from:
+	// bodies, query parameters and headers.
+	if apiErr == nil && Unstorable(err) {
+		apiErr = &Error{Status: http.StatusUnprocessableEntity, Code: "validation_failed", Message: "the request contains characters that cannot be stored (such as a zero byte)"}
 	}
 	if apiErr == nil && !errors.As(err, &apiErr) {
 		if errors.Is(err, context.Canceled) {

@@ -17,6 +17,7 @@ import (
 
 	"github.com/kittithon-p/dream-social/internal/audit"
 	"github.com/kittithon-p/dream-social/internal/platform/db"
+	"github.com/kittithon-p/dream-social/internal/platform/httpx"
 	"github.com/kittithon-p/dream-social/internal/platform/security"
 	"github.com/kittithon-p/dream-social/internal/rbac"
 	"github.com/kittithon-p/dream-social/internal/store"
@@ -119,6 +120,10 @@ func (s *Service) handleToken(w http.ResponseWriter, r *http.Request) {
 }
 
 func (s *Service) serverError(ctx context.Context, w http.ResponseWriter, op string, err error) {
+	if httpx.Unstorable(err) {
+		writeOAuthError(w, http.StatusBadRequest, "invalid_request", "the request contains characters that are not allowed")
+		return
+	}
 	slog.ErrorContext(ctx, "oauth endpoint failed", "op", op, "error", err)
 	writeOAuthError(w, http.StatusInternalServerError, "server_error", "the request could not be processed")
 }
