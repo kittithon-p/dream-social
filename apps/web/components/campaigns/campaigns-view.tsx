@@ -22,12 +22,33 @@ import type { Campaign } from '@/lib/api/content-schemas'
 import { formatPlainDate } from '@/lib/datetime'
 import { errorMessage } from '@/lib/errors'
 
+import { TemplatesPanel } from '@/components/templates/templates-panel'
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+
 import { CampaignForm } from './campaign-form'
 
 export function CampaignsView() {
   const { can } = useApp()
   if (!can('posts.read')) return <ForbiddenState permission="posts.read" />
-  return <Campaigns />
+  return <CampaignsAndTemplates />
+}
+
+function CampaignsAndTemplates() {
+  const { dict } = useI18n()
+  return (
+    <Tabs defaultValue="campaigns">
+      <TabsList>
+        <TabsTrigger value="campaigns">{dict.campaigns.title}</TabsTrigger>
+        <TabsTrigger value="templates">{dict.templates.title}</TabsTrigger>
+      </TabsList>
+      <TabsContent value="campaigns" className="pt-4">
+        <Campaigns />
+      </TabsContent>
+      <TabsContent value="templates" className="pt-4">
+        <TemplatesPanel />
+      </TabsContent>
+    </Tabs>
+  )
 }
 
 function Campaigns() {

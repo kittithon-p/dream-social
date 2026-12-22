@@ -9,6 +9,7 @@ import { toast } from 'sonner'
 
 import { Glyph } from '@/components/common/glyph'
 import { kindIcon } from '@/lib/icons/map'
+import { ComposerTemplates } from '@/components/templates/composer-templates'
 import { useApp, useViewerTimeZone } from '@/components/app/app-context'
 import { ConfirmDialog } from '@/components/common/confirm-dialog'
 import { DateEraHint } from '@/components/common/date-era-hint'
@@ -447,6 +448,7 @@ function ComposerForm({ initialDetail, onCreated }: { initialDetail: PostDetail 
               onHashtags={(tags) => patch({ hashtags: normalizeHashtags([...view.hashtags, ...tags]) })}
             />
             <HashtagInput value={view.hashtags} onChange={(hashtags) => patch({ hashtags })} disabled={readOnly} />
+            <ComposerTemplates state={view} onPatch={patch} disabled={readOnly} />
           </Section>
 
           <Section title={dict.composer.sections.media} description={dict.composer.mediaHint}>
@@ -638,4 +640,3 @@ function ReadOnlyBanner({ postId, status }: { postId: string; status: string }) 
     </div>
   )
 }
-

@@ -1,7 +1,7 @@
 'use client'
 
 import { useMutation } from '@tanstack/react-query'
-import { CalendarClock, Copy, ExternalLink, Pencil, RotateCw, Send, Trash2, XCircle, Zap } from 'lucide-react'
+import { BookmarkPlus, CalendarClock, Copy, ExternalLink, Pencil, RotateCw, Send, Trash2, XCircle, Zap } from 'lucide-react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useMemo, useState } from 'react'
@@ -9,6 +9,7 @@ import { toast } from 'sonner'
 
 import { codeText, statusReasonText } from '@/lib/i18n/server-text'
 import { Rich } from '@/lib/i18n/rich'
+import { SaveTemplateDialog } from '@/components/templates/template-dialogs'
 import { useApp } from '@/components/app/app-context'
 import { ConfirmDialog } from '@/components/common/confirm-dialog'
 import { ErrorState, LoadingState } from '@/components/common/states'
@@ -66,6 +67,7 @@ export function PostDetailContent({ detail, onClose }: { detail: PostDetail; onC
   const [resolving, setResolving] = useState<PostTarget | null>(null)
   const [resending, setResending] = useState<PostTarget | null>(null)
   const [actionError, setActionError] = useState<unknown>(null)
+  const [savingTemplate, setSavingTemplate] = useState(false)
 
   const accountNames = useMemo(() => {
     const map = new Map<string, string>()
@@ -186,6 +188,12 @@ export function PostDetailContent({ detail, onClose }: { detail: PostDetail; onC
           <Button type="button" size="sm" variant="outline" onClick={() => duplicate.mutate()} disabled={busy}>
             <Copy aria-hidden />
             {dict.postDetail.actions.duplicate}
+          </Button>
+        ) : null}
+        {can('campaigns.manage') && version.caption.trim() ? (
+          <Button type="button" size="sm" variant="outline" onClick={() => setSavingTemplate(true)}>
+            <BookmarkPlus aria-hidden />
+            {dict.templates.save}
           </Button>
         ) : null}
         {canDraft && SUBMITTABLE_STATUSES.has(post.status) ? (
@@ -318,6 +326,12 @@ export function PostDetailContent({ detail, onClose }: { detail: PostDetail; onC
 
       <ApprovalHistory postId={post.id} />
 
+      <SaveTemplateDialog
+        open={savingTemplate}
+        onOpenChange={setSavingTemplate}
+        brandId={post.brand_id}
+        content={{ body: version.caption, hashtags: version.hashtags, platform_overrides: version.platform_overrides }}
+      />
       <ScheduleDialog
         open={scheduleOpen}
         onOpenChange={setScheduleOpen}

@@ -2693,5 +2693,29 @@
     "platformsNote": "These platforms need an app that you register with them. The others connect with the user’s own account details.",
     "configured": "App keys set",
     "notConfigured": "No app keys"
+  },
+  "templates": {
+    "title": "Templates",
+    "intro": "Captions you use again and again. Start a post from one in the composer.",
+    "use": "Use a template",
+    "useHint": "Choosing one fills in the caption, hashtags and per-platform texts.",
+    "save": "Save as template",
+    "saveHint": "A template keeps a caption, its hashtags and its per-platform texts.",
+    "name": "Template name",
+    "shareAll": "Share with all brands",
+    "saved": "Template saved",
+    "emptyTitle": "No templates yet",
+    "emptyBody": "Save a post as a template to use it again.",
+    "replaceTitle": "Replace your caption?",
+    "replaceBody": "The caption you have written will be replaced by the template.",
+    "replace": "Replace",
+    "create": "New template",
+    "edit": "Edit template",
+    "delete": "Delete",
+    "deleteTitle": "Delete this template?",
+    "deleteBody": "“{name}” will be removed. Posts made from it stay as they are.",
+    "deleted": "Template deleted",
+    "body": "Caption",
+    "allBrands": "All brands"
   }
 }
