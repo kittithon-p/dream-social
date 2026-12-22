@@ -86,6 +86,7 @@ function Library({ brandId }: { brandId: string }) {
                 <button type="button" onClick={() => setOpenId(asset.id)} aria-label={t(dict.mediaPage.preview, { name: asset.original_name })} className="block w-full overflow-hidden rounded-md border border-border bg-card text-start hover:border-primary">
                   <MediaThumb asset={asset} className="aspect-square w-full" />
                   <span dir="auto" className="block truncate px-2 pt-1.5 text-xs">{asset.original_name}</span>
+                  {asset.duplicate_of ? <span className="block px-2 text-xs font-medium text-warning-subtle-foreground">{dict.mediaPage.duplicateMark}</span> : null}
                   <span className="flex items-center gap-1 px-2 pb-1.5 text-xs text-muted-foreground"><FileGlyph kind={asset.kind} status={asset.warning ? 'error' : asset.status} />{asset.warning ? dict.mediaPage.needsAttention : asset.status === 'ready' ? dict.mediaPage.kinds[asset.kind] : dict.mediaPage.statuses[asset.status]}</span>
                 </button>
               </li>

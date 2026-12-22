@@ -62,7 +62,7 @@ function AuthPicture() {
   return (
     // The picture's own night sky continues where it does not cover the panel.
     <div className="absolute inset-0 bg-[rgb(21,27,55)]" aria-hidden>
-      <Image src="/art/auth.webp" alt="" fill unoptimized sizes="45vw" className="object-cover object-[50%_25%]" onError={() => setFailed(true)} />
+      <Image src="/art/auth.webp" alt="" fill unoptimized loading="eager" sizes="45vw" className="object-cover object-[50%_25%]" onError={() => setFailed(true)} />
     </div>
   )
 }

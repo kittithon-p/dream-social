@@ -42,7 +42,7 @@ export function EmptyState({
   const pictures = useIllustrations()
   return (
     <div className={cn('flex flex-col items-start gap-3 rounded-lg border border-dashed border-border px-6 sm:items-center sm:text-center', art && pictures ? 'py-6' : 'py-10', className)}>
-      {art && pictures ? <Illustration name={art} /> : <Icon className="size-6 text-muted-foreground" aria-hidden />}
+      {art && pictures ? <Illustration name={art} eager /> : <Icon className="size-6 text-muted-foreground" aria-hidden />}
       <div className="space-y-1">
         <p className="font-medium text-foreground">{title}</p>
         {description ? <p className="max-w-md text-sm text-muted-foreground">{description}</p> : null}

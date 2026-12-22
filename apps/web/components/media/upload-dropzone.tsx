@@ -69,10 +69,14 @@ export function UploadDropzone({
       />
       {items.length > 0 ? (
         <ul className="space-y-1.5" aria-label={dict.mediaPage.upload}>
-          {items.map((item) => (
+          {items.map((item) => item.rejected ? (
+            <li key={item.key} role="alert" className="text-xs break-words text-destructive">
+              {item.error}
+            </li>
+          ) : (
             <li key={item.key} className="grid gap-1 text-xs">
               <div className="flex justify-between gap-2">
-                <span className="truncate">{t(dict.mediaPage.uploading, { name: item.name })}</span>
+                <span className="truncate">{item.status === 'uploading' ? t(dict.mediaPage.uploading, { name: item.name }) : <bdi>{item.name}</bdi>}</span>
                 <span className={cn('tabular', item.status === 'error' ? 'text-destructive' : 'text-muted-foreground')}>
                   {item.status === 'error' ? item.error : t(dict.mediaPage.uploadProgress, { percent: item.progress })}
                 </span>

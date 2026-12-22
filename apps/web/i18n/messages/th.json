@@ -461,6 +461,7 @@
     "uploadProgress": "{percent}%",
     "uploaded": "อัปโหลด {name} แล้ว",
     "uploadFailed": "อัปโหลด {name} ไม่สำเร็จ",
+    "duplicateMark": "ไฟล์ซ้ำ",
     "duplicateWarning": "ไฟล์นี้ซ้ำกับ “{name}” ที่มีอยู่แล้ว",
     "rejectedType": "{name}: ชนิดไฟล์ไม่รองรับ",
     "rejectedSize": "{name}: ขนาดไฟล์เกินกำหนด",

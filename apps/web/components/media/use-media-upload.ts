@@ -18,6 +18,8 @@ export interface UploadItem {
   progress: number
   status: 'uploading' | 'done' | 'error'
   error?: string
+  /** Refused before sending: the message names the file, and there is no progress to show. */
+  rejected?: boolean
 }
 
 /**
@@ -36,10 +38,15 @@ export function useMediaUpload(options: { brandId: string | null; folderId?: str
   const upload = useCallback(
     async (files: File[]) => {
       if (!brandId) return
+      // What an earlier choice left behind goes away; what is still on its way stays.
+      setItems((current) => current.filter((item) => item.status === 'uploading'))
       for (const file of files) {
         const check = checkFile(file)
         if (!check.ok) {
-          toast.error(t(check.reason === 'type' ? dict.mediaPage.rejectedType : dict.mediaPage.rejectedSize, { name: file.name }))
+          // Said in a toast and also kept beside the drop zone: a toast is gone before some people have read it.
+          const reason = t(check.reason === 'type' ? dict.mediaPage.rejectedType : dict.mediaPage.rejectedSize, { name: file.name })
+          toast.error(reason)
+          setItems((current) => [...current, { key: `${file.name}-${globalThis.crypto.randomUUID()}`, name: file.name, progress: 0, status: 'error', error: reason, rejected: true }])
           continue
         }
         const key = `${file.name}-${file.size}-${globalThis.crypto.randomUUID()}`
