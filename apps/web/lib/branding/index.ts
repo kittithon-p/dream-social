@@ -7,6 +7,8 @@ export interface Branding {
   icon_url?: string
   terms_url?: string
   privacy_url?: string
+  /** Decorative pictures; the operator can switch them off. */
+  illustrations: boolean
   license_name: string
   license_url: string
   source_url: string
@@ -14,6 +16,7 @@ export interface Branding {
 
 export const DEFAULT_BRANDING: Branding = {
   name: 'Dream Social',
+  illustrations: true,
   license_name: 'PolyForm Shield 1.0.0',
   license_url: 'https://polyformproject.org/licenses/shield/1.0.0',
   source_url: 'https://github.com/kittithon-p/dream-social',

@@ -16,6 +16,7 @@ type Public struct {
 	IconURL         string `json:"icon_url,omitempty"`
 	TermsURL        string `json:"terms_url,omitempty"`
 	PrivacyURL      string `json:"privacy_url,omitempty"`
+	Illustrations   bool   `json:"illustrations"`
 	LicenseName     string `json:"license_name"`
 	LicenseURL      string `json:"license_url"`
 	SourceURL       string `json:"source_url"`
@@ -25,7 +26,8 @@ type Public struct {
 func Info(w http.ResponseWriter, _ *http.Request) {
 	b := Current()
 	out := Public{Name: b.Name, Color: b.Color, ColorForeground: b.Foreground, TermsURL: b.TermsURL, PrivacyURL: b.PrivacyURL,
-		LicenseName: LicenseName, LicenseURL: LicenseURL, SourceURL: SourceURL}
+		Illustrations: !b.NoIllustrations,
+		LicenseName:   LicenseName, LicenseURL: LicenseURL, SourceURL: SourceURL}
 	if b.Logo != nil {
 		out.LogoURL = "/api/v1/branding/logo"
 	}

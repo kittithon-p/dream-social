@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import en from '@/i18n/messages/en.json'
 import { loadDictionary } from '@/lib/i18n/load'
 
-import { brandStyle, DEFAULT_BRANDING } from '.'
+import { brandStyle, DEFAULT_BRANDING } from '@/lib/branding'
 
 describe('branding', () => {
   it('writes only checked colours into the page', () => {

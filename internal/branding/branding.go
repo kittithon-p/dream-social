@@ -57,7 +57,9 @@ type Brand struct {
 	MailFromName, MailFooter string
 	TermsURL, PrivacyURL     string
 	Logo, Icon               *Image
-	named                    bool
+	// NoIllustrations hides the decorative pictures of the web interface, which carry the look of the shipped product.
+	NoIllustrations bool
+	named           bool
 }
 
 var current atomic.Pointer[Brand]
@@ -139,6 +141,13 @@ func Load(getenv func(string) string, open func(string) (io.ReadCloser, error)) 
 	b.MailFooter = keep(line(getenv, "BRAND_MAIL_FOOTER", maxFooterRunes))
 	b.TermsURL = keep(link(getenv, "BRAND_TERMS_URL"))
 	b.PrivacyURL = keep(link(getenv, "BRAND_PRIVACY_URL"))
+	switch v := strings.ToLower(strings.TrimSpace(getenv("BRAND_ILLUSTRATIONS"))); v {
+	case "", "on":
+	case "off":
+		b.NoIllustrations = true
+	default:
+		errs = append(errs, errors.New("BRAND_ILLUSTRATIONS must be on or off"))
+	}
 	if c := strings.TrimSpace(getenv("BRAND_COLOR")); c != "" {
 		fg, err := checkColor(c)
 		if err != nil {

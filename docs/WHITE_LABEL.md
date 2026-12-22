@@ -10,6 +10,7 @@
 | `BRAND_LOGO_FILE`, `BRAND_ICON_FILE` | ไฟล์ PNG หรือ WebP ไม่เกิน 512 KB (โลโก้ ≤ 2048 px, ไอคอน ≤ 1024 px) ไม่รับ SVG |
 | `BRAND_COLOR` | `#RRGGBB` สีหลัก ต้องตัดกับพื้นหลังสว่างอย่างน้อย 4.5:1 และพื้นหลังมืดอย่างน้อย 3:1 (สีโทนกลาง เช่น `#2563EB`) โหมดมืดใช้สีเดียวกันที่ผสมขาวให้อ่านง่าย ระบบเลือกตัวอักษรขาวหรือดำให้ |
 | `BRAND_MAIL_FROM_NAME`, `BRAND_MAIL_FOOTER` | ชื่อผู้ส่งอีเมล และข้อความหนึ่งบรรทัดท้ายอีเมล |
+| `BRAND_ILLUSTRATIONS` | `off` ซ่อนภาพประกอบตกแต่งของหน้าเว็บ (ค่าเริ่มต้น `on`) |
 | `BRAND_TERMS_URL`, `BRAND_PRIVACY_URL` | ลิงก์ `https://` ที่แสดงหน้าเข้าสู่ระบบ |
 
 container เป็นแบบ read-only จึงต้อง mount ไฟล์รูปเข้าไป เช่น ใน `docker-compose.override.yml`:

@@ -67,6 +67,18 @@ func TestOperatorBrand(t *testing.T) {
 	}
 }
 
+func TestIllustrationsSwitch(t *testing.T) {
+	for value, off := range map[string]bool{"": false, "on": false, "OFF": true} {
+		b, err := Load(env(map[string]string{"BRAND_ILLUSTRATIONS": value}), nil)
+		if err != nil || b.NoIllustrations != off {
+			t.Errorf("%q: %v %v", value, b.NoIllustrations, err)
+		}
+	}
+	if _, err := Load(env(map[string]string{"BRAND_ILLUSTRATIONS": "none"}), nil); err == nil {
+		t.Error("an unknown value")
+	}
+}
+
 func TestMistakesStopTheStart(t *testing.T) {
 	bad := map[string]string{"BRAND_NAME": "two\nlines", "BRAND_COLOR": "#FFFF00", "BRAND_LOGO_FILE": "x.svg", "BRAND_ICON_FILE": "big.png",
 		"BRAND_TERMS_URL": "http://example.com", "BRAND_PRIVACY_URL": "javascript:alert(1)", "BRAND_MAIL_FOOTER": strings.Repeat("a", 301)}
