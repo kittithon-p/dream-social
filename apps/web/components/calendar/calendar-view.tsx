@@ -184,6 +184,12 @@ function CalendarBoard() {
           prevText={dict.calendarPage.prev}
           nextText={dict.calendarPage.next}
           todayText={dict.calendarPage.today}
+          // Without these the library says "This week" and "list view" in English.
+          todayHint={dict.calendarPage.today}
+          prevHint={dict.calendarPage.prev}
+          nextHint={dict.calendarPage.next}
+          viewHint="$0"
+          closeHint={dict.common.close}
           monthText={dict.calendarPage.views.dayGridMonth}
           weekTextLong={dict.calendarPage.views.timeGridWeek}
           dayText={dict.calendarPage.views.timeGridDay}
