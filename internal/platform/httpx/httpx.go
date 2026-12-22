@@ -15,6 +15,7 @@ import (
 
 	"github.com/jackc/pgx/v5/pgconn"
 	"github.com/kittithon-p/dream-social/internal/locales"
+	"github.com/kittithon-p/dream-social/internal/platform/db"
 	"github.com/kittithon-p/dream-social/internal/platform/security"
 )
 
@@ -144,6 +145,9 @@ func WriteError(w http.ResponseWriter, r *http.Request, err error) {
 		}
 		Logger(r.Context()).ErrorContext(r.Context(), "unhandled error", "err", err, "path", r.URL.Path)
 		apiErr = &Error{Status: http.StatusInternalServerError, Code: "internal_error", Message: "an unexpected error occurred"}
+		if db.IsUnavailable(err) {
+			apiErr = &Error{Status: http.StatusServiceUnavailable, Code: "service_unavailable", Message: "a service this needs is not reachable, try again shortly", RetryAfter: 5}
+		}
 	}
 	if apiErr.RetryAfter > 0 {
 		w.Header().Set("Retry-After", strconv.Itoa(apiErr.RetryAfter))

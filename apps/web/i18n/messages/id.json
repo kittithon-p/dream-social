@@ -1165,6 +1165,7 @@
       "oauth_not_supported": "Platform ini belum bisa dihubungkan lewat OAuth.",
       "oauth_state_invalid": "Koneksi kedaluwarsa atau sudah dipakai. Mulai hubungkan lagi.",
       "post_processing": "Postingan sedang diterbitkan dan tidak bisa diubah.",
+      "service_unavailable": "Server tidak dapat menghubungi salah satu layanannya. Coba lagi sebentar lagi.",
       "provider_unavailable": "Aplikasi platform ini belum dikonfigurasi di server.",
       "schedule_rule_violation": "Tidak bisa dijadwalkan: melanggar aturan posting merek.",
       "self_approval_forbidden": "Merek ini mewajibkan persetujuan orang lain. Anda tidak bisa menyetujui postingan yang Anda ajukan sendiri.",

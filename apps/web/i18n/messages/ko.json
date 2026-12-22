@@ -1165,6 +1165,7 @@
       "oauth_not_supported": "이 플랫폼은 아직 OAuth로 연결할 수 없습니다.",
       "oauth_state_invalid": "연결이 만료되었거나 이미 사용되었습니다. 연결을 다시 시작하세요.",
       "post_processing": "게시 중인 게시물은 지금 바꿀 수 없습니다.",
+      "service_unavailable": "서버가 필요한 서비스에 연결할 수 없습니다. 잠시 후 다시 시도하세요.",
       "provider_unavailable": "서버에 이 플랫폼의 앱이 설정되어 있지 않습니다.",
       "schedule_rule_violation": "예약할 수 없습니다. 브랜드의 게시 규칙에 어긋납니다.",
       "self_approval_forbidden": "이 브랜드는 다른 사람의 승인이 필요합니다. 자신이 요청한 게시물은 승인할 수 없습니다.",

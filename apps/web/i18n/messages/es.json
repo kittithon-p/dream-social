@@ -1162,6 +1162,7 @@
       "oauth_not_supported": "Esta plataforma aún no se puede conectar mediante OAuth.",
       "oauth_state_invalid": "La conexión ha caducado o ya se usó. Vuelve a iniciarla.",
       "post_processing": "La publicación se está publicando ahora mismo y no se puede cambiar.",
+      "service_unavailable": "El servidor no puede conectar con uno de sus servicios. Inténtalo de nuevo en un momento.",
       "provider_unavailable": "La app de esta plataforma no está configurada en el servidor.",
       "schedule_rule_violation": "No se puede programar: incumple las reglas de publicación de la marca.",
       "self_approval_forbidden": "Esta marca exige que apruebe otra persona. No puedes aprobar una publicación que enviaste tú.",

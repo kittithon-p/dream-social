@@ -125,6 +125,12 @@ func (s *Service) serverError(ctx context.Context, w http.ResponseWriter, op str
 		return
 	}
 	slog.ErrorContext(ctx, "oauth endpoint failed", "op", op, "error", err)
+	if db.IsUnavailable(err) {
+		// RFC 6749 names this error for exactly this; a client keeps its tokens and tries again.
+		w.Header().Set("Retry-After", "5")
+		writeOAuthError(w, http.StatusServiceUnavailable, "temporarily_unavailable", "try again shortly")
+		return
+	}
 	writeOAuthError(w, http.StatusInternalServerError, "server_error", "the request could not be processed")
 }
 
