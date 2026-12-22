@@ -651,7 +651,10 @@
       "first_comment": "Primeiro comentário"
     },
     "testAccount": "Conta de teste",
-    "testAccountNote": "Contas de teste publicam somente dentro do {app}. Nada chega a uma plataforma real."
+    "testAccountNote": "Contas de teste publicam somente dentro do {app}. Nada chega a uma plataforma real.",
+    "healthPause": "A verificação diária descobriu que esta conta não consegue mais publicar.",
+    "broken": "A conta não consegue publicar e as publicações agendadas esperam. Reconecte-a ou, depois de corrigir na plataforma, verifique agora.",
+    "noDailyCheck": "Sem verificação diária: ler esta plataforma custa dinheiro. Verifique quando quiser ter certeza."
   },
   "oauthCallback": {
     "title": "Conectar conta do {platform}",
@@ -1914,7 +1917,8 @@
     "webhook.rotate_secret": "Criou um novo segredo de webhook",
     "brand.posting_schedule_update": "Alterou a programação de publicação",
     "brand.posting_slot_create": "Adicionou horários de publicação",
-    "brand.posting_slot_delete": "Removeu um horário de publicação"
+    "brand.posting_slot_delete": "Removeu um horário de publicação",
+    "social_account.health": "A verificação diária mudou um status"
   },
   "languagePicker": {
     "search": "Buscar idiomas",
@@ -2022,7 +2026,8 @@
     "preview_image_required": "O LINE precisa de uma imagem de prévia para um vídeo ou uma foto acima de 1 MB, e este arquivo não tem.",
     "deadline_changed": "O prazo mudou, então não foi agendada.",
     "approved_late": "aprovada depois do dia planejado",
-    "no_allowed_time": "nenhum horário nesse dia segue as regras de publicação"
+    "no_allowed_time": "nenhum horário nesse dia segue as regras de publicação",
+    "account_unhealthy": "Esta conta não consegue mais publicar. A publicação espera até a conta ser conectada novamente."
   },
   "capabilityReasons": {
     "facebook.token_refresh": "O Facebook não tem refresh token. Um token de longa duração é obtido em troca; se for revogado (troca de senha, permissão da Página removida), reconecte a conta.",

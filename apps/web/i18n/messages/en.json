@@ -652,7 +652,10 @@
       "first_comment": "First comment"
     },
     "testAccount": "Test account",
-    "testAccountNote": "Test accounts publish only inside {app}. Nothing reaches a real platform."
+    "testAccountNote": "Test accounts publish only inside {app}. Nothing reaches a real platform.",
+    "healthPause": "The daily check found that this account can no longer post. Its scheduled posts wait until it works again.",
+    "broken": "The account can no longer post. Reconnect it, or use Check now after fixing the problem on the platform.",
+    "noDailyCheck": "No daily check: reading this platform costs money. Use Check now when you want to be sure."
   },
   "oauthCallback": {
     "title": "Connect {platform} account",
@@ -1920,7 +1923,8 @@
     "webhook.rotate_secret": "Created a new secret for an outgoing webhook",
     "brand.posting_schedule_update": "Changed the posting schedule",
     "brand.posting_slot_create": "Added posting times",
-    "brand.posting_slot_delete": "Removed a posting time"
+    "brand.posting_slot_delete": "Removed a posting time",
+    "social_account.health": "Account health check changed a status"
   },
   "languagePicker": {
     "search": "Search languages",
@@ -2028,7 +2032,8 @@
     "preview_image_required": "LINE needs a preview image for a video or a picture over 1 MB, and this file has none.",
     "deadline_changed": "The deadline changed, so it was not scheduled.",
     "approved_late": "approved later than the planned day",
-    "no_allowed_time": "no time that day follows the posting rules"
+    "no_allowed_time": "no time that day follows the posting rules",
+    "account_unhealthy": "This account can no longer post. The post waits until the account is connected again."
   },
   "capabilityReasons": {
     "facebook.token_refresh": "Facebook has no refresh token. A long-lived token is exchanged; if it is revoked (password change, Page permission removed) reconnect the account.",

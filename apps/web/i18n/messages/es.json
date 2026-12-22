@@ -651,7 +651,10 @@
       "first_comment": "Primer comentario"
     },
     "testAccount": "Cuenta de prueba",
-    "testAccountNote": "Las cuentas de prueba publican solo dentro de {app}. Nada llega a una plataforma real."
+    "testAccountNote": "Las cuentas de prueba publican solo dentro de {app}. Nada llega a una plataforma real.",
+    "healthPause": "La revisión diaria detectó que esta cuenta ya no puede publicar.",
+    "broken": "La cuenta no puede publicar y sus publicaciones programadas esperan. Vuelve a conectarla o, tras arreglarlo en la plataforma, compruébala ahora.",
+    "noDailyCheck": "Sin revisión diaria: leer esta plataforma cuesta dinero. Compruébala cuando quieras estar seguro."
   },
   "oauthCallback": {
     "title": "Conectar cuenta de {platform}",
@@ -1914,7 +1917,8 @@
     "webhook.rotate_secret": "Creó un nuevo secreto de webhook",
     "brand.posting_schedule_update": "Cambió el calendario de publicación",
     "brand.posting_slot_create": "Añadió horarios de publicación",
-    "brand.posting_slot_delete": "Eliminó un horario de publicación"
+    "brand.posting_slot_delete": "Eliminó un horario de publicación",
+    "social_account.health": "La revisión diaria cambió un estado"
   },
   "languagePicker": {
     "search": "Buscar idiomas",
@@ -2022,7 +2026,8 @@
     "preview_image_required": "LINE necesita una imagen de vista previa para un vídeo o una foto de más de 1 MB, y este archivo no la tiene.",
     "deadline_changed": "La fecha límite cambió, así que no se programó.",
     "approved_late": "aprobada después del día previsto",
-    "no_allowed_time": "ninguna hora de ese día cumple las reglas de publicación"
+    "no_allowed_time": "ninguna hora de ese día cumple las reglas de publicación",
+    "account_unhealthy": "Esta cuenta ya no puede publicar. La publicación espera hasta que se vuelva a conectar."
   },
   "capabilityReasons": {
     "facebook.token_refresh": "Facebook no tiene token de actualización. Se canjea un token de larga duración; si se revoca (cambio de contraseña, permiso de la página retirado), vuelve a conectar la cuenta.",

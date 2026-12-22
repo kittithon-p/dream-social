@@ -30,6 +30,10 @@ func pauseReason(code string, p store.QueuePause) (string, map[string]any) {
 	if code != scheduling.CodeAccountPaused && code != scheduling.CodeEmergencyStop {
 		code = scheduling.CodeQueuePaused
 	}
+	// A pause made by the health check carries a marker, not a note of a person.
+	if p.PausedByType == "system" && p.Reason == healthPauseReason {
+		return "account_unhealthy", nil
+	}
 	if p.Reason == "" {
 		return code, nil
 	}

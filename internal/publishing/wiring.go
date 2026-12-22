@@ -42,6 +42,7 @@ func (c CredentialFuncs) SaveCredential(ctx context.Context, q *store.Queries, w
 func (e *Engine) Periodic(s *scheduler.Scheduler, queue Enqueuer) {
 	// Renews tokens before they expire and warns about those only a person can renew.
 	s.Every("token_refresh", time.Hour, e.MaintainTokens)
+	s.Every("account_health", 5*time.Minute, e.CheckAccounts)
 	s.Every("publishing_dispatch", 5*time.Second, func(ctx context.Context) error {
 		_, err := e.Dispatch(ctx, queue)
 		return err

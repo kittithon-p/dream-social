@@ -10,6 +10,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/url"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -103,6 +104,9 @@ func (p *Provider) ValidateAccount(ctx context.Context, cred social.Credential, 
 	}
 	if d.ProfileID != "" && acct.ExternalAccountID != "" && d.ProfileID != acct.ExternalAccountID {
 		return social.AccountInfo{}, adapterkit.Permanent("account_mismatch", "the token belongs to another Page", nil)
+	}
+	if len(d.Scopes) > 0 && !slices.Contains(d.Scopes, "pages_manage_posts") {
+		return social.AccountInfo{}, adapterkit.Permanent("missing_permission", "the permission to publish on this Page was removed", nil)
 	}
 	return social.AccountInfo{ExternalAccountID: acct.ExternalAccountID, Username: acct.Username, AccountType: "page"}, nil
 }

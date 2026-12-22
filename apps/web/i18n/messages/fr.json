@@ -651,7 +651,10 @@
       "first_comment": "Premier commentaire"
     },
     "testAccount": "Compte de test",
-    "testAccountNote": "Les comptes de test publient uniquement dans {app}. Rien n’atteint une plateforme réelle."
+    "testAccountNote": "Les comptes de test publient uniquement dans {app}. Rien n’atteint une plateforme réelle.",
+    "healthPause": "La vérification quotidienne a constaté que ce compte ne peut plus publier.",
+    "broken": "Le compte ne peut plus publier et ses publications programmées attendent. Reconnectez-le ou, après correction sur la plateforme, vérifiez-le maintenant.",
+    "noDailyCheck": "Pas de vérification quotidienne : lire cette plateforme est payant. Vérifiez quand vous voulez être sûr."
   },
   "oauthCallback": {
     "title": "Connecter un compte {platform}",
@@ -1914,7 +1917,8 @@
     "webhook.rotate_secret": "A créé un nouveau secret de webhook",
     "brand.posting_schedule_update": "A modifié le planning de publication",
     "brand.posting_slot_create": "A ajouté des créneaux de publication",
-    "brand.posting_slot_delete": "A supprimé un créneau de publication"
+    "brand.posting_slot_delete": "A supprimé un créneau de publication",
+    "social_account.health": "La vérification quotidienne a changé un statut"
   },
   "languagePicker": {
     "search": "Rechercher une langue",
@@ -2022,7 +2026,8 @@
     "preview_image_required": "LINE exige une image d’aperçu pour une vidéo ou une photo de plus de 1 Mo, et ce fichier n’en a pas.",
     "deadline_changed": "L’échéance a changé, elle n’a donc pas été programmée.",
     "approved_late": "approuvée après le jour prévu",
-    "no_allowed_time": "aucune heure ce jour-là ne respecte les règles de publication"
+    "no_allowed_time": "aucune heure ce jour-là ne respecte les règles de publication",
+    "account_unhealthy": "Ce compte ne peut plus publier. La publication attend que le compte soit reconnecté."
   },
   "capabilityReasons": {
     "facebook.token_refresh": "Facebook n’a pas de jeton d’actualisation. Un jeton longue durée est obtenu par échange ; s’il est révoqué (mot de passe changé, autorisation de la Page retirée), reconnectez le compte.",

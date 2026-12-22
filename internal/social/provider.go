@@ -162,6 +162,9 @@ type AccountInfo struct {
 	Credential        *Credential // per-account credential when the provider issues one (Facebook page tokens)
 }
 
+// HealthCheckCosts are the platforms left out of the periodic account check because reading an account costs money.
+var HealthCheckCosts = []string{X}
+
 // Provider is implemented by every platform adapter and by the mock provider.
 type Provider interface {
 	Key() string

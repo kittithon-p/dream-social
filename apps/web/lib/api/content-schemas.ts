@@ -108,6 +108,7 @@ export const socialAccountSchema = z.object({
   last_validated_at: nullableTimestamp,
   last_error_code: nullableString,
   provider_available: z.boolean().default(true),
+  daily_check: z.boolean().default(true),
   credential: credentialSummarySchema.nullish().transform((value) => value ?? null),
   created_at: timestamp,
   updated_at: timestamp,

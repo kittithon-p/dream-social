@@ -90,15 +90,17 @@ func (s *Service) CallbackRoutes(r chi.Router) {
 
 // AccountDTO is the API view of a social account (never contains secrets).
 type AccountDTO struct {
-	ID                uuid.UUID       `json:"id"`
-	BrandID           uuid.UUID       `json:"brand_id"`
-	Provider          string          `json:"provider"`
-	ExternalAccountID string          `json:"external_account_id"`
-	InstanceURL       *string         `json:"instance_url"`
-	DisplayName       string          `json:"display_name"`
-	Username          *string         `json:"username"`
-	AvatarURL         *string         `json:"avatar_url"`
-	AccountType       *string         `json:"account_type"`
+	ID                uuid.UUID `json:"id"`
+	BrandID           uuid.UUID `json:"brand_id"`
+	Provider          string    `json:"provider"`
+	ExternalAccountID string    `json:"external_account_id"`
+	InstanceURL       *string   `json:"instance_url"`
+	DisplayName       string    `json:"display_name"`
+	Username          *string   `json:"username"`
+	AvatarURL         *string   `json:"avatar_url"`
+	AccountType       *string   `json:"account_type"`
+	// DailyCheck is false for platforms whose account check costs money.
+	DailyCheck        bool            `json:"daily_check"`
 	Status            string          `json:"status"`
 	PublishMode       string          `json:"publish_mode"`
 	CapabilityFlags   json.RawMessage `json:"capability_flags"`
@@ -127,7 +129,7 @@ func (s *Service) toDTO(a store.SocialAccount) AccountDTO {
 	return AccountDTO{ID: a.ID, BrandID: a.BrandID, Provider: a.Provider, ExternalAccountID: a.ExternalAccountID, InstanceURL: a.InstanceUrl, DisplayName: a.DisplayName,
 		Username: a.Username, AvatarURL: a.AvatarUrl, AccountType: a.AccountType, Status: a.Status, PublishMode: a.PublishMode, CapabilityFlags: a.CapabilityFlags,
 		Timezone: a.Timezone, RateLimitedUntil: a.RateLimitedUntil, LastValidatedAt: a.LastValidatedAt, LastErrorCode: a.LastErrorCode, ProviderAvailable: avail,
-		CreatedAt: a.CreatedAt, UpdatedAt: a.UpdatedAt}
+		CreatedAt: a.CreatedAt, UpdatedAt: a.UpdatedAt, DailyCheck: !slices.Contains(social.HealthCheckCosts, a.Provider)}
 }
 
 var errAccountNotFound = httpx.NotFound("social account not found")
@@ -428,6 +430,10 @@ func (s *Service) handleValidate(w http.ResponseWriter, r *http.Request) error {
 			upd, err := q.UpdateSocialAccountProfile(ctx, store.UpdateSocialAccountProfileParams{DisplayName: name, Username: strPtr(info.Username, acct.Username),
 				AvatarUrl: strPtr(info.AvatarURL, acct.AvatarUrl), AccountType: strPtr(info.AccountType, acct.AccountType), WorkspaceID: a.WorkspaceID, ID: acct.ID})
 			if err != nil {
+				return err
+			}
+			// An account that works again stops holding its posts.
+			if _, err := q.LiftRecoveredHealthPauses(ctx); err != nil {
 				return err
 			}
 			res.Account = s.toDTO(upd)

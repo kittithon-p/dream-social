@@ -651,7 +651,10 @@
       "first_comment": "Erster Kommentar"
     },
     "testAccount": "Testkonto",
-    "testAccountNote": "Testkonten veröffentlichen nur innerhalb von {app}. Nichts gelangt auf eine echte Plattform."
+    "testAccountNote": "Testkonten veröffentlichen nur innerhalb von {app}. Nichts gelangt auf eine echte Plattform.",
+    "healthPause": "Die tägliche Prüfung hat festgestellt, dass dieses Konto nicht mehr veröffentlichen kann.",
+    "broken": "Das Konto kann nicht veröffentlichen, geplante Beiträge warten. Verbinde es neu oder prüfe es jetzt, nachdem du das Problem auf der Plattform behoben hast.",
+    "noDailyCheck": "Keine tägliche Prüfung: Das Lesen dieser Plattform kostet Geld. Prüfe, wenn du sicher sein willst."
   },
   "oauthCallback": {
     "title": "{platform}-Konto verbinden",
@@ -1914,7 +1917,8 @@
     "webhook.rotate_secret": "Hat ein neues Webhook-Secret erzeugt",
     "brand.posting_schedule_update": "Veröffentlichungsplan geändert",
     "brand.posting_slot_create": "Veröffentlichungszeiten hinzugefügt",
-    "brand.posting_slot_delete": "Veröffentlichungszeit entfernt"
+    "brand.posting_slot_delete": "Veröffentlichungszeit entfernt",
+    "social_account.health": "Die tägliche Prüfung hat einen Status geändert"
   },
   "languagePicker": {
     "search": "Sprachen suchen",
@@ -2022,7 +2026,8 @@
     "preview_image_required": "LINE braucht für ein Video oder ein Bild über 1 MB ein Vorschaubild, und diese Datei hat keines.",
     "deadline_changed": "Die Frist hat sich geändert, daher wurde nicht geplant.",
     "approved_late": "nach dem geplanten Tag freigegeben",
-    "no_allowed_time": "kein Zeitpunkt an diesem Tag erfüllt die Veröffentlichungsregeln"
+    "no_allowed_time": "kein Zeitpunkt an diesem Tag erfüllt die Veröffentlichungsregeln",
+    "account_unhealthy": "Dieses Konto kann nicht mehr veröffentlichen. Der Beitrag wartet, bis das Konto neu verbunden ist."
   },
   "capabilityReasons": {
     "facebook.token_refresh": "Facebook hat kein Refresh-Token. Es wird ein langlebiges Token eingetauscht; wird es widerrufen (Passwort geändert, Seitenberechtigung entfernt), verbinden Sie das Konto neu.",

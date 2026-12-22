@@ -152,6 +152,8 @@ function AccountRow({ account, canManage }: { account: SocialAccount; canManage:
           ) : null}
         </p>
         {account.last_error_code ? <p className="text-xs text-destructive">{t(copy.lastError, { code: account.last_error_code })}</p> : null}
+        {account.status === 'needs_reconnect' || account.status === 'error' ? <p className="text-xs text-warning-subtle-foreground">{copy.broken}</p> : null}
+        {!account.daily_check ? <p className="text-xs text-muted-foreground">{copy.noDailyCheck}</p> : null}
         {!account.provider_available ? <p className="text-xs text-warning-subtle-foreground">{copy.providerUnavailable}</p> : null}
       </div>
       <ToneBadge tone={HEALTH_TONE[account.status]} status={account.status}>{copy.statuses[account.status]}</ToneBadge>

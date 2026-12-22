@@ -38,7 +38,7 @@ func (q *Queries) AcquireAccountLease(ctx context.Context, arg AcquireAccountLea
 const createSocialAccount = `-- name: CreateSocialAccount :one
 INSERT INTO social_accounts (workspace_id, brand_id, provider, external_account_id, instance_url, display_name, username, avatar_url, account_type, publish_mode, capability_flags, connected_by)
 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
-RETURNING id, workspace_id, brand_id, provider, external_account_id, instance_url, display_name, username, avatar_url, account_type, status, publish_mode, capability_flags, timezone, rate_limited_until, last_validated_at, last_error_code, connected_by, created_at, updated_at, deleted_at
+RETURNING id, workspace_id, brand_id, provider, external_account_id, instance_url, display_name, username, avatar_url, account_type, status, publish_mode, capability_flags, timezone, rate_limited_until, last_validated_at, last_error_code, connected_by, created_at, updated_at, deleted_at, next_health_check_at
 `
 
 type CreateSocialAccountParams struct {
@@ -94,6 +94,7 @@ func (q *Queries) CreateSocialAccount(ctx context.Context, arg CreateSocialAccou
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.DeletedAt,
+		&i.NextHealthCheckAt,
 	)
 	return i, err
 }
@@ -110,7 +111,7 @@ func (q *Queries) CurrentFencingToken(ctx context.Context, socialAccountID uuid.
 }
 
 const getSocialAccount = `-- name: GetSocialAccount :one
-SELECT id, workspace_id, brand_id, provider, external_account_id, instance_url, display_name, username, avatar_url, account_type, status, publish_mode, capability_flags, timezone, rate_limited_until, last_validated_at, last_error_code, connected_by, created_at, updated_at, deleted_at FROM social_accounts WHERE workspace_id = $1 AND id = $2 AND deleted_at IS NULL
+SELECT id, workspace_id, brand_id, provider, external_account_id, instance_url, display_name, username, avatar_url, account_type, status, publish_mode, capability_flags, timezone, rate_limited_until, last_validated_at, last_error_code, connected_by, created_at, updated_at, deleted_at, next_health_check_at FROM social_accounts WHERE workspace_id = $1 AND id = $2 AND deleted_at IS NULL
 `
 
 type GetSocialAccountParams struct {
@@ -143,12 +144,13 @@ func (q *Queries) GetSocialAccount(ctx context.Context, arg GetSocialAccountPara
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.DeletedAt,
+		&i.NextHealthCheckAt,
 	)
 	return i, err
 }
 
 const getSocialAccountByID = `-- name: GetSocialAccountByID :one
-SELECT id, workspace_id, brand_id, provider, external_account_id, instance_url, display_name, username, avatar_url, account_type, status, publish_mode, capability_flags, timezone, rate_limited_until, last_validated_at, last_error_code, connected_by, created_at, updated_at, deleted_at FROM social_accounts WHERE id = $1 AND deleted_at IS NULL
+SELECT id, workspace_id, brand_id, provider, external_account_id, instance_url, display_name, username, avatar_url, account_type, status, publish_mode, capability_flags, timezone, rate_limited_until, last_validated_at, last_error_code, connected_by, created_at, updated_at, deleted_at, next_health_check_at FROM social_accounts WHERE id = $1 AND deleted_at IS NULL
 `
 
 func (q *Queries) GetSocialAccountByID(ctx context.Context, id uuid.UUID) (SocialAccount, error) {
@@ -176,6 +178,7 @@ func (q *Queries) GetSocialAccountByID(ctx context.Context, id uuid.UUID) (Socia
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.DeletedAt,
+		&i.NextHealthCheckAt,
 	)
 	return i, err
 }
@@ -276,7 +279,7 @@ func (q *Queries) ListExpiringCredentials(ctx context.Context, arg ListExpiringC
 }
 
 const listSocialAccounts = `-- name: ListSocialAccounts :many
-SELECT id, workspace_id, brand_id, provider, external_account_id, instance_url, display_name, username, avatar_url, account_type, status, publish_mode, capability_flags, timezone, rate_limited_until, last_validated_at, last_error_code, connected_by, created_at, updated_at, deleted_at FROM social_accounts WHERE workspace_id = $1 AND deleted_at IS NULL
+SELECT id, workspace_id, brand_id, provider, external_account_id, instance_url, display_name, username, avatar_url, account_type, status, publish_mode, capability_flags, timezone, rate_limited_until, last_validated_at, last_error_code, connected_by, created_at, updated_at, deleted_at, next_health_check_at FROM social_accounts WHERE workspace_id = $1 AND deleted_at IS NULL
   AND ($2::uuid[] IS NULL OR brand_id = ANY($2::uuid[]))
   AND ($3::uuid IS NULL OR brand_id = $3::uuid)
 ORDER BY brand_id, provider, display_name
@@ -319,6 +322,7 @@ func (q *Queries) ListSocialAccounts(ctx context.Context, arg ListSocialAccounts
 			&i.CreatedAt,
 			&i.UpdatedAt,
 			&i.DeletedAt,
+			&i.NextHealthCheckAt,
 		); err != nil {
 			return nil, err
 		}
@@ -426,7 +430,7 @@ func (q *Queries) SoftDeleteSocialAccount(ctx context.Context, arg SoftDeleteSoc
 
 const updateSocialAccountSettings = `-- name: UpdateSocialAccountSettings :one
 UPDATE social_accounts SET display_name = $1, publish_mode = $2, timezone = $3, capability_flags = $4
-WHERE workspace_id = $5 AND id = $6 AND deleted_at IS NULL RETURNING id, workspace_id, brand_id, provider, external_account_id, instance_url, display_name, username, avatar_url, account_type, status, publish_mode, capability_flags, timezone, rate_limited_until, last_validated_at, last_error_code, connected_by, created_at, updated_at, deleted_at
+WHERE workspace_id = $5 AND id = $6 AND deleted_at IS NULL RETURNING id, workspace_id, brand_id, provider, external_account_id, instance_url, display_name, username, avatar_url, account_type, status, publish_mode, capability_flags, timezone, rate_limited_until, last_validated_at, last_error_code, connected_by, created_at, updated_at, deleted_at, next_health_check_at
 `
 
 type UpdateSocialAccountSettingsParams struct {
@@ -470,6 +474,7 @@ func (q *Queries) UpdateSocialAccountSettings(ctx context.Context, arg UpdateSoc
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.DeletedAt,
+		&i.NextHealthCheckAt,
 	)
 	return i, err
 }
