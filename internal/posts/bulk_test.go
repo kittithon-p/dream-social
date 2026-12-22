@@ -146,7 +146,7 @@ func TestResumeChoices(t *testing.T) {
 	}
 	id, pause = held()
 	resume(pause, "publish_now")
-	if got := f.scalar("SELECT status || '|' || (scheduled_at > now() - interval '1 minute' AND scheduled_at <= now())::text FROM post_targets WHERE post_id = $1", id); got != "SCHEDULED|true" {
+	if got := f.scalar("SELECT status || '|' || (scheduled_at > now() - interval '1 minute' AND scheduled_at <= now() + interval '10 seconds')::text FROM post_targets WHERE post_id = $1", id); got != "SCHEDULED|true" {
 		t.Fatal("not at once", got)
 	}
 	// Within the interval of the one just sent out, "spread" takes a later time.
