@@ -226,6 +226,21 @@ func scale(src image.Image, sr image.Rectangle, w, h int) image.Image {
 	return dst
 }
 
+// errTempFile marks a server that cannot write the temporary copy a video is inspected from.
+const errTempFile = "the server cannot write temporary files, so the video could not be inspected (check the TMPDIR of the worker)"
+
+// tempWriter remembers that writing, not reading, failed.
+type tempWriter struct {
+	f      *os.File
+	failed bool
+}
+
+func (w *tempWriter) Write(p []byte) (int, error) {
+	n, err := w.f.Write(p)
+	w.failed = w.failed || err != nil
+	return n, err
+}
+
 func (s *Service) processVideo(ctx context.Context, m store.MediaAsset, meta map[string]any) (processResult, error) {
 	res := processResult{meta: map[string]any{"video_processor": s.Video.Name()}}
 	rc, err := s.Store.Get(ctx, m.StorageKey)
@@ -233,13 +248,32 @@ func (s *Service) processVideo(ctx context.Context, m store.MediaAsset, meta map
 		return res, err
 	}
 	defer func() { _ = rc.Close() }()
-	tmp, err := os.CreateTemp("", "ds-media-*")
-	if err != nil {
-		return res, err
-	}
-	defer func() { _ = tmp.Close(); _ = os.Remove(tmp.Name()) }()
 	h := sha256.New()
-	if _, err := io.Copy(io.MultiWriter(tmp, h), io.LimitReader(rc, s.Cfg.MaxVideoBytes+1)); err != nil {
+	var dst io.Writer = h
+	var tmp *tempWriter
+	name := ""
+	// Without ffmpeg nothing reads a file, so none is written: the containers run with a read-only file system.
+	if _, noTools := s.Video.(Noop); !noTools {
+		select {
+		case s.temp <- struct{}{}:
+			defer func() { <-s.temp }()
+		case <-ctx.Done():
+			return res, ctx.Err()
+		}
+		f, err := os.CreateTemp("", "ds-media-*")
+		if err != nil {
+			s.Log.ErrorContext(ctx, "cannot create a temp file", "err", err)
+			return res, &permanentError{errTempFile}
+		}
+		defer func() { _ = f.Close(); _ = os.Remove(f.Name()) }()
+		tmp, name = &tempWriter{f: f}, f.Name()
+		dst = io.MultiWriter(tmp, h)
+	}
+	if _, err := io.Copy(dst, io.LimitReader(rc, s.Cfg.MaxVideoBytes+1)); err != nil {
+		if tmp != nil && tmp.failed {
+			s.Log.ErrorContext(ctx, "cannot write a temp file", "err", err)
+			return res, &permanentError{errTempFile}
+		}
 		return res, err
 	}
 	res.sha = h.Sum(nil)
@@ -252,7 +286,7 @@ func (s *Service) processVideo(ctx context.Context, m store.MediaAsset, meta map
 	} else {
 		res.sha = nil
 	}
-	info, err := s.Video.Probe(ctx, tmp.Name())
+	info, err := s.Video.Probe(ctx, name)
 	switch {
 	case errors.Is(err, ErrProbeUnavailable):
 		res.meta["ffprobe"] = "unavailable"
@@ -262,7 +296,7 @@ func (s *Service) processVideo(ctx context.Context, m store.MediaAsset, meta map
 	}
 	res.meta["ffprobe"] = info
 	res.width, res.height, res.durationMs = info.Width, info.Height, info.DurationMs
-	if frame, err := s.Video.Thumbnail(ctx, tmp.Name()); err == nil {
+	if frame, err := s.Video.Thumbnail(ctx, name); err == nil {
 		if img, _, err := image.Decode(bytes.NewReader(frame)); err == nil {
 			res.variants, err = s.renderVariants(ctx, m.StorageKey, img, nil)
 			if err != nil {

@@ -70,6 +70,8 @@ type Service struct {
 	Video VideoProcessor
 	Log   *slog.Logger
 	now   func() time.Time
+	// temp is held while a video has a temporary copy, which bounds the temp space to one video (MEDIA_MAX_VIDEO_MB).
+	temp chan struct{}
 }
 
 // New builds the service. video may be nil (NewVideoProcessor() picks ffmpeg when installed, else a no-op).
@@ -81,7 +83,7 @@ func New(pool *pgxpool.Pool, st storage.Storage, cfg Config, video VideoProcesso
 	if log == nil {
 		log = slog.Default()
 	}
-	return &Service{Pool: pool, Store: st, Cfg: cfg, Video: video, Log: log, now: time.Now}
+	return &Service{Pool: pool, Store: st, Cfg: cfg, Video: video, Log: log, now: time.Now, temp: make(chan struct{}, 1)}
 }
 
 // OpenStorage builds the configured driver. publicBaseURL is the origin browsers use to reach /api (APP_URL) and

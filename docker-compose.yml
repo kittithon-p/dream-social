@@ -73,6 +73,11 @@ services:
     <<: *go-service
     entrypoint: ["/app/worker"]
     command: []
+    environment:
+      TMPDIR: /tmp
+    volumes:
+      # Disk, not memory: the containers are read-only and a video being inspected can be 1 GB. One video at a time.
+      - workertmp:/tmp
     healthcheck:
       test: ["CMD", "/app/api", "healthcheck", "http://127.0.0.1:8081/healthz"]
       interval: 15s
@@ -138,6 +143,7 @@ volumes:
   pgdata:
   redisdata:
   caddydata:
+  workertmp:
 
 networks:
   backend:
