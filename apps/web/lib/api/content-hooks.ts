@@ -1,0 +1,119 @@
+'use client'
+
+import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
+
+import { contentApi, type MediaListParams, type PostListParams } from './content-endpoints'
+import { contentKeys } from './content-keys'
+
+export function useCapabilities(workspaceId: string, enabled = true) {
+  return useQuery({
+    queryKey: contentKeys.capabilities(workspaceId),
+    queryFn: () => contentApi.capabilities(workspaceId),
+    staleTime: 10 * 60_000,
+    enabled,
+  })
+}
+
+export function useSocialAccounts(workspaceId: string, brandId: string | undefined, enabled = true) {
+  return useQuery({
+    queryKey: contentKeys.socialAccounts(workspaceId, brandId ?? 'all'),
+    queryFn: () => contentApi.socialAccounts.list(workspaceId, brandId),
+    enabled,
+  })
+}
+
+export function usePosts(workspaceId: string, params: PostListParams, enabled = true) {
+  return useInfiniteQuery({
+    queryKey: contentKeys.posts(workspaceId, params),
+    queryFn: ({ pageParam }) => contentApi.posts.list(workspaceId, { ...params, cursor: pageParam }),
+    initialPageParam: null as string | null,
+    getNextPageParam: (lastPage) => lastPage.nextCursor,
+    enabled,
+  })
+}
+
+export function usePost(workspaceId: string, postId: string | null) {
+  return useQuery({
+    queryKey: contentKeys.post(workspaceId, postId ?? 'none'),
+    queryFn: () => contentApi.posts.get(workspaceId, postId as string),
+    enabled: postId !== null,
+    staleTime: 0,
+  })
+}
+
+export function usePostApprovals(workspaceId: string, postId: string | null) {
+  return useQuery({
+    queryKey: contentKeys.postApprovals(workspaceId, postId ?? 'none'),
+    queryFn: () => contentApi.approvals.forPost(workspaceId, postId as string),
+    enabled: postId !== null,
+  })
+}
+
+export function usePendingApprovals(workspaceId: string, enabled = true) {
+  return useQuery({
+    queryKey: contentKeys.approvals(workspaceId),
+    queryFn: () => contentApi.approvals.pending(workspaceId),
+    enabled,
+  })
+}
+
+export function useCalendar(workspaceId: string, params: { from: string; to: string; brand_id?: string; timezone?: string } | null) {
+  return useQuery({
+    queryKey: contentKeys.calendar(workspaceId, params),
+    queryFn: () => contentApi.calendar(workspaceId, params as NonNullable<typeof params>),
+    enabled: params !== null,
+    placeholderData: (previous) => previous,
+  })
+}
+
+export function useQueue(workspaceId: string, brandId: string | undefined, enabled = true) {
+  return useQuery({
+    queryKey: contentKeys.queue(workspaceId, brandId ?? 'all'),
+    queryFn: () => contentApi.queue.get(workspaceId, { brand_id: brandId }),
+    enabled,
+    refetchInterval: 60_000,
+  })
+}
+
+export function useCampaigns(workspaceId: string, brandId: string | undefined, enabled = true) {
+  return useQuery({
+    queryKey: contentKeys.campaigns(workspaceId, brandId ?? 'all'),
+    queryFn: () => contentApi.campaigns.list(workspaceId, brandId),
+    enabled,
+  })
+}
+
+export function useMedia(workspaceId: string, params: MediaListParams, enabled = true) {
+  return useInfiniteQuery({
+    queryKey: contentKeys.media(workspaceId, params),
+    queryFn: ({ pageParam }) => contentApi.media.list(workspaceId, { ...params, cursor: pageParam }),
+    initialPageParam: null as string | null,
+    getNextPageParam: (lastPage) => lastPage.nextCursor,
+    enabled,
+  })
+}
+
+export function useMediaFolders(workspaceId: string, brandId: string | null) {
+  return useQuery({
+    queryKey: contentKeys.mediaFolders(workspaceId, brandId ?? 'none'),
+    queryFn: () => contentApi.media.folders(workspaceId, brandId as string),
+    enabled: brandId !== null,
+  })
+}
+
+export function useMediaUsage(workspaceId: string, mediaId: string | null) {
+  return useQuery({
+    queryKey: contentKeys.mediaUsage(workspaceId, mediaId ?? 'none'),
+    queryFn: () => contentApi.media.usage(workspaceId, mediaId as string),
+    enabled: mediaId !== null,
+  })
+}
+
+export function useNotifications(workspaceId: string) {
+  return useQuery({
+    queryKey: contentKeys.notifications(workspaceId),
+    queryFn: () => contentApi.notifications.list(workspaceId),
+    refetchInterval: 60_000,
+    meta: { skipAuthRedirect: false },
+  })
+}

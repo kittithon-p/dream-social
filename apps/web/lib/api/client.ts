@@ -228,6 +228,13 @@ export async function apiPage<T>(path: string, schema: ZodType<T[]>, options: Re
   return { data, nextCursor: typeof cursor === 'string' && cursor !== '' ? cursor : null }
 }
 
+/** Performs a request and validates the whole JSON body (for envelopes with sibling fields, e.g. unread_count). */
+export async function apiEnvelope<T>(path: string, schema: ZodType<T>, options: RequestOptions = {}): Promise<T> {
+  const raw = await send(path, options)
+  if (!isRecord(raw.json)) throw invalidResponse(raw.status, raw.headers, 'missing body')
+  return validate(schema, raw.json, raw)
+}
+
 export function newIdempotencyKey(): string {
   return globalThis.crypto.randomUUID()
 }

@@ -1,5 +1,8 @@
+import { contentErrorCodesTh, contentTh } from './th-content'
+
 /** Thai dictionary (primary). `en.ts` must mirror every key; a unit test enforces parity. */
 export const th = {
+  ...contentTh,
   meta: {
     appName: 'Dream Social',
     tagline: 'ระบบจัดการโซเชียลมีเดียของ SunnyBooks',
@@ -141,6 +144,7 @@ export const th = {
       unsupported_media_type: 'รูปแบบข้อมูลไม่รองรับ',
       method_not_allowed: 'คำขอนี้ไม่รองรับ',
       internal_error: 'เซิร์ฟเวอร์ขัดข้อง กรุณาลองใหม่ภายหลัง',
+      ...contentErrorCodesTh,
     },
     google: {
       google_disabled: 'ยังไม่ได้เปิดใช้การเข้าสู่ระบบด้วย Google',
@@ -258,7 +262,7 @@ export const th = {
     phaseBadge: 'P{phase}',
     phaseTooltip: 'เปิดใช้ใน Phase {phase}',
     roadmap: 'ความคืบหน้าระบบ',
-    roadmapCurrent: 'ตอนนี้: Phase 1 · Foundation',
+    roadmapCurrent: 'ตอนนี้: Phase 2 · Core Publishing',
   },
   shell: {
     workspace: 'Workspace',
@@ -395,7 +399,7 @@ export const th = {
     setupDone: 'เสร็จแล้ว',
     setupProgress: 'เสร็จ {done} จาก {total} ขั้นตอน',
     widgetsTitle: 'งานเผยแพร่',
-    widgetsNote: 'วิดเจ็ตเหล่านี้จะแสดงข้อมูลจริงเมื่อระบบส่วนที่เกี่ยวข้องพร้อม',
+    widgetsNote: 'ข้อมูลจริงจากคิวและปฏิทิน · วิดเจ็ตที่มีป้าย Phase จะพร้อมเมื่อระบบส่วนนั้นเสร็จ',
     widgets: {
       todayPosts: 'โพสต์วันนี้',
       pendingApproval: 'โพสต์รออนุมัติ',
@@ -409,7 +413,7 @@ export const th = {
       apiCost: 'การใช้ API และค่าใช้จ่าย',
     },
     calendarToday: 'วันนี้',
-    calendarNote: 'ยังไม่มีโพสต์ที่ตั้งเวลา · เปิดใช้ใน Phase 2',
+    calendarNote: 'วันที่มีจุดคือวันที่มีโพสต์ตั้งเวลาไว้',
   },
   brands: {
     title: 'แบรนด์',
@@ -489,6 +493,8 @@ export const th = {
       approvalLevelsHint: '0–5 ระดับ',
       aiSelfApproval: 'อนุญาตให้ AI อนุมัติงานของตัวเอง',
       aiSelfApprovalHint: 'ปิดถาวรตามนโยบายความปลอดภัย: งานที่ AI สร้างต้องให้มนุษย์อนุมัติเสมอ',
+      requireDifferentApprover: 'ผู้ส่งอนุมัติโพสต์ของตัวเองไม่ได้ (ต้องให้คนอื่นอนุมัติ)',
+      requireDifferentApproverHint: 'ปิดไว้ถ้าคุณทำงานคนเดียวและต้องอนุมัติโพสต์ของตัวเอง เปิดเมื่อมีทีมเพื่อให้มีคนตรวจอีกคนเสมอ',
     },
     approvalModes: {
       manual: 'อนุมัติด้วยคน',

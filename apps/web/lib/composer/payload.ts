@@ -1,0 +1,166 @@
+import type { PostContentInput, PostTargetInput } from '@/lib/api/content-endpoints'
+import type { ContentKind, PostDetail, SocialAccount } from '@/lib/api/content-schemas'
+
+import { formatFor } from './capabilities'
+import { compactOverrides, normalizeHashtags, UTM_KEYS, type OverrideText, type Utm } from './render'
+import { localDateTimeInputToUtc, utcToLocalDateTimeInput } from './schedule'
+
+/** Composer state ⇄ PostContentInput conversion (the body of POST/PATCH /posts and POST /posts/preview). */
+
+export interface ComposerMedia {
+  assetId: string
+  altText: string
+  kind: string
+  status: string
+  url: string | null
+  thumbnailUrl: string | null
+  name: string
+}
+
+export interface ComposerState {
+  brandId: string
+  title: string
+  contentKind: ContentKind
+  caption: string
+  firstComment: string
+  linkUrl: string
+  utm: Utm
+  hashtags: string[]
+  /** Per-provider overrides (platform tabs). */
+  overrides: Record<string, OverrideText>
+  /** Per-account overrides kept from existing versions (not edited in the UI, preserved on save). */
+  targetOverrides: Record<string, OverrideText>
+  accountIds: string[]
+  media: ComposerMedia[]
+  /** datetime-local value (YYYY-MM-DDTHH:MM) in the viewer's time zone; '' = no expiry. */
+  expiresAt: string
+  campaignId: string
+  changeNote: string
+}
+
+export function emptyComposerState(brandId = ''): ComposerState {
+  return {
+    brandId,
+    title: '',
+    contentKind: 'feed',
+    caption: '',
+    firstComment: '',
+    linkUrl: '',
+    utm: {},
+    hashtags: [],
+    overrides: {},
+    targetOverrides: {},
+    accountIds: [],
+    media: [],
+    expiresAt: '',
+    campaignId: '',
+    changeNote: '',
+  }
+}
+
+export function compactUtm(utm: Utm): Record<string, string> {
+  const out: Record<string, string> = {}
+  for (const key of UTM_KEYS) {
+    const value = (utm[key] ?? '').trim()
+    if (value) out[key] = value
+  }
+  return out
+}
+
+export interface BuildOptions {
+  accounts: ReadonlyArray<Pick<SocialAccount, 'id' | 'provider'>>
+  timeZone: string
+  mode: 'create' | 'update'
+  lockVersion?: number
+}
+
+/** Builds the request body. Targets carry an explicit content_format (YouTube reels go out as Shorts). */
+export function buildContentInput(state: ComposerState, options: BuildOptions): PostContentInput {
+  const providerOf = new Map(options.accounts.map((account) => [account.id, account.provider]))
+  const targets: PostTargetInput[] = state.accountIds.map((id) => {
+    const provider = providerOf.get(id)
+    const target: PostTargetInput = { social_account_id: id }
+    if (provider) target.content_format = formatFor(provider, state.contentKind)
+    const own = state.targetOverrides[id]
+    if (own?.caption) target.caption = own.caption
+    if (own?.first_comment) target.first_comment = own.first_comment
+    return target
+  })
+  const body: PostContentInput = {
+    title: state.title.trim(),
+    content_kind: state.contentKind,
+    caption: state.caption,
+    first_comment: state.firstComment,
+    link_url: state.linkUrl.trim() || null,
+    utm: compactUtm(state.utm),
+    hashtags: normalizeHashtags(state.hashtags),
+    platform_overrides: compactOverrides(state.overrides),
+    targets,
+    media: state.media.map((item, position) => ({ media_asset_id: item.assetId, alt_text: item.altText.trim(), position })),
+    expires_at: state.expiresAt ? localDateTimeInputToUtc(state.expiresAt, options.timeZone) : null,
+    campaign_id: state.campaignId || null,
+  }
+  if (state.changeNote.trim()) body.change_note = state.changeNote.trim()
+  if (options.mode === 'create') body.brand_id = state.brandId
+  if (options.mode === 'update' && options.lockVersion !== undefined) body.lock_version = options.lockVersion
+  return body
+}
+
+/** Composer state of an existing post's current version. */
+export function stateFromDetail(detail: PostDetail, timeZone: string): ComposerState {
+  const { post, version } = detail
+  const targetOverrides: Record<string, OverrideText> = {}
+  for (const target of version.targets) {
+    const own: OverrideText = {}
+    if (target.caption) own.caption = target.caption
+    if (target.first_comment) own.first_comment = target.first_comment
+    if (Object.keys(own).length > 0) targetOverrides[target.social_account_id] = own
+  }
+  const kinds = ['feed', 'reel', 'story', 'poster', 'carousel', 'video', 'text'] as const
+  const kind = (kinds as readonly string[]).includes(post.content_kind) ? (post.content_kind as ContentKind) : 'feed'
+  return {
+    brandId: post.brand_id,
+    title: post.title,
+    contentKind: kind,
+    caption: version.caption,
+    firstComment: version.first_comment,
+    linkUrl: version.link_url ?? '',
+    utm: { ...version.utm },
+    hashtags: [...version.hashtags],
+    overrides: Object.fromEntries(Object.entries(version.platform_overrides).map(([provider, value]) => [provider, { ...value }])),
+    targetOverrides,
+    accountIds: Array.from(new Set(version.targets.map((target) => target.social_account_id))),
+    media: [...version.media]
+      .filter((item) => item.target_social_account_id === null)
+      .sort((a, b) => a.position - b.position)
+      .map((item) => ({
+        assetId: item.media_asset_id,
+        altText: item.alt_text,
+        kind: item.kind,
+        status: item.status,
+        url: item.url,
+        thumbnailUrl: null,
+        name: '',
+      })),
+    expiresAt: utcToLocalDateTimeInput(post.expires_at, timeZone),
+    campaignId: post.campaign_id ?? '',
+    changeNote: '',
+  }
+}
+
+/** Stable string of everything that is saved (used for dirty detection / autosave). */
+export function composerSignature(state: ComposerState): string {
+  return JSON.stringify({
+    ...state,
+    changeNote: undefined,
+    media: state.media.map((item) => [item.assetId, item.altText]),
+    hashtags: normalizeHashtags(state.hashtags),
+    overrides: compactOverrides(state.overrides),
+    utm: compactUtm(state.utm),
+  })
+}
+
+/** True when the composer holds anything worth saving. */
+export function hasContent(state: ComposerState): boolean {
+  return Boolean(state.caption.trim() || state.title.trim() || state.media.length > 0 || state.linkUrl.trim())
+}

@@ -1,0 +1,23 @@
+/** TanStack Query keys for the Phase 2 content API. All live under ['workspaces', id, …] for broad invalidation. */
+export const contentKeys = {
+  all: (workspaceId: string) => ['workspaces', workspaceId] as const,
+  capabilities: (workspaceId: string) => ['workspaces', workspaceId, 'capabilities'] as const,
+  socialAccounts: (workspaceId: string, brandId: string) => ['workspaces', workspaceId, 'social-accounts', brandId] as const,
+  socialAccountsRoot: (workspaceId: string) => ['workspaces', workspaceId, 'social-accounts'] as const,
+  postsRoot: (workspaceId: string) => ['workspaces', workspaceId, 'posts'] as const,
+  posts: (workspaceId: string, params: object) => ['workspaces', workspaceId, 'posts', 'list', params] as const,
+  post: (workspaceId: string, postId: string) => ['workspaces', workspaceId, 'posts', 'detail', postId] as const,
+  postApprovals: (workspaceId: string, postId: string) => ['workspaces', workspaceId, 'posts', 'approvals', postId] as const,
+  approvals: (workspaceId: string) => ['workspaces', workspaceId, 'approvals'] as const,
+  calendarRoot: (workspaceId: string) => ['workspaces', workspaceId, 'calendar'] as const,
+  calendar: (workspaceId: string, params: object | null) => ['workspaces', workspaceId, 'calendar', params] as const,
+  queueRoot: (workspaceId: string) => ['workspaces', workspaceId, 'queue'] as const,
+  queue: (workspaceId: string, brandId: string) => ['workspaces', workspaceId, 'queue', brandId] as const,
+  campaignsRoot: (workspaceId: string) => ['workspaces', workspaceId, 'campaigns'] as const,
+  campaigns: (workspaceId: string, brandId: string) => ['workspaces', workspaceId, 'campaigns', brandId] as const,
+  mediaRoot: (workspaceId: string) => ['workspaces', workspaceId, 'media'] as const,
+  media: (workspaceId: string, params: object) => ['workspaces', workspaceId, 'media', 'list', params] as const,
+  mediaFolders: (workspaceId: string, brandId: string) => ['workspaces', workspaceId, 'media', 'folders', brandId] as const,
+  mediaUsage: (workspaceId: string, mediaId: string) => ['workspaces', workspaceId, 'media', 'usage', mediaId] as const,
+  notifications: (workspaceId: string) => ['workspaces', workspaceId, 'notifications'] as const,
+}

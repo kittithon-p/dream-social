@@ -190,6 +190,7 @@ export const createBrandSchema = (dict: Dictionary) =>
         mode: z.enum(['manual', 'automatic', 'risk_based']),
         levels: intInRange(dict, 0, 5),
         allow_ai_self_approval: z.literal(false),
+        require_different_approver: z.boolean(),
       }),
     })
     .superRefine((value, ctx) => {
@@ -229,6 +230,7 @@ export const BRAND_FORM_FIELDS = [
   'approval_policy.mode',
   'approval_policy.levels',
   'approval_policy.allow_ai_self_approval',
+  'approval_policy.require_different_approver',
 ] as const
 
 /** SunnyBooks-friendly defaults for a new brand (match the backend defaults). */
@@ -265,6 +267,7 @@ export function defaultBrandValues(timezoneValue: string = DEFAULT_TIMEZONE): Br
       mode: 'manual',
       levels: 1,
       allow_ai_self_approval: false,
+      require_different_approver: false,
     },
   }
 }
@@ -296,6 +299,7 @@ export function brandToFormValues(brand: Brand): BrandFormValues {
       mode: brand.approval_policy.mode,
       levels: brand.approval_policy.levels,
       allow_ai_self_approval: false,
+      require_different_approver: brand.approval_policy.require_different_approver,
     },
   }
 }

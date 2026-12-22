@@ -159,6 +159,7 @@ export const approvalPolicySchema = z.object({
   mode: approvalModeSchema,
   levels: z.number().int(),
   allow_ai_self_approval: z.boolean(),
+  require_different_approver: z.boolean().default(false),
 })
 export type ApprovalPolicy = z.infer<typeof approvalPolicySchema>
 

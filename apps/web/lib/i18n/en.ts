@@ -1,7 +1,9 @@
+import { contentEn, contentErrorCodesEn } from './en-content'
 import type { Dictionary } from './types'
 
 /** English dictionary (secondary). Must mirror `th.ts` key-for-key. */
 export const en: Dictionary = {
+  ...contentEn,
   meta: {
     appName: 'Dream Social',
     tagline: 'Social media management for SunnyBooks',
@@ -143,6 +145,7 @@ export const en: Dictionary = {
       unsupported_media_type: 'Unsupported content type.',
       method_not_allowed: 'This request is not supported.',
       internal_error: 'Server error. Please try again later.',
+      ...contentErrorCodesEn,
     },
     google: {
       google_disabled: 'Google sign-in is not enabled.',
@@ -260,7 +263,7 @@ export const en: Dictionary = {
     phaseBadge: 'P{phase}',
     phaseTooltip: 'Available in Phase {phase}',
     roadmap: 'Build progress',
-    roadmapCurrent: 'Now: Phase 1 · Foundation',
+    roadmapCurrent: 'Now: Phase 2 · Core Publishing',
   },
   shell: {
     workspace: 'Workspace',
@@ -397,7 +400,7 @@ export const en: Dictionary = {
     setupDone: 'Done',
     setupProgress: '{done} of {total} steps done',
     widgetsTitle: 'Publishing',
-    widgetsNote: 'These widgets show real data once the related systems are ready.',
+    widgetsNote: 'Live data from the queue and calendar · widgets with a Phase badge arrive with that phase.',
     widgets: {
       todayPosts: 'Today’s posts',
       pendingApproval: 'Pending approval',
@@ -411,7 +414,7 @@ export const en: Dictionary = {
       apiCost: 'API usage & cost',
     },
     calendarToday: 'Today',
-    calendarNote: 'No scheduled posts yet · Available in Phase 2',
+    calendarNote: 'Dotted days have scheduled posts',
   },
   brands: {
     title: 'Brands',
@@ -491,6 +494,8 @@ export const en: Dictionary = {
       approvalLevelsHint: '0–5 levels',
       aiSelfApproval: 'Allow AI to approve its own work',
       aiSelfApprovalHint: 'Permanently off by security policy: AI-created work always needs human approval.',
+      requireDifferentApprover: 'Submitters cannot approve their own posts (someone else must approve)',
+      requireDifferentApproverHint: 'Leave off if you work alone and approve your own posts; turn on with a team so a second person always reviews.',
     },
     approvalModes: {
       manual: 'Manual',

@@ -351,6 +351,13 @@ export function BrandForm({ mode, brand, workspaceId, workspaceTimezone, readOnl
           </div>
           <Switch checked={false} disabled aria-labelledby="ai-self-approval-label" aria-describedby="ai-self-approval-hint" />
         </div>
+        <SwitchRow
+          control={form.control}
+          name="approval_policy.require_different_approver"
+          label={dict.brands.fields.requireDifferentApprover}
+          hint={dict.brands.fields.requireDifferentApproverHint}
+          disabled={readOnly}
+        />
       </FormSection>
 
       {readOnly ? null : (
