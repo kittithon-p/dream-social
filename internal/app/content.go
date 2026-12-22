@@ -10,6 +10,7 @@ import (
 	"github.com/kittithon-p/dream-social/internal/publishing"
 	"github.com/kittithon-p/dream-social/internal/social"
 	"github.com/kittithon-p/dream-social/internal/social/mock"
+	"github.com/kittithon-p/dream-social/internal/social/providers"
 )
 
 // Content bundles the Phase 2 services shared by api, worker and scheduler so every binary builds them identically.
@@ -21,9 +22,12 @@ type Content struct {
 	Engine   *publishing.Engine
 }
 
-// RealProviders returns the real platform adapters. It is a variable so the provider package (Phase 3) can be plugged
-// in without changing this file's callers; until then no real provider is registered.
-var RealProviders = func(rt *Runtime) []social.Provider { return nil }
+// realProviders builds the platform adapters whose app settings are present. LINE, Bluesky and Mastodon need no app keys, so
+// they are always registered. Registration does not allow posting: the publishing engine still requires
+// ALLOW_REAL_PUBLISHING=true and publish_mode=live on the account.
+func realProviders(rt *Runtime) []social.Provider {
+	return providers.FromEnv(rt.Cfg.Providers, rt.Cfg.AppURL.String(), nil)
+}
 
 // BuildContent opens media storage and builds the provider registry, notifier, media service and publishing engine.
 // The mock provider is registered only when ALLOW_MOCK_PROVIDER is true (never in production: config refuses it).
@@ -32,11 +36,11 @@ func (rt *Runtime) BuildContent(ctx context.Context) (*Content, error) {
 	if err != nil {
 		return nil, fmt.Errorf("media storage: %w", err)
 	}
-	providers := RealProviders(rt)
+	adapters := realProviders(rt)
 	if rt.Cfg.Publishing.AllowMockProvider {
-		providers = append(providers, mock.New())
+		adapters = append(adapters, mock.New())
 	}
-	reg, err := social.NewRegistry(rt.Cfg.Publishing.AllowMockProvider, providers...)
+	reg, err := social.NewRegistry(rt.Cfg.Publishing.AllowMockProvider, adapters...)
 	if err != nil {
 		return nil, err
 	}
