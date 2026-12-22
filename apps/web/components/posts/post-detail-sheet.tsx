@@ -125,7 +125,8 @@ export function PostDetailContent({ detail, onClose }: { detail: PostDetail; onC
     onSuccess: async (result) => {
       setActionError(null)
       setConfirm(null)
-      toast.success(t(dict.scheduleDialog.scheduled, { count: result.targets.length }))
+      // Pressing "publish now" is not scheduling: say what happens, as the composer does.
+      toast.success(dict.composer.publishQueued, { description: t(dict.dashboardWidgets.scheduledCount, { count: result.targets.length }) })
       await invalidate()
     },
     onError: (error) => {

@@ -32,12 +32,16 @@ export function usePosts(workspaceId: string, params: PostListParams, enabled = 
   })
 }
 
+const IN_FLIGHT = new Set(['QUEUED', 'PROCESSING'])
+
 export function usePost(workspaceId: string, postId: string | null) {
   return useQuery({
     queryKey: contentKeys.post(workspaceId, postId ?? 'none'),
     queryFn: () => contentApi.posts.get(workspaceId, postId as string),
     enabled: postId !== null,
     staleTime: 0,
+    // While a post is on its way out, look again: nobody should have to reload to learn how it went.
+    refetchInterval: (query) => (query.state.data && IN_FLIGHT.has(query.state.data.post.status) ? 4000 : false),
   })
 }
 
