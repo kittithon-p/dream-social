@@ -1945,7 +1945,12 @@
     "social_account.health": "غيّر فحص الحساب حالته",
     "brand.hashtag_set_create": "حفظ مجموعة وسوم",
     "brand.hashtag_set_update": "غيّر مجموعة وسوم",
-    "brand.hashtag_set_delete": "حذف مجموعة وسوم"
+    "brand.hashtag_set_delete": "حذف مجموعة وسوم",
+    "post.series_create": "أعد منشورًا متكررًا",
+    "post.series_pause": "أوقف منشورًا متكررًا مؤقتًا",
+    "post.series_resume": "استأنف منشورًا متكررًا",
+    "post.series_stop": "أنهى منشورًا متكررًا",
+    "post.series_update": "حدّث محتوى منشور متكرر"
   },
   "languagePicker": {
     "search": "ابحث في اللغات",
@@ -2888,5 +2893,68 @@
     "action": "ألغِ كل منشورات هذا المقال",
     "confirm": "{count, plural, zero {لن تُنشر هذه المنشورات الـ#.} one {لن يُنشر هذا المنشور.} two {لن يُنشر هذان المنشوران.} few {لن تُنشر هذه المنشورات الـ#.} many {لن تُنشر هذه المنشورات الـ#.} other {لن تُنشر هذه المنشورات الـ#.}}",
     "reason": "السبب (اختياري، يُسجل في السجل)"
+  },
+  "series": {
+    "repeat": "تكرار",
+    "title": "منشور متكرر",
+    "hint": "كل موعد منشور مستقل يُنشأ قبل بضعة أسابيع، ويطلب الموافقة كأي منشور.",
+    "repeatTitle": "كرّر هذا المنشور",
+    "repeatHint": "اختر عدة تواريخ أو قاعدة لها نهاية.",
+    "kind": "كم مرة",
+    "kinds": {
+      "weekly": "كل أسبوع",
+      "daily": "كل يوم",
+      "monthly": "كل شهر",
+      "dates": "في تواريخ محددة"
+    },
+    "dateNumber": "التاريخ {number}",
+    "removeDate": "إزالة التاريخ {number}",
+    "addDate": "أضف تاريخًا",
+    "start": "يبدأ في",
+    "interval": {
+      "daily": "كل (أيام)",
+      "weekly": "كل (أسابيع)",
+      "monthly": "كل (أشهر)"
+    },
+    "weekdays": "الأيام (دون اختيار يعني يوم البدء)",
+    "end": "ينتهي",
+    "endCount": "بعد عدد من المنشورات",
+    "endUntil": "في تاريخ",
+    "willCreate": "{count, plural, zero {سيُنشأ # منشور} one {سيُنشأ منشور واحد} two {سيُنشأ منشوران} few {ستُنشأ # منشورات} many {سيُنشأ # منشورًا} other {سيُنشأ # منشور}}",
+    "zone": "الأوقات بتوقيت {timezone}.",
+    "showTimes": "إظهار الأوقات",
+    "create": "إنشاء",
+    "created": "تم إعداد المنشور المتكرر",
+    "saved": "حُفظ",
+    "cancelPosts": "ألغِ أيضًا المنشورات التي لم تخرج بعد",
+    "pause": "إيقاف مؤقت",
+    "resume": "متابعة",
+    "stop": "إنهاء نهائيًا",
+    "updateContent": "استخدم المحتوى المعدّل",
+    "contentChanged": "عُدّل المنشور الأصلي. يمكن للمنشورات التي لم تُنشأ بعد استخدام المحتوى الجديد.",
+    "open": "فتح المنشور المتكرر",
+    "recurring": "متكرر",
+    "states": {
+      "active": "نشط",
+      "paused": "متوقف مؤقتًا",
+      "stopped": "منتهٍ",
+      "planned": "لم يُنشأ بعد",
+      "waiting": "بانتظار الموافقة",
+      "scheduled": "مجدول",
+      "skipped": "غير مجدول",
+      "missed": "فات موعده",
+      "cancelled": "ملغى"
+    },
+    "reasons": {
+      "time_passed": "كان الوقت قد فات",
+      "content_expired": "تنتهي صلاحية المحتوى قبل ذلك",
+      "content_invalid": "المحتوى يخالف قاعدة للمنصة",
+      "not_approved_in_time": "لم تتم الموافقة في الوقت المناسب",
+      "rejected": "مرفوض",
+      "post_removed": "حُذف المنشور",
+      "creator_lost_access": "فقد من أعدّه صلاحية الوصول",
+      "source_removed": "حُذف المنشور الأصلي",
+      "plan_limit_reached": "بلغت الخطة حدها"
+    }
   }
 }

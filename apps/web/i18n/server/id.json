@@ -98,6 +98,10 @@
   "notify.sheet_imported.body": "{count, plural, other {# draf}} dibuat dari sheet. Periksa lalu ajukan.",
   "notify.sheet_paused.title": "Sumber sheet dijeda: {name}",
   "notify.sheet_paused.body": "{detail}",
+  "notify.webhook_disabled_failing.title": "Sebuah webhook dimatikan: {name}",
+  "notify.webhook_disabled_failing.body": "Terus gagal selama beberapa hari. Periksa penerimanya, lalu aktifkan lagi.",
+  "notify.webhook_disabled_creator_lost_access.title": "Sebuah webhook dijeda: {name}",
+  "notify.webhook_disabled_creator_lost_access.body": "Orang yang menyiapkannya tidak bisa lagi mengakses datanya. Aktifkan lagi untuk mengambil alih.",
   "apidocs.heading": "Referensi API",
   "apidocs.intro": "Bagian API yang stabil. Di dalam versi 1 hanya ada penambahan.",
   "apidocs.scope": "Izin",
@@ -115,5 +119,11 @@
   "notify.queue_paused_long.title": "Antrean masih dijeda",
   "notify.queue_paused_long.body": "Penerbitan dijeda sejak {at, datetime}. Lanjutkan antrean jika sudah boleh terbit lagi.",
   "notify.ai_budget_80.title": "Anggaran AI 80%: {brand}",
-  "notify.ai_budget_80.body": "Lebih dari 80% anggaran AI bulan ini untuk {brand} sudah terpakai. Pada 100% permintaan AI baru ditolak."
+  "notify.ai_budget_80.body": "Lebih dari 80% anggaran AI bulan ini untuk {brand} sudah terpakai. Pada 100% permintaan AI baru ditolak.",
+  "notify.posts_overdue.title": "Postingan menunggu keputusan Anda",
+  "notify.posts_overdue.body": "{count, plural, other {# postingan sudah}} terlalu terlambat untuk keluar otomatis. Terbitkan sekarang, pilih waktu baru, atau batalkan.",
+  "notify.series_paused.title": "Postingan berulang dijeda",
+  "notify.series_paused.body": "Orang yang menyiapkannya tidak bisa lagi menjadwalkan postingan untuk merek ini. Orang lain bisa menyiapkannya lagi.",
+  "notify.series_missed.title": "Postingan berulang melewatkan waktunya",
+  "notify.series_missed.body": "{count, plural, other {# postingan seri}} tidak disetujui tepat waktu dan tidak diterbitkan."
 }

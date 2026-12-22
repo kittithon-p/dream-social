@@ -98,6 +98,10 @@
   "notify.sheet_imported.body": "शीट से {count, plural, one {# ड्राफ़्ट बना} other {# ड्राफ़्ट बने}}। जाँचकर मंज़ूरी के लिए भेजें।",
   "notify.sheet_paused.title": "शीट स्रोत रोका गया: {name}",
   "notify.sheet_paused.body": "{detail}",
+  "notify.webhook_disabled_failing.title": "एक वेबहुक बंद किया गया: {name}",
+  "notify.webhook_disabled_failing.body": "यह कई दिनों तक विफल होता रहा। पाने वाले को जाँचें, फिर दोबारा चालू करें।",
+  "notify.webhook_disabled_creator_lost_access.title": "एक वेबहुक रोका गया: {name}",
+  "notify.webhook_disabled_creator_lost_access.body": "इसे लगाने वाला व्यक्ति अब इसका डेटा नहीं देख सकता। अपने हाथ में लेने के लिए फिर चालू करें।",
   "apidocs.heading": "API संदर्भ",
   "apidocs.intro": "API का स्थिर भाग। संस्करण 1 में इसमें केवल नई चीज़ें जुड़ती हैं।",
   "apidocs.scope": "अनुमति",
@@ -115,5 +119,11 @@
   "notify.queue_paused_long.title": "कतार अब भी रुकी है",
   "notify.queue_paused_long.body": "प्रकाशन {at, datetime} से रुका है। जब फिर प्रकाशित हो सके तब कतार चालू करें।",
   "notify.ai_budget_80.title": "AI बजट 80% पर: {brand}",
-  "notify.ai_budget_80.body": "{brand} के इस महीने के AI बजट का 80% से ज़्यादा इस्तेमाल हो चुका है। 100% पर नए AI अनुरोध अस्वीकार होंगे।"
+  "notify.ai_budget_80.body": "{brand} के इस महीने के AI बजट का 80% से ज़्यादा इस्तेमाल हो चुका है। 100% पर नए AI अनुरोध अस्वीकार होंगे।",
+  "notify.posts_overdue.title": "पोस्ट आपके फ़ैसले की प्रतीक्षा में हैं",
+  "notify.posts_overdue.body": "{count, plural, one {# पोस्ट को} other {# पोस्ट को}} अपने आप भेजने के लिए बहुत देर हो चुकी है। अभी प्रकाशित करें, नया समय चुनें या रद्द करें।",
+  "notify.series_paused.title": "दोहराई जाने वाली पोस्ट रोकी गई",
+  "notify.series_paused.body": "इसे लगाने वाला व्यक्ति अब इस ब्रांड के लिए पोस्ट शेड्यूल नहीं कर सकता। कोई और इसे फिर लगा सकता है।",
+  "notify.series_missed.title": "दोहराई जाने वाली पोस्ट का समय निकल गया",
+  "notify.series_missed.body": "{count, plural, one {सीरीज़ की # पोस्ट को} other {सीरीज़ की # पोस्ट को}} समय पर मंज़ूरी नहीं मिली और वे प्रकाशित नहीं हुईं।"
 }

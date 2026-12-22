@@ -1945,7 +1945,12 @@
     "social_account.health": "Pemeriksaan akun mengubah status",
     "brand.hashtag_set_create": "Menyimpan set tagar",
     "brand.hashtag_set_update": "Mengubah set tagar",
-    "brand.hashtag_set_delete": "Menghapus set tagar"
+    "brand.hashtag_set_delete": "Menghapus set tagar",
+    "post.series_create": "Menyiapkan postingan berulang",
+    "post.series_pause": "Menjeda postingan berulang",
+    "post.series_resume": "Melanjutkan postingan berulang",
+    "post.series_stop": "Menghentikan postingan berulang",
+    "post.series_update": "Memperbarui konten postingan berulang"
   },
   "languagePicker": {
     "search": "Cari bahasa",
@@ -2888,5 +2893,68 @@
     "action": "Batalkan semua postingan artikel ini",
     "confirm": "{count, plural, one {Postingan ini tidak akan terbit.} other {# postingan ini tidak akan terbit.}}",
     "reason": "Alasan (opsional, dicatat di riwayat)"
+  },
+  "series": {
+    "repeat": "Ulangi",
+    "title": "Postingan berulang",
+    "hint": "Setiap waktu menjadi postingan tersendiri, dibuat beberapa minggu sebelumnya. Persetujuan diminta seperti postingan biasa.",
+    "repeatTitle": "Ulangi postingan ini",
+    "repeatHint": "Pilih beberapa tanggal atau aturan dengan akhir.",
+    "kind": "Seberapa sering",
+    "kinds": {
+      "weekly": "Setiap minggu",
+      "daily": "Setiap hari",
+      "monthly": "Setiap bulan",
+      "dates": "Pada tanggal pilihan"
+    },
+    "dateNumber": "Tanggal {number}",
+    "removeDate": "Hapus tanggal {number}",
+    "addDate": "Tambah tanggal",
+    "start": "Mulai pada",
+    "interval": {
+      "daily": "Setiap (hari)",
+      "weekly": "Setiap (minggu)",
+      "monthly": "Setiap (bulan)"
+    },
+    "weekdays": "Hari (kosong berarti hari mulainya)",
+    "end": "Berakhir",
+    "endCount": "Setelah sejumlah postingan",
+    "endUntil": "Pada tanggal tertentu",
+    "willCreate": "{count, plural, other {# postingan akan dibuat}}",
+    "zone": "Waktu mengikuti {timezone}.",
+    "showTimes": "Tampilkan waktunya",
+    "create": "Buat",
+    "created": "Postingan berulang disiapkan",
+    "saved": "Disimpan",
+    "cancelPosts": "Batalkan juga postingan yang belum keluar",
+    "pause": "Jeda",
+    "resume": "Lanjutkan",
+    "stop": "Hentikan selamanya",
+    "updateContent": "Pakai konten yang sudah diubah",
+    "contentChanged": "Postingan asli diubah. Postingan yang belum dibuat bisa memakai konten baru.",
+    "open": "Buka postingan berulang",
+    "recurring": "Berulang",
+    "states": {
+      "active": "Aktif",
+      "paused": "Dijeda",
+      "stopped": "Dihentikan",
+      "planned": "Belum dibuat",
+      "waiting": "Menunggu persetujuan",
+      "scheduled": "Terjadwal",
+      "skipped": "Tidak dijadwalkan",
+      "missed": "Terlewat",
+      "cancelled": "Dibatalkan"
+    },
+    "reasons": {
+      "time_passed": "waktunya sudah lewat",
+      "content_expired": "konten kedaluwarsa sebelum itu",
+      "content_invalid": "konten melanggar aturan platform",
+      "not_approved_in_time": "tidak disetujui tepat waktu",
+      "rejected": "ditolak",
+      "post_removed": "postingan dihapus",
+      "creator_lost_access": "orang yang menyiapkannya kehilangan akses",
+      "source_removed": "postingan asli dihapus",
+      "plan_limit_reached": "batas paket tercapai"
+    }
   }
 }
