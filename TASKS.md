@@ -135,14 +135,14 @@ Requirement อ้างอิง FR ใน [docs/FUNCTIONAL_REQUIREMENTS.md](do
 | R-04 | เทมเพลต ชุดแฮชแท็ก ตรวจสุขภาพบัญชีรายวัน หน้าแพ็กเกจและหน้าตั้งค่าเซิร์ฟเวอร์ | ✅ 🧪 | `TestAccountHealthCheck` (กับแพลตฟอร์มจำลอง) |
 | R-05 | แนบรูปบทความเข้าร่าง (เลือกเปิดต่อกฎ; FR-CMS-014) | ✅ | `TestArticlePictureIsAttachedToTheDraft` |
 | R-06 | โพสต์ที่สายเกิน 24 ชั่วโมงรอคนตัดสิน | ✅ | `TestAPostMoreThanADayLateWaitsForAPerson` |
-| R-07 | ตั้งเวลา/ยกเลิกหลายโพสต์ ยกเลิกทุกโพสต์ของบทความ เลือกวิธีจัดการโพสต์ค้างตอนเดินคิวต่อ ลบโพสต์ที่เผยแพร่แล้ว | ✅ API/MCP | `TestBulkScheduleAndCancelArticle`, `TestResumeChoices`, `TestDeletePublishedPost` · **ยังไม่มีปุ่มบนเว็บ** |
-| R-08 | ทนต่อฐานข้อมูล/Redis ล่มและดิสก์เต็ม | ✅ | งานใน branch `work/ops` |
+| R-07 | ตั้งเวลา/ยกเลิกหลายโพสต์ ยกเลิกทุกโพสต์ของบทความ เลือกวิธีจัดการโพสต์ค้างตอนเดินคิวต่อ ลบโพสต์ที่เผยแพร่แล้ว | ✅ เว็บ/API/MCP | `TestBulkScheduleAndCancelArticle`, `TestResumeChoices`, `TestDeletePublishedPost` · หน้าจอเว็บอยู่บน main แล้ว |
+| R-08 | ทนต่อฐานข้อมูล/Redis ล่มและดิสก์เต็ม | ✅ | อยู่บน main แล้ว |
+| R-09 | โพสต์ซ้ำตามรอบ (FR-CMP-033, SCH-009) | 🟡 | กำลังทำ ยังไม่อยู่บน main |
 
 ## หลัง release
 
-- ปุ่มบนเว็บของ R-07
 - ให้คนทำเครื่องหมายว่าโพสต์ถูกลบแล้ว (Facebook, Instagram, Threads อาจไม่ตอบว่า "ไม่พบ")
-- เปรียบเทียบ/กู้คืนเวอร์ชันบนเว็บ, โพสต์ซ้ำตามรอบ, app credential ต่อ Workspace, หน้าแจ้งเตือนและการตั้งค่า, ตัวเลือกช่วงวันที่ของสถิติ
+- เปรียบเทียบ/กู้คืนเวอร์ชันบนเว็บ, หลายวันเวลาต่อโพสต์, app credential ต่อ Workspace, หน้าแจ้งเตือนและการตั้งค่า, ตัวเลือกช่วงวันที่ของสถิติ
 - รายการที่เหลือทั้งหมดอยู่ใน [docs/REQUIREMENTS_STATUS.md](docs/REQUIREMENTS_STATUS.md)
 
 ## Phase 7 — Production ⏳ · Phase 8 — SaaS ⏳

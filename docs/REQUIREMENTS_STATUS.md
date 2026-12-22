@@ -1,6 +1,6 @@
 # Requirements status
 
-Audit of `docs/FUNCTIONAL_REQUIREMENTS.md` (every FR number) and `docs/requirements/MASTER_PROMPT.md` sections 5 to 16 against the code, first audited 2026-12-22 and updated 2026-12-23 to `main` plus the branches about to be merged into it (`work/adapters` with the bulk and delete actions, `work/ops`, `work/mcp`).
+Audit of `docs/FUNCTIONAL_REQUIREMENTS.md` (every FR number) and `docs/requirements/MASTER_PROMPT.md` sections 5 to 16 against the code, first audited 2026-12-22 and updated 2026-12-23 to `main` at 41878c0.
 
 States: **done** · **done with stubs** (works, but the outside service was only ever a stub or a mock: no real platform, AI provider, Stripe or Google call) · **partly** · **missing** · **left out** (on purpose).
 
@@ -10,9 +10,9 @@ States: **done** · **done with stubs** (works, but the outside service was only
 
 | State | Count |
 |---|---|
-| done | 319 |
-| done with stubs | 71 |
-| partly | 30 |
+| done | 323 |
+| done with stubs | 72 |
+| partly | 25 |
 | missing | 21 |
 | left out | 1 |
 | all | 442 |
@@ -21,14 +21,14 @@ States: **done** · **done with stubs** (works, but the outside service was only
 
 ## Partly done or missing
 
-Size: **S** one package or screen, **M** API and screen, **L** several of them or a new subsystem. The release is under feature freeze: everything below waits until after it.
+Size: **S** one package or screen, **M** API and screen, **L** several of them or a new subsystem. The release is under feature freeze: except the row marked in work, everything below waits until after it.
 
 | Priority | Requirements | Work | Size |
 |---|---|---|---|
-| High | FR-CAL-009, CAL-010, SCH-014, SCH-025, SOC-031 | Web controls for what the API already does: bulk schedule and cancel, the choice for overdue posts on resume, cancel the posts of an article, delete a published post | M |
-| High | FR-SOC-031 | Mark a destination as removed by hand (Meta platforms may not answer "not found") | S |
+| In work | FR-CMP-033, SCH-009 | Recurring posts (being built now, not on main yet) | L |
+| High | FR-SOC-031 | On Facebook, Instagram and Threads a post already deleted by hand may answer delete_failed; add a way to mark it removed by hand | S |
 | Medium | FR-CMP-021 | Version diff and restore in the web app | M |
-| Medium | FR-CMP-033, CMP-034, SCH-009 | Recurring posts and several dates per post | L |
+| Medium | FR-CMP-034 | Several dates per post | M |
 | Medium | FR-SOC-036, SET-003 | Platform app credentials per workspace, stored encrypted | L |
 | Medium | FR-NOTI-001, NOTI-006, NOTI-007 | Notification page, preferences, daily digest | L |
 | Medium | FR-ANL-023, ANL-020 | Date presets; performance by content type | S |
@@ -45,14 +45,13 @@ Size: **S** one package or screen, **M** API and screen, **L** several of them o
 | Low | FR-CMP-007, WS-009 | Mention warnings and Bluesky mentions; brand kit | M |
 | Low | FR-AUTH-015, SET-004, SET-005 | Instance admin page, per-workspace flags, instance settings | M |
 
-Known limits of what is done: two simultaneous resumes that both send overdue posts back to draft can deadlock (one gets an error, nothing is lost); a picture too large to turn in memory keeps an orientation tag only; turning a still WebP stores it as JPEG or PNG.
+Known limits of what is done: a picture too large to turn in memory keeps an orientation tag only; turning a still WebP stores it as JPEG or PNG.
 
 | Id | State | What is not there |
 |---|---|---|
 | FR-AUTH-015 | partly | The operator has a server setup page and can manage plans; there is no page with instance health and workspace count (the requirement marks it future work) |
 | FR-WS-009 | partly | No brand kit: logos, colours, fonts, watermark |
 | FR-SOC-012 | partly | App-password sign-in only; no atproto OAuth (DPoP, PAR, PKCE) |
-| FR-SOC-031 | partly | API only: no button in the web app. On Facebook, Instagram and Threads a post already deleted by hand may answer delete_failed, and there is no way to mark it removed |
 | FR-SOC-032 | missing | Editing a published post is not offered anywhere |
 | FR-SOC-033 | partly | Reacts to 429 and two platform quotas; no per-app/per-account quota counters (e.g. 30 Reels/24h, Threads 250/24h) |
 | FR-SOC-035 | missing | No record of app review / audit status per provider and workspace |
@@ -60,18 +59,14 @@ Known limits of what is done: two simultaneous resumes that both send overdue po
 | FR-CMP-007 | partly | No Bluesky mention facets and no warning where a mention will not link |
 | FR-CMP-011 | partly | No resumable or multipart upload |
 | FR-CMP-021 | partly | No diff or restore in the web app |
-| FR-CMP-033 | missing | No recurring posts |
+| FR-CMP-033 | missing | Recurring posts are being built now and are not on main |
 | FR-CMP-034 | missing | One publishing time per post |
-| FR-CAL-009 | partly | API only: no multi-select in the web app |
-| FR-CAL-010 | partly | API only: no multi-select in the web app |
 | FR-CAL-015 | partly | No switch between colour-by-brand and colour-by-status |
 | FR-SCH-003 | partly | Does not use best-time data or priority, and gives no reason for the choice |
 | FR-SCH-008 | partly | No API field or control sets a priority |
-| FR-SCH-009 | missing | No recurring queue schedule |
+| FR-SCH-009 | missing | Being built with recurring posts; not on main |
 | FR-SCH-010 | missing | Campaign dates do not limit or pace scheduling |
 | FR-SCH-012 | missing | No queue shuffle |
-| FR-SCH-014 | partly | API only: the resume dialog shows a note but offers no choice |
-| FR-SCH-025 | partly | No button in the web app |
 | FR-MED-011 | partly | No compression to fit a destination's size limit |
 | FR-MED-012 | partly | No custom resize or crop with a focal point |
 | FR-MED-015 | partly | No perceptual (similar-image) detection |
@@ -187,7 +182,7 @@ Known limits of what is done: two simultaneous resumes that both send overdue po
 | FR-SOC-028 | Stories publishing capability | done with stubs | facebook PhotoStory; instagram ReelAndStory |
 | FR-SOC-029 | First comment capability | done with stubs | publishing TestFirstCommentFailureKeepsPostPublished |
 | FR-SOC-030 | Analytics capability per provider | done | capabilities.yaml; analytics sources |
-| FR-SOC-031 | Post deletion capability | partly | POST .../targets/{id}/delete-published (publishing/remove.go; posts TestDeletePublishedPost; mastodon TestEngineDeletesAPublishedStatus) |
+| FR-SOC-031 | Post deletion capability | done with stubs | delete button on a published destination (post detail); posts TestDeletePublishedPost, mastodon TestEngineDeletesAPublishedStatus. No real platform was called |
 | FR-SOC-032 | Post editing capability | missing | capability matrix only |
 | FR-SOC-033 | Rate limit awareness | partly | publishing TestScenario05RateLimitRetryAfter; instagram PublishingLimit; lineoa Quota |
 | FR-SOC-034 | API pricing awareness | done | social/pricing TestCostAndOverrides; publishing TestXCallsAreRecordedWithTheirPrice |
@@ -246,8 +241,8 @@ Known limits of what is done: two simultaneous resumes that both send overdue po
 | FR-CAL-006 | Drag and drop | done | calendar eventDrop; schedule-dialog.tsx as the non-drag way |
 | FR-CAL-007 | Reschedule with rule check | done | publishing RescheduleTargets; mcpserver TestScheduleConfirmationNearPublish |
 | FR-CAL-008 | Duplicate from calendar | done | post-detail-sheet.tsx duplicate |
-| FR-CAL-009 | Bulk schedule | partly | POST /posts/bulk/schedule (posts TestBulkScheduleAndCancelArticle), queue or next slot, up to 100 posts |
-| FR-CAL-010 | Bulk cancel | partly | POST /posts/bulk/cancel (posts TestBulkScheduleAndCancelArticle) |
+| FR-CAL-009 | Bulk schedule | done | multi-select in the post lists and the queue; POST /posts/bulk/schedule (posts TestBulkScheduleAndCancelArticle) |
+| FR-CAL-010 | Bulk cancel | done | multi-select in the post lists and the queue; POST /posts/bulk/cancel |
 | FR-CAL-011 | Filter by brand | done | app brand-filter.tsx |
 | FR-CAL-012 | Filter by platform | done | calendar-view.tsx platform filter |
 | FR-CAL-013 | Filter by status | done | calendar-view.tsx status filter |
@@ -274,7 +269,7 @@ Known limits of what is done: two simultaneous resumes that both send overdue po
 | FR-SCH-011 | Deadline-based schedule | done | tcas TestPlanOffsets; automation TestReminderBeforeDeadline |
 | FR-SCH-012 | Queue shuffle | missing | — |
 | FR-SCH-013 | Pause queue | done | publishing TestQueuePauseAndResume |
-| FR-SCH-014 | Resume queue | partly | queue/resume takes overdue = spread, publish_now or draft (posts TestResumeChoices); more than 24 h late waits for a person (publishing TestAPostMoreThanADayLateWaitsForAPerson) |
+| FR-SCH-014 | Resume queue | done | resume dialog: spread out, publish now or back to drafts (components/queue/resume-dialog.tsx; posts TestResumeChoices); posts more than 24 h late wait for a person |
 | FR-SCH-015 | Emergency stop | done | queue_pauses.is_emergency; queue-dialogs.tsx |
 | FR-SCH-016 | Per-brand and per-account rule settings | done | brand rules and per-account limits, API and web |
 | FR-SCH-017 | Default: 2 hours between posts per account | done | workspace DefaultPublishingRules (120 minutes) |
@@ -285,7 +280,7 @@ Known limits of what is done: two simultaneous resumes that both send overdue po
 | FR-SCH-022 | Pause a specific social account/platform | done | scheduling TestMatchPause; queue pause by account |
 | FR-SCH-023 | Pause Reels only | done | queue pause by content kind (reel) |
 | FR-SCH-024 | Pause posters only | done | queue pause by content kind (poster) |
-| FR-SCH-025 | Cancel all posts of one article | partly | GET articles/{id}/scheduled-posts, POST cancel-posts, MCP cancel_article_posts |
+| FR-SCH-025 | Cancel all posts of one article | done | cancel all posts of an article from the articles list, REST and MCP (components/integrations/cancel-article-posts.tsx) |
 | FR-SCH-026 | Re-validate pending posts when the source announcement changes | done | integrations TestArticleChangeSendsPostsBackToReview; tcas TestDeadlineChangeAndCancellation |
 
 ### Publishing
@@ -648,10 +643,10 @@ Sections 6 to 11 repeat the functional requirements, so they are listed per subs
 | 5 | Room to split into services later | done | module boundaries in internal/, outbox between them |
 | 6.1 | Authentication, roles, custom roles | partly | FR-AUTH: all done except the instance page of AUTH-015 |
 | 6.2 | Workspaces, brands, settings, isolation | partly | FR-WS: brand kit (WS-009) is tags only |
-| 6.3 | Platform adapters and capability matrix | partly | FR-SOC-012, 031, 032, 033, 035, 036 |
+| 6.3 | Platform adapters and capability matrix | partly | FR-SOC-012, 032, 033, 035, 036 |
 | 6.4 | Post composer | partly | FR-CMP-007, 011, 021, 033, 034 |
-| 6.5 | Content calendar | partly | FR-CAL-009, 010, 015 |
-| 6.6 | Smart scheduling | partly | FR-SCH-003, 008-010, 012, 014, 025 |
+| 6.5 | Content calendar | partly | FR-CAL-015 |
+| 6.6 | Smart scheduling | partly | FR-SCH-003, 008-010, 012; recurring (009) is being built |
 | 6.7 | Publishing engine | done | FR-PUB-001 to 031 |
 | 6.8 | Media library | partly | FR-MED-011, 012, 015, 023 |
 | 6.9 | Approval workflow | partly | FR-APR-006 |
