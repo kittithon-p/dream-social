@@ -13,6 +13,15 @@ import (
 	"github.com/google/uuid"
 )
 
+const intgClearArticleEvent = `-- name: IntgClearArticleEvent :exec
+UPDATE articles SET unannounced_event = NULL WHERE id = $1
+`
+
+func (q *Queries) IntgClearArticleEvent(ctx context.Context, id uuid.UUID) error {
+	_, err := q.db.Exec(ctx, intgClearArticleEvent, id)
+	return err
+}
+
 const intgCopyPostArticle = `-- name: IntgCopyPostArticle :exec
 UPDATE posts d SET article_id = s.article_id FROM posts s
 WHERE d.id = $1 AND s.id = $2 AND d.workspace_id = $3 AND s.workspace_id = $3 AND s.article_id IS NOT NULL
@@ -217,7 +226,7 @@ func (q *Queries) IntgGet(ctx context.Context, arg IntgGetParams) (Integration, 
 }
 
 const intgGetArticle = `-- name: IntgGetArticle :one
-SELECT id, workspace_id, brand_id, integration_id, external_id, url, title, excerpt, body_text, feature_image_url, tags, status, published_at, source_updated_at, expires_at, content_hash, revision, social_status, created_at, updated_at FROM articles WHERE workspace_id = $1 AND id = $2
+SELECT id, workspace_id, brand_id, integration_id, external_id, url, title, excerpt, body_text, feature_image_url, tags, status, published_at, source_updated_at, expires_at, content_hash, revision, social_status, created_at, updated_at, unannounced_event FROM articles WHERE workspace_id = $1 AND id = $2
 `
 
 type IntgGetArticleParams struct {
@@ -249,12 +258,13 @@ func (q *Queries) IntgGetArticle(ctx context.Context, arg IntgGetArticleParams) 
 		&i.SocialStatus,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.UnannouncedEvent,
 	)
 	return i, err
 }
 
 const intgGetArticleByExternal = `-- name: IntgGetArticleByExternal :one
-SELECT id, workspace_id, brand_id, integration_id, external_id, url, title, excerpt, body_text, feature_image_url, tags, status, published_at, source_updated_at, expires_at, content_hash, revision, social_status, created_at, updated_at FROM articles WHERE integration_id = $1 AND external_id = $2 FOR UPDATE
+SELECT id, workspace_id, brand_id, integration_id, external_id, url, title, excerpt, body_text, feature_image_url, tags, status, published_at, source_updated_at, expires_at, content_hash, revision, social_status, created_at, updated_at, unannounced_event FROM articles WHERE integration_id = $1 AND external_id = $2 FOR UPDATE
 `
 
 type IntgGetArticleByExternalParams struct {
@@ -286,12 +296,13 @@ func (q *Queries) IntgGetArticleByExternal(ctx context.Context, arg IntgGetArtic
 		&i.SocialStatus,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.UnannouncedEvent,
 	)
 	return i, err
 }
 
 const intgGetArticleByURL = `-- name: IntgGetArticleByURL :one
-SELECT id, workspace_id, brand_id, integration_id, external_id, url, title, excerpt, body_text, feature_image_url, tags, status, published_at, source_updated_at, expires_at, content_hash, revision, social_status, created_at, updated_at FROM articles WHERE workspace_id = $1 AND brand_id = $2 AND url = $3 FOR UPDATE
+SELECT id, workspace_id, brand_id, integration_id, external_id, url, title, excerpt, body_text, feature_image_url, tags, status, published_at, source_updated_at, expires_at, content_hash, revision, social_status, created_at, updated_at, unannounced_event FROM articles WHERE workspace_id = $1 AND brand_id = $2 AND url = $3 FOR UPDATE
 `
 
 type IntgGetArticleByURLParams struct {
@@ -324,6 +335,7 @@ func (q *Queries) IntgGetArticleByURL(ctx context.Context, arg IntgGetArticleByU
 		&i.SocialStatus,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.UnannouncedEvent,
 	)
 	return i, err
 }
@@ -496,12 +508,27 @@ func (q *Queries) IntgGetWebhook(ctx context.Context, arg IntgGetWebhookParams) 
 	return i, err
 }
 
+const intgHoldArticleEvent = `-- name: IntgHoldArticleEvent :exec
+UPDATE articles SET unannounced_event = CASE WHEN unannounced_event = 'published' THEN 'published' ELSE $1::text END WHERE id = $2
+`
+
+type IntgHoldArticleEventParams struct {
+	Event string    `json:"event"`
+	ID    uuid.UUID `json:"id"`
+}
+
+// A publication that was held back stays a publication, whatever changed afterwards.
+func (q *Queries) IntgHoldArticleEvent(ctx context.Context, arg IntgHoldArticleEventParams) error {
+	_, err := q.db.Exec(ctx, intgHoldArticleEvent, arg.Event, arg.ID)
+	return err
+}
+
 const intgInsertArticle = `-- name: IntgInsertArticle :one
 INSERT INTO articles (workspace_id, brand_id, integration_id, external_id, url, title, excerpt, body_text, feature_image_url, tags, status,
   published_at, source_updated_at, content_hash)
 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9,
   $10::text[], $11, $12, $13, $14)
-RETURNING id, workspace_id, brand_id, integration_id, external_id, url, title, excerpt, body_text, feature_image_url, tags, status, published_at, source_updated_at, expires_at, content_hash, revision, social_status, created_at, updated_at
+RETURNING id, workspace_id, brand_id, integration_id, external_id, url, title, excerpt, body_text, feature_image_url, tags, status, published_at, source_updated_at, expires_at, content_hash, revision, social_status, created_at, updated_at, unannounced_event
 `
 
 type IntgInsertArticleParams struct {
@@ -560,6 +587,7 @@ func (q *Queries) IntgInsertArticle(ctx context.Context, arg IntgInsertArticlePa
 		&i.SocialStatus,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.UnannouncedEvent,
 	)
 	return i, err
 }
@@ -729,7 +757,7 @@ func (q *Queries) IntgListArticlePosts(ctx context.Context, arg IntgListArticleP
 }
 
 const intgListArticles = `-- name: IntgListArticles :many
-SELECT id, workspace_id, brand_id, integration_id, external_id, url, title, excerpt, body_text, feature_image_url, tags, status, published_at, source_updated_at, expires_at, content_hash, revision, social_status, created_at, updated_at FROM articles WHERE workspace_id = $1
+SELECT id, workspace_id, brand_id, integration_id, external_id, url, title, excerpt, body_text, feature_image_url, tags, status, published_at, source_updated_at, expires_at, content_hash, revision, social_status, created_at, updated_at, unannounced_event FROM articles WHERE workspace_id = $1
   AND ($2::uuid[] IS NULL OR brand_id = ANY($2::uuid[]))
   AND ($3::uuid IS NULL OR brand_id = $3::uuid)
   AND ($4::text IS NULL OR status = $4::text)
@@ -783,6 +811,7 @@ func (q *Queries) IntgListArticles(ctx context.Context, arg IntgListArticlesPara
 			&i.SocialStatus,
 			&i.CreatedAt,
 			&i.UpdatedAt,
+			&i.UnannouncedEvent,
 		); err != nil {
 			return nil, err
 		}
@@ -1060,7 +1089,7 @@ func (q *Queries) IntgSetArticleSocialStatus(ctx context.Context, arg IntgSetArt
 }
 
 const intgSetArticleStatus = `-- name: IntgSetArticleStatus :one
-UPDATE articles SET status = $1, source_updated_at = GREATEST(source_updated_at, $2), revision = revision + 1 WHERE id = $3 RETURNING id, workspace_id, brand_id, integration_id, external_id, url, title, excerpt, body_text, feature_image_url, tags, status, published_at, source_updated_at, expires_at, content_hash, revision, social_status, created_at, updated_at
+UPDATE articles SET status = $1, source_updated_at = GREATEST(source_updated_at, $2), revision = revision + 1 WHERE id = $3 RETURNING id, workspace_id, brand_id, integration_id, external_id, url, title, excerpt, body_text, feature_image_url, tags, status, published_at, source_updated_at, expires_at, content_hash, revision, social_status, created_at, updated_at, unannounced_event
 `
 
 type IntgSetArticleStatusParams struct {
@@ -1093,6 +1122,7 @@ func (q *Queries) IntgSetArticleStatus(ctx context.Context, arg IntgSetArticleSt
 		&i.SocialStatus,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.UnannouncedEvent,
 	)
 	return i, err
 }
@@ -1227,7 +1257,7 @@ UPDATE articles SET integration_id = $1, external_id = $2, url = $3, title = $4,
   body_text = $6, feature_image_url = $7, tags = $8::text[], status = $9, published_at = $10,
   source_updated_at = $11, content_hash = $12, revision = $13
 WHERE id = $14
-RETURNING id, workspace_id, brand_id, integration_id, external_id, url, title, excerpt, body_text, feature_image_url, tags, status, published_at, source_updated_at, expires_at, content_hash, revision, social_status, created_at, updated_at
+RETURNING id, workspace_id, brand_id, integration_id, external_id, url, title, excerpt, body_text, feature_image_url, tags, status, published_at, source_updated_at, expires_at, content_hash, revision, social_status, created_at, updated_at, unannounced_event
 `
 
 type IntgUpdateArticleParams struct {
@@ -1286,6 +1316,7 @@ func (q *Queries) IntgUpdateArticle(ctx context.Context, arg IntgUpdateArticlePa
 		&i.SocialStatus,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.UnannouncedEvent,
 	)
 	return i, err
 }

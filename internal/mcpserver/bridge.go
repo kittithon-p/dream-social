@@ -13,6 +13,7 @@ import (
 	"github.com/go-chi/chi/v5"
 
 	"github.com/kittithon-p/dream-social/internal/identity"
+	"github.com/kittithon-p/dream-social/internal/locales"
 	"github.com/kittithon-p/dream-social/internal/oauthserver"
 )
 
@@ -83,7 +84,7 @@ func (s *Server) invoke(ctx context.Context, g *oauthserver.Grant, method, path 
 	// A nil route context makes chi start a new one instead of treating this as a sub-router of the MCP request.
 	ctx = context.WithValue(ctx, chi.RouteCtxKey, (*chi.Context)(nil))
 	ctx = identity.WithPrincipal(ctx, &identity.Principal{Kind: identity.KindMCP, UserID: g.UserID, MCPClientID: g.ClientID,
-		IsAIAgent: true, Locale: "th"})
+		IsAIAgent: true, Locale: locales.Default})
 	ctx = identity.WithAccess(ctx, g.Access)
 	u := url.URL{Path: "/workspaces/" + g.WorkspaceID.String() + path, RawQuery: query.Encode()}
 	req, err := http.NewRequestWithContext(ctx, method, u.String(), &buf)

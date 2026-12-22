@@ -6,6 +6,8 @@ import (
 	"log/slog"
 
 	"github.com/modelcontextprotocol/go-sdk/mcp"
+
+	"github.com/kittithon-p/dream-social/internal/platform/httpx"
 )
 
 // Result is the structured output of every tool.
@@ -38,6 +40,15 @@ type serverError struct{ toolError }
 func errTool(code, message string) error { return &toolError{Code: code, Message: message} }
 
 var errNotFound = errTool("not_found", "not found")
+
+// mapError turns an API error from a service called directly into a tool error.
+func mapError(err error) error {
+	var he *httpx.Error
+	if errors.As(err, &he) && he.Status < 500 {
+		return &toolError{Code: he.Code, Message: he.Message}
+	}
+	return err
+}
 
 // errorResult turns an error into an MCP tool execution error. Unexpected errors are logged and not disclosed.
 func errorResult(ctx context.Context, tool string, err error) *mcp.CallToolResult {

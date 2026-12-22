@@ -32,6 +32,7 @@ import { useCampaigns, useCapabilities, usePost, useSocialAccounts } from '@/lib
 import { CONTENT_KINDS, type ContentKind, type Post, type PostDetail, type PostVersion } from '@/lib/api/content-schemas'
 import { contentIssues, isEngineUnavailable, isVersionConflict, ruleViolations, validationDetails } from '@/lib/composer/errors'
 import { buildContentInput, composerSignature, emptyComposerState, hasContent, stateFromDetail, type ComposerMedia, type ComposerState } from '@/lib/composer/payload'
+import { normalizeHashtags } from '@/lib/composer/render'
 import { formatDateTime, isBuddhistEraInput } from '@/lib/datetime'
 import { errorMessage } from '@/lib/errors'
 import { createComposerSchema, createSubmitSchema } from '@/lib/forms/content-schemas'
@@ -52,6 +53,7 @@ import { LinkSection, useLinkPreview } from './link-section'
 import { MediaSection } from './media-section'
 import { PinterestBoards } from './pinterest-boards'
 import { PreviewPanel } from './preview-panel'
+import { WritingHelp } from './writing-help'
 
 interface Saved {
   post: Post
@@ -431,6 +433,14 @@ function ComposerForm({ initialDetail, onCreated }: { initialDetail: PostDetail 
 
           <Section title={dict.composer.sections.content}>
             <CaptionEditor state={view} providers={providers} campaignUtm={campaignUtm} onPatch={patch} disabled={readOnly} captionError={fieldError('caption')} />
+            <WritingHelp
+              brandId={view.brandId}
+              caption={view.caption}
+              platform={providers[0]}
+              onCaption={(caption) => patch({ caption })}
+              onFirstComment={(firstComment) => patch({ firstComment })}
+              onHashtags={(tags) => patch({ hashtags: normalizeHashtags([...view.hashtags, ...tags]) })}
+            />
             <HashtagInput value={view.hashtags} onChange={(hashtags) => patch({ hashtags })} disabled={readOnly} />
           </Section>
 

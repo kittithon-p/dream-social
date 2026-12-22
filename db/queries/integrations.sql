@@ -161,3 +161,10 @@ UPDATE articles SET expires_at = sqlc.narg(expires_at) WHERE id = @id;
 
 -- name: IntgPurgeDeliveries :execrows
 DELETE FROM webhook_deliveries WHERE received_at < @before;
+
+-- name: IntgHoldArticleEvent :exec
+-- A publication that was held back stays a publication, whatever changed afterwards.
+UPDATE articles SET unannounced_event = CASE WHEN unannounced_event = 'published' THEN 'published' ELSE sqlc.arg(event)::text END WHERE id = @id;
+
+-- name: IntgClearArticleEvent :exec
+UPDATE articles SET unannounced_event = NULL WHERE id = @id;

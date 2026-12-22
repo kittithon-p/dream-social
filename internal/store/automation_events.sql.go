@@ -126,7 +126,7 @@ func (q *Queries) AutoListByTrigger(ctx context.Context, triggerType string) ([]
 }
 
 const autoListExpiringArticles = `-- name: AutoListExpiringArticles :many
-SELECT id, workspace_id, brand_id, integration_id, external_id, url, title, excerpt, body_text, feature_image_url, tags, status, published_at, source_updated_at, expires_at, content_hash, revision, social_status, created_at, updated_at FROM articles WHERE workspace_id = $1 AND brand_id = $2 AND status = 'published'
+SELECT id, workspace_id, brand_id, integration_id, external_id, url, title, excerpt, body_text, feature_image_url, tags, status, published_at, source_updated_at, expires_at, content_hash, revision, social_status, created_at, updated_at, unannounced_event FROM articles WHERE workspace_id = $1 AND brand_id = $2 AND status = 'published'
   AND expires_at > $3::timestamptz AND expires_at <= $4::timestamptz ORDER BY expires_at LIMIT 200
 `
 
@@ -172,6 +172,7 @@ func (q *Queries) AutoListExpiringArticles(ctx context.Context, arg AutoListExpi
 			&i.SocialStatus,
 			&i.CreatedAt,
 			&i.UpdatedAt,
+			&i.UnannouncedEvent,
 		); err != nil {
 			return nil, err
 		}
@@ -388,7 +389,7 @@ func (q *Queries) AutoListTargetsSince(ctx context.Context, arg AutoListTargetsS
 }
 
 const autoLockArticle = `-- name: AutoLockArticle :one
-SELECT id, workspace_id, brand_id, integration_id, external_id, url, title, excerpt, body_text, feature_image_url, tags, status, published_at, source_updated_at, expires_at, content_hash, revision, social_status, created_at, updated_at FROM articles WHERE workspace_id = $1 AND id = $2 FOR UPDATE
+SELECT id, workspace_id, brand_id, integration_id, external_id, url, title, excerpt, body_text, feature_image_url, tags, status, published_at, source_updated_at, expires_at, content_hash, revision, social_status, created_at, updated_at, unannounced_event FROM articles WHERE workspace_id = $1 AND id = $2 FOR UPDATE
 `
 
 type AutoLockArticleParams struct {
@@ -420,6 +421,7 @@ func (q *Queries) AutoLockArticle(ctx context.Context, arg AutoLockArticleParams
 		&i.SocialStatus,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.UnannouncedEvent,
 	)
 	return i, err
 }

@@ -141,6 +141,30 @@ async function main() {
   const publish = await rpc(access, 'tools/call', { name: 'publish_post', arguments: { workspace_id: ws.id, post_id: post, idempotency_key: `smoke-${randomUUID()}` } })
   check(publish.status === 403 && publish.headers.get('www-authenticate')?.includes('insufficient_scope'), 'publish_post without social:publish is refused (403)')
 
+  const rules = await call(access, 'list_automations', { workspace_id: ws.id })
+  check(!rules.error && Array.isArray(rules.data), 'list_automations')
+  // An editor may not write rules; an account that may gets a PAUSED one (it is left behind).
+  const rule = await call(access, 'create_automation', {
+    workspace_id: ws.id, brand_id: brands.data[0].id, name: `${title} rule`, trigger_type: 'article_published',
+    actions: [{ type: 'create_draft', template: '{{title}} {{url}}' }], idempotency_key: `smoke-${randomUUID()}`,
+  })
+  check(rule.error ? rule.error.startsWith('forbidden') : rule.data.status === 'paused', 'create_automation is refused for the role or creates a paused rule')
+
+  // Refused before anything is fetched: this script makes no request to the outside world.
+  const blocked = await call(access, 'import_article', { workspace_id: ws.id, brand_id: brands.data[0].id, url: 'http://127.0.0.1:9/', idempotency_key: `smoke-${randomUUID()}` })
+  check(blocked.error?.startsWith('ssrf_blocked'), 'import_article refuses a private address')
+
+  // Captions cost money. Only the refusal without a confirmation token and the dry run are tried: neither calls a provider.
+  const accounts = await call(access, 'list_social_accounts', { workspace_id: ws.id, brand_id: brands.data[0].id })
+  const generate = { workspace_id: ws.id, brand_id: brands.data[0].id, social_account_ids: accounts.data?.slice(0, 1).map((a) => a.id) ?? [], text: 'smoke test' }
+  const unpaid = await call(access, 'generate_social_posts', { ...generate, idempotency_key: `smoke-${randomUUID()}` })
+  check(unpaid.error?.startsWith('confirmation_required'), 'generate_social_posts without a confirmation token is refused')
+  if (generate.social_account_ids.length) {
+    const estimate = await call(access, 'generate_social_posts', { ...generate, dry_run: true })
+    check(estimate.error ? estimate.error.startsWith('ai_not_configured') : typeof estimate.data.remaining_budget_usd === 'number',
+      'generate_social_posts dry run shows the budget, or says that AI is not configured')
+  }
+
   const old = access
   tokens = await json(await http(`${API}/oauth/token`, form({ grant_type: 'refresh_token', client_id: client.client_id, refresh_token: tokens.refresh_token })), 'refresh')
   access = tokens.access_token

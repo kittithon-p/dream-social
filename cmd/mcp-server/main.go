@@ -80,8 +80,9 @@ func run(args []string) error {
 		}
 	}
 	srv := mcpserver.New(mcpserver.Config{Pool: rt.Pool, OAuth: oauth, Keys: rt.Keys, Limiter: limiter, AllowedOrigins: origins, Version: app.Version,
-		Slots:  content.Engine.Scheduling(),
-		Mounts: []mcpserver.Routes{postsSvc.Routes, approvalSvc.Routes, content.Media.Routes, accounts.Routes, (&analytics.Reports{Pool: rt.Pool, YouTubeApproved: rt.Cfg.Analytics.YouTubeApproved}).Routes}})
+		Slots: content.Engine.Scheduling(), AI: content.AI, Integrations: content.Integrations,
+		Mounts: []mcpserver.Routes{postsSvc.Routes, approvalSvc.Routes, content.Media.Routes, accounts.Routes, (&analytics.Reports{Pool: rt.Pool, YouTubeApproved: rt.Cfg.Analytics.YouTubeApproved}).Routes,
+			content.Automation.Routes, content.Integrations.Routes, content.AI.Routes}})
 
 	mtr := metrics.New("mcp-server")
 	r := chi.NewRouter()
@@ -94,7 +95,8 @@ func run(args []string) error {
 	server := app.NewHTTPServer(addr, r)
 	// Every MCP request is one small JSON body with one JSON answer: slow clients are cut off early.
 	server.ReadHeaderTimeout, server.ReadTimeout = 5*time.Second, 15*time.Second
-	server.WriteTimeout, server.IdleTimeout, server.MaxHeaderBytes = 60*time.Second, 60*time.Second, 64<<10
+	// The write timeout covers generate_social_posts, which waits for an AI provider.
+	server.WriteTimeout, server.IdleTimeout, server.MaxHeaderBytes = 240*time.Second, 60*time.Second, 64<<10
 	return app.Serve(ctx, server, rt.Log)
 }
 

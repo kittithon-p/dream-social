@@ -174,26 +174,27 @@ type ApprovalRequest struct {
 }
 
 type Article struct {
-	ID              uuid.UUID  `json:"id"`
-	WorkspaceID     uuid.UUID  `json:"workspace_id"`
-	BrandID         uuid.UUID  `json:"brand_id"`
-	IntegrationID   *uuid.UUID `json:"integration_id"`
-	ExternalID      *string    `json:"external_id"`
-	Url             string     `json:"url"`
-	Title           string     `json:"title"`
-	Excerpt         string     `json:"excerpt"`
-	BodyText        string     `json:"body_text"`
-	FeatureImageUrl *string    `json:"feature_image_url"`
-	Tags            []string   `json:"tags"`
-	Status          string     `json:"status"`
-	PublishedAt     *time.Time `json:"published_at"`
-	SourceUpdatedAt *time.Time `json:"source_updated_at"`
-	ExpiresAt       *time.Time `json:"expires_at"`
-	ContentHash     []byte     `json:"content_hash"`
-	Revision        int32      `json:"revision"`
-	SocialStatus    string     `json:"social_status"`
-	CreatedAt       time.Time  `json:"created_at"`
-	UpdatedAt       time.Time  `json:"updated_at"`
+	ID               uuid.UUID  `json:"id"`
+	WorkspaceID      uuid.UUID  `json:"workspace_id"`
+	BrandID          uuid.UUID  `json:"brand_id"`
+	IntegrationID    *uuid.UUID `json:"integration_id"`
+	ExternalID       *string    `json:"external_id"`
+	Url              string     `json:"url"`
+	Title            string     `json:"title"`
+	Excerpt          string     `json:"excerpt"`
+	BodyText         string     `json:"body_text"`
+	FeatureImageUrl  *string    `json:"feature_image_url"`
+	Tags             []string   `json:"tags"`
+	Status           string     `json:"status"`
+	PublishedAt      *time.Time `json:"published_at"`
+	SourceUpdatedAt  *time.Time `json:"source_updated_at"`
+	ExpiresAt        *time.Time `json:"expires_at"`
+	ContentHash      []byte     `json:"content_hash"`
+	Revision         int32      `json:"revision"`
+	SocialStatus     string     `json:"social_status"`
+	CreatedAt        time.Time  `json:"created_at"`
+	UpdatedAt        time.Time  `json:"updated_at"`
+	UnannouncedEvent *string    `json:"unannounced_event"`
 }
 
 type ArticlePostSync struct {

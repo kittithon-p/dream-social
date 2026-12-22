@@ -119,8 +119,11 @@ type mfx struct {
 	url     string
 	account uuid.UUID
 	uploads int
-	mu      sync.Mutex
-	offset  time.Duration
+
+	authoring authoring
+	ai        aiStub
+	mu        sync.Mutex
+	offset    time.Duration
 }
 
 func (f *mfx) exec(sql string, args ...any) {
@@ -142,6 +145,8 @@ func newMCPLimited(t *testing.T, limiter ratelimit.Limiter) *mfx {
 		ps = posts.New(e.Pool, ap, f.engine, nil)
 		ps.Routes(m.WS)
 		ap.Routes(m.WS)
+		f.authoring = authoringMounts(t, e, ap, f.engine, &f.ai)
+		f.authoring.ai.Routes(m.WS)
 	})
 	f.owner = f.env.NewOwner("owner@example.com", nil)
 	acct, err := f.env.Q().CreateSocialAccount(t.Context(), store.CreateSocialAccountParams{WorkspaceID: f.owner.WS, BrandID: f.owner.BrandA, Provider: "mock",
@@ -172,8 +177,9 @@ func newMCPLimited(t *testing.T, limiter ratelimit.Limiter) *mfx {
 		r.Get("/media", func(w http.ResponseWriter, _ *http.Request) { httpx.Data(w, http.StatusOK, strings.Repeat("x", 1<<20)) })
 		r.Get("/media/{mediaID}", func(http.ResponseWriter, *http.Request) { panic("boom with details") })
 	}
-	s := mcpserver.New(mcpserver.Config{Pool: f.env.Pool, OAuth: oauthserver.New(f.env.Pool, oauthserver.Config{Issuer: srv.URL}, nil, nil), Keys: f.env.Keys, Slots: scheduling.NewService(), Limiter: limiter,
-		Mounts: []mcpserver.Routes{ps.Routes, ap.Routes, uploads, (&analytics.Reports{Pool: f.env.Pool}).Routes}, Version: "test", Now: func() time.Time {
+	s := mcpserver.New(mcpserver.Config{Pool: f.env.Pool, OAuth: oauthserver.New(f.env.Pool, oauthserver.Config{Issuer: srv.URL}, nil, nil), Keys: f.env.Keys, Slots: scheduling.NewService(), Limiter: limiter, AI: f.authoring.ai, Integrations: f.authoring.integrations,
+		Mounts: []mcpserver.Routes{ps.Routes, ap.Routes, uploads, (&analytics.Reports{Pool: f.env.Pool}).Routes, f.authoring.automation.Routes,
+			f.authoring.integrations.Routes, f.authoring.ai.Routes}, Version: "test", Now: func() time.Time {
 			f.mu.Lock()
 			defer f.mu.Unlock()
 			return time.Now().Add(f.offset)
@@ -395,8 +401,6 @@ func TestReadAndDraftFlow(t *testing.T) {
 	dry := s.ok("approve_post", map[string]any{"post_id": id, "dry_run": true})
 	s.fails("ai_self_approval_forbidden", "approve_post", map[string]any{"post_id": id, "idempotency_key": key(), "confirmation_token": dry.Meta.ConfirmationToken})
 
-	s.fails("not_available", "list_automations", nil)
-	s.fails("not_available", "generate_social_posts", map[string]any{"article_url": "https://example.com"})
 }
 
 func TestConfirmationAndPublish(t *testing.T) {

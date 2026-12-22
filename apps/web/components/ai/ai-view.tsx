@@ -1,0 +1,210 @@
+'use client'
+
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { Plus } from 'lucide-react'
+import Link from 'next/link'
+import { useState } from 'react'
+import { toast } from 'sonner'
+
+import { useApp, useViewerTimeZone } from '@/components/app/app-context'
+import { ConfirmDialog } from '@/components/common/confirm-dialog'
+import { PageHeader } from '@/components/common/page-header'
+import { EmptyState, ErrorState, ForbiddenState, LoadingState } from '@/components/common/states'
+import { DataTable, useNumbers } from '@/components/analytics/shared'
+import { ToneBadge } from '@/components/posts/status-badge'
+import { useI18n } from '@/components/providers/i18n-provider'
+import { Button } from '@/components/ui/button'
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { Input } from '@/components/ui/input'
+import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { aiApi, type AiProvider } from '@/lib/api/ai'
+import { errorMessage } from '@/lib/errors'
+import { spendByBrand } from '@/lib/pages/ai'
+import { lastDays } from '@/lib/pages/analytics'
+
+import { ProviderForm } from './provider-form'
+
+export function AiView() {
+  const { dict } = useI18n()
+  const copy = dict.aiPage
+  const { can } = useApp()
+  const canManage = can('settings.manage')
+  const canUsage = can('analytics.read')
+  if (!canManage && !canUsage) return <ForbiddenState permission="settings.manage" />
+  return (
+    <div className="space-y-6">
+      <PageHeader title={copy.title} description={copy.subtitle} />
+      <Tabs defaultValue={canManage ? 'providers' : 'budget'}>
+        <TabsList>
+          {canManage ? <TabsTrigger value="providers">{copy.tabs.providers}</TabsTrigger> : null}
+          {canUsage ? <TabsTrigger value="budget">{copy.tabs.budget}</TabsTrigger> : null}
+        </TabsList>
+        {canManage ? (
+          <TabsContent value="providers" className="pt-4">
+            <Providers />
+          </TabsContent>
+        ) : null}
+        {canUsage ? (
+          <TabsContent value="budget" className="pt-4">
+            <Budget />
+          </TabsContent>
+        ) : null}
+      </Tabs>
+    </div>
+  )
+}
+
+function Providers() {
+  const { dict, t } = useI18n()
+  const copy = dict.aiPage
+  const { workspaceId } = useApp()
+  const queryClient = useQueryClient()
+  const numbers = useNumbers()
+  const query = useQuery({ queryKey: ['workspaces', workspaceId, 'ai', 'providers'], queryFn: () => aiApi.providers(workspaceId) })
+  const [editing, setEditing] = useState<AiProvider | 'new' | null>(null)
+  const [deleting, setDeleting] = useState<AiProvider | null>(null)
+  const remove = useMutation({
+    mutationFn: (id: string) => aiApi.removeProvider(workspaceId, id),
+    onSuccess: async () => {
+      toast.success(copy.deleted)
+      setDeleting(null)
+      await queryClient.invalidateQueries({ queryKey: ['workspaces', workspaceId, 'ai'] })
+    },
+    onError: (error) => toast.error(errorMessage(error, dict)),
+  })
+  return (
+    <div className="space-y-4">
+      <Button type="button" size="sm" onClick={() => setEditing('new')}>
+        <Plus aria-hidden />
+        {copy.add}
+      </Button>
+      {query.isPending ? (
+        <LoadingState rows={3} />
+      ) : query.isError ? (
+        <ErrorState error={query.error} onRetry={() => void query.refetch()} />
+      ) : query.data.length === 0 ? (
+        <EmptyState title={copy.emptyTitle} description={copy.emptyBody} />
+      ) : (
+        <ul className="divide-y divide-border rounded-lg border border-border bg-card">
+          {query.data.map((provider) => (
+            <li key={provider.id} className="space-y-2 px-4 py-4 text-sm">
+              <div className="flex flex-wrap items-center gap-2">
+                <p className="min-w-0 flex-1 font-medium break-words">{provider.name}</p>
+                {provider.is_default ? <ToneBadge tone="info">{copy.defaultBadge}</ToneBadge> : null}
+                <ToneBadge tone={provider.enabled ? 'success' : 'muted'}>{provider.enabled ? copy.on : copy.off}</ToneBadge>
+              </div>
+              <p className="text-xs text-muted-foreground">
+                {(copy.types as Record<string, string>)[provider.provider] ?? provider.provider} · {provider.has_api_key ? copy.keySetShort : copy.noKey}
+              </p>
+              <ul className="text-xs text-muted-foreground">
+                {provider.models.map((model) => (
+                  <li key={model.name}>
+                    <code className="font-mono">{model.name}</code>{' '}
+                    {model.input_usd_per_mtok === undefined || model.output_usd_per_mtok === undefined
+                      ? copy.priceUnknown
+                      : t(copy.prices, { input: numbers.usd(model.input_usd_per_mtok), output: numbers.usd(model.output_usd_per_mtok) })}
+                  </li>
+                ))}
+              </ul>
+              <div className="flex gap-2">
+                <Button type="button" variant="outline" size="sm" onClick={() => setEditing(provider)}>
+                  {dict.common.edit}
+                </Button>
+                <Button type="button" variant="ghost" size="sm" className="text-destructive hover:text-destructive" onClick={() => setDeleting(provider)}>
+                  {dict.common.delete}
+                </Button>
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+      <Dialog open={editing !== null} onOpenChange={(open) => (open ? undefined : setEditing(null))}>
+        <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-2xl">
+          <DialogHeader>
+            <DialogTitle>{editing === 'new' ? copy.add : copy.edit}</DialogTitle>
+            <DialogDescription>{copy.formIntro}</DialogDescription>
+          </DialogHeader>
+          {editing ? <ProviderForm provider={editing === 'new' ? null : editing} onDone={() => setEditing(null)} /> : null}
+        </DialogContent>
+      </Dialog>
+      <ConfirmDialog
+        open={deleting !== null}
+        onOpenChange={(open) => (open ? undefined : setDeleting(null))}
+        title={t(copy.deleteTitle, { name: deleting?.name ?? '' })}
+        description={copy.deleteBody}
+        confirmLabel={dict.common.delete}
+        pending={remove.isPending}
+        onConfirm={() => deleting && remove.mutate(deleting.id)}
+      />
+    </div>
+  )
+}
+
+function Budget() {
+  const { dict } = useI18n()
+  const copy = dict.aiPage
+  const { workspaceId, brands, selectedBrand } = useApp()
+  const timeZone = useViewerTimeZone()
+  const numbers = useNumbers()
+  const [month, setMonth] = useState(() => lastDays(new Date(), timeZone).to.slice(0, 7))
+  const query = useQuery({
+    queryKey: ['workspaces', workspaceId, 'ai', 'usage', month, selectedBrand?.id],
+    queryFn: () => aiApi.usage(workspaceId, { month: month || undefined, brand_id: selectedBrand?.id }),
+  })
+  const spend = spendByBrand(query.data ?? [])
+  const shown = selectedBrand ? [selectedBrand] : brands.filter((brand) => brand.status === 'active')
+  const tasks = copy.tasks as Record<string, string>
+  return (
+    <div className="space-y-4">
+      <label className="grid max-w-48 gap-1 text-sm">
+        <span className="font-medium">{copy.month}</span>
+        <Input type="month" value={month} onChange={(event) => setMonth(event.target.value)} />
+      </label>
+      {query.isPending ? (
+        <LoadingState rows={3} />
+      ) : query.isError ? (
+        <ErrorState error={query.error} onRetry={() => void query.refetch()} />
+      ) : (
+        <>
+          {shown.length > 0 ? (
+            <DataTable label={copy.budgetPerBrand} head={[copy.brand, copy.budget, copy.spent]}>
+              {shown.map((brand) => (
+                <tr key={brand.id}>
+                  <th scope="row">
+                    <Link href={`/brands/${brand.id}`} className="hover:underline">
+                      {brand.name}
+                    </Link>
+                  </th>
+                  <td className="tabular">{brand.ai_settings.monthly_budget_usd > 0 ? numbers.usd(brand.ai_settings.monthly_budget_usd) : copy.noPaidCalls}</td>
+                  <td className="tabular">
+                    {numbers.usd(spend.get(brand.id)?.usd ?? 0)}
+                    {spend.get(brand.id)?.unknown ? ` + ${copy.unknownCost}` : ''}
+                  </td>
+                </tr>
+              ))}
+            </DataTable>
+          ) : null}
+          <p className="text-xs text-muted-foreground">{copy.budgetNote}</p>
+          {query.data.length === 0 ? (
+            <EmptyState title={copy.noUsage} />
+          ) : (
+            <DataTable label={copy.usage} head={[copy.task, copy.modelName, copy.outcome, copy.calls, copy.tokens, copy.cost]}>
+              {query.data.map((row, index) => (
+                <tr key={index}>
+                  <th scope="row">{tasks[row.task] ?? row.task}</th>
+                  <td>
+                    <code className="font-mono text-xs">{row.model}</code>
+                  </td>
+                  <td>{(copy.outcomes as Record<string, string>)[row.status] ?? row.status}</td>
+                  <td className="tabular">{numbers.count(row.calls)}</td>
+                  <td className="tabular">{numbers.count(row.input_tokens + row.output_tokens)}</td>
+                  <td className="tabular">{numbers.usd(row.cost_usd)}</td>
+                </tr>
+              ))}
+            </DataTable>
+          )}
+        </>
+      )}
+    </div>
+  )
+}

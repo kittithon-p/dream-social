@@ -167,23 +167,3 @@ func (s *Server) registerApprovalTools() {
 			return s.decide(ctx, g, in.PostID, "/request-changes", map[string]string{"comment": in.Comment})
 		}})
 }
-
-// --- not available yet ---------------------------------------------------------------------------------------------
-
-// These tools are in the specification but have no backend. They say so instead of returning made-up data.
-func (s *Server) registerUnavailableTools() {
-	add := func(scope, perm, name, title, what string) {
-		register(s, tool[map[string]any]{spec: spec{name: name, title: title, desc: what + " Not available yet: always returns an error.",
-			scope: scope, perm: perm, readOnly: true},
-			run: func(context.Context, *grant, map[string]any) (Result, error) {
-				return Result{}, errTool("not_available", name+" is not available yet in Dream Social; no data was produced")
-			}})
-	}
-	read, draft, schedule := oauthserver.ScopeRead, oauthserver.ScopeDraft, oauthserver.ScopeSchedule
-	add(read, rbac.PermAutomationRead, "list_automations", "List automations", "Automations.")
-	add(draft, rbac.PermAutomationManage, "create_automation", "Create automation", "Create an automation.")
-	add(draft, rbac.PermAutomationManage, "update_automation", "Update automation", "Change an automation.")
-	add(schedule, rbac.PermAutomationManage, "pause_automation", "Pause automation", "Pause an automation.")
-	add(draft, rbac.PermPostsDraft, "import_article", "Import article", "Import an article.")
-	add(draft, rbac.PermAiUse, "generate_social_posts", "Generate social posts", "AI generated captions.")
-}

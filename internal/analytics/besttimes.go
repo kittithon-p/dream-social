@@ -20,6 +20,7 @@ const (
 	minPerBucket  = 5
 	minTotal      = 20
 	minBuckets    = 3
+	notEnoughData = "not_enough_data"
 	// DefaultLookbackDays is how far back best times look.
 	DefaultLookbackDays = 90
 )
@@ -41,8 +42,10 @@ type BestTimes struct {
 	Slots    []TimeSlot `json:"slots"`
 	Weekdays []TimeSlot `json:"weekdays"`
 	Posts    int        `json:"posts_analysed"`
-	Message  string     `json:"message"`
-	Excluded []string   `json:"excluded_providers"`
+	// MessageCode is stable; Message is its text in the reader's language.
+	MessageCode string   `json:"message_code"`
+	Message     string   `json:"message"`
+	Excluded    []string `json:"excluded_providers"`
 }
 
 type scored struct {
@@ -193,9 +196,8 @@ func analyse(all []scored) BestTimes {
 		posts[s.post] = true
 	}
 	res := BestTimes{Slots: []TimeSlot{}, Weekdays: []TimeSlot{}, Posts: len(posts)}
-	notEnough := "ข้อมูลยังไม่พอ (not enough data): ต้องมีโพสต์อายุ 7 วันขึ้นไปอย่างน้อย 20 โพสต์ กระจายอย่างน้อย 3 ช่วงเวลา ช่วงละ 5 โพสต์"
 	if len(posts) < minTotal {
-		res.Message = notEnough
+		res.MessageCode = notEnoughData
 		return res
 	}
 	hours := func(block int) (*int, *int) {
@@ -221,10 +223,10 @@ func analyse(all []scored) BestTimes {
 	})
 	res.Enough = len(res.Slots) > 0 || len(res.Weekdays) > 0
 	if !res.Enough {
-		res.Level, res.Message = "", notEnough
+		res.Level, res.MessageCode = "", notEnoughData
 		return res
 	}
-	res.Message = "เปรียบเทียบเฉพาะเวลาที่เคยโพสต์จริง เป็นความสัมพันธ์ ไม่ใช่สาเหตุ (score 1.0 = ผลปกติของบัญชี)"
+	res.MessageCode = "correlation"
 	return res
 }
 

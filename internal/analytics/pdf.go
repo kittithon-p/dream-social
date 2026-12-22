@@ -114,8 +114,7 @@ func (d *pdfDoc) text(x, y, width, size float64, s string) {
 }
 
 type column struct {
-	header string
-	source int // index in Table.Rows
+	source int // index in Table.Headers and Table.Rows
 	width  float64
 	number bool
 }
@@ -127,9 +126,9 @@ func WritePDF(w io.Writer, t Table) error {
 		return err
 	}
 	d := &pdfDoc{face: face, upem: float64(face.Upem()), used: map[font.GID]string{}}
-	cols := []column{{"เผยแพร่", 0, 72, false}, {"แบรนด์", 1, 74, false}, {"บัญชี", 2, 74, false}, {"แพลตฟอร์ม", 3, 54, false},
-		{"หัวข้อ", 6, 190, false}, {"reach", 10, 46, true}, {"views", 11, 46, true}, {"likes", 12, 42, true}, {"comments", 13, 48, true},
-		{"shares", 14, 42, true}, {"engagements", 19, 58, true}}
+	// source is the column's place in postColumns.
+	cols := []column{{0, 72, false}, {1, 74, false}, {2, 74, false}, {3, 54, false}, {6, 190, false}, {10, 46, true}, {11, 46, true},
+		{12, 42, true}, {13, 48, true}, {14, 42, true}, {19, 58, true}}
 	var y float64
 	newPage := func() {
 		d.pages = append(d.pages, &bytes.Buffer{})
@@ -143,7 +142,9 @@ func WritePDF(w io.Writer, t Table) error {
 		y -= 6
 		x := margin
 		for _, c := range cols {
-			d.text(x, y, c.width-4, textSize, c.header)
+			if c.source < len(t.Headers) {
+				d.text(x, y, c.width-4, textSize, t.Headers[c.source])
+			}
 			x += c.width
 		}
 		fmt.Fprintf(d.pages[len(d.pages)-1], "0.5 w %.1f %.1f m %.1f %.1f l S\n", margin, y-5, pageW-margin, y-5)
@@ -170,7 +171,7 @@ func WritePDF(w io.Writer, t Table) error {
 		y -= rowHeight
 	}
 	if len(t.Rows) == 0 {
-		d.text(margin, y, 0, textSize, "ไม่มีข้อมูลในช่วงนี้")
+		d.text(margin, y, 0, textSize, t.Empty)
 	}
 	return d.write(w)
 }

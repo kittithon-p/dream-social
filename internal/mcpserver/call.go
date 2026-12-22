@@ -33,6 +33,9 @@ var (
 	ruleWrite   = ratelimit.Rule{Name: "mcp_write", Max: 30, Window: time.Minute}
 	rulePublish = ratelimit.Rule{Name: "mcp_publish", Max: 10, Window: time.Hour}
 	ruleUpload  = ratelimit.Rule{Name: "mcp_upload", Max: 30, Window: time.Hour}
+	ruleImport  = ratelimit.Rule{Name: "mcp_import", Max: 30, Window: time.Hour}
+	// ruleGenerate is per brand: it is that brand's money.
+	ruleGenerate = ratelimit.Rule{Name: "mcp_generate", Max: 20, Window: time.Hour}
 )
 
 // writeTimeout bounds a change that keeps running after its client disconnected.
@@ -90,6 +93,8 @@ type spec struct {
 	destructive bool
 	idempotent  bool
 	openWorld   bool
+	// timeout replaces writeTimeout for tools that wait for a slow service.
+	timeout time.Duration
 }
 
 // tool is a spec plus its behaviour.
@@ -191,7 +196,7 @@ func dispatch[In any](ctx context.Context, s *Server, t tool[In], g *oauthserver
 	}
 
 	// From here a disconnecting client must not look like a failed change.
-	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), writeTimeout)
+	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), max(t.timeout, writeTimeout))
 	defer cancel()
 	q := store.New(s.cfg.Pool)
 	client := sha256.Sum256([]byte(g.ClientID)) // client ids can be 2 KiB URLs, too long for the unique index
@@ -304,6 +309,8 @@ func (s *Server) limitChange(ctx context.Context, g *oauthserver.Grant, tool str
 		return s.limit(ctx, rulePublish, g.UserID.String()+":"+g.WorkspaceID.String())
 	case "upload_media":
 		return s.limit(ctx, ruleUpload, g.FamilyID.String())
+	case "import_article":
+		return s.limit(ctx, ruleImport, g.FamilyID.String())
 	}
 	return nil
 }

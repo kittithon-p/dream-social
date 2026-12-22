@@ -575,20 +575,17 @@ func (s *Service) handleImport(w http.ResponseWriter, r *http.Request) error {
 	if err := requireBrand(ctx, s.q(), req.BrandID); err != nil {
 		return err
 	}
-	res, err := s.Fetcher.Get(ctx, strings.TrimSpace(req.URL))
-	if errors.Is(err, safehttp.ErrBlocked) {
-		return httpx.Unprocessable("ssrf_blocked", "this address is not allowed")
+	in, err := s.fetchPage(ctx, req.URL)
+	if err != nil {
+		return err
 	}
-	if err != nil || res.StatusCode != http.StatusOK {
-		return httpx.Unprocessable("fetch_failed", "the page could not be read")
-	}
-	final := *res.FinalURL
-	final.Fragment = ""
-	meta := safehttp.ParseOpenGraph(res.Body, &final)
-	in := Incoming{URL: final.String(), Title: meta.Title, Excerpt: meta.Description, ImageURL: meta.ImageURL, Body: htmlText(string(res.Body)), Status: "published"}
 	var out store.Article
 	err = db.InTx(ctx, s.Pool, func(q *store.Queries) error {
-		if out, _, err = s.upsertArticle(ctx, q, source{workspaceID: a.WorkspaceID, brandID: req.BrandID}, in); err != nil {
+		src := source{workspaceID: a.WorkspaceID, brandID: req.BrandID, byAI: isAI(identity.PrincipalFrom(ctx))}
+		if err := requireConfirmation(ctx, q, src, in); err != nil {
+			return err
+		}
+		if out, _, err = s.upsertArticle(ctx, q, src, in); err != nil {
 			return err
 		}
 		return audit.Record(ctx, q, r.UserAgent(), audit.Entry{WorkspaceID: &a.WorkspaceID, BrandID: &req.BrandID, Action: "article.import",

@@ -45,6 +45,9 @@ type source struct {
 	brandID       uuid.UUID
 	integrationID *uuid.UUID
 	silent        bool // store without emitting events (first RSS sync of a backlog)
+	// byAI holds the event back instead: an AI client chose the URL, so it must not set automation rules off. The next
+	// import by a person or an integration announces it.
+	byAI bool
 }
 
 func clipRunes(s string, n int) string {
@@ -229,7 +232,24 @@ func (s *Service) removeArticle(ctx context.Context, q *store.Queries, src sourc
 }
 
 func (s *Service) emit(ctx context.Context, q *store.Queries, src source, a store.Article, event string) error {
-	if event == "" || src.silent {
+	if src.byAI {
+		if event != EventPublished && event != EventUpdated {
+			return nil
+		}
+		return q.IntgHoldArticleEvent(ctx, store.IntgHoldArticleEventParams{Event: event, ID: a.ID})
+	}
+	if src.silent {
+		return nil
+	}
+	if held := a.UnannouncedEvent; held != nil {
+		if err := q.IntgClearArticleEvent(ctx, a.ID); err != nil {
+			return err
+		}
+		if a.Status == "published" && (event == "" || event == EventUpdated) {
+			event = *held
+		}
+	}
+	if event == "" {
 		return nil
 	}
 	if _, err := outbox.Enqueue(ctx, q, &a.WorkspaceID, TopicArticleEvent, ArticleEvent{WorkspaceID: a.WorkspaceID, BrandID: a.BrandID,

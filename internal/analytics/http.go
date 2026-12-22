@@ -84,6 +84,14 @@ func (r *Reports) viewerZone(ctx context.Context, workspaceID uuid.UUID) string 
 	return scheduling.DefaultTimezone
 }
 
+// viewerLocale is the language of whoever is asking; unknown or empty means English.
+func viewerLocale(req *http.Request) string {
+	if p := identity.PrincipalFrom(req.Context()); p != nil {
+		return p.Locale
+	}
+	return ""
+}
+
 func intParam(req *http.Request, name string, def, maxValue int) (int, error) {
 	s := req.URL.Query().Get(name)
 	if s == "" {
@@ -192,6 +200,7 @@ func (r *Reports) handleBest(w http.ResponseWriter, req *http.Request) error {
 		return err
 	}
 	best.Excluded = r.excluded()
+	best.Message = text(viewerLocale(req), "best_times."+best.MessageCode)
 	httpx.Data(w, http.StatusOK, best)
 	return nil
 }
@@ -268,7 +277,15 @@ func (r *Reports) handleExport(w http.ResponseWriter, req *http.Request) error {
 		return err
 	}
 	var buf bytes.Buffer
-	if err := kind.write(&buf, PostTable(posts, f.From, f.To, f.Simulated)); err != nil {
+	table := PostTable(posts, f.From, f.To, f.Simulated, viewerLocale(req))
+	switch req.URL.Query().Get("headings") {
+	case "":
+	case "keys":
+		table = table.WithKeyHeadings()
+	default:
+		return httpx.Validation{"headings": "must be keys or left out"}.Err()
+	}
+	if err := kind.write(&buf, table); err != nil {
 		return err
 	}
 	w.Header().Set("Content-Type", kind.contentType)

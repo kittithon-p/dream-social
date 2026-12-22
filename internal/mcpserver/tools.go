@@ -35,7 +35,8 @@ func (s *Server) registerTools() {
 	s.registerApprovalTools()
 	s.registerPlanningTools()
 	s.registerAnalyticsTools()
-	s.registerUnavailableTools()
+	s.registerAutomationTools()
+	s.registerContentTools()
 }
 
 // --- helpers -------------------------------------------------------------------------------------------------------

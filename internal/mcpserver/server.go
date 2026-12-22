@@ -18,6 +18,8 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/auth"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
+	"github.com/kittithon-p/dream-social/internal/ai"
+	"github.com/kittithon-p/dream-social/internal/integrations"
 	"github.com/kittithon-p/dream-social/internal/oauthserver"
 	"github.com/kittithon-p/dream-social/internal/platform/ratelimit"
 	"github.com/kittithon-p/dream-social/internal/platform/security"
@@ -43,6 +45,10 @@ type Config struct {
 	Keys *security.Keyring
 	// Slots answers free-slot questions (publishing.Engine.Scheduling()); nil makes those tools not available.
 	Slots *scheduling.Service
+	// AI estimates the cost of generate_social_posts for its dry run; nil makes that tool not available.
+	AI *ai.Service
+	// Integrations tells import_article what an import would do; nil makes that tool not available.
+	Integrations *integrations.Service
 	// Mounts are the workspace route sets the tools call: posts, approval, media and social accounts.
 	Mounts  []Routes
 	Limiter ratelimit.Limiter // nil disables rate limiting

@@ -10,29 +10,51 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"github.com/kittithon-p/dream-social/internal/locales"
 )
 
 // Table is what an export shows. Cells are string, int64 or nil (N/A).
 type Table struct {
 	Title   string
 	Notes   []string
-	Headers []string
+	Empty   string   // said when there are no rows
+	Keys    []string // stable column keys, the same in every language
+	Headers []string // headings in the reader's language
 	Rows    [][]any
 }
 
 const notAvailable = "N/A"
 
-// PostTable lays out the posts of a period.
-func PostTable(posts []*Post, from, to time.Time, simulated bool) Table {
-	t := Table{Title: "รายงานผลโพสต์ " + from.Format(time.DateOnly) + " ถึง " + to.Format(time.DateOnly),
-		Notes: []string{"N/A = แพลตฟอร์มไม่ได้ให้ค่านี้ หรือไม่มีข้อมูลตั้งต้นของช่วงเวลา (ไม่ใช่ศูนย์)"},
-		Headers: []string{"วันที่เผยแพร่", "แบรนด์", "บัญชี", "แพลตฟอร์ม", "รูปแบบ", "แคมเปญ", "หัวข้อ", "ลิงก์", "ข้อมูล ณ วันที่",
-			"impressions", "reach", "views", "likes", "comments", "shares", "saves", "link clicks", "video views", "watch time (ms)", "engagements"}}
+// WithKeyHeadings heads the columns with the stable keys, for files a program reads.
+func (t Table) WithKeyHeadings() Table {
+	t.Headers = t.Keys
+	return t
+}
+
+// postColumns are the column keys of a post export. Programs depend on them: add at the end, never rename.
+var postColumns = append([]string{"published_at", "brand", "account", "platform", "format", "campaign", "title", "link", "as_of"}, MetricNames...)
+
+// text renders a report message in the reader's language (English where there is no translation).
+func text(locale, key string) string {
+	if s, ok := locales.T(locale, "reports.analytics."+key, nil, ""); ok {
+		return s
+	}
+	return key
+}
+
+// PostTable lays out the posts of a period in the reader's language.
+func PostTable(posts []*Post, from, to time.Time, simulated bool, locale string) Table {
+	t := Table{Title: text(locale, "title") + " · " + from.Format(time.DateOnly) + " – " + to.Format(time.DateOnly),
+		Notes: []string{text(locale, "note_na")}, Empty: text(locale, "no_data"), Keys: postColumns}
+	for _, k := range postColumns {
+		t.Headers = append(t.Headers, text(locale, "column."+k))
+	}
 	if simulated {
-		t.Notes = append(t.Notes, "ข้อมูลจำลอง (SIMULATED) จากบัญชี mock ไม่ใช่ผลจริง")
+		t.Notes = append(t.Notes, text(locale, "note_simulated"))
 	}
 	if slices.ContainsFunc(posts, func(p *Post) bool { return p.ToDate }) {
-		t.Notes = append(t.Notes, "แถว YouTube แสดงตัวเลขสะสมตามที่ YouTube รายงาน ไม่ใช่ส่วนต่างของช่วงเวลา และไม่คำนวณ engagements")
+		t.Notes = append(t.Notes, text(locale, "note_youtube"))
 	}
 	for _, p := range posts {
 		loc, err := time.LoadLocation(p.zone)

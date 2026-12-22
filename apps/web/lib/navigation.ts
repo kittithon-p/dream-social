@@ -65,8 +65,8 @@ export const NAV_GROUPS: NavGroup[] = [
   {
     key: 'insights',
     items: [
-      { key: 'analytics', href: '/analytics', icon: ChartColumn, phase: 6 },
-      { key: 'ai', href: '/ai', icon: Bot, phase: 5 },
+      { key: 'analytics', href: '/analytics', icon: ChartColumn, phase: 2 },
+      { key: 'ai', href: '/ai', icon: Bot, phase: 2 },
       { key: 'automation', href: '/automation', icon: Workflow, phase: 5 },
     ],
   },

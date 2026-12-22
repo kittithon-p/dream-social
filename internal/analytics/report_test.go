@@ -116,7 +116,7 @@ func TestBestTimes(t *testing.T) {
 	}
 	// 18 distinct posts is below the threshold of 20.
 	got := best()
-	if got.Enough || got.Posts != 18 {
+	if got.Enough || got.Posts != 18 || got.MessageCode != "not_enough_data" {
 		t.Fatalf("got %+v", got)
 	}
 	add(a, 2, 19, 10)
@@ -216,6 +216,17 @@ func TestRoutesRespectBrands(t *testing.T) {
 	for _, path := range []string{"overview?from=x", "overview?from=2020-01-01&to=2026-01-01", "top-posts?metric=nope", "export?format=doc", "compare?by=x"} {
 		o.C.Do(http.MethodGet, apitest.WS(o.WS, "/analytics/"+path), nil).Expect(http.StatusUnprocessableEntity)
 	}
+	// Headings follow the viewer (the test user reads Thai); keys do not change.
+	csvOf := func(query string) string {
+		return string(o.C.Do(http.MethodGet, apitest.WS(o.WS, "/analytics/export?format=csv"+query), nil).Expect(http.StatusOK).Body)
+	}
+	if !strings.Contains(csvOf(""), "แบรนด์") || !strings.Contains(csvOf("&headings=keys"), "published_at,brand,account") {
+		t.Fatalf("headings: %q / %q", csvOf(""), csvOf("&headings=keys"))
+	}
+	if best := string(o.C.Do(http.MethodGet, apitest.WS(o.WS, "/analytics/best-times"), nil).Expect(http.StatusOK).Body); !strings.Contains(best, "ข้อมูลยังไม่พอ") {
+		t.Fatalf("best times = %s", best)
+	}
+	o.C.Do(http.MethodGet, apitest.WS(o.WS, "/analytics/export?format=csv&headings=x"), nil).Expect(http.StatusUnprocessableEntity)
 	o.C.Do(http.MethodGet, apitest.WS(o.WS, "/analytics/posts/"+uuid.NewString()), nil).Expect(http.StatusNotFound)
 	// A member of one brand cannot ask for another.
 	member := env.User("viewer@example.com", "v")
