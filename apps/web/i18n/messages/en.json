@@ -616,7 +616,7 @@
     "liveConfirm": "Turn on live publishing",
     "modeChanged": "Mode changed to {mode}",
     "mock": {
-      "title": "Mock accounts (development)",
+      "title": "Test account (try things without posting anywhere)",
       "body": "Mock accounts never contact a real platform. Use them to test scheduling, approval and failures (put #mock:fail or #mock:retry=2 in a caption).",
       "create": "Create mock account",
       "brand": "Brand",

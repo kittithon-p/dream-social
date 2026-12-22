@@ -3,7 +3,7 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Loader2 } from 'lucide-react'
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { toast } from 'sonner'
 
@@ -89,10 +89,15 @@ function MockForm() {
   const queryClient = useQueryClient()
   const schema = useMemo(() => createMockAccountSchema(dict), [dict])
   const copy = dict.socialAccounts.mock
-  const { register, handleSubmit, formState, reset } = useForm<MockAccountFormValues>({
+  const { register, handleSubmit, formState, reset, getValues, setValue } = useForm<MockAccountFormValues>({
     resolver: zodResolver(schema),
     defaultValues: { brand_id: selectedBrand?.id ?? brands[0]?.id ?? '', display_name: '', external_account_id: '' },
   })
+  // The brands can arrive after this form: the select then shows the first one while the form still holds nothing.
+  const firstBrand = selectedBrand?.id ?? brands[0]?.id ?? ''
+  useEffect(() => {
+    if (!getValues('brand_id') && firstBrand) setValue('brand_id', firstBrand)
+  }, [firstBrand, getValues, setValue])
   const create = useMutation({
     mutationFn: (values: MockAccountFormValues) =>
       contentApi.socialAccounts.createMock(workspaceId, {
