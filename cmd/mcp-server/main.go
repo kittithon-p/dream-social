@@ -18,6 +18,7 @@ import (
 
 	"github.com/go-chi/chi/v5"
 
+	"github.com/kittithon-p/dream-social/internal/analytics"
 	"github.com/kittithon-p/dream-social/internal/app"
 	"github.com/kittithon-p/dream-social/internal/approval"
 	"github.com/kittithon-p/dream-social/internal/mcpserver"
@@ -80,7 +81,7 @@ func run(args []string) error {
 	}
 	srv := mcpserver.New(mcpserver.Config{Pool: rt.Pool, OAuth: oauth, Keys: rt.Keys, Limiter: limiter, AllowedOrigins: origins, Version: app.Version,
 		Slots:  content.Engine.Scheduling(),
-		Mounts: []mcpserver.Routes{postsSvc.Routes, approvalSvc.Routes, content.Media.Routes, accounts.Routes}})
+		Mounts: []mcpserver.Routes{postsSvc.Routes, approvalSvc.Routes, content.Media.Routes, accounts.Routes, (&analytics.Reports{Pool: rt.Pool}).Routes}})
 
 	mtr := metrics.New("mcp-server")
 	r := chi.NewRouter()

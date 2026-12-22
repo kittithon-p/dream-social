@@ -34,6 +34,7 @@ func (s *Server) registerTools() {
 	s.registerMediaTools()
 	s.registerApprovalTools()
 	s.registerPlanningTools()
+	s.registerAnalyticsTools()
 	s.registerUnavailableTools()
 }
 

@@ -180,13 +180,6 @@ func (s *Server) registerUnavailableTools() {
 			}})
 	}
 	read, draft, schedule := oauthserver.ScopeRead, oauthserver.ScopeDraft, oauthserver.ScopeSchedule
-	add(read, rbac.PermAnalyticsRead, "get_post_analytics", "Get post analytics", "Post metrics.")
-	add(read, rbac.PermAnalyticsRead, "get_account_analytics", "Get account analytics", "Account metrics.")
-	add(read, rbac.PermAnalyticsRead, "get_brand_analytics", "Get brand analytics", "Brand metrics.")
-	add(read, rbac.PermAnalyticsRead, "get_top_posts", "Get top posts", "Best performing posts.")
-	add(read, rbac.PermAnalyticsRead, "get_best_posting_times", "Get best posting times", "Best times to post.")
-	add(read, rbac.PermAnalyticsRead, "get_performance_report", "Get performance report", "Performance report.")
-	add(read, rbac.PermAnalyticsRead, "get_api_costs", "Get API and AI costs", "API and AI costs.")
 	add(read, rbac.PermAutomationRead, "list_automations", "List automations", "Automations.")
 	add(draft, rbac.PermAutomationManage, "create_automation", "Create automation", "Create an automation.")
 	add(draft, rbac.PermAutomationManage, "update_automation", "Update automation", "Change an automation.")

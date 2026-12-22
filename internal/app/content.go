@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 
+	"github.com/kittithon-p/dream-social/internal/analytics"
 	"github.com/kittithon-p/dream-social/internal/approval"
 	"github.com/kittithon-p/dream-social/internal/integrations"
 	"github.com/kittithon-p/dream-social/internal/media"
@@ -27,6 +28,7 @@ type Content struct {
 	// Integrations receives CMS webhooks, polls RSS and keeps posts in step with their source articles.
 	Integrations *integrations.Service
 	TCAS         *tcas.Service // nil unless ENABLE_TCAS=true
+	Collector    *analytics.Collector
 }
 
 // realProviders builds the platform adapters whose app settings are present. LINE, Bluesky and Mastodon need no app keys, so
@@ -70,6 +72,9 @@ func (rt *Runtime) BuildContent(ctx context.Context) (*Content, error) {
 	approvals := approval.New(rt.Pool, n, eng)
 	c := &Content{Storage: st, Registry: reg, Media: mediaSvc, Notifier: n, Engine: eng,
 		Integrations: integrations.New(rt.Pool, rt.Keys, nil, eng, approvals, n)}
+	c.Collector = &analytics.Collector{Pool: rt.Pool, Log: rt.Log, Credentials: analytics.SharedCredentials(rt.Pool, eng.Tokens(), reg),
+		Sources: analytics.Sources(analytics.SourceConfig{MetaAppSecret: rt.Cfg.Providers["META_APP_SECRET"], ThreadsAppSecret: rt.Cfg.Providers["THREADS_APP_SECRET"]}),
+		Options: analytics.CollectorOptions{Enabled: rt.Cfg.Analytics.Collect, PaidReads: rt.Cfg.Analytics.PaidReads}}
 	if rt.Cfg.EnableTCAS {
 		c.TCAS = tcas.New(rt.Pool, eng, approvals, n)
 	}

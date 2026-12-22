@@ -7,12 +7,196 @@ package store
 
 import (
 	"context"
-	"encoding/json"
 	"time"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgtype"
 )
+
+const anlCallsSince = `-- name: AnlCallsSince :many
+SELECT provider, COALESCE(sum(units), 0)::bigint AS calls FROM api_usage WHERE operation = 'analytics' AND occurred_at >= $1 GROUP BY provider
+`
+
+type AnlCallsSinceRow struct {
+	Provider string `json:"provider"`
+	Calls    int64  `json:"calls"`
+}
+
+func (q *Queries) AnlCallsSince(ctx context.Context, since time.Time) ([]AnlCallsSinceRow, error) {
+	rows, err := q.db.Query(ctx, anlCallsSince, since)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []AnlCallsSinceRow{}
+	for rows.Next() {
+		var i AnlCallsSinceRow
+		if err := rows.Scan(&i.Provider, &i.Calls); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const anlDueAccounts = `-- name: AnlDueAccounts :many
+SELECT a.id, a.workspace_id, a.brand_id, a.provider, a.external_account_id, a.instance_url, a.username, b.timezone AS brand_timezone,
+  COALESCE(s.failure_count, 0)::int AS failure_count
+FROM social_accounts a
+JOIN brands b ON b.id = a.brand_id
+LEFT JOIN analytics_fetch_state s ON s.subject_type = 'account' AND s.subject_id = a.id
+WHERE a.deleted_at IS NULL AND b.deleted_at IS NULL AND a.status NOT IN ('needs_reconnect', 'disabled')
+  AND (a.rate_limited_until IS NULL OR a.rate_limited_until <= $1::timestamptz)
+  AND a.provider = ANY($2::text[])
+  AND (s.subject_id IS NULL OR (NOT s.done AND s.next_attempt_at <= $1::timestamptz))
+ORDER BY COALESCE(s.next_attempt_at, a.created_at) LIMIT $3
+`
+
+type AnlDueAccountsParams struct {
+	Now       time.Time `json:"now"`
+	Providers []string  `json:"providers"`
+	RowLimit  int32     `json:"row_limit"`
+}
+
+type AnlDueAccountsRow struct {
+	ID                uuid.UUID `json:"id"`
+	WorkspaceID       uuid.UUID `json:"workspace_id"`
+	BrandID           uuid.UUID `json:"brand_id"`
+	Provider          string    `json:"provider"`
+	ExternalAccountID string    `json:"external_account_id"`
+	InstanceUrl       *string   `json:"instance_url"`
+	Username          *string   `json:"username"`
+	BrandTimezone     string    `json:"brand_timezone"`
+	FailureCount      int32     `json:"failure_count"`
+}
+
+func (q *Queries) AnlDueAccounts(ctx context.Context, arg AnlDueAccountsParams) ([]AnlDueAccountsRow, error) {
+	rows, err := q.db.Query(ctx, anlDueAccounts, arg.Now, arg.Providers, arg.RowLimit)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []AnlDueAccountsRow{}
+	for rows.Next() {
+		var i AnlDueAccountsRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.WorkspaceID,
+			&i.BrandID,
+			&i.Provider,
+			&i.ExternalAccountID,
+			&i.InstanceUrl,
+			&i.Username,
+			&i.BrandTimezone,
+			&i.FailureCount,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const anlDuePosts = `-- name: AnlDuePosts :many
+
+SELECT id, workspace_id, brand_id, social_account_id, provider, external_post_id, published_at, brand_timezone,
+  external_account_id, instance_url, username, failure_count, last_error_code
+FROM (
+  SELECT pt.id, pt.workspace_id, pt.brand_id, pt.social_account_id, a.provider, pt.external_post_id, pt.published_at, b.timezone AS brand_timezone,
+    a.external_account_id, a.instance_url, a.username, COALESCE(s.failure_count, 0)::int AS failure_count, s.last_error_code,
+    COALESCE(s.next_attempt_at, pt.published_at) AS due_at,
+    row_number() OVER (PARTITION BY pt.social_account_id ORDER BY COALESCE(s.next_attempt_at, pt.published_at)) AS n
+  FROM post_targets pt
+  JOIN social_accounts a ON a.id = pt.social_account_id
+  JOIN brands b ON b.id = pt.brand_id
+  LEFT JOIN analytics_fetch_state s ON s.subject_type = 'post' AND s.subject_id = pt.id
+  WHERE pt.status = 'PUBLISHED' AND pt.external_post_id IS NOT NULL AND pt.published_at >= $1::timestamptz
+    AND pt.published_at <= $2::timestamptz
+    AND a.deleted_at IS NULL AND b.deleted_at IS NULL AND a.status NOT IN ('needs_reconnect', 'disabled')
+    AND (a.rate_limited_until IS NULL OR a.rate_limited_until <= $3::timestamptz)
+    AND a.provider = ANY($4::text[])
+    AND (s.subject_id IS NULL OR (NOT s.done AND s.next_attempt_at <= $3::timestamptz))
+) due
+WHERE n <= $5::int
+ORDER BY due_at LIMIT $6
+`
+
+type AnlDuePostsParams struct {
+	Since      time.Time `json:"since"`
+	Until      time.Time `json:"until"`
+	Now        time.Time `json:"now"`
+	Providers  []string  `json:"providers"`
+	PerAccount int32     `json:"per_account"`
+	RowLimit   int32     `json:"row_limit"`
+}
+
+type AnlDuePostsRow struct {
+	ID                uuid.UUID  `json:"id"`
+	WorkspaceID       uuid.UUID  `json:"workspace_id"`
+	BrandID           uuid.UUID  `json:"brand_id"`
+	SocialAccountID   uuid.UUID  `json:"social_account_id"`
+	Provider          string     `json:"provider"`
+	ExternalPostID    *string    `json:"external_post_id"`
+	PublishedAt       *time.Time `json:"published_at"`
+	BrandTimezone     string     `json:"brand_timezone"`
+	ExternalAccountID string     `json:"external_account_id"`
+	InstanceUrl       *string    `json:"instance_url"`
+	Username          *string    `json:"username"`
+	FailureCount      int32      `json:"failure_count"`
+	LastErrorCode     *string    `json:"last_error_code"`
+}
+
+// Queries owned by internal/analytics (Phase 6). Names are prefixed with Anl. Reporting reads use hand-written SQL in
+// internal/analytics/report.go (aggregations with N/A semantics are clearer in Go than in generated code).
+// Published posts whose next fetch is due, least recently due first, at most per_account of each account so that one
+// busy account cannot fill the whole batch. A platform may not list a post right after publishing, so nothing is asked
+// before until. Accounts that are rate limited for publishing, disabled or waiting for a reconnect are left alone.
+func (q *Queries) AnlDuePosts(ctx context.Context, arg AnlDuePostsParams) ([]AnlDuePostsRow, error) {
+	rows, err := q.db.Query(ctx, anlDuePosts,
+		arg.Since,
+		arg.Until,
+		arg.Now,
+		arg.Providers,
+		arg.PerAccount,
+		arg.RowLimit,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []AnlDuePostsRow{}
+	for rows.Next() {
+		var i AnlDuePostsRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.WorkspaceID,
+			&i.BrandID,
+			&i.SocialAccountID,
+			&i.Provider,
+			&i.ExternalPostID,
+			&i.PublishedAt,
+			&i.BrandTimezone,
+			&i.ExternalAccountID,
+			&i.InstanceUrl,
+			&i.Username,
+			&i.FailureCount,
+			&i.LastErrorCode,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
 
 const anlInsertAPIUsage = `-- name: AnlInsertAPIUsage :exec
 INSERT INTO api_usage (workspace_id, brand_id, social_account_id, provider, operation, units, cost_usd_micros, publishing_attempt_id, http_status, occurred_at)
@@ -49,98 +233,39 @@ func (q *Queries) AnlInsertAPIUsage(ctx context.Context, arg AnlInsertAPIUsagePa
 	return err
 }
 
-const anlListCollectAccounts = `-- name: AnlListCollectAccounts :many
-SELECT a.id, a.workspace_id, a.brand_id, a.provider, b.timezone AS brand_timezone
-FROM social_accounts a JOIN brands b ON b.id = a.brand_id
-WHERE a.deleted_at IS NULL AND a.status = 'active' AND b.deleted_at IS NULL
-ORDER BY a.id LIMIT $1
+const anlPauseProvider = `-- name: AnlPauseProvider :exec
+INSERT INTO analytics_provider_pauses (provider, paused_until, reason) VALUES ($1, $2, $3)
+ON CONFLICT (provider) DO UPDATE SET paused_until = GREATEST(analytics_provider_pauses.paused_until, EXCLUDED.paused_until), reason = EXCLUDED.reason
 `
 
-type AnlListCollectAccountsRow struct {
-	ID            uuid.UUID `json:"id"`
-	WorkspaceID   uuid.UUID `json:"workspace_id"`
-	BrandID       uuid.UUID `json:"brand_id"`
-	Provider      string    `json:"provider"`
-	BrandTimezone string    `json:"brand_timezone"`
+type AnlPauseProviderParams struct {
+	Provider    string    `json:"provider"`
+	PausedUntil time.Time `json:"paused_until"`
+	Reason      string    `json:"reason"`
 }
 
-func (q *Queries) AnlListCollectAccounts(ctx context.Context, rowLimit int32) ([]AnlListCollectAccountsRow, error) {
-	rows, err := q.db.Query(ctx, anlListCollectAccounts, rowLimit)
+func (q *Queries) AnlPauseProvider(ctx context.Context, arg AnlPauseProviderParams) error {
+	_, err := q.db.Exec(ctx, anlPauseProvider, arg.Provider, arg.PausedUntil, arg.Reason)
+	return err
+}
+
+const anlPausedProviders = `-- name: AnlPausedProviders :many
+SELECT provider FROM analytics_provider_pauses WHERE paused_until > $1
+`
+
+func (q *Queries) AnlPausedProviders(ctx context.Context, now time.Time) ([]string, error) {
+	rows, err := q.db.Query(ctx, anlPausedProviders, now)
 	if err != nil {
 		return nil, err
 	}
 	defer rows.Close()
-	items := []AnlListCollectAccountsRow{}
+	items := []string{}
 	for rows.Next() {
-		var i AnlListCollectAccountsRow
-		if err := rows.Scan(
-			&i.ID,
-			&i.WorkspaceID,
-			&i.BrandID,
-			&i.Provider,
-			&i.BrandTimezone,
-		); err != nil {
+		var provider string
+		if err := rows.Scan(&provider); err != nil {
 			return nil, err
 		}
-		items = append(items, i)
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
-}
-
-const anlListCollectTargets = `-- name: AnlListCollectTargets :many
-
-SELECT pt.id, pt.workspace_id, pt.brand_id, pt.social_account_id, pt.provider, pt.external_post_id, pt.external_url, pt.published_at,
-  b.timezone AS brand_timezone
-FROM post_targets pt JOIN brands b ON b.id = pt.brand_id
-WHERE pt.status = 'PUBLISHED' AND pt.external_post_id IS NOT NULL AND pt.published_at >= $1
-ORDER BY pt.published_at DESC LIMIT $2
-`
-
-type AnlListCollectTargetsParams struct {
-	Since    *time.Time `json:"since"`
-	RowLimit int32      `json:"row_limit"`
-}
-
-type AnlListCollectTargetsRow struct {
-	ID              uuid.UUID  `json:"id"`
-	WorkspaceID     uuid.UUID  `json:"workspace_id"`
-	BrandID         uuid.UUID  `json:"brand_id"`
-	SocialAccountID uuid.UUID  `json:"social_account_id"`
-	Provider        string     `json:"provider"`
-	ExternalPostID  *string    `json:"external_post_id"`
-	ExternalUrl     *string    `json:"external_url"`
-	PublishedAt     *time.Time `json:"published_at"`
-	BrandTimezone   string     `json:"brand_timezone"`
-}
-
-// Queries owned by internal/analytics (Phase 6). Names are prefixed with Anl. Reporting reads use hand-written SQL in
-// internal/analytics/report.go (aggregations with N/A semantics are clearer in Go than in generated code).
-func (q *Queries) AnlListCollectTargets(ctx context.Context, arg AnlListCollectTargetsParams) ([]AnlListCollectTargetsRow, error) {
-	rows, err := q.db.Query(ctx, anlListCollectTargets, arg.Since, arg.RowLimit)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	items := []AnlListCollectTargetsRow{}
-	for rows.Next() {
-		var i AnlListCollectTargetsRow
-		if err := rows.Scan(
-			&i.ID,
-			&i.WorkspaceID,
-			&i.BrandID,
-			&i.SocialAccountID,
-			&i.Provider,
-			&i.ExternalPostID,
-			&i.ExternalUrl,
-			&i.PublishedAt,
-			&i.BrandTimezone,
-		); err != nil {
-			return nil, err
-		}
-		items = append(items, i)
+		items = append(items, provider)
 	}
 	if err := rows.Err(); err != nil {
 		return nil, err
@@ -150,44 +275,80 @@ func (q *Queries) AnlListCollectTargets(ctx context.Context, arg AnlListCollectT
 
 const anlPreviousFollowers = `-- name: AnlPreviousFollowers :one
 SELECT followers FROM account_analytics_snapshots
-WHERE social_account_id = $1 AND metric_date < $2 AND followers IS NOT NULL
+WHERE social_account_id = $1 AND metric_date < $2 AND followers IS NOT NULL AND is_simulated = $3
 ORDER BY metric_date DESC LIMIT 1
 `
 
 type AnlPreviousFollowersParams struct {
 	SocialAccountID uuid.UUID   `json:"social_account_id"`
 	MetricDate      pgtype.Date `json:"metric_date"`
+	IsSimulated     bool        `json:"is_simulated"`
 }
 
 func (q *Queries) AnlPreviousFollowers(ctx context.Context, arg AnlPreviousFollowersParams) (*int64, error) {
-	row := q.db.QueryRow(ctx, anlPreviousFollowers, arg.SocialAccountID, arg.MetricDate)
+	row := q.db.QueryRow(ctx, anlPreviousFollowers, arg.SocialAccountID, arg.MetricDate, arg.IsSimulated)
 	var followers *int64
 	err := row.Scan(&followers)
 	return followers, err
 }
 
+const anlSaveState = `-- name: AnlSaveState :exec
+INSERT INTO analytics_fetch_state (subject_type, subject_id, social_account_id, last_attempt_at, next_attempt_at, failure_count, last_error_code, done)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
+ON CONFLICT (subject_type, subject_id) DO UPDATE SET last_attempt_at = EXCLUDED.last_attempt_at, next_attempt_at = EXCLUDED.next_attempt_at,
+  failure_count = EXCLUDED.failure_count, last_error_code = EXCLUDED.last_error_code, done = EXCLUDED.done
+`
+
+type AnlSaveStateParams struct {
+	SubjectType     string    `json:"subject_type"`
+	SubjectID       uuid.UUID `json:"subject_id"`
+	SocialAccountID uuid.UUID `json:"social_account_id"`
+	LastAttemptAt   time.Time `json:"last_attempt_at"`
+	NextAttemptAt   time.Time `json:"next_attempt_at"`
+	FailureCount    int32     `json:"failure_count"`
+	LastErrorCode   *string   `json:"last_error_code"`
+	Done            bool      `json:"done"`
+}
+
+func (q *Queries) AnlSaveState(ctx context.Context, arg AnlSaveStateParams) error {
+	_, err := q.db.Exec(ctx, anlSaveState,
+		arg.SubjectType,
+		arg.SubjectID,
+		arg.SocialAccountID,
+		arg.LastAttemptAt,
+		arg.NextAttemptAt,
+		arg.FailureCount,
+		arg.LastErrorCode,
+		arg.Done,
+	)
+	return err
+}
+
 const anlUpsertAccountSnapshot = `-- name: AnlUpsertAccountSnapshot :exec
 INSERT INTO account_analytics_snapshots (workspace_id, brand_id, social_account_id, metric_date, followers, follower_delta, reach, impressions,
-  profile_views, raw, fetched_at, is_simulated)
+  profile_views, fetched_at, is_simulated)
 VALUES ($1, $2, $3, $4, $5, $6, $7,
-  $8, $9, $10, now(), $11)
-ON CONFLICT (social_account_id, metric_date) DO UPDATE SET followers = EXCLUDED.followers, follower_delta = EXCLUDED.follower_delta,
-  reach = EXCLUDED.reach, impressions = EXCLUDED.impressions, profile_views = EXCLUDED.profile_views, raw = EXCLUDED.raw, fetched_at = now(),
-  is_simulated = EXCLUDED.is_simulated
+  $8, $9, $10, $11)
+ON CONFLICT (social_account_id, metric_date) DO UPDATE SET followers = COALESCE(EXCLUDED.followers, account_analytics_snapshots.followers),
+  follower_delta = COALESCE(EXCLUDED.follower_delta, account_analytics_snapshots.follower_delta),
+  reach = COALESCE(EXCLUDED.reach, account_analytics_snapshots.reach),
+  impressions = COALESCE(EXCLUDED.impressions, account_analytics_snapshots.impressions),
+  profile_views = COALESCE(EXCLUDED.profile_views, account_analytics_snapshots.profile_views),
+  fetched_at = EXCLUDED.fetched_at, is_simulated = EXCLUDED.is_simulated
 `
 
 type AnlUpsertAccountSnapshotParams struct {
-	WorkspaceID     uuid.UUID       `json:"workspace_id"`
-	BrandID         uuid.UUID       `json:"brand_id"`
-	SocialAccountID uuid.UUID       `json:"social_account_id"`
-	MetricDate      pgtype.Date     `json:"metric_date"`
-	Followers       *int64          `json:"followers"`
-	FollowerDelta   *int64          `json:"follower_delta"`
-	Reach           *int64          `json:"reach"`
-	Impressions     *int64          `json:"impressions"`
-	ProfileViews    *int64          `json:"profile_views"`
-	Raw             json.RawMessage `json:"raw"`
-	IsSimulated     bool            `json:"is_simulated"`
+	WorkspaceID     uuid.UUID   `json:"workspace_id"`
+	BrandID         uuid.UUID   `json:"brand_id"`
+	SocialAccountID uuid.UUID   `json:"social_account_id"`
+	MetricDate      pgtype.Date `json:"metric_date"`
+	Followers       *int64      `json:"followers"`
+	FollowerDelta   *int64      `json:"follower_delta"`
+	Reach           *int64      `json:"reach"`
+	Impressions     *int64      `json:"impressions"`
+	ProfileViews    *int64      `json:"profile_views"`
+	FetchedAt       time.Time   `json:"fetched_at"`
+	IsSimulated     bool        `json:"is_simulated"`
 }
 
 func (q *Queries) AnlUpsertAccountSnapshot(ctx context.Context, arg AnlUpsertAccountSnapshotParams) error {
@@ -201,45 +362,42 @@ func (q *Queries) AnlUpsertAccountSnapshot(ctx context.Context, arg AnlUpsertAcc
 		arg.Reach,
 		arg.Impressions,
 		arg.ProfileViews,
-		arg.Raw,
+		arg.FetchedAt,
 		arg.IsSimulated,
 	)
 	return err
 }
 
 const anlUpsertPostSnapshot = `-- name: AnlUpsertPostSnapshot :exec
-INSERT INTO analytics_snapshots (workspace_id, brand_id, post_target_id, social_account_id, metric_date, impressions, reach, views, likes, comments,
-  shares, saves, link_clicks, video_views, watch_time_ms, engagements, raw, fetched_at, is_simulated)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8,
-  $9, $10, $11, $12, $13, $14, $15,
-  $16, $17, now(), $18)
-ON CONFLICT (post_target_id, metric_date) DO UPDATE SET impressions = EXCLUDED.impressions, reach = EXCLUDED.reach, views = EXCLUDED.views,
-  likes = EXCLUDED.likes, comments = EXCLUDED.comments, shares = EXCLUDED.shares, saves = EXCLUDED.saves, link_clicks = EXCLUDED.link_clicks,
-  video_views = EXCLUDED.video_views, watch_time_ms = EXCLUDED.watch_time_ms, engagements = EXCLUDED.engagements, raw = EXCLUDED.raw,
-  fetched_at = now(), is_simulated = EXCLUDED.is_simulated
+INSERT INTO analytics_snapshots (workspace_id, brand_id, post_target_id, social_account_id, metric_date, impressions, reach, views, likes, comments, shares, saves, link_clicks, video_views, watch_time_ms, engagements, fetched_at, is_simulated)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $15, $16, $17, $18)
+ON CONFLICT (post_target_id, metric_date) DO UPDATE SET
+  impressions = COALESCE(EXCLUDED.impressions, analytics_snapshots.impressions), reach = COALESCE(EXCLUDED.reach, analytics_snapshots.reach), views = COALESCE(EXCLUDED.views, analytics_snapshots.views), likes = COALESCE(EXCLUDED.likes, analytics_snapshots.likes), comments = COALESCE(EXCLUDED.comments, analytics_snapshots.comments), shares = COALESCE(EXCLUDED.shares, analytics_snapshots.shares), saves = COALESCE(EXCLUDED.saves, analytics_snapshots.saves), link_clicks = COALESCE(EXCLUDED.link_clicks, analytics_snapshots.link_clicks), video_views = COALESCE(EXCLUDED.video_views, analytics_snapshots.video_views), watch_time_ms = COALESCE(EXCLUDED.watch_time_ms, analytics_snapshots.watch_time_ms), engagements = COALESCE(EXCLUDED.engagements, analytics_snapshots.engagements),
+  fetched_at = EXCLUDED.fetched_at, is_simulated = EXCLUDED.is_simulated
 `
 
 type AnlUpsertPostSnapshotParams struct {
-	WorkspaceID     uuid.UUID       `json:"workspace_id"`
-	BrandID         uuid.UUID       `json:"brand_id"`
-	PostTargetID    uuid.UUID       `json:"post_target_id"`
-	SocialAccountID uuid.UUID       `json:"social_account_id"`
-	MetricDate      pgtype.Date     `json:"metric_date"`
-	Impressions     *int64          `json:"impressions"`
-	Reach           *int64          `json:"reach"`
-	Views           *int64          `json:"views"`
-	Likes           *int64          `json:"likes"`
-	Comments        *int64          `json:"comments"`
-	Shares          *int64          `json:"shares"`
-	Saves           *int64          `json:"saves"`
-	LinkClicks      *int64          `json:"link_clicks"`
-	VideoViews      *int64          `json:"video_views"`
-	WatchTimeMs     *int64          `json:"watch_time_ms"`
-	Engagements     *int64          `json:"engagements"`
-	Raw             json.RawMessage `json:"raw"`
-	IsSimulated     bool            `json:"is_simulated"`
+	WorkspaceID     uuid.UUID   `json:"workspace_id"`
+	BrandID         uuid.UUID   `json:"brand_id"`
+	PostTargetID    uuid.UUID   `json:"post_target_id"`
+	SocialAccountID uuid.UUID   `json:"social_account_id"`
+	MetricDate      pgtype.Date `json:"metric_date"`
+	Impressions     *int64      `json:"impressions"`
+	Reach           *int64      `json:"reach"`
+	Views           *int64      `json:"views"`
+	Likes           *int64      `json:"likes"`
+	Comments        *int64      `json:"comments"`
+	Shares          *int64      `json:"shares"`
+	Saves           *int64      `json:"saves"`
+	LinkClicks      *int64      `json:"link_clicks"`
+	VideoViews      *int64      `json:"video_views"`
+	WatchTimeMs     *int64      `json:"watch_time_ms"`
+	Engagements     *int64      `json:"engagements"`
+	FetchedAt       time.Time   `json:"fetched_at"`
+	IsSimulated     bool        `json:"is_simulated"`
 }
 
+// A value the platform stops reporting later in the day does not erase the one already stored.
 func (q *Queries) AnlUpsertPostSnapshot(ctx context.Context, arg AnlUpsertPostSnapshotParams) error {
 	_, err := q.db.Exec(ctx, anlUpsertPostSnapshot,
 		arg.WorkspaceID,
@@ -258,7 +416,7 @@ func (q *Queries) AnlUpsertPostSnapshot(ctx context.Context, arg AnlUpsertPostSn
 		arg.VideoViews,
 		arg.WatchTimeMs,
 		arg.Engagements,
-		arg.Raw,
+		arg.FetchedAt,
 		arg.IsSimulated,
 	)
 	return err

@@ -52,7 +52,6 @@ scope เป็นเพดาน: ทุก call ตรวจสิทธิ์
 
 ## ยังใช้ไม่ได้ (คืน `not_available` ไม่แต่งข้อมูล)
 
-analytics ทั้ง 7 (`get_api_costs` ด้วย),
 automation ทั้ง 4, `import_article`, `generate_social_posts`
 
 `validate_media` ตรวจความพร้อมของไฟล์ รูปแบบที่แพลตฟอร์มรองรับ และจำนวนไฟล์ ยังไม่ตรวจขนาด สัดส่วน ความยาว codec

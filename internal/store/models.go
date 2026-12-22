@@ -66,6 +66,23 @@ type AiUsage struct {
 	CreatedAt     time.Time   `json:"created_at"`
 }
 
+type AnalyticsFetchState struct {
+	SubjectType     string    `json:"subject_type"`
+	SubjectID       uuid.UUID `json:"subject_id"`
+	SocialAccountID uuid.UUID `json:"social_account_id"`
+	LastAttemptAt   time.Time `json:"last_attempt_at"`
+	NextAttemptAt   time.Time `json:"next_attempt_at"`
+	FailureCount    int32     `json:"failure_count"`
+	LastErrorCode   *string   `json:"last_error_code"`
+	Done            bool      `json:"done"`
+}
+
+type AnalyticsProviderPause struct {
+	Provider    string    `json:"provider"`
+	PausedUntil time.Time `json:"paused_until"`
+	Reason      string    `json:"reason"`
+}
+
 type AnalyticsSnapshot struct {
 	ID              uuid.UUID       `json:"id"`
 	WorkspaceID     uuid.UUID       `json:"workspace_id"`

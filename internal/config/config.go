@@ -49,6 +49,7 @@ type Config struct {
 	Google     GoogleConfig
 	Media      MediaConfig
 	Publishing PublishingConfig
+	Analytics  AnalyticsConfig
 	// Providers holds raw per-platform app settings (e.g. "META_APP_ID"), read lazily by the provider registry.
 	Providers map[string]string
 }
@@ -67,6 +68,12 @@ type MediaConfig struct {
 	URLTTL         time.Duration
 	MaxImageBytes  int64
 	MaxVideoBytes  int64
+}
+
+// AnalyticsConfig controls metric collection. Collectors call real platforms, so both switches are off by default.
+type AnalyticsConfig struct {
+	Collect   bool // free reads
+	PaidReads bool // platforms that charge per read (X)
 }
 
 // PublishingConfig guards real publishing. Real (non-mock) providers are only called when AllowRealPublishing is
@@ -164,6 +171,7 @@ func Load(getenv func(string) string) (*Config, error) {
 		LogRetention:        r.duration("PUBLISHING_LOG_RETENTION", 90*24*time.Hour),
 		PriceOverrides:      r.str("API_PRICE_OVERRIDES", ""),
 	}
+	c.Analytics = AnalyticsConfig{Collect: r.boolean("ANALYTICS_COLLECT_ENABLED", false), PaidReads: r.boolean("ANALYTICS_COLLECT_X", false)}
 	c.Providers = map[string]string{}
 	for _, k := range providerEnvKeys {
 		if v := r.str(k, ""); v != "" {

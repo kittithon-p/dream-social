@@ -12,6 +12,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/redis/go-redis/v9"
 
+	"github.com/kittithon-p/dream-social/internal/analytics"
 	"github.com/kittithon-p/dream-social/internal/approval"
 	"github.com/kittithon-p/dream-social/internal/auth"
 	"github.com/kittithon-p/dream-social/internal/config"
@@ -80,6 +81,7 @@ func New(d Deps) http.Handler {
 		approvalSvc.Routes(r)
 		notifier.Routes(r)
 		integrationsSvc.Routes(r)
+		(&analytics.Reports{Pool: d.Pool}).Routes(r)
 		if d.TCAS != nil {
 			d.TCAS.Routes(r)
 		}

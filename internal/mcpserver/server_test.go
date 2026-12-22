@@ -16,6 +16,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
+	"github.com/kittithon-p/dream-social/internal/analytics"
 	"github.com/kittithon-p/dream-social/internal/approval"
 	"github.com/kittithon-p/dream-social/internal/mcpserver"
 	"github.com/kittithon-p/dream-social/internal/oauthserver"
@@ -172,7 +173,7 @@ func newMCPLimited(t *testing.T, limiter ratelimit.Limiter) *mfx {
 		r.Get("/media/{mediaID}", func(http.ResponseWriter, *http.Request) { panic("boom with details") })
 	}
 	s := mcpserver.New(mcpserver.Config{Pool: f.env.Pool, OAuth: oauthserver.New(f.env.Pool, oauthserver.Config{Issuer: srv.URL}, nil, nil), Keys: f.env.Keys, Slots: scheduling.NewService(), Limiter: limiter,
-		Mounts: []mcpserver.Routes{ps.Routes, ap.Routes, uploads}, Version: "test", Now: func() time.Time {
+		Mounts: []mcpserver.Routes{ps.Routes, ap.Routes, uploads, (&analytics.Reports{Pool: f.env.Pool}).Routes}, Version: "test", Now: func() time.Time {
 			f.mu.Lock()
 			defer f.mu.Unlock()
 			return time.Now().Add(f.offset)
@@ -342,7 +343,7 @@ func TestToolsList(t *testing.T) {
 		if len(names) != 44 {
 			t.Fatalf("protocol %q: %d tools: %v", protocol, len(names), names)
 		}
-		for _, want := range []string{"publish_post", "create_draft", "get_api_costs", "generate_social_posts"} {
+		for _, want := range []string{"publish_post", "create_draft", "get_api_costs", "generate_social_posts", "get_best_posting_times"} {
 			if !slices.Contains(names, want) {
 				t.Errorf("missing %s", want)
 			}
@@ -394,7 +395,7 @@ func TestReadAndDraftFlow(t *testing.T) {
 	dry := s.ok("approve_post", map[string]any{"post_id": id, "dry_run": true})
 	s.fails("ai_self_approval_forbidden", "approve_post", map[string]any{"post_id": id, "idempotency_key": key(), "confirmation_token": dry.Meta.ConfirmationToken})
 
-	s.fails("not_available", "get_post_analytics", map[string]any{"post_id": id})
+	s.fails("not_available", "list_automations", nil)
 	s.fails("not_available", "generate_social_posts", map[string]any{"article_url": "https://example.com"})
 }
 
@@ -751,6 +752,38 @@ func TestChangeLimitsAndAudit(t *testing.T) {
 			t.Errorf("no audit entry %s: %v", action, err)
 		}
 	}
+}
+
+func TestAnalyticsTools(t *testing.T) {
+	f := newMCP(t)
+	token, _ := f.token(allScopes, nil)
+	s := f.connect(token, "")
+	id := f.humanPost("numbers")
+	// The account is a mock, whose posts are not part of real reports.
+	f.exec("UPDATE post_targets SET status = 'PUBLISHED', provider = 'facebook', external_post_id = 'x1', published_at = now() - interval '1 day' WHERE post_id = $1", id)
+	f.exec(`INSERT INTO analytics_snapshots (workspace_id, brand_id, post_target_id, social_account_id, metric_date, likes)
+		SELECT workspace_id, brand_id, id, social_account_id, current_date, 7 FROM post_targets WHERE post_id = $1`, id)
+	for name, args := range map[string]map[string]any{
+		"get_post_analytics": {"post_id": id}, "get_account_analytics": nil, "get_brand_analytics": {"brand_id": f.owner.BrandA},
+		"get_top_posts": {"metric": "likes"}, "get_best_posting_times": nil, "get_performance_report": nil, "get_api_costs": nil,
+	} {
+		o := s.ok(name, args)
+		switch name {
+		case "get_post_analytics", "get_top_posts", "get_performance_report":
+			// Reported values are numbers, unreported ones null: never zero.
+			if !strings.Contains(string(o.Data), `"likes":7`) || !strings.Contains(string(o.Data), `"reach":null`) {
+				t.Errorf("%s: %s", name, o.Data)
+			}
+		case "get_best_posting_times":
+			if !strings.Contains(string(o.Data), `"enough_data":false`) {
+				t.Errorf("%s: %s", name, o.Data)
+			}
+		}
+	}
+	other, _ := f.token(allScopes, []uuid.UUID{f.owner.BrandB})
+	b := f.connect(other, "")
+	b.fails("not_found", "get_post_analytics", map[string]any{"post_id": id})
+	b.fails("not_found", "get_brand_analytics", map[string]any{"brand_id": f.owner.BrandA})
 }
 
 func TestBridgeGuards(t *testing.T) {
