@@ -40,7 +40,7 @@ export function Topbar() {
         <Menu aria-hidden />
       </Button>
       <BrandFilter />
-      <div className="ml-auto flex items-center gap-1">
+      <div className="ms-auto flex items-center gap-1">
         <NotificationBell />
         <ThemeMenu />
         <AccountMenu />

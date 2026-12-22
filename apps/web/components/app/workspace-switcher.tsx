@@ -34,7 +34,7 @@ export function WorkspaceSwitcher({ collapsed }: { collapsed: boolean }) {
         <DropdownMenuTrigger
           aria-label={`${dict.shell.switchWorkspace}: ${workspaceSummary.name}`}
           className={cn(
-            'flex w-full items-center gap-2.5 rounded-md border border-sidebar-border bg-sidebar-accent/40 p-1.5 text-left transition-colors hover:bg-sidebar-accent focus-visible:outline-2 focus-visible:outline-sidebar-ring',
+            'flex w-full items-center gap-2.5 rounded-md border border-sidebar-border bg-sidebar-accent/40 p-1.5 text-start transition-colors hover:bg-sidebar-accent focus-visible:outline-2 focus-visible:outline-sidebar-ring',
             collapsed && 'justify-center border-transparent bg-transparent',
           )}
         >

@@ -15,14 +15,14 @@ export function CapabilityTable({ matrix }: { matrix: CapabilityMatrix }) {
       <summary className="cursor-pointer font-semibold">{copy.capabilityTitle}</summary>
       <p className="mt-2 text-xs text-muted-foreground">{t(copy.capabilityNote, { date: formatPlainDate(matrix.verified_at, locale) })}</p>
       <div className="mt-3 overflow-x-auto">
-        <table className="w-full min-w-[36rem] text-left text-xs">
+        <table className="w-full min-w-[36rem] text-start text-xs">
           <thead>
             <tr className="border-b border-border">
-              <th scope="col" className="py-2 pr-3">
+              <th scope="col" className="py-2 pe-3">
                 {copy.columns.account}
               </th>
               {keys.map((key) => (
-                <th key={key} scope="col" className="py-2 pr-3 font-medium">
+                <th key={key} scope="col" className="py-2 pe-3 font-medium">
                   {keyLabels[key]}
                 </th>
               ))}
@@ -31,13 +31,13 @@ export function CapabilityTable({ matrix }: { matrix: CapabilityMatrix }) {
           <tbody>
             {Object.entries(matrix.platforms).map(([provider, platform]) => (
               <tr key={provider} className="border-b border-border last:border-0">
-                <th scope="row" className="py-2 pr-3 font-medium">
+                <th scope="row" className="py-2 pe-3 font-medium">
                   {platform.display_name || providerLabel(provider)}
                 </th>
                 {keys.map((key) => {
                   const capability = platform.capabilities[key]
                   return (
-                    <td key={key} className="py-2 pr-3" title={capability ? capabilityReason(capability, locale, '') || undefined : undefined}>
+                    <td key={key} className="py-2 pe-3" title={capability ? capabilityReason(capability, locale, '') || undefined : undefined}>
                       {copy.capabilityStatuses[capability?.status ?? 'unverified']}
                     </td>
                   )

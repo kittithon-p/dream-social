@@ -18,7 +18,7 @@ export function MediaThumb({ asset, className }: { asset: Pick<MediaAsset, 'kind
       ) : (
         <ImageOff className="size-6 text-muted-foreground" aria-hidden />
       )}
-      {asset.kind === 'video' && src ? <Film className="absolute right-1 bottom-1 size-4 rounded bg-black/60 p-0.5 text-white" aria-hidden /> : null}
+      {asset.kind === 'video' && src ? <Film className="absolute end-1 bottom-1 size-4 rounded bg-black/60 p-0.5 text-white" aria-hidden /> : null}
     </span>
   )
 }

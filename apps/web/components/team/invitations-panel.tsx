@@ -68,11 +68,11 @@ export function InvitationsPanel() {
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead className="pl-5">{dict.team.invitations.columns.email}</TableHead>
+                <TableHead className="ps-5">{dict.team.invitations.columns.email}</TableHead>
                 <TableHead>{dict.team.invitations.columns.role}</TableHead>
                 <TableHead className="hidden md:table-cell">{dict.team.invitations.columns.brands}</TableHead>
                 <TableHead className="hidden sm:table-cell">{dict.team.invitations.columns.expires}</TableHead>
-                <TableHead className="w-12 pr-5">
+                <TableHead className="w-12 pe-5">
                   <span className="sr-only">{dict.common.actions}</span>
                 </TableHead>
               </TableRow>
@@ -80,7 +80,7 @@ export function InvitationsPanel() {
             <TableBody>
               {invitations.data.map((invitation) => (
                 <TableRow key={invitation.id}>
-                  <TableCell className="pl-5 font-medium">{invitation.email}</TableCell>
+                  <TableCell className="ps-5 font-medium">{invitation.email}</TableCell>
                   <TableCell>{roleName(invitation)}</TableCell>
                   <TableCell className="hidden max-w-56 truncate text-muted-foreground md:table-cell">
                     {brandScopeLabel(invitation.all_brands, invitation.brand_ids, brands, dict.common.allBrands)}
@@ -88,7 +88,7 @@ export function InvitationsPanel() {
                   <TableCell className="hidden text-muted-foreground sm:table-cell">
                     <Time value={invitation.expires_at} className="tabular text-sm" />
                   </TableCell>
-                  <TableCell className="pr-5 text-right">
+                  <TableCell className="pe-5 text-end">
                     <Button
                       type="button"
                       variant="ghost"

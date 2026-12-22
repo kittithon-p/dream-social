@@ -4,6 +4,12 @@ export const API_BASE = '/api/v1'
 export const CSRF_COOKIE = 'ds_csrf'
 export const CSRF_HEADER = 'X-CSRF-Token'
 export const IDEMPOTENCY_HEADER = 'Idempotency-Key'
+/** Lets the API give new accounts the browser's time zone. */
+export const TIMEZONE_HEADER = 'X-Timezone'
+
+export function browserTimeZone(): string {
+  return Intl.DateTimeFormat().resolvedOptions().timeZone || ''
+}
 
 const UNSAFE_METHODS = new Set(['POST', 'PUT', 'PATCH', 'DELETE'])
 
@@ -141,6 +147,8 @@ export function errorFromResponse(status: number, json: unknown, headers: Header
 async function send(path: string, options: RequestOptions): Promise<RawResponse> {
   const method = options.method ?? 'GET'
   const headers = new Headers({ Accept: 'application/json' })
+  const timeZone = browserTimeZone()
+  if (timeZone) headers.set(TIMEZONE_HEADER, timeZone)
   if (UNSAFE_METHODS.has(method)) {
     const csrf = readCookie(CSRF_COOKIE)
     if (csrf) headers.set(CSRF_HEADER, csrf)

@@ -81,7 +81,7 @@ function Library({ brandId }: { brandId: string }) {
           <ul className="grid grid-cols-2 gap-3 sm:grid-cols-4 xl:grid-cols-5">
             {assets.map((asset) => (
               <li key={asset.id}>
-                <button type="button" onClick={() => setOpenId(asset.id)} aria-label={t(dict.mediaPage.preview, { name: asset.original_name })} className="block w-full overflow-hidden rounded-md border border-border bg-card text-left hover:border-primary">
+                <button type="button" onClick={() => setOpenId(asset.id)} aria-label={t(dict.mediaPage.preview, { name: asset.original_name })} className="block w-full overflow-hidden rounded-md border border-border bg-card text-start hover:border-primary">
                   <MediaThumb asset={asset} className="aspect-square w-full" />
                   <span className="block truncate px-2 pt-1.5 text-xs">{asset.original_name}</span>
                   <span className="block px-2 pb-1.5 text-xs text-muted-foreground">{asset.status === 'ready' ? dict.mediaPage.kinds[asset.kind] : dict.mediaPage.statuses[asset.status]}</span>
@@ -164,13 +164,13 @@ function FolderPanel({
       {error ? <ErrorState compact error={error} /> : null}
       <ul className="space-y-0.5 text-sm">
         <li>
-          <button type="button" aria-current={selected === '' ? 'true' : undefined} onClick={() => onSelect('')} className={cn('w-full rounded-md px-2 py-1.5 text-left hover:bg-muted', selected === '' && 'bg-accent font-medium text-accent-foreground')}>
+          <button type="button" aria-current={selected === '' ? 'true' : undefined} onClick={() => onSelect('')} className={cn('w-full rounded-md px-2 py-1.5 text-start hover:bg-muted', selected === '' && 'bg-accent font-medium text-accent-foreground')}>
             {dict.mediaPage.allFiles}
           </button>
         </li>
         {tree.map(({ folder, depth }) => (
           <li key={folder.id} className="flex items-center gap-0.5" style={{ paddingLeft: depth * 12 }}>
-            <button type="button" aria-current={selected === folder.id ? 'true' : undefined} onClick={() => onSelect(folder.id)} className={cn('min-w-0 flex-1 truncate rounded-md px-2 py-1.5 text-left hover:bg-muted', selected === folder.id && 'bg-accent font-medium text-accent-foreground')}>
+            <button type="button" aria-current={selected === folder.id ? 'true' : undefined} onClick={() => onSelect(folder.id)} className={cn('min-w-0 flex-1 truncate rounded-md px-2 py-1.5 text-start hover:bg-muted', selected === folder.id && 'bg-accent font-medium text-accent-foreground')}>
               {folder.name}
             </button>
             {canManage && selected === folder.id ? (

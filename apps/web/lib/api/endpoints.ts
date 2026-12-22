@@ -1,6 +1,6 @@
 import { z } from 'zod'
 
-import { apiData, apiPage, apiVoid, newIdempotencyKey, type CursorPage } from './client'
+import { browserTimeZone, apiData, apiPage, apiVoid, newIdempotencyKey, type CursorPage } from './client'
 import {
   acceptInvitationResultSchema,
   apiKeyCreatedSchema,
@@ -108,7 +108,7 @@ export const api = {
       apiData('/auth/register', userEnvelopeSchema, { method: 'POST', body }),
     forgotPassword: (body: { email: string }) => apiVoid('/auth/password/forgot', { method: 'POST', body }),
     resetPassword: (body: { token: string; password: string }) => apiVoid('/auth/password/reset', { method: 'POST', body }),
-    googleStartUrl: (redirect: string) => `/api/v1/auth/google/start?redirect=${enc(redirect)}`,
+    googleStartUrl: (redirect: string) => `/api/v1/auth/google/start?redirect=${enc(redirect)}&timezone=${enc(browserTimeZone())}`,
   },
   invitations: {
     lookup: (token: string) => apiData('/invitations/lookup', invitationLookupSchema, { query: { token } }),

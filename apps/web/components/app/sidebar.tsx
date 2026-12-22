@@ -30,7 +30,7 @@ export function Sidebar() {
     <>
       <aside
         className={cn(
-          'sticky top-0 hidden h-dvh shrink-0 flex-col border-r border-sidebar-border bg-sidebar text-sidebar-foreground lg:flex',
+          'sticky top-0 hidden h-dvh shrink-0 flex-col border-e border-sidebar-border bg-sidebar text-sidebar-foreground lg:flex',
           collapsed ? 'w-[4.25rem]' : 'w-64',
         )}
       >
@@ -130,7 +130,7 @@ function NavLink({ item, active, collapsed, onNavigate }: { item: NavItem; activ
         collapsed && 'justify-center px-0',
       )}
     >
-      {active ? <span className="absolute inset-y-2 left-0 w-0.5 rounded-full bg-sidebar-primary" aria-hidden /> : null}
+      {active ? <span className="absolute inset-y-2 start-0 w-0.5 rounded-full bg-sidebar-primary" aria-hidden /> : null}
       <Icon className={cn('size-4 shrink-0', active ? 'text-sidebar-primary' : upcoming ? 'text-sidebar-muted' : '')} aria-hidden />
       {collapsed ? null : (
         <>

@@ -158,7 +158,7 @@ function CampaignPostList({ campaignId, onOpen }: { campaignId: string; onOpen: 
       <ul className="divide-y divide-border rounded-lg border border-border">
         {posts.map((post) => (
           <li key={post.id}>
-            <button type="button" onClick={() => onOpen(post.id)} className="flex w-full items-center justify-between gap-3 px-3 py-2.5 text-left text-sm hover:bg-muted/60">
+            <button type="button" onClick={() => onOpen(post.id)} className="flex w-full items-center justify-between gap-3 px-3 py-2.5 text-start text-sm hover:bg-muted/60">
               <span className="truncate">{postLabel(post, dict.postList.untitled)}</span>
               <StatusBadge status={post.status} />
             </button>

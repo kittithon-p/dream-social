@@ -109,7 +109,7 @@ function PostRow({ post, variant, links, onOpen }: { post: Post; variant: PostLi
   return (
     <li className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 text-sm">
       <div className="min-w-0 flex-1 basis-64 space-y-1">
-        <button type="button" onClick={onOpen} className="block max-w-full truncate text-left font-medium hover:underline">
+        <button type="button" onClick={onOpen} className="block max-w-full truncate text-start font-medium hover:underline">
           {label}
         </button>
         <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">

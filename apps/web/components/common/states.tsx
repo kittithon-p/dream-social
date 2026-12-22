@@ -79,7 +79,7 @@ export function ErrorState({
         </div>
       </div>
       {onRetry && !forbidden ? (
-        <Button type="button" variant="outline" size="sm" onClick={onRetry} className="ml-7 bg-card">
+        <Button type="button" variant="outline" size="sm" onClick={onRetry} className="ms-7 bg-card">
           <RotateCw aria-hidden />
           {dict.common.retry}
         </Button>

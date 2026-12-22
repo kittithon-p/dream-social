@@ -508,9 +508,9 @@ function ComposerForm({ initialDetail, onCreated }: { initialDetail: PostDetail 
       {readOnly ? null : (
         <div className="sticky bottom-0 z-10 -mx-4 flex flex-wrap items-center justify-end gap-2 border-t border-border bg-background/95 px-4 py-3 backdrop-blur sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8">
           {saved && !canSchedule(saved.post) && (can('posts.schedule') || can('posts.publish')) ? (
-            <p className="mr-auto text-xs text-muted-foreground">{dict.composer.needsApproval}</p>
+            <p className="me-auto text-xs text-muted-foreground">{dict.composer.needsApproval}</p>
           ) : saved && dirty && canSchedule(saved.post) ? (
-            <p className="mr-auto text-xs text-muted-foreground">{dict.composer.needsSave}</p>
+            <p className="me-auto text-xs text-muted-foreground">{dict.composer.needsSave}</p>
           ) : null}
           <Button type="button" variant="outline" onClick={doSave} disabled={busy || !dirty || !view.brandId} aria-busy={save.isPending}>
             {save.isPending ? <Loader2 className="animate-spin" aria-hidden /> : <Save aria-hidden />}

@@ -129,12 +129,12 @@ export function ActivityView() {
             <Table>
               <TableHeader>
                 <TableRow>
-                  <TableHead className="pl-5">{dict.activity.columns.time}</TableHead>
+                  <TableHead className="ps-5">{dict.activity.columns.time}</TableHead>
                   <TableHead>{dict.activity.columns.actor}</TableHead>
                   <TableHead>{dict.activity.columns.action}</TableHead>
                   <TableHead className="hidden md:table-cell">{dict.activity.columns.target}</TableHead>
                   <TableHead className="hidden lg:table-cell">{dict.activity.columns.ip}</TableHead>
-                  <TableHead className="w-12 pr-5">
+                  <TableHead className="w-12 pe-5">
                     <span className="sr-only">{dict.activity.details}</span>
                   </TableHead>
                 </TableRow>
@@ -174,7 +174,7 @@ function AuditRow({ entry }: { entry: AuditLog }) {
   return (
     <>
       <TableRow>
-        <TableCell className="pl-5 whitespace-nowrap">
+        <TableCell className="ps-5 whitespace-nowrap">
           <Time value={entry.created_at} className="tabular text-sm" />
         </TableCell>
         <TableCell>
@@ -200,14 +200,14 @@ function AuditRow({ entry }: { entry: AuditLog }) {
               <Badge variant="outline" className="font-mono">
                 {entry.target_type}
               </Badge>
-              {entry.target_id ? <span className="ml-2 font-mono text-xs text-muted-foreground">{entry.target_id.slice(0, 8)}</span> : null}
+              {entry.target_id ? <span className="ms-2 font-mono text-xs text-muted-foreground">{entry.target_id.slice(0, 8)}</span> : null}
             </span>
           ) : (
             dict.common.dash
           )}
         </TableCell>
         <TableCell className="hidden font-mono text-xs text-muted-foreground lg:table-cell">{entry.ip || dict.common.dash}</TableCell>
-        <TableCell className="pr-5 text-right">
+        <TableCell className="pe-5 text-end">
           <Button
             type="button"
             variant="ghost"

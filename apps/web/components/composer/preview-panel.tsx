@@ -144,7 +144,7 @@ export function IssueList({ issues }: { issues: ComposerIssue[] }) {
             <TriangleAlert className="size-3.5" aria-hidden />
             {dict.composer.issuesTitle}
           </p>
-          <ul className="list-disc space-y-0.5 pl-5">
+          <ul className="list-disc space-y-0.5 ps-5">
             {errors.map((issue, index) => (
               <li key={`${issue.code}-${index}`}>{issue.reason_th || issue.code}</li>
             ))}
@@ -154,7 +154,7 @@ export function IssueList({ issues }: { issues: ComposerIssue[] }) {
       {warnings.length > 0 ? (
         <div className="rounded-md border border-warning/30 bg-warning-subtle px-3 py-2 text-xs text-warning-subtle-foreground">
           <p className="mb-1 font-medium">{dict.composer.warningsTitle}</p>
-          <ul className="list-disc space-y-0.5 pl-5">
+          <ul className="list-disc space-y-0.5 ps-5">
             {warnings.map((issue, index) => (
               <li key={`${issue.code}-${index}`}>{issue.reason_th || issue.code}</li>
             ))}

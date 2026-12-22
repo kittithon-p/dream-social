@@ -19,7 +19,7 @@ export function BrandFilter() {
       </label>
       <div className="relative flex items-center">
         <span
-          className="pointer-events-none absolute left-3 z-10 size-2.5 rounded-full ring-1 ring-black/10"
+          className="pointer-events-none absolute start-3 z-10 size-2.5 rounded-full ring-1 ring-black/10"
           style={{ backgroundColor: selectedBrand?.color ?? 'transparent' }}
           aria-hidden
         />
@@ -29,7 +29,7 @@ export function BrandFilter() {
           value={brandSelection}
           disabled={brandsQuery.isPending}
           onChange={(event) => setBrand(event.target.value)}
-          className={selectedBrand ? 'w-44 pl-8 sm:w-56' : 'w-44 sm:w-56'}
+          className={selectedBrand ? 'w-44 ps-8 sm:w-56' : 'w-44 sm:w-56'}
         >
           <NativeSelectOption value={ALL_BRANDS}>{dict.common.allBrands}</NativeSelectOption>
           {active.map((brand) => (

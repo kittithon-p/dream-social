@@ -375,7 +375,7 @@ export function BrandForm({ mode, brand, workspaceId, workspaceTimezone, readOnl
 
       {readOnly ? null : (
         <div className="sticky bottom-0 z-10 -mx-4 flex items-center justify-end gap-3 border-t border-border bg-background/95 px-4 py-3 backdrop-blur sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8">
-          {mode === 'edit' && isDirty ? <p className="mr-auto text-sm text-muted-foreground" role="status">{dict.brands.unsaved}</p> : null}
+          {mode === 'edit' && isDirty ? <p className="me-auto text-sm text-muted-foreground" role="status">{dict.brands.unsaved}</p> : null}
           <Button type="button" variant="outline" onClick={() => (mode === 'create' ? router.push('/brands') : form.reset())} disabled={mutation.isPending || (mode === 'edit' && !isDirty)}>
             {dict.common.cancel}
           </Button>

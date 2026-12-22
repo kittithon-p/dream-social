@@ -59,17 +59,17 @@ export function BrandsList() {
               <Table>
                 <TableHeader>
                   <TableRow>
-                    <TableHead className="pl-5">{dict.brands.columns.name}</TableHead>
+                    <TableHead className="ps-5">{dict.brands.columns.name}</TableHead>
                     <TableHead className="hidden md:table-cell">{dict.brands.columns.timezone}</TableHead>
                     <TableHead className="hidden sm:table-cell">{dict.brands.columns.language}</TableHead>
                     <TableHead className="hidden lg:table-cell">{dict.brands.columns.approval}</TableHead>
-                    <TableHead className="pr-5 text-right">{dict.brands.columns.updated}</TableHead>
+                    <TableHead className="pe-5 text-end">{dict.brands.columns.updated}</TableHead>
                   </TableRow>
                 </TableHeader>
                 <TableBody>
                   {visible.map((brand) => (
                     <TableRow key={brand.id} className="relative">
-                      <TableCell className="pl-5">
+                      <TableCell className="ps-5">
                         <div className="flex items-center gap-3">
                           <span className="size-3 shrink-0 rounded-full ring-1 ring-black/10" style={{ backgroundColor: brand.color }} aria-hidden />
                           <div className="min-w-0">
@@ -94,7 +94,7 @@ export function BrandsList() {
                           levels: brand.approval_policy.levels,
                         })}
                       </TableCell>
-                      <TableCell className={cn('pr-5 text-right text-muted-foreground')}>
+                      <TableCell className={cn('pe-5 text-end text-muted-foreground')}>
                         <Time value={brand.updated_at} relative className="tabular text-sm" />
                       </TableCell>
                     </TableRow>

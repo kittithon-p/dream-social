@@ -103,6 +103,11 @@ export const en: Dictionary = {
     invalidResponse: 'The server returned an unsupported response.',
     rateLimitedSeconds: 'Too many requests. Wait {seconds} seconds and try again.',
     codes: {
+      ssrf_blocked: 'That address is not allowed (private or local network).',
+      fetch_failed: 'The page could not be read.',
+      no_article: 'No article was found on that page.',
+      sync_not_supported: 'Only active RSS sources can be checked.',
+      no_webhook: 'This source has no webhook secret.',
       unauthenticated: 'Please sign in first.',
       session_expired: 'Your session expired. Please sign in again.',
       mfa_required: 'Two-factor verification is required.',

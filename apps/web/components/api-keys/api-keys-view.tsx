@@ -145,13 +145,13 @@ function ApiKeysSection() {
           <Table>
             <TableHeader>
               <TableRow>
-                <TableHead className="pl-5">{dict.apiKeys.columns.name}</TableHead>
+                <TableHead className="ps-5">{dict.apiKeys.columns.name}</TableHead>
                 <TableHead>{dict.apiKeys.columns.prefix}</TableHead>
                 <TableHead className="hidden md:table-cell">{dict.apiKeys.columns.scopes}</TableHead>
                 <TableHead className="hidden lg:table-cell">{dict.apiKeys.columns.brands}</TableHead>
                 <TableHead className="hidden sm:table-cell">{dict.apiKeys.columns.expires}</TableHead>
                 <TableHead className="hidden lg:table-cell">{dict.apiKeys.columns.lastUsed}</TableHead>
-                <TableHead className="w-24 pr-5">
+                <TableHead className="w-24 pe-5">
                   <span className="sr-only">{dict.common.actions}</span>
                 </TableHead>
               </TableRow>
@@ -161,7 +161,7 @@ function ApiKeysSection() {
                 const state = keyState(key, now)
                 return (
                   <TableRow key={key.id} className={state === 'active' ? undefined : 'text-muted-foreground'}>
-                    <TableCell className="pl-5">
+                    <TableCell className="ps-5">
                       <p className="flex flex-wrap items-center gap-2 font-medium">
                         {key.name}
                         {key.is_ai_agent ? (
@@ -191,7 +191,7 @@ function ApiKeysSection() {
                     <TableCell className="hidden text-sm lg:table-cell">
                       {key.last_used_at ? <Time value={key.last_used_at} relative /> : dict.common.never}
                     </TableCell>
-                    <TableCell className="pr-5 text-right">
+                    <TableCell className="pe-5 text-end">
                       {state === 'revoked' ? null : (
                         <Button type="button" variant="ghost" size="sm" className="text-destructive hover:text-destructive" onClick={() => setRevoking(key)}>
                           {dict.common.revoke}

@@ -361,7 +361,7 @@ export function ApprovalHistory({ postId }: { postId: string }) {
       ) : approvals.data.history.length === 0 ? (
         <p className="text-sm text-muted-foreground">{dict.postDetail.noHistory}</p>
       ) : (
-        <ol className="space-y-2 border-l border-border pl-4">
+        <ol className="space-y-2 border-s border-border ps-4">
           {[...approvals.data.history]
             .sort((a, b) => b.created_at.localeCompare(a.created_at))
             .map((entry) => (

@@ -102,6 +102,11 @@ export const th = {
     invalidResponse: 'เซิร์ฟเวอร์ตอบกลับในรูปแบบที่ไม่รองรับ',
     rateLimitedSeconds: 'มีคำขอมากเกินไป กรุณารอ {seconds} วินาทีแล้วลองใหม่',
     codes: {
+      ssrf_blocked: 'ไม่อนุญาตให้อ่านที่อยู่นี้ (เครือข่ายภายใน)',
+      fetch_failed: 'อ่านหน้าเว็บนี้ไม่ได้',
+      no_article: 'ไม่พบบทความในหน้านี้',
+      sync_not_supported: 'ตรวจได้เฉพาะฟีด RSS ที่ใช้งานอยู่',
+      no_webhook: 'แหล่งข้อมูลนี้ไม่มี Webhook secret',
       unauthenticated: 'กรุณาเข้าสู่ระบบก่อน',
       session_expired: 'เซสชันหมดอายุ กรุณาเข้าสู่ระบบอีกครั้ง',
       mfa_required: 'ต้องยืนยันตัวตนสองขั้นตอนก่อน',

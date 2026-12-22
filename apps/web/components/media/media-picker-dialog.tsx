@@ -89,7 +89,7 @@ function PickerBody({ brandId, excludeIds, onPick, onCancel }: { brandId: string
                   >
                     <MediaThumb asset={asset} className="aspect-square w-full" />
                     {isSelected ? (
-                      <span className="absolute top-1 right-1 flex size-5 items-center justify-center rounded-full bg-primary text-primary-foreground">
+                      <span className="absolute top-1 end-1 flex size-5 items-center justify-center rounded-full bg-primary text-primary-foreground">
                         <Check className="size-3.5" aria-hidden />
                       </span>
                     ) : null}
@@ -109,7 +109,7 @@ function PickerBody({ brandId, excludeIds, onPick, onCancel }: { brandId: string
         ) : null}
       </div>
       <DialogFooter className="items-center">
-        <p className="mr-auto text-sm text-muted-foreground" role="status">
+        <p className="me-auto text-sm text-muted-foreground" role="status">
           {t(dict.mediaPage.pickerSelected, { count: selected.length })}
         </p>
         <Button type="button" variant="outline" onClick={onCancel}>

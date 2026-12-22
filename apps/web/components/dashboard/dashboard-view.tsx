@@ -108,7 +108,7 @@ function OverviewStats() {
           can('brands.read') ? (
             <Link href="/brands" className="inline-flex items-center gap-1 font-medium text-primary underline-offset-4 hover:underline">
               {dict.dashboard.manageBrands}
-              <ArrowRight className="size-3.5" aria-hidden />
+              <ArrowRight className="size-3.5 rtl:rotate-180" aria-hidden />
             </Link>
           ) : null
         }
@@ -133,7 +133,7 @@ function OverviewStats() {
           canReadMembers ? (
             <Link href="/team" className="inline-flex items-center gap-1 font-medium text-primary underline-offset-4 hover:underline">
               {dict.dashboard.manageTeam}
-              <ArrowRight className="size-3.5" aria-hidden />
+              <ArrowRight className="size-3.5 rtl:rotate-180" aria-hidden />
             </Link>
           ) : null
         }
@@ -158,7 +158,7 @@ function OverviewStats() {
           user.totp_enabled ? null : (
             <Link href="/settings?tab=security" className="inline-flex items-center gap-1 font-medium text-primary underline-offset-4 hover:underline">
               {dict.dashboard.twoFactorSetup}
-              <ArrowRight className="size-3.5" aria-hidden />
+              <ArrowRight className="size-3.5 rtl:rotate-180" aria-hidden />
             </Link>
           )
         }
@@ -259,7 +259,7 @@ function SetupChecklist() {
               <Link href={step.href} className="flex min-h-9 items-center gap-3 rounded-md px-2 text-sm font-medium hover:bg-accent hover:text-accent-foreground">
                 <span className="size-5 rounded-full border-2 border-dashed border-input" aria-hidden />
                 <span className="flex-1">{step.label}</span>
-                <ArrowRight className="size-4 text-muted-foreground" aria-hidden />
+                <ArrowRight className="size-4 text-muted-foreground rtl:rotate-180" aria-hidden />
               </Link>
             )}
           </li>

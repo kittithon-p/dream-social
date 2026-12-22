@@ -76,13 +76,13 @@ export function MembersPanel() {
         <Table>
           <TableHeader>
             <TableRow>
-              <TableHead className="pl-5">{dict.team.members.columns.member}</TableHead>
+              <TableHead className="ps-5">{dict.team.members.columns.member}</TableHead>
               <TableHead>{dict.team.members.columns.role}</TableHead>
               <TableHead className="hidden md:table-cell">{dict.team.members.columns.brands}</TableHead>
               <TableHead className="hidden sm:table-cell">{dict.team.members.columns.twoFactor}</TableHead>
               <TableHead className="hidden lg:table-cell">{dict.team.members.columns.lastLogin}</TableHead>
               {canManage ? (
-                <TableHead className="w-12 pr-5">
+                <TableHead className="w-12 pe-5">
                   <span className="sr-only">{dict.common.actions}</span>
                 </TableHead>
               ) : null}
@@ -95,7 +95,7 @@ export function MembersPanel() {
               const rowPending = update.isPending && update.variables?.member.id === member.id
               return (
                 <TableRow key={member.id} className={member.status === 'suspended' ? 'opacity-70' : undefined}>
-                  <TableCell className="pl-5">
+                  <TableCell className="ps-5">
                     <div className="min-w-0">
                       <p className="flex items-center gap-2 font-medium">
                         <span className="truncate">{name}</span>
@@ -153,7 +153,7 @@ export function MembersPanel() {
                     {member.last_login_at ? <Time value={member.last_login_at} relative className="text-sm" /> : dict.common.never}
                   </TableCell>
                   {canManage ? (
-                    <TableCell className="pr-5 text-right">
+                    <TableCell className="pe-5 text-end">
                       {isSelf ? null : (
                         <DropdownMenu>
                           <DropdownMenuTrigger asChild>

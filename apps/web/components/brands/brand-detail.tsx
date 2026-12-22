@@ -29,7 +29,7 @@ function BackLink() {
   const { dict } = useI18n()
   return (
     <Link href="/brands" className="inline-flex items-center gap-1.5 text-sm text-muted-foreground hover:text-foreground">
-      <ArrowLeft className="size-4" aria-hidden />
+      <ArrowLeft className="size-4 rtl:rotate-180" aria-hidden />
       {dict.brands.title}
     </Link>
   )

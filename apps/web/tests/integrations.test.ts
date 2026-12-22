@@ -1,0 +1,39 @@
+import { describe, expect, it } from 'vitest'
+
+import { integrationSchema } from '@/lib/api/integrations'
+import { buildIntegration, isWebLink, signatureHeader } from '@/lib/pages/integrations'
+
+describe('buildIntegration', () => {
+  it('requires the address and key for Ghost', () => {
+    expect(buildIntegration('ghost', { name: 'Blog' }, false).missing).toEqual(['base_url', 'admin_api_key'])
+  })
+
+  it('keeps stored credentials when the field is left empty on edit', () => {
+    const result = buildIntegration('ghost', { name: 'Blog', base_url: 'https://example.com' }, true)
+    expect(result.missing).toEqual([])
+    expect(result.body.credentials).toBeUndefined()
+  })
+
+  it('takes WordPress credentials only as a pair', () => {
+    const values = { name: 'Site', base_url: 'https://example.com' }
+    expect(buildIntegration('wordpress', values, false).missing).toEqual([])
+    expect(buildIntegration('wordpress', { ...values, username: 'a' }, false).missing).toEqual(['app_password'])
+  })
+
+  it('sends the poll interval for feeds', () => {
+    expect(buildIntegration('rss', { name: 'Feed', base_url: 'https://example.com/f.xml', poll_minutes: '30' }, false).body.config).toEqual({ poll_minutes: 30 })
+  })
+})
+
+describe('integration display', () => {
+  it('names the signature header and refuses non-web links', () => {
+    expect(signatureHeader('ghost')).toBe('X-Ghost-Signature')
+    expect(signatureHeader('custom_cms')).toContain('X-DS-Signature')
+    expect(isWebLink('javascript:alert(1)')).toBe(false)
+  })
+
+  it('parses a list row without a secret', () => {
+    const row = integrationSchema.parse({ id: 'i', brand_id: 'b', type: 'rss', name: 'Feed', status: 'active', config: {} })
+    expect(row.webhook_secret).toBe('')
+  })
+})

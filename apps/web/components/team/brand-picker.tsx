@@ -43,9 +43,9 @@ export function BrandAccessPicker({
       </label>
       {!allBrands ? (
         brands.length === 0 ? (
-          <p className="ml-6 text-sm text-muted-foreground">{dict.team.invitations.noBrands}</p>
+          <p className="ms-6 text-sm text-muted-foreground">{dict.team.invitations.noBrands}</p>
         ) : (
-          <ul className="ml-6 grid gap-1.5 rounded-md border border-border p-3 sm:grid-cols-2">
+          <ul className="ms-6 grid gap-1.5 rounded-md border border-border p-3 sm:grid-cols-2">
             {brands.map((brand) => {
               const id = `${name}-${brand.id}`
               const checked = brandIds.includes(brand.id)

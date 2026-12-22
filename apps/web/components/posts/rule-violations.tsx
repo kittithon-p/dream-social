@@ -24,7 +24,7 @@ export function RuleViolationList({
         <TriangleAlert className="size-4 shrink-0" aria-hidden />
         {dict.scheduleDialog.violationsTitle}
       </p>
-      <ul className="space-y-1 pl-6">
+      <ul className="space-y-1 ps-6">
         {violations.map((violation) => (
           <li key={violation.targetId} className="list-disc">
             <span className="font-medium">{accountNames.get(violation.targetId) ?? violation.targetId.slice(0, 8)}</span>:{' '}
@@ -47,7 +47,7 @@ export function ContentIssueList({ issues, accountNames }: { issues: ContentIssu
         <TriangleAlert className="size-4 shrink-0" aria-hidden />
         {dict.composer.issuesTitle}
       </p>
-      <ul className="space-y-1 pl-6">
+      <ul className="space-y-1 ps-6">
         {issues.map((issue) => (
           <li key={`${issue.accountId}.${issue.code}`} className="list-disc">
             <span className="font-medium">{issue.accountId ? (accountNames.get(issue.accountId) ?? issue.accountId.slice(0, 8)) : dict.composer.issueGeneral}</span>: {issue.reason}
