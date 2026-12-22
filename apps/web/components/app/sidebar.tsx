@@ -8,7 +8,7 @@ import { useI18n } from '@/components/providers/i18n-provider'
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from '@/components/ui/sheet'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { useMediaQuery } from '@/lib/hooks/use-media-query'
-import { isNavItemActive, NAV_GROUPS, type NavItem } from '@/lib/navigation'
+import { isNavItemActive, NAV_GROUPS, type NavItem, CURRENT_PHASE } from '@/lib/navigation'
 import { useUiStore } from '@/lib/stores/ui-store'
 import { cn } from '@/lib/utils'
 
@@ -114,7 +114,7 @@ function NavList({ collapsed, onNavigate }: { collapsed: boolean; onNavigate?: (
 function NavLink({ item, active, collapsed, onNavigate }: { item: NavItem; active: boolean; collapsed: boolean; onNavigate?: () => void }) {
   const { dict, t } = useI18n()
   const label = dict.nav.items[item.key]
-  const upcoming = item.phase > 1
+  const upcoming = item.phase > CURRENT_PHASE
   const Icon = item.icon
   const link = (
     <Link

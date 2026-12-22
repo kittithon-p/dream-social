@@ -24,3 +24,8 @@ export function isApprovedCurrent(post: Pick<Post, 'approved_version_id' | 'curr
 export function canSchedule(post: Pick<Post, 'status' | 'approved_version_id' | 'current_version_id'>): boolean {
   return isApprovedCurrent(post) && SCHEDULABLE_STATUSES.has(post.status)
 }
+
+/** UNKNOWN because the platform could not confirm the first attempt: only an explicit single-target retry resends it. */
+export function needsResendConfirmation(target: { status: string; last_error_code: string | null }): boolean {
+  return target.status === 'UNKNOWN' && target.last_error_code === 'resend_needs_confirmation'
+}

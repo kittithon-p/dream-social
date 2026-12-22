@@ -27,11 +27,14 @@ import type { Dictionary } from '@/lib/i18n'
 export type NavKey = keyof Dictionary['nav']['items']
 export type NavGroupKey = keyof Dictionary['nav']['groups']
 
+/** Latest delivered roadmap phase. */
+export const CURRENT_PHASE = 2
+
 export interface NavItem {
   key: NavKey
   href: string
   icon: LucideIcon
-  /** Phase in which the page becomes functional. Phase 1 pages are live now. */
+  /** Phase in which the page becomes functional; pages up to CURRENT_PHASE are live. */
   phase: number
   /** Permission required to see the item (hidden when missing). */
   permission?: string
@@ -70,7 +73,7 @@ export const NAV_GROUPS: NavGroup[] = [
   {
     key: 'workspace',
     items: [
-      { key: 'socialAccounts', href: '/social-accounts', icon: Share2, phase: 3 },
+      { key: 'socialAccounts', href: '/social-accounts', icon: Share2, phase: 2 },
       { key: 'brands', href: '/brands', icon: Tag, phase: 1, permission: 'brands.read' },
       { key: 'team', href: '/team', icon: Users, phase: 1, permission: 'members.read' },
       { key: 'integrations', href: '/integrations', icon: Plug, phase: 4 },

@@ -1,6 +1,6 @@
 import { z } from 'zod'
 
-import { apiData } from './client'
+import { apiData, apiVoid } from './client'
 
 /** Consent screen API (internal/oauthserver/authorize.go). */
 const list = <T extends z.ZodType>(item: T) => z.array(item).nullish().transform((value) => value ?? [])
@@ -40,11 +40,27 @@ export type ConsentData = z.infer<typeof consentDataSchema>
 
 export const decisionSchema = z.object({ redirect_to: z.string().min(1) })
 
+const grantSchema = z.object({
+  id: z.string(),
+  client_id: z.string(),
+  client_name: text,
+  workspace_id: z.string(),
+  /** null = every brand the user can access. */
+  brand_ids: z.array(z.string()).nullable(),
+  scopes: list(z.string()),
+  created_at: z.string().nullish(),
+  last_used_at: z.string().nullish(),
+  expires_at: z.string().nullish(),
+})
+export type OAuthGrant = z.infer<typeof grantSchema>
+
 export type Decision =
   | { approve: false }
   | { approve: true; workspace_id: string; brand_ids: string[] | null; scopes: string[] }
 
 export const oauthApi = {
+  grants: () => apiData('/oauth/grants', z.array(grantSchema)),
+  revokeGrant: (grantId: string) => apiVoid(`/oauth/grants/${encodeURIComponent(grantId)}`, { method: 'DELETE' }),
   consent: (params: AuthorizeParams) => apiData('/oauth/authorize', consentDataSchema, { query: params }),
   decide: (params: Record<string, string>, decision: Decision) =>
     apiData('/oauth/authorize/decision', decisionSchema, { method: 'POST', body: { ...params, ...decision } }),

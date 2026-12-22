@@ -151,7 +151,7 @@ function CampaignPostList({ campaignId, onOpen }: { campaignId: string; onOpen: 
   if (list.isPending) return <LoadingState rows={3} />
   if (list.isError) return <ErrorState error={list.error} onRetry={() => void list.refetch()} />
   const posts = list.data.pages.flatMap((page) => page.data)
-  if (posts.length === 0) return <EmptyState title={dict.postList.drafts.emptyTitle} />
+  if (posts.length === 0) return <EmptyState title={dict.campaigns.noPosts} />
   return (
     <div className="space-y-3">
       <ul className="divide-y divide-border rounded-lg border border-border">

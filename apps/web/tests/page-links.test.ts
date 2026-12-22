@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import type { QueueItem, SocialAccount } from '@/lib/api/content-schemas'
+import { needsResendConfirmation } from '@/components/posts/post-labels'
 import { byTokenExpiry, monthRange, nextScheduled, unhealthyAccounts } from '@/lib/pages/dashboard'
 import { internalPath } from '@/lib/pages/notifications'
 import { isSafeAuthorizeUrl } from '@/lib/pages/social'
@@ -35,5 +36,13 @@ describe('dashboard helpers', () => {
     const accounts = [account('a', 'active', '2027-02-01T00:00:00Z'), account('b', 'needs_reconnect', '2027-01-01T00:00:00Z'), account('c', 'active', null)]
     expect(unhealthyAccounts(accounts).map((entry) => entry.id)).toEqual(['b'])
     expect(byTokenExpiry(accounts).map((entry) => entry.account.id)).toEqual(['b', 'a'])
+  })
+})
+
+describe('needsResendConfirmation', () => {
+  it('matches only unknown targets with that code', () => {
+    expect(needsResendConfirmation({ status: 'UNKNOWN', last_error_code: 'resend_needs_confirmation' })).toBe(true)
+    expect(needsResendConfirmation({ status: 'UNKNOWN', last_error_code: 'timeout' })).toBe(false)
+    expect(needsResendConfirmation({ status: 'FAILED', last_error_code: 'resend_needs_confirmation' })).toBe(false)
   })
 })

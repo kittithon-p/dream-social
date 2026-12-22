@@ -77,7 +77,7 @@ function ConsentForm({ data }: { data: ConsentData }) {
           {copy.destination} <span className="font-mono font-semibold break-all text-foreground">{redirectDestination(data.redirect_uri)}</span>
         </p>
       </header>
-      {data.client.created_via === 'dcr' ? (
+      {data.client.created_via !== 'static' ? (
         <p className="rounded-md border border-warning/30 bg-warning-subtle px-3 py-2 text-sm text-warning-subtle-foreground">{copy.dynamicWarning}</p>
       ) : null}
       <Field label={copy.workspace}>

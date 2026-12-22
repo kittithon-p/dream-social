@@ -33,6 +33,7 @@ import { describeUserAgent } from '@/lib/user-agent'
 import { cn } from '@/lib/utils'
 
 import { QrCode } from './qr-code'
+import { ConnectedAppsCard } from './connected-apps-card'
 import { SettingsCard } from './settings-card'
 
 export function SecurityTab() {
@@ -41,6 +42,7 @@ export function SecurityTab() {
       <TwoFactorCard />
       <PasswordCard />
       <SessionsCard />
+      <ConnectedAppsCard />
     </div>
   )
 }

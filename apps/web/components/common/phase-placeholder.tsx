@@ -2,7 +2,7 @@
 
 import { useI18n } from '@/components/providers/i18n-provider'
 import type { Dictionary } from '@/lib/i18n'
-import { NAV_ITEMS, type NavKey } from '@/lib/navigation'
+import { CURRENT_PHASE, NAV_ITEMS, type NavKey } from '@/lib/navigation'
 import { cn } from '@/lib/utils'
 
 import { PageHeader } from './page-header'
@@ -57,7 +57,7 @@ export function PhasePlaceholder({ navKey, contentKey }: { navKey: NavKey; conte
           <ol className="mt-4 space-y-1">
             {PHASES.map((step) => {
               const name = dict.phase.names[`p${step}` as keyof Dictionary['phase']['names']]
-              const isCurrent = step === 1
+              const isCurrent = step === CURRENT_PHASE
               const isTarget = step === phase
               return (
                 <li

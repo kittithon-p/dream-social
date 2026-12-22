@@ -21,7 +21,7 @@ import { providerLabel } from '@/lib/composer/capabilities'
 import { contentIssues, isEngineUnavailable } from '@/lib/composer/errors'
 import { errorMessage } from '@/lib/errors'
 
-import { CANCELLABLE_STATUSES, canSchedule, EDITABLE_STATUSES, postLabel, SUBMITTABLE_STATUSES } from './post-labels'
+import { CANCELLABLE_STATUSES, canSchedule, needsResendConfirmation, EDITABLE_STATUSES, postLabel, SUBMITTABLE_STATUSES } from './post-labels'
 import { ResolveDialog } from './resolve-dialog'
 import { ContentIssueList } from './rule-violations'
 import { ScheduleDialog } from './schedule-dialog'
@@ -62,6 +62,7 @@ export function PostDetailContent({ detail, onClose }: { detail: PostDetail; onC
   const [scheduleOpen, setScheduleOpen] = useState(false)
   const [confirm, setConfirm] = useState<'cancel' | 'delete' | null>(null)
   const [resolving, setResolving] = useState<PostTarget | null>(null)
+  const [resending, setResending] = useState<PostTarget | null>(null)
   const [actionError, setActionError] = useState<unknown>(null)
 
   const accountNames = useMemo(() => {
@@ -235,7 +236,11 @@ export function PostDetailContent({ detail, onClose }: { detail: PostDetail; onC
                     {target.last_error_code ? <span className="font-mono"> ({target.last_error_code})</span> : null}
                   </p>
                 ) : null}
-                {target.status === 'UNKNOWN' ? <p className="text-xs text-warning">{dict.postDetail.unknownNote}</p> : null}
+                {needsResendConfirmation(target) ? (
+                  <p className="text-xs font-medium text-warning-subtle-foreground">{dict.postDetail.resendNeedsConfirmation}</p>
+                ) : target.status === 'UNKNOWN' ? (
+                  <p className="text-xs text-warning-subtle-foreground">{dict.postDetail.unknownNote}</p>
+                ) : null}
                 <div className="flex flex-wrap gap-2">
                   {target.external_url ? (
                     <a href={target.external_url} target="_blank" rel="noopener noreferrer" className={buttonVariants({ size: 'xs', variant: 'outline' })}>
@@ -252,6 +257,12 @@ export function PostDetailContent({ detail, onClose }: { detail: PostDetail; onC
                   {canPublish && target.status === 'UNKNOWN' ? (
                     <Button type="button" size="xs" variant="outline" onClick={() => setResolving(target)}>
                       {dict.postDetail.actions.resolve}
+                    </Button>
+                  ) : null}
+                  {canPublish && needsResendConfirmation(target) ? (
+                    <Button type="button" size="xs" variant="outline" onClick={() => setResending(target)} disabled={retryTarget.isPending}>
+                      <RotateCw aria-hidden />
+                      {dict.postDetail.actions.resend}
                     </Button>
                   ) : null}
                 </div>
@@ -309,6 +320,15 @@ export function PostDetailContent({ detail, onClose }: { detail: PostDetail; onC
         confirmLabel={dict.postDetail.actions.delete}
         onConfirm={() => remove.mutate()}
         pending={remove.isPending}
+      />
+      <ConfirmDialog
+        open={resending !== null}
+        onOpenChange={(open) => (open ? undefined : setResending(null))}
+        title={t(dict.postDetail.resendTitle, { account: resending?.account_name ?? '' })}
+        description={dict.postDetail.resendBody}
+        confirmLabel={dict.postDetail.actions.resend}
+        onConfirm={() => resending && retryTarget.mutate(resending.id, { onSettled: () => setResending(null) })}
+        pending={retryTarget.isPending}
       />
       {resolving ? (
         <ResolveDialog
