@@ -54,7 +54,7 @@ Requirement อ้างอิง FR ใน [docs/FUNCTIONAL_REQUIREMENTS.md](do
 | P1-F6 | ตกลงชื่อ provider key ให้ตรงกัน (`facebook` ใน capability matrix vs `facebook_page` ใน schema ที่วางแผน) | ⏳ P2-01 |
 | P1-F7 | Test ที่ยังขาด: session idle/absolute expiry, security notification emails, bootstrap command, profile/workspace PATCH | ✅ `TestSessionIdleAndAbsoluteExpiry`, `TestSecurityNotificationEmails`, `TestBootstrapCreatesOwnerAndDefaultBrandsOnce`, `TestProfileAndWorkspaceSettings` |
 
-## Phase 2 — Core Publishing (MVP core, ใช้ Mock provider) ✅ backend / ⏳ web
+## Phase 2 — Core Publishing (MVP core, ใช้ Mock provider) ✅ (เหลือ P2-06)
 
 | ID | งาน | สถานะ | หลักฐาน |
 |---|---|---|---|
@@ -68,31 +68,35 @@ Requirement อ้างอิง FR ใน [docs/FUNCTIONAL_REQUIREMENTS.md](do
 | P2-08 | Scheduling engine: rules (120 นาที, Reels 45 นาที, daily limit, blackout, holiday, duplicate, expiry), slots, next available slot | ✅ | `TestEvaluateRules` (26 cases), `TestResolveLocal` (DST), `TestConcurrentReservationGetsDistinctSlots` |
 | P2-09 | Queue control: pause/resume ราย brand/account/ประเภท, emergency stop | ✅ | `TestQueuePauseAndResume`, `TestMatchPause` |
 | P2-10 | Publishing engine: jobs/attempts/logs, lease + fencing ต่อบัญชี, retry+full jitter, DLQ, UNKNOWN + reconcile, partial success, manual retry, brand re-check, real-publishing guard | ✅ 🧪 | `TestScenario01`…`15`, `TestRealPublishingDisabledGuard`, `TestDeadLetterAfterMaxAttempts`; E2E กับ process จริง 2026-12-22 (ok/retry/fail/timeout→reconcile) |
-| P2-11 | Web: Composer, Calendar, Queue, Drafts, Approvals, Published, Failed, Media, Social Accounts | ⏳ กำลังทำ (web agent) | |
+| P2-11 | Web: Composer, Calendar, Queue, Drafts, Approvals, Published, Failed, Media, Campaigns, Social Accounts, Dashboard, Notifications | ✅ | 146 vitest; `scripts/smoke/web-e2e.js` ผ่าน (สร้าง → อนุมัติ → ตั้งเวลา → ยกเลิก); ดูหน้าจอที่ 1366 และ 390 px |
 | P2-12 | Notifications in-app + email (critical) | ✅ | reviewers notified on submit (other-brand reviewer ไม่ได้รับ), `post_published` notification ใน E2E |
 
-## Phase 3 — Real Social Integration 🔑
+## Phase 3 — Real Social Integration ⏳ (โค้ด ✅ 🧪, ใช้จริง 🔑)
 
-| ID | งาน | ต้องมีจากเจ้าของ |
-|---|---|---|
-| P3-01 | Facebook Pages adapter (text/image/video/reels, first comment, insights, delete) | Meta App + Business Verification + App Review |
-| P3-02 | Instagram adapter (container → publish, carousel, reels, stories, publishing limit) | เหมือน P3-01 + IG Business account |
-| P3-03 | Threads adapter | Meta App (Threads use case) |
-| P3-04 | X adapter (OAuth 2.0 PKCE, media upload v2, cost tracking ต่อโพสต์) | ซื้อ X API credits (pay-per-use) |
-| P3-05 | TikTok adapter (Direct Post / inbox) | App review + Content Posting audit (อาจไม่ผ่านสำหรับเครื่องมือใช้ภายใน) |
-| P3-06 | YouTube / Shorts adapter (resumable upload, publishAt) | Google Cloud project + OAuth verification |
-| P3-07 | LINE OA adapter (broadcast/narrowcast + X-Line-Retry-Key) | Channel access token + แพ็กเกจ LINE OA |
-| P3-08 | อื่น ๆ: LinkedIn, Pinterest, GBP, Bluesky, Mastodon | ตามตารางใน SOCIAL_API_MATRIX |
-| P3-09 | Token refresh scheduler + expiry alerts + account health | |
+ทุก adapter ทดสอบกับ stub server เท่านั้น **ยังไม่เคยเรียกแพลตฟอร์มจริง** และการโพสต์จริงปิดอยู่ (`ALLOW_REAL_PUBLISHING=false`)
+
+| ID | งาน | สถานะ | ต้องมีจากเจ้าของ / สิ่งที่ยังขาด |
+|---|---|---|---|
+| P3-01 | Facebook Pages (text/image/video/reels/story, first comment, delete) | ✅ 🧪 | 🔑 Meta App + Business Verification + App Review; ยังไม่มี insights |
+| P3-02 | Instagram (container → publish, carousel, reels, stories, publishing limit) | ✅ 🧪 | 🔑 เหมือน P3-01 + IG Business account |
+| P3-03 | Threads | ✅ 🧪 | 🔑 Meta App (Threads use case) |
+| P3-04 | X (OAuth 2.0 PKCE, chunked media upload) | ✅ 🧪 | 🔑 X API credits; ยังไม่บันทึกค่าใช้จ่ายต่อโพสต์ |
+| P3-05 | TikTok (Direct Post) | ✅ 🧪 | 🔑 App review + audit; ก่อนผ่าน audit โพสต์ได้แบบส่วนตัวเท่านั้น; ไม่มีโหมด draft (inbox) |
+| P3-06 | YouTube / Shorts (resumable upload, publishAt) | ✅ 🧪 | 🔑 Google Cloud project + OAuth verification |
+| P3-07 | LINE OA (broadcast + X-Line-Retry-Key) | ✅ 🧪 | 🔑 Channel id/secret + แพ็กเกจ; วิดีโอต้องมีภาพตัวอย่าง (ต้องมี ffmpeg หรือใส่ลิงก์เอง) |
+| P3-08 | LinkedIn (เฉพาะเพจบริษัท), Pinterest, Google Business (ข้อความ/รูปเดียว), Bluesky, Mastodon | ✅ 🧪 | 🔑 ตาม SOCIAL_API_MATRIX; Bluesky และ Mastodon ไม่ต้องรอตรวจแอป |
+| P3-09 | ต่ออายุ token ก่อนโพสต์ ✅ · แจ้งเตือนล่วงหน้าเมื่อ token ใกล้หมดอายุ ⏳ | ⏳ | |
+| P3-10 | เชื่อมบัญชี: OAuth, LINE, Bluesky, Mastodon, เลือกบอร์ด Pinterest | ✅ 🧪 | หน้าเว็บทดสอบกับคำตอบจำลอง |
+| P3-11 | ห้ามส่งซ้ำเมื่อไม่รู้ผล: ตรวจซ้ำ 15 นาที, ส่งใหม่เมื่อมีคนสั่งเท่านั้น | ⏳ | "ส่งซ้ำทั้งหมด" ยังส่งโพสต์ที่ไม่รู้ผลซ้ำได้บนบางแพลตฟอร์ม เช่น Facebook — กำลังแก้ที่ engine **ห้ามเปิดโพสต์จริงก่อนข้อนี้เสร็จ** |
 
 ## Phase 4 — MCP & CMS ⏳
 
-| ID | งาน |
-|---|---|
-| P4-01 | OAuth 2.1 Authorization Server (PKCE S256, CIMD + DCR, consent เลือก workspace/brand/scope, refresh rotation, PRM metadata) |
-| P4-02 | MCP server (go-sdk v1.9.x, Streamable HTTP stateless 2026-07-28 + 2025-11-25) + 44 tools + annotations + idempotency + dry_run + audit |
-| P4-03 | Ghost Admin API + webhook (signature, article update/unpublish → ระงับ/ยกเลิกโพสต์) |
-| P4-04 | WordPress REST, RSS, Manual URL import (SSRF guard), Google Sheets |
+| ID | งาน | สถานะ | หลักฐาน / สิ่งที่ยังขาด |
+|---|---|---|---|
+| P4-01 | OAuth 2.1 Authorization Server (PKCE S256, CIMD + DCR, consent, refresh rotation, ถอนสิทธิ์) | ✅ | `internal/oauthserver`, ADR-021; ทดสอบหน้ายินยอมกับ API จริงในเครื่อง |
+| P4-02 | MCP server + 44 tools | ⏳ | ผ่านรีวิวแล้ว รอ P3-11 ก่อน commit; 13 tools รอ Phase 5–6; ยังไม่ได้ลองกับ ChatGPT/Claude จริง |
+| P4-03 | Ghost webhook + ระงับโพสต์เมื่อบทความเปลี่ยน | ⏳ กำลังทำ | |
+| P4-04 | WordPress, RSS, Manual URL import | ⏳ กำลังทำ | Google Sheets ยังไม่เริ่ม |
 
 ## Phase 5 — AI & Automation ⏳
 

@@ -8,10 +8,10 @@
 |---|---|---|
 | Phase 0 — Discovery & Planning | ✅ เสร็จ | เอกสารครบตาม §18 + research จาก Official docs |
 | Phase 1 — Foundation | ✅ เสร็จ | Backend + Dashboard ผ่าน build/lint/test + E2E จริง |
-| Phase 2 — Core Publishing | ✅ backend / ⏳ web | API + engine + scheduling ครบและผ่าน test (🧪 mock provider); หน้าเว็บกำลังทำ |
-| Phase 3 — Real provider adapters | ⏳ กำลังทำ | adapter 12 แพลตฟอร์ม ทดสอบกับ stub server เท่านั้น (🔑 ต้องมี App ของแต่ละแพลตฟอร์ม) |
-| Phase 4 — MCP + CMS | ⏳ กำลังทำ (MCP) | schema integrations/articles/webhooks แล้ว (`00005`) |
-| Phase 5 — AI / Automation / TCAS | ⏳ schema แล้ว | `00005` (ai_providers, ai_usage, automations, tcas_*) |
+| Phase 2 — Core Publishing | ✅ (เหลือแปลงวิดีโอด้วย FFmpeg) | API, engine, scheduling และหน้าเว็บครบ ใช้กับ 🧪 mock provider |
+| Phase 3 — Real provider adapters | ⏳ โค้ดครบ 12 แพลตฟอร์ม 🧪 | ทดสอบกับ stub server เท่านั้น ยังไม่เคยใช้บัญชีจริง (🔑); เหลือแก้ช่องส่งซ้ำ P3-11 และแจ้งเตือน token ใกล้หมดอายุ |
+| Phase 4 — MCP + CMS | ⏳ | OAuth server ✅; MCP server ผ่านรีวิวแล้วแต่ยังไม่ commit; Ghost/WordPress/RSS กำลังทำ |
+| Phase 5 — AI / Automation / TCAS | ⏳ มีเฉพาะ schema | ต่อจาก CMS |
 | Phase 6 — Analytics | ⏳ schema แล้ว | `00007` |
 | Phase 7 — Production hardening | ⏳ บางส่วน | backup/restore + restore drill ผ่าน, Prometheus alerts + Grafana dashboard |
 
@@ -57,16 +57,16 @@
 
 ## ความคืบหน้าทั้งโครงการ
 
-วัดจากงานใน TASKS.md ที่มี acceptance criteria: Phase 0 9/9, Phase 1 19/20, Phase 2–8 0/~40 → **ประมาณ 40% ของงานที่วางแผนไว้ (28/69)** — ส่วนที่เหลือคือฟีเจอร์หลักของผลิตภัณฑ์ (โพสต์, เผยแพร่จริง, MCP, AI, Analytics)
+ดูสถานะรายข้อใน [TASKS.md](TASKS.md) Phase 0–2 เสร็จเกือบทั้งหมด Phase 3 มีโค้ดครบแต่ยังไม่ได้ใช้จริง Phase 4 ทำไปบางส่วน Phase 5–6 มีเฉพาะตารางฐานข้อมูล
 
 ## แยกสถานะ: เสร็จจริง / จำลอง / รอ Credential
 
 | ประเภท | รายการ |
 |---|---|
-| ✅ เสร็จและทดสอบแล้ว | Auth ทั้งหมดยกเว้น Google, Workspace/Brand/Team/Roles/API keys/Audit, Outbox/Worker/Scheduler, Dashboard Phase 1, Capability matrix (`internal/social`) |
-| 🧪 จำลอง | Mailpit แทน SMTP จริงในการทดสอบ; ยังไม่มี Mock social provider (มาใน Phase 2) |
+| ✅ เสร็จและทดสอบแล้ว | Phase 1 ทั้งหมดยกเว้น Google login จริง; โพสต์, อนุมัติ, คลังสื่อ, ตั้งเวลา, คิว, engine เผยแพร่ (กับ mock); หน้าเว็บ Phase 2; OAuth server |
+| 🧪 จำลอง | Mailpit แทน SMTP จริง; mock provider; adapter ทั้ง 12 แพลตฟอร์มทดสอบกับ stub server; S3 ทดสอบกับ SigV4 fake |
 | 🔑 รอ Credential/การอนุมัติ | Google OAuth client, SMTP production (Amazon SES), Meta App + App Review, X API credits, TikTok audit, YouTube OAuth verification, LINE OA plan, GBP/LinkedIn API access, AI API keys, S3 credentials ของ bucket `dream-social-media` |
-| ⏳ ยังไม่เริ่ม | Phase 2–8 |
+| ⏳ ยังไม่เริ่ม | AI, automation, TCAS, analytics (มีเฉพาะ schema), Google Sheets, FFmpeg transcode, OTel/Sentry, Phase 8 |
 
 ## Blockers / สิ่งที่ต้องให้เจ้าของตัดสินใจ
 
@@ -85,3 +85,10 @@
 - Bug ที่พบและแก้ระหว่างทดสอบ: clock skew ระหว่างแอปกับ DB ทำให้ outbox event ถูกหน่วง (ใช้ `now()` ของ DB), timestamp ออกเป็น +07:00 (บังคับ UTC), idempotency store เก็บ API key token (ไม่เก็บ secret อีกต่อไป), ตัวอักษรย่อชื่อภาษาไทยแสดงสระนำ (ใช้ Intl.Segmenter), invitation accept ของผู้ใช้เดิมที่ไม่ได้ login
 - Architecture review พบและแก้: สมาชิกที่จำกัดแบรนด์ยังลบสมาชิกได้ (แก้ + test), Caddy ไม่เชื่อ Cloudflare ranges (แก้ + `caddy validate`), `go test ./...` เดินเข้า node_modules (แก้ Makefile/CI), test advisory lock เปราะ (เขียนใหม่ให้ deterministic, รัน 10 รอบผ่าน), เพิ่ม test ที่ขาด 4 ชุด
 - ถัดไป: Phase 2 เริ่มที่ P2-01 (migration posts/targets/social_accounts) และ P2-02 (provider interface + mock)
+
+### 2026-12-22 — Phase 2 เสร็จ, Phase 3–4 คืบหน้า
+
+- เปลี่ยนวิธีทำงาน: Sonnet เขียนโค้ด, Opus ให้คำปรึกษาและรีวิว, Haiku ค้นหาและตรวจงานย่อย, lead ตรวจซ้ำและ commit
+- เพิ่ม adapter ครบ 12 แพลตฟอร์ม, วิธีเชื่อมบัญชี, OAuth server และหน้าเว็บ Phase 2 ทั้งหมด (HEAD มี 252 Go test functions, OpenAPI 130 operations)
+- รีวิวพบและแก้: ส่งซ้ำทันทีเมื่อโพสต์ยังไม่ขึ้นในรายการ, worker ที่เสียงานไปแล้วยังส่งต่อได้, API key ถูกนับเป็นคน, AI อนุมัติงานของ AI ได้, autosave ล้างฟอร์มสร้างโพสต์, เส้นทาง OAuth ใน Caddy ผิด, ช่องโหว่ Go stdlib (อัปเป็น 1.27.5)
+- **ค้างอยู่:** P3-11 (ส่งซ้ำทั้งหมด) ต้องเสร็จก่อนเปิดโพสต์จริง และก่อน commit MCP server

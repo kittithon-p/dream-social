@@ -4,6 +4,16 @@
 
 ## [Unreleased]
 
+### Added — Phase 3–4 (กำลังทำ)
+- Adapter 12 แพลตฟอร์ม (Facebook, Instagram, Threads, X, TikTok, YouTube, LinkedIn, Pinterest, LINE OA, Google Business, Bluesky, Mastodon) ทดสอบกับ stub server เท่านั้น
+- เชื่อมบัญชี LINE, Bluesky, Mastodon และเลือกบอร์ด Pinterest
+- OAuth 2.1 server สำหรับ MCP client, หน้ายินยอม, หน้าดูและถอนสิทธิ์แอป; เปลี่ยนรหัสผ่าน ปิด 2FA หรือออกจาก Workspace จะถอนสิทธิ์อัตโนมัติ
+- หน้าเว็บ Phase 2 ครบ พร้อม smoke test ที่ครอบคลุมการสร้าง อนุมัติ ตั้งเวลา และยกเลิกโพสต์
+
+### Fixed — Publishing
+- ไม่ส่งซ้ำทันทีเมื่อไม่พบโพสต์ในรายการล่าสุด แต่ตรวจซ้ำจนครบ 15 นาที
+- worker ที่เสีย attempt ไปแล้วหยุดก่อนส่ง และ 5xx จากคำสั่งเผยแพร่ถือว่าไม่รู้ผล
+
 ### Added — Phase 2 (Core Publishing)
 - Schema `00003`/`00004`: social accounts + encrypted credentials + account leases, media, campaigns, templates, posts, immutable versions (trigger), targets, posting rules/slots, schedules, queue pauses, publishing jobs/attempts/logs, approvals, notifications
 - Publishing engine: job lease + fencing token ต่อบัญชี, retry exponential + full jitter (base 30s, cap 1h), dead letter, UNKNOWN → reconcile (ไม่ retry แบบสุ่ม), partial success, manual retry เฉพาะ target ที่ล้ม, ตรวจแบรนด์ซ้ำก่อนส่งทุกครั้ง, guard `ALLOW_REAL_PUBLISHING` + `publish_mode=live`
