@@ -72,7 +72,7 @@ func (s *Service) Clean(ctx context.Context, assetID uuid.UUID) (store.MediaAsse
 	}
 	if errors.Is(err, storage.ErrNotFound) {
 		// For example after restoring a backup that names files removed since: no later try can bring it back.
-		return m, &permanentError{"the file is gone"}
+		return m, errFileGone
 	}
 	if err != nil {
 		return m, err
@@ -187,12 +187,16 @@ func (s *Service) cleanCopy(ctx context.Context, up *store.MediaSetCleanedParams
 	return s.Store.Put(ctx, up.StorageKey, f, up.SizeBytes, up.MimeType)
 }
 
+// errFileGone: the row names a file the storage does not have.
+var errFileGone = &permanentError{"the file is gone"}
+
 // handleCleanEvent is the outbox handler of TopicClean. One task works through files one after the other, so that
 // cleaning never holds more than one of the worker's slots, however many files wait.
 func (s *Service) handleCleanEvent(ctx context.Context, _ store.OutboxEvent) error {
 	// Files that failed for a reason that may pass, since the last one that worked.
 	var failed []uuid.UUID
 	var last error
+	worked := false
 	giveBack := func() error {
 		errs := []error{last}
 		for _, id := range failed {
@@ -214,8 +218,8 @@ func (s *Service) handleCleanEvent(ctx context.Context, _ store.OutboxEvent) err
 		var bad *permanentError
 		switch {
 		case err == nil, db.IsNotFound(err):
-			failed = nil // storage works: what failed before keeps its attempt
-		case errors.As(err, &bad):
+			failed, worked = nil, true // storage works: what failed before keeps its attempt
+		case errors.As(err, &bad) && (worked || !errors.Is(err, errFileGone)):
 			// This file cannot be cleaned and stays unpublishable; the others go on.
 			s.Log.ErrorContext(ctx, "media could not be cleaned and will not be published until it is", "asset_id", rows[0].ID, "err", err)
 		default:

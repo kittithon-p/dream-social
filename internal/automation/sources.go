@@ -15,6 +15,7 @@ import (
 
 	"github.com/kittithon-p/dream-social/internal/locales"
 	"github.com/kittithon-p/dream-social/internal/outbox"
+	"github.com/kittithon-p/dream-social/internal/plans"
 	"github.com/kittithon-p/dream-social/internal/platform/db"
 	"github.com/kittithon-p/dream-social/internal/platform/httpx"
 	"github.com/kittithon-p/dream-social/internal/rbac"
@@ -244,6 +245,13 @@ func (s *Service) tellNotScheduled(ctx context.Context, q *store.Queries, run st
 func (s *Service) dispatch(ctx context.Context, a store.Automation, ev Event) error {
 	if !s.Deferred {
 		return s.Fire(ctx, a, ev)
+	}
+	if on, err := s.Plans.Allowed(ctx, s.q(), a.WorkspaceID, plans.FeatureAutomation); err != nil || !on {
+		return err
+	}
+	// The worker may be behind: what already waits is not queued again every minute.
+	if waiting, err := s.q().AutoFireWaiting(ctx, store.AutoFireWaitingParams{AutomationID: a.ID.String(), DedupeKey: ev.Key}); err != nil || waiting {
+		return err
 	}
 	if _, err := s.q().AutoGetRunByKey(ctx, store.AutoGetRunByKeyParams{AutomationID: a.ID, DedupeKey: ev.Key}); !db.IsNotFound(err) {
 		return err // already run, or the lookup failed

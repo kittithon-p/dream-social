@@ -58,6 +58,10 @@ func TestSchedulerQueuesRunsForTheWorker(t *testing.T) {
 		}
 	}
 	tick()
+	tick()
+	if got := f.scalar("SELECT count(*)::text FROM outbox_events WHERE topic = $1", automation.TopicFire); got != "1" {
+		t.Fatal("queued", got)
+	}
 	if len(f.runs(rule.ID)) != 0 {
 		t.Fatal("ran in the scheduler")
 	}

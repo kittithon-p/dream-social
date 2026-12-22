@@ -82,6 +82,8 @@ func mapErr(err error) error {
 	var apiErr smithy.APIError
 	if errors.As(err, &apiErr) {
 		switch apiErr.ErrorCode() {
+		case "NoSuchBucket": // the setup is wrong, the file may well be there
+			return err
 		case "NoSuchKey", "NotFound", "404":
 			return ErrNotFound
 		}

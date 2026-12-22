@@ -41,8 +41,10 @@ type (
 		AccountIDs []string `json:"account_ids,omitempty"`
 		Template   string   `json:"template,omitempty" jsonschema:"create_draft text; {{title}} {{url}} {{excerpt}}"`
 		UseAI      bool     `json:"use_ai,omitempty"`
-		Message    string   `json:"message,omitempty"`
-		WebhookID  string   `json:"webhook_id,omitempty"`
+		// AttachPicture: create_draft puts the article's picture on the draft.
+		AttachPicture bool   `json:"attach_picture,omitempty" jsonschema:"create_draft: put the article picture on the draft (it may belong to someone else; off unless the user asks)"`
+		Message       string `json:"message,omitempty"`
+		WebhookID     string `json:"webhook_id,omitempty"`
 	}
 	ruleArgs struct {
 		Name          string            `json:"name"`
