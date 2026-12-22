@@ -1,6 +1,6 @@
 # Optional self-hosted monitoring (Prometheus + Grafana, both free). Start with:
 #   printf '%s' "$METRICS_TOKEN" > infrastructure/monitoring/metrics_token && chmod 600 infrastructure/monitoring/metrics_token
-#   docker compose -f docker-compose.yml -f docker-compose.monitoring.yml up -d prometheus grafana
+#   docker compose -f docker-compose.yml -f docker-compose.monitoring.yml up -d prometheus grafana node-exporter
 # Grafana listens on 127.0.0.1:3001 only; reach it through an SSH tunnel, never expose it publicly.
 services:
   prometheus:
@@ -25,7 +25,10 @@ services:
     mem_limit: ${NODE_EXPORTER_MEMORY:-128m}
     command: ["--path.rootfs=/host", "--collector.disable-defaults", "--collector.filesystem"]
     volumes:
-      - /:/host:ro,rslave # the server's file systems, read-only
+      # The server's file systems, read-only. The exporter only reports sizes, but keep .env and backups chmod 600: a
+      # process with this mount can read whatever everybody on the server may read.
+      - /:/host:ro
+      # (without rslave, which Docker Desktop and rootless Docker refuse: a disk mounted later is seen after a restart)
     networks: [backend]
   grafana:
     image: grafana/grafana:13.4.0

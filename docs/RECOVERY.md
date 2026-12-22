@@ -47,7 +47,7 @@ These came out of the runs above and were fixed with tests; the stack runs below
 - **An emptied Redis** left e-mails, media processing and webhooks waiting up to 30 minutes. The scheduler now keeps a marker in Redis; when it is gone, the waiting work is queued again within 10 seconds (`TestEmptiedRedisGetsItsWaitingWorkBack`, `TestDispatchedJobsCanBeTakenBack`).
 - **A backlog on one account** went out at about one post per 30 s, in no particular order. All due jobs of the account were handed out together and collided. Now one job per account is handed out, earliest planned first, every second (`TestBacklogOfOneAccountKeepsItsPlannedOrder`). A job that fails before it can start waits longer each time and is given up after about an hour, so it cannot hold the account back (`TestJobThatCannotStartDoesNotBlockItsAccount`).
 - **The API answered 500 while PostgreSQL was away.** It answers 503 with `Retry-After`; the OAuth token endpoint answers `temporarily_unavailable` (`TestDatabaseOutageAnswers503`).
-- **A full database disk** does not turn `/readyz` red. The monitoring stack now measures the server's disks (node-exporter) and alerts below 10 % free.
+- **A full database disk** does not turn `/readyz` red. The monitoring stack now measures the server's disks (node-exporter) and has an alert rule for less than 10 % free. There is no Alertmanager in the stack: the alert shows in Prometheus and nobody is sent a message, so connect one or look there.
 
 ## Still open
 
