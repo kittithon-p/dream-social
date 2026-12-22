@@ -8,6 +8,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 
 import { ArticlesPanel } from './articles-panel'
 import { ConnectionsPanel } from './connections-panel'
+import { EventWebhooksPanel } from './event-webhooks-panel'
 
 export function IntegrationsView() {
   const { dict } = useI18n()
@@ -23,6 +24,7 @@ export function IntegrationsView() {
         <TabsList>
           {canManage ? <TabsTrigger value="connections">{copy.tabs.connections}</TabsTrigger> : null}
           {canRead ? <TabsTrigger value="articles">{copy.tabs.articles}</TabsTrigger> : null}
+          {canManage ? <TabsTrigger value="webhooks">{dict.eventWebhooks.tab}</TabsTrigger> : null}
         </TabsList>
         {canManage ? (
           <TabsContent value="connections" className="pt-4">
@@ -32,6 +34,11 @@ export function IntegrationsView() {
         {canRead ? (
           <TabsContent value="articles" className="pt-4">
             <ArticlesPanel />
+          </TabsContent>
+        ) : null}
+        {canManage ? (
+          <TabsContent value="webhooks" className="pt-4">
+            <EventWebhooksPanel />
           </TabsContent>
         ) : null}
       </Tabs>

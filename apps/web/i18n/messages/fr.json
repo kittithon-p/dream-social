@@ -459,6 +459,7 @@
     "uploadProgress": "{percent} %",
     "uploaded": "{name} importé",
     "uploadFailed": "Échec de l’import de {name}",
+    "duplicateMark": "Fichier en double",
     "duplicateWarning": "Ce fichier est un doublon de « {name} »",
     "rejectedType": "{name} : type de fichier non pris en charge",
     "rejectedSize": "{name} : fichier trop volumineux",

@@ -459,6 +459,7 @@
     "uploadProgress": "{percent}%",
     "uploaded": "{name} terunggah",
     "uploadFailed": "Gagal mengunggah {name}",
+    "duplicateMark": "File duplikat",
     "duplicateWarning": "File ini duplikat dari “{name}” yang sudah ada",
     "rejectedType": "{name}: jenis file tidak didukung",
     "rejectedSize": "{name}: file terlalu besar",

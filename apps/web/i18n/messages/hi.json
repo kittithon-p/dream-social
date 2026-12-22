@@ -459,6 +459,7 @@
     "uploadProgress": "{percent}%",
     "uploaded": "{name} अपलोड हुई",
     "uploadFailed": "{name} अपलोड नहीं हो सकी",
+    "duplicateMark": "डुप्लिकेट फ़ाइल",
     "duplicateWarning": "यह फ़ाइल मौजूदा “{name}” की डुप्लिकेट है",
     "rejectedType": "{name}: असमर्थित फ़ाइल प्रकार",
     "rejectedSize": "{name}: फ़ाइल बहुत बड़ी है",

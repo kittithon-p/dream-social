@@ -459,6 +459,7 @@
     "uploadProgress": "{percent}%",
     "uploaded": "{name}을(를) 업로드했습니다",
     "uploadFailed": "{name} 업로드에 실패했습니다",
+    "duplicateMark": "중복 파일",
     "duplicateWarning": "이 파일은 기존의 “{name}” 파일과 같습니다",
     "rejectedType": "{name}: 지원하지 않는 파일 형식",
     "rejectedSize": "{name}: 파일이 너무 큼",

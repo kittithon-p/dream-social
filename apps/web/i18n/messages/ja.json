@@ -459,6 +459,7 @@
     "uploadProgress": "{percent}%",
     "uploaded": "{name} をアップロードしました",
     "uploadFailed": "{name} のアップロードに失敗しました",
+    "duplicateMark": "重複ファイル",
     "duplicateWarning": "このファイルは既存の「{name}」と重複しています",
     "rejectedType": "{name}：対応していない形式です",
     "rejectedSize": "{name}：ファイルが大きすぎます",

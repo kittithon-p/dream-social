@@ -459,6 +459,7 @@
     "uploadProgress": "{percent} %",
     "uploaded": "{name} hochgeladen",
     "uploadFailed": "Hochladen von {name} fehlgeschlagen",
+    "duplicateMark": "Doppelte Datei",
     "duplicateWarning": "Diese Datei ist ein Duplikat von „{name}“",
     "rejectedType": "{name}: Dateityp nicht unterstützt",
     "rejectedSize": "{name}: Datei zu groß",

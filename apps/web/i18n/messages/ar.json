@@ -459,6 +459,7 @@
     "uploadProgress": "{percent}%",
     "uploaded": "رُفع {name}",
     "uploadFailed": "فشل رفع {name}",
+    "duplicateMark": "ملف مكرر",
     "duplicateWarning": "هذا الملف مكرر للملف الموجود «{name}»",
     "rejectedType": "{name}: نوع ملف غير مدعوم",
     "rejectedSize": "{name}: الملف كبير جدًا",

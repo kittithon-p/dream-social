@@ -459,6 +459,7 @@
     "uploadProgress": "{percent}%",
     "uploaded": "{name} enviado",
     "uploadFailed": "Falha ao enviar {name}",
+    "duplicateMark": "Arquivo duplicado",
     "duplicateWarning": "Este arquivo é uma duplicata de “{name}”",
     "rejectedType": "{name}: tipo de arquivo não aceito",
     "rejectedSize": "{name}: arquivo grande demais",

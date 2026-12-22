@@ -459,6 +459,7 @@
     "uploadProgress": "{percent}%",
     "uploaded": "Đã tải lên {name}",
     "uploadFailed": "Tải {name} lên thất bại",
+    "duplicateMark": "Tệp trùng lặp",
     "duplicateWarning": "Tệp này trùng với “{name}” đã có",
     "rejectedType": "{name}: loại tệp không được hỗ trợ",
     "rejectedSize": "{name}: tệp quá lớn",

@@ -459,6 +459,7 @@
     "uploadProgress": "{percent}%",
     "uploaded": "已上传 {name}",
     "uploadFailed": "{name} 上传失败",
+    "duplicateMark": "重复文件",
     "duplicateWarning": "此文件与现有的“{name}”重复",
     "rejectedType": "{name}：不支持的文件类型",
     "rejectedSize": "{name}：文件过大",

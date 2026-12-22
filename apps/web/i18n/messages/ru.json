@@ -459,6 +459,7 @@
     "uploadProgress": "{percent}%",
     "uploaded": "{name} загружен",
     "uploadFailed": "Не удалось загрузить {name}",
+    "duplicateMark": "Дубликат файла",
     "duplicateWarning": "Этот файл повторяет уже имеющийся «{name}»",
     "rejectedType": "{name}: тип файла не поддерживается",
     "rejectedSize": "{name}: файл слишком большой",
