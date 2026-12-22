@@ -25,6 +25,7 @@ error body_too_large
 error brand_inactive
 error brand_mismatch
 error brand_scope
+error bulk_not_processed
 error confirmation_required
 error connect_failed
 error content_changed
@@ -32,6 +33,12 @@ error content_invalid
 error credential_missing
 error csrf_failed
 error data_changed
+error delete_account_gone
+error delete_failed
+error delete_not_published
+error delete_real_disabled
+error delete_reconnect
+error delete_unsupported
 error email_taken
 error engine_unavailable
 error fetch_failed
@@ -979,6 +986,7 @@ response GET /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.version.ta
 response GET /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.version.targets[].account_name string
 response GET /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.version.targets[].account_username string|null
 response GET /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.version.targets[].attempt_count integer
+response GET /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.version.targets[].can_delete boolean
 response GET /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.version.targets[].caption string|null
 response GET /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.version.targets[].content_format string
 response GET /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.version.targets[].external_post_id string|null
@@ -1000,6 +1008,7 @@ response GET /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.version.ta
 response GET /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.version.targets[].provider string
 response GET /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.version.targets[].publish_mode string
 response GET /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.version.targets[].published_at string|null (date-time)
+response GET /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.version.targets[].removed_at string|null (date-time)
 response GET /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.version.targets[].scheduled_at string|null (date-time)
 response GET /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.version.targets[].social_account_id string (uuid)
 response GET /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.version.targets[].status string
@@ -1041,6 +1050,7 @@ response GET /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.versions[]
 response GET /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.versions[].targets[].account_name string
 response GET /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.versions[].targets[].account_username string|null
 response GET /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.versions[].targets[].attempt_count integer
+response GET /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.versions[].targets[].can_delete boolean
 response GET /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.versions[].targets[].caption string|null
 response GET /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.versions[].targets[].content_format string
 response GET /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.versions[].targets[].external_post_id string|null
@@ -1062,6 +1072,7 @@ response GET /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.versions[]
 response GET /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.versions[].targets[].provider string
 response GET /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.versions[].targets[].publish_mode string
 response GET /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.versions[].targets[].published_at string|null (date-time)
+response GET /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.versions[].targets[].removed_at string|null (date-time)
 response GET /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.versions[].targets[].scheduled_at string|null (date-time)
 response GET /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.versions[].targets[].social_account_id string (uuid)
 response GET /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.versions[].targets[].status string
@@ -1273,6 +1284,7 @@ response PATCH /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.version.
 response PATCH /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.version.targets[].account_name string
 response PATCH /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.version.targets[].account_username string|null
 response PATCH /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.version.targets[].attempt_count integer
+response PATCH /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.version.targets[].can_delete boolean
 response PATCH /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.version.targets[].caption string|null
 response PATCH /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.version.targets[].content_format string
 response PATCH /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.version.targets[].external_post_id string|null
@@ -1294,6 +1306,7 @@ response PATCH /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.version.
 response PATCH /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.version.targets[].provider string
 response PATCH /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.version.targets[].publish_mode string
 response PATCH /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.version.targets[].published_at string|null (date-time)
+response PATCH /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.version.targets[].removed_at string|null (date-time)
 response PATCH /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.version.targets[].scheduled_at string|null (date-time)
 response PATCH /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.version.targets[].social_account_id string (uuid)
 response PATCH /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.version.targets[].status string
@@ -1600,6 +1613,7 @@ response POST /api/v1/workspaces/{workspaceID}/posts 201 data.version.targets[] 
 response POST /api/v1/workspaces/{workspaceID}/posts 201 data.version.targets[].account_name string
 response POST /api/v1/workspaces/{workspaceID}/posts 201 data.version.targets[].account_username string|null
 response POST /api/v1/workspaces/{workspaceID}/posts 201 data.version.targets[].attempt_count integer
+response POST /api/v1/workspaces/{workspaceID}/posts 201 data.version.targets[].can_delete boolean
 response POST /api/v1/workspaces/{workspaceID}/posts 201 data.version.targets[].caption string|null
 response POST /api/v1/workspaces/{workspaceID}/posts 201 data.version.targets[].content_format string
 response POST /api/v1/workspaces/{workspaceID}/posts 201 data.version.targets[].external_post_id string|null
@@ -1621,6 +1635,7 @@ response POST /api/v1/workspaces/{workspaceID}/posts 201 data.version.targets[].
 response POST /api/v1/workspaces/{workspaceID}/posts 201 data.version.targets[].provider string
 response POST /api/v1/workspaces/{workspaceID}/posts 201 data.version.targets[].publish_mode string
 response POST /api/v1/workspaces/{workspaceID}/posts 201 data.version.targets[].published_at string|null (date-time)
+response POST /api/v1/workspaces/{workspaceID}/posts 201 data.version.targets[].removed_at string|null (date-time)
 response POST /api/v1/workspaces/{workspaceID}/posts 201 data.version.targets[].scheduled_at string|null (date-time)
 response POST /api/v1/workspaces/{workspaceID}/posts 201 data.version.targets[].social_account_id string (uuid)
 response POST /api/v1/workspaces/{workspaceID}/posts 201 data.version.targets[].status string
