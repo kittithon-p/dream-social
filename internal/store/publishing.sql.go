@@ -311,7 +311,10 @@ func (q *Queries) CreatePublishingJob(ctx context.Context, arg CreatePublishingJ
 const deferUnpreparedJob = `-- name: DeferUnpreparedJob :one
 UPDATE publishing_jobs SET prepare_failures = prepare_failures + 1, status = 'retry_wait', locked_by = NULL, locked_until = NULL,
   run_at = now() + make_interval(secs => LEAST(3600, 30 * power(2, LEAST(prepare_failures, 10)))::float8)
-WHERE id = $1 AND status IN ('dispatched', 'queued', 'retry_wait', 'reconciling') RETURNING prepare_failures
+WHERE id = $1 AND status IN ('dispatched', 'queued', 'retry_wait', 'reconciling')
+  -- Not a job another worker is checking at this moment.
+  AND NOT (status = 'reconciling' AND locked_until IS NOT NULL AND locked_until > now())
+RETURNING prepare_failures
 `
 
 // DeferUnpreparedJob puts a job that failed before it started back with a delay that doubles, up to an hour.
@@ -941,7 +944,7 @@ func (q *Queries) RenewJobLease(ctx context.Context, arg RenewJobLeaseParams) (i
 }
 
 const reopenJob = `-- name: ReopenJob :one
-UPDATE publishing_jobs SET status = 'queued', run_at = $1, attempt_count = 0, finished_at = NULL, started_at = NULL, dispatched_at = NULL,
+UPDATE publishing_jobs SET status = 'queued', run_at = $1, attempt_count = 0, prepare_failures = 0, finished_at = NULL, started_at = NULL, dispatched_at = NULL,
   locked_by = NULL, locked_until = NULL, last_error_kind = NULL, last_error_code = NULL, last_error_message = NULL, trace_parent = $2
 WHERE id = $3 AND status IN ('succeeded', 'failed', 'dead', 'cancelled') RETURNING id, workspace_id, brand_id, post_target_id, social_account_id, kind, status, run_at, priority, attempt_count, max_attempts, provider_idempotency_key, locked_by, locked_until, fencing_token, dispatched_at, started_at, finished_at, last_error_kind, last_error_code, last_error_message, created_by_type, created_by_user_id, created_at, updated_at, trace_parent, answer_lost, prepare_failures
 `
@@ -1086,7 +1089,7 @@ func (q *Queries) StartJob(ctx context.Context, arg StartJobParams) (PublishingJ
 }
 
 const startReconcile = `-- name: StartReconcile :one
-UPDATE publishing_jobs SET status = 'reconciling', started_at = now(), locked_by = $1,
+UPDATE publishing_jobs SET status = 'reconciling', started_at = now(), prepare_failures = 0, locked_by = $1,
   locked_until = now() + make_interval(secs => $2::float8), fencing_token = $3
 WHERE id = $4 AND status IN ('dispatched', 'queued', 'retry_wait', 'reconciling') RETURNING id, workspace_id, brand_id, post_target_id, social_account_id, kind, status, run_at, priority, attempt_count, max_attempts, provider_idempotency_key, locked_by, locked_until, fencing_token, dispatched_at, started_at, finished_at, last_error_kind, last_error_code, last_error_message, created_by_type, created_by_user_id, created_at, updated_at, trace_parent, answer_lost, prepare_failures
 `

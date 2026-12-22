@@ -210,3 +210,26 @@ func TestHumanResendOnlyAfterTheSessionIsGone(t *testing.T) {
 	}
 	pt.Equal(t, "no new session yet", s.Count("POST", initURL), 0)
 }
+
+// The permission is used by the chunk it let through; a session that disappears afterwards needs a new one.
+func TestPermissionToResendIsUsedByTheLastChunk(t *testing.T) {
+	s, p := setup(t)
+	s.On("PUT", "/session", pt.Seq(
+		pt.Reply(http.StatusPermanentRedirect, map[string]any{}), // status query: nothing received
+		pt.Reply(500, map[string]any{}),                          // the last chunk's answer is lost
+		pt.Reply(404, map[string]any{}),                          // the session is gone
+	))
+	mark := time.Now().UTC().Format(time.RFC3339Nano)
+	cp := &pt.Checkpoints{}
+	r := video(cp)
+	r.PriorState = map[string]any{"session_uri": s.URL + "/session", social.StateCreateSent: mark, social.StateResendFor: mark}
+	if _, err := p.Publish(context.Background(), cred(), r); err == nil {
+		t.Fatal("the lost answer must be an error")
+	}
+	r.PriorState = cp.Last()
+	_, err := p.Publish(context.Background(), cred(), r)
+	if social.AsError(err).Code != social.CodeResendNeedsConfirmation {
+		t.Fatalf("error = %v", err)
+	}
+	pt.Equal(t, "no new session", s.Count("POST", initURL), 0)
+}

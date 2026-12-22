@@ -100,7 +100,7 @@ DELETE FROM publishing_logs WHERE created_at < $1;
 -- ReopenJob puts a finished job of a target back in the queue (manual retry / reschedule after cancel). It keeps the
 -- provider idempotency key (unique per account), so providers that dedupe never see a second post. The attempt budget restarts.
 -- name: ReopenJob :one
-UPDATE publishing_jobs SET status = 'queued', run_at = @run_at, attempt_count = 0, finished_at = NULL, started_at = NULL, dispatched_at = NULL,
+UPDATE publishing_jobs SET status = 'queued', run_at = @run_at, attempt_count = 0, prepare_failures = 0, finished_at = NULL, started_at = NULL, dispatched_at = NULL,
   locked_by = NULL, locked_until = NULL, last_error_kind = NULL, last_error_code = NULL, last_error_message = NULL, trace_parent = sqlc.narg(trace_parent)
 WHERE id = @id AND status IN ('succeeded', 'failed', 'dead', 'cancelled') RETURNING *;
 
@@ -117,7 +117,7 @@ ORDER BY t.scheduled_at NULLS LAST LIMIT 5000;
 -- StartReconcile takes a job whose previous attempt may have reached the provider (in_flight/unknown). It does not
 -- count as a new attempt: the worker only asks the provider whether the post exists.
 -- name: StartReconcile :one
-UPDATE publishing_jobs SET status = 'reconciling', started_at = now(), locked_by = @locked_by,
+UPDATE publishing_jobs SET status = 'reconciling', started_at = now(), prepare_failures = 0, locked_by = @locked_by,
   locked_until = now() + make_interval(secs => @lease_seconds::float8), fencing_token = @fencing_token
 WHERE id = @id AND status IN ('dispatched', 'queued', 'retry_wait', 'reconciling') RETURNING *;
 
@@ -145,7 +145,10 @@ SELECT EXISTS (SELECT 1 FROM publishing_jobs WHERE post_target_id = $1 AND answe
 -- name: DeferUnpreparedJob :one
 UPDATE publishing_jobs SET prepare_failures = prepare_failures + 1, status = 'retry_wait', locked_by = NULL, locked_until = NULL,
   run_at = now() + make_interval(secs => LEAST(3600, 30 * power(2, LEAST(prepare_failures, 10)))::float8)
-WHERE id = @id AND status IN ('dispatched', 'queued', 'retry_wait', 'reconciling') RETURNING prepare_failures;
+WHERE id = @id AND status IN ('dispatched', 'queued', 'retry_wait', 'reconciling')
+  -- Not a job another worker is checking at this moment.
+  AND NOT (status = 'reconciling' AND locked_until IS NOT NULL AND locked_until > now())
+RETURNING prepare_failures;
 
 -- RequeueDispatchedJobs takes back jobs that were handed to a queue which no longer holds them.
 -- name: RequeueDispatchedJobs :execrows

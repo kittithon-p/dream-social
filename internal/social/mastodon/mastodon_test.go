@@ -180,3 +180,30 @@ func TestLostAnswerIsRememberedThroughLaterRefusals(t *testing.T) {
 	}
 	pt.Equal(t, "creates", s.Count("POST", statuses), 2)
 }
+
+// A person's "send again" covers one repeat. It must not let a later automatic attempt skip the check.
+func TestPermissionToResendIsUsedOnce(t *testing.T) {
+	s, p := setup(t)
+	s.On("POST", statuses, pt.Seq(pt.Reply(500, map[string]any{}), pt.Reply(500, map[string]any{}), posted("2")))
+	cp := &pt.Checkpoints{}
+	r := req(social.FormatText, "hello", cp)
+	_, err := p.Publish(context.Background(), cred(), r)
+	pt.Kind(t, err, social.Retryable)
+	r.PriorState = cp.Last()
+	r.PriorState[social.StateResendFor] = r.PriorState[social.StateCreateSent]
+	_, err = p.Publish(context.Background(), cred(), r)
+	pt.Kind(t, err, social.Retryable)
+	r.PriorState = cp.Last()
+	now := time.Now()
+	p.cfg.Now = func() time.Time { return now.Add(2 * time.Hour) }
+	newer := make([]any, 40) // a full list that does not reach back to the first attempt
+	for i := range newer {
+		newer[i] = map[string]any{"id": fmt.Sprint(100 + i), "content": "<p>other</p>", "created_at": now.UTC().Format(time.RFC3339Nano)}
+	}
+	s.On("GET", "/api/v1/accounts/7/statuses", pt.Reply(200, newer))
+	_, err = p.Publish(context.Background(), cred(), r)
+	if social.AsError(err).Code != social.CodeResendNeedsConfirmation {
+		t.Fatalf("error = %v", err)
+	}
+	pt.Equal(t, "creates", s.Count("POST", statuses), 2)
+}

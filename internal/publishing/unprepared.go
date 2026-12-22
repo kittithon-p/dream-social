@@ -22,6 +22,9 @@ func (e *Engine) prepareFailed(ctx context.Context, jobID uuid.UUID, cause error
 	}
 	q := store.New(e.pool)
 	n, err := q.DeferUnpreparedJob(ctx, jobID)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return cause // taken up by someone else meanwhile
+	}
 	if err != nil {
 		return errors.Join(cause, err)
 	}

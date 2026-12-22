@@ -14,8 +14,13 @@ const keyCreateSent = social.StateCreateSent
 
 // Creating checkpoints that the post-creating request is about to be sent. The time of the first request whose outcome
 // is still unknown is kept: platforms forget keys counting from then, and a later attempt must look the post up.
+// A person's permission to send that request again is used up here, before it is sent, so that it cannot authorise a
+// later automatic repeat as well.
 func (s *State) Creating(ctx context.Context, now time.Time) error {
 	if s.Str(keyCreateSent) != "" {
+		if s.ResendRequested() {
+			return s.Delete(ctx, social.StateResendFor)
+		}
 		return nil
 	}
 	return s.Save(ctx, map[string]any{keyCreateSent: now.UTC().Format(time.RFC3339Nano)})
