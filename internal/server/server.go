@@ -37,6 +37,7 @@ import (
 	"github.com/kittithon-p/dream-social/internal/platform/tracing"
 	"github.com/kittithon-p/dream-social/internal/posts"
 	"github.com/kittithon-p/dream-social/internal/rbac"
+	schedulingapi "github.com/kittithon-p/dream-social/internal/scheduling/httpapi"
 	"github.com/kittithon-p/dream-social/internal/social"
 	"github.com/kittithon-p/dream-social/internal/socialaccounts"
 	"github.com/kittithon-p/dream-social/internal/tcas"
@@ -100,6 +101,7 @@ func New(d Deps) http.Handler {
 		accountsSvc.Routes(r)
 		postsSvc.Routes(r)
 		approvalSvc.Routes(r)
+		schedulingapi.New(d.Pool).Routes(r)
 		notifier.Routes(r)
 		integrationsSvc.Routes(r)
 		(&analytics.Reports{Pool: d.Pool, YouTubeApproved: d.Cfg.Analytics.YouTubeApproved, FontDir: d.Cfg.Analytics.FontDir}).Routes(r)
