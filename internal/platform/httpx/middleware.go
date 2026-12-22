@@ -42,6 +42,18 @@ func ClientIP(ctx context.Context) netip.Addr {
 	return a
 }
 
+// RateKey is the client address as rate limits count it: IPv4 as it is, IPv6 by its /64, which one subscriber or
+// machine usually has to itself.
+func RateKey(ctx context.Context) string {
+	a := ClientIP(ctx).Unmap()
+	if a.Is6() {
+		if p, err := a.Prefix(64); err == nil {
+			return p.String()
+		}
+	}
+	return a.String()
+}
+
 // ClientIPPtr is ClientIP as a pointer, nil when unknown (for nullable inet columns).
 func ClientIPPtr(ctx context.Context) *netip.Addr {
 	if a := ClientIP(ctx); a.IsValid() {

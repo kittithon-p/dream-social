@@ -66,6 +66,7 @@
   "security.password_changed": "Your password was changed",
   "security.two_factor_enabled": "Two-factor authentication was enabled",
   "security.two_factor_disabled": "Two-factor authentication was disabled",
+  "security.two_factor_attempts": "Someone who knows your password is guessing your two-factor codes. Change your password",
   "notify.ai_budget.title": "The AI budget of {brand} has reached its limit",
   "notify.ai_budget.body": "A {task} request was refused.",
   "notify.automation_failed.title": "Automation failed: {name}",

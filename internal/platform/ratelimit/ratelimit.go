@@ -70,23 +70,44 @@ func result(rule Rule, n int, ttl time.Duration) Result {
 // Memory is an in-process limiter for tests and single-process development.
 type Memory struct {
 	mu     sync.Mutex
-	counts map[string]int
+	counts map[string]counter
+	prune  int // size at which ended windows are dropped
 	now    func() time.Time
 }
+
+type counter struct {
+	n   int
+	end time.Time
+}
+
+const pruneAt = 4096
 
 // NewMemory returns an empty in-memory limiter.
 func NewMemory() *Memory { return NewMemoryAt(time.Now) }
 
 // NewMemoryAt is NewMemory with its own clock, so a slow test cannot cross a window boundary.
-func NewMemoryAt(now func() time.Time) *Memory { return &Memory{counts: map[string]int{}, now: now} }
+func NewMemoryAt(now func() time.Time) *Memory {
+	return &Memory{counts: map[string]counter{}, prune: pruneAt, now: now}
+}
 
 // Allow implements Limiter.
 func (m *Memory) Allow(_ context.Context, rule Rule, key string) (Result, error) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
-	k, ttl := windowKey(rule, key, m.now())
-	m.counts[k]++
-	return result(rule, m.counts[k], ttl), nil
+	now := m.now()
+	k, ttl := windowKey(rule, key, now)
+	if len(m.counts) >= m.prune {
+		for old, c := range m.counts {
+			if !c.end.After(now) {
+				delete(m.counts, old)
+			}
+		}
+		m.prune = max(pruneAt, 2*len(m.counts))
+	}
+	c := m.counts[k]
+	c.n, c.end = c.n+1, now.Add(ttl)
+	m.counts[k] = c
+	return result(rule, c.n, ttl), nil
 }
 
 // Reset implements Limiter.

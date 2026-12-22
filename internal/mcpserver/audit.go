@@ -88,7 +88,7 @@ func (s *Server) auditRefusal(ctx context.Context, g *oauthserver.Grant, tool st
 
 // auditRejection records an HTTP request refused before it reached a tool.
 func (s *Server) auditRejection(r *http.Request, g *oauthserver.Grant, action, reason string) {
-	if s.limit(r.Context(), ruleRejectAudit, httpx.ClientIP(r.Context()).String()) != nil {
+	if s.limit(r.Context(), ruleRejectAudit, httpx.RateKey(r.Context())) != nil {
 		return
 	}
 	s.record(r.Context(), g, r.UserAgent(), audit.Entry{Action: action, TargetType: "mcp", TargetID: "endpoint", Metadata: map[string]any{"reason": reason}})

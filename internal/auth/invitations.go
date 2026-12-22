@@ -22,7 +22,7 @@ var errInvalidInvitation = httpx.NotFound("the invitation is invalid, expired or
 
 func (s *Service) handleInvitationLookup(w http.ResponseWriter, r *http.Request) error {
 	ctx := r.Context()
-	if err := s.limit(ctx, ruleInvitationIP, httpx.ClientIP(ctx).String()); err != nil {
+	if err := s.limit(ctx, ruleInvitationIP, httpx.RateKey(ctx)); err != nil {
 		return err
 	}
 	token := r.URL.Query().Get("token")
@@ -74,7 +74,7 @@ func (s *Service) handleInvitationAccept(w http.ResponseWriter, r *http.Request)
 		return err
 	}
 	ctx := r.Context()
-	if err := s.limit(ctx, ruleInvitationIP, httpx.ClientIP(ctx).String()); err != nil {
+	if err := s.limit(ctx, ruleInvitationIP, httpx.RateKey(ctx)); err != nil {
 		return err
 	}
 	if req.Token == "" || len(req.Token) > 200 {

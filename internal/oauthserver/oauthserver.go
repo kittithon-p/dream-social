@@ -151,7 +151,7 @@ func (s *Service) limited(w http.ResponseWriter, r *http.Request, rule ratelimit
 	return true
 }
 
-func clientIP(r *http.Request) string { return httpx.ClientIP(r.Context()).String() }
+func clientIP(r *http.Request) string { return httpx.RateKey(r.Context()) }
 
 // ASMetadata is the RFC 8414 authorization server metadata document.
 func (s *Service) ASMetadata() map[string]any {

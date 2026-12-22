@@ -63,7 +63,7 @@ func (s *Service) handleLogin(w http.ResponseWriter, r *http.Request) error {
 		return err
 	}
 	ctx := r.Context()
-	if err := s.limit(ctx, ruleLoginIP, httpx.ClientIP(ctx).String()); err != nil {
+	if err := s.limit(ctx, ruleLoginIP, httpx.RateKey(ctx)); err != nil {
 		return err
 	}
 	if err := s.limit(ctx, ruleLoginEmail, email); err != nil {
@@ -93,7 +93,10 @@ func (s *Service) handleLogin(w http.ResponseWriter, r *http.Request) error {
 	if u.Status != "active" {
 		return httpx.Forbidden("account_disabled", "this account is disabled")
 	}
-	_ = s.Limiter.Reset(ctx, ruleLoginEmail, email)
+	// With 2FA on, the password alone does not clear the limit: that happens after the second factor.
+	if u.TotpEnabledAt == nil {
+		_ = s.Limiter.Reset(ctx, ruleLoginEmail, email)
+	}
 	if rehash {
 		if h, err := security.HashPassword(req.Password); err == nil {
 			_ = s.q().RehashUserPassword(ctx, store.RehashUserPasswordParams{ID: u.ID, PasswordHash: &h})
@@ -148,10 +151,17 @@ func (s *Service) handleMFAVerify(w http.ResponseWriter, r *http.Request) error 
 	if len(req.Code) > maxCodeLen || len(req.RecoveryCode) > maxCodeLen {
 		return httpx.Validation{"code": "too long"}.Err()
 	}
-	if err := s.limit(ctx, ruleMFA, si.ID.String()); err != nil {
+	revoke := func(err error) error {
 		_, _ = s.q().RevokeSession(ctx, store.RevokeSessionParams{ID: si.ID, UserID: si.UserID, Reason: ptr("mfa_rate_limited")})
 		s.clearSessionCookies(w)
 		return err
+	}
+	if err := s.limit(ctx, ruleMFA, si.ID.String()); err != nil {
+		return revoke(err)
+	}
+	if err := s.limitSecondFactor(ctx, rulesMFASignIn, si.UserID.String()); err != nil {
+		s.alertSecondFactor(ctx, r, si.UserID)
+		return revoke(err)
 	}
 	u, err := s.q().GetUserByID(ctx, si.UserID)
 	if err != nil {
@@ -179,6 +189,8 @@ func (s *Service) handleMFAVerify(w http.ResponseWriter, r *http.Request) error 
 	if err != nil {
 		return err
 	}
+	s.resetLimits(ctx, rulesMFASignIn, u.ID.String())
+	_ = s.Limiter.Reset(ctx, ruleLoginEmail, u.Email)
 	s.setSessionCookies(w, token, exp)
 	httpx.Data(w, http.StatusOK, map[string]any{"user": ToUserDTO(u)})
 	return nil
@@ -243,7 +255,7 @@ func (s *Service) handleRegister(w http.ResponseWriter, r *http.Request) error {
 		return httpx.Forbidden("signup_disabled", "self-service signup is disabled; ask a workspace owner for an invitation")
 	}
 	ctx := r.Context()
-	if err := s.limit(ctx, ruleRegisterIP, httpx.ClientIP(ctx).String()); err != nil {
+	if err := s.limit(ctx, ruleRegisterIP, httpx.RateKey(ctx)); err != nil {
 		return err
 	}
 	var req registerRequest
@@ -330,7 +342,7 @@ func (s *Service) handleForgotPassword(w http.ResponseWriter, r *http.Request) e
 		return err
 	}
 	ctx := r.Context()
-	if err := s.limit(ctx, ruleForgotIP, httpx.ClientIP(ctx).String()); err != nil {
+	if err := s.limit(ctx, ruleForgotIP, httpx.RateKey(ctx)); err != nil {
 		return err
 	}
 	email := NormalizeEmail(req.Email)
@@ -383,7 +395,7 @@ func (s *Service) handleResetPassword(w http.ResponseWriter, r *http.Request) er
 		return httpx.BadRequest("invalid_token", "the reset link is invalid or expired")
 	}
 	ctx := r.Context()
-	if err := s.limit(ctx, ruleForgotIP, httpx.ClientIP(ctx).String()); err != nil {
+	if err := s.limit(ctx, ruleForgotIP, httpx.RateKey(ctx)); err != nil {
 		return err
 	}
 	var u store.User
@@ -428,6 +440,10 @@ func (s *Service) handleResetPassword(w http.ResponseWriter, r *http.Request) er
 	if err != nil {
 		return err
 	}
+	// The mailbox is proven and the old password is gone: whoever was guessing has to start again.
+	s.resetLimits(ctx, rulesMFASignIn, u.ID.String())
+	s.resetLimits(ctx, rulesMFAAction, u.ID.String())
+	_ = s.Limiter.Reset(ctx, ruleLoginEmail, u.Email)
 	s.clearSessionCookies(w)
 	w.WriteHeader(http.StatusNoContent)
 	return nil

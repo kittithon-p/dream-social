@@ -12,6 +12,7 @@ import (
 	"net/http"
 	"net/mail"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/google/uuid"
@@ -69,6 +70,10 @@ type Service struct {
 	Google  GoogleVerifier // nil when Google sign-in is not configured
 	Log     *slog.Logger
 	Now     func() time.Time
+
+	// local counts second-factor guesses while the shared limiter is unavailable.
+	localOnce sync.Once
+	local     *ratelimit.Memory
 }
 
 func (s *Service) q() *store.Queries { return store.New(s.Pool) }

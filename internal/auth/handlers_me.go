@@ -370,6 +370,9 @@ func (s *Service) handleTOTPDisable(w http.ResponseWriter, r *http.Request) erro
 	if u.TotpEnabledAt == nil {
 		return httpx.Conflict("totp_not_enabled", "two-factor authentication is not enabled")
 	}
+	if err := s.limitSecondFactor(ctx, rulesMFAAction, u.ID.String()); err != nil {
+		return err
+	}
 	return db.InTx(ctx, s.Pool, func(q *store.Queries) error {
 		ok, _, err := s.verifySecondFactor(r, q, u, req.Code, "")
 		if err != nil {
@@ -405,7 +408,7 @@ func (s *Service) handleRegenerateRecoveryCodes(w http.ResponseWriter, r *http.R
 	}
 	ctx := r.Context()
 	p := identity.PrincipalFrom(ctx)
-	if err := s.limit(ctx, ruleMFA, "regen:"+p.UserID.String()); err != nil {
+	if err := s.limitSecondFactor(ctx, rulesMFAAction, p.UserID.String()); err != nil {
 		return err
 	}
 	u, err := s.q().GetUserByID(ctx, p.UserID)

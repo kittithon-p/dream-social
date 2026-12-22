@@ -161,7 +161,7 @@ func (s *Service) handleGoogleCallback(w http.ResponseWriter, r *http.Request) {
 		fail("oauth_state", err)
 		return
 	}
-	if err := s.limit(ctx, ruleLoginIP, httpx.ClientIP(ctx).String()); err != nil {
+	if err := s.limit(ctx, ruleLoginIP, httpx.RateKey(ctx)); err != nil {
 		fail("rate_limited", nil)
 		return
 	}

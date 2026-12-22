@@ -66,6 +66,7 @@
   "security.password_changed": "มีการเปลี่ยนรหัสผ่าน",
   "security.two_factor_enabled": "มีการเปิดใช้การยืนยันตัวตนสองขั้นตอน",
   "security.two_factor_disabled": "มีการปิดการยืนยันตัวตนสองขั้นตอน",
+  "security.two_factor_attempts": "มีผู้ที่ทราบรหัสผ่านของคุณกำลังลองเดารหัสยืนยันสองขั้นตอน กรุณาเปลี่ยนรหัสผ่าน",
   "notify.ai_budget.title": "งบ AI ของ {brand} ถึงขีดจำกัดแล้ว",
   "notify.ai_budget.body": "คำขอ {task} ถูกปฏิเสธ",
   "notify.automation_failed.title": "Automation ทำงานไม่สำเร็จ: {name}",

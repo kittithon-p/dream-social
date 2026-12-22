@@ -162,7 +162,7 @@ func limitByIP(l ratelimit.Limiter, rule ratelimit.Rule) func(http.Handler) http
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			if l != nil {
-				if res, err := l.Allow(r.Context(), rule, httpx.ClientIP(r.Context()).String()); err == nil && !res.Allowed {
+				if res, err := l.Allow(r.Context(), rule, httpx.RateKey(r.Context())); err == nil && !res.Allowed {
 					w.Header().Set("Retry-After", strconv.Itoa(int(res.RetryAfter.Seconds())+1))
 					httpx.WriteError(w, r, &httpx.Error{Status: http.StatusTooManyRequests, Code: "rate_limited", Message: "too many requests, retry later"})
 					return
