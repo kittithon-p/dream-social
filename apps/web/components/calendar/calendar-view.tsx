@@ -201,6 +201,8 @@ function CalendarBoard() {
             timeGridDay: { scrollTime: '07:00:00', slotEventOverlap: false },
                       }}
           dayMaxEvents={4}
+          // The "+N more" box is drawn outside the calendar: give it the theme and keep it inside the window.
+          popoverClass="ds-calendar ds-popover"
           nowIndicator
           allDaySlot={false}
           events={events}

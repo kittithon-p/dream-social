@@ -44,7 +44,7 @@ import {
   type MediaAsset,
   type MediaKind,
   type PlatformOverride,
-  type Post,
+  type PostListItem,
   type PublishMode,
 } from './content-schemas'
 import type { SchedulePayload } from '@/lib/composer/schedule'
@@ -206,7 +206,7 @@ export const contentApi = {
     removeFolder: (workspaceId: string, folderId: string) => apiVoid(`${ws(workspaceId)}/media-folders/${enc(folderId)}`, { method: 'DELETE' }),
   },
   posts: {
-    list: (workspaceId: string, params: PostListParams): Promise<CursorPage<Post>> =>
+    list: (workspaceId: string, params: PostListParams): Promise<CursorPage<PostListItem>> =>
       apiPage(`${ws(workspaceId)}/posts`, postListSchema, { query: { ...params, cursor: params.cursor ?? undefined, limit: params.limit ?? 50 } }),
     get: (workspaceId: string, postId: string) => apiData(post(workspaceId, postId), postDetailSchema),
     create: (workspaceId: string, body: PostContentInput) =>

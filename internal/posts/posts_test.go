@@ -257,9 +257,15 @@ func TestPostDraftVersionsAndIsolation(t *testing.T) {
 		t.Fatalf("duplicate = %+v", dup)
 	}
 	// List and filters.
-	list := apitest.Data[[]posts.PostDTO](o.C.Do("GET", apitest.WS(o.WS, "/posts?brand_id="+o.BrandA.String()+"&status=draft&q=แก้ชื่อ"), nil).Expect(200))
+	list := apitest.Data[[]posts.PostListItem](o.C.Do("GET", apitest.WS(o.WS, "/posts?brand_id="+o.BrandA.String()+"&status=draft&q=แก้ชื่อ"), nil).Expect(200))
 	if len(list) != 2 {
 		t.Fatalf("list = %d", len(list))
+	}
+	// A row can be drawn without opening the post: the start of the caption and where it goes.
+	for _, item := range list {
+		if item.CaptionExcerpt == "" || len(item.Providers) != 1 {
+			t.Fatalf("list item caption %q providers %v", item.CaptionExcerpt, item.Providers)
+		}
 	}
 
 	// Brand isolation: an editor of brand B cannot see or touch brand A posts.

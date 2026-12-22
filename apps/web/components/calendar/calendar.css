@@ -22,6 +22,22 @@
   cursor: pointer;
 }
 
+/* A busy day: the list of all its posts scrolls inside the box instead of running off the window. */
+.ds-calendar.ds-popover {
+  display: flex;
+  flex-direction: column;
+  max-width: min(22rem, calc(100vw - 2rem));
+  max-height: min(24rem, 70dvh);
+  overflow: hidden;
+  background: var(--popover);
+  color: var(--popover-foreground);
+}
+.ds-calendar.ds-popover > div:has(.ds-event) {
+  min-height: 0;
+  overflow-y: auto;
+  background: transparent;
+}
+
 .ds-calendar .ds-status-failed,
 .ds-calendar .ds-status-unknown {
   outline: 2px solid var(--destructive);

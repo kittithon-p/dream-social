@@ -266,7 +266,10 @@ export const postSchema = z.object({
   updated_at: timestamp,
 })
 export type Post = z.infer<typeof postSchema>
-export const postListSchema = list(postSchema)
+/** A post as GET /posts lists it: with the start of its caption and the platforms it goes to. */
+export const postListItemSchema = postSchema.extend({ caption_excerpt: text, providers: list(z.string()) })
+export type PostListItem = z.infer<typeof postListItemSchema>
+export const postListSchema = list(postListItemSchema)
 
 export const attemptSchema = z.object({
   attempt_no: z.number().int(),

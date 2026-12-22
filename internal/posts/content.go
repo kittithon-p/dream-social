@@ -401,6 +401,14 @@ type PostDTO struct {
 	UpdatedAt          time.Time       `json:"updated_at"`
 }
 
+// PostListItem is a post as a list shows it.
+type PostListItem struct {
+	PostDTO
+	// CaptionExcerpt is the start of the current caption, for posts without a title.
+	CaptionExcerpt string   `json:"caption_excerpt"`
+	Providers      []string `json:"providers"`
+}
+
 func toPostDTO(p store.Post) PostDTO {
 	return PostDTO{ID: p.ID, BrandID: p.BrandID, CampaignID: p.CampaignID, Title: p.Title, ContentKind: p.ContentKind, Status: p.Status, StatusReason: p.StatusReason, StatusReasonCode: p.StatusReasonCode, StatusReasonParams: p.StatusReasonParams,
 		StatusChangedAt: p.StatusChangedAt, CurrentVersionID: p.CurrentVersionID, ApprovedVersionID: p.ApprovedVersionID, ExpiresAt: p.ExpiresAt, Source: p.Source,
@@ -886,9 +894,25 @@ func (s *Service) handleList(w http.ResponseWriter, r *http.Request) error {
 		c := rows[len(rows)-1].ID.String()
 		next = &c
 	}
-	out := make([]PostDTO, 0, len(rows))
+	ids := make([]uuid.UUID, 0, len(rows))
 	for _, p := range rows {
-		out = append(out, toPostDTO(p))
+		ids = append(ids, p.ID)
+	}
+	summaries, err := s.q().ListPostSummaries(ctx, store.ListPostSummariesParams{WorkspaceID: a.WorkspaceID, PostIds: ids})
+	if err != nil {
+		return err
+	}
+	byPost := make(map[uuid.UUID]store.ListPostSummariesRow, len(summaries))
+	for _, row := range summaries {
+		byPost[row.PostID] = row
+	}
+	out := make([]PostListItem, 0, len(rows))
+	for _, p := range rows {
+		row := byPost[p.ID]
+		if row.Providers == nil {
+			row.Providers = []string{}
+		}
+		out = append(out, PostListItem{PostDTO: toPostDTO(p), CaptionExcerpt: row.Caption, Providers: row.Providers})
 	}
 	httpx.WriteJSON(w, http.StatusOK, map[string]any{"data": out, "next_cursor": next})
 	return nil

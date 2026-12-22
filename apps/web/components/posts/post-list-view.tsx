@@ -1,10 +1,13 @@
 'use client'
 
-import { ExternalLink, FileText as FileTextIcon, Pencil } from 'lucide-react'
+import { useMutation } from '@tanstack/react-query'
+import { ExternalLink, FileText as FileTextIcon, Pencil, RotateCw } from 'lucide-react'
 import Link from 'next/link'
 import { useMemo, useState } from 'react'
+import { toast } from 'sonner'
 
-import { IconLink } from '@/components/common/icon-button'
+import { IconButton, IconLink } from '@/components/common/icon-button'
+import { PlatformIcon } from '@/components/common/platform-icon'
 import { statusReasonText } from '@/lib/i18n/server-text'
 import { useApp } from '@/components/app/app-context'
 import { PageHeader } from '@/components/common/page-header'
@@ -14,12 +17,16 @@ import { useI18n } from '@/components/providers/i18n-provider'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { useCalendar, usePosts } from '@/lib/api/content-hooks'
-import type { Post } from '@/lib/api/content-schemas'
+import { contentApi } from '@/lib/api/content-endpoints'
+import type { PostListItem } from '@/lib/api/content-schemas'
+import { providerLabel } from '@/lib/composer/capabilities'
+import { errorMessage } from '@/lib/errors'
 import { useDebouncedValue } from '@/lib/hooks/use-debounced-value'
 
 import { PostDetailSheet } from './post-detail-sheet'
+import { useInvalidateContent } from './use-content-invalidate'
 import { EDITABLE_STATUSES, postLabel } from './post-labels'
-import { LIST_STATUSES, publishedLinks, type PostListVariant, type PublishedLink } from '@/lib/pages/post-list'
+import { LIST_STATUSES, publishedLinks, RETRYABLE_POST_STATUSES, type PostListVariant, type PublishedLink } from '@/lib/pages/post-list'
 import { BrandDot, ProviderMark, StatusBadge } from './status-badge'
 
 export function PostListView({ variant }: { variant: PostListVariant }) {
@@ -101,13 +108,24 @@ function PostList({ variant }: { variant: PostListVariant }) {
   )
 }
 
-function PostRow({ post, variant, links, onOpen }: { post: Post; variant: PostListVariant; links: PublishedLink[]; onOpen: () => void }) {
-  const { dict } = useI18n()
-  const { brands, can } = useApp()
+function PostRow({ post, variant, links, onOpen }: { post: PostListItem; variant: PostListVariant; links: PublishedLink[]; onOpen: () => void }) {
+  const { dict, t } = useI18n()
+  const { brands, can, workspaceId } = useApp()
+  const invalidate = useInvalidateContent()
+  const retry = useMutation({
+    mutationFn: () => contentApi.posts.retryFailed(workspaceId, post.id),
+    onSuccess: async (result) => {
+      const checking = result.checking_targets > 0 ? t(dict.postDetail.checking, { count: result.checking_targets }) : undefined
+      toast.success(t(dict.postDetail.retried, { count: result.retried_targets }), { description: checking, duration: checking ? 10_000 : undefined })
+      await invalidate()
+    },
+    onError: (error) => toast.error(errorMessage(error, dict)),
+  })
   const brand = brands.find((entry) => entry.id === post.brand_id)
   const kinds = dict.contentKinds as Record<string, string>
   const label = postLabel(post, dict.postList.untitled)
   const editable = variant === 'drafts' && can('posts.draft') && EDITABLE_STATUSES.has(post.status)
+  const retryable = can('posts.publish') && RETRYABLE_POST_STATUSES.has(post.status)
   return (
     <li className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 text-sm">
       <div className="min-w-0 flex-1 basis-64 space-y-1">
@@ -122,6 +140,15 @@ function PostRow({ post, variant, links, onOpen }: { post: Post; variant: PostLi
             </span>
           ) : null}
           <span>{kinds[post.content_kind] ?? post.content_kind}</span>
+          {post.providers.length > 0 ? (
+            <span role="group" aria-label={post.providers.map(providerLabel).join(', ')} className="flex items-center gap-1.5">
+              {post.providers.map((provider) => (
+                <span key={provider} title={providerLabel(provider)} className="flex">
+                  <PlatformIcon provider={provider} className="size-3.5" />
+                </span>
+              ))}
+            </span>
+          ) : null}
           {variant === 'published' ? (
             <span>
               {dict.postList.published.firstPublished} <Time value={post.first_published_at} />
@@ -150,6 +177,7 @@ function PostRow({ post, variant, links, onOpen }: { post: Post; variant: PostLi
         ) : null}
       </div>
       <StatusBadge status={post.status} />
+      {retryable ? <IconButton label={`${dict.postDetail.actions.retryFailed} ${label}`} icon={RotateCw} pending={retry.isPending} onClick={() => retry.mutate()} /> : null}
       {editable ? (
         <IconLink href={`/posts/new?post=${encodeURIComponent(post.id)}`} label={`${dict.postList.edit} ${label}`} icon={Pencil} />
       ) : null}

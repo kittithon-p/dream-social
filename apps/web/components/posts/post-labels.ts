@@ -1,10 +1,10 @@
 import type { Post } from '@/lib/api/content-schemas'
 
 /** Human label of a post: its title, else the first caption line, else the fallback. */
-export function postLabel(post: Pick<Post, 'title'> & { caption?: string }, fallback: string): string {
+export function postLabel(post: Pick<Post, 'title'> & { caption?: string; caption_excerpt?: string }, fallback: string): string {
   const title = post.title.trim()
   if (title) return title
-  const line = (post.caption ?? '').trim().split('\n')[0]?.trim()
+  const line = (post.caption ?? post.caption_excerpt ?? '').trim().split('\n')[0]?.trim()
   return line ? (line.length > 80 ? `${line.slice(0, 80)}…` : line) : fallback
 }
 

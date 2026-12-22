@@ -9,6 +9,9 @@ export const LIST_STATUSES: Record<PostListVariant, readonly PostStatus[]> = {
   failed: ['FAILED', 'UNKNOWN'],
 }
 
+/** Posts that can have a destination to send again (or, when unconfirmed, to check): see retry-failed in the API. */
+export const RETRYABLE_POST_STATUSES: ReadonlySet<string> = new Set(['FAILED', 'UNKNOWN', 'PARTIALLY_PUBLISHED'])
+
 export interface PublishedLink {
   provider: string
   account: string

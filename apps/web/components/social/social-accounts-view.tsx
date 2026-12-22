@@ -52,11 +52,14 @@ function SocialAccounts() {
       ) : accounts.data.length === 0 ? (
         <EmptyState icon={Share2Icon} title={dict.socialAccounts.emptyTitle} description={dict.socialAccounts.emptyBody} />
       ) : (
-        <ul className="divide-y divide-border rounded-lg border border-border bg-card">
-          {accounts.data.map((account) => (
-            <AccountRow key={account.id} account={account} canManage={canManage} />
-          ))}
-        </ul>
+        <div className="space-y-2">
+          {accounts.data.some((account) => account.provider === 'mock') ? <p className="text-sm text-muted-foreground">{dict.socialAccounts.testAccountNote}</p> : null}
+          <ul className="divide-y divide-border rounded-lg border border-border bg-card">
+            {accounts.data.map((account) => (
+              <AccountRow key={account.id} account={account} canManage={canManage} />
+            ))}
+          </ul>
+        </div>
       )}
       {canManage && !noBrand ? (
         capabilities.isError ? (
@@ -148,7 +151,6 @@ function AccountRow({ account, canManage }: { account: SocialAccount; canManage:
           ) : null}
         </p>
         {account.last_error_code ? <p className="text-xs text-destructive">{t(copy.lastError, { code: account.last_error_code })}</p> : null}
-        {account.provider === 'mock' ? <p className="text-xs text-muted-foreground">{copy.testAccountNote}</p> : null}
         {!account.provider_available ? <p className="text-xs text-warning-subtle-foreground">{copy.providerUnavailable}</p> : null}
       </div>
       <ToneBadge tone={HEALTH_TONE[account.status]} status={account.status}>{copy.statuses[account.status]}</ToneBadge>
