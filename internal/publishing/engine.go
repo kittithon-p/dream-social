@@ -101,6 +101,11 @@ type CredentialStore interface {
 	SaveCredential(ctx context.Context, q *store.Queries, workspaceID, accountID uuid.UUID, authType string, c social.Credential) error
 }
 
+// MediaCleaner removes the personal metadata of a stored asset; *media.Service implements it.
+type MediaCleaner interface {
+	Clean(ctx context.Context, assetID uuid.UUID) (store.MediaAsset, error)
+}
+
 // MediaResolver gives providers access to stored media (implemented by content-api's media service).
 type MediaResolver interface {
 	SignedURL(ctx context.Context, storageKey string, ttl time.Duration) (string, error)

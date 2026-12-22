@@ -154,6 +154,7 @@ func (s *Service) FileHandler() http.Handler {
 
 // RegisterHandlers adds the media outbox handlers (call from internal/jobs).
 func (s *Service) RegisterHandlers(m map[string]outbox.Handler) {
+	m[TopicClean] = s.handleCleanEvent
 	m[TopicProcess] = s.HandleProcessEvent
 	m[TopicTranscode] = s.HandleTranscodeEvent
 }
@@ -234,7 +235,8 @@ func (s *Service) toDTO(ctx context.Context, a store.MediaAsset, ttl time.Durati
 		ttl = s.Cfg.URLTTL
 	}
 	exp := s.now().Add(ttl).UTC().Truncate(time.Second)
-	if u, err := s.Store.PresignGet(ctx, a.StorageKey, ttl); err == nil {
+	// A file is shown to nobody while it still carries metadata.
+	if u, err := s.Store.PresignGet(ctx, a.StorageKey, ttl); err == nil && a.MetadataCleanedAt != nil {
 		dto.URL, dto.URLExpiresAt = &u, &exp
 	}
 	for name, v := range dto.Variants {

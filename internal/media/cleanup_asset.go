@@ -1,0 +1,193 @@
+package media
+
+import (
+	"bytes"
+	"context"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"image"
+	"io"
+	"os"
+	"path"
+	"path/filepath"
+	"strings"
+
+	"github.com/google/uuid"
+
+	"github.com/kittithon-p/dream-social/internal/platform/db"
+	"github.com/kittithon-p/dream-social/internal/store"
+)
+
+// TopicClean cleans an asset that was stored before metadata was removed on upload.
+const TopicClean = "media.clean"
+
+var cleanExtension = map[string]string{"image/jpeg": ".jpg", "image/png": ".png", "image/webp": ".webp", "image/gif": ".gif"}
+
+// cleanedKey is a key of its own beside key, with the extension of mime.
+func cleanedKey(key, mime string) string {
+	ext := cleanExtension[mime]
+	if ext == "" {
+		ext = path.Ext(key)
+	}
+	return strings.TrimSuffix(path.Dir(key), "/") + "/" + uuid.Must(uuid.NewV7()).String() + ext
+}
+
+// cleanPicture removes the metadata of a picture, one picture at a time (see imagemem.go).
+func (s *Service) cleanPicture(ctx context.Context, data []byte, mime string) (cleanedImage, error) {
+	select {
+	case s.imageSlot <- struct{}{}:
+		defer func() { <-s.imageSlot }()
+	case <-ctx.Done():
+		return cleanedImage{}, ctx.Err()
+	}
+	return cleanImage(data, mime, s.Cfg.MaxImageBytes)
+}
+
+// Clean makes sure the file of an asset carries no personal metadata and returns the asset as it then is. It does
+// nothing when that was done before. Pictures and videos that cannot be taken apart are an error: they are not
+// published as they are.
+func (s *Service) Clean(ctx context.Context, assetID uuid.UUID) (store.MediaAsset, error) {
+	m, err := s.q().GetMediaAssetByID(ctx, assetID)
+	if err != nil || m.MetadataCleanedAt != nil || m.PurgedAt != nil || (m.Status != "ready" && m.Status != "processing") {
+		return m, err
+	}
+	unlock, err := lockUpload(ctx, m.ID)
+	if err != nil {
+		return m, err
+	}
+	defer unlock()
+	if m, err = s.q().GetMediaAssetByID(ctx, assetID); err != nil || m.MetadataCleanedAt != nil {
+		return m, err
+	}
+	up := cleanParams(m)
+	if m.Kind == "video" {
+		err = s.cleanVideo(ctx, &up)
+	} else {
+		err = s.cleanStoredPicture(ctx, &up)
+	}
+	if err != nil {
+		return m, err
+	}
+	return s.saveCleaned(ctx, up)
+}
+
+// saveCleaned records the cleaned file and removes the one that lost.
+func (s *Service) saveCleaned(ctx context.Context, up store.MediaSetCleanedParams) (store.MediaAsset, error) {
+	var m store.MediaAsset
+	n, err := s.q().MediaSetCleaned(ctx, up)
+	if err != nil {
+		return m, err
+	}
+	if up.StorageKey != up.OldKey {
+		// The old one, or the new one when the row changed under our feet.
+		lost := up.OldKey
+		if n == 0 {
+			lost = up.StorageKey
+		}
+		if err := s.Store.Delete(context.WithoutCancel(ctx), lost); err != nil {
+			s.Log.WarnContext(ctx, "a media file with metadata could not be removed", "asset_id", up.ID, "err", err)
+		}
+	}
+	if n == 0 {
+		return m, fmt.Errorf("media: asset %s changed while it was cleaned", up.ID)
+	}
+	return s.q().GetMediaAssetByID(ctx, up.ID)
+}
+
+func cleanParams(m store.MediaAsset) store.MediaSetCleanedParams {
+	return store.MediaSetCleanedParams{ID: m.ID, OldKey: m.StorageKey, StorageKey: m.StorageKey, MimeType: m.MimeType, SizeBytes: m.SizeBytes, Width: m.Width, Height: m.Height}
+}
+
+func (s *Service) cleanStoredPicture(ctx context.Context, up *store.MediaSetCleanedParams) error {
+	rc, err := s.Store.Get(ctx, up.OldKey)
+	if err != nil {
+		return err
+	}
+	data, err := io.ReadAll(io.LimitReader(rc, s.Cfg.MaxImageBytes+1))
+	_ = rc.Close()
+	if err != nil {
+		return err
+	}
+	out, err := s.cleanPicture(ctx, data, up.MimeType)
+	if err != nil {
+		return &permanentError{"the metadata of this picture cannot be removed: " + err.Error()}
+	}
+	if bytes.Equal(out.data, data) {
+		return nil
+	}
+	cfg, _, err := image.DecodeConfig(bytes.NewReader(out.data))
+	if err != nil {
+		return &permanentError{"the cleaned picture cannot be read"}
+	}
+	w, h := int32(cfg.Width), int32(cfg.Height) //nolint:gosec // G115: bounded by MaxImagePixels
+	up.Width, up.Height, up.MimeType, up.SizeBytes = &w, &h, out.mime, int64(len(out.data))
+	up.StorageKey = cleanedKey(up.OldKey, out.mime)
+	return s.Store.Put(ctx, up.StorageKey, bytes.NewReader(out.data), up.SizeBytes, up.MimeType)
+}
+
+// cleanVideo works on a copy on disk.
+func (s *Service) cleanVideo(ctx context.Context, up *store.MediaSetCleanedParams) error {
+	dir, err := os.MkdirTemp("", tempPrefix+"*")
+	if err != nil {
+		s.Log.ErrorContext(ctx, "cannot create a temp directory", "err", err)
+		return &permanentError{errTempFile}
+	}
+	defer func() { _ = os.RemoveAll(dir) }()
+	tmp := filepath.Join(dir, "video")
+	if err := s.download(ctx, up.OldKey, tmp); err != nil {
+		return err
+	}
+	return s.cleanCopy(ctx, up, tmp)
+}
+
+// cleanCopy cleans the local copy of a video and stores it under a new key when something had to be removed.
+func (s *Service) cleanCopy(ctx context.Context, up *store.MediaSetCleanedParams, file string) error {
+	f, err := os.OpenFile(file, os.O_RDWR, 0o600) //nolint:gosec // G304: a file in our own temp directory
+	if err != nil {
+		return err
+	}
+	defer func() { _ = f.Close() }()
+	st, err := f.Stat()
+	if err != nil {
+		return err
+	}
+	changed, err := cleanMP4(f, st.Size())
+	if err != nil {
+		return &permanentError{"the metadata of this video cannot be removed: " + err.Error()}
+	}
+	if !changed {
+		return nil
+	}
+	up.StorageKey = cleanedKey(up.OldKey, up.MimeType)
+	up.SizeBytes = st.Size()
+	if _, err := f.Seek(0, io.SeekStart); err != nil {
+		return err
+	}
+	return s.Store.Put(ctx, up.StorageKey, f, up.SizeBytes, up.MimeType)
+}
+
+// handleCleanEvent is the outbox handler of TopicClean.
+func (s *Service) handleCleanEvent(ctx context.Context, ev store.OutboxEvent) error {
+	var p ProcessPayload
+	if err := json.Unmarshal(ev.Payload, &p); err != nil {
+		return err
+	}
+	_, err := s.Clean(ctx, p.AssetID)
+	if db.IsNotFound(err) {
+		return nil
+	}
+	var perm *permanentError
+	if errors.As(err, &perm) {
+		s.Log.ErrorContext(ctx, "media cannot be cleaned and will not be published", "asset_id", p.AssetID, "err", err)
+		return nil
+	}
+	return err
+}
+
+func (s *Service) cleanBeforeProcessing(ctx context.Context, m store.MediaAsset) (store.MediaAsset, error) {
+	if m.Kind == "video" && s.Cfg.Transcoding {
+		return m, nil
+	}
+	return s.Clean(ctx, m.ID)
+}

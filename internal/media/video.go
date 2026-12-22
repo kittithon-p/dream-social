@@ -324,7 +324,7 @@ func convertArgs(in, out string, p Plan) []string {
 	}
 	// -t and -fs are only a safety net above the limits checked before: a cut output is refused by verify.
 	return append(args, "-t", strconv.Itoa(int((maxInputDuration + time.Minute).Seconds())), "-fs", "4G",
-		"-use_editlist", "0", "-movflags", "+faststart", "-f", "mp4", "file:"+out)
+		"-use_editlist", "0", "-map_metadata", "-1", "-map_chapters", "-1", "-movflags", "+faststart", "-f", "mp4", "file:"+out)
 }
 
 // Convert implements VideoProcessor.

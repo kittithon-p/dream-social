@@ -530,7 +530,7 @@ func (s *Service) versionDetail(ctx context.Context, q *store.Queries, v store.P
 	for _, m := range media {
 		md := MediaDTO{MediaAssetID: m.MediaAssetID, TargetSocialAccountID: m.TargetSocialAccountID, Position: m.Position, AltText: m.AltText, Crop: m.Crop, Kind: m.Kind,
 			MimeType: m.MimeType, Status: m.AssetStatus, Width: m.Width, Height: m.Height, DurationMs: m.DurationMs}
-		if s.Media != nil && (m.AssetStatus == "ready" || m.AssetStatus == "processing") {
+		if s.Media != nil && m.MetadataCleanedAt != nil && (m.AssetStatus == "ready" || m.AssetStatus == "processing") {
 			if u, err := s.Media.SignedURL(ctx, m.StorageKey, 0); err == nil {
 				md.URL = &u
 			}

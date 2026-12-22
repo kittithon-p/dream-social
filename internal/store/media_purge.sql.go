@@ -16,7 +16,7 @@ const mediaAbandonUploads = `-- name: MediaAbandonUploads :many
 UPDATE media_assets SET deleted_at = now()
 WHERE id IN (SELECT a.id FROM media_assets a WHERE a.status = 'uploading' AND a.deleted_at IS NULL AND a.created_at < $1
              AND a.storage_driver = $2 AND a.bucket = $3 ORDER BY a.created_at LIMIT $4 FOR UPDATE SKIP LOCKED)
-RETURNING id, workspace_id, brand_id, folder_id, kind, purpose, status, storage_driver, bucket, storage_key, original_name, mime_type, size_bytes, width, height, duration_ms, sha256, phash, duplicate_of, alt_text, tags, metadata, variants, processing_error, uploaded_by, created_at, updated_at, deleted_at, purged_at
+RETURNING id, workspace_id, brand_id, folder_id, kind, purpose, status, storage_driver, bucket, storage_key, original_name, mime_type, size_bytes, width, height, duration_ms, sha256, phash, duplicate_of, alt_text, tags, metadata, variants, processing_error, uploaded_by, created_at, updated_at, deleted_at, purged_at, metadata_cleaned_at
 `
 
 type MediaAbandonUploadsParams struct {
@@ -71,6 +71,7 @@ func (q *Queries) MediaAbandonUploads(ctx context.Context, arg MediaAbandonUploa
 			&i.UpdatedAt,
 			&i.DeletedAt,
 			&i.PurgedAt,
+			&i.MetadataCleanedAt,
 		); err != nil {
 			return nil, err
 		}
@@ -123,7 +124,7 @@ func (q *Queries) MediaMarkPurged(ctx context.Context, id uuid.UUID) error {
 
 const mediaPurgeCandidates = `-- name: MediaPurgeCandidates :many
 
-SELECT m.id, m.workspace_id, m.brand_id, m.folder_id, m.kind, m.purpose, m.status, m.storage_driver, m.bucket, m.storage_key, m.original_name, m.mime_type, m.size_bytes, m.width, m.height, m.duration_ms, m.sha256, m.phash, m.duplicate_of, m.alt_text, m.tags, m.metadata, m.variants, m.processing_error, m.uploaded_by, m.created_at, m.updated_at, m.deleted_at, m.purged_at FROM media_assets m JOIN brands b ON b.id = m.brand_id
+SELECT m.id, m.workspace_id, m.brand_id, m.folder_id, m.kind, m.purpose, m.status, m.storage_driver, m.bucket, m.storage_key, m.original_name, m.mime_type, m.size_bytes, m.width, m.height, m.duration_ms, m.sha256, m.phash, m.duplicate_of, m.alt_text, m.tags, m.metadata, m.variants, m.processing_error, m.uploaded_by, m.created_at, m.updated_at, m.deleted_at, m.purged_at, m.metadata_cleaned_at FROM media_assets m JOIN brands b ON b.id = m.brand_id
 WHERE (m.deleted_at < $1 OR b.deleted_at < $1) AND m.purged_at IS NULL AND m.storage_driver = $2 AND m.bucket = $3
   AND NOT EXISTS (SELECT 1 FROM post_media pm JOIN post_targets t ON t.post_version_id = pm.post_version_id JOIN posts p ON p.id = t.post_id
                   WHERE pm.media_asset_id = m.id AND p.deleted_at IS NULL AND b.deleted_at IS NULL AND t.status IN ('SCHEDULED', 'QUEUED', 'PROCESSING', 'PAUSED', 'UNKNOWN', 'FAILED'))
@@ -184,6 +185,7 @@ func (q *Queries) MediaPurgeCandidates(ctx context.Context, arg MediaPurgeCandid
 			&i.UpdatedAt,
 			&i.DeletedAt,
 			&i.PurgedAt,
+			&i.MetadataCleanedAt,
 		); err != nil {
 			return nil, err
 		}
@@ -196,7 +198,7 @@ func (q *Queries) MediaPurgeCandidates(ctx context.Context, arg MediaPurgeCandid
 }
 
 const mediaRefusedUploads = `-- name: MediaRefusedUploads :many
-SELECT id, workspace_id, brand_id, folder_id, kind, purpose, status, storage_driver, bucket, storage_key, original_name, mime_type, size_bytes, width, height, duration_ms, sha256, phash, duplicate_of, alt_text, tags, metadata, variants, processing_error, uploaded_by, created_at, updated_at, deleted_at, purged_at FROM media_assets WHERE status = 'quarantined' AND purged_at IS NULL AND created_at < $1
+SELECT id, workspace_id, brand_id, folder_id, kind, purpose, status, storage_driver, bucket, storage_key, original_name, mime_type, size_bytes, width, height, duration_ms, sha256, phash, duplicate_of, alt_text, tags, metadata, variants, processing_error, uploaded_by, created_at, updated_at, deleted_at, purged_at, metadata_cleaned_at FROM media_assets WHERE status = 'quarantined' AND purged_at IS NULL AND created_at < $1
   AND storage_driver = $2 AND bucket = $3 ORDER BY created_at LIMIT $4
 `
 
@@ -252,6 +254,7 @@ func (q *Queries) MediaRefusedUploads(ctx context.Context, arg MediaRefusedUploa
 			&i.UpdatedAt,
 			&i.DeletedAt,
 			&i.PurgedAt,
+			&i.MetadataCleanedAt,
 		); err != nil {
 			return nil, err
 		}

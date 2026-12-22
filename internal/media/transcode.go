@@ -253,6 +253,22 @@ func (s *Service) transcode(ctx context.Context, m store.MediaAsset, meta map[st
 		}
 		return err
 	}
+	if m.MetadataCleanedAt == nil {
+		up := cleanParams(m)
+		err := s.cleanCopy(ctx, &up, in)
+		var bad *permanentError
+		switch {
+		case errors.As(err, &bad):
+			// Not a file that can be taken apart: the probe below says so, and uncleaned it is never published.
+			s.Log.WarnContext(ctx, "video metadata cannot be removed", "asset_id", m.ID, "err", err)
+		case err != nil:
+			return err
+		default:
+			if m, err = s.saveCleaned(ctx, up); err != nil {
+				return err
+			}
+		}
+	}
 	res := processResult{meta: map[string]any{"video_processor": s.Video.Name()}}
 	plan, err := s.analyse(ctx, m.StorageKey, in, &res)
 	var perm *permanentError

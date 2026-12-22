@@ -68,6 +68,19 @@ func (s *Service) Process(ctx context.Context, assetID uuid.UUID) error {
 	if m.Status != "processing" {
 		return nil
 	}
+	// Before anything else reads the file: the metadata goes. A file that cannot be taken apart fails here.
+	// Where a transcoder does the video work it also does the cleaning: queueing needs no temporary file.
+	if cleaned, err := s.cleanBeforeProcessing(ctx, m); err != nil {
+		var perm *permanentError
+		if !errors.As(err, &perm) {
+			return err
+		}
+		msg := perm.Error()
+		return q.SetMediaProcessed(ctx, store.SetMediaProcessedParams{ID: m.ID, Status: "failed", ProcessingError: &msg, Width: m.Width, Height: m.Height,
+			DurationMs: m.DurationMs, DuplicateOf: m.DuplicateOf, Metadata: m.Metadata, Variants: m.Variants})
+	} else {
+		m = cleaned
+	}
 	meta := map[string]any{}
 	_ = json.Unmarshal(m.Metadata, &meta)
 	var res processResult

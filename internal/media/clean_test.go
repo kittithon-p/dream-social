@@ -1,0 +1,282 @@
+package media
+
+import (
+	"bytes"
+	"encoding/binary"
+	"image"
+	"image/color"
+	"image/gif"
+	"image/jpeg"
+	"image/png"
+	"os"
+	"slices"
+	"testing"
+)
+
+// place stands for every piece of personal data put into the test files.
+const place = "13.7563N-100.5018E"
+
+// exifBlock is a little TIFF with an orientation and a GPS directory whose map datum holds the place.
+func exifBlock(orientation int) []byte {
+	le := binary.LittleEndian
+	b := []byte("II*\x00\x08\x00\x00\x00")
+	entry := func(tag, typ uint16, count, value uint32) {
+		b = le.AppendUint16(le.AppendUint16(b, tag), typ)
+		b = le.AppendUint32(le.AppendUint32(b, count), value)
+	}
+	b = le.AppendUint16(b, 2)
+	entry(0x0112, 3, 1, uint32(orientation)) //nolint:gosec // G115: 1-8
+	entry(0x8825, 4, 1, 38)                  // GPS directory
+	b = le.AppendUint32(b, 0)
+	b = le.AppendUint16(b, 1)
+	entry(0x0012, 2, uint32(len(place)+1), 56)
+	b = le.AppendUint32(b, 0)
+	return append(append(b, place...), 0)
+}
+
+func jpegSegment(marker byte, body []byte) []byte {
+	return append([]byte{0xFF, marker, byte((len(body) + 2) >> 8), byte(len(body) + 2)}, body...)
+}
+
+// picture is 4x2: red on the left half, blue on the right.
+func picture() *image.RGBA {
+	img := image.NewRGBA(image.Rect(0, 0, 16, 8))
+	for y := range 8 {
+		for x := range 16 {
+			c := color.RGBA{255, 0, 0, 255}
+			if x >= 8 {
+				c = color.RGBA{0, 0, 255, 255}
+			}
+			img.Set(x, y, c)
+		}
+	}
+	return img
+}
+
+var profile = []byte("ICC_PROFILE\x00\x01\x01the-colour-profile")
+
+func jpegWithMetadata(t *testing.T, orientation int) []byte {
+	t.Helper()
+	var buf bytes.Buffer
+	if err := jpeg.Encode(&buf, picture(), &jpeg.Options{Quality: 100}); err != nil {
+		t.Fatal(err)
+	}
+	plain := buf.Bytes()
+	return slices.Concat(plain[:2],
+		jpegSegment(0xE1, append([]byte("Exif\x00\x00"), exifBlock(orientation)...)),
+		jpegSegment(0xE1, []byte("http://ns.adobe.com/xap/1.0/\x00<x:xmpmeta>"+place+"</x:xmpmeta>")),
+		jpegSegment(0xE2, []byte("MPF\x00"+place)),
+		jpegSegment(0xE2, profile),
+		jpegSegment(0xED, []byte("Photoshop 3.0\x00"+place)),
+		jpegSegment(0xE0, []byte("JFXX\x00"+place)),
+		jpegSegment(0xFE, []byte("comment "+place)),
+		plain[2:],
+		[]byte("\xFF\xD8 a second picture or the video of a motion photo at "+place))
+}
+
+func clean(t *testing.T, data []byte, mime string) cleanedImage {
+	t.Helper()
+	if !bytes.Contains(data, []byte(place)) {
+		t.Fatal("the fixture holds no metadata")
+	}
+	out, err := cleanImage(data, mime, 20<<20)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if bytes.Contains(out.data, []byte(place)) {
+		t.Fatalf("%s: metadata survived", mime)
+	}
+	again, err := cleanImage(out.data, out.mime, 20<<20)
+	if err != nil || !bytes.Equal(again.data, out.data) {
+		t.Fatalf("%s: cleaning again changed the file (%v)", mime, err)
+	}
+	return out
+}
+
+func pixels(t *testing.T, data []byte) image.Image {
+	t.Helper()
+	img, _, err := image.Decode(bytes.NewReader(data))
+	if err != nil {
+		t.Fatal(err)
+	}
+	return img
+}
+
+func isRed(img image.Image, x, y int) bool {
+	r, _, b, _ := img.At(x, y).RGBA()
+	return r > 0xC000 && b < 0x4000
+}
+
+func TestCleanJPEG(t *testing.T) {
+	data := jpegWithMetadata(t, 1)
+	out := clean(t, data, "image/jpeg")
+	if out.turned || !bytes.Contains(out.data, profile) || len(out.data) >= len(data) {
+		t.Fatal("upright picture: profile lost or file rebuilt")
+	}
+	// Not re-encoded: the picture data is the same bytes.
+	scan := data[bytes.Index(data, []byte{0xFF, 0xDA}):bytes.LastIndex(data, []byte{0xFF, 0xD9})]
+	if !bytes.Contains(out.data, scan) {
+		t.Fatal("picture data changed")
+	}
+}
+
+func TestCleanJPEGAppliesOrientation(t *testing.T) {
+	data := jpegWithMetadata(t, 6) // turn a quarter clockwise
+	out := clean(t, data, "image/jpeg")
+	img := pixels(t, out.data)
+	if !out.turned || img.Bounds().Dx() != 8 || img.Bounds().Dy() != 16 || !isRed(img, 4, 2) || isRed(img, 4, 13) {
+		t.Fatal("not turned", img.Bounds())
+	}
+	if !bytes.Contains(out.data, profile) || bytes.Contains(out.data, []byte("Exif")) {
+		t.Fatal("profile lost or EXIF kept")
+	}
+}
+
+// Every orientation puts the red half where a viewer would have shown it.
+func TestTurnEveryOrientation(t *testing.T) {
+	// Where the middle of the red half ends up, as fractions of the result.
+	want := map[int][2]float64{2: {.75, .5}, 3: {.75, .5}, 4: {.25, .5}, 5: {.5, .25}, 6: {.5, .25}, 7: {.5, .75}, 8: {.5, .75}}
+	for o, p := range want {
+		img := turn(picture(), o)
+		b := img.Bounds()
+		if !isRed(img, int(p[0]*float64(b.Dx())), int(p[1]*float64(b.Dy()))) {
+			t.Error("orientation", o)
+		}
+	}
+}
+
+func pngWithMetadata(t *testing.T, orientation int) []byte {
+	t.Helper()
+	var buf bytes.Buffer
+	if err := png.Encode(&buf, picture()); err != nil {
+		t.Fatal(err)
+	}
+	plain := buf.Bytes()
+	return slices.Concat(plain[:33],
+		pngChunk("iCCP", []byte("icc\x00\x00colour")),
+		pngChunk("tEXt", []byte("Comment\x00"+place)),
+		pngChunk("iTXt", []byte("XML:com.adobe.xmp\x00\x00\x00\x00\x00<x:xmpmeta>"+place)),
+		pngChunk("zTXt", []byte("Raw profile type exif\x00"+place)),
+		pngChunk("eXIf", exifBlock(orientation)),
+		pngChunk("prVt", []byte(place)),
+		plain[33:],
+		[]byte(place))
+}
+
+func TestCleanPNG(t *testing.T) {
+	out := clean(t, pngWithMetadata(t, 1), "image/png")
+	if !bytes.Contains(out.data, []byte("iCCP")) || !isRed(pixels(t, out.data), 1, 1) {
+		t.Fatal("picture or profile lost")
+	}
+	turned := clean(t, pngWithMetadata(t, 8), "image/png")
+	img := pixels(t, turned.data)
+	if !turned.turned || img.Bounds().Dy() != 16 || isRed(img, 4, 2) || !isRed(img, 4, 13) || !bytes.Contains(turned.data, []byte("iCCP")) {
+		t.Fatal("not turned", img.Bounds())
+	}
+}
+
+// onePixel is the smallest lossless WebP.
+var onePixel = []byte("\x2f\x00\x00\x00\x10\x07\x10\x11\x11\x88\x88\xfe\x07\x00")
+
+func webpWithMetadata(orientation int) []byte {
+	return webpFile([]riffChunk{
+		{"VP8X", []byte{0x2C, 0, 0, 0, 0, 0, 0, 0, 0, 0}},
+		{"ICCP", []byte("colour")},
+		{"VP8L", onePixel[:13]},
+		{"EXIF", exifBlock(orientation)},
+		{"XMP ", []byte("<x:xmpmeta>" + place)},
+		{"JUNK", []byte(place)},
+	})
+}
+
+func TestCleanWebP(t *testing.T) {
+	out := clean(t, webpWithMetadata(1), "image/webp")
+	if out.mime != "image/webp" || out.data[20]&0x0C != 0 || !bytes.Contains(out.data, []byte("colour")) {
+		t.Fatal("flags or profile", out.data)
+	}
+	pixels(t, out.data)
+	// Go cannot write WebP, so a turned picture changes its format.
+	turned := clean(t, webpWithMetadata(3), "image/webp")
+	if turned.mime == "image/webp" || !turned.turned || !bytes.Contains(turned.data, []byte("colour")) && !bytes.Contains(turned.data, []byte("iCCP")) {
+		t.Fatal(turned.mime)
+	}
+	pixels(t, turned.data)
+}
+
+func TestCleanGIF(t *testing.T) {
+	frame := image.NewPaletted(image.Rect(0, 0, 4, 4), color.Palette{color.Black, color.White})
+	var buf bytes.Buffer
+	if err := gif.EncodeAll(&buf, &gif.GIF{Image: []*image.Paletted{frame, frame}, Delay: []int{10, 10}}); err != nil {
+		t.Fatal(err)
+	}
+	plain := buf.Bytes()
+	sub := func(label byte, parts ...string) []byte {
+		out := []byte{0x21, label}
+		for _, p := range parts {
+			out = append(append(out, byte(len(p))), p...)
+		}
+		return append(out, 0)
+	}
+	body := 13 + 3*2
+	if plain[10]&0x80 == 0 {
+		body = 13
+	}
+	data := slices.Concat(plain[:body], sub(0xFE, "made at "+place), sub(0xFF, "XMP DataXMP", "<x:xmpmeta>"+place), plain[body:], []byte(place))
+	out := clean(t, data, "image/gif")
+	g, err := gif.DecodeAll(bytes.NewReader(out.data))
+	if err != nil || len(g.Image) != 2 || !bytes.Contains(out.data, []byte("NETSCAPE2.0")) {
+		t.Fatal("frames or loop lost", err)
+	}
+}
+
+func atom(kind string, parts ...[]byte) []byte {
+	body := slices.Concat(parts...)
+	return append(append(binary.BigEndian.AppendUint32(nil, uint32(len(body)+8)), kind...), body...) //nolint:gosec // G115: tiny
+}
+
+func mp4WithMetadata() []byte {
+	times := []byte{0, 0, 0, 0, 0xDE, 0xAD, 0xBE, 0xEF, 0xDE, 0xAD, 0xBE, 0xEF}
+	header := atom("mvhd", times, make([]byte, 88))
+	location := atom("udta", atom("\xa9xyz", []byte(place)))
+	return slices.Concat(
+		atom("ftyp", []byte("isom")),
+		atom("moov", header, atom("trak", atom("tkhd", times, make([]byte, 72)), location), location, atom("meta", []byte("com.apple.quicktime.location.ISO6709 "+place))),
+		atom("uuid", xmpUUID[:], []byte(place)),
+		atom("mdat", []byte("the-video-itself")))
+}
+
+func TestCleanMP4(t *testing.T) {
+	data := mp4WithMetadata()
+	f, err := os.CreateTemp(t.TempDir(), "v")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = f.Close() }()
+	if _, err := f.Write(data); err != nil {
+		t.Fatal(err)
+	}
+	changed, err := cleanMP4(f, int64(len(data)))
+	if err != nil || !changed {
+		t.Fatal(changed, err)
+	}
+	out, err := os.ReadFile(f.Name())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(out) != len(data) || bytes.Contains(out, []byte(place)) || bytes.Contains(out, []byte{0xDE, 0xAD, 0xBE, 0xEF}) || bytes.Index(out, []byte("the-video-itself")) != bytes.Index(data, []byte("the-video-itself")) {
+		t.Fatal("metadata survived or bytes moved")
+	}
+	if changed, err := cleanMP4(f, int64(len(data))); err != nil || changed {
+		t.Fatal("second run", changed, err)
+	}
+}
+
+// A damaged file is refused, never passed on as it is.
+func TestCleanRefusesDamagedFiles(t *testing.T) {
+	for mime, data := range map[string][]byte{"image/jpeg": {0xFF, 0xD8, 0xFF, 0xE1, 0xFF, 0xFF}, "image/png": pngSignature, "image/webp": []byte("RIFF\x04\x00\x00\x00WEBP"),
+		"image/gif": []byte("GIF89a")} {
+		if _, err := cleanImage(data, mime, 1<<20); err == nil {
+			t.Error(mime)
+		}
+	}
+}
