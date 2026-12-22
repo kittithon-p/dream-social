@@ -63,7 +63,7 @@ Requirement อ้างอิง FR ใน [docs/FUNCTIONAL_REQUIREMENTS.md](do
 | P2-03 | Mock provider 🧪 (ok/fail/retry/ratelimit/auth/timeout/lost/comment-fail) | ✅ 🧪 | `internal/social/mock`; ใช้ใน scenario tests ทั้งหมด |
 | P2-04 | Posts API: draft, versions (immutable), duplicate, overrides, UTM, preview, capability validation | ✅ | `TestPostDraftVersionsAndIsolation`, `TestCapabilityValidationBlocksSubmit`, compose tests |
 | P2-05 | Media library: presigned upload S3/R2/local, magic-byte, size limit, thumbnail + variants, sha256 dedupe, folders/tags | ✅ (S3 ทดสอบกับ SigV4 fake; MinIO image ดึงไม่ได้ในเครื่องนี้) | `TestMediaUploadProcessDuplicateAndQuarantine`, `TestMediaSignedURLExpiry`, `TestMediaTenantAndBrandIsolation` |
-| P2-06 | FFmpeg transcode + ffprobe | ⏳ (ffprobe probe ใช้ได้ถ้ามี binary; transcode ยังไม่ทำ) | `TestMediaVideoWithoutFFprobe` |
+| P2-06 | FFmpeg transcode + ffprobe | ⏳ กำลังทำ | แปลงวิดีโอเป็นส่วนเสริม (`VIDEO_TRANSCODING`) ยังแก้ตามรีวิวอยู่; **บั๊กที่รู้แล้ว:** ใน Docker worker เขียนไฟล์ชั่วคราวไม่ได้ วิดีโอจึงค้างที่ "กำลังประมวลผล" |
 | P2-07 | Approval workflow: multi-level, ผูก version, AI ห้ามอนุมัติ, automatic/risk-based, `require_different_approver` | ✅ | `TestApprovalReapprovalAfterEdit`, `TestAIAgentCannotApprove`, `TestMultiLevelApprovalDifferentPeople`, `TestAutomaticAndRiskBasedApproval` |
 | P2-08 | Scheduling engine: rules (120 นาที, Reels 45 นาที, daily limit, blackout, holiday, duplicate, expiry), slots, next available slot | ✅ | `TestEvaluateRules` (26 cases), `TestResolveLocal` (DST), `TestConcurrentReservationGetsDistinctSlots` |
 | P2-09 | Queue control: pause/resume ราย brand/account/ประเภท, emergency stop | ✅ | `TestQueuePauseAndResume`, `TestMatchPause` |
@@ -77,42 +77,53 @@ Requirement อ้างอิง FR ใน [docs/FUNCTIONAL_REQUIREMENTS.md](do
 
 | ID | งาน | สถานะ | ต้องมีจากเจ้าของ / สิ่งที่ยังขาด |
 |---|---|---|---|
-| P3-01 | Facebook Pages (text/image/video/reels/story, first comment, delete) | ✅ 🧪 | 🔑 Meta App + Business Verification + App Review; ยังไม่มี insights |
+| P3-01 | Facebook Pages (text/image/video/reels/story, first comment, delete) | ✅ 🧪 | 🔑 Meta App + Business Verification + App Review |
 | P3-02 | Instagram (container → publish, carousel, reels, stories, publishing limit) | ✅ 🧪 | 🔑 เหมือน P3-01 + IG Business account |
 | P3-03 | Threads | ✅ 🧪 | 🔑 Meta App (Threads use case) |
-| P3-04 | X (OAuth 2.0 PKCE, chunked media upload) | ✅ 🧪 | 🔑 X API credits; ยังไม่บันทึกค่าใช้จ่ายต่อโพสต์ |
+| P3-04 | X (OAuth 2.0 PKCE, chunked media upload, บันทึกค่าใช้จ่ายต่อ API call) | ✅ 🧪 | 🔑 X API credits |
 | P3-05 | TikTok (Direct Post) | ✅ 🧪 | 🔑 App review + audit; ก่อนผ่าน audit โพสต์ได้แบบส่วนตัวเท่านั้น; ไม่มีโหมด draft (inbox) |
 | P3-06 | YouTube / Shorts (resumable upload, publishAt) | ✅ 🧪 | 🔑 Google Cloud project + OAuth verification |
 | P3-07 | LINE OA (broadcast + X-Line-Retry-Key) | ✅ 🧪 | 🔑 Channel id/secret + แพ็กเกจ; วิดีโอต้องมีภาพตัวอย่าง (ต้องมี ffmpeg หรือใส่ลิงก์เอง) |
 | P3-08 | LinkedIn (เฉพาะเพจบริษัท), Pinterest, Google Business (ข้อความ/รูปเดียว), Bluesky, Mastodon | ✅ 🧪 | 🔑 ตาม SOCIAL_API_MATRIX; Bluesky และ Mastodon ไม่ต้องรอตรวจแอป |
-| P3-09 | ต่ออายุ token ก่อนโพสต์ ✅ · แจ้งเตือนล่วงหน้าเมื่อ token ใกล้หมดอายุ ⏳ | ⏳ | |
+| P3-09 | ต่ออายุ token อัตโนมัติทุกชั่วโมง, เตือนล่วงหน้า 7 วันและ 1 วันเมื่อต่ออายุเองไม่ได้ | ✅ 🧪 | `TestBackgroundRefreshAndSingleRefresher`, `TestExpiryWarningsOncePerDateAndLeadTime` |
 | P3-10 | เชื่อมบัญชี: OAuth, LINE, Bluesky, Mastodon, เลือกบอร์ด Pinterest | ✅ 🧪 | หน้าเว็บทดสอบกับคำตอบจำลอง |
-| P3-11 | ห้ามส่งซ้ำเมื่อไม่รู้ผล: ตรวจซ้ำ 15 นาที, ส่งใหม่เมื่อมีคนสั่งเท่านั้น | ⏳ | "ส่งซ้ำทั้งหมด" ยังส่งโพสต์ที่ไม่รู้ผลซ้ำได้บนบางแพลตฟอร์ม เช่น Facebook — กำลังแก้ที่ engine **ห้ามเปิดโพสต์จริงก่อนข้อนี้เสร็จ** |
+| P3-11 | ห้ามส่งซ้ำเมื่อไม่รู้ผล: ตรวจซ้ำก่อน และส่งใหม่เมื่อคนที่เข้าสู่ระบบสั่งเท่านั้น | ✅ 🧪 | `TestHumanRetryRepeatsALostRequestExactlyOnce`, `TestStaleWorkerCannotSaveSoNeverSends`; กฎอยู่ใน engine จึงมีผลทุกแพลตฟอร์ม |
 
-## Phase 4 — MCP & CMS ⏳
+## Phase 4 — MCP & CMS (โค้ด ✅ 🧪, ยังไม่ได้ลองกับของจริง)
 
 | ID | งาน | สถานะ | หลักฐาน / สิ่งที่ยังขาด |
 |---|---|---|---|
 | P4-01 | OAuth 2.1 Authorization Server (PKCE S256, CIMD + DCR, consent, refresh rotation, ถอนสิทธิ์) | ✅ | `internal/oauthserver`, ADR-021; ทดสอบหน้ายินยอมกับ API จริงในเครื่อง |
-| P4-02 | MCP server + 44 tools | ⏳ | ผ่านรีวิวแล้ว รอ P3-11 ก่อน commit; 13 tools รอ Phase 5–6; ยังไม่ได้ลองกับ ChatGPT/Claude จริง |
-| P4-03 | Ghost webhook + ระงับโพสต์เมื่อบทความเปลี่ยน | ⏳ กำลังทำ | |
-| P4-04 | WordPress, RSS, Manual URL import | ⏳ กำลังทำ | Google Sheets ยังไม่เริ่ม |
+| P4-02 | MCP server + 44 tools | ✅ | ใช้ได้ครบ 44; `scripts/smoke/mcp.mjs` ผ่าน 20 ขั้นตอน; **ยังไม่ได้ลองกับ ChatGPT/Claude จริง** |
+| P4-03 | Ghost webhook + ยกเลิกและส่งตรวจใหม่เมื่อบทความเปลี่ยน | ✅ 🧪 | `TestWebhookIntakeAndReplay`, `TestArticleChangeSendsPostsBackToReview`; ทดสอบกับ stub |
+| P4-04 | WordPress, RSS, Manual URL import, webhook ทั่วไป | ✅ 🧪 | `TestRSSPollAndURLImport`; Google Sheets ยังไม่ทำ |
 
-## Phase 5 — AI & Automation ⏳
+## Phase 5 — AI & Automation (โค้ด ✅ 🧪, 🔑 ต้องมี API key ของผู้ให้บริการ AI)
 
-| ID | งาน |
-|---|---|
-| P5-01 | AI provider interface (OpenAI, Claude, Gemini, OpenAI-compatible, local) + ai_usage + budget enforcement |
-| P5-02 | Caption/hashtag/CTA/first comment/reel script/repurpose + brand voice + fact guardrails (ห้ามแต่งวันที่/จำนวนรับ/ค่าใช้จ่าย) |
-| P5-03 | Automation engine (trigger/condition/action, runs history, loop & duplicate guard) |
-| P5-04 | TCAS deadline automation (7 จุดเตือน, ไม่เดาเวลาปิด, deadline change/cancel handling) |
+| ID | งาน | สถานะ | หลักฐาน / สิ่งที่ยังขาด |
+|---|---|---|---|
+| P5-01 | AI providers (OpenAI, Anthropic, Gemini, OpenAI-compatible, local) + usage + งบต่อแบรนด์เป็น USD | ✅ 🧪 | `TestProvidersAndCost`, `TestBudgetAndUnknownPrice`; ไม่เคยเรียกผู้ให้บริการจริง |
+| P5-02 | เขียนแคปชัน แฮชแท็ก CTA สคริปต์ + brand voice + ตรวจข้อเท็จจริง | ✅ 🧪 | `TestCheckFacts`; การสร้างรูปภาพยังไม่ทำ |
+| P5-03 | Automation engine (10 triggers, conditions, 8 actions, ประวัติ, dry run, กันลูปและซ้ำ) | ✅ 🧪 | `internal/automation`; generate_media และ Google Sheets ยังไม่ทำ |
+| P5-04 | เตือนกำหนดการ TCAS (ส่วนเสริม ปิดไว้: `ENABLE_TCAS`) | ✅ 🧪 | `TestPlanOffsets`, `TestPlanUnknownAndEarlyClosingTime` (ไม่เดาเวลาปิด) |
+| P5-05 | หน้าเว็บ AI + ตัวช่วยเขียน | ✅ | ผลตรวจข้อเท็จจริงบนหน้าจอดูกับคำตอบจำลอง |
+| P5-06 | หน้าเว็บ Automation | ⏳ | เขียนแล้ว กำลังตรวจในเบราว์เซอร์ |
 
-## Phase 6 — Analytics ⏳
+## Phase 6 — Analytics (โค้ด ✅ 🧪)
 
-| ID | งาน |
-|---|---|
-| P6-01 | Analytics collectors ต่อแพลตฟอร์ม → analytics_snapshots (N/A เมื่อ API ไม่ให้) |
-| P6-02 | Dashboard + best time + comparisons + export CSV/Excel/PDF + API usage/cost |
+| ID | งาน | สถานะ | หลักฐาน / สิ่งที่ยังขาด |
+|---|---|---|---|
+| P6-01 | Collectors 11 แพลตฟอร์ม (N/A เมื่อ API ไม่ให้; ปิดไว้: `ANALYTICS_COLLECT_ENABLED`) | ✅ 🧪 | Google Business ยังไม่เก็บ; ไม่เคยเรียกแพลตฟอร์มจริง |
+| P6-02 | ภาพรวม, โพสต์ยอดนิยม, เวลาที่ดี, เปรียบเทียบ, export CSV/XLSX/PDF, ค่า API | ✅ 🧪 | ยังไม่เคยเห็นกับตัวเลขจริง; ฟอนต์ PDF ของภาษาอื่นกำลังทำ |
+| P6-03 | ลบสถิติตามเงื่อนไขของแพลตฟอร์ม | ✅ 🧪 | `internal/analytics/README.md`; ยังไม่ได้อ่านเงื่อนไขของ Bluesky, Mastodon และ LINE User Data Policy |
+
+## หลายภาษา
+
+| ID | งาน | สถานะ | หลักฐาน / สิ่งที่ยังขาด |
+|---|---|---|---|
+| I18N-01 | ระบบภาษา 14 ภาษา, ขวาไปซ้าย, พหูพจน์, ตัวเลือกภาษา | ✅ | `npm run i18n:check`, [docs/TRANSLATING.md](docs/TRANSLATING.md) |
+| I18N-02 | ข้อความจากเซิร์ฟเวอร์เป็น code แปลได้ | ⏳ | เสร็จสำหรับโพสต์ ตารางเวลา สื่อ บัญชี และการแจ้งเตือน; ส่วนที่เหลือรอรีวิว |
+| I18N-03 | คำแปล zh-Hans, es, pt-BR, fr, de, ja, ko, id, vi, ar, hi, ru | ⏳ ยังไม่เริ่ม | ตอนนี้มีข้อความเฉพาะอังกฤษและไทย |
 
 ## Phase 7 — Production ⏳ · Phase 8 — SaaS ⏳
 

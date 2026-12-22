@@ -8,11 +8,11 @@
 |---|---|---|
 | Phase 0 — Discovery & Planning | ✅ เสร็จ | เอกสารครบตาม §18 + research จาก Official docs |
 | Phase 1 — Foundation | ✅ เสร็จ | Backend + Dashboard ผ่าน build/lint/test + E2E จริง |
-| Phase 2 — Core Publishing | ✅ (เหลือแปลงวิดีโอด้วย FFmpeg) | API, engine, scheduling และหน้าเว็บครบ ใช้กับ 🧪 mock provider |
-| Phase 3 — Real provider adapters | ⏳ โค้ดครบ 12 แพลตฟอร์ม 🧪 | ทดสอบกับ stub server เท่านั้น ยังไม่เคยใช้บัญชีจริง (🔑); เหลือแก้ช่องส่งซ้ำ P3-11 และแจ้งเตือน token ใกล้หมดอายุ |
-| Phase 4 — MCP + CMS | ⏳ | OAuth server ✅; MCP server ผ่านรีวิวแล้วแต่ยังไม่ commit; Ghost/WordPress/RSS กำลังทำ |
-| Phase 5 — AI / Automation / TCAS | ⏳ มีเฉพาะ schema | ต่อจาก CMS |
-| Phase 6 — Analytics | ⏳ schema แล้ว | `00007` |
+| Phase 2 — Core Publishing | ✅ (เหลือแปลงวิดีโอ และแก้วิดีโอค้างใน Docker) | API, engine, scheduling และหน้าเว็บครบ ใช้กับ 🧪 mock provider |
+| Phase 3 — Real provider adapters | ✅ โค้ดครบ 12 แพลตฟอร์ม 🧪 | ทดสอบกับ stub server เท่านั้น ยังไม่เคยใช้บัญชีจริง (🔑) |
+| Phase 4 — MCP + CMS | ✅ โค้ดครบ 🧪 | MCP 44 tools; Ghost, WordPress, RSS; ยังไม่ได้ลองกับ ChatGPT, Claude หรือ CMS จริง |
+| Phase 5 — AI / Automation / TCAS | ⏳ เหลือหน้าเว็บ Automation | ทดสอบกับ stub เท่านั้น (🔑 API key); TCAS เป็นส่วนเสริมที่ปิดไว้ |
+| Phase 6 — Analytics | ⏳ เหลือฟอนต์ PDF ของภาษาอื่น | การเก็บสถิติปิดไว้เป็นค่าเริ่มต้น |
 | Phase 7 — Production hardening | ⏳ บางส่วน | backup/restore + restore drill ผ่าน, Prometheus alerts + Grafana dashboard |
 
 ## ผลการทดสอบจริง Phase 2 (2026-12-22)
@@ -57,16 +57,16 @@
 
 ## ความคืบหน้าทั้งโครงการ
 
-ดูสถานะรายข้อใน [TASKS.md](TASKS.md) Phase 0–2 เสร็จเกือบทั้งหมด Phase 3 มีโค้ดครบแต่ยังไม่ได้ใช้จริง Phase 4 ทำไปบางส่วน Phase 5–6 มีเฉพาะตารางฐานข้อมูล
+ดูสถานะรายข้อใน [TASKS.md](TASKS.md) โค้ดของ Phase 0–6 ใกล้ครบแล้ว แต่ส่วนที่ต่อกับบริการภายนอกทั้งหมด (แพลตฟอร์ม, AI, CMS, ผู้ช่วย MCP) ทดสอบกับของจำลองเท่านั้น ที่เหลือคือคำแปล 12 ภาษา, แปลงวิดีโอ และ Phase 7
 
 ## แยกสถานะ: เสร็จจริง / จำลอง / รอ Credential
 
 | ประเภท | รายการ |
 |---|---|
-| ✅ เสร็จและทดสอบแล้ว | Phase 1 ทั้งหมดยกเว้น Google login จริง; โพสต์, อนุมัติ, คลังสื่อ, ตั้งเวลา, คิว, engine เผยแพร่ (กับ mock); หน้าเว็บ Phase 2; OAuth server |
-| 🧪 จำลอง | Mailpit แทน SMTP จริง; mock provider; adapter ทั้ง 12 แพลตฟอร์มทดสอบกับ stub server; S3 ทดสอบกับ SigV4 fake |
-| 🔑 รอ Credential/การอนุมัติ | Google OAuth client, SMTP production (Amazon SES), Meta App + App Review, X API credits, TikTok audit, YouTube OAuth verification, LINE OA plan, GBP/LinkedIn API access, AI API keys, S3 credentials ของ bucket `dream-social-media` |
-| ⏳ ยังไม่เริ่ม | AI, automation, TCAS, analytics (มีเฉพาะ schema), Google Sheets, FFmpeg transcode, OTel/Sentry, Phase 8 |
+| ✅ เสร็จและทดสอบแล้ว | Phase 1 ทั้งหมดยกเว้น Google login จริง; โพสต์, อนุมัติ, คลังสื่อ, ตั้งเวลา, คิว, engine เผยแพร่ (กับ mock); หน้าเว็บ; OAuth server และ MCP server (ในเครื่อง) |
+| 🧪 จำลอง | Mailpit แทน SMTP จริง; mock provider; adapter ทั้ง 12 แพลตฟอร์ม, ผู้ให้บริการ AI, Ghost/WordPress และการเก็บสถิติทดสอบกับ stub server; S3 ทดสอบกับ SigV4 fake |
+| 🔑 รอ Credential/การอนุมัติ | Google OAuth client, SMTP production (Amazon SES), Meta App + App Review, X API credits, TikTok audit, YouTube OAuth verification, LINE OA plan, GBP/LinkedIn API access, AI API keys, S3 credentials |
+| ⏳ ยังไม่เริ่ม | คำแปล 12 ภาษา, Google Sheets, สร้างรูปด้วย AI, OTel/Sentry, ตรวจความปลอดภัยรอบสุดท้าย, ติดตั้งบนเซิร์ฟเวอร์จริง, Phase 8 |
 
 ## Blockers / สิ่งที่ต้องให้เจ้าของตัดสินใจ
 
@@ -91,4 +91,12 @@
 - เปลี่ยนวิธีทำงาน: Sonnet เขียนโค้ด, Opus ให้คำปรึกษาและรีวิว, Haiku ค้นหาและตรวจงานย่อย, lead ตรวจซ้ำและ commit
 - เพิ่ม adapter ครบ 12 แพลตฟอร์ม, วิธีเชื่อมบัญชี, OAuth server และหน้าเว็บ Phase 2 ทั้งหมด (HEAD มี 252 Go test functions, OpenAPI 130 operations)
 - รีวิวพบและแก้: ส่งซ้ำทันทีเมื่อโพสต์ยังไม่ขึ้นในรายการ, worker ที่เสียงานไปแล้วยังส่งต่อได้, API key ถูกนับเป็นคน, AI อนุมัติงานของ AI ได้, autosave ล้างฟอร์มสร้างโพสต์, เส้นทาง OAuth ใน Caddy ผิด, ช่องโหว่ Go stdlib (อัปเป็น 1.27.5)
-- **ค้างอยู่:** P3-11 (ส่งซ้ำทั้งหมด) ต้องเสร็จก่อนเปิดโพสต์จริง และก่อน commit MCP server
+
+### 2026-12-22 (บ่าย–เย็น) — Phase 3–6 โค้ดครบ, เป็นโปรเจกต์กลาง, หลายภาษา
+
+- เจ้าของกำหนดให้ Dream Social เป็นโปรเจกต์ self-hosted สำหรับทุกคน: ค่าเริ่มต้นและตัวอย่างเป็นกลาง, license PolyForm Noncommercial 1.0.0, README อังกฤษและไทย
+- เพิ่ม: MCP 44 tools, CMS webhooks, AI, automation, TCAS (ส่วนเสริม), analytics, ระบบ 14 ภาษา (มีข้อความอังกฤษและไทย)
+- สถานการณ์สำคัญ §16 มีเทสต์ครบ 15 ข้อ: `TestScenario01`–`15` และข้อ 7 `TestApprovalReapprovalAfterEdit`, ข้อ 12 `TestWebhookIntakeAndReplay`, ข้อ 14 `TestToolScopeAndRoleAreRechecked`
+- ข้อผิดพลาดสำคัญที่พบและแก้: กฎการโพสต์ของแบรนด์ไม่ถึง engine, งานใน scheduler แย่ง connection กันจนค้าง, "ส่งซ้ำทั้งหมด" ส่งโพสต์ที่ไม่รู้ผลซ้ำ, รหัสลับ webhook ถูกเก็บใน `idempotency_keys`
+- **พัก CI และการ push ไว้ตามคำสั่งเจ้าของ** commit หลัง `dbd5a25` อยู่ในเครื่องเท่านั้น; `main` บน GitHub ยังมีหน้าเว็บที่ typecheck ไม่ผ่านและบั๊กรหัสลับ webhook
+- **วิธี commit:** tree นี้มีหลาย agent ใช้ร่วมกัน ให้ประกอบชุดไฟล์ใน worktree แยก รันตรวจครบทั้งเว็บและ Go ที่นั่น แล้วค่อย commit

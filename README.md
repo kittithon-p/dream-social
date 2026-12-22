@@ -15,11 +15,15 @@ Dream Social is a social media manager you host yourself. Write a post once, ada
 | Teams | Workspaces, unlimited brands, 9 built-in roles plus custom ones, several approval levels, activity log | Works |
 | Security | Two-factor sign-in, encrypted credentials, API keys with limited scopes, isolation between brands and workspaces | Works |
 | Platforms | Facebook, Instagram, Threads, X, TikTok, YouTube, LinkedIn Pages, Pinterest, LINE Official Account, Google Business, Bluesky, Mastodon | Written, not yet used with real accounts |
-| AI assistants | MCP server with OAuth for ChatGPT, Claude and others: 31 of 44 tools work | Not yet tried with the real assistants |
-| Websites | Posts follow articles from Ghost, WordPress or RSS | API only, no page in the dashboard yet |
-| AI writing, automation, analytics | | In progress |
+| AI assistants | MCP server with OAuth for ChatGPT, Claude and others: 44 tools | Works locally, not yet tried with the real assistants |
+| Websites | Posts follow articles from Ghost, WordPress or RSS | Tested with simulated sites only |
+| AI writing | Captions and more from your own AI provider, with a fact check and a budget per brand | Tested with simulated providers only |
+| Automation | Rules that react to articles, dates, webhooks and results | Works through the API, the page is being finished |
+| Analytics | Overview, top posts, best times, comparison, export to CSV, Excel and PDF | Not yet seen with real numbers; collection is off by default |
 
-The interface is available in English and Thai. Some server messages are still only in Thai.
+The interface is available in English and Thai. It is built for 14 languages; the other 12 are not translated yet. A few server messages are still only in Thai.
+
+Known problem: in the Docker setup, uploaded videos stay in "processing". Images work.
 
 ## Try it on your computer
 

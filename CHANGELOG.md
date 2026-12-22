@@ -4,13 +4,24 @@
 
 ## [Unreleased]
 
-### Added — Phase 3–4 (กำลังทำ)
+### Added — Phase 4–6 และหลายภาษา
+- MCP server 44 tools สำหรับผู้ช่วย AI, เชื่อม Ghost/WordPress/RSS, AI ช่วยเขียนพร้อมตรวจข้อเท็จจริงและงบต่อแบรนด์, กฎอัตโนมัติ, สถิติพร้อม export (ทดสอบกับของจำลองเท่านั้น)
+- ระบบ 14 ภาษา รองรับขวาไปซ้าย ตอนนี้มีข้อความอังกฤษและไทย
+- License PolyForm Noncommercial 1.0.0 และค่าเริ่มต้นที่ไม่ผูกกับแบรนด์ใด
+
+### Security
+- รหัสลับ webhook ไม่ถูกเก็บใน `idempotency_keys` อีก (migration 00017 ลบรายการเก่า)
+
+### Added — Phase 3–4
 - Adapter 12 แพลตฟอร์ม (Facebook, Instagram, Threads, X, TikTok, YouTube, LinkedIn, Pinterest, LINE OA, Google Business, Bluesky, Mastodon) ทดสอบกับ stub server เท่านั้น
 - เชื่อมบัญชี LINE, Bluesky, Mastodon และเลือกบอร์ด Pinterest
 - OAuth 2.1 server สำหรับ MCP client, หน้ายินยอม, หน้าดูและถอนสิทธิ์แอป; เปลี่ยนรหัสผ่าน ปิด 2FA หรือออกจาก Workspace จะถอนสิทธิ์อัตโนมัติ
 - หน้าเว็บ Phase 2 ครบ พร้อม smoke test ที่ครอบคลุมการสร้าง อนุมัติ ตั้งเวลา และยกเลิกโพสต์
 
 ### Fixed — Publishing
+- กฎการโพสต์และเขตเวลาที่ตั้งในแบรนด์มีผลจริง (เดิมแบรนด์ใหม่และการแก้ไขภายหลังใช้ค่าเริ่มต้นเสมอ)
+- โพสต์ที่อาจขึ้นไปแล้วส่งซ้ำได้เมื่อคนที่เข้าสู่ระบบสั่งเท่านั้น
+- งานใน scheduler ไม่แย่ง database connection กันจนค้าง
 - ไม่ส่งซ้ำทันทีเมื่อไม่พบโพสต์ในรายการล่าสุด แต่ตรวจซ้ำจนครบ 15 นาที
 - worker ที่เสีย attempt ไปแล้วหยุดก่อนส่ง และ 5xx จากคำสั่งเผยแพร่ถือว่าไม่รู้ผล
 
