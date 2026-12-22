@@ -55,3 +55,7 @@ UPDATE queue_pauses SET resumed_at = now(), resumed_by = sqlc.narg(resumed_by) W
 
 -- name: ResumeExpiredPauses :execrows
 UPDATE queue_pauses SET resumed_at = now() WHERE resumed_at IS NULL AND resume_at IS NOT NULL AND resume_at <= now();
+
+-- LockAccountSchedule serialises slot reservation per social account inside the caller's transaction.
+-- name: LockAccountSchedule :exec
+SELECT pg_advisory_xact_lock(hashtextextended('ds:schedule:' || (sqlc.arg(social_account_id)::uuid)::text, 0));

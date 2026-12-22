@@ -13,6 +13,82 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+type AccountAnalyticsSnapshot struct {
+	ID              uuid.UUID       `json:"id"`
+	WorkspaceID     uuid.UUID       `json:"workspace_id"`
+	BrandID         uuid.UUID       `json:"brand_id"`
+	SocialAccountID uuid.UUID       `json:"social_account_id"`
+	MetricDate      pgtype.Date     `json:"metric_date"`
+	Followers       *int64          `json:"followers"`
+	FollowerDelta   *int64          `json:"follower_delta"`
+	Reach           *int64          `json:"reach"`
+	Impressions     *int64          `json:"impressions"`
+	ProfileViews    *int64          `json:"profile_views"`
+	Raw             json.RawMessage `json:"raw"`
+	FetchedAt       time.Time       `json:"fetched_at"`
+	IsSimulated     bool            `json:"is_simulated"`
+}
+
+type AiProvider struct {
+	ID           uuid.UUID       `json:"id"`
+	WorkspaceID  uuid.UUID       `json:"workspace_id"`
+	Provider     string          `json:"provider"`
+	Name         string          `json:"name"`
+	BaseUrl      *string         `json:"base_url"`
+	ApiKeyEnc    *string         `json:"api_key_enc"`
+	Models       json.RawMessage `json:"models"`
+	DefaultModel string          `json:"default_model"`
+	IsDefault    bool            `json:"is_default"`
+	Enabled      bool            `json:"enabled"`
+	CreatedAt    time.Time       `json:"created_at"`
+	UpdatedAt    time.Time       `json:"updated_at"`
+	DeletedAt    *time.Time      `json:"deleted_at"`
+}
+
+type AiUsage struct {
+	ID            uuid.UUID   `json:"id"`
+	WorkspaceID   uuid.UUID   `json:"workspace_id"`
+	BrandID       *uuid.UUID  `json:"brand_id"`
+	AiProviderID  *uuid.UUID  `json:"ai_provider_id"`
+	Provider      string      `json:"provider"`
+	Model         string      `json:"model"`
+	Task          string      `json:"task"`
+	ActorType     string      `json:"actor_type"`
+	ActorUserID   *uuid.UUID  `json:"actor_user_id"`
+	InputTokens   int32       `json:"input_tokens"`
+	OutputTokens  int32       `json:"output_tokens"`
+	CostUsdMicros *int64      `json:"cost_usd_micros"`
+	FxUsdThb      *float64    `json:"fx_usd_thb"`
+	CostThbMicros *int64      `json:"cost_thb_micros"`
+	UsageMonth    pgtype.Date `json:"usage_month"`
+	Status        string      `json:"status"`
+	RequestID     string      `json:"request_id"`
+	CreatedAt     time.Time   `json:"created_at"`
+}
+
+type AnalyticsSnapshot struct {
+	ID              uuid.UUID       `json:"id"`
+	WorkspaceID     uuid.UUID       `json:"workspace_id"`
+	BrandID         uuid.UUID       `json:"brand_id"`
+	PostTargetID    uuid.UUID       `json:"post_target_id"`
+	SocialAccountID uuid.UUID       `json:"social_account_id"`
+	MetricDate      pgtype.Date     `json:"metric_date"`
+	Impressions     *int64          `json:"impressions"`
+	Reach           *int64          `json:"reach"`
+	Views           *int64          `json:"views"`
+	Likes           *int64          `json:"likes"`
+	Comments        *int64          `json:"comments"`
+	Shares          *int64          `json:"shares"`
+	Saves           *int64          `json:"saves"`
+	LinkClicks      *int64          `json:"link_clicks"`
+	VideoViews      *int64          `json:"video_views"`
+	WatchTimeMs     *int64          `json:"watch_time_ms"`
+	Engagements     *int64          `json:"engagements"`
+	Raw             json.RawMessage `json:"raw"`
+	FetchedAt       time.Time       `json:"fetched_at"`
+	IsSimulated     bool            `json:"is_simulated"`
+}
+
 type ApiKey struct {
 	ID          uuid.UUID   `json:"id"`
 	WorkspaceID uuid.UUID   `json:"workspace_id"`
@@ -27,6 +103,20 @@ type ApiKey struct {
 	LastUsedAt  *time.Time  `json:"last_used_at"`
 	RevokedAt   *time.Time  `json:"revoked_at"`
 	CreatedAt   time.Time   `json:"created_at"`
+}
+
+type ApiUsage struct {
+	ID                  uuid.UUID  `json:"id"`
+	WorkspaceID         uuid.UUID  `json:"workspace_id"`
+	BrandID             *uuid.UUID `json:"brand_id"`
+	SocialAccountID     *uuid.UUID `json:"social_account_id"`
+	Provider            string     `json:"provider"`
+	Operation           string     `json:"operation"`
+	Units               int32      `json:"units"`
+	CostUsdMicros       *int64     `json:"cost_usd_micros"`
+	PublishingAttemptID *uuid.UUID `json:"publishing_attempt_id"`
+	HttpStatus          *int32     `json:"http_status"`
+	OccurredAt          time.Time  `json:"occurred_at"`
 }
 
 type ApprovalHistory struct {
@@ -66,6 +156,29 @@ type ApprovalRequest struct {
 	UpdatedAt           time.Time       `json:"updated_at"`
 }
 
+type Article struct {
+	ID              uuid.UUID  `json:"id"`
+	WorkspaceID     uuid.UUID  `json:"workspace_id"`
+	BrandID         uuid.UUID  `json:"brand_id"`
+	IntegrationID   *uuid.UUID `json:"integration_id"`
+	ExternalID      *string    `json:"external_id"`
+	Url             string     `json:"url"`
+	Title           string     `json:"title"`
+	Excerpt         string     `json:"excerpt"`
+	BodyText        string     `json:"body_text"`
+	FeatureImageUrl *string    `json:"feature_image_url"`
+	Tags            []string   `json:"tags"`
+	Status          string     `json:"status"`
+	PublishedAt     *time.Time `json:"published_at"`
+	SourceUpdatedAt *time.Time `json:"source_updated_at"`
+	ExpiresAt       *time.Time `json:"expires_at"`
+	ContentHash     []byte     `json:"content_hash"`
+	Revision        int32      `json:"revision"`
+	SocialStatus    string     `json:"social_status"`
+	CreatedAt       time.Time  `json:"created_at"`
+	UpdatedAt       time.Time  `json:"updated_at"`
+}
+
 type AuditLog struct {
 	ID            uuid.UUID       `json:"id"`
 	WorkspaceID   *uuid.UUID      `json:"workspace_id"`
@@ -81,6 +194,44 @@ type AuditLog struct {
 	RequestID     string          `json:"request_id"`
 	Metadata      json.RawMessage `json:"metadata"`
 	CreatedAt     time.Time       `json:"created_at"`
+}
+
+type Automation struct {
+	ID              uuid.UUID       `json:"id"`
+	WorkspaceID     uuid.UUID       `json:"workspace_id"`
+	BrandID         uuid.UUID       `json:"brand_id"`
+	Name            string          `json:"name"`
+	Description     string          `json:"description"`
+	TriggerType     string          `json:"trigger_type"`
+	TriggerConfig   json.RawMessage `json:"trigger_config"`
+	Conditions      json.RawMessage `json:"conditions"`
+	Actions         json.RawMessage `json:"actions"`
+	Status          string          `json:"status"`
+	MaxRunsPerHour  int32           `json:"max_runs_per_hour"`
+	Version         int32           `json:"version"`
+	CreatedByType   string          `json:"created_by_type"`
+	CreatedByUserID *uuid.UUID      `json:"created_by_user_id"`
+	LastRunAt       *time.Time      `json:"last_run_at"`
+	CreatedAt       time.Time       `json:"created_at"`
+	UpdatedAt       time.Time       `json:"updated_at"`
+	DeletedAt       *time.Time      `json:"deleted_at"`
+}
+
+type AutomationRun struct {
+	ID                uuid.UUID       `json:"id"`
+	WorkspaceID       uuid.UUID       `json:"workspace_id"`
+	AutomationID      uuid.UUID       `json:"automation_id"`
+	AutomationVersion int32           `json:"automation_version"`
+	TriggerEvent      string          `json:"trigger_event"`
+	DedupeKey         string          `json:"dedupe_key"`
+	Chain             []uuid.UUID     `json:"chain"`
+	ChainDepth        int16           `json:"chain_depth"`
+	Status            string          `json:"status"`
+	Input             json.RawMessage `json:"input"`
+	Output            json.RawMessage `json:"output"`
+	Error             *string         `json:"error"`
+	StartedAt         time.Time       `json:"started_at"`
+	FinishedAt        *time.Time      `json:"finished_at"`
 }
 
 type Brand struct {
@@ -146,6 +297,30 @@ type IdempotencyKey struct {
 	ResponseHeaders json.RawMessage `json:"response_headers"`
 	CreatedAt       time.Time       `json:"created_at"`
 	ExpiresAt       time.Time       `json:"expires_at"`
+}
+
+type Integration struct {
+	ID                   uuid.UUID       `json:"id"`
+	WorkspaceID          uuid.UUID       `json:"workspace_id"`
+	BrandID              uuid.UUID       `json:"brand_id"`
+	WebsiteID            *uuid.UUID      `json:"website_id"`
+	Type                 string          `json:"type"`
+	Name                 string          `json:"name"`
+	BaseUrl              *string         `json:"base_url"`
+	Config               json.RawMessage `json:"config"`
+	CredentialsEnc       *string         `json:"credentials_enc"`
+	WebhookSecretEnc     *string         `json:"webhook_secret_enc"`
+	WebhookSecretPrevEnc *string         `json:"webhook_secret_prev_enc"`
+	Status               string          `json:"status"`
+	Etag                 *string         `json:"etag"`
+	LastModified         *string         `json:"last_modified"`
+	NextPollAt           *time.Time      `json:"next_poll_at"`
+	LastSyncedAt         *time.Time      `json:"last_synced_at"`
+	LastError            *string         `json:"last_error"`
+	CreatedBy            *uuid.UUID      `json:"created_by"`
+	CreatedAt            time.Time       `json:"created_at"`
+	UpdatedAt            time.Time       `json:"updated_at"`
+	DeletedAt            *time.Time      `json:"deleted_at"`
 }
 
 type Invitation struct {
@@ -563,6 +738,64 @@ type SystemSetting struct {
 	UpdatedAt time.Time       `json:"updated_at"`
 }
 
+type TcasDeadline struct {
+	ID            uuid.UUID   `json:"id"`
+	WorkspaceID   uuid.UUID   `json:"workspace_id"`
+	BrandID       uuid.UUID   `json:"brand_id"`
+	TcasProgramID uuid.UUID   `json:"tcas_program_id"`
+	Kind          string      `json:"kind"`
+	StartsOn      pgtype.Date `json:"starts_on"`
+	StartTime     pgtype.Time `json:"start_time"`
+	EndsOn        pgtype.Date `json:"ends_on"`
+	EndTime       pgtype.Time `json:"end_time"`
+	Timezone      string      `json:"timezone"`
+	EndsAt        *time.Time  `json:"ends_at"`
+	Revision      int32       `json:"revision"`
+	CreatedAt     time.Time   `json:"created_at"`
+	UpdatedAt     time.Time   `json:"updated_at"`
+}
+
+type TcasProgram struct {
+	ID                 uuid.UUID  `json:"id"`
+	WorkspaceID        uuid.UUID  `json:"workspace_id"`
+	BrandID            uuid.UUID  `json:"brand_id"`
+	ArticleID          *uuid.UUID `json:"article_id"`
+	University         string     `json:"university"`
+	Faculty            string     `json:"faculty"`
+	Program            string     `json:"program"`
+	TcasYear           int16      `json:"tcas_year"`
+	TcasRound          string     `json:"tcas_round"`
+	AnnouncementUrl    string     `json:"announcement_url"`
+	ArticleUrl         *string    `json:"article_url"`
+	ArticlePublishedAt *time.Time `json:"article_published_at"`
+	VerificationStatus string     `json:"verification_status"`
+	VerifiedBy         *uuid.UUID `json:"verified_by"`
+	VerifiedAt         *time.Time `json:"verified_at"`
+	SourceUpdatedAt    *time.Time `json:"source_updated_at"`
+	SourceHash         []byte     `json:"source_hash"`
+	Notes              string     `json:"notes"`
+	CreatedAt          time.Time  `json:"created_at"`
+	UpdatedAt          time.Time  `json:"updated_at"`
+	DeletedAt          *time.Time `json:"deleted_at"`
+}
+
+type TcasReminder struct {
+	ID               uuid.UUID  `json:"id"`
+	WorkspaceID      uuid.UUID  `json:"workspace_id"`
+	BrandID          uuid.UUID  `json:"brand_id"`
+	TcasProgramID    uuid.UUID  `json:"tcas_program_id"`
+	OffsetKind       string     `json:"offset_kind"`
+	SocialAccountID  uuid.UUID  `json:"social_account_id"`
+	DedupeKey        string     `json:"dedupe_key"`
+	DeadlineRevision int32      `json:"deadline_revision"`
+	PlannedAt        *time.Time `json:"planned_at"`
+	Status           string     `json:"status"`
+	Reason           *string    `json:"reason"`
+	PostID           *uuid.UUID `json:"post_id"`
+	CreatedAt        time.Time  `json:"created_at"`
+	UpdatedAt        time.Time  `json:"updated_at"`
+}
+
 type User struct {
 	ID                uuid.UUID  `json:"id"`
 	Email             string     `json:"email"`
@@ -589,6 +822,42 @@ type UserRecoveryCode struct {
 	CodeHash  string     `json:"code_hash"`
 	UsedAt    *time.Time `json:"used_at"`
 	CreatedAt time.Time  `json:"created_at"`
+}
+
+type Webhook struct {
+	ID           uuid.UUID  `json:"id"`
+	WorkspaceID  uuid.UUID  `json:"workspace_id"`
+	BrandID      *uuid.UUID `json:"brand_id"`
+	Name         string     `json:"name"`
+	Url          string     `json:"url"`
+	Events       []string   `json:"events"`
+	SecretEnc    string     `json:"secret_enc"`
+	Active       bool       `json:"active"`
+	FailureCount int32      `json:"failure_count"`
+	CreatedBy    *uuid.UUID `json:"created_by"`
+	CreatedAt    time.Time  `json:"created_at"`
+	UpdatedAt    time.Time  `json:"updated_at"`
+	DeletedAt    *time.Time `json:"deleted_at"`
+}
+
+type WebhookDelivery struct {
+	ID             uuid.UUID       `json:"id"`
+	WorkspaceID    uuid.UUID       `json:"workspace_id"`
+	Direction      string          `json:"direction"`
+	IntegrationID  *uuid.UUID      `json:"integration_id"`
+	WebhookID      *uuid.UUID      `json:"webhook_id"`
+	Event          string          `json:"event"`
+	DedupeKey      string          `json:"dedupe_key"`
+	SignatureValid *bool           `json:"signature_valid"`
+	PayloadHash    []byte          `json:"payload_hash"`
+	Payload        json.RawMessage `json:"payload"`
+	Status         string          `json:"status"`
+	Attempts       int32           `json:"attempts"`
+	ResponseStatus *int32          `json:"response_status"`
+	Error          *string         `json:"error"`
+	NextAttemptAt  *time.Time      `json:"next_attempt_at"`
+	ReceivedAt     time.Time       `json:"received_at"`
+	ProcessedAt    *time.Time      `json:"processed_at"`
 }
 
 type Website struct {

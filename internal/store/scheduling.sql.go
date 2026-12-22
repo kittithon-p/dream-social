@@ -363,6 +363,16 @@ func (q *Queries) ListPostingSlots(ctx context.Context, arg ListPostingSlotsPara
 	return items, nil
 }
 
+const lockAccountSchedule = `-- name: LockAccountSchedule :exec
+SELECT pg_advisory_xact_lock(hashtextextended('ds:schedule:' || ($1::uuid)::text, 0))
+`
+
+// LockAccountSchedule serialises slot reservation per social account inside the caller's transaction.
+func (q *Queries) LockAccountSchedule(ctx context.Context, socialAccountID uuid.UUID) error {
+	_, err := q.db.Exec(ctx, lockAccountSchedule, socialAccountID)
+	return err
+}
+
 const resumeExpiredPauses = `-- name: ResumeExpiredPauses :execrows
 UPDATE queue_pauses SET resumed_at = now() WHERE resumed_at IS NULL AND resume_at IS NOT NULL AND resume_at <= now()
 `
