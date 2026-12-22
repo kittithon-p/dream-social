@@ -10,6 +10,7 @@ import { actionIcon, triggerIcon } from '@/lib/icons/map'
 import { IconButton } from '@/components/common/icon-button'
 import { useApp } from '@/components/app/app-context'
 import { ConfirmDialog } from '@/components/common/confirm-dialog'
+import { PlanNotice } from '@/components/billing/plan-notice'
 import { PageHeader } from '@/components/common/page-header'
 import { EmptyState, ErrorState, ForbiddenState, LoadingState } from '@/components/common/states'
 import { Time } from '@/components/common/time'
@@ -34,6 +35,7 @@ export function AutomationView() {
   return (
     <div className="space-y-6">
       <PageHeader title={copy.title} description={copy.subtitle} />
+      <PlanNotice feature="automation" />
       {can('automation.manage') ? (
         <Tabs defaultValue="rules">
           <TabsList>

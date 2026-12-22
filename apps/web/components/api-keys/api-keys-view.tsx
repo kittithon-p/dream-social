@@ -11,6 +11,7 @@ import { useApp } from '@/components/app/app-context'
 import { ConfirmDialog } from '@/components/common/confirm-dialog'
 import { CopyButton } from '@/components/common/copy-button'
 import { Field, FormError } from '@/components/common/field'
+import { PlanNotice } from '@/components/billing/plan-notice'
 import { PageHeader } from '@/components/common/page-header'
 import { EmptyState, ErrorState, ForbiddenState, LoadingState } from '@/components/common/states'
 import { Time } from '@/components/common/time'
@@ -50,6 +51,7 @@ export function ApiKeysView() {
   return (
     <div className="space-y-6">
       <PageHeader title={dict.apiKeys.title} description={dict.apiKeys.subtitle} />
+      <PlanNotice feature="api_access" />
       <McpCard />
       {allowed ? <ApiKeysSection /> : <ForbiddenState permission="api_keys.manage" />}
     </div>

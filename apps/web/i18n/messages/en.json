@@ -2803,7 +2803,8 @@
       "search": "Search workspaces",
       "override": "Plan set by you",
       "noOverride": "No override"
-    }
+    },
+    "featureOff": "Your plan does not include this: {name}."
   },
   "hashtagSets": {
     "title": "Hashtag sets",

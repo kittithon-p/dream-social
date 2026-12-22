@@ -2803,7 +2803,8 @@
       "search": "ค้นหา Workspace",
       "override": "แพ็กเกจที่คุณกำหนด",
       "noOverride": "ไม่กำหนด"
-    }
+    },
+    "featureOff": "แพ็กเกจของคุณไม่มี{name}"
   },
   "hashtagSets": {
     "title": "ชุดแฮชแท็ก",

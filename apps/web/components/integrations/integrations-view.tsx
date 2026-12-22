@@ -1,6 +1,7 @@
 'use client'
 
 import { useApp } from '@/components/app/app-context'
+import { PlanNotice } from '@/components/billing/plan-notice'
 import { PageHeader } from '@/components/common/page-header'
 import { ForbiddenState } from '@/components/common/states'
 import { useI18n } from '@/components/providers/i18n-provider'
@@ -20,6 +21,7 @@ export function IntegrationsView() {
   return (
     <div className="space-y-6">
       <PageHeader title={copy.title} description={copy.subtitle} />
+      <PlanNotice feature="integrations" />
       <Tabs defaultValue={canManage ? 'connections' : 'articles'}>
         <TabsList>
           {canManage ? <TabsTrigger value="connections">{copy.tabs.connections}</TabsTrigger> : null}

@@ -9,6 +9,7 @@ import { toast } from 'sonner'
 import { IconButton } from '@/components/common/icon-button'
 import { useApp, useViewerTimeZone } from '@/components/app/app-context'
 import { ConfirmDialog } from '@/components/common/confirm-dialog'
+import { PlanNotice } from '@/components/billing/plan-notice'
 import { PageHeader } from '@/components/common/page-header'
 import { EmptyState, ErrorState, ForbiddenState, LoadingState } from '@/components/common/states'
 import { DataTable, useNumbers } from '@/components/analytics/shared'
@@ -35,6 +36,7 @@ export function AiView() {
   return (
     <div className="space-y-6">
       <PageHeader title={copy.title} description={copy.subtitle} />
+      <PlanNotice feature="ai" />
       <Tabs defaultValue={canManage ? 'providers' : 'budget'}>
         <TabsList>
           {canManage ? <TabsTrigger value="providers">{copy.tabs.providers}</TabsTrigger> : null}
