@@ -345,6 +345,7 @@ func (q *qaEnv) brandThings(c *client, ws, userID uuid.UUID, brandID, tag string
 		ws, brandID, tag+" pause", userID), "pause_id")
 	c.do("POST", w+"/brands/"+brandID+"/posting-slots", obj{"weekdays": []any{1}, "time": "09:00"}).expect(t, 200)
 	set(q.row("SELECT id FROM posting_slots WHERE brand_id = $1 LIMIT 1", brandID), "slotID")
+	set(q.mk(c, w+"/brands/"+brandID+"/hashtag-sets", obj{"name": tag + " tags", "tags": []any{"qa"}}), "setID")
 	return ids
 }
 

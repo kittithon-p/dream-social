@@ -399,7 +399,7 @@ type ref struct {
 
 // brandOwned are the path parameters that name something of one brand.
 var brandOwned = []string{"brandID", "websiteID", "postID", "versionID", "targetID", "campaignID", "templateID", "folderID", "accountID", "mediaID",
-	"integrationID", "articleID", "automationID", "runID", "webhookID", "pauseID", "slotID"}
+	"integrationID", "articleID", "automationID", "runID", "webhookID", "pauseID", "slotID", "setID"}
 
 // refs lists what a valid request names: ids in the path, the body and the query.
 func (r *qaRun) refs(op qaOp, ids map[string]string) []ref {

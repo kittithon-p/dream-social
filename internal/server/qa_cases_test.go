@@ -69,6 +69,8 @@ var shapes = map[string]func(ids map[string]string, req *qaReq){
 	"POST " + wsp + "/brands/{brandID}/posting-slots":                        all(put(obj{"weekdays": []any{1}, "time": "10:30"}), drop("content_kind")),
 	"PUT " + wsp + "/brands/{brandID}/posting-schedule":                      func(_ map[string]string, req *qaReq) { req.body = obj{"blackouts": []any{}, "holidays": []any{}} },
 	"PUT " + wsp + "/brands/{brandID}/posting-schedule/accounts/{accountID}": lenientRules,
+	"POST " + wsp + "/brands/{brandID}/hashtag-sets":                         all(put(obj{"tags": []any{"qa"}}), named("name")),
+	"PATCH " + wsp + "/brands/{brandID}/hashtag-sets/{setID}":                all(put(obj{"tags": []any{"qa"}}), named("name")),
 	"POST " + wsp + "/billing/checkout":                                      put(obj{"plan_code": "qa-paid"}),
 	"POST /webhooks/billing": func(_ map[string]string, req *qaReq) {
 		req.body, req.headers = obj{"id": "evt"}, []string{"Stripe-Signature", "qa-signed"}
