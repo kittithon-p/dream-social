@@ -1,6 +1,6 @@
 # PROGRESS — ความคืบหน้าโครงการ Dream Social
 
-อ่านไฟล์นี้ต่อจาก [AGENTS.md](AGENTS.md) ทุกครั้งที่เริ่ม Session ใหม่ · อัปเดตล่าสุด: 2026-12-21 (Asia/Bangkok)
+อ่านไฟล์นี้ต่อจาก [AGENTS.md](AGENTS.md) ทุกครั้งที่เริ่ม Session ใหม่ · อัปเดตล่าสุด: 2026-12-22 (Asia/Bangkok)
 
 ## สถานะปัจจุบัน
 
@@ -8,9 +8,25 @@
 |---|---|---|
 | Phase 0 — Discovery & Planning | ✅ เสร็จ | เอกสารครบตาม §18 + research จาก Official docs |
 | Phase 1 — Foundation | ✅ เสร็จ | Backend + Dashboard ผ่าน build/lint/test + E2E จริง |
-| Phase 2 — Core Publishing | ⏳ ถัดไป | ดู [TASKS.md](TASKS.md) P2-01… |
+| Phase 2 — Core Publishing | ✅ backend / ⏳ web | API + engine + scheduling ครบและผ่าน test (🧪 mock provider); หน้าเว็บกำลังทำ |
+| Phase 3 — Real provider adapters | ⏳ กำลังทำ | adapter 12 แพลตฟอร์ม ทดสอบกับ stub server เท่านั้น (🔑 ต้องมี App ของแต่ละแพลตฟอร์ม) |
+| Phase 4 — MCP + CMS | ⏳ กำลังทำ (MCP) | schema integrations/articles/webhooks แล้ว (`00005`) |
+| Phase 5 — AI / Automation / TCAS | ⏳ schema แล้ว | `00005` (ai_providers, ai_usage, automations, tcas_*) |
+| Phase 6 — Analytics | ⏳ schema แล้ว | `00007` |
+| Phase 7 — Production hardening | ⏳ บางส่วน | backup/restore + restore drill ผ่าน, Prometheus alerts + Grafana dashboard |
 
-## ผลการทดสอบจริง (2026-12-21)
+## ผลการทดสอบจริง Phase 2 (2026-12-22)
+
+| ชุดทดสอบ | ผล |
+|---|---|
+| Go gate ทั้ง repo: gofmt, `go vet`, `golangci-lint` | ✅ 0 issues |
+| Go tests (race detector, PostgreSQL จริง) | ✅ 136 test functions ใน 22 packages |
+| API contract (`TestOpenAPICoversEveryRoute`) | ✅ 116 operations |
+| Critical scenarios §16 ด้วย mock provider | ✅ 1, 2, 3, 4, 5, 6, 8, 9, 10, 11, 13, 15 (7, 12, 14 อยู่ใน Phase 4-5) |
+| E2E กับ process จริง (api + worker + scheduler + Postgres + Redis) | ✅ สร้างโพสต์ → ส่งอนุมัติ → อนุมัติ → ตั้งเวลา +10 วินาที → worker เผยแพร่ผ่าน mock → PUBLISHED + notification; publish-now: `retry=1` → PUBLISHED หลัง retry, `fail` → FAILED, `timeout` → reconcile เจอโพสต์ → PUBLISHED (ไม่ซ้ำ); โพสต์ข้ามแบรนด์ → 422; ตั้งเวลาก่อนอนุมัติ → 409; ผิดกฎ 120 นาที → 422 พร้อมข้อความไทย |
+| Backup / restore drill (`scripts/ops/restore-drill.sh`) | ✅ จำนวนแถวตรงกันทุกตาราง |
+
+## ผลการทดสอบจริง Phase 1 (2026-12-21)
 
 | ชุดทดสอบ | คำสั่ง | ผล |
 |---|---|---|

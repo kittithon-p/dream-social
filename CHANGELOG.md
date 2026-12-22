@@ -4,6 +4,15 @@
 
 ## [Unreleased]
 
+### Added — Phase 2 (Core Publishing)
+- Schema `00003`/`00004`: social accounts + encrypted credentials + account leases, media, campaigns, templates, posts, immutable versions (trigger), targets, posting rules/slots, schedules, queue pauses, publishing jobs/attempts/logs, approvals, notifications
+- Publishing engine: job lease + fencing token ต่อบัญชี, retry exponential + full jitter (base 30s, cap 1h), dead letter, UNKNOWN → reconcile (ไม่ retry แบบสุ่ม), partial success, manual retry เฉพาะ target ที่ล้ม, ตรวจแบรนด์ซ้ำก่อนส่งทุกครั้ง, guard `ALLOW_REAL_PUBLISHING` + `publish_mode=live`
+- Scheduling engine: กฎ 120 นาที/บัญชี, Reels 45 นาที, daily limit ตามวันท้องถิ่น, blackout ข้ามเที่ยงคืน, holiday, duplicate, content expiry, next available slot (DST-safe), pause/emergency stop
+- Content API: posts/preview/UTM/overrides, approval (multi-level, `require_different_approver`, AI ห้ามอนุมัติ), media library (presigned upload, magic-byte, dedupe, thumbnail + variants), social accounts (mock, OAuth skeleton), notifications, link preview ผ่าน SSRF-safe client
+- Mock provider 🧪 สำหรับ dev/test (ถูกปฏิเสธใน production)
+- Ops: backup/restore/restore-drill scripts, Prometheus alert rules, Grafana dashboard
+- Schema `00005` (integrations, articles, webhooks, AI, automation, TCAS) และ `00007` (analytics)
+
 ### Added — Phase 0 (เอกสาร)
 - Requirement ต้นฉบับ `docs/requirements/MASTER_PROMPT.md` และผลตรวจ Official API ใน `docs/research/` (Meta, X/TikTok/YouTube/LinkedIn/Pinterest, LINE/GBP/Bluesky/Mastodon, MCP) ณ 2026-12-21
 - `SOCIAL_API_MATRIX.md` (13 แพลตฟอร์ม × 18 ความสามารถ + YAML สำหรับ UI), `COST_ESTIMATION.md`

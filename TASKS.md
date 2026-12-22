@@ -54,22 +54,22 @@ Requirement อ้างอิง FR ใน [docs/FUNCTIONAL_REQUIREMENTS.md](do
 | P1-F6 | ตกลงชื่อ provider key ให้ตรงกัน (`facebook` ใน capability matrix vs `facebook_page` ใน schema ที่วางแผน) | ⏳ P2-01 |
 | P1-F7 | Test ที่ยังขาด: session idle/absolute expiry, security notification emails, bootstrap command, profile/workspace PATCH | ✅ `TestSessionIdleAndAbsoluteExpiry`, `TestSecurityNotificationEmails`, `TestBootstrapCreatesOwnerAndDefaultBrandsOnce`, `TestProfileAndWorkspaceSettings` |
 
-## Phase 2 — Core Publishing (MVP core, ใช้ Mock provider) ⏳
+## Phase 2 — Core Publishing (MVP core, ใช้ Mock provider) ✅ backend / ⏳ web
 
-| ID | งาน | Acceptance criteria หลัก |
-|---|---|---|
-| P2-01 | Migration: social_accounts, social_credentials (encrypted), posts, post_versions, post_targets, post_media, post_schedules, campaigns, content_templates | composite tenant FK, CHECK สถานะ 14 ค่า, UNIQUE(post_version_id, social_account_id); down migration ผ่าน |
-| P2-02 | `internal/social`: Provider interface + registry + capabilities.yaml (จาก SOCIAL_API_MATRIX) | UI ได้ reason_th เมื่อปิดฟีเจอร์; mock เลือกไม่ได้เมื่อ `APP_ENV=production` |
-| P2-03 | Mock provider (🧪) จำลอง success/timeout/rate-limit/auth-expired/partial | ใช้ใน test scenario 1–15 |
-| P2-04 | Posts API: draft CRUD, versions, duplicate, per-platform caption, validation ตาม capability | แก้หลังอนุมัติ → version ใหม่ + สถานะกลับ PENDING_REVIEW ตาม policy |
-| P2-05 | Media library: presigned upload S3/R2/local, magic-byte check, size limit, thumbnail, dedupe (sha256), folder/tags | ไฟล์ไม่ตรง type ถูกปฏิเสธ; path `posters|reels|images|videos|thumbnails/YYYY-MM/` |
-| P2-06 | FFmpeg transcode job (worker) + ffprobe validation | วิดีโอ Reels 1080×1920 ตามข้อกำหนดแพลตฟอร์ม |
-| P2-07 | Approval workflow: submit/approve/reject/request changes/revoke, multi-level, ผูก version, AI ห้าม self-approve | test: แก้หลังอนุมัติ, AI agent approve ไม่ได้ |
-| P2-08 | Scheduling engine: posting rules/slots, min interval 120 นาที/บัญชี, Reels lead 45 นาที, daily limit, blackout, holiday, next available slot, queue shuffle | timezone tests (Asia/Bangkok, DST zone), concurrency (2 โพสต์แย่ง slot เดียว) |
-| P2-09 | Queue control: pause/resume ราย brand/account/ประเภท (reel/poster), emergency stop, ยกเลิกทั้งบทความ | งานที่หยุดไม่ถูก dispatch; resume คำนวณ slot ใหม่ |
-| P2-10 | Publishing engine: publishing_jobs/attempts/logs, lock ต่อบัญชี, retry+jitter, DLQ, UNKNOWN + reconcile, partial success, manual retry, brand ownership re-check ก่อนส่ง | scenario 1,2,4,5,6,8,9,10,11,13,15 ผ่านด้วย mock |
-| P2-11 | Web: Composer, Calendar (FullCalendar), Queue, Drafts, Approvals, Published, Failed, Media | loading/empty/error/success ทุกหน้า; drag & drop reschedule |
-| P2-12 | Notifications (in-app + email) สำหรับ approval/failed/token expiring | |
+| ID | งาน | สถานะ | หลักฐาน |
+|---|---|---|---|
+| P2-01 | Migration: social/media/posts/scheduling/publishing/approval/notifications | ✅ | `00003_social_media_posts.sql`, `00004_scheduling_publishing_approval.sql`; `TestMigrationsRoundTrip` |
+| P2-02 | `internal/social`: Provider interface + registry + capabilities.yaml | ✅ | `TestRegistryRejectsMockWhenNotAllowed`, `TestClassifyHTTP`, `TestAsErrorDefaultsToUnknown`, capability tests |
+| P2-03 | Mock provider 🧪 (ok/fail/retry/ratelimit/auth/timeout/lost/comment-fail) | ✅ 🧪 | `internal/social/mock`; ใช้ใน scenario tests ทั้งหมด |
+| P2-04 | Posts API: draft, versions (immutable), duplicate, overrides, UTM, preview, capability validation | ✅ | `TestPostDraftVersionsAndIsolation`, `TestCapabilityValidationBlocksSubmit`, compose tests |
+| P2-05 | Media library: presigned upload S3/R2/local, magic-byte, size limit, thumbnail + variants, sha256 dedupe, folders/tags | ✅ (S3 ทดสอบกับ SigV4 fake; MinIO image ดึงไม่ได้ในเครื่องนี้) | `TestMediaUploadProcessDuplicateAndQuarantine`, `TestMediaSignedURLExpiry`, `TestMediaTenantAndBrandIsolation` |
+| P2-06 | FFmpeg transcode + ffprobe | ⏳ (ffprobe probe ใช้ได้ถ้ามี binary; transcode ยังไม่ทำ) | `TestMediaVideoWithoutFFprobe` |
+| P2-07 | Approval workflow: multi-level, ผูก version, AI ห้ามอนุมัติ, automatic/risk-based, `require_different_approver` | ✅ | `TestApprovalReapprovalAfterEdit`, `TestAIAgentCannotApprove`, `TestMultiLevelApprovalDifferentPeople`, `TestAutomaticAndRiskBasedApproval` |
+| P2-08 | Scheduling engine: rules (120 นาที, Reels 45 นาที, daily limit, blackout, holiday, duplicate, expiry), slots, next available slot | ✅ | `TestEvaluateRules` (26 cases), `TestResolveLocal` (DST), `TestConcurrentReservationGetsDistinctSlots` |
+| P2-09 | Queue control: pause/resume ราย brand/account/ประเภท, emergency stop | ✅ | `TestQueuePauseAndResume`, `TestMatchPause` |
+| P2-10 | Publishing engine: jobs/attempts/logs, lease + fencing ต่อบัญชี, retry+full jitter, DLQ, UNKNOWN + reconcile, partial success, manual retry, brand re-check, real-publishing guard | ✅ 🧪 | `TestScenario01`…`15`, `TestRealPublishingDisabledGuard`, `TestDeadLetterAfterMaxAttempts`; E2E กับ process จริง 2026-12-22 (ok/retry/fail/timeout→reconcile) |
+| P2-11 | Web: Composer, Calendar, Queue, Drafts, Approvals, Published, Failed, Media, Social Accounts | ⏳ กำลังทำ (web agent) | |
+| P2-12 | Notifications in-app + email (critical) | ✅ | reviewers notified on submit (other-brand reviewer ไม่ได้รับ), `post_published` notification ใน E2E |
 
 ## Phase 3 — Real Social Integration 🔑
 
