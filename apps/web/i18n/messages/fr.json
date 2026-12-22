@@ -1225,7 +1225,8 @@
       "data_changed": "Les données ont changé depuis que vous les avez ouvertes. Vérifiez-les à nouveau.",
       "all_brands_required": "Seule une personne ayant accès à toutes les marques peut s’abonner à toutes.",
       "webhook_limit": "Un espace de travail peut avoir au plus {max} webhooks d’événements.",
-      "webhook_disabled": "Ce webhook est désactivé. Activez-le d’abord."
+      "webhook_disabled": "Ce webhook est désactivé. Activez-le d’abord.",
+      "series_stopped": "Cette publication récurrente a été arrêtée et ne peut plus être modifiée."
     },
     "google": {
       "google_disabled": "La connexion avec Google n’est pas activée.",

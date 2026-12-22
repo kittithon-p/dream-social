@@ -124,6 +124,8 @@
   "notify.posts_overdue.body": "{count, plural, other {# postingan sudah}} terlalu terlambat untuk keluar otomatis. Terbitkan sekarang, pilih waktu baru, atau batalkan.",
   "notify.series_paused.title": "Postingan berulang dijeda",
   "notify.series_paused.body": "Orang yang menyiapkannya tidak bisa lagi menjadwalkan postingan untuk merek ini. Orang lain bisa menyiapkannya lagi.",
-  "notify.series_missed.title": "Postingan berulang melewatkan waktunya",
-  "notify.series_missed.body": "{count, plural, other {# postingan seri}} tidak disetujui tepat waktu dan tidak diterbitkan."
+  "notify.series_missed.title": "Postingan berulang tidak diterbitkan",
+  "notify.series_missed.body": "{count} postingan dalam seri tidak akan diterbitkan. Buka seri untuk melihat alasannya.",
+  "notify.series_stopped.title": "Postingan berulang berakhir",
+  "notify.series_stopped.body": "Postingan yang diulang telah dihapus, jadi tidak ada postingan baru."
 }

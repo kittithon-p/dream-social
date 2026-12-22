@@ -124,6 +124,8 @@
   "notify.posts_overdue.body": "{count, plural, other {게시물 #개}}가 너무 늦어 자동으로 게시되지 않습니다. 지금 게시하거나 새 시간을 고르거나 취소하세요.",
   "notify.series_paused.title": "반복 게시물이 일시중지되었습니다",
   "notify.series_paused.body": "설정한 사람이 더 이상 이 브랜드의 게시물을 예약할 수 없습니다. 다른 사람이 다시 설정할 수 있습니다.",
-  "notify.series_missed.title": "반복 게시물이 게시 시간을 놓쳤습니다",
-  "notify.series_missed.body": "시리즈 {count, plural, other {게시물 #개}}가 제때 승인되지 않아 게시되지 않았습니다."
+  "notify.series_missed.title": "게시되지 않는 반복 게시물",
+  "notify.series_missed.body": "시리즈의 게시물 {count}개가 게시되지 않습니다. 시리즈를 열어 이유를 확인하세요.",
+  "notify.series_stopped.title": "반복 게시물이 종료되었습니다",
+  "notify.series_stopped.body": "원본 게시물이 삭제되어 더 이상 게시물이 생성되지 않습니다."
 }

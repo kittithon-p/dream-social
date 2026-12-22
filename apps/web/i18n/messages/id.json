@@ -1225,7 +1225,8 @@
       "data_changed": "Data berubah setelah Anda membukanya. Silakan periksa lagi.",
       "all_brands_required": "Hanya orang dengan akses ke semua merek yang dapat berlangganan untuk semua merek.",
       "webhook_limit": "Satu ruang kerja paling banyak punya {max} webhook peristiwa.",
-      "webhook_disabled": "Webhook ini dimatikan. Aktifkan dulu."
+      "webhook_disabled": "Webhook ini dimatikan. Aktifkan dulu.",
+      "series_stopped": "Postingan berulang ini sudah dihentikan dan tidak dapat diubah lagi."
     },
     "google": {
       "google_disabled": "Masuk dengan Google tidak diaktifkan.",

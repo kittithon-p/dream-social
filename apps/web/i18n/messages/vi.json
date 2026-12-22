@@ -1225,7 +1225,8 @@
       "data_changed": "Dữ liệu đã thay đổi sau khi bạn mở. Hãy kiểm tra lại.",
       "all_brands_required": "Chỉ người có quyền với mọi thương hiệu mới đăng ký nhận cho tất cả thương hiệu được.",
       "webhook_limit": "Mỗi không gian làm việc có tối đa {max} webhook sự kiện.",
-      "webhook_disabled": "Webhook này đang tắt. Hãy bật trước."
+      "webhook_disabled": "Webhook này đang tắt. Hãy bật trước.",
+      "series_stopped": "Bài đăng lặp lại này đã dừng và không thể thay đổi nữa."
     },
     "google": {
       "google_disabled": "Đăng nhập bằng Google chưa được bật.",

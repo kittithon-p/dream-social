@@ -1225,7 +1225,8 @@
       "data_changed": "開いた後にデータが変わりました。もう一度確認してください。",
       "all_brands_required": "全ブランドを購読できるのは、全ブランドにアクセスできる人だけです。",
       "webhook_limit": "イベント webhook はワークスペースごとに {max} 件までです。",
-      "webhook_disabled": "この webhook は無効になっています。先に有効にしてください。"
+      "webhook_disabled": "この webhook は無効になっています。先に有効にしてください。",
+      "series_stopped": "この繰り返し投稿は停止されたため、変更できません。"
     },
     "google": {
       "google_disabled": "Google サインインは無効です。",

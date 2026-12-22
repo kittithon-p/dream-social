@@ -124,6 +124,8 @@
   "notify.posts_overdue.body": "{count, plural, other {# bài}} đã quá trễ để tự động đăng. Hãy đăng ngay, chọn giờ mới hoặc hủy.",
   "notify.series_paused.title": "Một bài lặp lại đã bị tạm dừng",
   "notify.series_paused.body": "Người thiết lập không còn lên lịch bài cho thương hiệu này được. Người khác có thể thiết lập lại.",
-  "notify.series_missed.title": "Bài lặp lại đã lỡ giờ đăng",
-  "notify.series_missed.body": "{count, plural, other {# bài trong chuỗi}} không được duyệt kịp nên không được đăng."
+  "notify.series_missed.title": "Bài đăng lặp lại không được đăng",
+  "notify.series_missed.body": "{count} bài trong chuỗi sẽ không được đăng. Mở chuỗi để xem lý do.",
+  "notify.series_stopped.title": "Bài đăng lặp lại đã kết thúc",
+  "notify.series_stopped.body": "Bài gốc đã bị xóa nên không tạo thêm bài nào."
 }

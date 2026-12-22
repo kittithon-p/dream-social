@@ -1225,7 +1225,8 @@
       "data_changed": "您打开后数据发生了变化。请重新核对。",
       "all_brands_required": "只有拥有所有品牌访问权限的人才能订阅全部品牌。",
       "webhook_limit": "每个工作区最多 {max} 个事件 webhook。",
-      "webhook_disabled": "此 webhook 已停用。请先启用。"
+      "webhook_disabled": "此 webhook 已停用。请先启用。",
+      "series_stopped": "此定期帖子已停止，无法再更改。"
     },
     "google": {
       "google_disabled": "未启用 Google 登录。",

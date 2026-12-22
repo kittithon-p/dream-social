@@ -1225,7 +1225,8 @@
       "data_changed": "The data changed after you opened it. Please check it again.",
       "all_brands_required": "Only someone with access to all brands can subscribe to every brand.",
       "webhook_limit": "A workspace can have at most {max} event webhooks.",
-      "webhook_disabled": "This webhook is switched off. Turn it on first."
+      "webhook_disabled": "This webhook is switched off. Turn it on first.",
+      "series_stopped": "This recurring post was stopped and can no longer be changed."
     },
     "google": {
       "google_disabled": "Google sign-in is not enabled.",

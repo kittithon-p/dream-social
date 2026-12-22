@@ -124,6 +124,8 @@
   "notify.posts_overdue.body": "{count, plural, other {# 篇帖子}}迟到太久，不会自动发出。请立即发布、另选时间或取消。",
   "notify.series_paused.title": "一个重复帖子已暂停",
   "notify.series_paused.body": "设置它的人已无法为此品牌定时发布。可由其他人重新设置。",
-  "notify.series_missed.title": "重复帖子错过了发布时间",
-  "notify.series_missed.body": "系列中有 {count, plural, other {# 篇帖子}}未及时通过审核，没有发布。"
+  "notify.series_missed.title": "定期帖子未发布",
+  "notify.series_missed.body": "系列中有 {count} 条帖子不会发布。打开系列查看原因。",
+  "notify.series_stopped.title": "定期帖子已结束",
+  "notify.series_stopped.body": "原帖子已删除，不会再创建新帖子。"
 }
