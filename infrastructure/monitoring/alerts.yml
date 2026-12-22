@@ -21,3 +21,14 @@ groups:
         for: 10m
         labels: {severity: warning}
         annotations: {summary: "sustained failed logins (possible credential stuffing)"}
+      # /readyz stays green while the database disk is full, so the disk itself is watched.
+      - alert: DreamSocialDiskAlmostFull
+        expr: node_filesystem_avail_bytes{job="node", fstype!~"tmpfs|overlay|squashfs|ramfs"} / node_filesystem_size_bytes{job="node", fstype!~"tmpfs|overlay|squashfs|ramfs"} < 0.10
+        for: 10m
+        labels: {severity: critical}
+        annotations: {summary: "less than 10% free on {{ $labels.mountpoint }}: publishing stops when the database disk is full"}
+      - alert: DreamSocialDiskMetricsMissing
+        expr: absent(node_filesystem_avail_bytes{job="node"})
+        for: 15m
+        labels: {severity: warning}
+        annotations: {summary: "disk space is not being measured (node-exporter)"}

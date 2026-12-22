@@ -16,6 +16,17 @@ services:
       - ./infrastructure/monitoring/metrics_token:/etc/prometheus/metrics_token:ro
       - promdata:/prometheus
     networks: [backend]
+  # Disk space of the server: none of the application containers can see the disk PostgreSQL writes to.
+  node-exporter:
+    image: prom/node-exporter:v1.13.1
+    restart: unless-stopped
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    mem_limit: ${NODE_EXPORTER_MEMORY:-128m}
+    command: ["--path.rootfs=/host", "--collector.disable-defaults", "--collector.filesystem"]
+    volumes:
+      - /:/host:ro,rslave # the server's file systems, read-only
+    networks: [backend]
   grafana:
     image: grafana/grafana:13.4.0
     restart: unless-stopped

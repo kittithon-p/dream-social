@@ -40,12 +40,19 @@ python3 scripts/recovery/run.py . down
 1. **A post that was online could be reported as "not published".** When a platform only promises to recognise a repeated request (Mastodon within 50 minutes, LINE), the engine read that as "the post is not there", repeated at once, and after six lost answers (about one minute) marked the target `FAILED`, inviting a person to send it again. Now the repeats are spread over several minutes, and when they run out the target is `UNKNOWN` ("check the platform"). Test: `TestRepeatSafeUnknownNeverBecomesNotPublished`.
 2. **A full temporary disk used up a video's conversion attempts** within a minute and ended as "could not be converted". A shortage no longer counts as an attempt; only one that lasts 15 minutes ends the conversion, with a reason that says to free space and upload again. Test: `TestFullDiskDoesNotUseUpConversionAttempts`.
 
-## Open findings
+## Found afterwards and fixed
 
-- **Other background work waits up to 30 minutes after Redis loses its data.** Publishing recovers in 5 minutes, but e-mails, media processing and webhooks already handed to Redis are only queued again by `RequeueStale` (30 minutes, checked every 5). Read from the code, not measured. Proposal: the scheduler keeps a marker key in Redis; when it finds the marker gone, it writes it again and requeues every dispatched, unprocessed event at once. Handlers already tolerate a second delivery, and an event still in Redis cannot be queued twice (its id is the task id).
-- **A backlog on one account drains slowly and unfairly.** A job that finds its account busy waits a fixed 30 s (`LeaseBusyDelay`), so many posts for one account at the same minute go out at about one per 30 s, and the first may go last (6 minutes for 24 posts). No post is lost.
-- **The API answers 500, not 503, while PostgreSQL is restarting.**
+These came out of the runs above and were fixed with tests; the stack runs below have not been repeated with them yet.
+
+- **An emptied Redis** left e-mails, media processing and webhooks waiting up to 30 minutes. The scheduler now keeps a marker in Redis; when it is gone, the waiting work is queued again within 10 seconds (`TestEmptiedRedisGetsItsWaitingWorkBack`, `TestDispatchedJobsCanBeTakenBack`).
+- **A backlog on one account** went out at about one post per 30 s, in no particular order. All due jobs of the account were handed out together and collided. Now one job per account is handed out, earliest planned first, every second (`TestBacklogOfOneAccountKeepsItsPlannedOrder`). A job that fails before it can start waits longer each time and is given up after about an hour, so it cannot hold the account back (`TestJobThatCannotStartDoesNotBlockItsAccount`).
+- **The API answered 500 while PostgreSQL was away.** It answers 503 with `Retry-After`; the OAuth token endpoint answers `temporarily_unavailable` (`TestDatabaseOutageAnswers503`).
+- **A full database disk** does not turn `/readyz` red. The monitoring stack now measures the server's disks (node-exporter) and alerts below 10 % free.
+
+## Still open
+
 - **After a restore, posts that went out after the backup are scheduled again.** A platform may recognise the repeat for a while (Mastodon: one hour) and later will not. The restore pauses publishing and says to compare the queue with what is online before resuming.
+- If Redis comes back from its append-only file without its last second of writes, the marker survives; work lost in that second waits for the lease (publishing: 5 minutes) or the stale-task timeout (30 minutes).
 
 ## Limits of these tests
 
