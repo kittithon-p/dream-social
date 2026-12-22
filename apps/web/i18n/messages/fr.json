@@ -2906,5 +2906,55 @@
       "source_removed": "la publication d’origine a été supprimée",
       "plan_limit_reached": "la limite de l’offre est atteinte"
     }
+  },
+  "bulk": {
+    "select": "Sélectionner {title}",
+    "selected": "{count, plural, one {# publication sélectionnée} other {# publications sélectionnées}}",
+    "limit": "Seules les {max} premières sont traitées à la fois.",
+    "clear": "Effacer la sélection",
+    "addToQueue": "Ajouter à la file",
+    "nextSlot": "Prochains créneaux libres",
+    "cancelSchedule": "Annuler la programmation",
+    "cancelTitle": "{count, plural, one {Annuler la programmation de # publication ?} other {Annuler la programmation de # publications ?}}",
+    "cancelBody": "Elles ne seront pas publiées. Les publications sont conservées.",
+    "done": "{count, plural, one {# publication traitée} other {# publications traitées}}",
+    "failedTitle": "{count, plural, one {# publication n’a pas été modifiée} other {# publications n’ont pas été modifiées}}",
+    "failedBody": "Les autres ont été traitées. Ouvrez celles-ci pour voir ce qu’elles demandent."
+  },
+  "resumeDialog": {
+    "title": "Reprendre la publication",
+    "body": "Les publications dont l’heure est passée pendant la pause sont traitées selon votre choix.",
+    "returned": "{count, plural, one {# publication est revenue en brouillon} other {# publications sont revenues en brouillon}}",
+    "options": {
+      "spread": {
+        "title": "Les répartir",
+        "body": "Elles reçoivent de nouvelles heures, l’une après l’autre, selon les règles de chaque compte."
+      },
+      "publish_now": {
+        "title": "Les publier maintenant",
+        "body": "Tout ce qui est en retard part immédiatement."
+      },
+      "draft": {
+        "title": "Retour en brouillons",
+        "body": "Rien de ce qui est en retard ne part. Vous relisez et reprogrammez."
+      }
+    }
+  },
+  "overdue": {
+    "newTime": "Lui donner une nouvelle heure",
+    "waiting": "Cette publication est en retard et attend votre décision."
+  },
+  "deletePublished": {
+    "action": "Supprimer de {platform}",
+    "title": "Supprimer cette publication de {platform} ({account}) ?",
+    "body": "La publication est retirée de {platform} pour tout le monde. C’est définitif.",
+    "done": "Supprimée de la plateforme",
+    "removed": "Supprimée de la plateforme {time}"
+  },
+  "cancelArticle": {
+    "title": "{count, plural, one {# publication de cet article est en attente} other {# publications de cet article sont en attente}}",
+    "action": "Annuler toutes les publications de cet article",
+    "confirm": "{count, plural, one {Cette publication ne sera pas publiée.} other {Ces # publications ne seront pas publiées.}}",
+    "reason": "Motif (facultatif, consigné dans l’historique)"
   }
 }

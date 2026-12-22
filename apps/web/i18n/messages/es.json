@@ -2906,5 +2906,55 @@
       "source_removed": "se eliminó la publicación original",
       "plan_limit_reached": "se alcanzó el límite del plan"
     }
+  },
+  "bulk": {
+    "select": "Seleccionar {title}",
+    "selected": "{count, plural, one {# publicación seleccionada} other {# publicaciones seleccionadas}}",
+    "limit": "Solo se gestionan las primeras {max} a la vez.",
+    "clear": "Quitar selección",
+    "addToQueue": "Añadir a la cola",
+    "nextSlot": "Siguientes huecos libres",
+    "cancelSchedule": "Cancelar programación",
+    "cancelTitle": "{count, plural, one {¿Cancelar la programación de # publicación?} other {¿Cancelar la programación de # publicaciones?}}",
+    "cancelBody": "No se publicarán. Las publicaciones se conservan.",
+    "done": "{count, plural, one {# publicación hecha} other {# publicaciones hechas}}",
+    "failedTitle": "{count, plural, one {# publicación no se cambió} other {# publicaciones no se cambiaron}}",
+    "failedBody": "Las demás se gestionaron. Ábrelas para ver qué necesitan."
+  },
+  "resumeDialog": {
+    "title": "Reanudar la publicación",
+    "body": "Las publicaciones cuya hora pasó mientras la cola estaba en pausa se tratan como elijas.",
+    "returned": "{count, plural, one {# publicación volvió a borradores} other {# publicaciones volvieron a borradores}}",
+    "options": {
+      "spread": {
+        "title": "Repartirlas",
+        "body": "Reciben horas nuevas, una tras otra, según las reglas de cada cuenta."
+      },
+      "publish_now": {
+        "title": "Publicarlas ahora",
+        "body": "Todo lo atrasado se envía enseguida."
+      },
+      "draft": {
+        "title": "Volver a borradores",
+        "body": "No se envía nada atrasado. Las revisas y programas de nuevo."
+      }
+    }
+  },
+  "overdue": {
+    "newTime": "Darle otra hora",
+    "waiting": "Esta publicación va con retraso y espera tu decisión."
+  },
+  "deletePublished": {
+    "action": "Eliminar de {platform}",
+    "title": "¿Eliminar esta publicación de {platform} ({account})?",
+    "body": "La publicación se quita de {platform} para todos. No se puede deshacer.",
+    "done": "Eliminada de la plataforma",
+    "removed": "Eliminada de la plataforma {time}"
+  },
+  "cancelArticle": {
+    "title": "{count, plural, one {# publicación de este artículo está esperando} other {# publicaciones de este artículo están esperando}}",
+    "action": "Cancelar todas las publicaciones de este artículo",
+    "confirm": "{count, plural, one {Esta publicación no se publicará.} other {Estas # publicaciones no se publicarán.}}",
+    "reason": "Motivo (opcional, queda en el historial)"
   }
 }

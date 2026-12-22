@@ -241,10 +241,11 @@ func (q *Queries) ListOccurrences(ctx context.Context, seriesID uuid.UUID) ([]Po
 }
 
 const listSeries = `-- name: ListSeries :many
-SELECT id, workspace_id, brand_id, source_post_id, source_version_id, timezone, rule, state, pause_reason, created_by, made_by_ai, created_at, updated_at FROM post_series WHERE workspace_id = $1
-  AND ($2::uuid[] IS NULL OR brand_id = ANY($2::uuid[]))
-  AND ($3::uuid IS NULL OR source_post_id = $3::uuid)
-ORDER BY created_at DESC LIMIT 100
+SELECT s.id, s.workspace_id, s.brand_id, s.source_post_id, s.source_version_id, s.timezone, s.rule, s.state, s.pause_reason, s.created_by, s.made_by_ai, s.created_at, s.updated_at FROM post_series s WHERE s.workspace_id = $1
+  AND ($2::uuid[] IS NULL OR s.brand_id = ANY($2::uuid[]))
+  AND ($3::uuid IS NULL OR s.source_post_id = $3::uuid
+    OR EXISTS (SELECT 1 FROM post_occurrences o WHERE o.series_id = s.id AND o.post_id = $3::uuid))
+ORDER BY s.created_at DESC LIMIT 100
 `
 
 type ListSeriesParams struct {

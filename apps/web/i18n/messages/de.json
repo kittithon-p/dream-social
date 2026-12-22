@@ -2906,5 +2906,55 @@
       "source_removed": "der ursprüngliche Beitrag wurde entfernt",
       "plan_limit_reached": "die Tarifgrenze ist erreicht"
     }
+  },
+  "bulk": {
+    "select": "{title} auswählen",
+    "selected": "{count, plural, one {# Beitrag ausgewählt} other {# Beiträge ausgewählt}}",
+    "limit": "Es werden nur die ersten {max} auf einmal bearbeitet.",
+    "clear": "Auswahl aufheben",
+    "addToQueue": "In die Warteschlange",
+    "nextSlot": "Nächste freie Zeiten",
+    "cancelSchedule": "Planung abbrechen",
+    "cancelTitle": "{count, plural, one {Planung von # Beitrag abbrechen?} other {Planung von # Beiträgen abbrechen?}}",
+    "cancelBody": "Sie werden nicht veröffentlicht. Die Beiträge bleiben erhalten.",
+    "done": "{count, plural, one {# Beitrag erledigt} other {# Beiträge erledigt}}",
+    "failedTitle": "{count, plural, one {# Beitrag wurde nicht geändert} other {# Beiträge wurden nicht geändert}}",
+    "failedBody": "Die anderen wurden bearbeitet. Öffne diese, um zu sehen, was fehlt."
+  },
+  "resumeDialog": {
+    "title": "Veröffentlichung fortsetzen",
+    "body": "Beiträge, deren Zeit während der Pause verstrichen ist, werden so behandelt, wie du wählst.",
+    "returned": "{count, plural, one {# Beitrag ist wieder ein Entwurf} other {# Beiträge sind wieder Entwürfe}}",
+    "options": {
+      "spread": {
+        "title": "Verteilen",
+        "body": "Sie bekommen neue Zeiten, nacheinander, nach den Regeln jedes Kontos."
+      },
+      "publish_now": {
+        "title": "Jetzt veröffentlichen",
+        "body": "Alles Überfällige wird sofort gesendet."
+      },
+      "draft": {
+        "title": "Zurück zu Entwürfen",
+        "body": "Nichts Überfälliges wird gesendet. Du prüfst und planst neu."
+      }
+    }
+  },
+  "overdue": {
+    "newTime": "Neue Zeit geben",
+    "waiting": "Dieser Beitrag ist überfällig und wartet auf deine Entscheidung."
+  },
+  "deletePublished": {
+    "action": "Auf {platform} löschen",
+    "title": "Diesen Beitrag auf {platform} ({account}) löschen?",
+    "body": "Der Beitrag wird für alle von {platform} entfernt. Das lässt sich nicht rückgängig machen.",
+    "done": "Auf der Plattform gelöscht",
+    "removed": "Auf der Plattform gelöscht {time}"
+  },
+  "cancelArticle": {
+    "title": "{count, plural, one {# Beitrag zu diesem Artikel wartet} other {# Beiträge zu diesem Artikel warten}}",
+    "action": "Alle Beiträge zu diesem Artikel abbrechen",
+    "confirm": "{count, plural, one {Dieser Beitrag wird nicht veröffentlicht.} other {Diese # Beiträge werden nicht veröffentlicht.}}",
+    "reason": "Grund (optional, wird im Verlauf vermerkt)"
   }
 }

@@ -15,11 +15,11 @@ SELECT * FROM post_series WHERE workspace_id = @workspace_id AND id = @id;
 SELECT * FROM post_series WHERE id = @id FOR UPDATE;
 
 -- name: ListSeries :many
-SELECT * FROM post_series WHERE workspace_id = @workspace_id
-  AND (sqlc.narg(brand_ids)::uuid[] IS NULL OR brand_id = ANY(sqlc.narg(brand_ids)::uuid[]))
-  AND (sqlc.narg(post_id)::uuid IS NULL OR source_post_id = sqlc.narg(post_id)::uuid
-    OR EXISTS (SELECT 1 FROM post_occurrences o WHERE o.series_id = post_series.id AND o.post_id = sqlc.narg(post_id)::uuid))
-ORDER BY created_at DESC LIMIT 100;
+SELECT s.* FROM post_series s WHERE s.workspace_id = @workspace_id
+  AND (sqlc.narg(brand_ids)::uuid[] IS NULL OR s.brand_id = ANY(sqlc.narg(brand_ids)::uuid[]))
+  AND (sqlc.narg(post_id)::uuid IS NULL OR s.source_post_id = sqlc.narg(post_id)::uuid
+    OR EXISTS (SELECT 1 FROM post_occurrences o WHERE o.series_id = s.id AND o.post_id = sqlc.narg(post_id)::uuid))
+ORDER BY s.created_at DESC LIMIT 100;
 
 -- name: ListOccurrences :many
 SELECT * FROM post_occurrences WHERE series_id = @series_id ORDER BY due_at;
