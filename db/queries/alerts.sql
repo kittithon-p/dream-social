@@ -6,7 +6,9 @@ UPDATE queue_pauses SET alerted_at = now()
 WHERE resumed_at IS NULL AND alerted_at IS NULL AND resume_at IS NULL AND paused_at < @paused_before
 RETURNING id, workspace_id, brand_id, paused_at;
 
--- name: AlertRecentStops :one
--- Emergency stops of one scope that are in force or began within the last quarter of an hour, the new one included.
-SELECT count(*) FROM queue_pauses WHERE workspace_id = @workspace_id AND brand_id IS NOT DISTINCT FROM sqlc.narg(brand_id) AND is_emergency
-  AND (resumed_at IS NULL OR paused_at > now() - interval '15 minutes');
+-- name: AlertEarlierStops :one
+-- Emergency stops of exactly this scope that began before this one and are in force or younger than a quarter of an hour.
+SELECT count(*) FROM queue_pauses e JOIN queue_pauses n ON n.id = @id
+WHERE e.workspace_id = n.workspace_id AND e.is_emergency AND e.brand_id IS NOT DISTINCT FROM n.brand_id
+  AND e.social_account_id IS NOT DISTINCT FROM n.social_account_id AND e.content_kind IS NOT DISTINCT FROM n.content_kind
+  AND (e.paused_at, e.id) < (n.paused_at, n.id) AND (e.resumed_at IS NULL OR e.paused_at > now() - interval '15 minutes');

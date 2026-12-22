@@ -53,19 +53,16 @@ func (q *Queries) AlertClaimLongPauses(ctx context.Context, pausedBefore time.Ti
 	return items, nil
 }
 
-const alertRecentStops = `-- name: AlertRecentStops :one
-SELECT count(*) FROM queue_pauses WHERE workspace_id = $1 AND brand_id IS NOT DISTINCT FROM $2 AND is_emergency
-  AND (resumed_at IS NULL OR paused_at > now() - interval '15 minutes')
+const alertEarlierStops = `-- name: AlertEarlierStops :one
+SELECT count(*) FROM queue_pauses e JOIN queue_pauses n ON n.id = $1
+WHERE e.workspace_id = n.workspace_id AND e.is_emergency AND e.brand_id IS NOT DISTINCT FROM n.brand_id
+  AND e.social_account_id IS NOT DISTINCT FROM n.social_account_id AND e.content_kind IS NOT DISTINCT FROM n.content_kind
+  AND (e.paused_at, e.id) < (n.paused_at, n.id) AND (e.resumed_at IS NULL OR e.paused_at > now() - interval '15 minutes')
 `
 
-type AlertRecentStopsParams struct {
-	WorkspaceID uuid.UUID  `json:"workspace_id"`
-	BrandID     *uuid.UUID `json:"brand_id"`
-}
-
-// Emergency stops of one scope that are in force or began within the last quarter of an hour, the new one included.
-func (q *Queries) AlertRecentStops(ctx context.Context, arg AlertRecentStopsParams) (int64, error) {
-	row := q.db.QueryRow(ctx, alertRecentStops, arg.WorkspaceID, arg.BrandID)
+// Emergency stops of exactly this scope that began before this one and are in force or younger than a quarter of an hour.
+func (q *Queries) AlertEarlierStops(ctx context.Context, id uuid.UUID) (int64, error) {
+	row := q.db.QueryRow(ctx, alertEarlierStops, id)
 	var count int64
 	err := row.Scan(&count)
 	return count, err

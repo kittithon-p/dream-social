@@ -631,6 +631,7 @@ func (s *Service) handlePause(w http.ResponseWriter, r *http.Request) error {
 		return err
 	}
 	var out map[string]any
+	var stopID uuid.UUID
 	err := db.InTx(ctx, s.Pool, func(q *store.Queries) error {
 		if req.SocialAccountID != nil {
 			acct, err := q.GetSocialAccount(ctx, store.GetSocialAccountParams{WorkspaceID: a.WorkspaceID, ID: *req.SocialAccountID})
@@ -658,6 +659,7 @@ func (s *Service) handlePause(w http.ResponseWriter, r *http.Request) error {
 		if err != nil {
 			return err
 		}
+		stopID = pause.ID
 		affected := 0
 		if s.Engine != nil {
 			if affected, err = s.Engine.ApplyPause(ctx, q, pause); err != nil {
@@ -677,7 +679,7 @@ func (s *Service) handlePause(w http.ResponseWriter, r *http.Request) error {
 	}
 	// Only once the stop is in place: an alert that fails must never undo it.
 	if req.Emergency {
-		s.tellStop(ctx, a.WorkspaceID, req.BrandID, req.Reason)
+		s.tellStop(ctx, a.WorkspaceID, req.BrandID, stopID, req.Reason)
 	}
 	httpx.Data(w, http.StatusCreated, out)
 	return nil
@@ -755,14 +757,14 @@ func (s *Service) handleLinkPreview(w http.ResponseWriter, r *http.Request) erro
 
 // tellStop reports an emergency stop to the queue controllers. Stops of the same scope within a quarter of an hour, or
 // while one is still in force, are not reported again.
-func (s *Service) tellStop(ctx context.Context, workspaceID uuid.UUID, brandID *uuid.UUID, note string) {
+func (s *Service) tellStop(ctx context.Context, workspaceID uuid.UUID, brandID *uuid.UUID, pauseID uuid.UUID, note string) {
 	if s.Notifier == nil {
 		return
 	}
 	ctx = context.WithoutCancel(ctx)
 	err := db.InTx(ctx, s.Pool, func(q *store.Queries) error {
-		stops, err := q.AlertRecentStops(ctx, store.AlertRecentStopsParams{WorkspaceID: workspaceID, BrandID: brandID})
-		if err != nil || stops > 1 {
+		stops, err := q.AlertEarlierStops(ctx, pauseID)
+		if err != nil || stops > 0 {
 			return err
 		}
 		return s.Notifier.EmergencyStop(ctx, q, workspaceID, brandID, identity.PrincipalFrom(ctx).DisplayName, note)

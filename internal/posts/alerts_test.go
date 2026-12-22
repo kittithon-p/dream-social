@@ -88,3 +88,30 @@ func TestEmergencyStopSurvivesAFailingAlert(t *testing.T) {
 		t.Fatal("reports", got)
 	}
 }
+
+// A stop of one account does not silence a later stop of the whole brand.
+func TestAccountStopDoesNotHideABrandStop(t *testing.T) {
+	e := apitest.New(t, func(env *apitest.Env, m apitest.Mounts) {
+		engine := &fakeEngine{}
+		n := notify.New(env.Pool, env.Keys, "http://app.test", false)
+		ps := posts.New(env.Pool, approval.New(env.Pool, n, engine), engine, nil)
+		ps.Notifier = n
+		ps.Routes(m.WS)
+	})
+	o := e.NewOwner("owner@example.com", nil)
+	var account string
+	if err := e.Pool.QueryRow(context.Background(), "INSERT INTO social_accounts (workspace_id, brand_id, provider, external_account_id, display_name) VALUES ($1, $2, 'mock', 'x', 'x') RETURNING id::text", o.WS, o.BrandA).Scan(&account); err != nil {
+		t.Fatal(err)
+	}
+	for _, extra := range []map[string]any{{"social_account_id": account}, {}} {
+		body := map[string]any{"emergency": true, "reason": "x", "brand_id": o.BrandA}
+		for k, v := range extra {
+			body[k] = v
+		}
+		o.C.Do("POST", apitest.WS(o.WS, "/queue/pause"), body).Expect(201)
+	}
+	var got int
+	if err := e.Pool.QueryRow(context.Background(), "SELECT count(*) FROM notifications WHERE data->>'code' = 'emergency_stop'").Scan(&got); err != nil || got != 2 {
+		t.Fatal("reports", got, err)
+	}
+}
