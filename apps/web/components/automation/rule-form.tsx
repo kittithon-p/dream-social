@@ -203,6 +203,16 @@ export function RuleForm({ rule, onDone, onSecret }: { rule: Automation | null; 
                 {copy.useAi}
               </label>
             ) : null}
+            {/* Only an article brings a picture; a value saved earlier stays visible whatever the trigger is now. */}
+            {action.type === 'create_draft' && (draft.trigger.startsWith('article_') || action.attach_picture) ? (
+              <div className="grid gap-0.5">
+                <label className="flex items-center gap-2 text-sm">
+                  <input type="checkbox" className="size-4 accent-[var(--primary)]" checked={action.attach_picture ?? false} aria-describedby={`picture-hint-${index}`} onChange={(event) => setAction(index, { attach_picture: event.target.checked })} />
+                  {copy.attachPicture}
+                </label>
+                <p id={`picture-hint-${index}`} className="ps-6 text-xs text-muted-foreground">{copy.attachPictureHint}</p>
+              </div>
+            ) : null}
             {(action.type === 'create_draft' || action.type === 'create_reminder') && (accounts.data?.length ?? 0) > 0 ? (
               <fieldset className="flex flex-wrap gap-3 text-sm">
                 <legend className="mb-1 text-xs">{copy.accounts}</legend>

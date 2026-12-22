@@ -41,6 +41,8 @@ export interface Action {
   account_ids?: string[]
   template?: string
   use_ai?: boolean
+  /** create_draft: put the article's own picture onto the draft. */
+  attach_picture?: boolean
   message?: string
   webhook_id?: string
   days_before?: number

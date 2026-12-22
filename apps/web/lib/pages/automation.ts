@@ -55,7 +55,7 @@ function triggerConfig(draft: RuleDraft): TriggerConfig {
 function cleanAction(action: Action): Action {
   switch (action.type) {
     case 'create_draft':
-      return { type: action.type, ...(action.account_ids?.length ? { account_ids: action.account_ids } : {}), ...(action.template?.trim() ? { template: action.template } : {}), ...(action.use_ai ? { use_ai: true } : {}) }
+      return { type: action.type, ...(action.account_ids?.length ? { account_ids: action.account_ids } : {}), ...(action.template?.trim() ? { template: action.template } : {}), ...(action.use_ai ? { use_ai: true } : {}), ...(action.attach_picture ? { attach_picture: true } : {}) }
     case 'create_reminder':
       return { type: action.type, days_before: action.days_before ?? 1, ...(action.account_ids?.length ? { account_ids: action.account_ids } : {}), ...(action.template?.trim() ? { template: action.template } : {}) }
     case 'update_post':

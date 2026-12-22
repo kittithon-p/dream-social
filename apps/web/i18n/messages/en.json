@@ -2482,7 +2482,9 @@
       "skipped": "Skipped",
       "waiting": "Waiting",
       "planned": "Would do"
-    }
+    },
+    "attachPicture": "Attach the article's picture",
+    "attachPictureHint": "The picture may belong to someone else."
   },
   "permissions": {
     "workspace.read": "View workspace",

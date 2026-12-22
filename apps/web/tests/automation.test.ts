@@ -3,6 +3,12 @@ import { describe, expect, it } from 'vitest'
 import { newCondition, ruleProblem, toDraft, toRule } from '@/lib/pages/automation'
 
 describe('automation rules', () => {
+  it('keeps attach_picture when a saved rule is edited and saved again', () => {
+    const saved = toRule({ ...draft(), actions: [{ type: 'create_draft', attach_picture: true }] })
+    const again = toRule(toDraft({ ...saved, id: 'r1', status: 'active' } as unknown as Parameters<typeof toDraft>[0], 'b1'))
+    expect(again.actions).toEqual([{ type: 'create_draft', attach_picture: true }])
+  })
+
   const draft = () => ({ ...toDraft(null, 'b'), name: 'Rule' })
 
   it('sends only the settings of the chosen trigger and action', () => {

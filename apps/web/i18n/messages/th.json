@@ -2482,7 +2482,9 @@
       "skipped": "ข้าม",
       "waiting": "รออยู่",
       "planned": "จะทำ"
-    }
+    },
+    "attachPicture": "แนบรูปของบทความ",
+    "attachPictureHint": "รูปนี้อาจเป็นลิขสิทธิ์ของผู้อื่น"
   },
   "permissions": {
     "workspace.read": "ดูข้อมูล Workspace",
