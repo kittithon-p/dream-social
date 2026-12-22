@@ -55,7 +55,7 @@ function PostList({ variant }: { variant: PostListVariant }) {
   const calendar = useCalendar(workspaceId, variant === 'published' ? { ...range, brand_id: selectedBrand?.id } : null)
   const links = useMemo(() => publishedLinks(calendar.data ?? []), [calendar.data])
 
-  const filters = variant === 'drafts' ? (['all', 'DRAFT', 'REJECTED', 'PENDING_REVIEW'] as const) : null
+  const filters = variant === 'drafts' ? (['all', 'DRAFT', 'REJECTED', 'PENDING_REVIEW', 'APPROVED'] as const) : null
 
   return (
     <div className="space-y-6">

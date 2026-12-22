@@ -2,6 +2,7 @@
 
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { Loader2, MessageSquare, X } from 'lucide-react'
+import { useRouter } from 'next/navigation'
 import { useState } from 'react'
 import { toast } from 'sonner'
 
@@ -50,6 +51,7 @@ function ReviewBody({ request, onClose }: { request: ApprovalRequest; onClose: (
 type Decision = 'approve' | 'reject' | 'changes'
 
 function ReviewContent({ request, detail, onClose }: { request: ApprovalRequest; detail: PostDetail; onClose: () => void }) {
+  const router = useRouter()
   const { dict, t } = useI18n()
   const { workspaceId, can } = useApp()
   const invalidate = useInvalidateContent()
@@ -76,7 +78,11 @@ function ReviewContent({ request, detail, onClose }: { request: ApprovalRequest;
       return contentApi.approvals.requestChanges(workspaceId, request.post_id, { comment: text })
     },
     onSuccess: async (_result, { decision }) => {
-      toast.success(decision === 'approve' ? dict.approvalsPage.approved : decision === 'reject' ? dict.approvalsPage.rejected : dict.approvalsPage.changesRequested)
+      toast.success(
+        decision === 'approve' ? dict.approvalsPage.approved : decision === 'reject' ? dict.approvalsPage.rejected : dict.approvalsPage.changesRequested,
+        // An approved post still has to be scheduled or published: offer the way there.
+        decision === 'approve' ? { duration: 8000, action: { label: dict.approvalsPage.openPost, onClick: () => router.push(`/posts/${request.post_id}`) } } : undefined,
+      )
       onClose()
       await invalidate()
     },

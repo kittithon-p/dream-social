@@ -31,6 +31,8 @@ export function GettingStarted({ current, picture = false }: { current?: SetupSt
   const posts = usePosts(workspaceId, { limit: 1 }, readable && hasBrand)
   const published = usePosts(workspaceId, { status: 'PUBLISHED,PARTIALLY_PUBLISHED', limit: 1 }, readable && hasBrand)
   const capabilities = useCapabilities(workspaceId, readable)
+  // The post to publish next, so that the last step opens it instead of a list it may not be in.
+  const waiting = usePosts(workspaceId, { status: 'APPROVED,PENDING_REVIEW,DRAFT', limit: 10 }, readable && hasBrand)
   // Stay hidden until the answer is known, so a set-up workspace never flashes the guide.
   if (!readable || !brandsQuery.isSuccess || (hasBrand && (!accounts.isSuccess || !posts.isSuccess || !published.isSuccess))) return null
 
@@ -42,6 +44,9 @@ export function GettingStarted({ current, picture = false }: { current?: SetupSt
   })
   if (!progress.next) return null
   const copy = dict.gettingStarted
+  const candidates = waiting.data?.pages[0]?.data ?? []
+  const next = candidates.find((post) => post.status === 'APPROVED') ?? candidates.find((post) => post.status === 'PENDING_REVIEW') ?? candidates[0]
+  const publishStep = next ? (next.status === 'PENDING_REVIEW' ? { href: '/approvals', action: copy.steps.publish.approve } : { href: `/posts/${next.id}`, action: copy.steps.publish.open }) : null
   const mockAvailable = capabilities.data?.registered_providers.includes('mock') ?? false
 
   return (
@@ -78,8 +83,8 @@ export function GettingStarted({ current, picture = false }: { current?: SetupSt
                 {active && !can(link.permission) ? <p className="text-muted-foreground">{copy.askAdmin}</p> : null}
               </div>
               {active && current !== step.key && can(link.permission) ? (
-                <Link href={link.href} className={buttonVariants({ size: 'sm' })}>
-                  {copy.steps[step.key].action}
+                <Link href={step.key === 'publish' && publishStep ? publishStep.href : link.href} className={buttonVariants({ size: 'sm' })}>
+                  {step.key === 'publish' && publishStep ? publishStep.action : copy.steps[step.key].action}
                 </Link>
               ) : null}
             </li>

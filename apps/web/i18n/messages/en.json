@@ -324,7 +324,8 @@
         "all": "All",
         "DRAFT": "Drafts",
         "REJECTED": "Rejected",
-        "PENDING_REVIEW": "Pending review"
+        "PENDING_REVIEW": "Pending review",
+        "APPROVED": "Approved"
       }
     },
     "published": {
@@ -448,7 +449,8 @@
     "cannotApprove": "You lack permission to approve (posts.approve).",
     "added": "Added",
     "removed": "Removed",
-    "renderedPreview": "Text to be published per destination"
+    "renderedPreview": "Text to be published per destination",
+    "openPost": "Open post"
   },
   "mediaPage": {
     "title": "Media library",
@@ -776,7 +778,9 @@
       "publish": {
         "title": "Publish your first post",
         "body": "Open the post and publish it to a test account to see the whole journey. If the brand requires approval, submit and approve it first.",
-        "action": "Open my drafts"
+        "action": "Open my drafts",
+        "approve": "Review it",
+        "open": "Open the post"
       }
     }
   },

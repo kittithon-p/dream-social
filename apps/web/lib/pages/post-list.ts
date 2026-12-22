@@ -4,7 +4,8 @@ export type PostListVariant = 'drafts' | 'published' | 'failed'
 
 /** Statuses each list page requests from GET /posts. */
 export const LIST_STATUSES: Record<PostListVariant, readonly PostStatus[]> = {
-  drafts: ['DRAFT', 'REJECTED', 'PENDING_REVIEW'],
+  // Approved but not yet scheduled posts have no other list: without it an approval leads nowhere.
+  drafts: ['DRAFT', 'REJECTED', 'PENDING_REVIEW', 'APPROVED'],
   published: ['PUBLISHED', 'PARTIALLY_PUBLISHED'],
   failed: ['FAILED', 'UNKNOWN'],
 }
