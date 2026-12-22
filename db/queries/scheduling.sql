@@ -64,6 +64,10 @@ SELECT pg_advisory_xact_lock(hashtextextended('ds:schedule:' || (sqlc.arg(social
 -- name: ResumeExpiredPausesReturning :many
 UPDATE queue_pauses SET resumed_at = now() WHERE resumed_at IS NULL AND resume_at IS NOT NULL AND resume_at <= now() RETURNING *;
 
+-- name: ResumeOneExpiredPause :one
+UPDATE queue_pauses SET resumed_at = now() WHERE id = (SELECT p.id FROM queue_pauses p WHERE p.resumed_at IS NULL AND p.resume_at IS NOT NULL
+  AND p.resume_at <= now() AND p.id <> ALL(@skip::uuid[]) ORDER BY p.resume_at LIMIT 1 FOR UPDATE SKIP LOCKED) RETURNING *;
+
 -- AccountTargetTimes lists the effective times (published_at, else scheduled_at) of an account's live targets in a
 -- window, excluding every target of one post (its own targets and superseded versions). Used by the posting rules.
 -- name: AccountTargetTimes :many

@@ -783,7 +783,12 @@ func TestQueuePauseAndResume(t *testing.T) {
 		if _, err := q.ResumeQueuePause(e.ctx, store.ResumeQueuePauseParams{WorkspaceID: e.f.WorkspaceID, ID: pause.ID}); err != nil {
 			return err
 		}
-		_, err := e.eng.ApplyResume(e.ctx, q, pause)
+		// As the API does it: the pause is read again, now marked resumed.
+		resumed, err := q.GetQueuePause(e.ctx, store.GetQueuePauseParams{WorkspaceID: e.f.WorkspaceID, ID: pause.ID})
+		if err != nil {
+			return err
+		}
+		_, err = e.eng.ApplyResume(e.ctx, q, resumed)
 		return err
 	}); err != nil {
 		t.Fatal(err)

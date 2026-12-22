@@ -577,6 +577,17 @@ func (e *Engine) RescheduleTargets(ctx context.Context, q *store.Queries, worksp
 	return out, nil
 }
 
+// jobRunning reports whether a worker holds the publishing job of a target.
+func (e *Engine) jobRunning(ctx context.Context, q *store.Queries, targetID uuid.UUID) (bool, error) {
+	jobs, err := q.ListJobsForTarget(ctx, targetID)
+	for _, j := range jobs {
+		if j.Kind == "publish" && (activeJob[j.Status] || j.Status == JobReconciling) && j.LockedUntil != nil && j.LockedUntil.After(e.now()) {
+			return true, err
+		}
+	}
+	return false, err
+}
+
 // CancelTargets cancels targets that are not published yet; their open jobs are cancelled so the provider is never
 // called. Published/cancelled/expired targets are left alone; a target being published right now is a 409.
 func (e *Engine) CancelTargets(ctx context.Context, q *store.Queries, workspaceID uuid.UUID, targetIDs []uuid.UUID, reason string) error {
@@ -902,12 +913,15 @@ func (e *Engine) ApplyResume(ctx context.Context, q *store.Queries, pause store.
 			others = append(others, p)
 		}
 	}
+	// The caller marks the pause resumed first; what it held is still found by its scope.
+	held := pause
+	held.ResumedAt = nil
 	now := e.now().UTC()
 	var resume []store.ListTargetsInPauseScopeRow
 	var postIDs, accountIDs []uuid.UUID
 	for _, t := range rows {
 		scope := scheduling.PauseScope{WorkspaceID: t.WorkspaceID, BrandID: t.BrandID, AccountID: t.SocialAccountID, ContentKind: t.PostContentKind, Format: t.ContentFormat}
-		if c, _ := scheduling.MatchPause([]store.QueuePause{pause}, scope); c == "" {
+		if c, _ := scheduling.MatchPause([]store.QueuePause{held}, scope); c == "" {
 			continue
 		}
 		if c, _ := scheduling.MatchPause(others, scope); c != "" {
@@ -935,6 +949,12 @@ func (e *Engine) ApplyResume(ctx context.Context, q *store.Queries, pause store.
 			return n, err
 		}
 		if cur.Status != StatusPaused {
+			continue
+		}
+		// A worker is looking at this one right now; it checks the pauses itself and needs no help here.
+		if busy, err := e.jobRunning(ctx, q, t.ID); err != nil {
+			return n, err
+		} else if busy {
 			continue
 		}
 		at := now
@@ -965,7 +985,10 @@ func (e *Engine) ApplyResume(ctx context.Context, q *store.Queries, pause store.
 				continue
 			}
 			if err != nil {
-				return n, err
+				// No time can be found for this one (or it cannot be worked out): the others must not wait for it. Its job
+				// stays and looks again by itself.
+				e.log.WarnContext(ctx, "a held post could not be given a new time", "target_id", t.ID, "err", err)
+				continue
 			}
 		}
 		if err := q.SetTargetStatus(ctx, store.SetTargetStatusParams{Status: StatusScheduled, ScheduledAt: &at, ID: t.ID}); err != nil {

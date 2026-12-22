@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"github.com/google/uuid"
 	"time"
 
 	"github.com/hibiken/asynq"
@@ -153,23 +154,36 @@ func (e *Engine) RecoverStale(ctx context.Context) (int, error) {
 // ResumeExpiredPauses ends queue pauses whose resume_at passed and reschedules the targets they held.
 func (e *Engine) ResumeExpiredPauses(ctx context.Context) (int, error) {
 	total := 0
-	err := pgx.BeginFunc(ctx, e.pool, func(tx pgx.Tx) error {
-		total = 0
-		q := store.New(tx)
-		pauses, err := q.ResumeExpiredPausesReturning(ctx)
-		if err != nil {
-			return err
-		}
-		for _, p := range pauses {
-			n, err := e.ApplyResume(ctx, q, p)
-			if err != nil {
+	skip := []uuid.UUID{}
+	var errs []error
+	// Each pause in a transaction of its own: one that fails must not hold back those of other workspaces.
+	for ctx.Err() == nil {
+		var pause store.QueuePause
+		n := 0
+		err := pgx.BeginFunc(ctx, e.pool, func(tx pgx.Tx) error {
+			q := store.New(tx)
+			var err error
+			if pause, err = q.ResumeOneExpiredPause(ctx, skip); err != nil {
 				return err
 			}
-			total += n
+			n, err = e.ApplyResume(ctx, q, pause)
+			return err
+		})
+		if errors.Is(err, pgx.ErrNoRows) {
+			break
 		}
-		return nil
-	})
-	return total, err
+		if err != nil {
+			errs = append(errs, fmt.Errorf("resume pause %s: %w", pause.ID, err))
+			if pause.ID == uuid.Nil {
+				break // the database itself is in trouble
+			}
+			skip = append(skip, pause.ID)
+			continue
+		}
+		skip = append(skip, pause.ID)
+		total += n
+	}
+	return total, errors.Join(errs...)
 }
 
 // CleanupLogs deletes publishing logs older than the retention (PUBLISHING_LOG_RETENTION).

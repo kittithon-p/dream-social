@@ -494,6 +494,33 @@ func (q *Queries) ResumeExpiredPausesReturning(ctx context.Context) ([]QueuePaus
 	return items, nil
 }
 
+const resumeOneExpiredPause = `-- name: ResumeOneExpiredPause :one
+UPDATE queue_pauses SET resumed_at = now() WHERE id = (SELECT p.id FROM queue_pauses p WHERE p.resumed_at IS NULL AND p.resume_at IS NOT NULL
+  AND p.resume_at <= now() AND p.id <> ALL($1::uuid[]) ORDER BY p.resume_at LIMIT 1 FOR UPDATE SKIP LOCKED) RETURNING id, workspace_id, brand_id, social_account_id, content_kind, reason, is_emergency, paused_by_type, paused_by_user_id, paused_at, resume_at, resumed_at, resumed_by, alerted_at
+`
+
+func (q *Queries) ResumeOneExpiredPause(ctx context.Context, skip []uuid.UUID) (QueuePause, error) {
+	row := q.db.QueryRow(ctx, resumeOneExpiredPause, skip)
+	var i QueuePause
+	err := row.Scan(
+		&i.ID,
+		&i.WorkspaceID,
+		&i.BrandID,
+		&i.SocialAccountID,
+		&i.ContentKind,
+		&i.Reason,
+		&i.IsEmergency,
+		&i.PausedByType,
+		&i.PausedByUserID,
+		&i.PausedAt,
+		&i.ResumeAt,
+		&i.ResumedAt,
+		&i.ResumedBy,
+		&i.AlertedAt,
+	)
+	return i, err
+}
+
 const resumeQueuePause = `-- name: ResumeQueuePause :execrows
 UPDATE queue_pauses SET resumed_at = now(), resumed_by = $1 WHERE workspace_id = $2 AND id = $3 AND resumed_at IS NULL
 `
