@@ -17,8 +17,10 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select'
 import { seriesApi, type SeriesPreview, type SeriesRule } from '@/lib/api/series'
-import { formatDateTime } from '@/lib/datetime'
+import { formatDateTime, safeTimeZone } from '@/lib/datetime'
 import { errorMessage } from '@/lib/errors'
+import { usePost } from '@/lib/api/content-hooks'
+import { suggestedStart } from '@/lib/pages/series'
 
 interface Props {
   open: boolean
@@ -46,12 +48,13 @@ export function RepeatDialog(props: Props) {
 function RepeatForm({ postId, onOpenChange, onCreated }: Props) {
   const { dict, t, locale } = useI18n()
   const copy = dict.series
-  const { workspaceId } = useApp()
+  const { workspaceId, brands } = useApp()
   const invalidate = useInvalidateContent()
   const id = useId()
   const [kind, setKind] = useState<SeriesRule['kind']>('weekly')
-  const [dates, setDates] = useState<string[]>([''])
-  const [start, setStart] = useState('')
+  // null: nothing typed yet, so the suggestion shows. A field the person empties stays empty.
+  const [dates, setDates] = useState<(string | null)[]>([null])
+  const [start, setStart] = useState<string | null>(null)
   const [time, setTime] = useState('10:00')
   const [interval, setEvery] = useState(1)
   const [weekdays, setWeekdays] = useState<number[]>([])
@@ -61,10 +64,17 @@ function RepeatForm({ postId, onOpenChange, onCreated }: Props) {
   const [preview, setPreview] = useState<{ rule: SeriesRule; data: SeriesPreview } | null>(null)
   const [error, setError] = useState<string | null>(null)
 
+  // Offered until the person types a day of their own: tomorrow by the brand's clock, or the next chosen weekday.
+  const post = usePost(workspaceId, postId)
+  const timeZone = safeTimeZone(brands.find((brand) => brand.id === post.data?.post.brand_id)?.timezone)
+  const suggested = suggestedStart(new Date(), timeZone, kind === 'weekly' ? weekdays : [])
+  const startValue = start ?? suggested
+  const dateValue = (value: string | null, index: number) => value ?? (index === 0 ? `${suggested}T10:00` : '')
+
   const rule: SeriesRule =
     kind === 'dates'
-      ? { kind, dates: dates.filter(Boolean).map((d) => d.replace('T', ' ')) }
-      : { kind, start, time, interval, ...(kind === 'weekly' && weekdays.length > 0 ? { weekdays } : {}), ...(endBy === 'count' ? { count } : { until }) }
+      ? { kind, dates: dates.map((d, i) => dateValue(d, i)).filter(Boolean).map((d) => d.replace('T', ' ')) }
+      : { kind, start: startValue, time, interval, ...(kind === 'weekly' && weekdays.length > 0 ? { weekdays } : {}), ...(endBy === 'count' ? { count } : { until }) }
   const fresh = preview !== null && JSON.stringify(preview.rule) === JSON.stringify(rule)
 
   const check = useMutation({
@@ -110,7 +120,7 @@ function RepeatForm({ postId, onOpenChange, onCreated }: Props) {
         <div className="grid gap-2">
           {dates.map((value, index) => (
             <div key={index} className="flex items-center gap-2">
-              <Input type="datetime-local" aria-label={t(copy.dateNumber, { number: index + 1 })} value={value} required onChange={(event) => setDates(dates.map((d, i) => (i === index ? event.target.value : d)))} />
+              <Input type="datetime-local" aria-label={t(copy.dateNumber, { number: index + 1 })} value={dateValue(value, index)} required onChange={(event) => setDates(dates.map((d, i) => (i === index ? event.target.value : d)))} />
               {dates.length > 1 ? <IconButton label={t(copy.removeDate, { number: index + 1 })} icon={Trash2} destructive onClick={() => setDates(dates.filter((_, i) => i !== index))} /> : null}
             </div>
           ))}
@@ -126,7 +136,7 @@ function RepeatForm({ postId, onOpenChange, onCreated }: Props) {
           <div className="grid gap-3 sm:grid-cols-3">
             <div className="grid gap-1.5">
               <Label htmlFor={`${id}-start`}>{copy.start}</Label>
-              <Input id={`${id}-start`} type="date" required value={start} onChange={(event) => setStart(event.target.value)} />
+              <Input id={`${id}-start`} type="date" required value={startValue} onChange={(event) => setStart(event.target.value)} />
             </div>
             <div className="grid gap-1.5">
               <Label htmlFor={`${id}-time`}>{dict.scheduleDialog.time}</Label>

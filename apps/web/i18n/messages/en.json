@@ -1066,7 +1066,8 @@
     "maxItems": "Up to {max, plural, one {# item} other {# items}}",
     "minOneScope": "Select at least one scope",
     "minOneBrand": "Select at least one brand, or choose “All brands”",
-    "currency": "Use a 3-letter currency code such as THB"
+    "currency": "Use a 3-letter currency code such as THB",
+    "invalid": "This value is not valid"
   },
   "errors": {
     "generic": "Something went wrong. Please try again.",

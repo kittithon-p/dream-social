@@ -1,8 +1,13 @@
+'use client'
+
 import * as React from "react"
+import { useFieldError } from "@/components/ui/use-field-error"
 import { cn } from "@/lib/utils"
 
 function Textarea({ className, ...props }: React.ComponentProps<"textarea">) {
+  const field = useFieldError<HTMLTextAreaElement>(props)
   return (
+    <>
     <textarea
       data-slot="textarea"
       dir="auto"
@@ -11,7 +16,10 @@ function Textarea({ className, ...props }: React.ComponentProps<"textarea">) {
         className
       )}
       {...props}
+      {...field.attributes}
     />
+    {field.message ? <p id={field.id} role="alert" className="text-xs text-destructive">{field.message}</p> : null}
+    </>
   )
 }
 

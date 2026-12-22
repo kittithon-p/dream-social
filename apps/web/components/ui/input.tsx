@@ -1,8 +1,13 @@
+'use client'
+
 import * as React from "react"
+import { useFieldError } from "@/components/ui/use-field-error"
 import { cn } from "@/lib/utils"
 
 function Input({ className, type, ...props }: React.ComponentProps<"input">) {
+  const field = useFieldError<HTMLInputElement>(props)
   return (
+    <>
     <input
       type={type}
       data-slot="input"
@@ -16,7 +21,10 @@ function Input({ className, type, ...props }: React.ComponentProps<"input">) {
         className
       )}
       {...props}
+      {...field.attributes}
     />
+    {field.message ? <p id={field.id} role="alert" className="text-xs text-destructive">{field.message}</p> : null}
+    </>
   )
 }
 
