@@ -413,7 +413,8 @@
     "emptyTitle": "キューは空です",
     "emptyBody": "予約はまだありません。投稿作成画面か下書きから予約してください。",
     "upcoming": "{count, plural, other {公開待ち # 件}}",
-    "noTime": "時刻未設定"
+    "noTime": "時刻未設定",
+    "overdueNote": "1日以上遅れた投稿は、あなたの判断を待ちます。"
   },
   "approvalsPage": {
     "title": "承認",
@@ -2054,7 +2055,8 @@
     "deadline_changed": "締切が変わったため、予約しませんでした。",
     "approved_late": "予定日より後に承認されました",
     "no_allowed_time": "その日は投稿ルールに合う時間がありません",
-    "account_unhealthy": "このアカウントは投稿できなくなりました。再接続されるまで投稿は待機します。"
+    "account_unhealthy": "このアカウントは投稿できなくなりました。再接続されるまで投稿は待機します。",
+    "overdue_needs_decision": "{hours, plural, other {# 時間}}以上遅れています。今すぐ公開するか、新しい時刻を指定するか、取り消してください。"
   },
   "capabilityReasons": {
     "facebook.token_refresh": "Facebook にはリフレッシュトークンがありません。長期トークンに交換します。取り消された場合（パスワード変更、ページ権限の削除）はアカウントを再接続してください。",
@@ -2836,5 +2838,55 @@
     "deleted": "セットを削除しました",
     "saved": "セットを保存しました",
     "insert": "セット {name} を挿入"
+  },
+  "bulk": {
+    "select": "{title} を選択",
+    "selected": "{count, plural, other {# 件の投稿を選択中}}",
+    "limit": "一度に処理するのは最初の {max} 件だけです。",
+    "clear": "選択を解除",
+    "addToQueue": "キューに追加",
+    "nextSlot": "次の空き時間",
+    "cancelSchedule": "予約を取り消す",
+    "cancelTitle": "{count, plural, other {# 件の投稿の予約を取り消しますか？}}",
+    "cancelBody": "これらは公開されません。投稿自体は残ります。",
+    "done": "{count, plural, other {# 件の投稿を処理しました}}",
+    "failedTitle": "{count, plural, other {# 件の投稿は変更されませんでした}}",
+    "failedBody": "ほかは処理しました。これらを開いて必要な対応を確認してください。"
+  },
+  "resumeDialog": {
+    "title": "公開を再開",
+    "body": "キューの停止中に予定時刻を過ぎた投稿は、選んだ方法で処理します。",
+    "returned": "{count, plural, other {# 件の投稿を下書きに戻しました}}",
+    "options": {
+      "spread": {
+        "title": "間隔を空けて公開",
+        "body": "各アカウントの投稿ルールに従って、順に新しい時刻を割り当てます。"
+      },
+      "publish_now": {
+        "title": "今すぐ公開",
+        "body": "遅れている投稿をすべてすぐに送信します。"
+      },
+      "draft": {
+        "title": "下書きに戻す",
+        "body": "遅れた投稿は送信しません。確認してから予約し直してください。"
+      }
+    }
+  },
+  "overdue": {
+    "newTime": "新しい時刻を指定",
+    "waiting": "この投稿は遅れていて、あなたの判断を待っています。"
+  },
+  "deletePublished": {
+    "action": "{platform} から削除",
+    "title": "この投稿を {platform}（{account}）から削除しますか？",
+    "body": "投稿は {platform} 上から全員に対して削除されます。元に戻せません。",
+    "done": "プラットフォームから削除しました",
+    "removed": "プラットフォームから削除済み {time}"
+  },
+  "cancelArticle": {
+    "title": "{count, plural, other {この記事の投稿 # 件が公開待ちです}}",
+    "action": "この記事の投稿をすべて取り消す",
+    "confirm": "{count, plural, other {# 件の投稿は公開されません。}}",
+    "reason": "理由（任意、履歴に記録されます）"
   }
 }

@@ -413,7 +413,8 @@
     "emptyTitle": "Hàng đợi trống",
     "emptyBody": "Chưa có gì được lên lịch. Hãy lên lịch từ trang soạn bài hoặc bản nháp.",
     "upcoming": "{count, plural, other {# bài chờ đăng}}",
-    "noTime": "Chưa đặt giờ"
+    "noTime": "Chưa đặt giờ",
+    "overdueNote": "Bài trễ hơn một ngày sẽ chờ bạn quyết định."
   },
   "approvalsPage": {
     "title": "Phê duyệt",
@@ -2054,7 +2055,8 @@
     "deadline_changed": "Hạn chót đã đổi nên không lên lịch.",
     "approved_late": "được duyệt sau ngày dự kiến",
     "no_allowed_time": "hôm đó không có giờ nào đúng quy tắc đăng",
-    "account_unhealthy": "Tài khoản này không còn đăng được. Bài sẽ chờ đến khi tài khoản được kết nối lại."
+    "account_unhealthy": "Tài khoản này không còn đăng được. Bài sẽ chờ đến khi tài khoản được kết nối lại.",
+    "overdue_needs_decision": "Trễ hơn {hours, plural, other {# giờ}}. Hãy đăng ngay, đặt giờ mới hoặc hủy."
   },
   "capabilityReasons": {
     "facebook.token_refresh": "Facebook không có refresh token. Token dài hạn được đổi lấy; nếu bị thu hồi (đổi mật khẩu, gỡ quyền Trang), hãy kết nối lại tài khoản.",
@@ -2836,5 +2838,55 @@
     "deleted": "Đã xóa bộ",
     "saved": "Đã lưu bộ",
     "insert": "Chèn bộ {name}"
+  },
+  "bulk": {
+    "select": "Chọn {title}",
+    "selected": "{count, plural, other {Đã chọn # bài}}",
+    "limit": "Mỗi lần chỉ xử lý {max} bài đầu tiên.",
+    "clear": "Bỏ chọn",
+    "addToQueue": "Thêm vào hàng đợi",
+    "nextSlot": "Giờ trống tiếp theo",
+    "cancelSchedule": "Hủy lịch",
+    "cancelTitle": "{count, plural, other {Hủy lịch của # bài?}}",
+    "cancelBody": "Các bài sẽ không được đăng. Bản thân bài viết vẫn được giữ.",
+    "done": "{count, plural, other {Đã xử lý # bài}}",
+    "failedTitle": "{count, plural, other {# bài không được thay đổi}}",
+    "failedBody": "Các bài khác đã được xử lý. Mở những bài này để xem cần làm gì."
+  },
+  "resumeDialog": {
+    "title": "Tiếp tục đăng bài",
+    "body": "Bài quá giờ trong lúc hàng đợi tạm dừng sẽ được xử lý theo cách bạn chọn.",
+    "returned": "{count, plural, other {# bài đã trở về bản nháp}}",
+    "options": {
+      "spread": {
+        "title": "Giãn thời gian đăng",
+        "body": "Các bài nhận giờ mới lần lượt theo quy tắc đăng của từng tài khoản."
+      },
+      "publish_now": {
+        "title": "Đăng ngay",
+        "body": "Gửi ngay tất cả bài đã trễ."
+      },
+      "draft": {
+        "title": "Đưa về bản nháp",
+        "body": "Không gửi bài trễ nào. Bạn xem lại và lên lịch lại."
+      }
+    }
+  },
+  "overdue": {
+    "newTime": "Đặt giờ mới",
+    "waiting": "Bài này đã trễ và đang chờ bạn quyết định."
+  },
+  "deletePublished": {
+    "action": "Xóa khỏi {platform}",
+    "title": "Xóa bài này khỏi {platform} ({account})?",
+    "body": "Bài sẽ bị gỡ khỏi {platform} với tất cả mọi người. Không thể hoàn tác.",
+    "done": "Đã xóa khỏi nền tảng",
+    "removed": "Đã xóa khỏi nền tảng {time}"
+  },
+  "cancelArticle": {
+    "title": "{count, plural, other {# bài từ bài viết này đang chờ}}",
+    "action": "Hủy mọi bài của bài viết này",
+    "confirm": "{count, plural, other {# bài sẽ không được đăng.}}",
+    "reason": "Lý do (không bắt buộc, được ghi vào lịch sử)"
   }
 }

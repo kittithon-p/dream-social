@@ -119,5 +119,7 @@
   "notify.queue_paused_long.title": "队列仍处于暂停状态",
   "notify.queue_paused_long.body": "发布自 {at, datetime} 起已暂停。可以发布时请恢复队列。",
   "notify.ai_budget_80.title": "AI 预算已达 80%：{brand}",
-  "notify.ai_budget_80.body": "{brand} 本月的 AI 预算已使用超过 80%。达到 100% 时将拒绝新的 AI 请求。"
+  "notify.ai_budget_80.body": "{brand} 本月的 AI 预算已使用超过 80%。达到 100% 时将拒绝新的 AI 请求。",
+  "notify.posts_overdue.title": "有帖子在等待您决定",
+  "notify.posts_overdue.body": "{count, plural, other {# 篇帖子}}迟到太久，不会自动发出。请立即发布、另选时间或取消。"
 }

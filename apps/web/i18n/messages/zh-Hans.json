@@ -413,7 +413,8 @@
     "emptyTitle": "队列是空的",
     "emptyBody": "还没有任何定时内容。可在撰写页或草稿中定时。",
     "upcoming": "{count, plural, other {# 条帖子等待发布}}",
-    "noTime": "未设定时间"
+    "noTime": "未设定时间",
+    "overdueNote": "迟到超过一天的帖子会等待您决定。"
   },
   "approvalsPage": {
     "title": "审批",
@@ -2054,7 +2055,8 @@
     "deadline_changed": "截止时间已更改，因此没有定时。",
     "approved_late": "批准时间晚于计划日期",
     "no_allowed_time": "当天没有符合发帖规则的时间",
-    "account_unhealthy": "此账号已无法发布。帖子会等到账号重新连接后发出。"
+    "account_unhealthy": "此账号已无法发布。帖子会等到账号重新连接后发出。",
+    "overdue_needs_decision": "已迟到超过 {hours, plural, other {# 小时}}。请立即发布、设定新时间或取消。"
   },
   "capabilityReasons": {
     "facebook.token_refresh": "Facebook 没有刷新令牌，而是换取长期令牌；如果令牌被撤销（修改密码、主页权限被移除），请重新连接账号。",
@@ -2836,5 +2838,55 @@
     "deleted": "组合已删除",
     "saved": "组合已保存",
     "insert": "插入组合 {name}"
+  },
+  "bulk": {
+    "select": "选择 {title}",
+    "selected": "{count, plural, other {已选 # 篇帖子}}",
+    "limit": "一次只处理前 {max} 篇。",
+    "clear": "清除选择",
+    "addToQueue": "加入队列",
+    "nextSlot": "下一个空闲时间",
+    "cancelSchedule": "取消定时",
+    "cancelTitle": "{count, plural, other {取消 # 篇帖子的定时？}}",
+    "cancelBody": "这些帖子不会发布。帖子本身会保留。",
+    "done": "{count, plural, other {已完成 # 篇帖子}}",
+    "failedTitle": "{count, plural, other {# 篇帖子未更改}}",
+    "failedBody": "其他帖子已处理。打开这些帖子查看需要做什么。"
+  },
+  "resumeDialog": {
+    "title": "恢复发布",
+    "body": "队列暂停期间错过时间的帖子，将按您的选择处理。",
+    "returned": "{count, plural, other {# 篇帖子已退回草稿}}",
+    "options": {
+      "spread": {
+        "title": "分散发布",
+        "body": "按各账号的发布规则，依次分配新时间。"
+      },
+      "publish_now": {
+        "title": "立即发布",
+        "body": "所有迟到的帖子马上发出。"
+      },
+      "draft": {
+        "title": "退回草稿",
+        "body": "不发送任何迟到的帖子。由您检查后重新定时。"
+      }
+    }
+  },
+  "overdue": {
+    "newTime": "设定新时间",
+    "waiting": "此帖子已迟到，正在等待您决定。"
+  },
+  "deletePublished": {
+    "action": "从 {platform} 删除",
+    "title": "从 {platform}（{account}）删除此帖子？",
+    "body": "帖子将从 {platform} 上对所有人删除。此操作无法撤销。",
+    "done": "已从平台删除",
+    "removed": "已从平台删除 {time}"
+  },
+  "cancelArticle": {
+    "title": "{count, plural, other {本文章有 # 篇帖子在等待发布}}",
+    "action": "取消本文章的所有帖子",
+    "confirm": "{count, plural, one {此帖子不会发布。} other {这 # 篇帖子不会发布。}}",
+    "reason": "原因（可选，会记录在历史中）"
   }
 }

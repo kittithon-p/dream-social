@@ -119,5 +119,7 @@
   "notify.queue_paused_long.title": "대기열이 아직 일시중지 상태입니다",
   "notify.queue_paused_long.body": "{at, datetime}부터 게시가 일시중지되어 있습니다. 다시 게시할 수 있으면 대기열을 재개하세요.",
   "notify.ai_budget_80.title": "AI 예산 80% 도달: {brand}",
-  "notify.ai_budget_80.body": "{brand}의 이번 달 AI 예산을 80% 넘게 사용했습니다. 100%가 되면 새 AI 요청이 거부됩니다."
+  "notify.ai_budget_80.body": "{brand}의 이번 달 AI 예산을 80% 넘게 사용했습니다. 100%가 되면 새 AI 요청이 거부됩니다.",
+  "notify.posts_overdue.title": "결정을 기다리는 게시물이 있습니다",
+  "notify.posts_overdue.body": "{count, plural, other {게시물 #개}}가 너무 늦어 자동으로 게시되지 않습니다. 지금 게시하거나 새 시간을 고르거나 취소하세요."
 }
