@@ -16,6 +16,7 @@ import (
 	"github.com/hibiken/asynq"
 	"github.com/jackc/pgx/v5"
 
+	"github.com/kittithon-p/dream-social/internal/platform/httpx"
 	"github.com/kittithon-p/dream-social/internal/platform/tracing"
 	"github.com/kittithon-p/dream-social/internal/scheduling"
 	"github.com/kittithon-p/dream-social/internal/social"
@@ -965,6 +966,8 @@ func (e *Engine) applyFinish(ctx context.Context, tx pgx.Tx, r *run, f finish) e
 	if statusKnown(f.message) {
 		f.message = statusText(f.message, nil)
 	}
+	// A platform's text goes into the database: a byte it cannot hold must not stop the outcome from being recorded.
+	f.code, f.message = httpx.CleanText(f.code, 200), httpx.CleanText(f.message, 2000)
 	// A check that fails for another reason (credentials, media, provider) says nothing about the earlier request: the
 	// target must not look FAILED, which invites a person to send again without checking the platform.
 	if r.reconcile && f.step != "reconcile" && f.targetStatus == StatusFailed && (r.attempt.Outcome == "in_flight" || r.attempt.Outcome == "unknown") {

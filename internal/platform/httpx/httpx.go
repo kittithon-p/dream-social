@@ -134,6 +134,8 @@ func WriteError(w http.ResponseWriter, r *http.Request, err error) {
 	// Text that PostgreSQL cannot store (a zero byte, broken encoding) is the caller's mistake, wherever it came from:
 	// bodies, query parameters and headers.
 	if apiErr == nil && Unstorable(err) {
+		// The text may also have come from a CMS or a platform, so this stays visible.
+		Logger(r.Context()).WarnContext(r.Context(), "text that cannot be stored", "err", err, "path", r.URL.Path)
 		apiErr = &Error{Status: http.StatusUnprocessableEntity, Code: "validation_failed", Message: "the request contains characters that cannot be stored (such as a zero byte)"}
 	}
 	if apiErr == nil && !errors.As(err, &apiErr) {

@@ -9,6 +9,7 @@ import (
 	"encoding/json"
 	"io"
 	"net/http"
+	"strings"
 	"time"
 
 	"github.com/go-chi/chi/v5"
@@ -126,12 +127,14 @@ func (s *Service) handleInbound(w http.ResponseWriter, r *http.Request) error {
 	if err := json.Unmarshal(body, &p); err != nil {
 		return httpx.Unprocessable("invalid_payload", "body must be a JSON object with title, text, url and tags")
 	}
-	p.Title, p.Text, p.URL = clip(p.Title, 500), clip(p.Text, 5000), clip(p.URL, 2000)
+	// Zero bytes are dropped as for CMS webhooks: a correctly signed event is not lost over them.
+	clean := func(v string, n int) string { return clip(strings.ReplaceAll(v, "\x00", ""), n) }
+	p.Title, p.Text, p.URL = clean(p.Title, 500), clean(p.Text, 5000), clean(p.URL, 2000)
 	if len(p.Tags) > 30 {
 		p.Tags = p.Tags[:30]
 	}
 	for i := range p.Tags {
-		p.Tags[i] = clip(p.Tags[i], 100)
+		p.Tags[i] = clean(p.Tags[i], 100)
 	}
 	// Only signed data makes the key, so a replay is the same event.
 	sum := sha256.Sum256(append([]byte(stamp+"."), body...))

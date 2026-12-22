@@ -139,7 +139,7 @@ func (s *Service) newSession(ctx context.Context, r *http.Request, q *store.Quer
 	exp := s.now().Add(ttl)
 	_, err := q.CreateSession(ctx, store.CreateSessionParams{
 		UserID: userID, TokenHash: security.HashToken(token), MfaPending: mfaPending, AuthMethod: method,
-		UserAgent: truncate(r.UserAgent(), 512), Ip: httpx.ClientIPPtr(ctx), ExpiresAt: exp,
+		UserAgent: httpx.CleanText(r.UserAgent(), 512), Ip: httpx.ClientIPPtr(ctx), ExpiresAt: exp,
 	})
 	return token, exp, err
 }
@@ -287,13 +287,6 @@ func NormalizeEmail(s string) string {
 		return ""
 	}
 	return s
-}
-
-func truncate(s string, n int) string {
-	if len(s) <= n {
-		return s
-	}
-	return s[:n]
 }
 
 func ptr[T any](v T) *T { return &v }

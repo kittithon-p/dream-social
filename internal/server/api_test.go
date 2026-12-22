@@ -89,6 +89,20 @@ func TestCSRFAndOriginProtection(t *testing.T) {
 	c.do("POST", wsPath(ws, "/brands"), brandBody("SunnyBooks")).expect(t, 201)
 }
 
+// A header the database cannot hold must neither hide a failed sign-in nor block a good one.
+func TestBrokenUserAgentIsStillRecorded(t *testing.T) {
+	e := newEnv(t)
+	e.createUser("owner@example.com", "Owner", "")
+	c := e.client()
+	agent := "bad\xff agent " + strings.Repeat("ก", 300)
+	c.do("POST", "/api/v1/auth/login", map[string]string{"email": "owner@example.com", "password": "wrong password!!"}, "User-Agent", agent).expect(t, 401)
+	var failures int
+	if err := e.pool.QueryRow(context.Background(), "SELECT count(*) FROM audit_logs WHERE action = 'auth.login_failed' AND user_agent LIKE 'bad%'").Scan(&failures); err != nil || failures != 1 {
+		t.Fatalf("audit rows = %d, %v", failures, err)
+	}
+	c.do("POST", "/api/v1/auth/login", map[string]string{"email": "owner@example.com", "password": testPassword}, "User-Agent", agent).expect(t, 200)
+}
+
 func TestLoginRateLimit(t *testing.T) {
 	e := newEnv(t)
 	e.createUser("owner@example.com", "Owner", "")

@@ -44,9 +44,7 @@ func Record(ctx context.Context, q *store.Queries, userAgent string, e Entry) er
 	if err != nil {
 		return err
 	}
-	if len(userAgent) > 512 {
-		userAgent = userAgent[:512]
-	}
+	userAgent = httpx.CleanText(userAgent, 512) // a header: a broken byte must not lose the entry
 	arg := store.InsertAuditLogParams{
 		WorkspaceID: e.WorkspaceID, BrandID: e.BrandID, ActorType: "system", Action: e.Action, TargetType: e.TargetType,
 		TargetID: e.TargetID, Ip: httpx.ClientIPPtr(ctx), UserAgent: userAgent, RequestID: httpx.RequestID(ctx), Metadata: raw,

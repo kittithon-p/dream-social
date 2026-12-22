@@ -97,6 +97,10 @@ func Middleware(pool *pgxpool.Pool) func(http.Handler) http.Handler {
 			row, err := q.InsertIdempotencyKey(ctx, store.InsertIdempotencyKeyParams{Scope: scope, Key: key, Method: r.Method, Path: r.URL.Path, RequestHash: hash, ExpiresAt: time.Now().Add(TTL)})
 			if db.IsNotFound(err) { // key already exists
 				existing, err := q.GetIdempotencyKey(ctx, store.GetIdempotencyKeyParams{Scope: scope, Key: key})
+				if db.IsNotFound(err) { // released in between: the first request failed in a way that may be retried
+					httpx.WriteError(w, r, httpx.Conflict("idempotency_in_progress", "a request with this Idempotency-Key is still being processed"))
+					return
+				}
 				if err != nil {
 					httpx.WriteError(w, r, err)
 					return
