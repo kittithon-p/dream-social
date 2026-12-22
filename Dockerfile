@@ -42,11 +42,13 @@ RUN chmod 0444 /fonts/*
 FROM alpine:3.23 AS transcoder
 RUN apk add --no-cache ffmpeg ca-certificates tzdata
 COPY --from=build /out/ /app/
+COPY LICENSE.md NOTICE /app/
 USER 65532:65532
 ENTRYPOINT ["/app/worker"]
 
 FROM gcr.io/distroless/static-debian12:nonroot
 COPY --from=build /out/ /app/
+COPY LICENSE.md NOTICE /app/
 COPY --from=fonts /fonts /usr/share/fonts/dreamsocial
 ENV ANALYTICS_FONT_DIR=/usr/share/fonts/dreamsocial
 USER nonroot:nonroot

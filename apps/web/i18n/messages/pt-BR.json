@@ -206,7 +206,8 @@
       "accountsRequired": "Selecione pelo menos uma conta de destino",
       "linkInvalid": "Os links precisam começar com http:// ou https://",
       "captionRequired": "Escreva uma legenda ou anexe pelo menos um arquivo"
-    }
+    },
+    "awaitingApproval": "Aguardando um revisor. Você poderá agendar ou publicar depois da aprovação."
   },
   "scheduleDialog": {
     "title": "Agendar publicação",
@@ -371,7 +372,8 @@
     "notDraggable": "Só publicações agendadas ou pausadas podem ser movidas",
     "keyboardHint": "Pelo teclado: abra uma publicação e use “Reagendar” nos detalhes.",
     "loadingRange": "Carregando este período…",
-    "noEvents": "Nenhuma publicação para mostrar"
+    "noEvents": "Nenhuma publicação para mostrar",
+    "more": "+{count} mais"
   },
   "queuePage": {
     "title": "Fila",
@@ -647,7 +649,9 @@
       "reels_short": "Reels/Shorts",
       "stories": "Stories",
       "first_comment": "Primeiro comentário"
-    }
+    },
+    "testAccount": "Conta de teste",
+    "testAccountNote": "Contas de teste publicam somente dentro do {app}. Nada chega a uma plataforma real."
   },
   "oauthCallback": {
     "title": "Conectar conta do {platform}",

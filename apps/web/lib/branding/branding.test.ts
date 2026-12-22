@@ -9,6 +9,7 @@ describe('branding', () => {
   it('writes only checked colours into the page', () => {
     expect(brandStyle(DEFAULT_BRANDING)).toBe('')
     expect(brandStyle({ ...DEFAULT_BRANDING, color: '#2F6FDB', color_foreground: '#FFFFFF' })).toContain('--primary: #2F6FDB')
+    expect(brandStyle({ ...DEFAULT_BRANDING, color: '#2F6FDB', color_foreground: '#FFFFFF' })).toContain('.dark { --primary: color-mix(')
     expect(brandStyle({ ...DEFAULT_BRANDING, color: '#2F6FDB}body{display:none', color_foreground: '#FFFFFF' })).toBe('')
   })
 

@@ -25,5 +25,7 @@ const HEX = /^#[0-9A-F]{6}$/
 export function brandStyle(branding: Branding): string {
   const { color, color_foreground: foreground } = branding
   if (!color || !foreground || !HEX.test(color) || !HEX.test(foreground)) return ''
-  return `:root, .dark { --primary: ${color}; --primary-foreground: ${foreground}; --ring: ${color}; }`
+  // On the dark background the colour is mixed with white, as the default theme lightens its own, with dark text on it.
+  const light = `color-mix(in oklab, ${color} 65%, white)`
+  return `:root { --primary: ${color}; --primary-foreground: ${foreground}; --ring: ${color}; } .dark { --primary: ${light}; --primary-foreground: #13172A; --ring: ${light}; }`
 }

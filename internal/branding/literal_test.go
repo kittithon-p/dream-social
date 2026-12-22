@@ -1,6 +1,7 @@
 package branding
 
 import (
+	"bytes"
 	"encoding/json"
 	"go/ast"
 	"go/parser"
@@ -18,6 +19,20 @@ import (
 var allowed = map[string]string{
 	"internal/branding/branding.go":        "the one place",
 	"internal/social/mastodon/mastodon.go": "our posts are recognised by this application name",
+}
+
+// The web image is built from apps/web alone, so it carries copies of the licence files.
+func TestTheWebImageHasTheLicence(t *testing.T) {
+	for _, name := range []string{"LICENSE.md", "NOTICE"} {
+		root, err := os.ReadFile("../../" + name)
+		if err != nil {
+			t.Fatal(err)
+		}
+		copied, err := os.ReadFile("../../apps/web/" + name) //nolint:gosec // G304: files of this repository
+		if err != nil || !bytes.Equal(root, copied) {
+			t.Errorf("apps/web/%s must be a copy of %s (%v)", name, name, err)
+		}
+	}
 }
 
 // People never read the product's name from anywhere else, so that an operator's brand is shown everywhere.

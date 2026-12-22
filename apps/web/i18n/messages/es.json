@@ -206,7 +206,8 @@
       "accountsRequired": "Selecciona al menos una cuenta de destino",
       "linkInvalid": "Los enlaces deben empezar por http:// o https://",
       "captionRequired": "Escribe un texto o adjunta al menos un archivo"
-    }
+    },
+    "awaitingApproval": "A la espera de revisión. Podrás programar o publicar cuando esté aprobada."
   },
   "scheduleDialog": {
     "title": "Programar publicación",
@@ -371,7 +372,8 @@
     "notDraggable": "Solo se pueden mover las publicaciones programadas o en pausa",
     "keyboardHint": "Con teclado: abre una publicación y usa «Reprogramar» en sus detalles.",
     "loadingRange": "Cargando este periodo…",
-    "noEvents": "No hay publicaciones que mostrar"
+    "noEvents": "No hay publicaciones que mostrar",
+    "more": "+{count} más"
   },
   "queuePage": {
     "title": "Cola",
@@ -647,7 +649,9 @@
       "reels_short": "Reels/Shorts",
       "stories": "Historias",
       "first_comment": "Primer comentario"
-    }
+    },
+    "testAccount": "Cuenta de prueba",
+    "testAccountNote": "Las cuentas de prueba publican solo dentro de {app}. Nada llega a una plataforma real."
   },
   "oauthCallback": {
     "title": "Conectar cuenta de {platform}",

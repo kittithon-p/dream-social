@@ -38,12 +38,12 @@ func TestAsShipped(t *testing.T) {
 }
 
 func TestOperatorBrand(t *testing.T) {
-	b, err := Load(env(map[string]string{"BRAND_NAME": "Acme Desk", "BRAND_COLOR": "#2f6fdb", "BRAND_ICON_FILE": "ok.png",
+	b, err := Load(env(map[string]string{"BRAND_NAME": "Acme Desk", "BRAND_COLOR": "#2563eb", "BRAND_ICON_FILE": "ok.png",
 		"BRAND_TERMS_URL": "https://example.com/terms", "BRAND_MAIL_FOOTER": "Acme, 1 Road"}), files(t))
 	if err != nil {
 		t.Fatal(err)
 	}
-	if b.Name != "Acme Desk" || !b.Custom() || b.Color != "#2F6FDB" || b.Foreground != "#FFFFFF" || b.Icon == nil || b.Icon.ContentType != "image/png" {
+	if b.Name != "Acme Desk" || !b.Custom() || b.Color != "#2563EB" || b.Foreground != "#FFFFFF" || b.Icon == nil || b.Icon.ContentType != "image/png" {
 		t.Fatalf("%+v", b)
 	}
 	Set(b)
@@ -79,10 +79,13 @@ func TestMistakesStopTheStart(t *testing.T) {
 			t.Errorf("%s not reported: %v", key, err)
 		}
 	}
-	for _, c := range []string{"red", "#12345", "#000000", "#FFFFFF"} {
+	for _, c := range []string{"red", "#12345", "#000000", "#FFFFFF", "#3B82F6"} {
 		if _, err := Load(env(map[string]string{"BRAND_COLOR": c}), nil); err == nil {
 			t.Error("colour", c)
 		}
+	}
+	if _, err := Load(env(map[string]string{"BRAND_NAME": "Acme: Desk"}), nil); err == nil {
+		t.Error("a colon in the name")
 	}
 	if _, err := Load(env(map[string]string{"BRAND_LOGO_FILE": "broken.png"}), files(t)); err == nil {
 		t.Error("a truncated picture")

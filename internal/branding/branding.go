@@ -127,6 +127,10 @@ func Load(getenv func(string) string, open func(string) (io.ReadCloser, error)) 
 		return v
 	}
 	b.Name = keep(line(getenv, "BRAND_NAME", maxNameRunes))
+	// Authenticator apps read "issuer:account".
+	if strings.Contains(b.Name, ":") {
+		errs = append(errs, errors.New("BRAND_NAME must not contain a colon"))
+	}
 	b.named = b.Name != ""
 	if b.Name == "" {
 		b.Name = DefaultName
@@ -215,8 +219,9 @@ func luminance(hex string) (float64, bool) {
 
 func contrast(a, b float64) float64 { return (max(a, b) + 0.05) / (min(a, b) + 0.05) }
 
-// checkColor returns the text colour for buttons of this colour. The colour itself is also used for marks and focus
-// rings, so it must stand out from both the light and the dark background (3:1).
+// checkColor returns the text colour for buttons of this colour. The colour is also used for links on the light
+// background (4.5:1) and for marks and focus rings on the dark one (3:1); in dark mode the web interface mixes it with
+// white, so that links are readable there too.
 func checkColor(c string) (string, error) {
 	l, ok := luminance(c)
 	if !ok {
@@ -228,9 +233,9 @@ func checkColor(c string) (string, error) {
 	}
 	light, _ := luminance(lightBackground)
 	dark, _ := luminance(darkBackground)
-	if text < 4.5 || contrast(l, light) < 3 || contrast(l, dark) < 3 {
-		return "", fmt.Errorf("BRAND_COLOR %s does not have enough contrast: it needs 3:1 against %s and %s (now %.1f and %.1f); "+
-			"a medium tone works, for example #2F6FDB", c, lightBackground, darkBackground, contrast(l, light), contrast(l, dark))
+	if text < 4.5 || contrast(l, light) < 4.5 || contrast(l, dark) < 3 {
+		return "", fmt.Errorf("BRAND_COLOR %s does not have enough contrast: it needs 4.5:1 against %s and 3:1 against %s (now %.1f and %.1f); "+
+			"a medium tone works, for example #2563EB", c, lightBackground, darkBackground, contrast(l, light), contrast(l, dark))
 	}
 	return fg, nil
 }

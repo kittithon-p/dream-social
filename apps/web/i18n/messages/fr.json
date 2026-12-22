@@ -206,7 +206,8 @@
       "accountsRequired": "Sélectionnez au moins un compte de destination",
       "linkInvalid": "Les liens doivent commencer par http:// ou https://",
       "captionRequired": "Écrivez une légende ou joignez au moins un fichier"
-    }
+    },
+    "awaitingApproval": "En attente d’un relecteur. Vous pourrez programmer ou publier une fois la publication approuvée."
   },
   "scheduleDialog": {
     "title": "Programmer la publication",
@@ -371,7 +372,8 @@
     "notDraggable": "Seules les publications programmées ou en pause peuvent être déplacées",
     "keyboardHint": "Au clavier : ouvrez une publication et utilisez « Reprogrammer » dans ses détails.",
     "loadingRange": "Chargement de la période…",
-    "noEvents": "Aucune publication à afficher"
+    "noEvents": "Aucune publication à afficher",
+    "more": "+{count} de plus"
   },
   "queuePage": {
     "title": "File d’attente",
@@ -647,7 +649,9 @@
       "reels_short": "Reels/Shorts",
       "stories": "Stories",
       "first_comment": "Premier commentaire"
-    }
+    },
+    "testAccount": "Compte de test",
+    "testAccountNote": "Les comptes de test publient uniquement dans {app}. Rien n’atteint une plateforme réelle."
   },
   "oauthCallback": {
     "title": "Connecter un compte {platform}",

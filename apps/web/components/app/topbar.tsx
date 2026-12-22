@@ -1,12 +1,13 @@
 'use client'
 
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { Languages, LogOut, Menu, Monitor, Moon, Settings, ShieldCheck, Sun, UserRound } from 'lucide-react'
+import { Code, Languages, LogOut, Menu, Monitor, Moon, Scale, Settings, ShieldCheck, Sun, UserRound } from 'lucide-react'
 import Link from 'next/link'
 import { useTheme } from 'next-themes'
 import { toast } from 'sonner'
 
 import { LanguageList } from '@/components/common/language-picker'
+import { useBranding } from '@/components/providers/branding-provider'
 import { useI18n } from '@/components/providers/i18n-provider'
 import { Button } from '@/components/ui/button'
 import {
@@ -85,6 +86,7 @@ function ThemeMenu() {
 
 function AccountMenu() {
   const { dict, locale } = useI18n()
+  const branding = useBranding()
   const { user } = useApp()
   const queryClient = useQueryClient()
   const signOut = useSignOut()
@@ -140,6 +142,20 @@ function AccountMenu() {
         <div className="px-1 pb-1" onKeyDown={(event) => event.stopPropagation()}>
           <LanguageList value={locale} onSelect={(next) => (next === locale ? undefined : localeMutation.mutate(next))} />
         </div>
+        <DropdownMenuSeparator />
+        {/* The licence and the source stay reachable whatever the brand. */}
+        <DropdownMenuItem asChild>
+          <a href={branding.license_url} target="_blank" rel="noreferrer noopener" className="gap-2">
+            <Scale className="size-4" aria-hidden />
+            {branding.license_name}
+          </a>
+        </DropdownMenuItem>
+        <DropdownMenuItem asChild>
+          <a href={branding.source_url} target="_blank" rel="noreferrer noopener" className="gap-2">
+            <Code className="size-4" aria-hidden />
+            {dict.auth.sourceCode}
+          </a>
+        </DropdownMenuItem>
         <DropdownMenuSeparator />
         <DropdownMenuItem
           onSelect={(event) => {
