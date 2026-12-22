@@ -22,6 +22,8 @@ import { errorMessage } from '@/lib/errors'
 import { isWebLink } from '@/lib/pages/integrations'
 import { storePrefill } from '@/lib/pages/prefill'
 
+import { CancelArticlePosts } from './cancel-article-posts'
+
 const STATUSES = ['published', 'unpublished', 'deleted'] as const
 
 export function ArticlesPanel() {
@@ -187,6 +189,7 @@ function ArticleContent({ article }: { article: Article }) {
       <h3 dir="auto" className="font-semibold break-words">{article.title || article.url}</h3>
       {article.excerpt ? <p className="text-muted-foreground">{article.excerpt}</p> : null}
       {article.body_text ? <p className="max-h-60 overflow-y-auto rounded-md border border-border bg-muted/40 p-3 whitespace-pre-wrap">{article.body_text}</p> : null}
+      <CancelArticlePosts articleId={article.id} />
       <div className="flex flex-wrap gap-2">
         {isWebLink(article.url) ? (
           <a href={article.url} target="_blank" rel="noopener noreferrer" className={buttonVariants({ variant: 'outline', size: 'sm' })}>

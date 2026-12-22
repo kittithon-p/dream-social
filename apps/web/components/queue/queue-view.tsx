@@ -1,7 +1,7 @@
 'use client'
 
 import { useMutation } from '@tanstack/react-query'
-import { OctagonX, Pause, Play } from 'lucide-react'
+import { OctagonX, Pause, Play, XCircle } from 'lucide-react'
 import Link from 'next/link'
 import { useMemo, useState } from 'react'
 import { toast } from 'sonner'
@@ -21,6 +21,11 @@ import { useQueue, useSocialAccounts } from '@/lib/api/content-hooks'
 import type { QueueItem, QueuePause, SocialAccount } from '@/lib/api/content-schemas'
 import { errorMessage } from '@/lib/errors'
 
+import { ConfirmDialog } from '@/components/common/confirm-dialog'
+import { BulkFailures, useBulkOutcome } from '@/components/posts/bulk-results'
+import { BULK_LIMIT, bulkApi, type BulkResult } from '@/lib/api/bulk'
+
+import { ResumeDialog, type Overdue } from './resume-dialog'
 import { EmergencyDialog, PauseDialog } from './queue-dialogs'
 import { groupByAccount } from '@/lib/pages/queue'
 
@@ -38,6 +43,13 @@ function QueueBoard() {
   const accounts = useSocialAccounts(workspaceId, undefined, can('social_accounts.read'))
   const [openPost, setOpenPost] = useState<string | null>(null)
   const [dialog, setDialog] = useState<'pause' | 'emergency' | null>(null)
+  const [resuming, setResuming] = useState<string | null>(null)
+  const [selected, setSelected] = useState<ReadonlySet<string>>(new Set())
+  const [cancelling, setCancelling] = useState(false)
+  const [failures, setFailures] = useState<BulkResult[]>([])
+  const outcome = useBulkOutcome()
+  // Stopping scheduled posts takes the right to schedule and to delete, as the server requires.
+  const canCancel = can('posts.schedule') && can('posts.delete')
 
   const canControl = can('queue.control')
   const allBrands = access?.all_brands === true
@@ -55,12 +67,34 @@ function QueueBoard() {
     onError: (error) => toast.error(errorMessage(error, dict)),
   })
   const resume = useMutation({
-    mutationFn: (pauseId: string) => contentApi.queue.resume(workspaceId, pauseId),
+    mutationFn: ({ pauseId, overdue }: { pauseId: string; overdue: Overdue }) => contentApi.queue.resume(workspaceId, pauseId, overdue),
     onSuccess: async (result) => {
-      toast.success(t(dict.queuePage.resumed, { count: result.affected_targets }))
+      toast.success(t(dict.queuePage.resumed, { count: result.affected_targets }), result.returned_to_draft > 0 ? { description: t(dict.resumeDialog.returned, { count: result.returned_to_draft }), duration: 8000 } : undefined)
+      setResuming(null)
       await invalidate()
     },
     onError: (error) => toast.error(errorMessage(error, dict)),
+  })
+  // Posts that left the queue must not stay chosen.
+  const chosen = useMemo(() => [...selected].filter((id) => queue.data?.items.some((item) => item.post_id === id)), [selected, queue.data])
+  const titleOf = (postId: string) => queue.data?.items.find((item) => item.post_id === postId)?.title || dict.postList.untitled
+  const cancelChosen = useMutation({
+    mutationFn: () => bulkApi.cancel(workspaceId, chosen.slice(0, BULK_LIMIT)),
+    onSuccess: async ({ results }) => {
+      setCancelling(false)
+      setSelected(new Set())
+      outcome(results, setFailures)
+      await invalidate()
+    },
+    onError: (error) => {
+      setCancelling(false)
+      toast.error(errorMessage(error, dict))
+    },
+  })
+  const toggle = (postId: string) => setSelected((current) => {
+    const next = new Set(current)
+    if (!next.delete(postId)) next.add(postId)
+    return next
   })
 
   return (
@@ -98,7 +132,20 @@ function QueueBoard() {
         <ErrorState error={queue.error} onRetry={() => void queue.refetch()} />
       ) : (
         <>
-          <PauseList pauses={pauses} accounts={accounts.data ?? []} canControl={canControl} allBrands={allBrands} pending={resume.isPending} onResume={(id) => resume.mutate(id)} />
+          <PauseList pauses={pauses} accounts={accounts.data ?? []} canControl={canControl} allBrands={allBrands} pending={resume.isPending} onResume={setResuming} />
+          {chosen.length > 0 ? (
+            <div role="region" aria-label={t(dict.bulk.selected, { count: chosen.length })} className="sticky top-16 z-10 flex flex-wrap items-center gap-2 rounded-md border border-primary/40 bg-card px-3 py-2 text-sm">
+              <span className="me-auto font-medium">{t(dict.bulk.selected, { count: chosen.length })}</span>
+              {chosen.length > BULK_LIMIT ? <span className="text-xs text-muted-foreground">{t(dict.bulk.limit, { max: BULK_LIMIT })}</span> : null}
+              <Button type="button" size="sm" variant="ghost" onClick={() => setSelected(new Set())}>
+                {dict.bulk.clear}
+              </Button>
+              <Button type="button" size="sm" variant="destructive" disabled={cancelChosen.isPending} onClick={() => setCancelling(true)}>
+                <XCircle aria-hidden />
+                {dict.bulk.cancelSchedule}
+              </Button>
+            </div>
+          ) : null}
           {groups.length === 0 ? (
             <EmptyState
               art="calendar"
@@ -116,7 +163,7 @@ function QueueBoard() {
             <div className="space-y-6">
               <p className="text-sm text-muted-foreground">{t(dict.queuePage.upcoming, { count: queue.data.items.length })}</p>
               {groups.map((group) => (
-                <AccountQueue key={group.accountId} items={group.items} onOpen={setOpenPost} />
+                <AccountQueue key={group.accountId} items={group.items} onOpen={setOpenPost} selected={selected} onToggle={canCancel ? toggle : undefined} />
               ))}
             </div>
           )}
@@ -126,6 +173,17 @@ function QueueBoard() {
       <PauseDialog open={dialog === 'pause'} onOpenChange={(open) => (open ? undefined : setDialog(null))} accounts={accounts.data ?? []} pending={pause.isPending} onSubmit={(input) => pause.mutate(input)} />
       <EmergencyDialog open={dialog === 'emergency'} onOpenChange={(open) => (open ? undefined : setDialog(null))} pending={pause.isPending} onConfirm={(reason) => pause.mutate({ emergency: true, reason })} />
       <PostDetailSheet postId={openPost} onOpenChange={(open) => (open ? undefined : setOpenPost(null))} />
+      <ResumeDialog open={resuming !== null} pending={resume.isPending} onClose={() => setResuming(null)} onResume={(overdue) => resuming && resume.mutate({ pauseId: resuming, overdue })} />
+      <ConfirmDialog
+        open={cancelling}
+        onOpenChange={setCancelling}
+        title={t(dict.bulk.cancelTitle, { count: chosen.length })}
+        description={dict.bulk.cancelBody}
+        confirmLabel={dict.bulk.cancelSchedule}
+        pending={cancelChosen.isPending}
+        onConfirm={() => cancelChosen.mutate()}
+      />
+      <BulkFailures rows={failures} label={titleOf} onClose={() => setFailures([])} />
     </div>
   )
 }
@@ -186,8 +244,8 @@ function PauseList({
   )
 }
 
-function AccountQueue({ items, onOpen }: { items: QueueItem[]; onOpen: (postId: string) => void }) {
-  const { dict } = useI18n()
+function AccountQueue({ items, onOpen, selected, onToggle }: { items: QueueItem[]; onOpen: (postId: string) => void; selected: ReadonlySet<string>; onToggle?: (postId: string) => void }) {
+  const { dict, t } = useI18n()
   const first = items[0]
   if (!first) return null
   const kinds = dict.contentKinds as Record<string, string>
@@ -200,8 +258,13 @@ function AccountQueue({ items, onOpen }: { items: QueueItem[]; onOpen: (postId: 
       </h2>
       <ul className="divide-y divide-border rounded-lg border border-border bg-card">
         {items.map((item) => (
-          <li key={item.target_id}>
-            <button type="button" onClick={() => onOpen(item.post_id)} className="flex w-full flex-wrap items-center gap-x-4 gap-y-1 px-4 py-3 text-start text-sm hover:bg-muted/60">
+          <li key={item.target_id} className="flex items-stretch">
+            {onToggle ? (
+              <label className="flex cursor-pointer items-center ps-4">
+                <input type="checkbox" className="size-4 accent-[var(--primary)]" checked={selected.has(item.post_id)} onChange={() => onToggle(item.post_id)} aria-label={t(dict.bulk.select, { title: item.title || dict.postList.untitled })} />
+              </label>
+            ) : null}
+            <button type="button" onClick={() => onOpen(item.post_id)} className="flex min-w-0 flex-1 flex-wrap items-center gap-x-4 gap-y-1 px-4 py-3 text-start text-sm hover:bg-muted/60">
               <span className="tabular w-40 shrink-0 text-muted-foreground">{item.scheduled_at ? <Time value={item.scheduled_at} /> : dict.queuePage.noTime}</span>
               <span dir="auto" className="min-w-0 flex-1 truncate font-medium">{item.title || dict.postList.untitled}</span>
               <span className="text-xs text-muted-foreground">{kinds[item.content_kind] ?? item.content_kind}</span>

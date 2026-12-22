@@ -17,6 +17,7 @@ import { Time } from '@/components/common/time'
 import { useI18n } from '@/components/providers/i18n-provider'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet'
+import { bulkApi } from '@/lib/api/bulk'
 import { contentApi } from '@/lib/api/content-endpoints'
 import { usePost, usePostApprovals } from '@/lib/api/content-hooks'
 import type { PostDetail, PostTarget } from '@/lib/api/content-schemas'
@@ -24,6 +25,7 @@ import { providerLabel } from '@/lib/composer/capabilities'
 import { contentIssues, isEngineUnavailable } from '@/lib/composer/errors'
 import { errorMessage } from '@/lib/errors'
 
+import { OVERDUE_REASON, OverdueNotice } from './overdue-notice'
 import { CANCELLABLE_STATUSES, canSchedule, needsResendConfirmation, EDITABLE_STATUSES, postLabel, SUBMITTABLE_STATUSES } from './post-labels'
 import { ResolveDialog } from './resolve-dialog'
 import { ContentIssueList } from './rule-violations'
@@ -66,6 +68,7 @@ export function PostDetailContent({ detail, onClose }: { detail: PostDetail; onC
   const [confirm, setConfirm] = useState<'cancel' | 'delete' | 'publish' | null>(null)
   const [resolving, setResolving] = useState<PostTarget | null>(null)
   const [resending, setResending] = useState<PostTarget | null>(null)
+  const [deleting, setDeleting] = useState<PostTarget | null>(null)
   const [actionError, setActionError] = useState<unknown>(null)
   const [savingTemplate, setSavingTemplate] = useState(false)
 
@@ -135,6 +138,18 @@ export function PostDetailContent({ detail, onClose }: { detail: PostDetail; onC
       onError(error)
     },
   })
+  const deletePublished = useMutation({
+    mutationFn: (targetId: string) => bulkApi.deletePublished(workspaceId, post.id, targetId),
+    onSuccess: async () => {
+      toast.success(dict.deletePublished.done)
+      setDeleting(null)
+      await invalidate()
+    },
+    onError: (error) => {
+      setDeleting(null)
+      onError(error)
+    },
+  })
   const retryFailed = useMutation({
     mutationFn: () => contentApi.posts.retryFailed(workspaceId, post.id),
     onSuccess: async (result) => {
@@ -156,6 +171,7 @@ export function PostDetailContent({ detail, onClose }: { detail: PostDetail; onC
   const canDraft = can('posts.draft')
   const canPublish = can('posts.publish')
   const canScheduleNow = can('posts.schedule') && canSchedule(post)
+  const overdue = version.targets.find((target) => target.status_reason_code === OVERDUE_REASON)
   const isScheduled = CANCELLABLE_STATUSES.has(post.status)
   const hasRetryable = version.targets.some((target) => target.status === 'FAILED' || target.status === 'UNKNOWN')
   const firstScheduled = version.targets.map((target) => target.scheduled_at).find(Boolean) ?? null
@@ -241,6 +257,16 @@ export function PostDetailContent({ detail, onClose }: { detail: PostDetail; onC
       ) : null}
       <ContentIssueList issues={contentIssues(actionError)} accountNames={accountNames} />
 
+      {overdue ? (
+        <OverdueNotice
+          text={codeText(dict.statusReasons, overdue.status_reason_code, overdue.status_reason_params, dict) ?? overdue.status_reason ?? ''}
+          busy={busy}
+          onPublish={() => setConfirm('publish')}
+          onReschedule={() => setScheduleOpen(true)}
+          onCancel={() => setConfirm('cancel')}
+        />
+      ) : null}
+
       <section aria-labelledby="pd-targets" className="space-y-2">
         <h4 id="pd-targets" className="text-sm font-medium">
           {dict.postDetail.targets}
@@ -260,6 +286,7 @@ export function PostDetailContent({ detail, onClose }: { detail: PostDetail; onC
                   <span>{(dict.formats as Record<string, string>)[target.content_format] ?? target.content_format}</span>
                   {target.scheduled_at ? <span><Rich template={dict.postDetail.scheduledFor} values={{ time: <Time value={target.scheduled_at} className="tabular" /> }} /></span> : null}
                   {target.published_at ? <span><Rich template={dict.postDetail.publishedAt} values={{ time: <Time value={target.published_at} className="tabular" /> }} /></span> : null}
+                  {target.removed_at ? <span className="text-destructive"><Rich template={dict.deletePublished.removed} values={{ time: <Time value={target.removed_at} className="tabular" /> }} /></span> : null}
                   {target.attempt_count > 0 ? <span>{t(dict.postDetail.attempts, { count: target.attempt_count })}</span> : null}
                 </div>
                 {target.status_reason_code || target.last_error_message || target.status_reason ? (
@@ -274,11 +301,17 @@ export function PostDetailContent({ detail, onClose }: { detail: PostDetail; onC
                   <p className="text-xs text-warning-subtle-foreground">{dict.postDetail.unknownNote}</p>
                 ) : null}
                 <div className="flex flex-wrap gap-2">
-                  {target.external_url ? (
+                  {target.external_url && !target.removed_at ? (
                     <a href={target.external_url} target="_blank" rel="noopener noreferrer" className={buttonVariants({ size: 'xs', variant: 'outline' })}>
                       <ExternalLink aria-hidden />
                       {t(dict.postDetail.openExternal, { platform: providerLabel(target.provider) })}
                     </a>
+                  ) : null}
+                  {canPublish && can('posts.delete') && target.can_delete && !target.removed_at ? (
+                    <Button type="button" size="xs" variant="outline" className="text-destructive hover:text-destructive" onClick={() => setDeleting(target)} disabled={deletePublished.isPending}>
+                      <Trash2 aria-hidden />
+                      {t(dict.deletePublished.action, { platform: providerLabel(target.provider) })}
+                    </Button>
                   ) : null}
                   {canPublish && target.status === 'FAILED' ? (
                     <Button type="button" size="xs" variant="outline" onClick={() => retryTarget.mutate(target.id)} disabled={retryTarget.isPending}>
@@ -367,6 +400,15 @@ export function PostDetailContent({ detail, onClose }: { detail: PostDetail; onC
         confirmLabel={dict.postDetail.actions.delete}
         onConfirm={() => remove.mutate()}
         pending={remove.isPending}
+      />
+      <ConfirmDialog
+        open={deleting !== null}
+        onOpenChange={(open) => (open ? undefined : setDeleting(null))}
+        title={t(dict.deletePublished.title, { platform: providerLabel(deleting?.provider ?? ''), account: deleting?.account_name ?? '' })}
+        description={t(dict.deletePublished.body, { platform: providerLabel(deleting?.provider ?? '') })}
+        confirmLabel={t(dict.deletePublished.action, { platform: providerLabel(deleting?.provider ?? '') })}
+        onConfirm={() => deleting && deletePublished.mutate(deleting.id)}
+        pending={deletePublished.isPending}
       />
       <ConfirmDialog
         open={resending !== null}

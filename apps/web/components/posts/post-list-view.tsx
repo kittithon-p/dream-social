@@ -1,7 +1,7 @@
 'use client'
 
 import { useMutation } from '@tanstack/react-query'
-import { ExternalLink, FileText as FileTextIcon, Pencil, RotateCw } from 'lucide-react'
+import { CalendarClock, ExternalLink, FileText as FileTextIcon, ListPlus, Pencil, RotateCw } from 'lucide-react'
 import Link from 'next/link'
 import { useMemo, useState } from 'react'
 import { toast } from 'sonner'
@@ -17,12 +17,14 @@ import { useI18n } from '@/components/providers/i18n-provider'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { useCalendar, usePosts } from '@/lib/api/content-hooks'
+import { BULK_LIMIT, bulkApi, type BulkResult } from '@/lib/api/bulk'
 import { contentApi } from '@/lib/api/content-endpoints'
 import type { PostListItem } from '@/lib/api/content-schemas'
 import { providerLabel } from '@/lib/composer/capabilities'
 import { errorMessage } from '@/lib/errors'
 import { useDebouncedValue } from '@/lib/hooks/use-debounced-value'
 
+import { BulkFailures, useBulkOutcome } from './bulk-results'
 import { PostDetailSheet } from './post-detail-sheet'
 import { useInvalidateContent } from './use-content-invalidate'
 import { EDITABLE_STATUSES, postLabel } from './post-labels'
@@ -36,7 +38,7 @@ export function PostListView({ variant }: { variant: PostListVariant }) {
 }
 
 function PostList({ variant }: { variant: PostListVariant }) {
-  const { dict } = useI18n()
+  const { dict, t } = useI18n()
   const { workspaceId, selectedBrand, can } = useApp()
   const copy = dict.postList[variant]
   const [filter, setFilter] = useState('all')
@@ -46,6 +48,31 @@ function PostList({ variant }: { variant: PostListVariant }) {
   const status = filter === 'all' ? LIST_STATUSES[variant].join(',') : filter
   const list = usePosts(workspaceId, { brand_id: selectedBrand?.id, status, q: q || undefined })
   const posts = useMemo(() => list.data?.pages.flatMap((page) => page.data) ?? [], [list.data])
+  const [selected, setSelected] = useState<ReadonlySet<string>>(new Set())
+  const [failures, setFailures] = useState<BulkResult[]>([])
+  const outcome = useBulkOutcome()
+  const invalidate = useInvalidateContent()
+  // Posts that left the list, or were scheduled meanwhile, must not stay chosen.
+  const chosen = useMemo(() => posts.filter((post) => selected.has(post.id) && post.status === 'APPROVED').map((post) => post.id), [posts, selected])
+  const titleOf = (postId: string) => {
+    const found = posts.find((post) => post.id === postId)
+    return found ? postLabel(found, dict.postList.untitled) : dict.postList.untitled
+  }
+  const toggle = (postId: string) =>
+    setSelected((current) => {
+      const next = new Set(current)
+      if (!next.delete(postId)) next.add(postId)
+      return next
+    })
+  const schedule = useMutation({
+    mutationFn: (mode: 'queue' | 'next_slot') => bulkApi.schedule(workspaceId, chosen.slice(0, BULK_LIMIT), mode),
+    onSuccess: async ({ results }) => {
+      setSelected(new Set())
+      outcome(results, setFailures)
+      await invalidate()
+    },
+    onError: (error) => toast.error(errorMessage(error, dict)),
+  })
 
   // One calendar request (last 100 days) supplies the public links of published rows.
   const [range] = useState(() => {
@@ -83,6 +110,24 @@ function PostList({ variant }: { variant: PostListVariant }) {
         ) : null}
       </div>
 
+      {chosen.length > 0 ? (
+        <div role="region" aria-label={t(dict.bulk.selected, { count: chosen.length })} className="sticky top-16 z-10 flex flex-wrap items-center gap-2 rounded-md border border-primary/40 bg-card px-3 py-2 text-sm">
+          <span className="me-auto font-medium">{t(dict.bulk.selected, { count: chosen.length })}</span>
+          {chosen.length > BULK_LIMIT ? <span className="text-xs text-muted-foreground">{t(dict.bulk.limit, { max: BULK_LIMIT })}</span> : null}
+          <Button type="button" size="sm" variant="ghost" onClick={() => setSelected(new Set())}>
+            {dict.bulk.clear}
+          </Button>
+          <Button type="button" size="sm" variant="outline" disabled={schedule.isPending} onClick={() => schedule.mutate('next_slot')}>
+            <CalendarClock aria-hidden />
+            {dict.bulk.nextSlot}
+          </Button>
+          <Button type="button" size="sm" disabled={schedule.isPending} onClick={() => schedule.mutate('queue')}>
+            <ListPlus aria-hidden />
+            {dict.bulk.addToQueue}
+          </Button>
+        </div>
+      ) : null}
+
       {list.isPending ? (
         <LoadingState rows={5} />
       ) : list.isError ? (
@@ -99,7 +144,16 @@ function PostList({ variant }: { variant: PostListVariant }) {
         <>
           <ul className="divide-y divide-border rounded-lg border border-border bg-card">
             {posts.map((post) => (
-              <PostRow key={post.id} post={post} variant={variant} links={links.get(post.id) ?? []} onOpen={() => setOpenPost(post.id)} />
+              <PostRow
+                key={post.id}
+                post={post}
+                variant={variant}
+                links={links.get(post.id) ?? []}
+                onOpen={() => setOpenPost(post.id)}
+                checked={selected.has(post.id)}
+                // Only an approved post can go onto the schedule from here.
+                onCheck={variant === 'drafts' && can('posts.schedule') && post.status === 'APPROVED' ? () => toggle(post.id) : undefined}
+              />
             ))}
           </ul>
           {list.hasNextPage ? (
@@ -110,11 +164,12 @@ function PostList({ variant }: { variant: PostListVariant }) {
         </>
       )}
       <PostDetailSheet postId={openPost} onOpenChange={(open) => (open ? undefined : setOpenPost(null))} />
+      <BulkFailures rows={failures} label={titleOf} onClose={() => setFailures([])} />
     </div>
   )
 }
 
-function PostRow({ post, variant, links, onOpen }: { post: PostListItem; variant: PostListVariant; links: PublishedLink[]; onOpen: () => void }) {
+function PostRow({ post, variant, links, onOpen, checked, onCheck }: { post: PostListItem; variant: PostListVariant; links: PublishedLink[]; onOpen: () => void; checked: boolean; onCheck?: () => void }) {
   const { dict, t } = useI18n()
   const { brands, can, workspaceId } = useApp()
   const invalidate = useInvalidateContent()
@@ -134,6 +189,7 @@ function PostRow({ post, variant, links, onOpen }: { post: PostListItem; variant
   const retryable = can('posts.publish') && RETRYABLE_POST_STATUSES.has(post.status)
   return (
     <li className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 text-sm">
+      {onCheck ? <input type="checkbox" className="size-4 accent-[var(--primary)]" checked={checked} onChange={onCheck} aria-label={t(dict.bulk.select, { title: label })} /> : null}
       <div className="min-w-0 flex-1 basis-64 space-y-1">
         <button type="button" onClick={onOpen} className="block max-w-full truncate text-start font-medium hover:underline">
           {label}

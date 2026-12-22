@@ -303,6 +303,9 @@ export const postTargetSchema = z.object({
   external_url: nullableString,
   published_at: nullableTimestamp,
   attempt_count: z.number().int().nullish().transform((value) => value ?? 0),
+  /** Set once a published destination was deleted on its platform; can_delete says whether that is possible. */
+  removed_at: nullableTimestamp,
+  can_delete: z.boolean().default(false),
   last_error_code: nullableString,
   last_error_message: nullableString,
   last_attempt: attemptSchema.nullish().transform((value) => value ?? null),
@@ -547,7 +550,7 @@ export type QueuePause = z.infer<typeof queuePauseSchema>
 export const queueResponseSchema = z.object({ items: list(queueItemSchema), pauses: list(queuePauseSchema) })
 export type QueueResponse = z.infer<typeof queueResponseSchema>
 
-export const pauseResponseSchema = z.object({ pause: queuePauseSchema, affected_targets: z.number().int() })
+export const pauseResponseSchema = z.object({ pause: queuePauseSchema, affected_targets: z.number().int(), returned_to_draft: z.number().int().default(0) })
 export type PauseResponse = z.infer<typeof pauseResponseSchema>
 
 // ---------- campaigns, templates, link preview ----------

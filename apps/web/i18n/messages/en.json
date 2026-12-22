@@ -2838,5 +2838,54 @@
     "deleted": "Set deleted",
     "saved": "Set saved",
     "insert": "Insert set {name}"
+  },
+  "bulk": {
+    "select": "Select {title}",
+    "selected": "{count, plural, one {# post selected} other {# posts selected}}",
+    "limit": "Only the first {max} are handled at once.",
+    "clear": "Clear selection",
+    "addToQueue": "Add to queue",
+    "nextSlot": "Next free times",
+    "cancelSchedule": "Cancel schedule",
+    "cancelTitle": "{count, plural, one {Cancel the schedule of # post?} other {Cancel the schedule of # posts?}}",
+    "cancelBody": "They will not be published. The posts themselves are kept.",
+    "done": "{count, plural, one {# post done} other {# posts done}}",
+    "failedTitle": "{count, plural, one {# post was not changed} other {# posts were not changed}}",
+    "failedBody": "The others were handled. Open these to see what they need."
+  },
+  "resumeDialog": {
+    "title": "Resume publishing",
+    "body": "Posts whose time passed while the queue was paused are handled the way you choose.",
+    "returned": "{count, plural, one {# post went back to drafts} other {# posts went back to drafts}}",
+    "options": {
+      "spread": {
+        "title": "Spread them out",
+        "body": "They get new times, one after another, following each account’s posting rules."
+      },
+      "publish_now": {
+        "title": "Publish them now",
+        "body": "Everything that is late is sent right away."
+      },
+      "draft": {
+        "title": "Back to drafts",
+        "body": "Nothing late is sent. You review and schedule them again."
+      }
+    }
+  },
+  "overdue": {
+    "newTime": "Give it a new time"
+  },
+  "deletePublished": {
+    "action": "Delete from {platform}",
+    "title": "Delete this post from {platform} ({account})?",
+    "body": "The post is removed from {platform} for everyone. This cannot be undone.",
+    "done": "Deleted from the platform",
+    "removed": "Deleted from the platform {time}"
+  },
+  "cancelArticle": {
+    "title": "{count, plural, one {# post from this article is waiting} other {# posts from this article are waiting}}",
+    "action": "Cancel all posts of this article",
+    "confirm": "{count, plural, one {This post will not be published.} other {These # posts will not be published.}}",
+    "reason": "Reason (optional, recorded in the history)"
   }
 }
