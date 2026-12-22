@@ -51,7 +51,7 @@ func cleanMP4(ctx context.Context, f readWriterAt, size int64) (bool, error) {
 		c.fragmented = c.fragmented || b.kind == "moof"
 	}
 	for _, b := range top {
-		if err := c.box(b, 0); err != nil {
+		if err := c.box(b, 0, ""); err != nil {
 			return false, err
 		}
 	}
@@ -73,6 +73,9 @@ func (c *mp4Cleaner) children(from, to int64, top bool) ([]mp4Box, int64, error)
 		var h [16]byte
 		if _, err := c.f.ReadAt(h[:8], at); err != nil {
 			return nil, 0, err
+		}
+		if top && len(out) > 0 && binary.BigEndian.Uint32(h[4:8]) == 0 {
+			break // padding after the last box, not a box
 		}
 		n, head := int64(binary.BigEndian.Uint32(h[:4])), int64(8)
 		switch n {
@@ -129,7 +132,24 @@ func (c *mp4Cleaner) drop(b mp4Box) error {
 	return c.zero(b.body, b.end)
 }
 
-func (c *mp4Cleaner) box(b mp4Box, depth int) error {
+// The boxes of the file itself and of the movie box that playing needs. Anything else there is dropped: cameras
+// write their own, such as the "gps " box of dashcams.
+var (
+	topBoxes   = map[string]bool{"ftyp": true, "moov": true, "mdat": true, "moof": true, "mfra": true, "wide": true, "pdin": true, "sidx": true, "ssix": true, "styp": true, "pnot": true}
+	movieBoxes = map[string]bool{"mvhd": true, "trak": true, "mvex": true, "iods": true, "rmra": true, "clip": true, "matt": true, "pssh": true}
+)
+
+func (c *mp4Cleaner) box(b mp4Box, depth int, parent string) error {
+	switch b.kind {
+	case "udta", "meta", "uuid", "free", "skip":
+	default:
+		if (parent == "" && !topBoxes[b.kind]) || (parent == "moov" && !movieBoxes[b.kind]) {
+			if b.kind == "cmov" {
+				return errMalformed // a compressed movie box cannot be looked into
+			}
+			return c.drop(b)
+		}
+	}
 	if depth > 6 {
 		return errMalformed
 	}
@@ -157,6 +177,9 @@ func (c *mp4Cleaner) box(b mp4Box, depth int) error {
 			return err
 		}
 		if handler != "vide" && handler != "soun" {
+			if c.fragmented {
+				return errMalformed // part of its samples lie in fragments this code does not follow
+			}
 			if err := c.zeroSamples(b); err != nil {
 				return err
 			}
@@ -171,7 +194,7 @@ func (c *mp4Cleaner) box(b mp4Box, depth int) error {
 		return err
 	}
 	for _, k := range kids {
-		if err := c.box(k, depth+1); err != nil {
+		if err := c.box(k, depth+1, b.kind); err != nil {
 			return err
 		}
 	}
@@ -246,9 +269,6 @@ func (c *mp4Cleaner) zeroSamples(trak mp4Box) error {
 	}
 	fixed, count := int64(be.Uint32(sizes[4:])), int(be.Uint32(sizes[8:]))
 	if count == 0 {
-		if c.fragmented {
-			return errMalformed // the samples are in fragments this code does not follow
-		}
 		return nil
 	}
 	if count < 0 || count > maxSamples || (fixed == 0 && len(sizes) < 12+4*count) {

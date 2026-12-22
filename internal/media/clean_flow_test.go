@@ -11,7 +11,9 @@ import (
 	"time"
 
 	"github.com/kittithon-p/dream-social/internal/media"
+	"github.com/kittithon-p/dream-social/internal/outbox"
 	"github.com/kittithon-p/dream-social/internal/posts/apitest"
+	"github.com/kittithon-p/dream-social/internal/store"
 )
 
 // gpsJPEG is a 40x20 photo whose EXIF holds a location and says "turn a quarter".
@@ -141,13 +143,15 @@ func TestUploadedVideoLosesItsLocation(t *testing.T) {
 	}
 }
 
-// Files from before an update are worked through a few at a time, and only when the last ones are done.
+// Files from before an update are worked through by one task at a time, so that cleaning holds one worker slot.
 func TestQueueCleaning(t *testing.T) {
 	me := newMediaEnv(t)
 	o := me.NewOwner("owner@example.com", nil)
-	a := apitest.Data[completeResp](me.upload(o.C, o.WS, o.BrandA, "a.jpg", "image/jpeg", gpsJPEG(t, color.White)).Expect(200)).Asset
-	if err := me.svc.Process(context.Background(), a.ID); err != nil {
-		t.Fatal(err)
+	for _, shade := range []color.Color{color.White, color.Black, color.Gray{Y: 9}} {
+		a := apitest.Data[completeResp](me.upload(o.C, o.WS, o.BrandA, "a.jpg", "image/jpeg", gpsJPEG(t, shade)).Expect(200)).Asset
+		if err := me.svc.Process(context.Background(), a.ID); err != nil {
+			t.Fatal(err)
+		}
 	}
 	me.sql(t, "UPDATE media_assets SET metadata_cleaned_at = NULL")
 	for range 2 {
@@ -157,5 +161,13 @@ func TestQueueCleaning(t *testing.T) {
 	}
 	if n := me.text(t, "SELECT count(*)::text FROM outbox_events WHERE topic = 'media.clean'"); n != "1" {
 		t.Fatal("queued", n)
+	}
+	handlers := map[string]outbox.Handler{}
+	me.svc.RegisterHandlers(handlers)
+	if err := handlers[media.TopicClean](context.Background(), store.OutboxEvent{}); err != nil {
+		t.Fatal(err)
+	}
+	if n := me.text(t, "SELECT count(*)::text FROM media_assets WHERE metadata_cleaned_at IS NULL"); n != "0" {
+		t.Fatal("left", n)
 	}
 }

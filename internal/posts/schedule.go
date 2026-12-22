@@ -669,16 +669,15 @@ func (s *Service) handlePause(w http.ResponseWriter, r *http.Request) error {
 		if req.Emergency {
 			action = "queue.emergency_stop"
 		}
-		if req.Emergency {
-			if err := s.Notifier.EmergencyStop(ctx, q, a.WorkspaceID, req.BrandID, identity.PrincipalFrom(ctx).DisplayName, req.Reason); err != nil {
-				return err
-			}
-		}
 		return audit.Record(ctx, q, r.UserAgent(), audit.Entry{WorkspaceID: &a.WorkspaceID, BrandID: req.BrandID, Action: action, TargetType: "queue_pause",
 			TargetID: pause.ID.String(), Metadata: map[string]any{"reason": req.Reason, "affected": affected, "content_kind": req.ContentKind}})
 	})
 	if err != nil {
 		return err
+	}
+	// Only once the stop is in place: an alert that fails must never undo it.
+	if req.Emergency {
+		s.tellStop(ctx, a.WorkspaceID, req.BrandID, req.Reason)
 	}
 	httpx.Data(w, http.StatusCreated, out)
 	return nil
@@ -752,4 +751,23 @@ func (s *Service) handleLinkPreview(w http.ResponseWriter, r *http.Request) erro
 	}
 	httpx.Data(w, http.StatusOK, p)
 	return nil
+}
+
+// tellStop reports an emergency stop to the queue controllers. Stops of the same scope within a quarter of an hour, or
+// while one is still in force, are not reported again.
+func (s *Service) tellStop(ctx context.Context, workspaceID uuid.UUID, brandID *uuid.UUID, note string) {
+	if s.Notifier == nil {
+		return
+	}
+	ctx = context.WithoutCancel(ctx)
+	err := db.InTx(ctx, s.Pool, func(q *store.Queries) error {
+		stops, err := q.AlertRecentStops(ctx, store.AlertRecentStopsParams{WorkspaceID: workspaceID, BrandID: brandID})
+		if err != nil || stops > 1 {
+			return err
+		}
+		return s.Notifier.EmergencyStop(ctx, q, workspaceID, brandID, identity.PrincipalFrom(ctx).DisplayName, note)
+	})
+	if err != nil {
+		httpx.Logger(ctx).ErrorContext(ctx, "the emergency stop could not be reported", "err", err)
+	}
 }

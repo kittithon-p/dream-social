@@ -49,3 +49,42 @@ func TestQueueAlerts(t *testing.T) {
 		t.Fatal("once per pause, got", got)
 	}
 }
+
+// A report that cannot be written never undoes the stop, and repeated stops are reported once.
+func TestEmergencyStopSurvivesAFailingAlert(t *testing.T) {
+	e := apitest.New(t, func(env *apitest.Env, m apitest.Mounts) {
+		engine := &fakeEngine{}
+		n := notify.New(env.Pool, env.Keys, "http://app.test", false)
+		ps := posts.New(env.Pool, approval.New(env.Pool, n, engine), engine, nil)
+		ps.Notifier = n
+		ps.Routes(m.WS)
+	})
+	o := e.NewOwner("owner@example.com", nil)
+	exec := func(sql string) {
+		if _, err := e.Pool.Exec(context.Background(), sql); err != nil {
+			t.Fatal(err)
+		}
+	}
+	count := func(sql string) (c int) {
+		if err := e.Pool.QueryRow(context.Background(), sql).Scan(&c); err != nil {
+			t.Fatal(err)
+		}
+		return c
+	}
+	stop := func() {
+		o.C.Do("POST", apitest.WS(o.WS, "/queue/pause"), map[string]any{"emergency": true, "reason": "x"}).Expect(201)
+	}
+	exec(`CREATE FUNCTION refuse() RETURNS trigger LANGUAGE plpgsql AS 'BEGIN RAISE EXCEPTION $$down$$; END'`)
+	exec("CREATE TRIGGER refuse BEFORE INSERT ON notifications FOR EACH ROW EXECUTE FUNCTION refuse()")
+	stop()
+	if count("SELECT count(*) FROM queue_pauses WHERE is_emergency AND resumed_at IS NULL") != 1 {
+		t.Fatal("the stop was undone")
+	}
+	exec("DROP TRIGGER refuse ON notifications")
+	exec("UPDATE queue_pauses SET resumed_at = now(), paused_at = now() - interval '1 hour'")
+	stop()
+	stop()
+	if got := count("SELECT count(*) FROM notifications WHERE data->>'code' = 'emergency_stop'"); got != 1 {
+		t.Fatal("reports", got)
+	}
+}

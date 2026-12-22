@@ -180,3 +180,15 @@ func (q *Queries) MediaStale(ctx context.Context, arg MediaStaleParams) ([]Media
 	}
 	return items, nil
 }
+
+const mediaUncleanedExists = `-- name: MediaUncleanedExists :one
+SELECT EXISTS (SELECT 1 FROM media_assets WHERE metadata_cleaned_at IS NULL AND deleted_at IS NULL AND purged_at IS NULL
+  AND (status = 'ready' OR (status = 'processing' AND created_at < now() - interval '15 minutes')) AND metadata_clean_attempts < 5)
+`
+
+func (q *Queries) MediaUncleanedExists(ctx context.Context) (bool, error) {
+	row := q.db.QueryRow(ctx, mediaUncleanedExists)
+	var exists bool
+	err := row.Scan(&exists)
+	return exists, err
+}

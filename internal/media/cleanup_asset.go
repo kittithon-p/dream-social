@@ -4,7 +4,6 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
-	"errors"
 	"fmt"
 	"image"
 	"io"
@@ -126,6 +125,9 @@ func (s *Service) cleanStoredPicture(ctx context.Context, up *store.MediaSetClea
 		return &permanentError{"the cleaned picture cannot be read"}
 	}
 	w, h := int32(cfg.Width), int32(cfg.Height) //nolint:gosec // G115: bounded by MaxImagePixels
+	if out.swaps {
+		w, h = h, w // the picture keeps its tag and is shown turned
+	}
 	up.Width, up.Height, up.MimeType, up.SizeBytes = &w, &h, out.mime, int64(len(out.data))
 	up.StorageKey = cleanedKey(up.OldKey, out.mime)
 	return s.Store.Put(ctx, up.StorageKey, bytes.NewReader(out.data), up.SizeBytes, up.MimeType)
@@ -179,50 +181,44 @@ func (s *Service) cleanCopy(ctx context.Context, up *store.MediaSetCleanedParams
 	return s.Store.Put(ctx, up.StorageKey, f, up.SizeBytes, up.MimeType)
 }
 
-// handleCleanEvent is the outbox handler of TopicClean.
-func (s *Service) handleCleanEvent(ctx context.Context, ev store.OutboxEvent) error {
-	var p ProcessPayload
-	if err := json.Unmarshal(ev.Payload, &p); err != nil {
-		return err
+// handleCleanEvent is the outbox handler of TopicClean. One task works through files one after the other, so that
+// cleaning never holds more than one of the worker's slots, however many files wait.
+func (s *Service) handleCleanEvent(ctx context.Context, _ store.OutboxEvent) error {
+	for started := time.Now(); time.Since(started) < cleanRun && ctx.Err() == nil; {
+		rows, err := s.q().MediaClaimUncleaned(ctx, 1)
+		if err != nil || len(rows) == 0 {
+			return err
+		}
+		// A file that cannot be cleaned stays unpublishable and is tried a few times in all; the others go on.
+		if _, err := s.Clean(ctx, rows[0].ID); err != nil && !db.IsNotFound(err) {
+			s.Log.ErrorContext(ctx, "media could not be cleaned and will not be published until it is", "asset_id", rows[0].ID, "err", err)
+		}
 	}
-	_, err := s.Clean(ctx, p.AssetID)
-	if db.IsNotFound(err) {
-		return nil
-	}
-	var perm *permanentError
-	if errors.As(err, &perm) {
-		s.Log.ErrorContext(ctx, "media cannot be cleaned and will not be published", "asset_id", p.AssetID, "err", err)
-		return nil
-	}
-	return err
+	return nil
 }
 
-func (s *Service) cleanBeforeProcessing(ctx context.Context, m store.MediaAsset) (store.MediaAsset, error) {
-	if m.Kind == "video" && s.Cfg.Transcoding {
-		return m, nil
-	}
-	return s.Clean(ctx, m.ID)
-}
+// cleanRun is how long one cleaning task goes on taking new files.
+const cleanRun = 5 * time.Minute
 
-// cleanBatch bounds how many files wait in the queue at once: cleaning must not push publishing or mail aside.
-const cleanBatch = 20
-
-// QueueCleaning queues a few of the files that still carry metadata, once the last ones are done. The scheduler calls
-// it; files stored before an update are worked through this way.
+// QueueCleaning queues one cleaning task when files still carry metadata and none is waiting or running. The
+// scheduler calls it; files stored before an update are worked through this way.
 func (s *Service) QueueCleaning(ctx context.Context) error {
 	return db.InTx(ctx, s.Pool, func(q *store.Queries) error {
 		if n, err := q.MediaCleanPending(ctx); err != nil || n > 0 {
 			return err
 		}
-		rows, err := q.MediaClaimUncleaned(ctx, cleanBatch)
-		if err != nil {
+		if left, err := q.MediaUncleanedExists(ctx); err != nil || !left {
 			return err
 		}
-		for _, r := range rows {
-			if _, err := outbox.Enqueue(ctx, q, &r.WorkspaceID, TopicClean, ProcessPayload{AssetID: r.ID}, time.Time{}); err != nil {
-				return err
-			}
-		}
-		return nil
+		_, err := outbox.Enqueue(ctx, q, nil, TopicClean, struct{}{}, time.Time{})
+		return err
 	})
+}
+
+// cleanBeforeProcessing leaves videos to the transcoder where there is one: queueing needs no temporary file.
+func (s *Service) cleanBeforeProcessing(ctx context.Context, m store.MediaAsset) (store.MediaAsset, error) {
+	if m.Kind == "video" && s.Cfg.Transcoding {
+		return m, nil
+	}
+	return s.Clean(ctx, m.ID)
 }

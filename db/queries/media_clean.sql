@@ -20,6 +20,10 @@ WHERE id IN (SELECT a.id FROM media_assets a WHERE a.metadata_cleaned_at IS NULL
     AND a.metadata_clean_attempts < 5 ORDER BY a.metadata_clean_attempts, a.id LIMIT @row_limit FOR UPDATE SKIP LOCKED)
 RETURNING id, workspace_id;
 
+-- name: MediaUncleanedExists :one
+SELECT EXISTS (SELECT 1 FROM media_assets WHERE metadata_cleaned_at IS NULL AND deleted_at IS NULL AND purged_at IS NULL
+  AND (status = 'ready' OR (status = 'processing' AND created_at < now() - interval '15 minutes')) AND metadata_clean_attempts < 5);
+
 -- name: MediaStale :many
 SELECT * FROM media_assets WHERE stale_since < @stale_before AND storage_driver = @storage_driver AND bucket = @bucket ORDER BY stale_since LIMIT @row_limit;
 
