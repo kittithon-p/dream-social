@@ -7,6 +7,7 @@ import (
 
 	"github.com/google/uuid"
 
+	"github.com/kittithon-p/dream-social/internal/locales"
 	"github.com/kittithon-p/dream-social/internal/platform/db"
 	"github.com/kittithon-p/dream-social/internal/store"
 )
@@ -56,7 +57,7 @@ func (s *Service) WithdrawApproval(ctx context.Context, q *store.Queries, post s
 	if err != nil {
 		return err
 	}
-	if err := s.history(ctx, q, req, clampLevel(int(req.LevelsApproved)), "revoked", reason, systemActor()); err != nil {
+	if err := s.history(ctx, q, req, clampLevel(int(req.LevelsApproved)), "revoked", locales.ReasonText(reason), systemActor()); err != nil {
 		return err
 	}
 	return q.UpdateApprovalRequest(ctx, store.UpdateApprovalRequestParams{Status: "revoked", LevelsApproved: req.LevelsApproved, ID: req.ID})
@@ -68,5 +69,5 @@ func (s *Service) Note(ctx context.Context, q *store.Queries, post store.Post, c
 	if err != nil || len(list) == 0 {
 		return err
 	}
-	return s.history(ctx, q, list[0], clampLevel(int(list[0].LevelsApproved)+1), "commented", comment, systemActor())
+	return s.history(ctx, q, list[0], clampLevel(int(list[0].LevelsApproved)+1), "commented", locales.ReasonText(comment), systemActor())
 }

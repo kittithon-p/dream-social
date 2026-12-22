@@ -12,14 +12,14 @@ const matrix = capabilityMatrixSchema.parse({
     instagram: {
       display_name: 'Instagram',
       capabilities: {
-        text: { status: 'not_supported', reason_th: 'Instagram ต้องมีรูปหรือวิดีโอทุกโพสต์' },
+        text: { status: 'not_supported' },
         image: { status: 'supported' },
-        stories: { status: 'partial', reason_th: 'Stories ใช้ได้กับบัญชี Business' },
+        stories: { status: 'partial' },
         first_comment: { status: 'supported' },
       },
     },
     youtube: { display_name: 'YouTube', capabilities: { video: { status: 'supported' } } },
-    youtube_shorts: { display_name: 'YouTube Shorts', capabilities: { reels_short: { status: 'partial', reason_th: 'แนวตั้ง ≤ 3 นาที' } } },
+    youtube_shorts: { display_name: 'YouTube Shorts', capabilities: { reels_short: { status: 'partial' } } },
   },
 })
 

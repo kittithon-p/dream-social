@@ -351,7 +351,7 @@ func TestApprovalReapprovalAfterEdit(t *testing.T) {
 	if !up.NewVersion || up.PreviousStatus != "SCHEDULED" || !up.ApprovalReset || up.Post.Status != "PENDING_REVIEW" || up.Post.ApprovedVersionID != nil {
 		t.Fatalf("edit after schedule = %+v", up)
 	}
-	if pe.engine.called("cancel:content edited") != 1 {
+	if pe.engine.called("cancel:content_edited") != 1 {
 		t.Fatalf("engine calls = %v", pe.engine.calls)
 	}
 	var oldTarget string
@@ -375,7 +375,7 @@ func TestApprovalReapprovalAfterEdit(t *testing.T) {
 	// Revoke stops publishing and returns the post to draft.
 	rc.Do("POST", p+"/revoke", map[string]any{}).ExpectErr(422, "validation_failed")
 	rv2 := apitest.Data[approval.DecisionResponse](rc.Do("POST", p+"/revoke", map[string]any{"comment": "ข้อมูลผิด"}).Expect(200))
-	if rv2.PostStatus != "DRAFT" || pe.engine.called("cancel:approval revoked") != 1 {
+	if rv2.PostStatus != "DRAFT" || pe.engine.called("cancel:approval_withdrawn") != 1 {
 		t.Fatalf("revoke = %+v calls=%v", rv2, pe.engine.calls)
 	}
 	// Reject and request changes need a comment and notify the author.

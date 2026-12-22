@@ -675,9 +675,6 @@
       "social:publish": "Publish posts to the platforms",
       "social:delete": "Delete content"
     },
-    "notRequested": "The app did not ask for this",
-    "notAllowed": "Your role does not have this permission",
-    "highImpact": "High impact: tick it only if you want this app to do it on your behalf.",
     "warning": "You ticked a high-impact permission. The app could approve, publish or delete on your behalf.",
     "allow": "Allow access",
     "deny": "Deny",
@@ -686,7 +683,12 @@
     "noWorkspace": "You have no workspace that can be shared with this app.",
     "invalidTitle": "This authorization request is not valid",
     "returnToApp": "Return to the app",
-    "redirecting": "Sending you back to the app…"
+    "redirecting": "Sending you back to the app…",
+    "scopeReasons": {
+      "not_requested": "The app did not ask for this permission.",
+      "role_lacks_permission": "Your role in this workspace does not have the needed permission.",
+      "high_impact": "High impact: AI may use it only if you tick it yourself, and it must confirm every action."
+    }
   },
   "connectedApps": {
     "title": "Connected apps",
@@ -1048,7 +1050,7 @@
       "already_resumed": "This pause was already lifted.",
       "approval_required": "The latest version must be approved before scheduling or publishing.",
       "confirmation_required": "Confirm before switching to live publishing.",
-      "content_changed": "The content changed after you opened it. Reload and review again.",
+      "content_changed": "{reason, select, edited {The content was edited after it was submitted. Review the latest version.} other {What you reviewed is not the version waiting for approval. Load it again.}}",
       "content_invalid": "The content does not meet platform requirements yet. See details below.",
       "engine_unavailable": "Scheduling and publishing are not available on this server yet (being installed). The post is saved; try scheduling again later.",
       "file_too_large": "The file is too large.",
@@ -1097,7 +1099,19 @@
       "ai_not_configured": "No AI provider is set up yet.",
       "ai_budget_exceeded": "This brand’s AI budget for the month is not enough.",
       "ai_price_unknown": "The price of this model is not set, so the budget cannot be enforced.",
-      "ai_provider_error": "The model provider did not answer properly. Try again later."
+      "ai_provider_error": "The model provider did not answer properly. Try again later.",
+      "ai_self_approval_forbidden": "AI cannot approve or reject content that AI wrote, edited or submitted. A person has to review it.",
+      "not_revocable": "Approval can only be withdrawn from an approved post that is not published yet.",
+      "permission_denied": "You do not have the permission needed for this.",
+      "automation_paused": "Resume the automation first.",
+      "not_failed": "Only a failed run can be retried.",
+      "payload_too_large": "The webhook body is larger than 1 MiB.",
+      "no_grantable_scope": "There is no permission that can be given to this app. Choose permissions.",
+      "no_scope_selected": "Choose at least one permission.",
+      "invalid_idempotency_key": "Idempotency-Key must be 8 to 255 characters.",
+      "no_content": "The post has no content.",
+      "person_required": "A signed-in person has to check the admission data.",
+      "data_changed": "The data changed after you opened it. Please check it again."
     },
     "google": {
       "google_disabled": "Google sign-in is not enabled.",
@@ -1947,6 +1961,7 @@
     "no_targets": "Choose at least one account.",
     "content_expired": "The content has expired and cannot be published.",
     "media_not_ready": "A media file is not ready yet or cannot be used.",
+    "video_not_converted": "This video was not converted ({reason, select, transcoding_disabled {video conversion is turned off} ffmpeg_missing {ffmpeg is not installed} converter_limited {this server cannot convert HDR video} too_large {it is too large or too long to convert} conversion_failed {the conversion failed} other {{reason}}}). Some platforms may refuse it.",
     "video_required": "Reels and Shorts need exactly one video.",
     "too_many_media": "This platform takes at most {max, plural, one {# file} other {# files}} per post (there are {count}).",
     "too_few_media": "A carousel needs at least {min} files.",
@@ -2000,7 +2015,22 @@
     "post_published": "The post was published to every account.",
     "post_partially_published": "Published to some accounts; others failed.",
     "post_failed": "The post could not be published.",
-    "reconcile_blocked": "It could not be confirmed whether the post was published ({cause, select, auth_expired {access to the account expired: reconnect it} credential_missing {the account connection is missing: reconnect it} real_publishing_disabled {real publishing is switched off} provider_unavailable {the platform is not available} brand_inactive {the brand is disabled} account_unavailable {the account was disabled or removed} media_unavailable {a media file cannot be used} other {{cause}}}). Check the platform before doing anything else."
+    "reconcile_blocked": "It could not be confirmed whether the post was published ({cause, select, auth_expired {access to the account expired: reconnect it} credential_missing {the account connection is missing: reconnect it} real_publishing_disabled {real publishing is switched off} provider_unavailable {the platform is not available} brand_inactive {the brand is disabled} account_unavailable {the account was disabled or removed} media_unavailable {a media file cannot be used} other {{cause}}}). Check the platform before doing anything else.",
+    "approval_revoked": "Approval withdrawn: {comment}",
+    "approval_withdrawn": "Approval was withdrawn.",
+    "content_edited": "The content was edited.",
+    "content_edited_version": "The content was edited (version {version}).",
+    "post_deleted": "The post was deleted.",
+    "cancelled_by_user": "Cancelled by a person.",
+    "updated_by_automation": "Updated by an automation.",
+    "source_changed": "The source article was edited. Check the content, then schedule it again.",
+    "source_removed": "The source article was withdrawn or deleted.",
+    "tcas_cancelled": "The admission announcement was cancelled.",
+    "tcas_changed": "The admission data changed; it waits to be checked and approved again.",
+    "preview_image_required": "LINE needs a preview image for a video or a picture over 1 MB, and this file has none.",
+    "deadline_changed": "The deadline changed, so it was not scheduled.",
+    "approved_late": "approved later than the planned day",
+    "no_allowed_time": "no time that day follows the posting rules"
   },
   "capabilityReasons": {
     "facebook.token_refresh": "Facebook has no refresh token. A long-lived token is exchanged; if it is revoked (password change, Page permission removed) reconnect the account.",
@@ -2446,5 +2476,37 @@
       "waiting": "Waiting",
       "planned": "Would do"
     }
+  },
+  "permissions": {
+    "workspace.read": "View workspace",
+    "workspace.manage": "Manage workspace settings",
+    "workspace.delete": "Delete workspace",
+    "members.read": "View team members",
+    "members.manage": "Invite, edit and remove members",
+    "roles.manage": "Create and edit custom roles",
+    "brands.read": "View brands",
+    "brands.manage": "Create and edit brands",
+    "websites.manage": "Manage brand websites",
+    "social_accounts.read": "View social accounts",
+    "social_accounts.manage": "Connect and disconnect social accounts",
+    "posts.read": "View posts",
+    "posts.draft": "Create and edit drafts",
+    "posts.schedule": "Schedule and queue posts",
+    "posts.approve": "Approve or reject posts",
+    "posts.publish": "Publish posts immediately",
+    "posts.delete": "Cancel and delete posts",
+    "queue.control": "Pause, resume and emergency-stop queues",
+    "media.read": "View media library",
+    "media.manage": "Upload and manage media",
+    "campaigns.manage": "Manage campaigns",
+    "analytics.read": "View analytics",
+    "ai.use": "Use AI assistant",
+    "automation.read": "View automations",
+    "automation.manage": "Create and edit automations",
+    "integrations.manage": "Manage CMS and webhook integrations",
+    "api_keys.manage": "Manage API keys and MCP access",
+    "audit.read": "View activity logs",
+    "settings.manage": "Manage workspace system settings",
+    "billing.manage": "Manage plan and billing (future)"
   }
 }

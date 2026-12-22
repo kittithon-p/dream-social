@@ -122,7 +122,8 @@ func TestCataloguesAgreeAndRender(t *testing.T) {
 	}
 	en := catalogue(Default)
 	sample := map[string]any{"title": "T", "name": "N", "link": "https://example.com/x", "minutes": 30, "days": 7, "inviter": "I", "workspace": "W",
-		"role": "R", "event": "E", "at": "2026-12-31T20:00:00Z", "account": "A", "provider": "p", "detail": "d", "comment": "c"}
+		"role": "R", "event": "E", "at": "2026-12-31T20:00:00Z", "account": "A", "provider": "p", "detail": "d", "comment": "c",
+		"brand": "B", "task": "t", "university": "U", "notes": "n"}
 	files, err := i18nfiles.FS.ReadDir("server")
 	if err != nil {
 		t.Fatal(err)

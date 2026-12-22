@@ -15,6 +15,7 @@ import (
 
 	"github.com/kittithon-p/dream-social/internal/approval"
 	"github.com/kittithon-p/dream-social/internal/audit"
+	"github.com/kittithon-p/dream-social/internal/locales"
 	"github.com/kittithon-p/dream-social/internal/notify"
 	"github.com/kittithon-p/dream-social/internal/outbox"
 	"github.com/kittithon-p/dream-social/internal/platform/db"
@@ -30,8 +31,8 @@ const TopicArticlePosts = "integrations.article_posts"
 const maxSyncAttempts = 100 // about a day with the backoff below
 
 const (
-	reasonChanged = "บทความต้นทางถูกแก้ไข กรุณาตรวจเนื้อหาแล้วตั้งเวลาใหม่"
-	reasonRemoved = "บทความต้นทางถูกถอนหรือลบ"
+	reasonChanged = "source_changed"
+	reasonRemoved = "source_removed"
 )
 
 type postSyncEvent struct {
@@ -169,7 +170,7 @@ func (s *Service) syncPost(ctx context.Context, q *store.Queries, p postSyncEven
 			return false, err
 		}
 		if seen.WaitingRevision == nil || *seen.WaitingRevision != a.Revision {
-			if err := s.notifyPost(ctx, q, a, post, reason+" ขณะกำลังเผยแพร่ กรุณาตรวจสอบโพสต์"); err != nil {
+			if err := s.notifyPost(ctx, q, a, post, "source_changed_publishing", reason); err != nil {
 				return false, err
 			}
 		}
@@ -179,18 +180,18 @@ func (s *Service) syncPost(ctx context.Context, q *store.Queries, p postSyncEven
 		if err := s.withdraw(ctx, q, post, post.Status, reason); err != nil {
 			return false, err
 		}
-		err = s.notifyPost(ctx, q, a, post, reason+" แต่โพสต์นี้เผยแพร่แล้วบางส่วนหรือทั้งหมด กรุณาตรวจสอบ")
+		err = s.notifyPost(ctx, q, a, post, "source_changed_published", reason)
 	case removed:
 		err = s.withdraw(ctx, q, post, "CANCELLED", reason)
 	case !needsReview && (post.Status == "CANCELLED" || post.Status == "EXPIRED"):
 		// Nothing is waiting to go out.
 	case needsReview && post.CurrentVersionID != nil:
 		if err = s.resubmit(ctx, q, post); err == nil {
-			err = s.notifyPost(ctx, q, a, post, reason)
+			err = s.notifyPost(ctx, q, a, post, "source_changed", reason)
 		}
 	default: // a draft: warn, so nobody approves it without knowing
 		if err = s.Approval.Note(ctx, q, post, reason); err == nil {
-			err = s.notifyPost(ctx, q, a, post, reason)
+			err = s.notifyPost(ctx, q, a, post, "source_changed", reason)
 		}
 	}
 	if err != nil {
@@ -207,7 +208,8 @@ func (s *Service) withdraw(ctx context.Context, q *store.Queries, post store.Pos
 	if err := s.Approval.WithdrawApproval(ctx, q, post, reason); err != nil {
 		return err
 	}
-	return q.SetPostStatus(ctx, store.SetPostStatusParams{Status: status, ClearApproval: true, ID: post.ID})
+	text, code, raw := locales.Reason(reason, nil)
+	return q.SetPostStatus(ctx, store.SetPostStatusParams{Status: status, StatusReason: text, StatusReasonCode: code, StatusReasonParams: raw, ClearApproval: true, ID: post.ID})
 }
 
 // resubmit sends the current version back to a person, keeping the original author.
@@ -232,7 +234,7 @@ func (s *Service) resubmit(ctx context.Context, q *store.Queries, post store.Pos
 	return err
 }
 
-func (s *Service) notifyPost(ctx context.Context, q *store.Queries, a store.Article, post store.Post, body string) error {
+func (s *Service) notifyPost(ctx context.Context, q *store.Queries, a store.Article, post store.Post, code, reason string) error {
 	if s.Notifier == nil {
 		return nil
 	}
@@ -242,7 +244,7 @@ func (s *Service) notifyPost(ctx context.Context, q *store.Queries, a store.Arti
 	}
 	brand := a.BrandID
 	_, err = s.Notifier.Send(ctx, q, notify.Message{WorkspaceID: a.WorkspaceID, BrandID: &brand, Type: notify.TypeApprovalRequested,
-		Severity: notify.SeverityWarning, Title: "บทความต้นทางเปลี่ยน: " + a.Title, Body: body, LinkPath: "/posts/" + post.ID.String(),
+		Severity: notify.SeverityWarning, Code: code, Params: map[string]any{"title": a.Title, "detail": locales.ReasonText(reason), "detail_code": reason}, LinkPath: "/posts/" + post.ID.String(),
 		Data: map[string]any{"post_id": post.ID, "article_id": a.ID}}, users)
 	return err
 }

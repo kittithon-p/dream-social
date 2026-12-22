@@ -308,11 +308,11 @@ func (s *Service) fail(ctx context.Context, a store.Automation, run store.Automa
 		if err := s.finish(ctx, q, a, run, "failed", out, clip(cause.Error(), 500)); err != nil {
 			return err
 		}
-		return s.send(ctx, q, a, "automation_failed", "Automation ทำงานไม่สำเร็จ: "+a.Name, clip(cause.Error(), 500), "/automations/"+a.ID.String(), rbac.PermAutomationManage)
+		return s.send(ctx, q, a, "automation_failed", "automation_failed", map[string]any{"name": a.Name, "detail": clip(cause.Error(), 500)}, "/automations/"+a.ID.String(), rbac.PermAutomationManage)
 	})
 }
 
-func (s *Service) send(ctx context.Context, q *store.Queries, a store.Automation, typ, title, body, link, perm string) error {
+func (s *Service) send(ctx context.Context, q *store.Queries, a store.Automation, typ, code string, params map[string]any, link, perm string) error {
 	if s.Notifier == nil {
 		return nil
 	}
@@ -322,8 +322,14 @@ func (s *Service) send(ctx context.Context, q *store.Queries, a store.Automation
 	}
 	brand := a.BrandID
 	_, err = s.Notifier.Send(ctx, q, notify.Message{WorkspaceID: a.WorkspaceID, BrandID: &brand, Type: typ, Severity: notify.SeverityWarning,
-		Title: title, Body: body, LinkPath: link, Data: map[string]any{"automation_id": a.ID}}, users)
+		Title: plain(params["title"]), Body: plain(params["body"]), Code: code, Params: params, LinkPath: link, Data: map[string]any{"automation_id": a.ID}}, users)
 	return err
+}
+
+// plain is a text a person wrote, used when a notification has no catalogue code.
+func plain(v any) string {
+	s, _ := v.(string)
+	return s
 }
 
 func clip(s string, n int) string {
@@ -616,8 +622,8 @@ func (s *Service) execute(ctx context.Context, a store.Automation, run store.Aut
 				case len(out.Issues) > 0:
 					// Unsupported facts block the submission until a person has fixed or confirmed them.
 					status, step.Status, step.Detail = "needs_review", "skipped", "the AI text states facts the source does not support"
-					if err := s.send(ctx, q, a, notify.TypeApprovalRequested, "ต้องตรวจข้อความจาก AI: "+a.Name,
-						"ข้อความมีข้อมูลที่ไม่พบในต้นฉบับ กรุณาแก้ก่อนส่งอนุมัติ", "/posts/"+out.PostID.String(), rbac.PermPostsApprove); err != nil {
+					if err := s.send(ctx, q, a, notify.TypeApprovalRequested, "automation_ai_review",
+						map[string]any{"name": a.Name}, "/posts/"+out.PostID.String(), rbac.PermPostsApprove); err != nil {
 						return err
 					}
 				default:
@@ -651,7 +657,7 @@ func (s *Service) execute(ctx context.Context, a store.Automation, run store.Aut
 				if postID != nil {
 					link = "/posts/" + postID.String()
 				}
-				if err := s.send(ctx, q, a, "system", a.Name, expand(act.Message, sit), link, rbac.PermPostsApprove); err != nil {
+				if err := s.send(ctx, q, a, "system", "", map[string]any{"title": a.Name, "body": expand(act.Message, sit)}, link, rbac.PermPostsApprove); err != nil { // the person's own words
 					return err
 				}
 			case ActionCancelPosts:

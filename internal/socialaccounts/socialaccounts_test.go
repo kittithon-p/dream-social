@@ -150,7 +150,7 @@ func TestSocialAccountsCRUDAndLiveConfirmation(t *testing.T) {
 	}
 	// Capability matrix for the UI.
 	caps := apitest.Data[map[string]any](o.C.Do("GET", apitest.WS(o.WS, "/capabilities"), nil).Expect(200))
-	if !strings.Contains(string(o.C.Do("GET", apitest.WS(o.WS, "/capabilities"), nil).Body), "reason_th") || caps["matrix"] == nil {
+	if !strings.Contains(string(o.C.Do("GET", apitest.WS(o.WS, "/capabilities"), nil).Body), "\"status\":\"not_supported\"") || caps["matrix"] == nil {
 		t.Fatal("capabilities missing")
 	}
 	// Brand isolation: a member of brand B sees nothing of brand A.

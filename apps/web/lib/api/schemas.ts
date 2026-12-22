@@ -95,7 +95,6 @@ export const recoveryCodesSchema = z.object({ recovery_codes: list(z.string()) }
 export const permissionSchema = z.object({
   key: z.string(),
   category: z.string(),
-  description_th: text,
   description_en: text,
 })
 export type Permission = z.infer<typeof permissionSchema>

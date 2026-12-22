@@ -17,6 +17,7 @@ import (
 
 	"github.com/kittithon-p/dream-social/internal/approval"
 	"github.com/kittithon-p/dream-social/internal/audit"
+	"github.com/kittithon-p/dream-social/internal/locales"
 	"github.com/kittithon-p/dream-social/internal/notify"
 	"github.com/kittithon-p/dream-social/internal/platform/db"
 	"github.com/kittithon-p/dream-social/internal/platform/httpx"
@@ -65,8 +66,8 @@ const (
 
 // Status reasons shown on the targets that are stopped.
 const (
-	stopCancelled = "ประกาศรับสมัครถูกยกเลิก"
-	stopChanged   = "ข้อมูลรับสมัครเปลี่ยน รอตรวจสอบและอนุมัติใหม่"
+	stopCancelled = "tcas_cancelled"
+	stopChanged   = "tcas_changed"
 )
 
 func isConflict(err error) bool {
@@ -207,7 +208,7 @@ func (r *run) stop(ctx context.Context, row store.TcasReminder, why string) (sto
 
 // settlePublished closes the reminder of a post that is already out and asks a person to correct what it said.
 func (r *run) settlePublished(ctx context.Context, row store.TcasReminder) error {
-	r.addNote("มีโพสต์เตือนที่เผยแพร่ไปแล้วด้วยข้อมูลเดิม กรุณาตรวจและพิจารณาโพสต์แจ้งแก้ไข")
+	r.addNote("published_old_data")
 	return r.save(ctx, row, statusCancelled, reasonPublished, row.PlannedAt)
 }
 
@@ -246,11 +247,10 @@ func (r *run) cancelAll(ctx context.Context) error {
 		}
 	}
 	if changed > 0 {
-		msg := "ประกาศถูกยกเลิก โพสต์ที่ยังไม่เผยแพร่ถูกยกเลิกแล้ว"
+		r.addNote("cancelled")
 		if live > 0 {
-			msg += " มีบางโพสต์เผยแพร่ไปแล้ว กรุณาพิจารณาลบหรือแก้ไขบนแพลตฟอร์ม"
+			r.addNote("cancelled_published")
 		}
-		r.notes = append(r.notes, msg)
 	}
 	return nil
 }
@@ -285,7 +285,7 @@ func (r *run) hold(ctx context.Context) error {
 		}
 	}
 	if held > 0 {
-		r.notes = append(r.notes, "ข้อมูลรับสมัครเปลี่ยน คิวเตือนถูกระงับจนกว่าจะตรวจสอบข้อมูลใหม่")
+		r.addNote("changed_held")
 	}
 	return nil
 }
@@ -431,7 +431,7 @@ func (r *run) insertMissing(ctx context.Context, order []string, slots map[strin
 		}
 	}
 	if review {
-		r.notes = append(r.notes, "ไม่ทราบเวลาปิดรับสมัคร กรุณาตรวจประกาศแล้วกรอกเวลาที่ยืนยันได้")
+		r.addNote("unknown_deadline")
 	}
 	return nil
 }
@@ -591,7 +591,7 @@ func (r *run) notify(ctx context.Context) error {
 	}
 	brand := r.prog.BrandID
 	_, err = r.s.Notifier.Send(ctx, r.q, notify.Message{WorkspaceID: r.prog.WorkspaceID, BrandID: &brand, Type: notify.TypeApprovalRequested,
-		Severity: notify.SeverityWarning, Title: "TCAS: " + r.prog.University, Body: strings.Join(r.notes, "\n"), LinkPath: "/tcas/" + r.prog.ID.String(),
+		Severity: notify.SeverityWarning, Code: "tcas_update", Params: map[string]any{"university": r.prog.University, "notes": r.notes}, LinkPath: "/tcas/" + r.prog.ID.String(),
 		Data: map[string]any{"tcas_program_id": r.prog.ID}}, users)
 	return err
 }
@@ -644,7 +644,7 @@ func (s *Service) schedule(ctx context.Context, row store.TcasReminder) error {
 			return s.giveUp(ctx, q, post, statusCancelled, reasonMissed+": "+why, why)
 		}
 		if dateOf(at) != dateOf(planned) || (post.ExpiresAt != nil && !at.Before(*post.ExpiresAt)) {
-			return missed("อนุมัติช้าเกินวันที่วางแผนไว้")
+			return missed("approved_late")
 		}
 		in := publishing.ScheduleInput{WorkspaceID: post.WorkspaceID, BrandID: post.BrandID, PostID: post.ID, VersionID: *post.CurrentVersionID,
 			Mode: publishing.ModeAt, At: &at, ActorType: "system"}
@@ -662,7 +662,7 @@ func (s *Service) schedule(ctx context.Context, row store.TcasReminder) error {
 			}
 			next, nerr := s.commonTime(ctx, q, post, version, targets, at)
 			if nerr != nil || dateOf(next) != dateOf(planned) {
-				return missed("ไม่มีเวลาที่ผ่านกฎการโพสต์ในวันนั้น")
+				return missed("no_allowed_time")
 			}
 			in.At = &next
 			_, err = s.Engine.Schedule(ctx, q, in)
@@ -720,9 +720,13 @@ func (s *Service) giveUp(ctx context.Context, q *store.Queries, post store.Post,
 	if err != nil {
 		return err
 	}
+	params := map[string]any{"title": post.Title, "detail": locales.ReasonText(why)}
+	if locales.Has("statusReasons", why) {
+		params["detail_code"] = why
+	}
 	brand := post.BrandID
 	_, err = s.Notifier.Send(ctx, q, notify.Message{WorkspaceID: post.WorkspaceID, BrandID: &brand, Type: notify.TypeApprovalRequested,
-		Severity: notify.SeverityWarning, Title: "โพสต์เตือน TCAS ไม่ได้ตั้งเวลา: " + post.Title, Body: "พลาดกำหนดโพสต์ (" + why + ") กรุณาตรวจและโพสต์เองหากยังเหมาะสม", LinkPath: "/posts/" + post.ID.String(),
+		Severity: notify.SeverityWarning, Code: "tcas_missed", Params: params, LinkPath: "/posts/" + post.ID.String(),
 		Data: map[string]any{"post_id": post.ID}}, users)
 	return err
 }

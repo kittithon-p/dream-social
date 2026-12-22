@@ -163,6 +163,28 @@ func render(code string, params map[string]any, locale, zone string) (title, bod
 			p["detail"] = text
 		}
 	}
+	if list, has := p["notes"]; has { // codes of notify.note.<code>, one line each
+		var codes []string
+		switch x := list.(type) {
+		case []string:
+			codes = x
+		case []any:
+			for _, v := range x {
+				if code, ok := v.(string); ok {
+					codes = append(codes, code)
+				}
+			}
+		}
+		lines := make([]string, 0, len(codes))
+		for _, code := range codes {
+			line, found := locales.T(locale, "notify.note."+code, p, zone)
+			if !found {
+				return "", "", false
+			}
+			lines = append(lines, line)
+		}
+		p["notes"] = strings.Join(lines, "\n")
+	}
 	if v, has := p["title"]; has && v == "" {
 		p["title"], _ = locales.T(locale, "notify.untitled", nil, "")
 	}

@@ -1,0 +1,101 @@
+import { OPERATORS, type Action, type Automation, type AutomationRule, type Condition, type ConditionField, type Trigger, type TriggerConfig } from '@/lib/api/automation'
+
+export interface RuleDraft {
+  brandId: string
+  name: string
+  description: string
+  trigger: Trigger
+  time: string
+  weekdays: number[]
+  daysBefore: string
+  metric: string
+  atLeast: string
+  windowDays: string
+  conditions: Condition[]
+  actions: Action[]
+  maxPerHour: string
+  paused: boolean
+}
+
+export function toDraft(rule: Automation | null, brandId: string): RuleDraft {
+  const config: TriggerConfig = rule?.trigger_config ?? {}
+  return {
+    brandId: rule?.brand_id ?? brandId,
+    name: rule?.name ?? '',
+    description: rule?.description ?? '',
+    trigger: (rule?.trigger_type as Trigger) ?? 'article_published',
+    time: config.time ?? '09:00',
+    weekdays: config.weekdays ?? [],
+    daysBefore: config.days_before?.toString() ?? '3',
+    metric: config.metric ?? 'engagements',
+    atLeast: config.at_least?.toString() ?? '',
+    windowDays: config.window_days?.toString() ?? '7',
+    conditions: rule?.conditions ?? [],
+    actions: rule && rule.actions.length > 0 ? rule.actions : [{ type: 'create_draft' }],
+    maxPerHour: rule?.max_runs_per_hour.toString() ?? '10',
+    paused: rule?.status === 'paused',
+  }
+}
+
+/** Only the settings the chosen trigger reads are sent. */
+function triggerConfig(draft: RuleDraft): TriggerConfig {
+  switch (draft.trigger) {
+    case 'scheduled_time':
+      return { time: draft.time, ...(draft.weekdays.length > 0 ? { weekdays: [...draft.weekdays].sort((a, b) => a - b) } : {}) }
+    case 'deadline_approaching':
+    case 'token_expiring':
+      return { days_before: Number(draft.daysBefore) }
+    case 'engagement_threshold':
+      return { metric: draft.metric, at_least: Number(draft.atLeast), window_days: Number(draft.windowDays) }
+    default:
+      return {}
+  }
+}
+
+function cleanAction(action: Action): Action {
+  switch (action.type) {
+    case 'create_draft':
+      return { type: action.type, ...(action.account_ids?.length ? { account_ids: action.account_ids } : {}), ...(action.template?.trim() ? { template: action.template } : {}), ...(action.use_ai ? { use_ai: true } : {}) }
+    case 'create_reminder':
+      return { type: action.type, days_before: action.days_before ?? 1, ...(action.account_ids?.length ? { account_ids: action.account_ids } : {}), ...(action.template?.trim() ? { template: action.template } : {}) }
+    case 'update_post':
+      return { type: action.type, template: action.template ?? '' }
+    case 'send_notification':
+      return { type: action.type, message: action.message ?? '' }
+    case 'call_webhook':
+      return { type: action.type, ...(action.webhook_id ? { webhook_id: action.webhook_id } : {}) }
+    default:
+      return { type: action.type }
+  }
+}
+
+export function toRule(draft: RuleDraft): AutomationRule {
+  return {
+    brand_id: draft.brandId,
+    name: draft.name.trim(),
+    description: draft.description.trim(),
+    trigger_type: draft.trigger,
+    trigger_config: triggerConfig(draft),
+    conditions: draft.conditions,
+    actions: draft.actions.map(cleanAction),
+    max_runs_per_hour: Number(draft.maxPerHour),
+    paused: draft.paused,
+  }
+}
+
+export type RuleProblem = 'name' | 'atLeast' | 'condition' | 'template' | 'message' | 'webhook'
+
+export function ruleProblem(draft: RuleDraft): RuleProblem | null {
+  if (!draft.name.trim()) return 'name'
+  if (draft.trigger === 'engagement_threshold' && !(Number(draft.atLeast) > 0)) return 'atLeast'
+  if (draft.conditions.some((condition) => !condition.any && !condition.value?.trim())) return 'condition'
+  if (draft.actions.some((action) => action.type === 'update_post' && !action.template?.trim())) return 'template'
+  if (draft.actions.some((action) => action.type === 'send_notification' && !action.message?.trim())) return 'message'
+  if (draft.actions.some((action) => action.type === 'call_webhook' && !action.webhook_id)) return 'webhook'
+  return null
+}
+
+/** A new condition for a field, with its first operator and a sensible starting value. */
+export function newCondition(field: ConditionField): Condition {
+  return { field, op: OPERATORS[field][0], value: field === 'media_available' ? 'true' : '' }
+}

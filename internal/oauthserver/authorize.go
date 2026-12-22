@@ -189,7 +189,7 @@ type ScopeOption struct {
 	DefaultSelected bool     `json:"default_selected"`
 	HighImpact      bool     `json:"high_impact"`
 	Permissions     []string `json:"permissions"`
-	ReasonTH        string   `json:"reason_th,omitempty"`
+	ReasonCode      string   `json:"reason_code,omitempty"`
 }
 
 // ConsentBrand is a brand the user can include in the grant.
@@ -230,11 +230,11 @@ func scopeOptions(a *rbac.Access, requested []string) []ScopeOption {
 			Permissions: ScopePermissions[sc]}
 		switch {
 		case !o.Requested:
-			o.Allowed, o.ReasonTH = false, "แอปนี้ไม่ได้ขอสิทธิ์นี้"
+			o.Allowed, o.ReasonCode = false, "not_requested"
 		case !o.Allowed:
-			o.ReasonTH = "บทบาทของคุณใน workspace นี้ไม่มีสิทธิ์ที่ต้องใช้"
+			o.ReasonCode = "role_lacks_permission"
 		case o.HighImpact:
-			o.ReasonTH = "สิทธิ์ผลสูง: AI จะใช้ได้เฉพาะเมื่อคุณติ๊กเอง และทุกครั้งต้องยืนยันก่อนทำงาน"
+			o.ReasonCode = "high_impact"
 		}
 		o.DefaultSelected = o.Allowed && slices.Contains(DefaultScopes, sc)
 		out = append(out, o)
@@ -308,13 +308,13 @@ func selectScopes(a *rbac.Access, requested, selected []string) ([]string, error
 			}
 		}
 		if len(out) == 0 {
-			return nil, httpx.Unprocessable("no_grantable_scope", "ไม่มีสิทธิ์ที่มอบให้แอปนี้ได้ กรุณาเลือกสิทธิ์")
+			return nil, httpx.Coded(http.StatusUnprocessableEntity, "no_grantable_scope", nil)
 		}
 		return out, nil
 	}
 	selected = uniqueStrings(selected)
 	if len(selected) == 0 {
-		return nil, httpx.Unprocessable("no_scope_selected", "กรุณาเลือกสิทธิ์อย่างน้อยหนึ่งรายการ")
+		return nil, httpx.Coded(http.StatusUnprocessableEntity, "no_scope_selected", nil)
 	}
 	v := httpx.Validation{}
 	for _, sc := range selected {

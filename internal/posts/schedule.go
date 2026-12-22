@@ -221,7 +221,7 @@ func (s *Service) handleCancel(w http.ResponseWriter, r *http.Request) error {
 		return err
 	}
 	if reason == "" {
-		reason = "cancelled by user"
+		reason = "cancelled_by_user"
 	}
 	ctx := r.Context()
 	a := identity.AccessFrom(ctx)

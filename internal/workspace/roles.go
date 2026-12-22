@@ -10,6 +10,7 @@ import (
 
 	"github.com/kittithon-p/dream-social/internal/audit"
 	"github.com/kittithon-p/dream-social/internal/identity"
+	"github.com/kittithon-p/dream-social/internal/locales"
 	"github.com/kittithon-p/dream-social/internal/platform/db"
 	"github.com/kittithon-p/dream-social/internal/platform/httpx"
 	"github.com/kittithon-p/dream-social/internal/rbac"
@@ -36,7 +37,7 @@ func (s *Service) handleListRoles(w http.ResponseWriter, r *http.Request) error 
 	}
 	out := make([]RoleDTO, 0, len(rows))
 	for _, row := range rows {
-		out = append(out, RoleDTO{ID: row.ID, Key: row.Key, Name: row.Name, Description: row.Description, IsSystem: row.IsSystem, Permissions: row.PermissionKeys})
+		out = append(out, RoleDTO{ID: row.ID, Key: row.Key, Name: row.Name, Description: roleDescription(row.Key, row.Description, row.IsSystem), IsSystem: row.IsSystem, Permissions: row.PermissionKeys})
 	}
 	httpx.Data(w, http.StatusOK, out)
 	return nil
@@ -227,4 +228,13 @@ func (s *Service) handleDeleteRole(w http.ResponseWriter, r *http.Request) error
 		w.WriteHeader(http.StatusNoContent)
 		return nil
 	})
+}
+
+// roleDescription gives the built-in roles their English text (clients translate by role key); custom roles keep what
+// their author wrote.
+func roleDescription(key, stored string, system bool) string {
+	if system {
+		return locales.English("systemRoles", key, nil)
+	}
+	return stored
 }

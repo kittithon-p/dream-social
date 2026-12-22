@@ -675,9 +675,6 @@
       "social:publish": "เผยแพร่โพสต์ลงแพลตฟอร์ม",
       "social:delete": "ลบคอนเทนต์"
     },
-    "notRequested": "แอปนี้ไม่ได้ขอสิทธิ์นี้",
-    "notAllowed": "บทบาทของคุณไม่มีสิทธิ์นี้",
-    "highImpact": "สิทธิ์ผลสูง: ติ๊กเฉพาะเมื่อต้องการให้แอปทำสิ่งนี้แทนคุณ",
     "warning": "คุณเลือกสิทธิ์ผลสูง แอปอาจอนุมัติ เผยแพร่ หรือลบในนามของคุณได้",
     "allow": "อนุญาต",
     "deny": "ปฏิเสธ",
@@ -686,7 +683,12 @@
     "noWorkspace": "คุณไม่มี workspace ที่จะแชร์ให้แอปนี้ได้",
     "invalidTitle": "คำขออนุญาตนี้ไม่ถูกต้อง",
     "returnToApp": "กลับไปที่แอป",
-    "redirecting": "กำลังส่งคุณกลับไปที่แอป…"
+    "redirecting": "กำลังส่งคุณกลับไปที่แอป…",
+    "scopeReasons": {
+      "not_requested": "แอปนี้ไม่ได้ขอสิทธิ์นี้",
+      "role_lacks_permission": "บทบาทของคุณใน workspace นี้ไม่มีสิทธิ์ที่ต้องใช้",
+      "high_impact": "สิทธิ์ผลสูง: AI จะใช้ได้เฉพาะเมื่อคุณติ๊กเอง และทุกครั้งต้องยืนยันก่อนทำงาน"
+    }
   },
   "connectedApps": {
     "title": "แอปที่เชื่อมต่อ",
@@ -1048,7 +1050,7 @@
       "already_resumed": "การหยุดคิวนี้ถูกยกเลิกไปแล้ว",
       "approval_required": "ต้องได้รับการอนุมัติเวอร์ชันล่าสุดก่อนตั้งเวลาหรือเผยแพร่",
       "confirmation_required": "ต้องยืนยันก่อนเปลี่ยนเป็นโหมดเผยแพร่จริง",
-      "content_changed": "เนื้อหาถูกแก้ไขหลังจากที่คุณเปิดดู กรุณาโหลดใหม่แล้วตรวจอีกครั้ง",
+      "content_changed": "{reason, select, edited {เนื้อหาถูกแก้ไขหลังส่งอนุมัติ กรุณาตรวจเวอร์ชันล่าสุด} other {เนื้อหาที่คุณตรวจไม่ใช่เวอร์ชันที่รออนุมัติ กรุณาโหลดใหม่}}",
       "content_invalid": "เนื้อหายังไม่ผ่านข้อกำหนดของแพลตฟอร์ม ดูรายละเอียดด้านล่าง",
       "engine_unavailable": "ระบบตั้งเวลาและเผยแพร่ยังไม่พร้อมใช้งานบนเซิร์ฟเวอร์นี้ (กำลังติดตั้ง) โพสต์ถูกบันทึกไว้แล้ว ลองตั้งเวลาอีกครั้งภายหลัง",
       "file_too_large": "ไฟล์มีขนาดใหญ่เกินกำหนด",
@@ -1097,7 +1099,19 @@
       "ai_not_configured": "ยังไม่ได้ตั้งค่าผู้ให้บริการ AI",
       "ai_budget_exceeded": "งบ AI ของแบรนด์เดือนนี้ไม่พอ",
       "ai_price_unknown": "ยังไม่ได้ระบุราคาของโมเดลนี้ จึงคุมงบไม่ได้",
-      "ai_provider_error": "ผู้ให้บริการโมเดลตอบไม่สำเร็จ กรุณาลองใหม่ภายหลัง"
+      "ai_provider_error": "ผู้ให้บริการโมเดลตอบไม่สำเร็จ กรุณาลองใหม่ภายหลัง",
+      "ai_self_approval_forbidden": "AI ไม่สามารถอนุมัติหรือปฏิเสธเนื้อหาที่ AI สร้าง แก้ หรือส่งตรวจ ต้องให้คนตรวจ",
+      "not_revocable": "ถอนการอนุมัติได้เฉพาะโพสต์ที่อนุมัติแล้วและยังไม่เผยแพร่",
+      "permission_denied": "คุณไม่มีสิทธิ์ที่จำเป็นสำหรับรายการนี้",
+      "automation_paused": "กรุณาเปิดใช้ Automation นี้ก่อน",
+      "not_failed": "ลองใหม่ได้เฉพาะรอบที่ล้มเหลว",
+      "payload_too_large": "ข้อมูล Webhook มีขนาดเกิน 1 MiB",
+      "no_grantable_scope": "ไม่มีสิทธิ์ที่มอบให้แอปนี้ได้ กรุณาเลือกสิทธิ์",
+      "no_scope_selected": "กรุณาเลือกสิทธิ์อย่างน้อยหนึ่งรายการ",
+      "invalid_idempotency_key": "Idempotency-Key ต้องยาว 8-255 ตัวอักษร",
+      "no_content": "โพสต์ยังไม่มีเนื้อหา",
+      "person_required": "ต้องให้คนที่ลงชื่อเข้าใช้ตรวจสอบข้อมูลรับสมัคร",
+      "data_changed": "ข้อมูลเปลี่ยนหลังจากที่คุณเปิดดู กรุณาตรวจอีกครั้ง"
     },
     "google": {
       "google_disabled": "ยังไม่ได้เปิดใช้การเข้าสู่ระบบด้วย Google",
@@ -1947,6 +1961,7 @@
     "no_targets": "ต้องเลือกบัญชีปลายทางอย่างน้อย 1 บัญชี",
     "content_expired": "เนื้อหานี้หมดอายุแล้ว จึงเผยแพร่ไม่ได้",
     "media_not_ready": "ไฟล์สื่อยังประมวลผลไม่เสร็จหรือใช้ไม่ได้",
+    "video_not_converted": "วิดีโอนี้ไม่ได้ถูกแปลงไฟล์ ({reason, select, transcoding_disabled {ปิดการแปลงวิดีโออยู่} ffmpeg_missing {ยังไม่ได้ติดตั้ง ffmpeg} converter_limited {เซิร์ฟเวอร์นี้แปลงวิดีโอ HDR ไม่ได้} too_large {ไฟล์ใหญ่หรือยาวเกินกว่าจะแปลง} conversion_failed {แปลงไฟล์ไม่สำเร็จ} other {{reason}}}) บางแพลตฟอร์มอาจไม่รับไฟล์นี้",
     "video_required": "Reels/Shorts ต้องมีวิดีโอ 1 ไฟล์เท่านั้น",
     "too_many_media": "แพลตฟอร์มนี้แนบสื่อได้สูงสุด {max} ไฟล์ต่อโพสต์ (มี {count})",
     "too_few_media": "Carousel ต้องมีสื่ออย่างน้อย {min} ไฟล์",
@@ -2000,7 +2015,22 @@
     "post_published": "เผยแพร่โพสต์สำเร็จทุกบัญชี",
     "post_partially_published": "เผยแพร่สำเร็จบางบัญชี บางบัญชีล้มเหลว",
     "post_failed": "เผยแพร่โพสต์ไม่สำเร็จ",
-    "reconcile_blocked": "ไม่สามารถยืนยันได้ว่าโพสต์ถูกเผยแพร่หรือไม่ ({cause, select, auth_expired {สิทธิ์เข้าถึงบัญชีหมดอายุ กรุณาเชื่อมต่อใหม่} credential_missing {ไม่พบข้อมูลการเชื่อมต่อ กรุณาเชื่อมต่อใหม่} real_publishing_disabled {ระบบปิดการโพสต์จริงอยู่} provider_unavailable {แพลตฟอร์มไม่พร้อมใช้งาน} brand_inactive {แบรนด์ถูกปิดใช้งาน} account_unavailable {บัญชีถูกปิดหรือถูกลบ} media_unavailable {ไฟล์สื่อใช้งานไม่ได้} other {{cause}}}) กรุณาตรวจสอบบนแพลตฟอร์มก่อนทำรายการอื่น"
+    "reconcile_blocked": "ไม่สามารถยืนยันได้ว่าโพสต์ถูกเผยแพร่หรือไม่ ({cause, select, auth_expired {สิทธิ์เข้าถึงบัญชีหมดอายุ กรุณาเชื่อมต่อใหม่} credential_missing {ไม่พบข้อมูลการเชื่อมต่อ กรุณาเชื่อมต่อใหม่} real_publishing_disabled {ระบบปิดการโพสต์จริงอยู่} provider_unavailable {แพลตฟอร์มไม่พร้อมใช้งาน} brand_inactive {แบรนด์ถูกปิดใช้งาน} account_unavailable {บัญชีถูกปิดหรือถูกลบ} media_unavailable {ไฟล์สื่อใช้งานไม่ได้} other {{cause}}}) กรุณาตรวจสอบบนแพลตฟอร์มก่อนทำรายการอื่น",
+    "approval_revoked": "ถอนการอนุมัติ: {comment}",
+    "approval_withdrawn": "ถูกถอนการอนุมัติ",
+    "content_edited": "เนื้อหาถูกแก้ไข",
+    "content_edited_version": "เนื้อหาถูกแก้ไข (เวอร์ชัน {version})",
+    "post_deleted": "โพสต์ถูกลบ",
+    "cancelled_by_user": "ผู้ใช้ยกเลิก",
+    "updated_by_automation": "Automation ปรับปรุงเนื้อหา",
+    "source_changed": "บทความต้นทางถูกแก้ไข กรุณาตรวจเนื้อหาแล้วตั้งเวลาใหม่",
+    "source_removed": "บทความต้นทางถูกถอนหรือลบ",
+    "tcas_cancelled": "ประกาศรับสมัครถูกยกเลิก",
+    "tcas_changed": "ข้อมูลรับสมัครเปลี่ยน รอตรวจสอบและอนุมัติใหม่",
+    "preview_image_required": "LINE ต้องใช้ภาพตัวอย่างของวิดีโอหรือรูปที่ใหญ่กว่า 1 MB แต่ไฟล์นี้ยังไม่มี",
+    "deadline_changed": "กำหนดปิดรับเปลี่ยน จึงไม่ได้ตั้งเวลา",
+    "approved_late": "อนุมัติช้าเกินวันที่วางแผนไว้",
+    "no_allowed_time": "ไม่มีเวลาที่ผ่านกฎการโพสต์ในวันนั้น"
   },
   "capabilityReasons": {
     "facebook.token_refresh": "Facebook ไม่มี refresh token ระบบจะแลกเป็น long-lived token ให้ ถ้า token ถูกยกเลิก (เช่น เปลี่ยนรหัสผ่านหรือถอดสิทธิ์ Page) ต้องเชื่อมต่อใหม่",
@@ -2446,5 +2476,37 @@
       "waiting": "รออยู่",
       "planned": "จะทำ"
     }
+  },
+  "permissions": {
+    "workspace.read": "ดูข้อมูล Workspace",
+    "workspace.manage": "แก้ไขการตั้งค่า Workspace",
+    "workspace.delete": "ลบ Workspace",
+    "members.read": "ดูสมาชิกทีม",
+    "members.manage": "เชิญ แก้ไข และนำสมาชิกออก",
+    "roles.manage": "สร้างและแก้ไข Custom Role",
+    "brands.read": "ดูแบรนด์",
+    "brands.manage": "สร้างและแก้ไขแบรนด์",
+    "websites.manage": "จัดการเว็บไซต์ของแบรนด์",
+    "social_accounts.read": "ดูบัญชี Social Media",
+    "social_accounts.manage": "เชื่อมต่อและยกเลิกบัญชี Social Media",
+    "posts.read": "ดูโพสต์",
+    "posts.draft": "สร้างและแก้ไขแบบร่าง",
+    "posts.schedule": "ตั้งเวลาและเข้าคิวโพสต์",
+    "posts.approve": "อนุมัติหรือปฏิเสธโพสต์",
+    "posts.publish": "เผยแพร่โพสต์ทันที",
+    "posts.delete": "ยกเลิกและลบโพสต์",
+    "queue.control": "หยุด เริ่ม และหยุดฉุกเฉินคิวโพสต์",
+    "media.read": "ดูคลังสื่อ",
+    "media.manage": "อัปโหลดและจัดการสื่อ",
+    "campaigns.manage": "จัดการแคมเปญ",
+    "analytics.read": "ดูรายงานและสถิติ",
+    "ai.use": "ใช้งานผู้ช่วย AI",
+    "automation.read": "ดู Automation",
+    "automation.manage": "สร้างและแก้ไข Automation",
+    "integrations.manage": "จัดการการเชื่อมต่อ CMS และ Webhook",
+    "api_keys.manage": "จัดการ API Key และ MCP",
+    "audit.read": "ดู Activity Logs",
+    "settings.manage": "จัดการการตั้งค่าระบบของ Workspace",
+    "billing.manage": "จัดการแพ็กเกจและการชำระเงิน (อนาคต)"
   }
 }

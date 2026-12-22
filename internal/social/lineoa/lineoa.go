@@ -175,7 +175,7 @@ func messages(req social.PublishRequest) ([]any, error) {
 		}
 		if preview == "" {
 			return nil, adapterkit.Permanent("preview_image_required",
-				"LINE ต้องใช้ภาพตัวอย่างของวิดีโอหรือรูปขนาดใหญ่ (ไม่เกิน 1 MB) แต่ไฟล์นี้ยังไม่มี: ติดตั้ง ffmpeg ให้ระบบสร้างภาพปกวิดีโอ หรือระบุ preview_image_url", nil)
+				"LINE needs a preview image for a video or a picture over 1 MB and this file has none: install ffmpeg so that posters are generated, or set preview_image_url", nil)
 		}
 		out = append(out, map[string]any{"type": kind, "originalContentUrl": u, "previewImageUrl": preview})
 	}

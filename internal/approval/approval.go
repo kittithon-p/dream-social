@@ -256,6 +256,7 @@ func (s *Service) markApproved(ctx context.Context, q *store.Queries, post store
 
 // Supersede closes the open request of a post (a new version was created); it returns the number closed.
 func (s *Service) Supersede(ctx context.Context, q *store.Queries, post store.Post, reason string) (int64, error) {
+	reason = locales.ReasonText(reason) // a status reason code, or a person's own words
 	open, err := q.GetOpenApprovalForPost(ctx, post.ID)
 	if db.IsNotFound(err) {
 		return 0, nil
@@ -469,7 +470,7 @@ func (s *Service) handleSubmit(w http.ResponseWriter, r *http.Request) error {
 			return err
 		}
 		if p.Status == "PENDING_REVIEW" {
-			return httpx.Conflict("already_pending", "โพสต์นี้รออนุมัติอยู่แล้ว")
+			return httpx.Coded(http.StatusConflict, "already_pending", nil)
 		}
 		if !slices.Contains(submittable, p.Status) || p.CurrentVersionID == nil {
 			e := httpx.Conflict("invalid_status", locales.English("errors.codes", "invalid_status", map[string]any{"status": p.Status}))
@@ -570,16 +571,16 @@ func (s *Service) decision(action string) httpx.HandlerFunc {
 			}
 			req, err := q.GetOpenApprovalForPost(ctx, p.ID)
 			if db.IsNotFound(err) {
-				return httpx.Conflict("no_pending_approval", "โพสต์นี้ไม่มีคำขออนุมัติที่รอดำเนินการ")
+				return httpx.Coded(http.StatusConflict, "no_pending_approval", nil)
 			}
 			if err != nil {
 				return err
 			}
 			if p.CurrentVersionID == nil || *p.CurrentVersionID != req.PostVersionID {
-				return httpx.Conflict("content_changed", "เนื้อหาถูกแก้ไขหลังส่งอนุมัติ กรุณาตรวจเวอร์ชันล่าสุด")
+				return httpx.Coded(http.StatusConflict, "content_changed", map[string]any{"reason": "edited"})
 			}
 			if body.ContentHash != "" && !strings.EqualFold(body.ContentHash, hex.EncodeToString(req.ContentHash)) {
-				return httpx.Conflict("content_changed", "เนื้อหาที่คุณตรวจไม่ใช่เวอร์ชันที่รออนุมัติ กรุณาโหลดใหม่")
+				return httpx.Coded(http.StatusConflict, "content_changed", map[string]any{"reason": "stale"})
 			}
 			policy := parsePolicy(req.PolicySnapshot)
 			if actor.IsAI && !policy.AllowAISelfApproval {
@@ -593,7 +594,7 @@ func (s *Service) decision(action string) httpx.HandlerFunc {
 			case actionApprove:
 				// AI agents only reach this point when the policy allows AI approval (allow_ai_self_approval).
 				if actor.same(req.SubmittedByUserID, req.SubmittedByApiKeyID) && policy.RequireDifferentApprover {
-					return httpx.Forbidden("self_approval_forbidden", "นโยบายของแบรนด์ไม่อนุญาตให้ผู้ส่งอนุมัติโพสต์ของตัวเอง")
+					return httpx.Coded(http.StatusForbidden, "self_approval_forbidden", nil)
 				}
 				prior, err := q.ApprovalActorsForRequest(ctx, req.ID)
 				if err != nil {
@@ -601,7 +602,7 @@ func (s *Service) decision(action string) httpx.HandlerFunc {
 				}
 				for _, pa := range prior {
 					if actor.same(pa.ActorUserID, pa.ActorApiKeyID) {
-						return httpx.Conflict("already_approved", "คุณอนุมัติโพสต์นี้ไปแล้ว ระดับถัดไปต้องเป็นผู้อนุมัติคนอื่น")
+						return httpx.Coded(http.StatusConflict, "already_approved", nil)
 					}
 				}
 				if int(req.LevelsApproved)+1 < int(req.LevelsRequired) {
@@ -621,7 +622,7 @@ func (s *Service) decision(action string) httpx.HandlerFunc {
 					}
 					out.PostStatus = "APPROVED"
 				} else if s.Notifier != nil {
-					if _, err := s.Notifier.ApprovalRequested(ctx, q, p.WorkspaceID, p.BrandID, p.ID, p.Title+" (ระดับ "+itoa(int(req.LevelsApproved)+1)+")", actor.UserID); err != nil {
+					if _, err := s.Notifier.ApprovalRequested(ctx, q, p.WorkspaceID, p.BrandID, p.ID, p.Title+" ("+itoa(int(req.LevelsApproved)+1)+"/"+itoa(int(req.LevelsRequired))+")", actor.UserID); err != nil {
 						return err
 					}
 				}
@@ -671,9 +672,9 @@ func checkAIDecision(ctx context.Context, q *store.Queries, p store.Post, actor 
 		if !touched {
 			return nil
 		}
-		return httpx.Forbidden("ai_self_approval_forbidden", "AI ไม่สามารถอนุมัติหรือปฏิเสธเนื้อหาที่ AI สร้าง แก้ หรือส่งตรวจ ต้องให้คนตรวจ")
+		return httpx.Coded(http.StatusForbidden, "ai_self_approval_forbidden", nil)
 	}
-	return httpx.Forbidden("ai_agent_cannot_approve", "AI Agent ไม่สามารถอนุมัติหรือปฏิเสธโพสต์ได้ ต้องให้คนตรวจ")
+	return httpx.Coded(http.StatusForbidden, "ai_agent_cannot_approve", nil)
 }
 
 func itoa(n int) string { return strconv.Itoa(n) }
@@ -692,7 +693,7 @@ func (s *Service) handleRevoke(w http.ResponseWriter, r *http.Request) error {
 	a := identity.AccessFrom(ctx)
 	actor := ActorFrom(ctx)
 	if actor.IsAI {
-		return httpx.Forbidden("ai_agent_cannot_approve", "AI Agent ไม่สามารถถอนการอนุมัติได้")
+		return httpx.Coded(http.StatusForbidden, "ai_agent_cannot_approve", nil)
 	}
 	var out DecisionResponse
 	err = db.InTx(ctx, s.Pool, func(q *store.Queries) error {
@@ -701,7 +702,7 @@ func (s *Service) handleRevoke(w http.ResponseWriter, r *http.Request) error {
 			return err
 		}
 		if !slices.Contains(revocable, p.Status) || p.ApprovedVersionID == nil {
-			return httpx.Conflict("not_approved", "ถอนการอนุมัติได้เฉพาะโพสต์ที่อนุมัติแล้วและยังไม่เผยแพร่")
+			return httpx.Coded(http.StatusConflict, "not_revocable", nil)
 		}
 		req, err := q.LatestApprovedRequestForVersion(ctx, store.LatestApprovedRequestForVersionParams{PostID: p.ID, PostVersionID: *p.ApprovedVersionID})
 		if err != nil && !db.IsNotFound(err) {
@@ -717,15 +718,15 @@ func (s *Service) handleRevoke(w http.ResponseWriter, r *http.Request) error {
 			req.Status = "revoked"
 			out.Request = toRequestDTO(req)
 		}
-		if err := s.StopScheduled(ctx, q, p, "approval revoked"); err != nil {
+		if err := s.StopScheduled(ctx, q, p, "approval_withdrawn"); err != nil {
 			return err
 		}
 		if err := q.SetVersionTargetsStatus(ctx, store.SetVersionTargetsStatusParams{Status: "DRAFT", PostVersionID: *p.CurrentVersionID,
 			FromStatuses: []string{"APPROVED", "SCHEDULED", "QUEUED", "PAUSED", "CANCELLED"}}); err != nil {
 			return err
 		}
-		reason := "approval revoked: " + body.Comment
-		if err := q.SetPostStatus(ctx, store.SetPostStatusParams{Status: "DRAFT", StatusReason: &reason, ClearApproval: true, ID: p.ID}); err != nil {
+		text, code, raw := locales.Reason("approval_revoked", map[string]any{"comment": body.Comment})
+		if err := q.SetPostStatus(ctx, store.SetPostStatusParams{Status: "DRAFT", StatusReason: text, StatusReasonCode: code, StatusReasonParams: raw, ClearApproval: true, ID: p.ID}); err != nil {
 			return err
 		}
 		out.PostStatus = "DRAFT"
@@ -765,7 +766,8 @@ func (s *Service) StopVersion(ctx context.Context, q *store.Queries, workspaceID
 	if _, err := q.CancelOpenJobsForTargets(ctx, ids); err != nil {
 		return err
 	}
-	return q.SetVersionTargetsStatus(ctx, store.SetVersionTargetsStatusParams{Status: "CANCELLED", StatusReason: &reason, PostVersionID: versionID,
+	text, code, raw := locales.Reason(reason, nil)
+	return q.SetVersionTargetsStatus(ctx, store.SetVersionTargetsStatusParams{Status: "CANCELLED", StatusReason: text, StatusReasonCode: code, StatusReasonParams: raw, PostVersionID: versionID,
 		FromStatuses: []string{"SCHEDULED", "QUEUED", "PAUSED"}})
 }
 
@@ -790,7 +792,7 @@ func (s *Service) handleComment(w http.ResponseWriter, r *http.Request) error {
 		}
 		req, err := q.LatestApprovalRequestForPost(ctx, p.ID)
 		if db.IsNotFound(err) {
-			return httpx.Conflict("no_approval_request", "ยังไม่มีคำขออนุมัติสำหรับโพสต์นี้")
+			return httpx.Coded(http.StatusConflict, "no_approval_request", nil)
 		}
 		if err != nil {
 			return err

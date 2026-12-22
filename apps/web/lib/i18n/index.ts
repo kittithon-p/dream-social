@@ -32,11 +32,3 @@ export function firstDayOfWeek(locale: AppLocale): number {
   const day = (value.getWeekInfo?.() ?? value.weekInfo)?.firstDay ?? 1
   return day % 7
 }
-
-/**
- * Permission descriptions come from the database in Thai and English (`description_th`); Thai readers get the Thai,
- * everyone else the other text.
- */
-export function thaiFallback(locale: AppLocale, thai: string | null | undefined, other: string): string {
-  return new Intl.Locale(intlLocale(locale)).language === 'th' && thai ? thai : other
-}

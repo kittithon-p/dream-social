@@ -27,18 +27,11 @@ func TestKnownPlatformLimits(t *testing.T) {
 		{"instagram", "native_schedule", Supported},
 	} {
 		c, ok := m.Capability(tc.platform, tc.capability)
-		if !ok || c.Status == tc.notStatus || c.ReasonTH == "" {
+		if !ok || c.Status == tc.notStatus {
 			t.Errorf("%s.%s = %+v; expected a disabled feature with a Thai reason", tc.platform, tc.capability, c)
 		}
 	}
 	if c, _ := m.Capability("facebook", "text"); !c.Enabled() {
 		t.Error("facebook text publishing should be supported")
-	}
-}
-
-func TestValidateRejectsMissingReason(t *testing.T) {
-	doc := []byte("schema_version: 1\ncapability_keys: [edit]\nplatforms:\n  x:\n    capabilities:\n      edit: {status: not_supported, source: \"https://example.com\"}\n")
-	if _, err := Parse(doc); err == nil {
-		t.Fatal("missing reason_th must fail validation")
 	}
 }

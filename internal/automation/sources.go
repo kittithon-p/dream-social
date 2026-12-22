@@ -13,6 +13,7 @@ import (
 
 	"github.com/google/uuid"
 
+	"github.com/kittithon-p/dream-social/internal/locales"
 	"github.com/kittithon-p/dream-social/internal/platform/db"
 	"github.com/kittithon-p/dream-social/internal/platform/httpx"
 	"github.com/kittithon-p/dream-social/internal/rbac"
@@ -192,7 +193,7 @@ func (s *Service) settle(ctx context.Context, run store.AutomationRun, giveUp st
 				if moved {
 					out.PendingSchedule = false
 					out.Steps = append(out.Steps, Step{Type: ActionReminder, Status: "skipped", Detail: "the deadline changed; not scheduled"})
-					if err := s.tellNotScheduled(ctx, q, run, *out.PostID, "the deadline changed; not scheduled"); err != nil {
+					if err := s.tellNotScheduled(ctx, q, run, *out.PostID, "deadline_changed"); err != nil {
 						return err
 					}
 					return s.saveOutput(ctx, q, run, out)
@@ -230,5 +231,9 @@ func (s *Service) tellNotScheduled(ctx context.Context, q *store.Queries, run st
 	if err != nil {
 		return err
 	}
-	return s.send(ctx, q, a, "automation_failed", "โพสต์ไม่ได้ถูกตั้งเวลา: "+a.Name, detail, "/posts/"+postID.String(), rbac.PermPostsSchedule)
+	params := map[string]any{"name": a.Name, "detail": locales.ReasonText(detail)}
+	if locales.Has("statusReasons", detail) {
+		params["detail_code"] = detail
+	}
+	return s.send(ctx, q, a, "automation_failed", "automation_not_scheduled", params, "/posts/"+postID.String(), rbac.PermPostsSchedule)
 }

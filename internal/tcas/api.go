@@ -206,7 +206,7 @@ func (s *Service) handleImport(w http.ResponseWriter, r *http.Request) error {
 func (s *Service) decide(w http.ResponseWriter, r *http.Request, action string, apply func(ctx context.Context, q *store.Queries, p store.TcasProgram) error) error {
 	ctx := r.Context()
 	if approval.ActorFrom(ctx).IsAI {
-		return httpx.Forbidden("ai_agent_cannot_approve", "ต้องให้คนตรวจสอบข้อมูลรับสมัคร")
+		return httpx.Coded(http.StatusForbidden, "ai_agent_cannot_approve", nil)
 	}
 	var prog store.TcasProgram
 	err := db.InTx(ctx, s.Pool, func(q *store.Queries) (err error) {
@@ -260,7 +260,7 @@ func (s *Service) handleVerify(w http.ResponseWriter, r *http.Request) error {
 		return err
 	}
 	if p := identity.PrincipalFrom(r.Context()); p == nil || !p.IsSessionUser() {
-		return httpx.Forbidden("person_required", "ต้องให้คนที่ลงชื่อเข้าใช้ตรวจสอบข้อมูลรับสมัคร")
+		return httpx.Coded(http.StatusForbidden, "person_required", nil)
 	}
 	var clock pgtype.Time
 	if req.EndTime != nil {
@@ -275,7 +275,7 @@ func (s *Service) handleVerify(w http.ResponseWriter, r *http.Request) error {
 			return err
 		}
 		if req.DataVersion != dataVersion(p, d) {
-			return httpx.Conflict("data_changed", "ข้อมูลเปลี่ยนหลังจากที่คุณเปิดดู กรุณาตรวจอีกครั้ง")
+			return httpx.Coded(http.StatusConflict, "data_changed", nil)
 		}
 		if req.EndTime != nil {
 			if err := setEndTime(ctx, q, p.ID, clock); err != nil {

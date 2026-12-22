@@ -111,7 +111,8 @@ function Grant({ workspace, busy, onDecide }: { workspace: ConsentWorkspace; bus
   const needScope = scopes.length === 0
   const risky = workspace.scopes.some((option) => option.high_impact && scopes.includes(option.scope))
   const labels = copy.scopes as Record<string, string>
-  const reason = (option: ScopeOption) => (!option.requested ? copy.notRequested : !option.allowed ? copy.notAllowed : option.high_impact ? copy.highImpact : null)
+  const reasons = copy.scopeReasons as Record<string, string>
+  const reason = (option: ScopeOption) => reasons[option.reason_code] ?? (!option.requested ? reasons.not_requested : !option.allowed ? reasons.role_lacks_permission : option.high_impact ? reasons.high_impact : null)
 
   return (
     <form

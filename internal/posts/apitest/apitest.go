@@ -315,7 +315,7 @@ type Owner struct {
 
 // NewOwner creates the fixture.
 func (e *Env) NewOwner(email string, policy map[string]any) Owner {
-	u := e.User(email, "เจ้าของ")
+	u := e.User(email, "Owner")
 	ws := e.Workspace(u, "WS "+email)
 	return Owner{UserID: u, WS: ws, BrandA: e.Brand(ws, "SunnyBooks", policy), BrandB: e.Brand(ws, "Green4Living", policy), C: e.As(u)}
 }

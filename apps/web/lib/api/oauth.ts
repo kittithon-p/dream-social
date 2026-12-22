@@ -15,7 +15,8 @@ const scopeOptionSchema = z.object({
   allowed: z.boolean(),
   default_selected: z.boolean(),
   high_impact: z.boolean(),
-  reason_th: text,
+  /** Why a scope is off or flagged; the text is oauthConsent.scopeReasons. */
+  reason_code: text,
 })
 export type ScopeOption = z.infer<typeof scopeOptionSchema>
 

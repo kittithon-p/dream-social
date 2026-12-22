@@ -53,8 +53,19 @@ func (s *Service) handleListPermissions(w http.ResponseWriter, r *http.Request) 
 	if err != nil {
 		return err
 	}
-	httpx.Data(w, http.StatusOK, rows)
+	// Clients show their own text per key; the English one is for scripts and as a fallback.
+	out := make([]permissionDTO, len(rows))
+	for i, p := range rows {
+		out[i] = permissionDTO{Key: p.Key, Category: p.Category, DescriptionEN: p.DescriptionEn}
+	}
+	httpx.Data(w, http.StatusOK, out)
 	return nil
+}
+
+type permissionDTO struct {
+	Key           string `json:"key"`
+	Category      string `json:"category"`
+	DescriptionEN string `json:"description_en"`
 }
 
 func (s *Service) handleListWorkspaces(w http.ResponseWriter, r *http.Request) error {

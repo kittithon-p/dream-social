@@ -12,6 +12,8 @@ import (
 	"net/http"
 	"strconv"
 	"strings"
+
+	"github.com/kittithon-p/dream-social/internal/locales"
 )
 
 // Error is an API error rendered as {"error":{code,message,details},"request_id":...}.
@@ -170,4 +172,9 @@ func Logger(ctx context.Context) *slog.Logger {
 // WithLogger stores a logger in ctx.
 func WithLogger(ctx context.Context, l *slog.Logger) context.Context {
 	return context.WithValue(ctx, loggerKey, l)
+}
+
+// Coded is an API error whose text clients take from errors.codes in the web dictionary; message is its English.
+func Coded(status int, code string, params map[string]any) *Error {
+	return &Error{Status: status, Code: code, Message: locales.English("errors.codes", code, params), Params: params}
 }

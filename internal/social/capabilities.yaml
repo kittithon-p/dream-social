@@ -1,3 +1,5 @@
+# Why a capability is not "supported" is written for people in apps/web/i18n/messages (capabilityReasons."<platform>.<capability>");
+# "note" is for developers and is not sent to clients.
 # Generated from docs/SOCIAL_API_MATRIX.md (verified 2026-12-21). Edit the matrix, then re-extract.
 # file: internal/social/capabilities.yaml
 # generated from docs/SOCIAL_API_MATRIX.md — verified_at 2026-12-21 (Asia/Bangkok)
@@ -24,7 +26,6 @@ platforms:
         note: "FB Login → Page token"
       token_refresh:
         status: partial
-        reason_th: "Facebook ไม่มี refresh token ระบบจะแลกเป็น long-lived token ให้ ถ้า token ถูกยกเลิก (เช่น เปลี่ยนรหัสผ่านหรือถอดสิทธิ์ Page) ต้องเชื่อมต่อใหม่"
         source: "https://developers.facebook.com/documentation/facebook-login/guides/access-tokens/get-long-lived"
         note: "แลก long-lived"
         ui_hint: "show reconnect when debug_token invalid"
@@ -65,13 +66,11 @@ platforms:
         source: "https://developers.facebook.com/documentation/pages-api/comments-mentions"
       analytics:
         status: partial
-        reason_th: "Facebook ยกเลิก metric หลายตัวแล้ว (เช่น impressions) ค่าที่ API ไม่ให้จะแสดงเป็น N/A"
         source: "https://developers.facebook.com/documentation/pages-api/platforminsights/page/deprecated-metrics"
         note: "metric ถูกยกเลิกบางตัว"
         ui_hint: "render unsupported metrics as N/A"
       delete:
         status: partial
-        reason_th: "เอกสาร Facebook ขัดกันว่าทุกแอปลบโพสต์ผ่าน API ได้หรือไม่ ปุ่มนี้จะเปิดหลังทดสอบกับแอปจริงผ่านแล้ว"
         source: "https://developers.facebook.com/docs/graph-api/reference/page-post/"
         note: "เอกสารขัดกัน"
         enable_when:
@@ -86,13 +85,11 @@ platforms:
         note: "10 นาที–30/75 วัน"
       sandbox_test_mode:
         status: partial
-        reason_th: "Facebook ไม่มี sandbox ทดสอบได้ด้วย Page ที่ยังไม่เผยแพร่หรือโพสต์แบบ unpublished ในโหมด Development"
         source: "https://developers.facebook.com/documentation/development/build-and-test/app-modes"
         note: "unpublished Page"
         ui_hint: "test via unpublished Page + Development mode"
       app_review:
         status: partial
-        reason_th: "บัญชีที่ไม่มี role บนแอปต้องผ่าน App Review และ Business Verification ก่อน (บัญชีของทีมเจ้าของแอปใช้ Standard Access ได้ทันที)"
         source: "https://developers.facebook.com/documentation/resp-plat-initiatives/individual-processes/app-review"
         note: "role users ไม่ต้อง"
         enable_when:
@@ -125,7 +122,6 @@ platforms:
         note: "account_type"
       text:
         status: not_supported
-        reason_th: "Instagram ต้องมีรูปหรือวิดีโอทุกโพสต์ ไม่รองรับโพสต์ข้อความล้วน"
         source: "https://developers.facebook.com/documentation/instagram-platform/instagram-graph-api/reference/ig-user/media"
         note: "ต้องมีสื่อ"
       image:
@@ -146,7 +142,6 @@ platforms:
         note: "3s–15 นาที"
       stories:
         status: partial
-        reason_th: "Stories ผ่าน API ใช้ได้กับบัญชี Business (บัญชี Creator ยังไม่ยืนยัน) และใส่สติกเกอร์ลิงก์ โพล หรือโลเคชันไม่ได้"
         source: "https://developers.facebook.com/documentation/instagram-platform/instagram-graph-api/reference/ig-user/media"
         note: "Business เท่านั้น*"
         enable_when:
@@ -160,30 +155,25 @@ platforms:
         note: "บาง metric ต้อง ≥100 followers"
       delete:
         status: partial
-        reason_th: "ลบโพสต์ Instagram ผ่าน API ได้เฉพาะบัญชีที่เชื่อมด้วย Facebook Login และให้สิทธิ์ instagram_manage_contents"
         source: "https://developers.facebook.com/documentation/instagram-platform/reference/instagram-media"
         note: "FB Login เท่านั้น"
         enable_when:
           account: "instagram.login_type == facebook_login AND scope instagram_manage_contents"
       edit:
         status: not_supported
-        reason_th: "Instagram API ไม่รองรับการแก้ไขแคปชันหรือสื่อหลังเผยแพร่ (ทำได้เพียงเปิด/ปิดคอมเมนต์)"
         source: "https://developers.facebook.com/documentation/instagram-platform/reference/instagram-media"
         note: "comment on/off เท่านั้น"
       native_schedule:
         status: not_supported
-        reason_th: "Instagram ไม่มีการตั้งเวลาฝั่งแพลตฟอร์ม Dream Social จะเผยแพร่ให้เองเมื่อถึงเวลาที่ตั้งไว้"
         source: "https://developers.facebook.com/documentation/instagram-platform/content-publishing"
         note: "Dream Social ตั้งเวลาเอง"
       sandbox_test_mode:
         status: partial
-        reason_th: "Instagram ไม่มี sandbox ทดสอบได้โดยสร้าง media container แล้วไม่สั่ง publish หรือใช้บัญชี Instagram Tester"
         source: "https://developers.facebook.com/documentation/instagram-platform/instagram-api-with-unified-login/get-started"
         note: "container dry-run"
         ui_hint: "dry-run = create container without media_publish"
       app_review:
         status: partial
-        reason_th: "การเชื่อมบัญชีภายนอกต้องผ่าน App Review และ Business Verification (Advanced Access) บัญชีของธุรกิจเจ้าของแอปใช้ Standard Access ได้"
         source: "https://developers.facebook.com/documentation/instagram-platform/app-review"
         note: "Advanced ต้องรีวิว"
         enable_when:
@@ -232,12 +222,10 @@ platforms:
         note: "2–20"
       reels_short:
         status: not_supported
-        reason_th: "Threads ไม่มีรูปแบบ Reels วิดีโอจะถูกโพสต์เป็นโพสต์วิดีโอปกติ"
         source: "https://developers.facebook.com/documentation/threads/overview"
         note: "ไม่มี"
       stories:
         status: partial
-        reason_th: "Threads ไม่มี Stories ทำได้เพียงแชร์โพสต์ต่อไปยัง Instagram Story (ต้องได้สิทธิ์ threads_share_to_instagram)"
         source: "https://developers.facebook.com/documentation/threads/create-posts/share-to-ig-stories"
         note: "แชร์ไป IG Story"
         enable_when:
@@ -255,23 +243,19 @@ platforms:
         note: "100/24h"
       edit:
         status: not_supported
-        reason_th: "Threads API ไม่รองรับการแก้ไขโพสต์หลังเผยแพร่"
         source: "https://developers.facebook.com/documentation/threads/reference/publishing"
         note: "ไม่มี"
       native_schedule:
         status: not_supported
-        reason_th: "Threads ไม่มีการตั้งเวลาฝั่งแพลตฟอร์ม Dream Social จะเผยแพร่ให้เองเมื่อถึงเวลาที่ตั้งไว้"
         source: "https://developers.facebook.com/documentation/threads/reference/publishing"
         note: "Dream Social ตั้งเวลาเอง"
       sandbox_test_mode:
         status: partial
-        reason_th: "Threads ไม่มี sandbox ทดสอบได้ด้วย container ที่ไม่สั่ง publish, ghost post หรือบัญชี Threads Tester"
         source: "https://developers.facebook.com/documentation/threads/get-started"
         note: "dry-run/ghost post"
         ui_hint: "dry-run = create container without threads_publish"
       app_review:
         status: partial
-        reason_th: "ผู้ใช้ที่ไม่ใช่ Threads Tester ต้องรอให้แอปผ่าน App Review และ Business Verification"
         source: "https://developers.facebook.com/documentation/threads/get-started"
         note: "Tester ไม่ต้อง"
         enable_when:
@@ -320,17 +304,14 @@ platforms:
         note: "≤20 รูป*"
       reels_short:
         status: not_supported
-        reason_th: "X ไม่มีรูปแบบวิดีโอสั้นแยก วิดีโอจะถูกโพสต์เป็นวิดีโอปกติ"
         source: "https://docs.x.com/x-api/media/introduction"
         note: "ไม่มี"
       stories:
         status: not_supported
-        reason_th: "X API ไม่มีฟีเจอร์ Stories"
         source: "https://docs.x.com/x-api/introduction"
         note: "ไม่มี"
       first_comment:
         status: partial
-        reason_th: "X API แบบ self-serve ตอบกลับได้เฉพาะเมื่อเจ้าของโพสต์ต้นทาง mention บัญชีเรา และยังไม่ได้ทดสอบว่าตอบโพสต์ของตัวเองได้หรือไม่"
         source: "https://docs.x.com/x-api/posts/manage-tweets/integrate"
         note: "summon rule"
         enable_when:
@@ -345,19 +326,16 @@ platforms:
         note: "$0.010/ครั้ง"
       edit:
         status: partial
-        reason_th: "แก้ไขโพสต์ X ได้เฉพาะบัญชี X Premium ภายใน 30 นาทีหลังโพสต์ และการแก้ไขแต่ละครั้งจะได้ post ID ใหม่"
         source: "https://docs.x.com/x-api/fundamentals/edit-posts"
         note: "Premium ≤30 นาที"
         enable_when:
           account: "x.premium AND now - published_at <= 30m"
       native_schedule:
         status: not_supported
-        reason_th: "X API ไม่มีการตั้งเวลาโพสต์แบบ organic Dream Social จะเผยแพร่ให้เองเมื่อถึงเวลาที่ตั้งไว้"
         source: "https://docs.x.com/x-ads-api/creatives/reference"
         note: "Dream Social ตั้งเวลาเอง"
       sandbox_test_mode:
         status: partial
-        reason_th: "X ไม่มี sandbox สำหรับโพสต์จริง ทดสอบได้ด้วย API Playground (mock) หรือบัญชีทดสอบแบบ protected ซึ่งมีค่าใช้จ่ายต่อครั้ง"
         source: "https://docs.x.com/tools/playground"
         note: "Playground mock"
         ui_hint: "CI uses local playground; live test needs owner approval (costs credits)"
@@ -367,7 +345,6 @@ platforms:
         note: "ไม่มีรีวิว"
       pricing:
         status: partial
-        reason_th: "X API คิดเงินตามการใช้งาน: สร้างโพสต์ $0.015 และโพสต์ที่มีลิงก์ $0.200 ต่อครั้ง ระบบจะแสดงค่าใช้จ่ายโดยประมาณก่อนโพสต์"
         source: "https://docs.x.com/x-api/getting-started/pricing"
         note: "$0.015 / $0.20 มีลิงก์"
         ui_hint: "show estimated cost in composer; block when credits depleted"
@@ -395,7 +372,6 @@ platforms:
         note: "creator_info"
       text:
         status: not_supported
-        reason_th: "TikTok ไม่รองรับโพสต์ข้อความล้วน ต้องมีวิดีโอหรือรูปภาพ"
         source: "https://developers.tiktok.com/docs/en/content-posting-api-overview"
         note: "ต้องมีสื่อ"
       image:
@@ -415,51 +391,42 @@ platforms:
         note: "3/5/10 นาทีตาม creator"
       stories:
         status: not_supported
-        reason_th: "TikTok Content Posting API ไม่รองรับ Stories"
         source: "https://developers.tiktok.com/docs/en/content-posting-api-overview"
         note: "ไม่มี"
       first_comment:
         status: not_supported
-        reason_th: "TikTok Content Posting API ไม่มี endpoint สำหรับคอมเมนต์"
         source: "https://developers.tiktok.com/docs/en/content-posting-api-reference-direct-post"
         note: "ไม่มี"
       analytics:
         status: partial
-        reason_th: "TikTok API ให้เฉพาะยอดวิว ไลก์ คอมเมนต์ และแชร์ ไม่มี reach, impressions หรือ watch time (จะแสดงเป็น N/A)"
         source: "https://developers.tiktok.com/docs/en/tiktok-api-v2-video-query"
         note: "views/likes/comments/shares"
         ui_hint: "render missing metrics as N/A"
       delete:
         status: not_supported
-        reason_th: "TikTok API ไม่รองรับการลบโพสต์ ต้องลบเองในแอป TikTok"
         source: "https://developers.tiktok.com/docs/en/content-posting-api-reference-cancel-url-pull"
         note: "ไม่มี"
       edit:
         status: not_supported
-        reason_th: "TikTok API ไม่รองรับการแก้ไขโพสต์หลังเผยแพร่"
         source: "https://developers.tiktok.com/docs/en/content-posting-api-overview"
         note: "ไม่มี"
       native_schedule:
         status: not_supported
-        reason_th: "TikTok ไม่มีการตั้งเวลาฝั่งแพลตฟอร์ม Dream Social จะเผยแพร่ให้เองเมื่อถึงเวลาที่ตั้งไว้"
         source: "https://developers.tiktok.com/docs/en/content-posting-api-reference-direct-post"
         note: "Dream Social ตั้งเวลาเอง"
       sandbox_test_mode:
         status: partial
-        reason_th: "TikTok Sandbox ไม่รองรับโพสต์สาธารณะ ก่อนผ่าน audit โพสต์จะถูกบังคับเป็นส่วนตัว (SELF_ONLY) จึงใช้ทดสอบได้โดยไม่เผยแพร่"
         source: "https://developers.tiktok.com/docs/en/add-a-sandbox"
         note: "SELF_ONLY"
         ui_hint: "unaudited apps post SELF_ONLY only"
       app_review:
         status: partial
-        reason_th: "ต้องผ่าน App Review และ Content Posting API audit ก่อนโพสต์สาธารณะ ก่อนผ่าน audit ทุกโพสต์จะเป็นส่วนตัว และ TikTok ระบุว่าเครื่องมือที่ใช้เฉพาะบัญชีของทีมตัวเองไม่ผ่านรีวิว"
         source: "https://developers.tiktok.com/docs/en/content-sharing-guidelines"
         note: "review + audit (blocker)"
         enable_when:
           account: "tiktok.direct_post_audited (else allow draft upload / SELF_ONLY only)"
       pricing:
         status: unverified
-        reason_th: "ยังไม่พบข้อมูลค่าบริการ TikTok API ในเอกสารทางการ"
         source: "https://developers.tiktok.com/docs/en/content-posting-api-overview"
         note: "ไม่พบข้อมูล"
   youtube:
@@ -486,14 +453,12 @@ platforms:
         note: "channels.list mine"
       text:
         status: partial
-        reason_th: "โพสต์ข้อความบน YouTube ผ่าน API ยังเป็น pilot เฉพาะโปรเจกต์ที่ Google อนุมัติ (มีแผน GA ปี 2027)"
         source: "https://developers.google.com/youtube/v3/docs/posts"
         note: "pilot เท่านั้น"
         enable_when:
           feature_flag: "youtube.posts_pilot_approved"
       image:
         status: partial
-        reason_th: "โพสต์รูปภาพบน YouTube ผ่าน API ยังเป็น pilot เฉพาะโปรเจกต์ที่ Google อนุมัติ (มีแผน GA ปี 2027)"
         source: "https://developers.google.com/youtube/v3/docs/posts"
         note: "pilot เท่านั้น"
         enable_when:
@@ -504,18 +469,15 @@ platforms:
         note: "resumable ≤256GiB"
       carousel:
         status: not_supported
-        reason_th: "YouTube Data API ไม่รองรับโพสต์หลายรูป"
         source: "https://developers.google.com/youtube/v3/docs/posts"
         note: "ไม่มี"
       reels_short:
         status: partial
-        reason_th: "YouTube ไม่มี API แยกสำหรับ Shorts ให้เลือกปลายทาง YouTube Shorts ซึ่งระบบจะตรวจว่าวิดีโอเป็นแนวตั้งหรือจัตุรัสและยาวไม่เกิน 3 นาที"
         source: "https://support.google.com/youtube/answer/12779649?hl=en"
         note: "ใช้ปลายทาง Shorts"
         ui_hint: "route to youtube_shorts target"
       stories:
         status: not_supported
-        reason_th: "YouTube Data API ไม่มีฟีเจอร์ Stories"
         source: "https://developers.google.com/youtube/v3/docs/videos"
         note: "ไม่มี"
       first_comment:
@@ -540,13 +502,11 @@ platforms:
         note: "publishAt"
       sandbox_test_mode:
         status: partial
-        reason_th: "YouTube ไม่มี sandbox ทดสอบโดยอัปโหลดแบบ private แล้วลบทิ้ง"
         source: "https://developers.google.com/youtube/v3/docs/videos"
         note: "private upload"
         ui_hint: "tests must force privacyStatus=private"
       app_review:
         status: partial
-        reason_th: "แอปที่ยังไม่ผ่าน Google OAuth verification จะแสดงหน้าคำเตือนและจำกัดผู้ใช้ใหม่ 100 คน ถ้าค้างสถานะ Testing ต้องเชื่อมต่อใหม่ทุก 7 วัน"
         source: "https://support.google.com/cloud/answer/7454865?hl=en"
         note: "OAuth verification"
         enable_when:
@@ -579,12 +539,10 @@ platforms:
         note: "channels.list mine"
       text:
         status: not_supported
-        reason_th: "YouTube Shorts ต้องเป็นวิดีโอ ไม่รองรับโพสต์ข้อความ"
         source: "https://developers.google.com/youtube/v3/docs/videos/insert"
         note: "ต้องเป็นวิดีโอ"
       image:
         status: not_supported
-        reason_th: "YouTube Shorts ต้องเป็นวิดีโอ ไม่รองรับโพสต์รูปภาพ"
         source: "https://developers.google.com/youtube/v3/docs/videos/insert"
         note: "ต้องเป็นวิดีโอ"
       video:
@@ -593,18 +551,15 @@ platforms:
         note: "แนวตั้ง/จัตุรัส ≤3 นาที"
       carousel:
         status: not_supported
-        reason_th: "YouTube Data API ไม่รองรับโพสต์หลายรูป"
         source: "https://developers.google.com/youtube/v3/docs/posts"
         note: "ไม่มี"
       reels_short:
         status: partial
-        reason_th: "YouTube API ไม่มี flag กำหนดว่าเป็น Shorts ระบบ YouTube จัดให้อัตโนมัติเมื่อวิดีโอเป็นแนวตั้งหรือจัตุรัสและยาวไม่เกิน 3 นาที"
         source: "https://support.google.com/youtube/answer/15424877?hl=en"
         note: "จัดอัตโนมัติ"
         ui_hint: "validate aspect (vertical/square) and duration <= 180s before queue"
       stories:
         status: not_supported
-        reason_th: "YouTube Data API ไม่มีฟีเจอร์ Stories"
         source: "https://developers.google.com/youtube/v3/docs/videos"
         note: "ไม่มี"
       first_comment:
@@ -629,13 +584,11 @@ platforms:
         note: "publishAt"
       sandbox_test_mode:
         status: partial
-        reason_th: "YouTube ไม่มี sandbox ทดสอบโดยอัปโหลดแบบ private แล้วลบทิ้ง"
         source: "https://developers.google.com/youtube/v3/docs/videos"
         note: "private upload"
         ui_hint: "tests must force privacyStatus=private"
       app_review:
         status: partial
-        reason_th: "แอปที่ยังไม่ผ่าน Google OAuth verification จะแสดงหน้าคำเตือนและจำกัดผู้ใช้ใหม่ 100 คน ถ้าค้างสถานะ Testing ต้องเชื่อมต่อใหม่ทุก 7 วัน"
         source: "https://support.google.com/cloud/answer/7454865?hl=en"
         note: "OAuth verification"
         enable_when:
@@ -656,7 +609,6 @@ platforms:
         note: "3-legged OAuth"
       token_refresh:
         status: partial
-        reason_th: "LinkedIn ให้ refresh token อัตโนมัติเฉพาะพาร์ตเนอร์ที่ได้รับอนุมัติ และต้องเชื่อมต่อใหม่อย่างน้อยปีละครั้ง"
         source: "https://learn.microsoft.com/en-us/linkedin/shared/authentication/programmatic-refresh-tokens"
         note: "partner เท่านั้น"
         enable_when:
@@ -681,18 +633,15 @@ platforms:
         note: "3s–30 นาที"
       carousel:
         status: partial
-        reason_th: "LinkedIn ไม่รองรับ carousel แบบ organic ระบบจะโพสต์เป็นหลายรูป (MultiImage 2–20 รูป) แทน"
         source: "https://learn.microsoft.com/en-us/linkedin/marketing/community-management/shares/multiimage-post-api"
         note: "MultiImage 2–20"
         ui_hint: "map carousel -> multiImage (images only)"
       reels_short:
         status: not_supported
-        reason_th: "LinkedIn ไม่มีรูปแบบ Reels วิดีโอจะถูกโพสต์เป็นวิดีโอปกติ"
         source: "https://learn.microsoft.com/en-us/linkedin/marketing/community-management/shares/posts-api"
         note: "ไม่มี"
       stories:
         status: not_supported
-        reason_th: "LinkedIn Posts API ไม่รองรับ Stories"
         source: "https://learn.microsoft.com/en-us/linkedin/marketing/community-management/shares/posts-api"
         note: "ไม่มี"
       first_comment:
@@ -708,31 +657,26 @@ platforms:
         note: "idempotent"
       edit:
         status: partial
-        reason_th: "LinkedIn แก้ไขได้เฉพาะข้อความและบางฟิลด์ ไม่สามารถเปลี่ยนรูปหรือวิดีโอหลังเผยแพร่"
         source: "https://learn.microsoft.com/en-us/linkedin/marketing/community-management/shares/posts-api"
         note: "commentary เท่านั้น"
         ui_hint: "allow text-only edits; lock media fields"
       native_schedule:
         status: not_supported
-        reason_th: "LinkedIn ไม่มีการตั้งเวลาฝั่งแพลตฟอร์ม Dream Social จะเผยแพร่ให้เองเมื่อถึงเวลาที่ตั้งไว้"
         source: "https://learn.microsoft.com/en-us/linkedin/marketing/community-management/shares/posts-api"
         note: "Dream Social ตั้งเวลาเอง"
       sandbox_test_mode:
         status: partial
-        reason_th: "LinkedIn ไม่มี sandbox แบบส่วนตัว โพสต์ทดสอบใน test organization ทุกคนมองเห็นได้"
         source: "https://learn.microsoft.com/en-us/linkedin/marketing/community-management/organizations"
         note: "test org สาธารณะ"
         ui_hint: "live tests require owner approval"
       app_review:
         status: partial
-        reason_th: "ต้องได้สิทธิ์ Community Management API (นิติบุคคลที่จดทะเบียน + อีเมลธุรกิจ) ระดับ Development จำกัด 500 calls/วัน และต้องอัปเกรดเป็น Standard ภายใน 12 เดือน"
         source: "https://learn.microsoft.com/en-us/linkedin/marketing/community-management-app-review"
         note: "vetting นิติบุคคล"
         enable_when:
           account: "linkedin.cm_tier in [development, standard]"
       pricing:
         status: unverified
-        reason_th: "ยังไม่พบข้อมูลค่าบริการ LinkedIn API ในเอกสารทางการ"
         source: "https://learn.microsoft.com/en-us/linkedin/marketing/increasing-access"
         note: "ไม่พบข้อมูล"
   pinterest:
@@ -759,7 +703,6 @@ platforms:
         note: "user_account"
       text:
         status: not_supported
-        reason_th: "Pinterest ต้องมีรูปหรือวิดีโอทุก Pin ไม่รองรับโพสต์ข้อความล้วน"
         source: "https://developers.pinterest.com/docs/api/v5/pins-create/"
         note: "ต้องมีสื่อ"
       image:
@@ -776,18 +719,15 @@ platforms:
         note: "2–5 รูป"
       reels_short:
         status: partial
-        reason_th: "Pinterest ไม่มีรูปแบบ Reels ระบบจะโพสต์เป็น video Pin (4 วินาที–5 นาที) แทน"
         source: "https://developers.pinterest.com/docs/api-features/creating-boards-and-pins/"
         note: "video Pin"
         ui_hint: "map reel -> video Pin (4s–5min)"
       stories:
         status: not_supported
-        reason_th: "Pinterest API รองรับเฉพาะ Pin แบบรูปหรือวิดีโอ ไม่มี Stories"
         source: "https://developers.pinterest.com/docs/api-features/creating-boards-and-pins/"
         note: "ไม่มี"
       first_comment:
         status: not_supported
-        reason_th: "Pinterest API ไม่มี endpoint สำหรับสร้างคอมเมนต์"
         source: "https://developers.pinterest.com/docs/api/v5/pins-analytics/"
         note: "ไม่มี"
       analytics:
@@ -799,32 +739,27 @@ platforms:
         source: "https://developers.pinterest.com/docs/api/v5/pins-delete/"
       edit:
         status: partial
-        reason_th: "การแก้ไข Pin ผ่าน API ยังเป็น beta และไม่เปิดให้ทุกแอป"
         source: "https://developers.pinterest.com/docs/api/v5/pins-update/"
         note: "beta"
         enable_when:
           feature_flag: "pinterest.update_pin_beta"
       native_schedule:
         status: not_supported
-        reason_th: "Pinterest ไม่มีการตั้งเวลา Pin แบบ organic Dream Social จะเผยแพร่ให้เองเมื่อถึงเวลาที่ตั้งไว้"
         source: "https://developers.pinterest.com/docs/api/v5/pins-create/"
         note: "Dream Social ตั้งเวลาเอง"
       sandbox_test_mode:
         status: partial
-        reason_th: "Pinterest sandbox สร้าง video Pin ไม่ได้และไม่มีข้อมูล analytics"
         source: "https://developers.pinterest.com/docs/developer-tools/sandbox/"
         note: "sandbox (ไม่มีวิดีโอ)"
         ui_hint: "image tests on api-sandbox; video tests on Trial (private)"
       app_review:
         status: partial
-        reason_th: "ระดับ Trial ทุก Pin จะเห็นเฉพาะผู้สร้าง ต้องส่ง demo video เพื่ออัปเกรดเป็น Standard ก่อนโพสต์สาธารณะ"
         source: "https://developers.pinterest.com/docs/key-concepts/access-tiers/"
         note: "Trial → Standard"
         enable_when:
           account: "pinterest.standard_access"
       pricing:
         status: unverified
-        reason_th: "ยังไม่พบข้อมูลค่าบริการ Pinterest API ในเอกสารทางการ"
         source: "https://developers.pinterest.com/docs/key-concepts/access-tiers/"
         note: "ไม่พบข้อมูล"
   line_oa:
@@ -835,7 +770,6 @@ platforms:
     capabilities:
       oauth:
         status: partial
-        reason_th: "LINE OA ไม่มีการเชื่อมต่อแบบ OAuth สำหรับเครื่องมือภายนอก ต้องกรอก Channel ID และ Channel secret จาก LINE Official Account Manager"
         source: "https://developers.line.biz/en/docs/basics/channel-access-token/"
         note: "channel credentials"
         ui_hint: "show credential form instead of OAuth button"
@@ -865,49 +799,40 @@ platforms:
         note: "mp4 ≤200MB"
       carousel:
         status: partial
-        reason_th: "LINE ไม่มีโพสต์แบบอัลบั้ม ส่งได้สูงสุด 5 ข้อความต่อครั้ง หรือใช้ Template/Flex carousel"
         source: "https://developers.line.biz/en/docs/messaging-api/message-types/"
         note: "≤5 message objects"
         ui_hint: "map carousel -> up to 5 image messages or image carousel template"
       reels_short:
         status: not_supported
-        reason_th: "LINE Messaging API ไม่มีวิดีโอสั้น และ LINE VOOM ยุติบริการแล้ว"
         source: "https://help2.line.me/official_account_th/web/categoryId/20008540/3/pc?lang=en"
         note: "VOOM ยุติแล้ว"
       stories:
         status: not_supported
-        reason_th: "LINE ไม่มี Stories ผ่าน API และฟีเจอร์โพสต์บน VOOM Studio ยุติแล้ว"
         source: "https://help.line.me/official_account/web/categoryId/20009226/pc"
         note: "ไม่มี"
       first_comment:
         status: not_supported
-        reason_th: "ข้อความ LINE ไม่มีระบบคอมเมนต์ (ส่งเป็นข้อความที่ 2 ในชุดเดียวกันได้)"
         source: "https://developers.line.biz/en/docs/messaging-api/sending-messages/"
         note: "ไม่มี"
       analytics:
         status: partial
-        reason_th: "สถิติ LINE มีเฉพาะ broadcast/narrowcast ค่าที่ต่ำกว่า 20 จะไม่แสดง และอัปเดตเพียง 14 วันหลังส่ง"
         source: "https://developers.line.biz/en/reference/messaging-api/#get-message-event"
         note: "message event"
         ui_hint: "render null metrics as N/A"
       delete:
         status: not_supported
-        reason_th: "LINE ไม่รองรับการลบหรือยกเลิกข้อความที่ส่งแล้ว กรุณาตรวจสอบก่อนส่ง"
         source: "https://developers.line.biz/en/reference/messaging-api/"
         note: "ไม่มี"
       edit:
         status: not_supported
-        reason_th: "LINE ไม่รองรับการแก้ไขข้อความที่ส่งแล้ว"
         source: "https://developers.line.biz/en/reference/messaging-api/#webhook-event-objects"
         note: "ไม่มี"
       native_schedule:
         status: not_supported
-        reason_th: "LINE Messaging API ไม่มีการตั้งเวลาส่ง Dream Social จะส่งให้เองเมื่อถึงเวลาที่ตั้งไว้"
         source: "https://developers.line.biz/en/reference/messaging-api/#send-broadcast-message"
         note: "Dream Social ตั้งเวลาเอง"
       sandbox_test_mode:
         status: not_supported
-        reason_th: "LINE ไม่มี sandbox ทดสอบได้ด้วย OA ทดสอบที่มีเพื่อนเฉพาะทีม และ validate endpoint ที่ไม่ส่งจริง"
         source: "https://developers.line.biz/en/reference/messaging-api/#validate-message-objects-of-broadcast-message"
         note: "validate endpoint เท่านั้น"
       app_review:
@@ -916,7 +841,6 @@ platforms:
         note: "ไม่ต้องรีวิว"
       pricing:
         status: partial
-        reason_th: "LINE คิดค่าข้อความตามจำนวนผู้รับ (เพื่อน 1 คน = 1 ข้อความ) แผนฟรีส่งได้ 300 ข้อความ/เดือน ระบบจะแสดงจำนวนผู้รับและโควตาคงเหลือก่อนส่ง"
         source: "https://lineforbusiness.com/th/service/line-oa-features/broadcast-message"
         note: "ตามผู้รับ: 0/1,280/1,780 บาท"
         ui_hint: "show recipients x message count and remaining quota before send"
@@ -952,36 +876,30 @@ platforms:
         note: "sourceUrl เท่านั้น"
       video:
         status: unverified
-        reason_th: "ยังไม่ยืนยันว่า Google Business Profile API รับวิดีโอในโพสต์ ต้องทดสอบกับ location จริงก่อน"
         source: "https://developers.google.com/my-business/reference/rest/v4/accounts.locations.media"
         note: "ต้องทดสอบ"
         enable_when:
           feature_flag: "gbp.video_post_verified"
       carousel:
         status: unverified
-        reason_th: "ยังไม่ยืนยันจำนวนรูปที่ Google Business Profile รับต่อโพสต์ ต้องทดสอบก่อน"
         source: "https://developers.google.com/my-business/reference/rest/v4/accounts.locations.localPosts"
         note: "ต้องทดสอบ"
         enable_when:
           feature_flag: "gbp.multi_image_verified"
       reels_short:
         status: not_supported
-        reason_th: "Google Business Profile ไม่มีรูปแบบ Reels หรือวิดีโอสั้น"
         source: "https://developers.google.com/my-business/reference/rest/v4/accounts.locations.localPosts"
         note: "ไม่มี"
       stories:
         status: not_supported
-        reason_th: "Google Business Profile ไม่มี Stories"
         source: "https://developers.google.com/my-business/reference/rest/v4/accounts.locations.localPosts"
         note: "ไม่มี"
       first_comment:
         status: not_supported
-        reason_th: "โพสต์ Google Business Profile ไม่มีระบบคอมเมนต์"
         source: "https://developers.google.com/my-business/reference/rest/v4/accounts.locations.localPosts"
         note: "ไม่มี"
       analytics:
         status: partial
-        reason_th: "Google ยกเลิกสถิติรายโพสต์แล้ว แสดงได้เฉพาะสถิติระดับ location (เช่น การค้นหา การโทร การขอเส้นทาง)"
         source: "https://developers.google.com/my-business/content/sunset-dates"
         note: "location-level เท่านั้น"
         ui_hint: "post metrics N/A; show location metrics"
@@ -998,19 +916,16 @@ platforms:
         note: "scheduledTime"
       sandbox_test_mode:
         status: not_supported
-        reason_th: "Google Business Profile ไม่มี sandbox การทดสอบต้องใช้ location จริงที่ verified แล้ว"
         source: "https://developers.google.com/my-business/content/basic-setup"
         note: "ไม่มี"
       app_review:
         status: partial
-        reason_th: "ต้องยื่นขอ Basic API Access จาก Google ก่อน (GBP ต้อง verified และ active ≥60 วัน และมีเว็บไซต์) ถ้า quota ยังเป็น 0 แปลว่ายังไม่อนุมัติ"
         source: "https://developers.google.com/my-business/content/prereqs"
         note: "API access application"
         enable_when:
           account: "gbp.api_access_approved (quota > 0)"
       pricing:
         status: unverified
-        reason_th: "ยังไม่พบข้อมูลค่าบริการ Google Business Profile API ในเอกสารทางการ (Google Cloud อาจขอให้เปิด billing)"
         source: "https://developers.google.com/my-business/content/basic-setup"
         note: "ไม่พบข้อมูล"
   bluesky:
@@ -1029,7 +944,6 @@ platforms:
         note: "single-use, ต้อง lock"
       token_lifetime:
         status: partial
-        reason_th: "อายุ token ของ Bluesky แต่ละ server กำหนดเอง (access token น้อยกว่า 30 นาที) ระบบจะต่ออายุอัตโนมัติและแจ้งให้เชื่อมต่อใหม่เมื่อหมดอายุ"
         source: "https://atproto.com/specs/oauth"
         note: "spec เท่านั้น"
         ui_hint: "refresh proactively; NEEDS_RECONNECT on failure"
@@ -1055,13 +969,11 @@ platforms:
         note: "≤4 รูป"
       reels_short:
         status: partial
-        reason_th: "Bluesky ไม่มีรูปแบบ Reels วิดีโอแนวตั้งจะถูกโพสต์เป็นวิดีโอปกติ"
         source: "https://bsky.app/profile/bsky.app/post/3mtwf7gxkwc2r"
         note: "วิดีโอปกติ"
         ui_hint: "map reel -> embed.video"
       stories:
         status: not_supported
-        reason_th: "Bluesky ไม่มีฟีเจอร์ Stories"
         source: "https://github.com/bluesky-social/bsky/blob/main/lexicons/app/bsky/feed/post.json"
         note: "ไม่มี"
       first_comment:
@@ -1070,7 +982,6 @@ platforms:
         note: "self-reply"
       analytics:
         status: partial
-        reason_th: "Bluesky ให้เฉพาะจำนวนไลก์ รีโพสต์ ตอบกลับ และ quote ไม่มี reach หรือ impressions"
         source: "https://github.com/bluesky-social/bsky/blob/main/lexicons/app/bsky/feed/defs.json"
         note: "counts เท่านั้น"
         ui_hint: "render missing metrics as N/A"
@@ -1080,19 +991,16 @@ platforms:
         note: "idempotent"
       edit:
         status: unverified
-        reason_th: "Bluesky เพิ่งเปิดฟีเจอร์แก้ไขโพสต์ (5 นาที, 1 ครั้ง) แต่ยังไม่มีเอกสารวิธีแก้ไขผ่าน API"
         source: "https://bsky.app/profile/bsky.app/post/3n4uxvt5rns2s"
         note: "ยังไม่มีเอกสาร"
         enable_when:
           feature_flag: "bluesky.edit_api_documented"
       native_schedule:
         status: not_supported
-        reason_th: "Bluesky ไม่มีการตั้งเวลาฝั่งแพลตฟอร์ม Dream Social จะเผยแพร่ให้เองเมื่อถึงเวลาที่ตั้งไว้"
         source: "https://bsky.network/docs/about-bluesky-content/timestamps"
         note: "Dream Social ตั้งเวลาเอง"
       sandbox_test_mode:
         status: not_supported
-        reason_th: "Bluesky ไม่มี sandbox ทุกโพสต์เป็นสาธารณะ ทดสอบได้ด้วย PDS ที่ติดตั้งเองหรือบัญชีทดสอบ"
         source: "https://atproto.com/blog/federation-sandbox"
         note: "ไม่มี"
       app_review:
@@ -1105,7 +1013,7 @@ platforms:
         note: "ฟรี"
   mastodon:
     display_name: "Mastodon"
-    api_version: "Mastodon REST API (docs ถึง 5.0.0)"
+    api_version: "Mastodon REST API (docs up to 5.0.0)"
     media_delivery: ["upload_bytes"]
     idempotency: "Idempotency-Key header (1h)"
     capabilities:
@@ -1115,12 +1023,10 @@ platforms:
         note: "ลงทะเบียน app ต่อ instance"
       token_refresh:
         status: not_supported
-        reason_th: "Mastodon ไม่มี refresh token token ใช้ได้จนกว่าจะถูกเพิกถอน ถ้าใช้ไม่ได้ต้องเชื่อมต่อใหม่"
         source: "https://docs.joinmastodon.org/entities/Token/"
         note: "ไม่มี (ไม่จำเป็น)"
       token_lifetime:
         status: partial
-        reason_th: "เอกสาร Mastodon ไม่ระบุวันหมดอายุของ token (ถือว่าใช้ได้จนถูกเพิกถอน) แต่ละ instance อาจต่างกัน"
         source: "https://docs.joinmastodon.org/entities/Token/"
         note: "ไม่ระบุ"
         ui_hint: "NEEDS_RECONNECT on 401"
@@ -1145,12 +1051,10 @@ platforms:
         note: "max_media_attachments (มัก 4)"
       reels_short:
         status: not_supported
-        reason_th: "Mastodon ไม่มีรูปแบบ Reels วิดีโอแนวตั้งจะถูกโพสต์เป็นไฟล์แนบปกติ"
         source: "https://docs.joinmastodon.org/methods/statuses/"
         note: "ไม่มี"
       stories:
         status: not_supported
-        reason_th: "Mastodon ไม่มีฟีเจอร์ Stories"
         source: "https://docs.joinmastodon.org/methods/statuses/"
         note: "ไม่มี"
       first_comment:
@@ -1159,7 +1063,6 @@ platforms:
         note: "in_reply_to_id"
       analytics:
         status: partial
-        reason_th: "Mastodon ให้เฉพาะจำนวนตอบกลับ boost favourite และ quote ไม่มี reach หรือ impressions"
         source: "https://docs.joinmastodon.org/entities/Status/"
         note: "counts เท่านั้น"
         ui_hint: "render missing metrics as N/A"
@@ -1177,7 +1080,6 @@ platforms:
         note: "scheduled_at ≥5 นาที"
       sandbox_test_mode:
         status: partial
-        reason_th: "Mastodon ไม่มี sandbox ทดสอบด้วย visibility=direct บนบัญชีทดสอบ หรือ instance ที่ติดตั้งเอง"
         source: "https://docs.joinmastodon.org/entities/Status/"
         note: "visibility=direct"
         ui_hint: "tests use visibility=direct"

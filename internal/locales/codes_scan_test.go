@@ -4,6 +4,7 @@ import (
 	"go/ast"
 	"go/parser"
 	"go/token"
+	"io/fs"
 	"path/filepath"
 	"regexp"
 	"strconv"
@@ -13,7 +14,7 @@ import (
 	"github.com/kittithon-p/dream-social/internal/locales"
 )
 
-var snake = regexp.MustCompile(`^[a-z]+(_[a-z]+)+$`)
+var snake = regexp.MustCompile(`^[a-z]+(_[a-z0-9]+)*$`)
 
 // A code the server sends without a text would reach people as a bare code. This reads the sources for the places that
 // send one, so a new code cannot be forgotten in the dictionary.
@@ -24,7 +25,10 @@ func TestEveryCodeInTheSourcesHasAText(t *testing.T) {
 		arg       int
 	}{"apiError": {"errors.codes", 1}, "codedError": {"errors.codes", 1}, "conflict": {"errors.codes", 0}, "unprocessable": {"errors.codes", 0},
 		"newIssue": {"issueCodes", 1}, "add": {"issueCodes", 2}, "NewViolation": {"ruleCodes", 0}, "statusText": {"statusReasons", 0},
-		"mediaError": {"statusReasons", 2}, "reasonColumns": {"statusReasons", 0}}
+		"mediaError": {"statusReasons", 2}, "reasonColumns": {"statusReasons", 0}, "Conflict": {"errors.codes", 0}, "Forbidden": {"errors.codes", 0},
+		"BadRequest": {"errors.codes", 0}, "Coded": {"errors.codes", 1}, "Reason": {"statusReasons", 0}, "ReasonText": {"statusReasons", 0},
+		"CancelTargets": {"statusReasons", 4}, "StopVersion": {"statusReasons", 4}, "StopScheduled": {"statusReasons", 3},
+		"WithdrawApproval": {"statusReasons", 3}, "missed": {"statusReasons", 0}, "tellNotScheduled": {"statusReasons", 4}}
 	found := 0
 	check := func(fset *token.FileSet, namespace string, e ast.Expr) {
 		lit, ok := e.(*ast.BasicLit)
@@ -32,7 +36,8 @@ func TestEveryCodeInTheSourcesHasAText(t *testing.T) {
 			return
 		}
 		code, err := strconv.Unquote(lit.Value)
-		if err != nil || !snake.MatchString(code) {
+		// Status reasons can be free text; single words there are not codes.
+		if err != nil || !snake.MatchString(code) || (namespace == "statusReasons" && !strings.Contains(code, "_")) {
 			return
 		}
 		found++
@@ -40,15 +45,18 @@ func TestEveryCodeInTheSourcesHasAText(t *testing.T) {
 			t.Errorf("%s: %s.%s has no text", fset.Position(lit.Pos()), namespace, code)
 		}
 	}
-	for _, dir := range []string{"publishing", "scheduling", "posts", "posts/compose", "socialaccounts"} {
-		files, err := filepath.Glob(filepath.Join("..", dir, "*.go"))
-		if err != nil || len(files) == 0 {
-			t.Fatalf("%s: %v", dir, err)
+	var files []string
+	if err := filepath.WalkDir("..", func(p string, d fs.DirEntry, err error) error {
+		if err == nil && !d.IsDir() && strings.HasSuffix(p, ".go") && !strings.HasSuffix(p, "_test.go") {
+			files = append(files, p)
 		}
+		return err
+	}); err != nil {
+		t.Fatal(err)
+	}
+	{
 		for _, file := range files {
-			if strings.HasSuffix(file, "_test.go") {
-				continue
-			}
+			dir := filepath.ToSlash(filepath.Dir(file))
 			fset := token.NewFileSet()
 			f, err := parser.ParseFile(fset, file, nil, 0)
 			if err != nil {
@@ -64,8 +72,21 @@ func TestEveryCodeInTheSourcesHasAText(t *testing.T) {
 					case *ast.SelectorExpr:
 						name = fn.Sel.Name
 					}
-					if c, ok := calls[name]; ok && len(x.Args) > c.arg {
+					// "add" builds composer issues only there; elsewhere the name is used for other things.
+					if c, ok := calls[name]; ok && len(x.Args) > c.arg && (name != "add" || strings.HasSuffix(dir, "compose")) {
 						check(fset, c.namespace, x.Args[c.arg])
+					}
+				case *ast.CompositeLit: // &httpx.Error{Code: "code"}
+					if sel, ok := x.Type.(*ast.SelectorExpr); ok && sel.Sel.Name == "Error" {
+						if pkg, ok := sel.X.(*ast.Ident); ok && pkg.Name == "httpx" {
+							for _, el := range x.Elts {
+								if kv, ok := el.(*ast.KeyValueExpr); ok {
+									if key, ok := kv.Key.(*ast.Ident); ok && key.Name == "Code" {
+										check(fset, "errors.codes", kv.Value)
+									}
+								}
+							}
+						}
 					}
 				case *ast.KeyValueExpr: // finish{reason: "code"}
 					if key, ok := x.Key.(*ast.Ident); ok && key.Name == "reason" && strings.HasSuffix(dir, "publishing") {

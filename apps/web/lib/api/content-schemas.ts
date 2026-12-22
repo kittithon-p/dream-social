@@ -48,9 +48,7 @@ export type CapabilityStatus = (typeof CAPABILITY_STATUSES)[number]
 
 export const capabilitySchema = z.object({
   status: z.enum(CAPABILITY_STATUSES).catch('unverified'),
-  reason_th: text,
   source: text,
-  note: text,
 })
 export type Capability = z.infer<typeof capabilitySchema>
 

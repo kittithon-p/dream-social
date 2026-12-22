@@ -1,8 +1,6 @@
 package publishing
 
 import (
-	"encoding/json"
-
 	"github.com/kittithon-p/dream-social/internal/locales"
 	"github.com/kittithon-p/dream-social/internal/scheduling"
 	"github.com/kittithon-p/dream-social/internal/social"
@@ -11,6 +9,10 @@ import (
 
 const reasonNamespace = "statusReasons"
 
+// adapterReasons are the adapter error codes that have their own status reason. The list is explicit because adapter
+// codes and status reasons are separate sets of names: "publish_failed" from an adapter carries the platform's words.
+var adapterReasons = map[string]bool{"preview_image_required": true}
+
 func statusKnown(code string) bool { return locales.Has(reasonNamespace, code) }
 
 // statusText is the English text of a status reason code.
@@ -18,20 +20,9 @@ func statusText(code string, params map[string]any) string {
 	return locales.English(reasonNamespace, code, params)
 }
 
-// reasonColumns turns a status reason into its stored columns: the English text plus code and parameters when reason
-// is a known code, else the text alone (a person's or platform's own words).
+// reasonColumns turns a status reason into its stored columns.
 func reasonColumns(reason string, params map[string]any) (text, code *string, raw []byte) {
-	if reason == "" {
-		return nil, nil, nil
-	}
-	if !statusKnown(reason) {
-		return &reason, nil, nil
-	}
-	if len(params) > 0 {
-		raw, _ = json.Marshal(params)
-	}
-	english := statusText(reason, params)
-	return &english, &reason, raw
+	return locales.Reason(reason, params)
 }
 
 // pauseReason is the reason of a target held by a queue pause, with the person's note when there is one.

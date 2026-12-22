@@ -23,10 +23,9 @@ const (
 
 // Capability is one row of the matrix.
 type Capability struct {
-	Status   string `yaml:"status" json:"status"`
-	ReasonTH string `yaml:"reason_th" json:"reason_th,omitempty"`
-	Source   string `yaml:"source" json:"source"`
-	Note     string `yaml:"note" json:"note,omitempty"`
+	Status string `yaml:"status" json:"status"`
+	Source string `yaml:"source" json:"source"`
+	Note   string `yaml:"note" json:"-"` // developer note
 }
 
 // Enabled reports whether the feature may be offered without extra conditions.
@@ -88,9 +87,6 @@ func (m *Matrix) Validate() error {
 			}
 			if !slices.Contains([]string{Supported, Partial, NotSupported, Unverified}, c.Status) {
 				problems = append(problems, key+"."+ck+": unknown status "+c.Status)
-			}
-			if c.Status != Supported && strings.TrimSpace(c.ReasonTH) == "" {
-				problems = append(problems, key+"."+ck+": reason_th required")
 			}
 			if !strings.HasPrefix(c.Source, "https://") {
 				problems = append(problems, key+"."+ck+": source must be an https URL")

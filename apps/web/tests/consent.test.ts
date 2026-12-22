@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import type { ConsentWorkspace } from '@/lib/api/oauth'
 import { authorizeParams, initialScopes, isSafeRedirect, redirectDestination } from '@/lib/pages/consent'
 
-const option = (scope: string, allowed: boolean, selected: boolean, high: boolean) => ({ scope, requested: true, allowed, default_selected: selected, high_impact: high, reason_th: '' })
+const option = (scope: string, allowed: boolean, selected: boolean, high: boolean) => ({ scope, requested: true, allowed, default_selected: selected, high_impact: high, reason_code: '' })
 
 describe('consent helpers', () => {
   it('never pre-ticks high-impact or disallowed scopes', () => {

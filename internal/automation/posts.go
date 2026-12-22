@@ -244,7 +244,7 @@ func (s *Service) handleUpdatePost(ctx context.Context, ev store.OutboxEvent) er
 		if post, err = q.GetPostByIDForUpdate(ctx, post.ID); err != nil {
 			return err
 		}
-		if err := s.Approval.WithdrawApproval(ctx, q, post, "updated by automation"); err != nil {
+		if err := s.Approval.WithdrawApproval(ctx, q, post, "updated_by_automation"); err != nil {
 			return err
 		}
 		if err := q.SetPostStatus(ctx, store.SetPostStatusParams{Status: "DRAFT", ClearApproval: true, ID: post.ID}); err != nil {

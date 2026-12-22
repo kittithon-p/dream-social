@@ -24,6 +24,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/kittithon-p/dream-social/internal/locales"
 	"github.com/kittithon-p/dream-social/internal/platform/safehttp"
 	"github.com/kittithon-p/dream-social/internal/social"
 )
@@ -348,15 +349,10 @@ func Capability(req social.PublishRequest) string {
 	return social.FormatCapability(req.Format, MediaKinds(req.Media))
 }
 
-// NotSupported returns the Permanent not_supported error for a platform capability with the matrix's reason_th.
+// NotSupported returns the Permanent not_supported error for a platform capability, with the dictionary's English reason.
 func NotSupported(platform, capability string) *social.Error {
-	reason := ""
-	if m, err := social.Load(); err == nil {
-		if c, ok := m.Capability(platform, capability); ok {
-			reason = c.ReasonTH
-		}
-	}
-	if reason == "" {
+	reason, ok := locales.Text(locales.Default, "capabilityReasons", platform+"."+capability, nil, "")
+	if !ok {
 		reason = fmt.Sprintf("%s does not support %s through its official API", platform, capability)
 	}
 	return &social.Error{Kind: social.Permanent, Code: "not_supported", Message: reason}

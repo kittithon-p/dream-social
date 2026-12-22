@@ -18,6 +18,7 @@ import (
 	"github.com/kittithon-p/dream-social/internal/approval"
 	"github.com/kittithon-p/dream-social/internal/audit"
 	"github.com/kittithon-p/dream-social/internal/identity"
+	"github.com/kittithon-p/dream-social/internal/locales"
 	"github.com/kittithon-p/dream-social/internal/platform/db"
 	"github.com/kittithon-p/dream-social/internal/platform/httpx"
 	"github.com/kittithon-p/dream-social/internal/posts/compose"
@@ -701,7 +702,7 @@ func (s *Service) handleUpdate(w http.ResponseWriter, r *http.Request) error {
 		if changed {
 			out.NewVersion = true
 			// The old version may be scheduled: stop it before the new version replaces it (re-approval required).
-			if err := s.Approval.StopVersion(ctx, q, a.WorkspaceID, cur.ID, "content edited"); err != nil {
+			if err := s.Approval.StopVersion(ctx, q, a.WorkspaceID, cur.ID, "content_edited"); err != nil {
 				return err
 			}
 			if _, err := s.Approval.Supersede(ctx, q, post, "new version"); err != nil {
@@ -713,8 +714,8 @@ func (s *Service) handleUpdate(w http.ResponseWriter, r *http.Request) error {
 			if post, err = q.GetPostForUpdate(ctx, store.GetPostForUpdateParams{WorkspaceID: a.WorkspaceID, ID: post.ID}); err != nil {
 				return err
 			}
-			reason := "content edited (version " + strconv.Itoa(int(v.VersionNo)) + ")"
-			if err := q.SetPostStatus(ctx, store.SetPostStatusParams{Status: "DRAFT", StatusReason: &reason, ClearApproval: true, ID: post.ID}); err != nil {
+			text, code, raw := locales.Reason("content_edited_version", map[string]any{"version": int(v.VersionNo)})
+			if err := q.SetPostStatus(ctx, store.SetPostStatusParams{Status: "DRAFT", StatusReason: text, StatusReasonCode: code, StatusReasonParams: raw, ClearApproval: true, ID: post.ID}); err != nil {
 				return err
 			}
 			if slices.Contains(needsReapproval, out.PreviousStatus) {
@@ -903,10 +904,10 @@ func (s *Service) handleDelete(w http.ResponseWriter, r *http.Request) error {
 		if post.Status == "PROCESSING" {
 			return codedError(http.StatusConflict, "post_processing", nil)
 		}
-		if err := s.Approval.StopScheduled(ctx, q, post, "post deleted"); err != nil {
+		if err := s.Approval.StopScheduled(ctx, q, post, "post_deleted"); err != nil {
 			return err
 		}
-		if _, err := s.Approval.Supersede(ctx, q, post, "post deleted"); err != nil {
+		if _, err := s.Approval.Supersede(ctx, q, post, "post_deleted"); err != nil {
 			return err
 		}
 		if err := q.SoftDeletePost(ctx, post.ID); err != nil {

@@ -1,6 +1,5 @@
 'use client'
 
-import { thaiFallback } from '@/lib/i18n'
 import { useI18n } from '@/components/providers/i18n-provider'
 import { Checkbox } from '@/components/ui/checkbox'
 import type { Permission } from '@/lib/api/schemas'
@@ -36,7 +35,7 @@ export function PermissionChecklist({
   disabledReason?: (key: string) => string | undefined
   readOnly?: boolean
 }) {
-  const { dict, t, locale } = useI18n()
+  const { dict, t } = useI18n()
   const selected = new Set(value)
   const groups = groupPermissions(catalog)
   const canToggle = (key: string) => !readOnly && (!selectable || selectable.has(key))
@@ -95,7 +94,8 @@ export function PermissionChecklist({
                 const id = `${idPrefix}-${permission.key}`
                 const enabled = canToggle(permission.key)
                 const reason = enabled ? undefined : disabledReason?.(permission.key)
-                const description = thaiFallback(locale, permission.description_th, permission.description_en || permission.description_th)
+                // The database describes permissions in Thai and English only; the dictionary covers every language.
+                const description = (dict.permissions as Record<string, string>)[permission.key] ?? permission.description_en
                 return (
                   <li key={permission.key} className={cn('flex items-start gap-3 px-4 py-2.5', !enabled && !readOnly && 'opacity-60')}>
                     <Checkbox

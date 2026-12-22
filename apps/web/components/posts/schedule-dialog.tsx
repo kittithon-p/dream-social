@@ -68,7 +68,7 @@ function ScheduleForm({ postId, accountNames, initialAt, onOpenChange, onSchedul
   const [time, setTime] = useState(initial.time)
   const [inputError, setInputError] = useState<string | null>(null)
   const [violations, setViolations] = useState<RuleViolation[]>([])
-  const [serverError, setServerError] = useState<{ message: string; detail: string } | null>(null)
+  const [serverError, setServerError] = useState<{ message: string } | null>(null)
 
   const preview = mode === 'at' ? buildSchedulePayload({ mode, date, time, timeZone }, new Date(0)) : null
   const utcPreview = preview?.ok && preview.payload.mode === 'at' ? preview.payload.at : null
@@ -84,7 +84,8 @@ function ScheduleForm({ postId, accountNames, initialAt, onOpenChange, onSchedul
     onError: (error) => {
       const found = ruleViolations(error)
       setViolations(found)
-      setServerError({ message: errorMessage(error, dict), detail: found.length > 0 && error instanceof Error ? error.message : '' })
+      // The list of violations says what is wrong; the API's own message is English, for developers.
+      setServerError({ message: errorMessage(error, dict) })
     },
   })
 
@@ -140,7 +141,7 @@ function ScheduleForm({ postId, accountNames, initialAt, onOpenChange, onSchedul
         </div>
       ) : null}
       <FormError message={inputError} />
-      <RuleViolationList violations={violations} message={serverError?.detail} accountNames={accountNames} />
+      <RuleViolationList violations={violations} accountNames={accountNames} />
       {serverError && violations.length === 0 ? <FormError message={serverError.message} /> : null}
       <DialogFooter>
         <Button type="button" variant="outline" onClick={() => onOpenChange(false)} disabled={mutation.isPending}>

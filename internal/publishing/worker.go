@@ -827,6 +827,9 @@ func (e *Engine) handleOutcome(ctx context.Context, r *run, res social.PublishRe
 		f := base
 		f.targetStatus, f.jobStatus, f.level, f.notify, f.reason, f.logMsg = StatusFailed, JobFailed, "error", true, "publish_failed", "permanent failure"
 		f.reasonParams = map[string]any{"detail": se.Message}
+		if adapterReasons[se.Code] {
+			f.reason, f.reasonParams = se.Code, nil
+		}
 		return e.finishTx(ctx, r, f)
 	case social.AuthExpired:
 		_, canRefresh := r.provider.(social.Refresher)

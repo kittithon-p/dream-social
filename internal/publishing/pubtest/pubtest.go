@@ -114,7 +114,7 @@ func (f *Fixture) Post(t testing.TB, s PostSpec) Post {
 		s.Format = "feed"
 	}
 	if s.Caption == "" {
-		s.Caption = "โพสต์ทดสอบ " + uniq()
+		s.Caption = "Test post " + uniq()
 	}
 	p, err := f.Q.CreatePost(ctx, store.CreatePostParams{WorkspaceID: f.WorkspaceID, BrandID: s.Brand.ID, Title: "test", ContentKind: s.ContentKind,
 		ExpiresAt: s.ExpiresAt, Source: "manual", CreatedByType: "user", CreatedByUserID: &f.UserID})

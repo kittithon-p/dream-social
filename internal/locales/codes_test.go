@@ -15,7 +15,7 @@ func TestServerCodesHaveTexts(t *testing.T) {
 			"no_available_slot": {"account"}, "schedule_rule_violation": none, "brand_inactive": none, "not_approved": none, "version_superseded": none,
 			"invalid_external_url": none, "approval_required": none, "invalid_status": {"status"}, "nothing_to_cancel": none, "ai_agent_forbidden": none,
 			"session_required": none, "already_resumed": none, "url_blocked": none, "preview_failed": none, "version_conflict": none,
-			"not_editable": {"status"}, "post_processing": none, "content_invalid": none},
+			"not_editable": {"status"}, "post_processing": none, "content_invalid": none, "content_changed": {"reason"}},
 		"ruleCodes": {"in_past": none, "reels_lead_time": {"minutes"}, "content_expired": none, "content_expires_before_slot": none,
 			"blackout": {"from", "to", "zone"}, "holiday": {"date"}, "min_interval": {"minutes"}, "daily_limit": {"limit", "date"},
 			"duplicate_content": {"days"}, "account_paused": none, "queue_paused": none, "emergency_stop": none},
@@ -31,10 +31,13 @@ func TestServerCodesHaveTexts(t *testing.T) {
 			"attempts_exhausted": {"max"}, "publish_failed": {"detail"}, "media_not_ready": none, "media_unavailable": none,
 			"media_unavailable_status": {"status"}, "media_storage_missing": none, "queue_paused": none, "queue_paused_note": {"note"},
 			"account_paused": none, "account_paused_note": {"note"}, "emergency_stop": none, "emergency_stop_note": {"note"},
-			"post_published": none, "post_partially_published": none, "post_failed": none, "reconcile_blocked": {"cause"}},
+			"post_published": none, "post_partially_published": none, "post_failed": none, "reconcile_blocked": {"cause"}, "approval_revoked": {"comment"}, "approval_withdrawn": none, "content_edited": none,
+			"content_edited_version": {"version"}, "post_deleted": none, "cancelled_by_user": none, "updated_by_automation": none, "source_changed": none,
+			"source_removed": none, "tcas_cancelled": none, "tcas_changed": none, "preview_image_required": none, "deadline_changed": none,
+			"approved_late": none, "no_allowed_time": none},
 	}
 	sample := map[string]any{"reason": "x", "account": "A", "status": "FAILED", "minutes": 5, "date": "2027-01-02", "from": "22:00", "to": "07:00",
-		"zone": "UTC", "cause": "auth_expired", "limit": 2, "days": 30, "max": 4, "count": 9, "min": 2, "method": "runes", "attempt": 1, "detail": "d", "note": "n"}
+		"zone": "UTC", "comment": "c", "version": 2, "cause": "auth_expired", "limit": 2, "days": 30, "max": 4, "count": 9, "min": 2, "method": "runes", "attempt": 1, "detail": "d", "note": "n"}
 	for namespace, list := range codes {
 		for code, names := range list {
 			params := map[string]any{}

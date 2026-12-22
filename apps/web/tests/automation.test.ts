@@ -1,0 +1,23 @@
+import { describe, expect, it } from 'vitest'
+
+import { newCondition, ruleProblem, toDraft, toRule } from '@/lib/pages/automation'
+
+describe('automation rules', () => {
+  const draft = () => ({ ...toDraft(null, 'b'), name: 'Rule' })
+
+  it('sends only the settings of the chosen trigger and action', () => {
+    const rule = toRule({ ...draft(), trigger: 'scheduled_time', weekdays: [3, 1], atLeast: '9', actions: [{ type: 'send_notification', message: 'hi', template: 'x', use_ai: true }] })
+    expect(rule.trigger_config).toEqual({ time: '09:00', weekdays: [1, 3] })
+    expect(rule.actions).toEqual([{ type: 'send_notification', message: 'hi' }])
+    expect(toRule(draft()).trigger_config).toEqual({})
+  })
+
+  it('finds what is missing before asking the server', () => {
+    expect(ruleProblem(draft())).toBeNull()
+    expect(ruleProblem({ ...draft(), name: ' ' })).toBe('name')
+    expect(ruleProblem({ ...draft(), trigger: 'engagement_threshold' })).toBe('atLeast')
+    expect(ruleProblem({ ...draft(), conditions: [newCondition('tag')] })).toBe('condition')
+    expect(ruleProblem({ ...draft(), conditions: [newCondition('media_available')] })).toBeNull()
+    expect(ruleProblem({ ...draft(), actions: [{ type: 'call_webhook' }] })).toBe('webhook')
+  })
+})

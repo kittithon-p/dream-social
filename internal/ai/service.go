@@ -138,9 +138,9 @@ func (s *Service) provider(p store.AiProvider) (Provider, error) {
 }
 
 var (
-	errNotConfigured = &httpx.Error{Status: http.StatusConflict, Code: "ai_not_configured", Message: "ยังไม่ได้ตั้งค่า AI provider"}
-	errBudget        = &httpx.Error{Status: http.StatusConflict, Code: "ai_budget_exceeded", Message: "งบ AI ของแบรนด์เดือนนี้ไม่พอ"}
-	errPrice         = &httpx.Error{Status: http.StatusConflict, Code: "ai_price_unknown", Message: "ยังไม่ได้ระบุราคา (และอัตราแลกเปลี่ยน) ของโมเดลนี้ จึงคุมงบไม่ได้"}
+	errNotConfigured = httpx.Coded(http.StatusConflict, "ai_not_configured", nil)
+	errBudget        = httpx.Coded(http.StatusConflict, "ai_budget_exceeded", nil)
+	errPrice         = httpx.Coded(http.StatusConflict, "ai_price_unknown", nil)
 )
 
 // pick chooses the provider and model: the brand's model when it names one, else the default provider.
@@ -239,7 +239,7 @@ func (s *Service) Generate(ctx context.Context, req Request) (Result, error) {
 			return err
 		}
 		if brand.Status != "active" {
-			return httpx.Conflict("brand_inactive", "แบรนด์นี้ถูกเก็บเข้าคลังแล้ว")
+			return httpx.Coded(http.StatusConflict, "brand_inactive", nil)
 		}
 		if err := json.Unmarshal(brand.AiSettings, &settings); err != nil {
 			return err
@@ -367,7 +367,7 @@ func (s *Service) alertBudget(ctx context.Context, q *store.Queries, req Request
 	}
 	brand := req.BrandID
 	_, err = s.Notifier.Send(ctx, q, notify.Message{WorkspaceID: req.WorkspaceID, BrandID: &brand, Type: "ai_budget", Severity: notify.SeverityWarning,
-		Title: "งบ AI ของ " + brandName + " ถึงขีดจำกัดแล้ว", Body: fmt.Sprintf("คำขอ %s ถูกปฏิเสธ", req.Task), LinkPath: "/settings/ai",
+		Code: "ai_budget", Params: map[string]any{"brand": brandName, "task": fmt.Sprint(req.Task)}, LinkPath: "/settings/ai",
 		Data: map[string]any{"brand_id": req.BrandID}}, users)
 	return err
 }
