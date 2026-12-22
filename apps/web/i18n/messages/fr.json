@@ -411,7 +411,8 @@
     "emptyTitle": "La file est vide",
     "emptyBody": "Rien n’est encore programmé. Programmez depuis l’éditeur ou les brouillons.",
     "upcoming": "{count, plural, one {# publication en attente} other {# publications en attente}}",
-    "noTime": "Aucune heure définie"
+    "noTime": "Aucune heure définie",
+    "overdueNote": "Les publications en retard de plus d’un jour attendront votre décision."
   },
   "approvalsPage": {
     "title": "Approbations",

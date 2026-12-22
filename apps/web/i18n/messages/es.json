@@ -411,7 +411,8 @@
     "emptyTitle": "La cola está vacía",
     "emptyBody": "Aún no hay nada programado. Programa desde el editor o los borradores.",
     "upcoming": "{count, plural, one {# publicación pendiente} other {# publicaciones pendientes}}",
-    "noTime": "Sin hora fijada"
+    "noTime": "Sin hora fijada",
+    "overdueNote": "Las publicaciones con más de un día de retraso esperarán tu decisión."
   },
   "approvalsPage": {
     "title": "Aprobaciones",

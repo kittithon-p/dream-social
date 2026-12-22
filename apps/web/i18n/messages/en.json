@@ -412,7 +412,8 @@
     "emptyTitle": "The queue is empty",
     "emptyBody": "Nothing is scheduled yet. Schedule from the composer or drafts.",
     "upcoming": "{count, plural, one {# post waiting} other {# posts waiting}}",
-    "noTime": "No time set"
+    "noTime": "No time set",
+    "overdueNote": "Posts more than a day late will wait for your decision."
   },
   "approvalsPage": {
     "title": "Approvals",

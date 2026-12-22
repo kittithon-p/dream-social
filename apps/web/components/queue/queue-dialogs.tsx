@@ -31,6 +31,7 @@ export function PauseDialog(props: PauseDialogProps) {
         <DialogHeader>
           <DialogTitle>{dict.queuePage.pauseTitle}</DialogTitle>
           <DialogDescription>{dict.queuePage.pauseDescription}</DialogDescription>
+          <p className="text-sm text-muted-foreground">{dict.queuePage.overdueNote}</p>
         </DialogHeader>
         {props.open ? <PauseForm {...props} /> : null}
       </DialogContent>

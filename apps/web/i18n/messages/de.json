@@ -411,7 +411,8 @@
     "emptyTitle": "Die Warteschlange ist leer",
     "emptyBody": "Noch nichts geplant. Planen Sie im Editor oder aus den Entwürfen.",
     "upcoming": "{count, plural, one {# Beitrag wartet} other {# Beiträge warten}}",
-    "noTime": "Kein Zeitpunkt festgelegt"
+    "noTime": "Kein Zeitpunkt festgelegt",
+    "overdueNote": "Beiträge, die mehr als einen Tag zu spät sind, warten auf deine Entscheidung."
   },
   "approvalsPage": {
     "title": "Freigaben",

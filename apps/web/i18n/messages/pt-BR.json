@@ -411,7 +411,8 @@
     "emptyTitle": "A fila está vazia",
     "emptyBody": "Nada agendado ainda. Agende pelo editor ou pelos rascunhos.",
     "upcoming": "{count, plural, one {# publicação aguardando} other {# publicações aguardando}}",
-    "noTime": "Sem horário definido"
+    "noTime": "Sem horário definido",
+    "overdueNote": "Publicações com mais de um dia de atraso vão esperar sua decisão."
   },
   "approvalsPage": {
     "title": "Aprovações",
