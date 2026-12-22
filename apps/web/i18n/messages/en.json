@@ -1169,6 +1169,7 @@
       "oauth_state_invalid": "The connection expired or was already used. Start connecting again.",
       "post_processing": "The post is being published right now and cannot be changed.",
       "service_unavailable": "The server cannot reach one of its services. Try again in a moment.",
+      "platform_check_needed": "The post may already be online. Check the platform, then confirm the result or send again yourself.",
       "provider_unavailable": "This platform’s app is not configured on the server.",
       "schedule_rule_violation": "Cannot schedule: it breaks the brand’s posting rules.",
       "self_approval_forbidden": "This brand requires someone else to approve. You cannot approve a post you submitted.",

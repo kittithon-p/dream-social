@@ -685,7 +685,18 @@ func (e *Engine) retryTarget(ctx context.Context, q *store.Queries, workspaceID,
 		return false, err
 	}
 	if lost && !HumanDecision(ctx) {
-		return true, nil // the post may be online: only a person who looked may have it sent again
+		// The post may be online: only a person who looked may have it sent again. While the same request is still
+		// being repeated that is all there is to do; otherwise nothing is going to check it.
+		jobs, err := q.ListJobsForTarget(ctx, t.ID)
+		if err != nil {
+			return false, err
+		}
+		for _, j := range jobs {
+			if openJob[j.Status] {
+				return true, nil
+			}
+		}
+		return false, conflict("platform_check_needed")
 	}
 	if lost {
 		if err := q.ClearTargetAnswerLost(ctx, t.ID); err != nil {
@@ -777,6 +788,9 @@ func (e *Engine) RetryFailedTargets(ctx context.Context, q *store.Queries, works
 			continue
 		}
 		onlyCheck, err := e.retryTarget(ctx, q, workspaceID, t.ID)
+		if needsPerson(err) {
+			continue // left UNKNOWN, with its reason telling to check the platform
+		}
 		if err != nil {
 			return retried, checking, err
 		}
@@ -1065,4 +1079,10 @@ func (e *Engine) recompute(ctx context.Context, q *store.Queries, postID uuid.UU
 	}
 	agg, _, err := e.RecomputePost(ctx, q, postID)
 	return agg, err
+}
+
+// needsPerson reports a refusal to send again that only a person can lift.
+func needsPerson(err error) bool {
+	var e *httpx.Error
+	return errors.As(err, &e) && e.Code == "platform_check_needed"
 }

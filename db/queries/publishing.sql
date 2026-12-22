@@ -28,7 +28,7 @@ WHERE id IN (
 RETURNING *;
 
 -- name: StartJob :one
-UPDATE publishing_jobs SET status = 'running', started_at = now(), attempt_count = attempt_count + 1, locked_by = @locked_by,
+UPDATE publishing_jobs SET status = 'running', started_at = now(), attempt_count = attempt_count + 1, prepare_failures = 0, locked_by = @locked_by,
   locked_until = now() + make_interval(secs => @lease_seconds::float8), fencing_token = @fencing_token
 WHERE id = @id AND status IN ('dispatched', 'queued', 'retry_wait', 'reconciling') RETURNING *;
 
@@ -140,3 +140,9 @@ UPDATE publishing_jobs SET answer_lost = false WHERE post_target_id = $1;
 
 -- name: TargetAnswerLost :one
 SELECT EXISTS (SELECT 1 FROM publishing_jobs WHERE post_target_id = $1 AND answer_lost);
+
+-- DeferUnpreparedJob puts a job that failed before it started back with a delay that doubles, up to an hour.
+-- name: DeferUnpreparedJob :one
+UPDATE publishing_jobs SET prepare_failures = prepare_failures + 1, status = 'retry_wait', locked_by = NULL, locked_until = NULL,
+  run_at = now() + make_interval(secs => LEAST(3600, 30 * power(2, LEAST(prepare_failures, 10)))::float8)
+WHERE id = @id AND status IN ('dispatched', 'queued', 'retry_wait', 'reconciling') RETURNING prepare_failures;

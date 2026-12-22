@@ -1163,6 +1163,7 @@
       "oauth_state_invalid": "A conexão expirou ou já foi usada. Inicie de novo.",
       "post_processing": "A publicação está sendo publicada agora e não pode ser alterada.",
       "service_unavailable": "O servidor não consegue acessar um dos serviços necessários. Tente novamente em instantes.",
+      "platform_check_needed": "A publicação já pode estar no ar. Verifique na plataforma e confirme o resultado ou envie novamente você mesmo.",
       "provider_unavailable": "O app desta plataforma não está configurado no servidor.",
       "schedule_rule_violation": "Não é possível agendar: viola as regras de publicação da marca.",
       "self_approval_forbidden": "Esta marca exige que outra pessoa aprove. Você não pode aprovar uma publicação que você enviou.",

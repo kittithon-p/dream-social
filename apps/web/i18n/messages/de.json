@@ -1163,6 +1163,7 @@
       "oauth_state_invalid": "Die Verbindung ist abgelaufen oder wurde bereits verwendet. Starten Sie neu.",
       "post_processing": "Der Beitrag wird gerade veröffentlicht und kann nicht geändert werden.",
       "service_unavailable": "Der Server erreicht gerade einen seiner Dienste nicht. Versuchen Sie es gleich noch einmal.",
+      "platform_check_needed": "Der Beitrag ist möglicherweise schon online. Prüfen Sie es auf der Plattform und bestätigen Sie dann das Ergebnis oder senden Sie ihn selbst erneut.",
       "provider_unavailable": "Die App dieser Plattform ist auf dem Server nicht eingerichtet.",
       "schedule_rule_violation": "Planung nicht möglich: Die Veröffentlichungsregeln der Marke werden verletzt.",
       "self_approval_forbidden": "Diese Marke verlangt die Freigabe durch eine andere Person. Sie können Ihren eigenen Beitrag nicht freigeben.",

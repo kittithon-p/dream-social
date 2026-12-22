@@ -1163,6 +1163,7 @@
       "oauth_state_invalid": "La conexión ha caducado o ya se usó. Vuelve a iniciarla.",
       "post_processing": "La publicación se está publicando ahora mismo y no se puede cambiar.",
       "service_unavailable": "El servidor no puede conectar con uno de sus servicios. Inténtalo de nuevo en un momento.",
+      "platform_check_needed": "Puede que la publicación ya esté en línea. Compruébalo en la plataforma y confirma el resultado o vuelve a enviarla tú.",
       "provider_unavailable": "La app de esta plataforma no está configurada en el servidor.",
       "schedule_rule_violation": "No se puede programar: incumple las reglas de publicación de la marca.",
       "self_approval_forbidden": "Esta marca exige que apruebe otra persona. No puedes aprobar una publicación que enviaste tú.",

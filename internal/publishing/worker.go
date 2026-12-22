@@ -39,6 +39,7 @@ const (
 	msgNoCredential     = "credential_missing" //nolint:gosec // G101: a message code
 	msgInconclusive     = "reconcile_inconclusive"
 	msgReconcileMissing = "not_published_resending"
+	CodeJobNotStartable = "job_not_startable"
 	msgFirstComment     = "first_comment_failed"
 )
 
@@ -106,8 +107,11 @@ func (e *Engine) ProcessTask(ctx context.Context, t *asynq.Task) error {
 // PostgreSQL; a returned error means an infrastructure failure (the task is retried, the job lease recovers it).
 func (e *Engine) ProcessJob(ctx context.Context, jobID uuid.UUID) error {
 	r, err := e.prepare(ctx, jobID)
-	if err != nil || r == nil {
-		return err
+	if err != nil {
+		return e.prepareFailed(ctx, jobID, err)
+	}
+	if r == nil {
+		return nil
 	}
 	defer e.releaseLease(ctx, r)
 	ctx, span := tracing.Resume(ctx, r.job.TraceParent, r.job.CreatedAt, "publishing.job",

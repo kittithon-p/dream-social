@@ -1166,6 +1166,7 @@
       "oauth_state_invalid": "Lượt kết nối đã hết hạn hoặc đã được dùng. Hãy kết nối lại.",
       "post_processing": "Bài đang được đăng, chưa thể thay đổi.",
       "service_unavailable": "Máy chủ chưa kết nối được tới một dịch vụ cần thiết. Vui lòng thử lại sau ít phút.",
+      "platform_check_needed": "Bài viết có thể đã được đăng. Hãy kiểm tra trên nền tảng, rồi tự xác nhận kết quả hoặc gửi lại.",
       "provider_unavailable": "Máy chủ chưa cấu hình ứng dụng của nền tảng này.",
       "schedule_rule_violation": "Không thể lên lịch: vi phạm quy tắc đăng của thương hiệu.",
       "self_approval_forbidden": "Thương hiệu này yêu cầu người khác duyệt. Bạn không thể duyệt bài do mình gửi.",

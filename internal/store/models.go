@@ -786,6 +786,7 @@ type PublishingJob struct {
 	UpdatedAt              time.Time  `json:"updated_at"`
 	TraceParent            *string    `json:"trace_parent"`
 	AnswerLost             bool       `json:"answer_lost"`
+	PrepareFailures        int32      `json:"prepare_failures"`
 }
 
 type PublishingLog struct {
