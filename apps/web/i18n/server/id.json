@@ -127,5 +127,7 @@
   "notify.series_missed.title": "Postingan berulang tidak diterbitkan",
   "notify.series_missed.body": "{count} postingan dalam seri tidak akan diterbitkan. Buka seri untuk melihat alasannya.",
   "notify.series_stopped.title": "Postingan berulang berakhir",
-  "notify.series_stopped.body": "Postingan yang diulang telah dihapus, jadi tidak ada postingan baru."
+  "notify.series_stopped.body": "Postingan yang diulang telah dihapus, jadi tidak ada postingan baru.",
+  "notify.brand_archived.title": "Postingan merek yang diarsipkan ditahan",
+  "notify.brand_archived.body": "{count} postingan terjadwal ditahan karena merek diarsipkan. Aktifkan lagi mereknya atau batalkan postingannya."
 }

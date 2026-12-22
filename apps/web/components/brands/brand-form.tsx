@@ -137,6 +137,8 @@ export function BrandForm({ mode, brand, workspaceId, workspaceTimezone, readOnl
   const { brands } = useApp()
   const sharing = brandsUsingColor(brands.filter((other) => other.status === 'active'), color ?? '', brand?.id)
 
+  // Archiving holds everything scheduled: say so before it is saved.
+  const archiving = useWatch({ control: form.control, name: 'status' }) === 'archived' && brand?.status !== 'archived'
   const mutation = useMutation({
     mutationFn: (values: BrandFormOutput) =>
       mode === 'create'
@@ -261,7 +263,7 @@ export function BrandForm({ mode, brand, workspaceId, workspaceTimezone, readOnl
           </Field>
         </div>
         {mode === 'edit' ? (
-          <Field label={dict.brands.fields.status} error={err('status')}>
+          <Field label={dict.brands.fields.status} hint={archiving ? dict.brands.archiveWarning : undefined} error={err('status')}>
             {(props) => (
               <NativeSelect {...props} className="w-full sm:w-60" {...form.register('status')}>
                 <NativeSelectOption value="active">{dict.common.active}</NativeSelectOption>

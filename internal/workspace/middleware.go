@@ -4,6 +4,7 @@
 package workspace
 
 import (
+	"context"
 	"net/http"
 
 	"github.com/go-chi/chi/v5"
@@ -28,6 +29,8 @@ type Service struct {
 	Extra func(r chi.Router)
 	// Plans holds the limits of a hosted installation; nil (the normal case) allows everything.
 	Plans *plans.Guard
+	// OnBrandArchive runs in the transaction that archives a brand, or makes it active again (set by internal/server).
+	OnBrandArchive func(ctx context.Context, q *store.Queries, workspaceID, brandID uuid.UUID, archived bool) error
 	// BillingOn says a payment provider is configured.
 	BillingOn bool
 }

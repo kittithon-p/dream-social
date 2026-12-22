@@ -127,5 +127,7 @@
   "notify.series_missed.title": "게시되지 않는 반복 게시물",
   "notify.series_missed.body": "시리즈의 게시물 {count}개가 게시되지 않습니다. 시리즈를 열어 이유를 확인하세요.",
   "notify.series_stopped.title": "반복 게시물이 종료되었습니다",
-  "notify.series_stopped.body": "원본 게시물이 삭제되어 더 이상 게시물이 생성되지 않습니다."
+  "notify.series_stopped.body": "원본 게시물이 삭제되어 더 이상 게시물이 생성되지 않습니다.",
+  "notify.brand_archived.title": "보관된 브랜드의 게시물을 보류했습니다",
+  "notify.brand_archived.body": "브랜드가 보관되어 예약 게시물 {count}개를 보류했습니다. 브랜드를 다시 활성화하거나 게시물을 취소하세요."
 }

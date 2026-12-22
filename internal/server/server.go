@@ -98,6 +98,7 @@ func New(d Deps) http.Handler {
 	accountsSvc.Limiter = d.Limiter
 	integrationsSvc := integrations.New(d.Pool, d.Keys, nil, d.Engine, approvalSvc, notifier)
 	planAPI := &plans.API{Pool: d.Pool, Guard: d.Plans}
+	wsSvc.OnBrandArchive = posts.BrandArchive(d.Engine, notifier)
 	setupAPI := &setup.API{Cfg: d.Cfg, Pool: d.Pool, Registry: registry}
 	if d.Redis != nil {
 		setupAPI.Workers = setup.AsynqWorkers(d.Redis)

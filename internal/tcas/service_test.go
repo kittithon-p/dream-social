@@ -297,3 +297,18 @@ func TestReminderExpiresWithItsDayAndWithdrawnTime(t *testing.T) {
 		t.Fatalf("last day = %+v", r)
 	}
 }
+
+func TestAnArchivedBrandGetsNoReminderPosts(t *testing.T) {
+	f := setup(t, nil)
+	res := f.imp(record(date(10), date(31), "16:30"))
+	if _, err := f.env.Pool.Exec(context.Background(), "UPDATE brands SET status = 'archived' WHERE id = $1", f.o.BrandA); err != nil {
+		t.Fatal(err)
+	}
+	f.verify(*res.ID, "")
+	if err := f.svc.Tick(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	if n := f.scalar("SELECT count(*) FROM posts"); n != "0" {
+		t.Fatalf("posts = %s", n)
+	}
+}

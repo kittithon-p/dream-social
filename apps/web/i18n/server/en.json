@@ -127,5 +127,7 @@
   "notify.series_missed.title": "Recurring posts not published",
   "notify.series_missed.body": "{count, plural, one {# post of a series will not be published} other {# posts of series will not be published}}. Open the series to see why.",
   "notify.series_stopped.title": "A recurring post ended",
-  "notify.series_stopped.body": "The post it repeats was removed, so no more posts are created."
+  "notify.series_stopped.body": "The post it repeats was removed, so no more posts are created.",
+  "notify.brand_archived.title": "Posts held for an archived brand",
+  "notify.brand_archived.body": "{count, plural, one {# scheduled post is held} other {# scheduled posts are held}} because the brand was archived. Make it active again, or cancel the posts."
 }

@@ -66,6 +66,14 @@ func (n *Notifier) SeriesMissed(ctx context.Context, q *store.Queries, workspace
 	return n.queueAlert(ctx, q, workspaceID, &brandID, SeverityWarning, "series_missed", map[string]any{"count": count})
 }
 
+// BrandArchived tells how many scheduled posts are held because their brand was archived.
+func (n *Notifier) BrandArchived(ctx context.Context, q *store.Queries, workspaceID, brandID uuid.UUID, count int) error {
+	if n == nil {
+		return nil
+	}
+	return n.queueAlert(ctx, q, workspaceID, &brandID, SeverityWarning, "brand_archived", map[string]any{"count": count})
+}
+
 // LongPauses reports, once each, the pauses that have lasted longer than after. The scheduler calls it.
 func (n *Notifier) LongPauses(ctx context.Context, after time.Duration, now time.Time) error {
 	return db.InTx(ctx, n.Pool, func(q *store.Queries) error {

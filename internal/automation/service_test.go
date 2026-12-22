@@ -354,3 +354,18 @@ func TestAIRuleTextEditorAndChangedArticle(t *testing.T) {
 		t.Fatalf("run = %+v", got)
 	}
 }
+
+func TestAnArchivedBrandGetsNoDraftFromARule(t *testing.T) {
+	f := setup(t, nil)
+	a := f.rule("article_published", nil, draft)
+	ev := f.article("news")
+	if _, err := f.env.Pool.Exec(context.Background(), "UPDATE brands SET status = 'archived' WHERE id = $1", f.o.BrandA); err != nil {
+		t.Fatal(err)
+	}
+	if err := f.svc.OnArticle(context.Background(), ev); err != nil {
+		t.Fatal(err)
+	}
+	if n := f.scalar("SELECT count(*) FROM posts"); n != "0" {
+		t.Fatalf("posts = %s (%+v)", n, f.runs(a.ID))
+	}
+}

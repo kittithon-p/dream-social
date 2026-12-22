@@ -414,7 +414,8 @@
     "emptyBody": "还没有任何定时内容。可在撰写页或草稿中定时。",
     "upcoming": "{count, plural, other {# 条帖子等待发布}}",
     "noTime": "未设定时间",
-    "overdueNote": "迟到超过一天的帖子会等待您决定。"
+    "overdueNote": "迟到超过一天的帖子会等待您决定。",
+    "brandArchivedPause": "因品牌已归档而暂缓。"
   },
   "approvalsPage": {
     "title": "审批",
@@ -1066,7 +1067,8 @@
     "maxItems": "最多 {max, plural, other {# 项}}",
     "minOneScope": "请至少选择一个权限范围",
     "minOneBrand": "请至少选择一个品牌，或选择“所有品牌”",
-    "currency": "请使用 3 个字母的货币代码，例如 THB"
+    "currency": "请使用 3 个字母的货币代码，例如 THB",
+    "invalid": "此值无效"
   },
   "errors": {
     "generic": "出错了，请重试。",
@@ -1197,7 +1199,7 @@
       "account_unavailable": "社交账号 {account} 已被停用或移除。",
       "brand_mismatch": "目标账号与帖子不属于同一品牌。",
       "no_available_slot": "找不到符合发帖规则的空闲时间（{account}）。",
-      "brand_inactive": "此品牌已停用。",
+      "brand_inactive": "此品牌已归档。要创建、提交或发布帖子，请先重新启用。",
       "version_superseded": "帖子已被编辑。请为新版本定时，不要重发旧版本。",
       "invalid_external_url": "请输入已发布帖子的链接（https://...）。",
       "preview_failed": "无法加载链接预览。",
@@ -1443,7 +1445,7 @@
     "updated": "品牌“{name}”已保存",
     "deleted": "品牌“{name}”已删除",
     "deleteTitle": "删除品牌“{name}”？",
-    "deleteBody": "品牌会被软删除，并从所有列表中消失。如果只是想暂停使用，请改为归档。",
+    "deleteBody": "品牌会被软删除，并从所有列表中消失。如果只是想暂停使用，请改为归档。其定时帖子将不会发布。",
     "deleteConfirm": "删除品牌",
     "notFound": "该品牌不存在，或您无权访问。",
     "readOnly": "只读。编辑需要 brands.manage 权限。",
@@ -1540,7 +1542,8 @@
         "rss": "RSS"
       },
       "saveBrandFirst": "请先保存品牌，再添加网站。"
-    }
+    },
+    "archiveWarning": "已归档品牌的定时帖子会被暂缓，不会发布。重新启用后将分配新时间；迟于一天的帖子等待你决定。"
   },
   "team": {
     "title": "团队",
@@ -2010,7 +2013,7 @@
     "version_superseded": "帖子已被编辑，因此取消了旧版本的发布。",
     "post_not_publishable": "状态为“{status, select, DRAFT {草稿} PENDING_REVIEW {待审核} APPROVED {已批准} REJECTED {已拒绝} SCHEDULED {已定时} QUEUED {排队中} PROCESSING {发布中} PUBLISHED {已发布} PARTIALLY_PUBLISHED {部分发布} FAILED {失败} UNKNOWN {结果未知} CANCELLED {已取消} EXPIRED {已过期} PAUSED {已暂停} other {{status}}}”的帖子不能发布。",
     "account_unavailable": "社交账号已被停用或移除。",
-    "brand_inactive": "此品牌已停用。",
+    "brand_inactive": "品牌已归档。",
     "provider_unavailable": "目前无法向此平台发布。",
     "credential_missing": "账号的连接信息缺失。请重新连接账号。",
     "reconcile_inconclusive": "无法确认帖子是否已发布。请到平台上查看，然后确认结果或重新发送。",

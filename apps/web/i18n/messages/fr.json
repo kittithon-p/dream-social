@@ -414,7 +414,8 @@
     "emptyBody": "Rien n’est encore programmé. Programmez depuis l’éditeur ou les brouillons.",
     "upcoming": "{count, plural, one {# publication en attente} other {# publications en attente}}",
     "noTime": "Aucune heure définie",
-    "overdueNote": "Les publications en retard de plus d’un jour attendront votre décision."
+    "overdueNote": "Les publications en retard de plus d’un jour attendront votre décision.",
+    "brandArchivedPause": "Retenues car la marque est archivée."
   },
   "approvalsPage": {
     "title": "Approbations",
@@ -1066,7 +1067,8 @@
     "maxItems": "{max, plural, one {# élément} other {# éléments}} au maximum",
     "minOneScope": "Sélectionnez au moins une portée",
     "minOneBrand": "Sélectionnez au moins une marque, ou choisissez « Toutes les marques »",
-    "currency": "Utilisez un code de devise à 3 lettres, comme EUR"
+    "currency": "Utilisez un code de devise à 3 lettres, comme EUR",
+    "invalid": "Cette valeur n’est pas valide"
   },
   "errors": {
     "generic": "Une erreur est survenue. Réessayez.",
@@ -1197,7 +1199,7 @@
       "account_unavailable": "Le compte {account} a été désactivé ou supprimé.",
       "brand_mismatch": "Le compte de destination n’appartient pas à la même marque que la publication.",
       "no_available_slot": "Aucun créneau libre conforme aux règles de publication pour {account}.",
-      "brand_inactive": "La marque est désactivée.",
+      "brand_inactive": "Cette marque est archivée. Réactivez-la pour créer, soumettre ou publier ses publications.",
       "version_superseded": "La publication a été modifiée. Programmez la nouvelle version au lieu de renvoyer l’ancienne.",
       "invalid_external_url": "Saisissez le lien de la publication en ligne (https://...).",
       "preview_failed": "Impossible de charger l’aperçu du lien.",
@@ -1443,7 +1445,7 @@
     "updated": "Marque « {name} » enregistrée",
     "deleted": "Marque « {name} » supprimée",
     "deleteTitle": "Supprimer la marque « {name} » ?",
-    "deleteBody": "La marque est supprimée de façon réversible et disparaît de toutes les listes. Pour la suspendre un temps, archivez-la.",
+    "deleteBody": "La marque est supprimée de façon réversible et disparaît de toutes les listes. Pour la suspendre un temps, archivez-la. Ses publications programmées ne seront pas publiées.",
     "deleteConfirm": "Supprimer la marque",
     "notFound": "Cette marque n’existe pas ou vous n’y avez pas accès.",
     "readOnly": "Lecture seule. L’autorisation brands.manage est nécessaire pour modifier.",
@@ -1540,7 +1542,8 @@
         "rss": "RSS"
       },
       "saveBrandFirst": "Enregistrez d’abord la marque, puis ajoutez des sites."
-    }
+    },
+    "archiveWarning": "Les publications programmées d’une marque archivée sont retenues et ne sont pas publiées. À sa réactivation elles reçoivent de nouvelles heures ; celles en retard de plus d’un jour attendent votre décision."
   },
   "team": {
     "title": "Équipe",
@@ -2010,7 +2013,7 @@
     "version_superseded": "La publication a été modifiée, la publication de l’ancienne version a donc été annulée.",
     "post_not_publishable": "Impossible de publier tant que la publication est {status, select, DRAFT {à l’état de brouillon} PENDING_REVIEW {en attente de relecture} APPROVED {approuvée} REJECTED {refusée} SCHEDULED {programmée} QUEUED {en file d’attente} PROCESSING {en cours de publication} PUBLISHED {publiée} PARTIALLY_PUBLISHED {publiée en partie} FAILED {en échec} UNKNOWN {au résultat inconnu} CANCELLED {annulée} EXPIRED {expirée} PAUSED {en pause} other {{status}}}.",
     "account_unavailable": "Le compte social a été désactivé ou supprimé.",
-    "brand_inactive": "La marque est désactivée.",
+    "brand_inactive": "La marque est archivée.",
     "provider_unavailable": "La publication sur cette plateforme n’est pas disponible.",
     "credential_missing": "La connexion du compte est absente. Reconnectez le compte.",
     "reconcile_inconclusive": "Impossible de confirmer que la publication est partie. Vérifiez sur la plateforme, puis confirmez le résultat ou renvoyez.",

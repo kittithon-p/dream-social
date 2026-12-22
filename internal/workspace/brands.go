@@ -313,6 +313,11 @@ func (s *Service) handleUpdateBrand(w http.ResponseWriter, r *http.Request) erro
 		if err := saveRules(ctx, q, out, dto.PublishingRules); err != nil {
 			return err
 		}
+		if out.Status != cur.Status && s.OnBrandArchive != nil {
+			if err := s.OnBrandArchive(ctx, q, a.WorkspaceID, cur.ID, out.Status == "archived"); err != nil {
+				return err
+			}
+		}
 		return audit.Record(ctx, q, r.UserAgent(), audit.Entry{WorkspaceID: &a.WorkspaceID, BrandID: &cur.ID, Action: "brand.update", TargetType: "brand", TargetID: cur.ID.String(), Metadata: map[string]any{"fields": changedFields(req)}})
 	})
 	if err != nil {

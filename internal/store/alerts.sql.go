@@ -16,7 +16,7 @@ const alertClaimLongPauses = `-- name: AlertClaimLongPauses :many
 
 UPDATE queue_pauses SET alerted_at = now()
 WHERE resumed_at IS NULL AND alerted_at IS NULL AND resume_at IS NULL AND paused_at < $1
-  AND NOT (paused_by_type = 'system' AND reason = 'account_health')
+  AND NOT (paused_by_type = 'system' AND reason IN ('account_health', 'brand_archived'))
 RETURNING id, workspace_id, brand_id, paused_at
 `
 
@@ -68,4 +68,43 @@ func (q *Queries) AlertEarlierStops(ctx context.Context, id uuid.UUID) (int64, e
 	var count int64
 	err := row.Scan(&count)
 	return count, err
+}
+
+const listBrandArchivePauses = `-- name: ListBrandArchivePauses :many
+SELECT id, workspace_id, brand_id, social_account_id, content_kind, reason, is_emergency, paused_by_type, paused_by_user_id, paused_at, resume_at, resumed_at, resumed_by, alerted_at FROM queue_pauses WHERE brand_id = $1::uuid AND paused_by_type = 'system' AND reason = 'brand_archived' AND resumed_at IS NULL
+`
+
+func (q *Queries) ListBrandArchivePauses(ctx context.Context, brandID uuid.UUID) ([]QueuePause, error) {
+	rows, err := q.db.Query(ctx, listBrandArchivePauses, brandID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []QueuePause{}
+	for rows.Next() {
+		var i QueuePause
+		if err := rows.Scan(
+			&i.ID,
+			&i.WorkspaceID,
+			&i.BrandID,
+			&i.SocialAccountID,
+			&i.ContentKind,
+			&i.Reason,
+			&i.IsEmergency,
+			&i.PausedByType,
+			&i.PausedByUserID,
+			&i.PausedAt,
+			&i.ResumeAt,
+			&i.ResumedAt,
+			&i.ResumedBy,
+			&i.AlertedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }

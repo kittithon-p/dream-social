@@ -127,5 +127,7 @@
   "notify.series_missed.title": "منشورات متكررة لن تُنشر",
   "notify.series_missed.body": "لن يتم نشر {count} من منشورات السلسلة. افتح السلسلة لمعرفة السبب.",
   "notify.series_stopped.title": "انتهى منشور متكرر",
-  "notify.series_stopped.body": "حُذف المنشور الأصلي، لذا لن تُنشأ منشورات أخرى."
+  "notify.series_stopped.body": "حُذف المنشور الأصلي، لذا لن تُنشأ منشورات أخرى.",
+  "notify.brand_archived.title": "تم حجز منشورات علامة مؤرشفة",
+  "notify.brand_archived.body": "تم حجز {count} من المنشورات المجدولة لأن العلامة أُرشفت. أعد تفعيلها أو ألغِ المنشورات."
 }

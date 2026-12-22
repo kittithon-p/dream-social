@@ -143,6 +143,14 @@ func (s *Service) create(ctx context.Context, tx pgx.Tx, seriesID, occurrenceID 
 	if !occ.DueAt.After(s.Now()) {
 		return false, set(stateMissed, "time_passed", nil)
 	}
+	// Nothing is created for an archived brand; its times wait until it is active again.
+	brand, err := q.GetBrand(ctx, store.GetBrandParams{WorkspaceID: ser.WorkspaceID, ID: ser.BrandID})
+	if db.IsNotFound(err) || (err == nil && brand.Status != "active") {
+		return true, nil
+	}
+	if err != nil {
+		return true, err
+	}
 	src, err := q.GetPost(ctx, store.GetPostParams{WorkspaceID: ser.WorkspaceID, ID: ser.SourcePostID})
 	if db.IsNotFound(err) {
 		if err := q.SetSeriesState(ctx, store.SetSeriesStateParams{State: "stopped", PauseReason: "source_removed", ID: ser.ID}); err != nil {
@@ -289,7 +297,9 @@ func (s *Service) settle(ctx context.Context, w store.WaitingOccurrencesRow) err
 		err = pgx.BeginFunc(ctx, tx, func(sp pgx.Tx) error {
 			return s.scheduleAt(ctx, store.New(sp), ser.CreatedBy, post.ID, *post.ApprovedVersionID, occ.DueAt)
 		})
-		if refused := refusedBy(err); refused != "" {
+		if refused := refusedBy(err); refused == "brand_inactive" {
+			return nil // waits for the brand; missed if its time passes first
+		} else if refused != "" {
 			return set(stateSkipped, refused)
 		}
 		if err != nil {

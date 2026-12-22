@@ -127,5 +127,7 @@
   "notify.series_missed.title": "โพสต์ซ้ำที่ไม่ได้เผยแพร่",
   "notify.series_missed.body": "มี {count} โพสต์ในชุดที่จะไม่ได้เผยแพร่ เปิดโพสต์ซ้ำเพื่อดูสาเหตุ",
   "notify.series_stopped.title": "โพสต์ซ้ำสิ้นสุดแล้ว",
-  "notify.series_stopped.body": "โพสต์ต้นทางถูกลบ จึงไม่สร้างโพสต์เพิ่ม"
+  "notify.series_stopped.body": "โพสต์ต้นทางถูกลบ จึงไม่สร้างโพสต์เพิ่ม",
+  "notify.brand_archived.title": "พักโพสต์ของแบรนด์ที่เก็บถาวร",
+  "notify.brand_archived.body": "พักโพสต์ที่ตั้งเวลาไว้ {count} รายการเพราะแบรนด์ถูกเก็บถาวร เปิดใช้งานแบรนด์อีกครั้ง หรือยกเลิกโพสต์"
 }

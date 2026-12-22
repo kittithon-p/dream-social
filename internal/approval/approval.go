@@ -176,6 +176,9 @@ func (s *Service) SubmitVersion(ctx context.Context, q *store.Queries, post stor
 	if err != nil {
 		return Result{}, err
 	}
+	if brand.Status != "active" {
+		return Result{}, httpx.Coded(http.StatusConflict, "brand_inactive", nil)
+	}
 	policy := PolicyFor(brand)
 	sites, err := q.ListWebsites(ctx, store.ListWebsitesParams{WorkspaceID: post.WorkspaceID, BrandID: post.BrandID})
 	if err != nil {

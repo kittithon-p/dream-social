@@ -414,7 +414,8 @@
     "emptyBody": "予約はまだありません。投稿作成画面か下書きから予約してください。",
     "upcoming": "{count, plural, other {公開待ち # 件}}",
     "noTime": "時刻未設定",
-    "overdueNote": "1日以上遅れた投稿は、あなたの判断を待ちます。"
+    "overdueNote": "1日以上遅れた投稿は、あなたの判断を待ちます。",
+    "brandArchivedPause": "ブランドがアーカイブされているため保留中です。"
   },
   "approvalsPage": {
     "title": "承認",
@@ -1066,7 +1067,8 @@
     "maxItems": "{max, plural, other {# 件}}までです",
     "minOneScope": "スコープを1つ以上選んでください",
     "minOneBrand": "ブランドを1つ以上選ぶか、「全ブランド」を選んでください",
-    "currency": "THB のような3文字の通貨コードを入力してください"
+    "currency": "THB のような3文字の通貨コードを入力してください",
+    "invalid": "この値は正しくありません"
   },
   "errors": {
     "generic": "問題が発生しました。もう一度お試しください。",
@@ -1197,7 +1199,7 @@
       "account_unavailable": "SNS アカウント {account} は無効化または削除されました。",
       "brand_mismatch": "投稿先アカウントが投稿と同じブランドではありません。",
       "no_available_slot": "{account} の投稿ルールに合う空き時間が見つかりません。",
-      "brand_inactive": "このブランドは無効です。",
+      "brand_inactive": "このブランドはアーカイブされています。投稿の作成・申請・公開には、ブランドを再度有効にしてください。",
       "version_superseded": "投稿が編集されました。古いバージョンを再送せず、新しいバージョンを予約してください。",
       "invalid_external_url": "公開された投稿のリンク（https://...）を入力してください。",
       "preview_failed": "リンクのプレビューを読み込めませんでした。",
@@ -1443,7 +1445,7 @@
     "updated": "ブランド「{name}」を保存しました",
     "deleted": "ブランド「{name}」を削除しました",
     "deleteTitle": "ブランド「{name}」を削除しますか？",
-    "deleteBody": "ブランドは論理削除され、すべての一覧から消えます。一時的に止めたい場合はアーカイブしてください。",
+    "deleteBody": "ブランドは論理削除され、すべての一覧から消えます。一時的に止めたい場合はアーカイブしてください。予約投稿は公開されません。",
     "deleteConfirm": "ブランドを削除",
     "notFound": "このブランドは存在しないか、アクセス権がありません。",
     "readOnly": "閲覧のみです。編集には brands.manage 権限が必要です。",
@@ -1540,7 +1542,8 @@
         "rss": "RSS"
       },
       "saveBrandFirst": "先にブランドを保存してから、サイトを追加してください。"
-    }
+    },
+    "archiveWarning": "アーカイブしたブランドの予約投稿は保留され、公開されません。再度有効にすると新しい時間が設定され、1日以上遅れた投稿は判断待ちになります。"
   },
   "team": {
     "title": "チーム",
@@ -2010,7 +2013,7 @@
     "version_superseded": "投稿が編集されたため、旧バージョンの公開をキャンセルしました。",
     "post_not_publishable": "状態が「{status, select, DRAFT {下書き} PENDING_REVIEW {承認待ち} APPROVED {承認済み} REJECTED {却下} SCHEDULED {予約済み} QUEUED {キュー待ち} PROCESSING {公開処理中} PUBLISHED {公開済み} PARTIALLY_PUBLISHED {一部公開} FAILED {失敗} UNKNOWN {結果不明} CANCELLED {キャンセル} EXPIRED {期限切れ} PAUSED {一時停止} other {{status}}}」の投稿は公開できません。",
     "account_unavailable": "SNS アカウントは無効化または削除されました。",
-    "brand_inactive": "このブランドは無効です。",
+    "brand_inactive": "ブランドはアーカイブされています。",
     "provider_unavailable": "このプラットフォームへの公開は利用できません。",
     "credential_missing": "アカウントの接続情報がありません。再接続してください。",
     "reconcile_inconclusive": "投稿が公開されたか確認できませんでした。プラットフォームを確認してから、結果を確定するか再送信してください。",

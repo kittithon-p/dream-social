@@ -314,11 +314,17 @@ func (e *Engine) recheck(ctx context.Context, tx pgx.Tx, r *run) (bool, error) {
 		return true, e.applyFinish(ctx, tx, r, f)
 	}
 	brand, err := q.GetBrand(ctx, store.GetBrandParams{WorkspaceID: post.WorkspaceID, ID: post.BrandID})
-	if errors.Is(err, pgx.ErrNoRows) || (err == nil && brand.Status != "active") {
+	if errors.Is(err, pgx.ErrNoRows) {
 		return true, e.applyFinish(ctx, tx, r, failTarget("permanent", CodeBrandInactive, msgBrandInactive, "recheck"))
 	}
 	if err != nil {
 		return false, err
+	}
+	// An archived brand can come back: its post waits like one of a paused queue.
+	if brand.Status != "active" {
+		runAt := e.now().Add(e.opt.PauseRecheckDelay)
+		return true, e.applyFinish(ctx, tx, r, finish{targetStatus: StatusPaused, reason: msgBrandInactive, jobStatus: JobQueued, runAt: &runAt,
+			level: "info", step: "recheck", logMsg: "brand archived"})
 	}
 	r.brand = brand
 	if r.reconcile && (t.Status == StatusProcessing || t.Status == StatusUnknown || t.Status == StatusQueued) {

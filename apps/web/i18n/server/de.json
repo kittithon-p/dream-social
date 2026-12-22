@@ -127,5 +127,7 @@
   "notify.series_missed.title": "Wiederkehrende Beiträge nicht veröffentlicht",
   "notify.series_missed.body": "{count, plural, one {# Beitrag einer Serie wird nicht veröffentlicht} other {# Beiträge von Serien werden nicht veröffentlicht}}. Öffne die Serie, um den Grund zu sehen.",
   "notify.series_stopped.title": "Ein wiederkehrender Beitrag ist beendet",
-  "notify.series_stopped.body": "Der wiederholte Beitrag wurde entfernt, es werden keine weiteren erstellt."
+  "notify.series_stopped.body": "Der wiederholte Beitrag wurde entfernt, es werden keine weiteren erstellt.",
+  "notify.brand_archived.title": "Beiträge einer archivierten Marke zurückgehalten",
+  "notify.brand_archived.body": "{count, plural, one {# geplanter Beitrag wird zurückgehalten} other {# geplante Beiträge werden zurückgehalten}}, weil die Marke archiviert wurde. Aktiviere sie wieder oder brich die Beiträge ab."
 }

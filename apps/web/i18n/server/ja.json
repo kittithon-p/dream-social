@@ -127,5 +127,7 @@
   "notify.series_missed.title": "公開されない繰り返し投稿",
   "notify.series_missed.body": "シリーズの {count} 件の投稿は公開されません。理由はシリーズを開いて確認してください。",
   "notify.series_stopped.title": "繰り返し投稿が終了しました",
-  "notify.series_stopped.body": "元の投稿が削除されたため、これ以上投稿は作成されません。"
+  "notify.series_stopped.body": "元の投稿が削除されたため、これ以上投稿は作成されません。",
+  "notify.brand_archived.title": "アーカイブしたブランドの投稿を保留しました",
+  "notify.brand_archived.body": "ブランドがアーカイブされたため、{count} 件の予約投稿を保留しました。ブランドを再度有効にするか、投稿をキャンセルしてください。"
 }

@@ -34,6 +34,9 @@ func pauseReason(code string, p store.QueuePause) (string, map[string]any) {
 	if p.PausedByType == "system" && p.Reason == healthPauseReason {
 		return "account_unhealthy", nil
 	}
+	if p.PausedByType == "system" && p.Reason == "brand_archived" {
+		return msgBrandInactive, nil
+	}
 	if p.Reason == "" {
 		return code, nil
 	}

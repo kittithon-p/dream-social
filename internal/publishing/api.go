@@ -669,6 +669,11 @@ func (e *Engine) retryTarget(ctx context.Context, q *store.Queries, workspaceID,
 	if t.Status != StatusFailed && t.Status != StatusUnknown {
 		return false, invalidState("retry_state")
 	}
+	if b, err := q.GetBrand(ctx, store.GetBrandParams{WorkspaceID: workspaceID, ID: t.BrandID}); err == nil && b.Status != "active" {
+		return false, conflict(CodeBrandInactive)
+	} else if err != nil && !errors.Is(err, pgx.ErrNoRows) {
+		return false, err
+	}
 	post, err := q.GetPostByIDForUpdate(ctx, t.PostID)
 	if err != nil {
 		return false, err

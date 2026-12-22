@@ -584,6 +584,9 @@ func (s *Service) handleCreate(w http.ResponseWriter, r *http.Request) error {
 		if err != nil {
 			return err
 		}
+		if err := errIfArchived(b); err != nil {
+			return err
+		}
 		if err := resolveOwnership(ctx, q, a.WorkspaceID, b.ID, &st.Content); err != nil {
 			return err
 		}
@@ -975,6 +978,11 @@ func (s *Service) handleDuplicate(w http.ResponseWriter, r *http.Request) error 
 		}
 		c, err := compose.LoadVersion(ctx, q, src, v)
 		if err != nil {
+			return err
+		}
+		if b, err := loadBrand(ctx, q, src.BrandID); err != nil {
+			return err
+		} else if err := errIfArchived(b); err != nil {
 			return err
 		}
 		// Accounts disconnected since then are dropped; media must still be usable.

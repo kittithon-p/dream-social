@@ -414,7 +414,8 @@
     "emptyBody": "Nada agendado ainda. Agende pelo editor ou pelos rascunhos.",
     "upcoming": "{count, plural, one {# publicação aguardando} other {# publicações aguardando}}",
     "noTime": "Sem horário definido",
-    "overdueNote": "Publicações com mais de um dia de atraso vão esperar sua decisão."
+    "overdueNote": "Publicações com mais de um dia de atraso vão esperar sua decisão.",
+    "brandArchivedPause": "Retidas porque a marca está arquivada."
   },
   "approvalsPage": {
     "title": "Aprovações",
@@ -1066,7 +1067,8 @@
     "maxItems": "No máximo {max, plural, one {# item} other {# itens}}",
     "minOneScope": "Selecione pelo menos um escopo",
     "minOneBrand": "Selecione pelo menos uma marca ou escolha “Todas as marcas”",
-    "currency": "Use um código de moeda de 3 letras, como BRL"
+    "currency": "Use um código de moeda de 3 letras, como BRL",
+    "invalid": "Este valor não é válido"
   },
   "errors": {
     "generic": "Algo deu errado. Tente de novo.",
@@ -1197,7 +1199,7 @@
       "account_unavailable": "A conta {account} foi desativada ou removida.",
       "brand_mismatch": "A conta de destino não pertence à mesma marca da publicação.",
       "no_available_slot": "Nenhum horário livre que siga as regras de publicação foi encontrado para {account}.",
-      "brand_inactive": "A marca está desativada.",
+      "brand_inactive": "Esta marca está arquivada. Ative-a de novo para criar, enviar ou publicar as publicações dela.",
       "version_superseded": "A publicação foi editada. Agende a nova versão em vez de reenviar a antiga.",
       "invalid_external_url": "Informe o link da publicação já no ar (https://...).",
       "preview_failed": "Não foi possível carregar a prévia do link.",
@@ -1443,7 +1445,7 @@
     "updated": "Marca “{name}” salva",
     "deleted": "Marca “{name}” excluída",
     "deleteTitle": "Excluir a marca “{name}”?",
-    "deleteBody": "A marca é excluída de forma reversível e some de todas as listas. Para pausar por um tempo, arquive.",
+    "deleteBody": "A marca é excluída de forma reversível e some de todas as listas. Para pausar por um tempo, arquive. As publicações agendadas dela não serão publicadas.",
     "deleteConfirm": "Excluir marca",
     "notFound": "Esta marca não existe ou você não tem acesso a ela.",
     "readOnly": "Somente leitura. Para editar é preciso a permissão brands.manage.",
@@ -1540,7 +1542,8 @@
         "rss": "RSS"
       },
       "saveBrandFirst": "Salve a marca primeiro e depois adicione sites."
-    }
+    },
+    "archiveWarning": "As publicações agendadas de uma marca arquivada ficam retidas e não são publicadas. Quando a marca voltar, recebem novos horários; as com mais de um dia de atraso esperam sua decisão."
   },
   "team": {
     "title": "Equipe",
@@ -2010,7 +2013,7 @@
     "version_superseded": "A publicação foi editada, então a publicação da versão antiga foi cancelada.",
     "post_not_publishable": "Não é possível publicar enquanto a publicação estiver {status, select, DRAFT {como rascunho} PENDING_REVIEW {aguardando revisão} APPROVED {aprovada} REJECTED {rejeitada} SCHEDULED {agendada} QUEUED {na fila} PROCESSING {sendo publicada} PUBLISHED {publicada} PARTIALLY_PUBLISHED {publicada em parte} FAILED {com falha} UNKNOWN {com resultado desconhecido} CANCELLED {cancelada} EXPIRED {expirada} PAUSED {pausada} other {{status}}}.",
     "account_unavailable": "A conta social foi desativada ou removida.",
-    "brand_inactive": "A marca está desativada.",
+    "brand_inactive": "A marca está arquivada.",
     "provider_unavailable": "Publicar nesta plataforma não está disponível.",
     "credential_missing": "A conexão da conta está faltando. Reconecte a conta.",
     "reconcile_inconclusive": "Não foi possível confirmar se a publicação saiu. Confira na plataforma e confirme o resultado ou reenvie.",

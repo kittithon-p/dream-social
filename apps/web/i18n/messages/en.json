@@ -414,7 +414,8 @@
     "emptyBody": "Nothing is scheduled yet. Schedule from the composer or drafts.",
     "upcoming": "{count, plural, one {# post waiting} other {# posts waiting}}",
     "noTime": "No time set",
-    "overdueNote": "Posts more than a day late will wait for your decision."
+    "overdueNote": "Posts more than a day late will wait for your decision.",
+    "brandArchivedPause": "Held because the brand is archived."
   },
   "approvalsPage": {
     "title": "Approvals",
@@ -1198,7 +1199,7 @@
       "account_unavailable": "The social account {account} was disabled or removed.",
       "brand_mismatch": "The destination account does not belong to the same brand as the post.",
       "no_available_slot": "No free time that follows the posting rules was found for {account}.",
-      "brand_inactive": "The brand is disabled.",
+      "brand_inactive": "This brand is archived. Make it active again to create, submit or publish its posts.",
       "version_superseded": "The post was edited. Schedule the new version instead of sending the old one again.",
       "invalid_external_url": "Enter the link of the published post (https://...).",
       "preview_failed": "The link preview could not be loaded.",
@@ -1444,7 +1445,7 @@
     "updated": "Brand “{name}” saved",
     "deleted": "Brand “{name}” deleted",
     "deleteTitle": "Delete brand “{name}”?",
-    "deleteBody": "The brand is soft-deleted and disappears from every list. To pause it temporarily, archive it instead.",
+    "deleteBody": "The brand is soft-deleted and disappears from every list. To pause it temporarily, archive it instead. Its scheduled posts will not be published.",
     "deleteConfirm": "Delete brand",
     "notFound": "This brand does not exist or you do not have access to it.",
     "readOnly": "Read-only. The brands.manage permission is required to edit.",
@@ -1541,7 +1542,8 @@
         "rss": "RSS"
       },
       "saveBrandFirst": "Save the brand first, then add websites."
-    }
+    },
+    "archiveWarning": "Scheduled posts of an archived brand are held, not published. When the brand is active again they get new times; posts more than a day late wait for your decision."
   },
   "team": {
     "title": "Team",
@@ -2011,7 +2013,7 @@
     "version_superseded": "The post was edited, so publishing of the old version was cancelled.",
     "post_not_publishable": "The post cannot be published while it is {status, select, DRAFT {draft} PENDING_REVIEW {pending review} APPROVED {approved} REJECTED {rejected} SCHEDULED {scheduled} QUEUED {queued} PROCESSING {publishing} PUBLISHED {published} PARTIALLY_PUBLISHED {partially published} FAILED {failed} UNKNOWN {unknown result} CANCELLED {cancelled} EXPIRED {expired} PAUSED {paused} other {{status}}}.",
     "account_unavailable": "The social account was disabled or removed.",
-    "brand_inactive": "The brand is disabled.",
+    "brand_inactive": "The brand is archived.",
     "provider_unavailable": "Publishing to this platform is not available.",
     "credential_missing": "The account connection is missing. Reconnect the account.",
     "reconcile_inconclusive": "It could not be confirmed whether the post was published. Check the platform, then confirm the result or send again.",

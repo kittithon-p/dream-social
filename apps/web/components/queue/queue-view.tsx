@@ -227,7 +227,7 @@ function PauseList({
           <li key={pause.id} className="flex flex-wrap items-center justify-between gap-3 px-4 py-3">
             <div className="min-w-0 space-y-0.5 text-sm">
               <p className="font-medium">{label(pause)}</p>
-              <p className="text-muted-foreground">{pause.paused_by_type === 'system' && pause.reason === 'account_health' ? dict.socialAccounts.healthPause : pause.reason}</p>
+              <p className="text-muted-foreground">{pause.paused_by_type === 'system' && pause.reason === 'account_health' ? dict.socialAccounts.healthPause : pause.paused_by_type === 'system' && pause.reason === 'brand_archived' ? dict.queuePage.brandArchivedPause : pause.reason}</p>
               <p className="text-xs text-muted-foreground">
                 <Time value={pause.paused_at} />
               </p>

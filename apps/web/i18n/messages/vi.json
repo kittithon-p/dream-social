@@ -414,7 +414,8 @@
     "emptyBody": "Chưa có gì được lên lịch. Hãy lên lịch từ trang soạn bài hoặc bản nháp.",
     "upcoming": "{count, plural, other {# bài chờ đăng}}",
     "noTime": "Chưa đặt giờ",
-    "overdueNote": "Bài trễ hơn một ngày sẽ chờ bạn quyết định."
+    "overdueNote": "Bài trễ hơn một ngày sẽ chờ bạn quyết định.",
+    "brandArchivedPause": "Đang giữ vì thương hiệu đã lưu trữ."
   },
   "approvalsPage": {
     "title": "Phê duyệt",
@@ -1066,7 +1067,8 @@
     "maxItems": "Tối đa {max, plural, other {# mục}}",
     "minOneScope": "Chọn ít nhất một phạm vi quyền",
     "minOneBrand": "Chọn ít nhất một thương hiệu, hoặc chọn “Mọi thương hiệu”",
-    "currency": "Dùng mã tiền tệ 3 chữ cái, ví dụ THB"
+    "currency": "Dùng mã tiền tệ 3 chữ cái, ví dụ THB",
+    "invalid": "Giá trị này không hợp lệ"
   },
   "errors": {
     "generic": "Đã xảy ra lỗi. Hãy thử lại.",
@@ -1197,7 +1199,7 @@
       "account_unavailable": "Tài khoản {account} đã bị tắt hoặc gỡ.",
       "brand_mismatch": "Tài khoản đăng không cùng thương hiệu với bài.",
       "no_available_slot": "Không tìm được giờ trống phù hợp quy tắc đăng cho {account}.",
-      "brand_inactive": "Thương hiệu này đã ngừng hoạt động.",
+      "brand_inactive": "Thương hiệu này đã được lưu trữ. Hãy kích hoạt lại để tạo, gửi duyệt hoặc đăng bài.",
       "version_superseded": "Bài đã được sửa. Hãy lên lịch phiên bản mới thay vì gửi lại bản cũ.",
       "invalid_external_url": "Nhập liên kết của bài đã đăng (https://...).",
       "preview_failed": "Không tải được bản xem trước liên kết.",
@@ -1443,7 +1445,7 @@
     "updated": "Đã lưu thương hiệu “{name}”",
     "deleted": "Đã xóa thương hiệu “{name}”",
     "deleteTitle": "Xóa thương hiệu “{name}”?",
-    "deleteBody": "Thương hiệu được xóa mềm và biến mất khỏi mọi danh sách. Nếu chỉ muốn tạm ngừng, hãy lưu trữ.",
+    "deleteBody": "Thương hiệu được xóa mềm và biến mất khỏi mọi danh sách. Nếu chỉ muốn tạm ngừng, hãy lưu trữ. Các bài đã lên lịch sẽ không được đăng.",
     "deleteConfirm": "Xóa thương hiệu",
     "notFound": "Thương hiệu không tồn tại hoặc bạn không có quyền.",
     "readOnly": "Chỉ xem. Cần quyền brands.manage để sửa.",
@@ -1540,7 +1542,8 @@
         "rss": "RSS"
       },
       "saveBrandFirst": "Hãy lưu thương hiệu trước rồi thêm website."
-    }
+    },
+    "archiveWarning": "Bài đã lên lịch của thương hiệu lưu trữ sẽ bị giữ lại, không đăng. Khi kích hoạt lại, bài nhận giờ mới; bài trễ hơn một ngày chờ bạn quyết định."
   },
   "team": {
     "title": "Nhóm",
@@ -2010,7 +2013,7 @@
     "version_superseded": "Bài đã được sửa nên đã hủy đăng phiên bản cũ.",
     "post_not_publishable": "Không thể đăng bài đang ở trạng thái “{status, select, DRAFT {bản nháp} PENDING_REVIEW {chờ duyệt} APPROVED {đã duyệt} REJECTED {bị từ chối} SCHEDULED {đã lên lịch} QUEUED {trong hàng đợi} PROCESSING {đang đăng} PUBLISHED {đã đăng} PARTIALLY_PUBLISHED {đăng một phần} FAILED {thất bại} UNKNOWN {chưa rõ kết quả} CANCELLED {đã hủy} EXPIRED {hết hạn} PAUSED {tạm dừng} other {{status}}}”.",
     "account_unavailable": "Tài khoản mạng xã hội đã bị tắt hoặc gỡ.",
-    "brand_inactive": "Thương hiệu này đã ngừng hoạt động.",
+    "brand_inactive": "Thương hiệu đã được lưu trữ.",
     "provider_unavailable": "Hiện không đăng được lên nền tảng này.",
     "credential_missing": "Thiếu thông tin kết nối của tài khoản. Hãy kết nối lại.",
     "reconcile_inconclusive": "Không xác nhận được bài đã đăng hay chưa. Hãy kiểm tra trên nền tảng, rồi xác nhận kết quả hoặc gửi lại.",

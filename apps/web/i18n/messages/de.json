@@ -414,7 +414,8 @@
     "emptyBody": "Noch nichts geplant. Planen Sie im Editor oder aus den Entwürfen.",
     "upcoming": "{count, plural, one {# Beitrag wartet} other {# Beiträge warten}}",
     "noTime": "Kein Zeitpunkt festgelegt",
-    "overdueNote": "Beiträge, die mehr als einen Tag zu spät sind, warten auf deine Entscheidung."
+    "overdueNote": "Beiträge, die mehr als einen Tag zu spät sind, warten auf deine Entscheidung.",
+    "brandArchivedPause": "Zurückgehalten, weil die Marke archiviert ist."
   },
   "approvalsPage": {
     "title": "Freigaben",
@@ -1066,7 +1067,8 @@
     "maxItems": "Höchstens {max, plural, one {# Eintrag} other {# Einträge}}",
     "minOneScope": "Wählen Sie mindestens einen Geltungsbereich",
     "minOneBrand": "Wählen Sie mindestens eine Marke oder „Alle Marken“",
-    "currency": "Verwenden Sie einen dreistelligen Währungscode wie EUR"
+    "currency": "Verwenden Sie einen dreistelligen Währungscode wie EUR",
+    "invalid": "Dieser Wert ist ungültig"
   },
   "errors": {
     "generic": "Etwas ist schiefgegangen. Bitte versuchen Sie es erneut.",
@@ -1197,7 +1199,7 @@
       "account_unavailable": "Das Konto {account} wurde deaktiviert oder entfernt.",
       "brand_mismatch": "Das Zielkonto gehört nicht zur selben Marke wie der Beitrag.",
       "no_available_slot": "Für {account} wurde kein freier Zeitpunkt gefunden, der den Regeln entspricht.",
-      "brand_inactive": "Die Marke ist deaktiviert.",
+      "brand_inactive": "Diese Marke ist archiviert. Aktiviere sie wieder, um Beiträge zu erstellen, einzureichen oder zu veröffentlichen.",
       "version_superseded": "Der Beitrag wurde bearbeitet. Planen Sie die neue Version, statt die alte erneut zu senden.",
       "invalid_external_url": "Geben Sie den Link zum veröffentlichten Beitrag ein (https://...).",
       "preview_failed": "Die Linkvorschau konnte nicht geladen werden.",
@@ -1443,7 +1445,7 @@
     "updated": "Marke „{name}“ gespeichert",
     "deleted": "Marke „{name}“ gelöscht",
     "deleteTitle": "Marke „{name}“ löschen?",
-    "deleteBody": "Die Marke wird wiederherstellbar gelöscht und verschwindet aus allen Listen. Zum vorübergehenden Pausieren archivieren Sie sie.",
+    "deleteBody": "Die Marke wird wiederherstellbar gelöscht und verschwindet aus allen Listen. Zum vorübergehenden Pausieren archivieren Sie sie. Ihre geplanten Beiträge werden nicht veröffentlicht.",
     "deleteConfirm": "Marke löschen",
     "notFound": "Diese Marke gibt es nicht oder Sie haben keinen Zugriff.",
     "readOnly": "Nur lesen. Zum Bearbeiten ist die Berechtigung brands.manage nötig.",
@@ -1540,7 +1542,8 @@
         "rss": "RSS"
       },
       "saveBrandFirst": "Speichern Sie zuerst die Marke und fügen Sie dann Websites hinzu."
-    }
+    },
+    "archiveWarning": "Geplante Beiträge einer archivierten Marke werden zurückgehalten und nicht veröffentlicht. Ist die Marke wieder aktiv, erhalten sie neue Zeiten; mehr als einen Tag überfällige warten auf deine Entscheidung."
   },
   "team": {
     "title": "Team",
@@ -2010,7 +2013,7 @@
     "version_superseded": "Der Beitrag wurde bearbeitet, daher wurde die Veröffentlichung der alten Version abgebrochen.",
     "post_not_publishable": "Der Beitrag kann nicht veröffentlicht werden, solange er {status, select, DRAFT {als Entwurf} PENDING_REVIEW {in Prüfung} APPROVED {freigegeben} REJECTED {abgelehnt} SCHEDULED {geplant} QUEUED {in der Warteschlange} PROCESSING {in Veröffentlichung} PUBLISHED {veröffentlicht} PARTIALLY_PUBLISHED {teilweise veröffentlicht} FAILED {fehlgeschlagen} UNKNOWN {mit unbekanntem Ergebnis} CANCELLED {abgebrochen} EXPIRED {abgelaufen} PAUSED {pausiert} other {{status}}} ist.",
     "account_unavailable": "Das Social-Konto wurde deaktiviert oder entfernt.",
-    "brand_inactive": "Die Marke ist deaktiviert.",
+    "brand_inactive": "Die Marke ist archiviert.",
     "provider_unavailable": "Die Veröffentlichung auf dieser Plattform ist nicht verfügbar.",
     "credential_missing": "Die Kontoverbindung fehlt. Verbinden Sie das Konto neu.",
     "reconcile_inconclusive": "Es ließ sich nicht bestätigen, ob der Beitrag veröffentlicht wurde. Prüfen Sie die Plattform und bestätigen Sie das Ergebnis oder senden Sie erneut.",

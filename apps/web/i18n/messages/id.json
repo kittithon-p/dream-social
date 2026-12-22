@@ -414,7 +414,8 @@
     "emptyBody": "Belum ada yang dijadwalkan. Jadwalkan dari penulis postingan atau draf.",
     "upcoming": "{count, plural, other {# postingan menunggu}}",
     "noTime": "Waktu belum ditentukan",
-    "overdueNote": "Postingan yang terlambat lebih dari sehari akan menunggu keputusan Anda."
+    "overdueNote": "Postingan yang terlambat lebih dari sehari akan menunggu keputusan Anda.",
+    "brandArchivedPause": "Ditahan karena merek diarsipkan."
   },
   "approvalsPage": {
     "title": "Persetujuan",
@@ -1066,7 +1067,8 @@
     "maxItems": "Maksimal {max, plural, other {# item}}",
     "minOneScope": "Pilih minimal satu cakupan",
     "minOneBrand": "Pilih minimal satu merek, atau pilih “Semua merek”",
-    "currency": "Gunakan kode mata uang 3 huruf seperti THB"
+    "currency": "Gunakan kode mata uang 3 huruf seperti THB",
+    "invalid": "Nilai ini tidak valid"
   },
   "errors": {
     "generic": "Terjadi kesalahan. Silakan coba lagi.",
@@ -1197,7 +1199,7 @@
       "account_unavailable": "Akun media sosial {account} dinonaktifkan atau dihapus.",
       "brand_mismatch": "Akun tujuan bukan milik merek yang sama dengan postingan.",
       "no_available_slot": "Tidak ditemukan waktu kosong yang sesuai aturan posting untuk {account}.",
-      "brand_inactive": "Merek ini dinonaktifkan.",
+      "brand_inactive": "Merek ini diarsipkan. Aktifkan lagi untuk membuat, mengajukan, atau menerbitkan postingannya.",
       "version_superseded": "Postingan sudah diedit. Jadwalkan versi baru, jangan kirim yang lama lagi.",
       "invalid_external_url": "Masukkan tautan postingan yang terbit (https://...).",
       "preview_failed": "Pratinjau tautan gagal dimuat.",
@@ -1443,7 +1445,7 @@
     "updated": "Merek “{name}” disimpan",
     "deleted": "Merek “{name}” dihapus",
     "deleteTitle": "Hapus merek “{name}”?",
-    "deleteBody": "Merek dihapus lunak dan hilang dari semua daftar. Untuk menjeda sementara, arsipkan saja.",
+    "deleteBody": "Merek dihapus lunak dan hilang dari semua daftar. Untuk menjeda sementara, arsipkan saja. Postingan terjadwalnya tidak akan diterbitkan.",
     "deleteConfirm": "Hapus merek",
     "notFound": "Merek ini tidak ada atau Anda tidak punya akses.",
     "readOnly": "Hanya baca. Perlu izin brands.manage untuk mengedit.",
@@ -1540,7 +1542,8 @@
         "rss": "RSS"
       },
       "saveBrandFirst": "Simpan merek dulu, baru tambahkan situs web."
-    }
+    },
+    "archiveWarning": "Postingan terjadwal dari merek yang diarsipkan ditahan, tidak diterbitkan. Saat merek aktif lagi, postingan mendapat waktu baru; yang terlambat lebih dari sehari menunggu keputusan Anda."
   },
   "team": {
     "title": "Tim",
@@ -2010,7 +2013,7 @@
     "version_superseded": "Postingan diedit, jadi penerbitan versi lama dibatalkan.",
     "post_not_publishable": "Postingan tidak bisa diterbitkan saat berstatus {status, select, DRAFT {draf} PENDING_REVIEW {menunggu peninjauan} APPROVED {disetujui} REJECTED {ditolak} SCHEDULED {terjadwal} QUEUED {dalam antrean} PROCESSING {sedang diterbitkan} PUBLISHED {terbit} PARTIALLY_PUBLISHED {terbit sebagian} FAILED {gagal} UNKNOWN {hasil tidak diketahui} CANCELLED {dibatalkan} EXPIRED {kedaluwarsa} PAUSED {dijeda} other {{status}}}.",
     "account_unavailable": "Akun media sosial dinonaktifkan atau dihapus.",
-    "brand_inactive": "Merek ini dinonaktifkan.",
+    "brand_inactive": "Merek diarsipkan.",
     "provider_unavailable": "Penerbitan ke platform ini tidak tersedia.",
     "credential_missing": "Koneksi akun hilang. Hubungkan ulang akunnya.",
     "reconcile_inconclusive": "Tidak bisa dipastikan apakah postingan sudah terbit. Periksa platform, lalu konfirmasi hasilnya atau kirim lagi.",

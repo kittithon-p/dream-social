@@ -38,6 +38,11 @@ type Draft struct {
 // belong to the brand.
 func CreateDraft(ctx context.Context, q *store.Queries, d Draft) (store.Post, store.PostVersion, error) {
 	var v store.PostVersion
+	if b, err := q.GetBrand(ctx, store.GetBrandParams{WorkspaceID: d.WorkspaceID, ID: d.BrandID}); err != nil {
+		return store.Post{}, v, err
+	} else if err := errIfArchived(b); err != nil {
+		return store.Post{}, v, err
+	}
 	d.Content.ExpiresAt = d.ExpiresAt
 	if d.Content.ContentKind == "" {
 		d.Content.ContentKind = "feed"

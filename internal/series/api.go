@@ -85,6 +85,11 @@ func (s *Service) source(r *http.Request, q *store.Queries) (store.Post, store.P
 	if err != nil {
 		return post, v, "", err
 	}
+	if b, err := q.GetBrand(r.Context(), store.GetBrandParams{WorkspaceID: post.WorkspaceID, ID: post.BrandID}); err != nil {
+		return post, v, "", err
+	} else if b.Status != "active" {
+		return post, v, "", httpx.Coded(http.StatusConflict, "brand_inactive", nil)
+	}
 	if post.CurrentVersionID == nil {
 		return post, v, "", httpx.Conflict("no_content", "post has no content")
 	}

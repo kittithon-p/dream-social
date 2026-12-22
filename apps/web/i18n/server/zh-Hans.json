@@ -127,5 +127,7 @@
   "notify.series_missed.title": "定期帖子未发布",
   "notify.series_missed.body": "系列中有 {count} 条帖子不会发布。打开系列查看原因。",
   "notify.series_stopped.title": "定期帖子已结束",
-  "notify.series_stopped.body": "原帖子已删除，不会再创建新帖子。"
+  "notify.series_stopped.body": "原帖子已删除，不会再创建新帖子。",
+  "notify.brand_archived.title": "已暂缓归档品牌的帖子",
+  "notify.brand_archived.body": "品牌已归档，{count} 条定时帖子已暂缓。请重新启用品牌，或取消这些帖子。"
 }

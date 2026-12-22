@@ -12,6 +12,7 @@ import (
 	"time"
 
 	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 	"github.com/jackc/pgx/v5/pgxpool"
 
@@ -142,6 +143,14 @@ func (s *Service) Reconcile(ctx context.Context, wsID, programID uuid.UUID) erro
 		return err
 	}
 	return s.scheduleApproved(ctx, wsID, programID)
+}
+
+func (r *run) brandActive(ctx context.Context) (bool, error) {
+	b, err := r.q.GetBrand(ctx, store.GetBrandParams{WorkspaceID: r.prog.WorkspaceID, ID: r.prog.BrandID})
+	if errors.Is(err, pgx.ErrNoRows) {
+		return false, nil
+	}
+	return err == nil && b.Status == "active", err
 }
 
 func (r *run) rows(ctx context.Context) ([]store.TcasReminder, error) {
@@ -505,6 +514,9 @@ func (r *run) submit(ctx context.Context, post store.Post, v store.PostVersion, 
 
 // revise writes new text for a post whose data changed; it needs a person again whatever the policy says.
 func (r *run) revise(ctx context.Context, postID uuid.UUID, group []store.TcasReminder) error {
+	if ok, err := r.brandActive(ctx); err != nil || !ok {
+		return err
+	}
 	post, err := r.q.GetPostByIDForUpdate(ctx, postID)
 	if err != nil {
 		return err
@@ -526,6 +538,10 @@ func (r *run) revise(ctx context.Context, postID uuid.UUID, group []store.TcasRe
 
 // createPosts makes one draft per offset and time for the reminders that have none yet.
 func (r *run) createPosts(ctx context.Context, order []string) error {
+	// Nothing is written for an archived brand; its reminders wait.
+	if ok, err := r.brandActive(ctx); err != nil || !ok {
+		return err
+	}
 	rows, err := r.rows(ctx)
 	if err != nil {
 		return err

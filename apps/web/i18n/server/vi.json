@@ -127,5 +127,7 @@
   "notify.series_missed.title": "Bài đăng lặp lại không được đăng",
   "notify.series_missed.body": "{count} bài trong chuỗi sẽ không được đăng. Mở chuỗi để xem lý do.",
   "notify.series_stopped.title": "Bài đăng lặp lại đã kết thúc",
-  "notify.series_stopped.body": "Bài gốc đã bị xóa nên không tạo thêm bài nào."
+  "notify.series_stopped.body": "Bài gốc đã bị xóa nên không tạo thêm bài nào.",
+  "notify.brand_archived.title": "Đã giữ bài của thương hiệu lưu trữ",
+  "notify.brand_archived.body": "{count} bài đã lên lịch bị giữ vì thương hiệu đã được lưu trữ. Hãy kích hoạt lại hoặc hủy các bài."
 }

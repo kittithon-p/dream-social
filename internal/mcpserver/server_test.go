@@ -866,3 +866,13 @@ func TestUploadURLIsNeverStored(t *testing.T) {
 		t.Fatalf("leaked = %d, uploads = %d, %v", leaked, f.uploads, err)
 	}
 }
+
+func TestAnArchivedBrandTakesNoDraftFromAnAIClient(t *testing.T) {
+	f := newMCP(t)
+	token, _ := f.token(allScopes, nil)
+	s := f.connect(token, "")
+	if _, err := f.env.Pool.Exec(t.Context(), "UPDATE brands SET status = 'archived' WHERE id = $1", f.owner.BrandA); err != nil {
+		t.Fatal(err)
+	}
+	s.fails("brand_inactive", "create_draft", with(f.content("draft"), "idempotency_key", key()))
+}

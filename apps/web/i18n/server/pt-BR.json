@@ -127,5 +127,7 @@
   "notify.series_missed.title": "Publicações recorrentes não publicadas",
   "notify.series_missed.body": "{count, plural, one {# publicação de uma série não será publicada} other {# publicações de séries não serão publicadas}}. Abra a série para ver o motivo.",
   "notify.series_stopped.title": "Uma publicação recorrente terminou",
-  "notify.series_stopped.body": "A publicação repetida foi removida, então não são criadas outras."
+  "notify.series_stopped.body": "A publicação repetida foi removida, então não são criadas outras.",
+  "notify.brand_archived.title": "Publicações retidas de uma marca arquivada",
+  "notify.brand_archived.body": "{count, plural, one {# publicação agendada está retida} other {# publicações agendadas estão retidas}} porque a marca foi arquivada. Ative-a de novo ou cancele as publicações."
 }

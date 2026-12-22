@@ -127,5 +127,7 @@
   "notify.series_missed.title": "Publications récurrentes non publiées",
   "notify.series_missed.body": "{count, plural, one {# publication d’une série ne sera pas publiée} other {# publications de séries ne seront pas publiées}}. Ouvrez la série pour voir pourquoi.",
   "notify.series_stopped.title": "Une publication récurrente est terminée",
-  "notify.series_stopped.body": "La publication répétée a été supprimée : aucune autre ne sera créée."
+  "notify.series_stopped.body": "La publication répétée a été supprimée : aucune autre ne sera créée.",
+  "notify.brand_archived.title": "Publications retenues pour une marque archivée",
+  "notify.brand_archived.body": "{count, plural, one {# publication programmée est retenue} other {# publications programmées sont retenues}} car la marque a été archivée. Réactivez-la ou annulez les publications."
 }

@@ -230,3 +230,24 @@ func TestADeletedWaitingCopyIsCancelled(t *testing.T) {
 		t.Fatal("not cancelled")
 	}
 }
+
+func TestAnArchivedBrandGetsNoPostFromASeries(t *testing.T) {
+	e := newEnv(t)
+	o := e.NewOwner("owner@example.com", map[string]any{"mode": "automatic"})
+	post := e.source(o)
+	far := time.Now().UTC().AddDate(0, 0, 40).Format(time.DateOnly)
+	base := apitest.WS(o.WS, "/posts/"+post.String()+"/series")
+	rule := map[string]any{"kind": "dates", "dates": []string{far + " 10:00"}}
+	apitest.Data[series.DTO](o.C.Do("POST", base, rule).Expect(201))
+	if _, err := e.Pool.Exec(context.Background(), "UPDATE brands SET status = 'archived' WHERE id = $1", o.BrandA); err != nil {
+		t.Fatal(err)
+	}
+	o.C.Do("POST", base, rule).ExpectErr(409, "brand_inactive")
+	e.svc.Now = func() time.Time { return time.Now().Add(20 * 24 * time.Hour) }
+	if err := e.svc.Tick(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	if e.count("SELECT count(*) FROM posts WHERE source = 'recurring'") != 0 || e.count("SELECT count(*) FROM post_occurrences WHERE state = 'planned'") != 1 {
+		t.Fatal("the archived brand got a post, or lost its planned time")
+	}
+}
