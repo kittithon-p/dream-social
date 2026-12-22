@@ -16,6 +16,10 @@ error already_pending
 error already_resumed
 error approval_required
 error automation_paused
+error billing_no_customer
+error billing_plan_set_by_operator
+error billing_subscription_exists
+error billing_unavailable
 error boards_unavailable
 error body_too_large
 error brand_inactive
@@ -89,6 +93,8 @@ error origin_mismatch
 error payload_too_large
 error permission_denied
 error person_required
+error plan_feature_off
+error plan_limit_reached
 error post_processing
 error preview_failed
 error provider_unavailable
@@ -844,10 +850,12 @@ response GET /api/v1/workspaces/{workspaceID}/media/{mediaID} 422 error.params o
 response GET /api/v1/workspaces/{workspaceID}/media/{mediaID} 422 request_id string
 response GET /api/v1/workspaces/{workspaceID}/posts 200
 response GET /api/v1/workspaces/{workspaceID}/posts 200 data array
+response GET /api/v1/workspaces/{workspaceID}/posts 200 data[] 
 response GET /api/v1/workspaces/{workspaceID}/posts 200 data[] object
 response GET /api/v1/workspaces/{workspaceID}/posts 200 data[].approved_version_id string|null (uuid)
 response GET /api/v1/workspaces/{workspaceID}/posts 200 data[].brand_id string (uuid)
 response GET /api/v1/workspaces/{workspaceID}/posts 200 data[].campaign_id string|null (uuid)
+response GET /api/v1/workspaces/{workspaceID}/posts 200 data[].caption_excerpt string
 response GET /api/v1/workspaces/{workspaceID}/posts 200 data[].content_kind string
 response GET /api/v1/workspaces/{workspaceID}/posts 200 data[].created_at string (date-time)
 response GET /api/v1/workspaces/{workspaceID}/posts 200 data[].created_by_type string
@@ -858,6 +866,8 @@ response GET /api/v1/workspaces/{workspaceID}/posts 200 data[].expires_at string
 response GET /api/v1/workspaces/{workspaceID}/posts 200 data[].first_published_at string|null (date-time)
 response GET /api/v1/workspaces/{workspaceID}/posts 200 data[].id string (uuid)
 response GET /api/v1/workspaces/{workspaceID}/posts 200 data[].lock_version integer
+response GET /api/v1/workspaces/{workspaceID}/posts 200 data[].providers array
+response GET /api/v1/workspaces/{workspaceID}/posts 200 data[].providers[] string
 response GET /api/v1/workspaces/{workspaceID}/posts 200 data[].source string
 response GET /api/v1/workspaces/{workspaceID}/posts 200 data[].status string [DRAFT, PENDING_REVIEW, APPROVED, REJECTED, SCHEDULED, QUEUED, PROCESSING, PUBLISHED, PARTIALLY_PUBLISHED, FAILED, UNKNOWN, CANCELLED, EXPIRED, PAUSED]
 response GET /api/v1/workspaces/{workspaceID}/posts 200 data[].status_changed_at string (date-time)
