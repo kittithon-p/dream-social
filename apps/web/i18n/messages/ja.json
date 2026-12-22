@@ -325,7 +325,8 @@
         "all": "すべて",
         "DRAFT": "下書き",
         "REJECTED": "却下",
-        "PENDING_REVIEW": "承認待ち"
+        "PENDING_REVIEW": "承認待ち",
+        "APPROVED": "承認済み"
       }
     },
     "published": {
@@ -449,7 +450,8 @@
     "cannotApprove": "承認の権限がありません（posts.approve）。",
     "added": "追加",
     "removed": "削除",
-    "renderedPreview": "投稿先ごとの公開される本文"
+    "renderedPreview": "投稿先ごとの公開される本文",
+    "openPost": "投稿を開く"
   },
   "mediaPage": {
     "title": "メディアライブラリ",
@@ -617,7 +619,7 @@
     "liveConfirm": "本番公開を有効にする",
     "modeChanged": "モードを{mode}に変更しました",
     "mock": {
-      "title": "モックアカウント（開発用）",
+      "title": "テストアカウント（どこにも投稿せずに試せます）",
       "body": "モックアカウントは実際のプラットフォームに接続しません。予約、承認、失敗の動作確認に使えます（キャプションに #mock:fail や #mock:retry=2 を入れてください）。",
       "create": "モックアカウントを作成",
       "brand": "ブランド",
@@ -653,7 +655,10 @@
       "first_comment": "最初のコメント"
     },
     "testAccount": "テストアカウント",
-    "testAccountNote": "テストアカウントは {app} の中だけに公開します。実際のプラットフォームには何も届きません。"
+    "testAccountNote": "テストアカウントは {app} の中だけに公開します。実際のプラットフォームには何も届きません。",
+    "healthPause": "毎日の確認で、このアカウントは投稿できなくなっていることがわかりました。予約投稿は、アカウントが使えるようになるまで待機します。",
+    "broken": "このアカウントは投稿できなくなりました。再接続するか、プラットフォーム側で問題を解決してから「今すぐ確認」を使ってください。",
+    "noDailyCheck": "毎日の確認はしません。このプラットフォームの読み取りには費用がかかります。確かめたいときは「今すぐ確認」を使ってください。"
   },
   "oauthCallback": {
     "title": "{platform} アカウントを接続",
@@ -774,7 +779,9 @@
       "publish": {
         "title": "最初の投稿を公開する",
         "body": "投稿を開いてテストアカウントに公開し、一連の流れを確認しましょう。ブランドで承認が必要な場合は、先に申請して承認してください。",
-        "action": "自分の下書きを開く"
+        "action": "自分の下書きを開く",
+        "approve": "内容を確認する",
+        "open": "投稿を開く"
       }
     }
   },
@@ -1457,7 +1464,7 @@
     "fields": {
       "name": "ブランド名",
       "slug": "スラッグ",
-      "slugHint": "API と URL で使います（例：acme-studio）",
+      "slugHint": "API と URL で使います（例：acme-studio）。空欄なら自動で作成します。",
       "color": "ブランドカラー",
       "colorHint": "カレンダーや投稿一覧でブランドを区別します",
       "description": "説明",
@@ -1933,7 +1940,11 @@
     "webhook.rotate_secret": "送信 webhook のシークレットを再発行",
     "brand.posting_schedule_update": "投稿スケジュールを変更",
     "brand.posting_slot_create": "投稿時刻を追加",
-    "brand.posting_slot_delete": "投稿時刻を削除"
+    "brand.posting_slot_delete": "投稿時刻を削除",
+    "social_account.health": "アカウントの定期確認でステータスが変わりました",
+    "brand.hashtag_set_create": "ハッシュタグセットを保存",
+    "brand.hashtag_set_update": "ハッシュタグセットを変更",
+    "brand.hashtag_set_delete": "ハッシュタグセットを削除"
   },
   "languagePicker": {
     "search": "言語を検索",
@@ -2042,7 +2053,8 @@
     "preview_image_required": "LINE では動画や 1 MB を超える画像にプレビュー画像が必要ですが、このファイルにはありません。",
     "deadline_changed": "締切が変わったため、予約しませんでした。",
     "approved_late": "予定日より後に承認されました",
-    "no_allowed_time": "その日は投稿ルールに合う時間がありません"
+    "no_allowed_time": "その日は投稿ルールに合う時間がありません",
+    "account_unhealthy": "このアカウントは投稿できなくなりました。再接続されるまで投稿は待機します。"
   },
   "capabilityReasons": {
     "facebook.token_refresh": "Facebook にはリフレッシュトークンがありません。長期トークンに交換します。取り消された場合（パスワード変更、ページ権限の削除）はアカウントを再接続してください。",
@@ -2487,7 +2499,9 @@
       "skipped": "スキップ",
       "waiting": "待機中",
       "planned": "実行予定"
-    }
+    },
+    "attachPicture": "記事の画像を添付する",
+    "attachPictureHint": "画像は他者のものである可能性があります。"
   },
   "permissions": {
     "workspace.read": "ワークスペースの閲覧",
@@ -2806,6 +2820,21 @@
       "search": "ワークスペースを検索",
       "override": "あなたが指定したプラン",
       "noOverride": "指定なし"
-    }
+    },
+    "featureOff": "ご利用のプランには含まれていません：{name}。"
+  },
+  "hashtagSets": {
+    "title": "ハッシュタグセット",
+    "hint": "保存したハッシュタグのまとまりを、ワンクリックで投稿に挿入できます。",
+    "empty": "保存したセットはまだありません。",
+    "add": "セットを追加",
+    "name": "名前",
+    "edit": "{name} を編集",
+    "remove": "{name} を削除",
+    "deleteTitle": "「{name}」を削除しますか？",
+    "deleteBody": "すでにこれらのハッシュタグを使っている投稿はそのままです。",
+    "deleted": "セットを削除しました",
+    "saved": "セットを保存しました",
+    "insert": "セット {name} を挿入"
   }
 }

@@ -325,7 +325,8 @@
         "all": "全部",
         "DRAFT": "草稿",
         "REJECTED": "已拒绝",
-        "PENDING_REVIEW": "待审核"
+        "PENDING_REVIEW": "待审核",
+        "APPROVED": "已通过"
       }
     },
     "published": {
@@ -449,7 +450,8 @@
     "cannotApprove": "您没有审批权限（posts.approve）。",
     "added": "新增",
     "removed": "删除",
-    "renderedPreview": "各目标将要发布的文字"
+    "renderedPreview": "各目标将要发布的文字",
+    "openPost": "打开帖子"
   },
   "mediaPage": {
     "title": "媒体库",
@@ -617,7 +619,7 @@
     "liveConfirm": "开启正式发布",
     "modeChanged": "模式已改为{mode}",
     "mock": {
-      "title": "模拟账号（开发用）",
+      "title": "测试账号（试用功能，不会发布到任何地方）",
       "body": "模拟账号绝不会连接真实平台。可用来测试定时、审批和失败情形（在文案中加入 #mock:fail 或 #mock:retry=2）。",
       "create": "创建模拟账号",
       "brand": "品牌",
@@ -653,7 +655,10 @@
       "first_comment": "首条评论"
     },
     "testAccount": "测试账号",
-    "testAccountNote": "测试账号只在 {app} 内部发布，不会有任何内容到达真实平台。"
+    "testAccountNote": "测试账号只在 {app} 内部发布，不会有任何内容到达真实平台。",
+    "healthPause": "每日检查发现此账号已无法发布。其定时帖子会等到账号恢复正常。",
+    "broken": "此账号已无法发布。请重新连接，或在平台上解决问题后使用“立即检查”。",
+    "noDailyCheck": "不做每日检查：读取此平台需要付费。需要确认时请使用“立即检查”。"
   },
   "oauthCallback": {
     "title": "连接 {platform} 账号",
@@ -774,7 +779,9 @@
       "publish": {
         "title": "发布第一篇帖子",
         "body": "打开帖子，发布到测试账号，走一遍完整流程。如果品牌要求审核，请先提交并通过审核。",
-        "action": "打开我的草稿"
+        "action": "打开我的草稿",
+        "approve": "审核帖子",
+        "open": "打开帖子"
       }
     }
   },
@@ -1457,7 +1464,7 @@
     "fields": {
       "name": "品牌名称",
       "slug": "Slug",
-      "slugHint": "用于 API 和网址，例如 acme-studio",
+      "slugHint": "用于 API 和网址，例如 acme-studio。留空则自动生成。",
       "color": "品牌颜色",
       "colorHint": "在日历和帖子列表中区分品牌",
       "description": "描述",
@@ -1933,7 +1940,11 @@
     "webhook.rotate_secret": "为发出的 webhook 生成了新密钥",
     "brand.posting_schedule_update": "更改了发布时间表",
     "brand.posting_slot_create": "添加了发布时间",
-    "brand.posting_slot_delete": "删除了一个发布时间"
+    "brand.posting_slot_delete": "删除了一个发布时间",
+    "social_account.health": "账号健康检查更改了状态",
+    "brand.hashtag_set_create": "保存了话题标签组",
+    "brand.hashtag_set_update": "更改了话题标签组",
+    "brand.hashtag_set_delete": "删除了话题标签组"
   },
   "languagePicker": {
     "search": "搜索语言",
@@ -2042,7 +2053,8 @@
     "preview_image_required": "对于视频或超过 1 MB 的图片，LINE 需要一张预览图，而此文件没有。",
     "deadline_changed": "截止时间已更改，因此没有定时。",
     "approved_late": "批准时间晚于计划日期",
-    "no_allowed_time": "当天没有符合发帖规则的时间"
+    "no_allowed_time": "当天没有符合发帖规则的时间",
+    "account_unhealthy": "此账号已无法发布。帖子会等到账号重新连接后发出。"
   },
   "capabilityReasons": {
     "facebook.token_refresh": "Facebook 没有刷新令牌，而是换取长期令牌；如果令牌被撤销（修改密码、主页权限被移除），请重新连接账号。",
@@ -2487,7 +2499,9 @@
       "skipped": "已跳过",
       "waiting": "等待中",
       "planned": "将会执行"
-    }
+    },
+    "attachPicture": "附上文章的图片",
+    "attachPictureHint": "该图片的版权可能属于他人。"
   },
   "permissions": {
     "workspace.read": "查看工作区",
@@ -2806,6 +2820,21 @@
       "search": "搜索工作区",
       "override": "由您指定的套餐",
       "noOverride": "未指定"
-    }
+    },
+    "featureOff": "您的套餐不包含此功能：{name}。"
+  },
+  "hashtagSets": {
+    "title": "话题标签组",
+    "hint": "保存好的话题标签组合，一键插入帖子。",
+    "empty": "还没有保存任何组合。",
+    "add": "添加组合",
+    "name": "名称",
+    "edit": "编辑{name}",
+    "remove": "删除{name}",
+    "deleteTitle": "删除“{name}”？",
+    "deleteBody": "已使用这些话题标签的帖子保持不变。",
+    "deleted": "组合已删除",
+    "saved": "组合已保存",
+    "insert": "插入组合 {name}"
   }
 }

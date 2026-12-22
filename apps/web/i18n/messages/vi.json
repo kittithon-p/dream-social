@@ -325,7 +325,8 @@
         "all": "Tất cả",
         "DRAFT": "Bản nháp",
         "REJECTED": "Bị từ chối",
-        "PENDING_REVIEW": "Chờ duyệt"
+        "PENDING_REVIEW": "Chờ duyệt",
+        "APPROVED": "Đã duyệt"
       }
     },
     "published": {
@@ -449,7 +450,8 @@
     "cannotApprove": "Bạn không có quyền phê duyệt (posts.approve).",
     "added": "Đã thêm",
     "removed": "Đã xóa",
-    "renderedPreview": "Nội dung sẽ đăng cho từng nơi"
+    "renderedPreview": "Nội dung sẽ đăng cho từng nơi",
+    "openPost": "Mở bài"
   },
   "mediaPage": {
     "title": "Thư viện phương tiện",
@@ -617,7 +619,7 @@
     "liveConfirm": "Bật đăng thật",
     "modeChanged": "Đã đổi chế độ thành {mode}",
     "mock": {
-      "title": "Tài khoản giả lập (phát triển)",
+      "title": "Tài khoản thử (dùng thử mà không đăng lên đâu cả)",
       "body": "Tài khoản giả lập không bao giờ liên hệ nền tảng thật. Dùng để thử lên lịch, phê duyệt và tình huống lỗi (thêm #mock:fail hoặc #mock:retry=2 vào chú thích).",
       "create": "Tạo tài khoản giả lập",
       "brand": "Thương hiệu",
@@ -653,7 +655,10 @@
       "first_comment": "Bình luận đầu"
     },
     "testAccount": "Tài khoản thử",
-    "testAccountNote": "Tài khoản thử chỉ đăng bên trong {app}. Không có gì đến nền tảng thật."
+    "testAccountNote": "Tài khoản thử chỉ đăng bên trong {app}. Không có gì đến nền tảng thật.",
+    "healthPause": "Lần kiểm tra hằng ngày cho thấy tài khoản này không còn đăng được. Bài đã lên lịch sẽ chờ đến khi tài khoản hoạt động lại.",
+    "broken": "Tài khoản không còn đăng được. Hãy kết nối lại, hoặc dùng Kiểm tra ngay sau khi xử lý vấn đề trên nền tảng.",
+    "noDailyCheck": "Không kiểm tra hằng ngày: đọc dữ liệu nền tảng này tốn phí. Dùng Kiểm tra ngay khi bạn muốn chắc chắn."
   },
   "oauthCallback": {
     "title": "Kết nối tài khoản {platform}",
@@ -774,7 +779,9 @@
       "publish": {
         "title": "Đăng bài đầu tiên",
         "body": "Mở bài và đăng lên một tài khoản thử để xem toàn bộ quy trình. Nếu thương hiệu yêu cầu duyệt, hãy gửi duyệt và duyệt trước.",
-        "action": "Mở bản nháp của tôi"
+        "action": "Mở bản nháp của tôi",
+        "approve": "Duyệt bài",
+        "open": "Mở bài"
       }
     }
   },
@@ -1457,7 +1464,7 @@
     "fields": {
       "name": "Tên thương hiệu",
       "slug": "Slug",
-      "slugHint": "Dùng trong API và URL, ví dụ acme-studio",
+      "slugHint": "Dùng trong API và URL, ví dụ acme-studio. Để trống thì hệ thống tự tạo.",
       "color": "Màu thương hiệu",
       "colorHint": "Phân biệt thương hiệu trên lịch và danh sách bài",
       "description": "Mô tả",
@@ -1933,7 +1940,11 @@
     "webhook.rotate_secret": "Đã tạo secret mới cho một webhook gửi đi",
     "brand.posting_schedule_update": "Đã đổi lịch đăng bài",
     "brand.posting_slot_create": "Đã thêm giờ đăng",
-    "brand.posting_slot_delete": "Đã xóa một giờ đăng"
+    "brand.posting_slot_delete": "Đã xóa một giờ đăng",
+    "social_account.health": "Kiểm tra tình trạng tài khoản đã đổi trạng thái",
+    "brand.hashtag_set_create": "Đã lưu bộ hashtag",
+    "brand.hashtag_set_update": "Đã sửa bộ hashtag",
+    "brand.hashtag_set_delete": "Đã xóa bộ hashtag"
   },
   "languagePicker": {
     "search": "Tìm ngôn ngữ",
@@ -2042,7 +2053,8 @@
     "preview_image_required": "LINE cần ảnh xem trước cho video hoặc ảnh lớn hơn 1 MB, mà tệp này không có.",
     "deadline_changed": "Hạn chót đã đổi nên không lên lịch.",
     "approved_late": "được duyệt sau ngày dự kiến",
-    "no_allowed_time": "hôm đó không có giờ nào đúng quy tắc đăng"
+    "no_allowed_time": "hôm đó không có giờ nào đúng quy tắc đăng",
+    "account_unhealthy": "Tài khoản này không còn đăng được. Bài sẽ chờ đến khi tài khoản được kết nối lại."
   },
   "capabilityReasons": {
     "facebook.token_refresh": "Facebook không có refresh token. Token dài hạn được đổi lấy; nếu bị thu hồi (đổi mật khẩu, gỡ quyền Trang), hãy kết nối lại tài khoản.",
@@ -2487,7 +2499,9 @@
       "skipped": "Bỏ qua",
       "waiting": "Đang chờ",
       "planned": "Sẽ làm"
-    }
+    },
+    "attachPicture": "Đính kèm ảnh của bài viết",
+    "attachPictureHint": "Ảnh có thể thuộc về người khác."
   },
   "permissions": {
     "workspace.read": "Xem không gian làm việc",
@@ -2806,6 +2820,21 @@
       "search": "Tìm không gian làm việc",
       "override": "Gói do bạn đặt",
       "noOverride": "Không đặt riêng"
-    }
+    },
+    "featureOff": "Gói của bạn không bao gồm: {name}."
+  },
+  "hashtagSets": {
+    "title": "Bộ hashtag",
+    "hint": "Các nhóm hashtag đã lưu để chèn vào bài chỉ với một lần bấm.",
+    "empty": "Chưa có bộ nào được lưu.",
+    "add": "Thêm bộ",
+    "name": "Tên",
+    "edit": "Sửa {name}",
+    "remove": "Xóa {name}",
+    "deleteTitle": "Xóa “{name}”?",
+    "deleteBody": "Các bài đã dùng những hashtag này vẫn giữ nguyên.",
+    "deleted": "Đã xóa bộ",
+    "saved": "Đã lưu bộ",
+    "insert": "Chèn bộ {name}"
   }
 }
