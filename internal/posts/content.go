@@ -303,6 +303,9 @@ func actorFields(ctx context.Context) (typ string, userID, keyID *uuid.UUID) {
 	switch {
 	case p == nil:
 		return "system", nil, nil
+	case p.IsMCP():
+		u := p.UserID
+		return "mcp_oauth", &u, nil
 	case p.IsAPIKey():
 		u, k := p.UserID, p.APIKeyID
 		return "api_key", &u, &k
@@ -561,8 +564,11 @@ func (s *Service) handleCreate(w http.ResponseWriter, r *http.Request) error {
 		}
 		typ, uid, kid := actorFields(ctx)
 		source := "manual"
-		if typ == "api_key" {
+		switch typ {
+		case "api_key":
 			source = "api"
+		case "mcp_oauth":
+			source = "mcp"
 		}
 		post, err := q.CreatePost(ctx, store.CreatePostParams{WorkspaceID: a.WorkspaceID, BrandID: b.ID, CampaignID: st.Content.CampaignID, Title: st.Title,
 			ContentKind: st.Content.ContentKind, ExpiresAt: st.Content.ExpiresAt, Source: source, CreatedByType: typ, CreatedByUserID: uid, CreatedByApiKeyID: kid})

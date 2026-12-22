@@ -154,7 +154,7 @@ var errBadState = httpx.BadRequest("oauth_state_invalid", "การเชื่
 func (s *Service) handleCallback(w http.ResponseWriter, r *http.Request) error {
 	ctx := r.Context()
 	p := identity.PrincipalFrom(ctx)
-	if p == nil || p.IsAPIKey() {
+	if !p.IsSessionUser() {
 		return httpx.Unauthorized("unauthenticated", "sign in to connect an account")
 	}
 	key := chi.URLParam(r, "provider")

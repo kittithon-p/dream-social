@@ -276,7 +276,7 @@ func (s *Service) handleUpdate(w http.ResponseWriter, r *http.Request) error {
 		}
 		goingLive := mode == "live" && acct.PublishMode != "live"
 		if goingLive {
-			if identity.PrincipalFrom(ctx).IsAPIKey() {
+			if !identity.PrincipalFrom(ctx).IsSessionUser() {
 				return httpx.Forbidden("session_required", "only a signed-in person can switch an account to live publishing")
 			}
 			if !req.ConfirmLive {

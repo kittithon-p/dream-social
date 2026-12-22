@@ -60,6 +60,9 @@ func (s *Service) handleListWorkspaces(w http.ResponseWriter, r *http.Request) e
 	ctx := r.Context()
 	p := identity.PrincipalFrom(ctx)
 	out := []WorkspaceDTO{}
+	if p.IsMCP() {
+		return httpx.Forbidden("session_required", "MCP access tokens cannot call the REST API")
+	}
 	if p.IsAPIKey() {
 		ws, err := s.q().GetWorkspace(ctx, p.APIKeyWorkspaceID)
 		if err != nil {

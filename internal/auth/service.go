@@ -229,7 +229,7 @@ func (s *Service) RequireUser(next http.Handler) http.Handler {
 // RequireSessionUser allows only browser sessions (not API keys), for account-level endpoints.
 func RequireSessionUser(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if p := identity.PrincipalFrom(r.Context()); p == nil || p.IsAPIKey() {
+		if p := identity.PrincipalFrom(r.Context()); !p.IsSessionUser() {
 			httpx.WriteError(w, r, httpx.Forbidden("session_required", "this endpoint requires a signed-in user, not an API key"))
 			return
 		}

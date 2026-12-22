@@ -36,6 +36,10 @@ func Record(ctx context.Context, q *store.Queries, userAgent string, e Entry) er
 		}
 		meta[k] = v
 	}
+	p := identity.PrincipalFrom(ctx)
+	if p.IsMCP() {
+		meta["oauth_client_id"] = p.MCPClientID
+	}
 	raw, err := json.Marshal(meta)
 	if err != nil {
 		return err
@@ -43,7 +47,6 @@ func Record(ctx context.Context, q *store.Queries, userAgent string, e Entry) er
 	if len(userAgent) > 512 {
 		userAgent = userAgent[:512]
 	}
-	p := identity.PrincipalFrom(ctx)
 	arg := store.InsertAuditLogParams{
 		WorkspaceID: e.WorkspaceID, BrandID: e.BrandID, ActorType: "system", Action: e.Action, TargetType: e.TargetType,
 		TargetID: e.TargetID, Ip: httpx.ClientIPPtr(ctx), UserAgent: userAgent, RequestID: httpx.RequestID(ctx), Metadata: raw,
@@ -53,6 +56,10 @@ func Record(ctx context.Context, q *store.Queries, userAgent string, e Entry) er
 		arg.ActorType = "api_key"
 		keyID, userID := p.APIKeyID, p.UserID
 		arg.ActorApiKeyID, arg.ActorUserID = &keyID, &userID
+	case p.IsMCP():
+		arg.ActorType = "mcp_oauth"
+		userID := p.UserID
+		arg.ActorUserID = &userID
 	case p != nil:
 		arg.ActorType = "user"
 		userID := p.UserID

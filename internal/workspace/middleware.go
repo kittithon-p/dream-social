@@ -46,6 +46,12 @@ func (s *Service) Resolve(next http.Handler) http.Handler {
 			httpx.WriteError(w, r, errNoWorkspace)
 			return
 		}
+		if p.IsMCP() {
+			// MCP grants are resolved by the MCP server, which limits them to the consented scopes and brands. The REST
+			// routes would hand them the user's whole role.
+			httpx.WriteError(w, r, httpx.Forbidden("session_required", "MCP access tokens cannot call the REST API"))
+			return
+		}
 		if p.IsAPIKey() && p.APIKeyWorkspaceID != wsID {
 			httpx.WriteError(w, r, errNoWorkspace)
 			return
@@ -120,7 +126,7 @@ func Require(perm string) func(http.Handler) http.Handler {
 // mint keys or change memberships, whatever scopes it was given.
 func RequireSession(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
-		if identity.PrincipalFrom(r.Context()).IsAPIKey() {
+		if !identity.PrincipalFrom(r.Context()).IsSessionUser() {
 			httpx.WriteError(w, r, httpx.Forbidden("session_required", "API keys cannot manage the team, roles or API keys"))
 			return
 		}

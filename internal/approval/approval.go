@@ -65,7 +65,7 @@ type Policy = workspace.ApprovalPolicy
 
 // Actor is who performs an approval action.
 type Actor struct {
-	Type     string // user | api_key
+	Type     string // user | api_key | mcp_oauth
 	UserID   *uuid.UUID
 	APIKeyID *uuid.UUID
 	IsAI     bool
@@ -86,6 +86,9 @@ func ActorFrom(ctx context.Context) Actor {
 		return Actor{Type: "api_key", APIKeyID: &k, IsAI: p.IsAIAgent, Via: "api", Person: &u}
 	}
 	u := p.UserID
+	if p.IsMCP() {
+		return Actor{Type: "mcp_oauth", UserID: &u, IsAI: true, Via: "mcp", Person: &u}
+	}
 	return Actor{Type: "user", UserID: &u, Via: "web", Person: &u}
 }
 
@@ -566,7 +569,9 @@ func (s *Service) decision(action string) httpx.HandlerFunc {
 			}
 			policy := parsePolicy(req.PolicySnapshot)
 			if actor.IsAI && !policy.AllowAISelfApproval {
-				return httpx.Forbidden("ai_agent_cannot_approve", "AI Agent ไม่สามารถอนุมัติหรือปฏิเสธโพสต์ได้ ต้องให้คนตรวจ")
+				if err := checkAIDecision(ctx, q, p, actor); err != nil {
+					return err
+				}
 			}
 			level := clampLevel(int(req.LevelsApproved) + 1)
 			status := action
@@ -638,6 +643,23 @@ func (s *Service) decision(action string) httpx.HandlerFunc {
 		httpx.Data(w, http.StatusOK, out)
 		return nil
 	}
+}
+
+// checkAIDecision applies when the brand does not allow AI self-approval. An MCP client, whose user consented to the
+// approve scope, may decide only on content no AI or MCP client created, edited or submitted; which client it was does
+// not matter, so registering again changes nothing. AI agent API keys may never decide.
+func checkAIDecision(ctx context.Context, q *store.Queries, p store.Post, actor Actor) error {
+	if actor.Type == "mcp_oauth" {
+		touched, err := q.PostTouchedByAI(ctx, store.PostTouchedByAIParams{WorkspaceID: p.WorkspaceID, PostID: p.ID})
+		if err != nil {
+			return err
+		}
+		if !touched {
+			return nil
+		}
+		return httpx.Forbidden("ai_self_approval_forbidden", "AI ไม่สามารถอนุมัติหรือปฏิเสธเนื้อหาที่ AI สร้าง แก้ หรือส่งตรวจ ต้องให้คนตรวจ")
+	}
+	return httpx.Forbidden("ai_agent_cannot_approve", "AI Agent ไม่สามารถอนุมัติหรือปฏิเสธโพสต์ได้ ต้องให้คนตรวจ")
 }
 
 func itoa(n int) string { return strconv.Itoa(n) }

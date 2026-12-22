@@ -121,7 +121,7 @@ func (s *Service) handleInvitationAccept(w http.ResponseWriter, r *http.Request)
 			newSession = true
 		case err != nil:
 			return err
-		case caller != nil && !caller.IsAPIKey() && caller.UserID == user.ID:
+		case caller.IsSessionUser() && caller.UserID == user.ID:
 			// already signed in as the invited user
 		default:
 			if user.PasswordHash == nil || req.Password == "" {
