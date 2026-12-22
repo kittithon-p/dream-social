@@ -151,6 +151,11 @@ func (e *Engine) RecoverStale(ctx context.Context) (int, error) {
 	return len(rows), nil
 }
 
+// RequeueDispatched puts jobs that are waiting in the task queue back, for when the queue has lost them.
+func (e *Engine) RequeueDispatched(ctx context.Context) (int64, error) {
+	return store.New(e.pool).RequeueDispatchedJobs(ctx)
+}
+
 // ResumeExpiredPauses ends queue pauses whose resume_at passed and reschedules the targets they held.
 func (e *Engine) ResumeExpiredPauses(ctx context.Context) (int, error) {
 	total := 0

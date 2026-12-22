@@ -72,6 +72,10 @@ func run() error {
 		return err
 	}
 	content.Engine.Periodic(sch, client)
+	sch.Every("redis_loss", 10*time.Second, scheduler.WatchRedis(rt.Redis, rt.Log,
+		// Every dispatched event, however recent: the cut-off lies ahead to allow for the database's clock.
+		func(ctx context.Context) (int64, error) { return relay.RequeueStale(ctx, -time.Hour) },
+		content.Engine.RequeueDispatched))
 	sch.Every("media_purge", 5*time.Minute, content.Media.Purge)
 	sch.Every("media_clean", 15*time.Second, content.Media.QueueCleaning)
 	sch.Every("rss_poll", time.Minute, content.Integrations.PollDue)

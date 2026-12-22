@@ -46,3 +46,22 @@ func TestBacklogOfOneAccountKeepsItsPlannedOrder(t *testing.T) {
 		e.expectJob(planned[i-1], JobDispatched)
 	}
 }
+
+// A job waiting in a queue that lost its data is handed out again at once, not after its lease.
+func TestDispatchedJobsCanBeTakenBack(t *testing.T) {
+	e := newEnv(t, Options{})
+	p := e.f.Post(t, e.spec(e.account("mock", "")))
+	id := p.Targets[0].ID
+	e.publishNow(p)
+	queue := &fakeQueue{}
+	if n, err := e.eng.Dispatch(e.ctx, queue); err != nil || n != 1 {
+		t.Fatalf("dispatch: %d %v", n, err)
+	}
+	if n, err := e.eng.RequeueDispatched(e.ctx); err != nil || n != 1 {
+		t.Fatalf("requeue: %d %v", n, err)
+	}
+	e.expectJob(id, JobQueued)
+	if n, err := e.eng.Dispatch(e.ctx, queue); err != nil || n != 1 {
+		t.Fatalf("dispatch again: %d %v", n, err)
+	}
+}

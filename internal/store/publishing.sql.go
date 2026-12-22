@@ -990,6 +990,19 @@ func (q *Queries) ReopenJob(ctx context.Context, arg ReopenJobParams) (Publishin
 	return i, err
 }
 
+const requeueDispatchedJobs = `-- name: RequeueDispatchedJobs :execrows
+UPDATE publishing_jobs SET status = 'queued', run_at = now(), locked_by = NULL, locked_until = NULL WHERE status = 'dispatched'
+`
+
+// RequeueDispatchedJobs takes back jobs that were handed to a queue which no longer holds them.
+func (q *Queries) RequeueDispatchedJobs(ctx context.Context) (int64, error) {
+	result, err := q.db.Exec(ctx, requeueDispatchedJobs)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const requeueJob = `-- name: RequeueJob :exec
 UPDATE publishing_jobs SET status = 'queued', run_at = $1, locked_by = NULL, locked_until = NULL WHERE id = $2
 `

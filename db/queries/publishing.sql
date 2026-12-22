@@ -146,3 +146,7 @@ SELECT EXISTS (SELECT 1 FROM publishing_jobs WHERE post_target_id = $1 AND answe
 UPDATE publishing_jobs SET prepare_failures = prepare_failures + 1, status = 'retry_wait', locked_by = NULL, locked_until = NULL,
   run_at = now() + make_interval(secs => LEAST(3600, 30 * power(2, LEAST(prepare_failures, 10)))::float8)
 WHERE id = @id AND status IN ('dispatched', 'queued', 'retry_wait', 'reconciling') RETURNING prepare_failures;
+
+-- RequeueDispatchedJobs takes back jobs that were handed to a queue which no longer holds them.
+-- name: RequeueDispatchedJobs :execrows
+UPDATE publishing_jobs SET status = 'queued', run_at = now(), locked_by = NULL, locked_until = NULL WHERE status = 'dispatched';
