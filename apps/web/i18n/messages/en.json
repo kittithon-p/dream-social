@@ -2538,7 +2538,7 @@
   },
   "eventWebhooks": {
     "tab": "Event webhooks",
-    "intro": "Dream Social can tell your own system when something happens: a signed message is sent to your address.",
+    "intro": "{app} can tell your own system when something happens: a signed message is sent to your address.",
     "add": "Add webhook",
     "formIntro": "The address receives a signed POST request for each event you choose.",
     "emptyTitle": "No event webhooks yet",
