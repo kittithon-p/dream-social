@@ -650,7 +650,7 @@
       "first_comment": "คอมเมนต์แรก"
     },
     "testAccount": "บัญชีทดสอบ",
-    "testAccountNote": "บัญชีทดสอบเผยแพร่เฉพาะภายใน Dream Social ไม่มีอะไรไปถึงแพลตฟอร์มจริง"
+    "testAccountNote": "บัญชีทดสอบเผยแพร่เฉพาะภายใน {app} ไม่มีอะไรไปถึงแพลตฟอร์มจริง"
   },
   "oauthCallback": {
     "title": "เชื่อมต่อบัญชี {platform}",

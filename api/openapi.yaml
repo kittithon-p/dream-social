@@ -59,9 +59,9 @@ paths:
   /api/v1/branding:
     get: {tags: [system], operationId: getBranding, security: [], summary: Name and look of this installation, responses: {'200': {description: OK, content: {application/json: {schema: {type: object, properties: {data: {$ref: '#/components/schemas/Branding'}}}}}}}}
   /api/v1/branding/logo:
-    get: {tags: [system], operationId: getBrandingLogo, security: [], summary: Logo set by the operator, responses: {'200': {description: PNG or WebP}, '404': {description: No logo set}}}
+    get: {tags: [system], operationId: getBrandingLogo, security: [], summary: Logo set by the operator, responses: {'200': {description: PNG or WebP}, '404': {$ref: '#/components/responses/NotFound'}}}
   /api/v1/branding/icon:
-    get: {tags: [system], operationId: getBrandingIcon, security: [], summary: Icon set by the operator, responses: {'200': {description: PNG or WebP}, '404': {description: No icon set}}}
+    get: {tags: [system], operationId: getBrandingIcon, security: [], summary: Icon set by the operator, responses: {'200': {description: PNG or WebP}, '404': {$ref: '#/components/responses/NotFound'}}}
   /api/openapi.yaml:
     get: {tags: [system], operationId: openapi, security: [], summary: This document, responses: {'200': {description: OpenAPI YAML}}}
 

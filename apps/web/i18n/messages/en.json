@@ -650,7 +650,7 @@
       "first_comment": "First comment"
     },
     "testAccount": "Test account",
-    "testAccountNote": "Test accounts publish only inside Dream Social. Nothing reaches a real platform."
+    "testAccountNote": "Test accounts publish only inside {app}. Nothing reaches a real platform."
   },
   "oauthCallback": {
     "title": "Connect {platform} account",

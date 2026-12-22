@@ -142,8 +142,8 @@ func New(d Deps) http.Handler {
 	r.Get("/api/docs", apidocs.Page)
 	// The name and look of this installation, shown before anyone signs in.
 	r.Get("/api/v1/branding", branding.Info)
-	r.Get("/api/v1/branding/logo", branding.Logo)
-	r.Get("/api/v1/branding/icon", branding.Icon)
+	r.Get("/api/v1/branding/logo", brandImage(func() bool { return branding.Current().Logo != nil }, branding.Logo))
+	r.Get("/api/v1/branding/icon", brandImage(func() bool { return branding.Current().Icon != nil }, branding.Icon))
 	r.Get("/api/docs/style.css", apidocs.Style)
 	// Signed local-storage URLs (HMAC token, no session/CSRF); answers 404 when the S3 driver is used.
 	mediaSvc.FileRoutes(r)
@@ -198,5 +198,17 @@ func limitByIP(l ratelimit.Limiter, rule ratelimit.Rule) func(http.Handler) http
 			}
 			next.ServeHTTP(w, r)
 		})
+	}
+}
+
+// brandImage answers with the usual error format when the operator has set no picture (package branding cannot: httpx
+// depends on it).
+func brandImage(set func() bool, h http.HandlerFunc) http.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) {
+		if !set() {
+			httpx.WriteError(w, r, httpx.NotFound("not set by the operator"))
+			return
+		}
+		h(w, r)
 	}
 }
