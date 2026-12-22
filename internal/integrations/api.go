@@ -18,6 +18,7 @@ import (
 	"github.com/kittithon-p/dream-social/internal/identity"
 	"github.com/kittithon-p/dream-social/internal/platform/db"
 	"github.com/kittithon-p/dream-social/internal/platform/httpx"
+	"github.com/kittithon-p/dream-social/internal/platform/idempotency"
 	"github.com/kittithon-p/dream-social/internal/platform/safehttp"
 	"github.com/kittithon-p/dream-social/internal/platform/security"
 	"github.com/kittithon-p/dream-social/internal/rbac"
@@ -271,7 +272,10 @@ func (s *Service) handleCreate(w http.ResponseWriter, r *http.Request) error {
 		return err
 	}
 	out := toDTO(i)
-	out.WebhookSecret = secret
+	if secret != "" {
+		idempotency.MarkSensitive(w)
+		out.WebhookSecret = secret
+	}
 	httpx.Data(w, http.StatusCreated, out)
 	return nil
 }
@@ -384,6 +388,7 @@ func (s *Service) handleRotate(w http.ResponseWriter, r *http.Request) error {
 	if err != nil {
 		return err
 	}
+	idempotency.MarkSensitive(w)
 	httpx.Data(w, http.StatusOK, out)
 	return nil
 }
