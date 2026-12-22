@@ -522,7 +522,7 @@ func TestScenario09PartialSuccess(t *testing.T) {
 	var n int
 	if err := e.tx(func(q *store.Queries) error {
 		var err error
-		n, err = e.eng.RetryFailedTargets(e.ctx, q, e.f.WorkspaceID, p.Post.ID)
+		n, _, err = e.eng.RetryFailedTargets(e.ctx, q, e.f.WorkspaceID, p.Post.ID)
 		return err
 	}); err != nil || n != 1 {
 		t.Fatalf("retry failed: %d %v", n, err)

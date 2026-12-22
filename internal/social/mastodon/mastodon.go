@@ -253,7 +253,7 @@ func (p *Provider) Publish(ctx context.Context, cred social.Credential, req soci
 	var post status
 	if sent, ok := c.st.CreateSent(); ok && p.cfg.Clock().Sub(sent) >= keyWindow {
 		// The server has forgotten the key: look for the status before posting again.
-		if post, err = c.find(ctx, sent); err != nil {
+		if post, _, err = c.find(ctx, sent); err != nil {
 			return social.PublishResult{}, adapterkit.LookupError(err)
 		}
 	}
@@ -380,26 +380,30 @@ func (c *call) waitMedia(ctx context.Context, id string) error {
 }
 
 // find looks for our status among the account's newest ones. A zero status means it is not listed.
-func (c *call) find(ctx context.Context, sent time.Time) (status, error) {
+func (c *call) find(ctx context.Context, sent time.Time) (post status, complete bool, err error) {
 	id := c.cred.Extra[ExtraAccountID]
 	if id == "" {
-		return status{}, adapterkit.Unknown("account_id_missing", "reconnect the account to check published statuses")
+		return status{}, false, adapterkit.Unknown("account_id_missing", "reconnect the account to check published statuses")
 	}
 	var list []status
 	q := url.Values{"limit": {strconv.Itoa(40)}, "exclude_reblogs": {"true"}}
 	if _, err := c.h.Get(ctx, c.base+"/api/v1/accounts/"+url.PathEscape(id)+"/statuses", q, &list, nil); err != nil {
-		return status{}, err
+		return status{}, false, err
 	}
+	reachedBack := false // the list goes back past the send time, so it covers it
 	for _, s := range list {
 		created, err := time.Parse(time.RFC3339Nano, s.CreatedAt)
+		if err == nil && !adapterkit.InWindow(created, sent) {
+			reachedBack = true
+		}
 		if err != nil || !adapterkit.InWindow(created, sent) || (s.Application.Name != "" && s.Application.Name != AppName) {
 			continue
 		}
 		if adapterkit.TextMatches(adapterkit.StripHTML(s.Content), c.text()) {
-			return s, nil
+			return s, true, nil
 		}
 	}
-	return status{}, nil
+	return status{}, reachedBack || len(list) < 40, nil
 }
 
 // Reconcile implements social.Provider: while the server remembers the Idempotency-Key repeating is safe; afterwards
@@ -416,9 +420,12 @@ func (p *Provider) Reconcile(ctx context.Context, cred social.Credential, req so
 	if !ok || p.cfg.Clock().Sub(sent) < keyWindow {
 		return adapterkit.NotFound(), nil
 	}
-	s, err := c.find(ctx, sent)
+	s, complete, err := c.find(ctx, sent)
 	if err != nil {
 		return social.ReconcileResult{}, err
+	}
+	if s.ID == "" && !complete {
+		return adapterkit.Inconclusive(), nil
 	}
 	if s.ID == "" {
 		return adapterkit.NotListed(), nil

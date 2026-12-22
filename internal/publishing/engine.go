@@ -127,6 +127,7 @@ type Options struct {
 	ReconcileWindow       time.Duration // keep retrying a failing reconcile for, default 24h
 	ReconcileSettle       time.Duration // distrust a list-based "not found" for this long after the attempt, default 15m
 	ReconcileRecheck      time.Duration // re-check interval inside ReconcileSettle, default 2m
+	ReconcileListedLimit  time.Duration // a list-based "not found" later than this after the attempt proves nothing, default 2h
 	MediaURLTTL           time.Duration // signed media URL lifetime, default 2h
 	DispatchBatch         int32         // jobs claimed per dispatcher tick, default 100
 	DispatchLease         time.Duration // dispatched-but-not-started lease, default 5m
@@ -155,6 +156,7 @@ func (o *Options) defaults() {
 	def(&o.ReconcileWindow, 24*time.Hour)
 	def(&o.ReconcileSettle, 15*time.Minute)
 	def(&o.ReconcileRecheck, 2*time.Minute)
+	def(&o.ReconcileListedLimit, 2*time.Hour)
 	def(&o.MediaURLTTL, 2*time.Hour)
 	def(&o.DispatchLease, 5*time.Minute)
 	if o.MaxAttempts <= 0 {

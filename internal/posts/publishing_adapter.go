@@ -45,7 +45,7 @@ func (a publishingAdapter) RetryTarget(ctx context.Context, q *store.Queries, wo
 	return a.e.RetryTarget(ctx, q, workspaceID, targetID)
 }
 
-func (a publishingAdapter) RetryFailedTargets(ctx context.Context, q *store.Queries, workspaceID, postID uuid.UUID) (int, error) {
+func (a publishingAdapter) RetryFailedTargets(ctx context.Context, q *store.Queries, workspaceID, postID uuid.UUID) (int, int, error) {
 	return a.e.RetryFailedTargets(ctx, q, workspaceID, postID)
 }
 

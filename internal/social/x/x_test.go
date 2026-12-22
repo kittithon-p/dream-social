@@ -228,3 +228,18 @@ func TestDeleteAndUnsupported(t *testing.T) {
 	_, err := p.Publish(context.Background(), cred(), req(social.FormatStory, "x", nil, pt.Image("u")))
 	pt.NotSupported(t, err)
 }
+
+func TestReconcileFullPageIsInconclusive(t *testing.T) {
+	s, p := setup(t)
+	items := make([]map[string]any, 10)
+	for i := range items {
+		items[i] = map[string]any{"id": "o", "text": "another post", "created_at": time.Now().UTC().Format(time.RFC3339)}
+	}
+	s.On("GET", "/2/users/"+uid+"/tweets", tweets(items...))
+	r := req(social.FormatText, "hello tcas", nil)
+	r.PriorState = map[string]any{"create_sent_at": time.Now().Add(-time.Minute).UTC().Format(time.RFC3339Nano)}
+	res, err := p.Reconcile(context.Background(), cred(), r)
+	if err != nil || res.Found || res.Definitive {
+		t.Fatalf("%+v %v", res, err)
+	}
+}

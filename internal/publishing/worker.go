@@ -894,6 +894,11 @@ func (e *Engine) reconcile(ctx context.Context, r *run) error {
 	stop()
 	now := e.now()
 	attempts, maxAttempts := int(r.job.AttemptCount), int(r.job.MaxAttempts)
+	// Recent-post lists are short: long after the attempt a missing post may simply have dropped off (or been deleted
+	// by a person), so it is no reason to send again.
+	if err == nil && !res.Found && res.Listed && now.Sub(r.attempt.StartedAt) > e.opt.ReconcileListedLimit {
+		res = social.ReconcileResult{}
+	}
 	switch {
 	case err != nil:
 		se := social.AsError(err)
@@ -940,9 +945,16 @@ func (e *Engine) reconcile(ctx context.Context, r *run) error {
 func (e *Engine) applyFinish(ctx context.Context, tx pgx.Tx, r *run, f finish) error {
 	q := store.New(tx)
 	var attemptID *uuid.UUID
+	// A check that fails for another reason (credentials, media, provider) says nothing about the earlier request: the
+	// target must not look FAILED, which invites a person to send again without checking the platform.
+	if r.reconcile && f.step != "reconcile" && f.targetStatus == StatusFailed && (r.attempt.Outcome == "in_flight" || r.attempt.Outcome == "unknown") {
+		f.targetStatus, f.reason = StatusUnknown, msgInconclusive+" ("+f.reason+")"
+	}
 	if r.attempt.ID != uuid.Nil {
 		attemptID = &r.attempt.ID
-		if f.attemptOutcome != "" && (r.attempt.Outcome == "in_flight" || r.attempt.Outcome == "unknown") {
+		// A reconcile run that fails for another reason (credentials, media, provider) is no verdict on the earlier
+		// request: its attempt stays open.
+		if f.attemptOutcome != "" && (!r.reconcile || f.step == "reconcile") && (r.attempt.Outcome == "in_flight" || r.attempt.Outcome == "unknown") {
 			p := store.FinishAttemptParams{Outcome: f.attemptOutcome, ErrorCode: strPtr(f.code), ErrorMessage: strPtr(f.message),
 				ExternalPostID: strPtr(f.externalID), ExternalUrl: strPtr(f.externalURL), ID: r.attempt.ID}
 			if p.ErrorCode == nil { // keep the original failure (e.g. timeout) when a reconcile resolves it

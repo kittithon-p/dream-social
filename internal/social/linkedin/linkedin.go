@@ -206,7 +206,7 @@ func (p *Provider) Publish(ctx context.Context, cred social.Credential, req soci
 	}
 	id := ""
 	if sent, ok := c.st.CreateSent(); ok {
-		found, err := c.find(ctx, sent)
+		found, _, err := c.find(ctx, sent)
 		if err != nil {
 			return social.PublishResult{}, adapterkit.LookupError(err)
 		}
@@ -429,7 +429,7 @@ func (c *call) waitAvailable(ctx context.Context, path, urn string) error {
 }
 
 // find looks through the Page's newest posts for ours: by the media we uploaded, or by text for text posts.
-func (c *call) find(ctx context.Context, sent time.Time) (string, error) {
+func (c *call) find(ctx context.Context, sent time.Time) (id string, complete bool, err error) {
 	var out struct {
 		Elements []struct {
 			ID         string `json:"id"`
@@ -449,14 +449,16 @@ func (c *call) find(ctx context.Context, sent time.Time) (string, error) {
 	}
 	q := url.Values{"author": {c.owner()}, "q": {"author"}, "count": {strconv.Itoa(10)}, "sortBy": {"CREATED"}, "viewContext": {"AUTHOR"}}
 	if _, err := c.p.http(c.token).Get(ctx, c.p.rest("/posts"), q, &out, http.Header{"X-RestLi-Method": {"FINDER"}}); err != nil {
-		return "", err
+		return "", false, err
 	}
 	media := c.st.List("images")
 	if v := c.st.Str("video_urn"); v != "" {
 		media = append(media, v)
 	}
+	reachedBack := false // the list goes back past the send time, so it covers it
 	for _, e := range out.Elements {
 		if !adapterkit.InWindow(time.UnixMilli(e.CreatedAt), sent) {
+			reachedBack = true
 			continue
 		}
 		if len(media) > 0 {
@@ -465,15 +467,15 @@ func (c *call) find(ctx context.Context, sent time.Time) (string, error) {
 				id = e.Content.MultiImage.Images[0].ID
 			}
 			if slices.Contains(media, id) {
-				return e.ID, nil
+				return e.ID, true, nil
 			}
 			continue
 		}
 		if adapterkit.TextMatches(plainText(e.Commentary), c.commentary()) {
-			return e.ID, nil
+			return e.ID, true, nil
 		}
 	}
-	return "", nil
+	return "", reachedBack || len(out.Elements) < 10, nil
 }
 
 // Reconcile implements social.Provider.
@@ -486,9 +488,12 @@ func (p *Provider) Reconcile(ctx context.Context, cred social.Credential, req so
 	if !ok {
 		return adapterkit.NotFound(), nil
 	}
-	id, err := c.find(ctx, sent)
+	id, complete, err := c.find(ctx, sent)
 	if err != nil {
 		return social.ReconcileResult{}, err
+	}
+	if id == "" && !complete {
+		return adapterkit.Inconclusive(), nil
 	}
 	if id == "" {
 		return adapterkit.NotListed(), nil

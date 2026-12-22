@@ -2,9 +2,12 @@ package publishing
 
 import (
 	"context"
+	"errors"
 	"sync"
 	"testing"
+	"time"
 
+	"github.com/kittithon-p/dream-social/internal/platform/httpx"
 	"github.com/kittithon-p/dream-social/internal/social"
 	"github.com/kittithon-p/dream-social/internal/social/adapterkit"
 	"github.com/kittithon-p/dream-social/internal/store"
@@ -12,9 +15,10 @@ import (
 
 // lostProvider behaves like an adapter without a way to look up a lost request: it never repeats it on its own.
 type lostProvider struct {
-	mu    sync.Mutex
-	sends int
-	lose  bool // the answer of the next send is lost
+	mu         sync.Mutex
+	sends      int
+	lose       bool // the answer of the next send is lost
+	absentOnce bool
 }
 
 func (p *lostProvider) Key() string { return social.Facebook }
@@ -41,6 +45,12 @@ func (p *lostProvider) Publish(ctx context.Context, _ social.Credential, req soc
 }
 
 func (p *lostProvider) Reconcile(context.Context, social.Credential, social.PublishRequest) (social.ReconcileResult, error) {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	if p.absentOnce {
+		p.absentOnce = false
+		return adapterkit.NotFound(), nil
+	}
 	return adapterkit.Inconclusive(), nil
 }
 
@@ -55,7 +65,7 @@ func (p *lostProvider) count() int {
 }
 
 func TestHumanRetryRepeatsALostRequestExactlyOnce(t *testing.T) {
-	stub := &lostProvider{lose: true}
+	stub := &lostProvider{lose: true, absentOnce: true}
 	e := newEnv(t, Options{RealPublishingEnabled: true}, stub)
 	acct := e.account(social.Facebook, "live")
 	if err := (KeyringCredentials{Keys: e.keys}).SaveCredential(e.ctx, e.q, e.f.WorkspaceID, acct.ID, "oauth2", social.Credential{AccessToken: "tok-123456"}); err != nil {
@@ -86,19 +96,26 @@ func TestHumanRetryRepeatsALostRequestExactlyOnce(t *testing.T) {
 		}
 	}
 
+	// The answer is lost, the check says the post is absent, and the automatic resend is refused by the adapter.
 	e.publishNow(post)
 	run()
 	expect(1, StatusUnknown)
-
-	retry(e.ctx) // no person behind it (MCP, AI agent)
+	code := func() {
+		t.Helper()
+		if got := deref(e.target(id).LastErrorCode); got != social.CodeResendNeedsConfirmation {
+			t.Fatalf("code = %q", got)
+		}
+	}
+	code()
+	retry(e.ctx) // no person behind it: only checked
 	run()
 	expect(1, StatusUnknown)
-	if code := deref(e.target(id).LastErrorCode); code != social.CodeResendNeedsConfirmation {
-		t.Fatalf("code = %q", code)
-	}
-
+	code()
 	if err := e.tx(func(q *store.Queries) error {
-		_, err := e.eng.RetryFailedTargets(WithHumanDecision(e.ctx), q, e.f.WorkspaceID, post.Post.ID)
+		sent, checking, err := e.eng.RetryFailedTargets(WithHumanDecision(e.ctx), q, e.f.WorkspaceID, post.Post.ID)
+		if sent != 0 || checking != 1 {
+			t.Errorf("bulk = %d sent, %d checking", sent, checking)
+		}
 		return err
 	}); err != nil {
 		t.Fatal(err)
@@ -113,13 +130,21 @@ func TestHumanRetryRepeatsALostRequestExactlyOnce(t *testing.T) {
 	run()
 	expect(2, StatusUnknown)
 
-	// "Not published", then sending again.
-	if err := e.tx(func(q *store.Queries) error {
-		return e.eng.ResolveTarget(WithHumanDecision(e.ctx), q, e.f.WorkspaceID, id, false, "")
-	}); err != nil {
-		t.Fatal(err)
+	resolveNotPublished := func(ctx context.Context) {
+		t.Helper()
+		if err := e.tx(func(q *store.Queries) error { return e.eng.ResolveTarget(ctx, q, e.f.WorkspaceID, id, false, "") }); err != nil {
+			t.Fatal(err)
+		}
 	}
 	stub.lose = false
+	// A script's "not published" is no proof: refused.
+	err := e.tx(func(q *store.Queries) error { return e.eng.ResolveTarget(e.ctx, q, e.f.WorkspaceID, id, false, "") })
+	var refused *httpx.Error
+	if !errors.As(err, &refused) || refused.Status != 403 {
+		t.Fatalf("resolve without a person: %v", err)
+	}
+	expect(2, StatusUnknown)
+	resolveNotPublished(WithHumanDecision(e.ctx))
 	retry(e.ctx)
 	run()
 	expect(3, StatusPublished)
@@ -156,5 +181,65 @@ func TestStaleWorkerCannotSaveSoNeverSends(t *testing.T) {
 	e.process(post.Targets[0].ID)
 	if probe.saved == nil || probe.sends != 0 {
 		t.Fatalf("saved = %v, sends = %d", probe.saved, probe.sends)
+	}
+}
+
+func TestALateListMissIsNotProofOfAbsence(t *testing.T) {
+	stub := &stubProvider{key: social.Facebook, publishErr: &social.Error{Kind: social.Unknown, Code: "timeout", Message: "no response"},
+		reconcile: social.ReconcileResult{Definitive: true, Listed: true}}
+	e := newEnv(t, Options{RealPublishingEnabled: true}, stub)
+	acct := e.account(social.Facebook, "live")
+	if err := (KeyringCredentials{Keys: e.keys}).SaveCredential(e.ctx, e.q, e.f.WorkspaceID, acct.ID, "oauth2", social.Credential{AccessToken: "tok-123456"}); err != nil {
+		t.Fatal(err)
+	}
+	post := e.f.Post(t, e.spec(acct))
+	id := post.Targets[0].ID
+	e.publishNow(post)
+	e.process(id) // lost, not listed yet
+	e.f.Exec(t, "UPDATE publishing_attempts SET started_at = now() - interval '3 hours'")
+	e.makeDue(id)
+	e.process(id)
+	e.expectTarget(id, StatusUnknown)
+	e.expectJob(id, JobFailed)
+	if sends, _ := stub.counts(); sends != 1 {
+		t.Fatalf("sends = %d", sends)
+	}
+}
+
+func TestAFailedCheckDoesNotTurnAnOpenAttemptIntoFailed(t *testing.T) {
+	stub := &stubProvider{key: social.Threads, publishErr: &social.Error{Kind: social.Unknown, Code: "timeout", Message: "no response"}}
+	stub.refreshFn = func(social.Credential) (social.Credential, error) {
+		return social.Credential{}, &social.Error{Kind: social.AuthExpired, Code: "revoked", Message: "stub"}
+	}
+	e := newEnv(t, Options{RealPublishingEnabled: true}, refreshingStub{stub})
+	acct := e.account(social.Threads, "live")
+	creds := KeyringCredentials{Keys: e.keys}
+	save := func(exp time.Time) {
+		if err := creds.SaveCredential(e.ctx, e.q, e.f.WorkspaceID, acct.ID, "oauth2", social.Credential{AccessToken: "tok-123456", RefreshToken: "ref-123456", ExpiresAt: &exp}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	save(time.Now().Add(240 * time.Hour))
+	post := e.f.Post(t, e.spec(acct))
+	id := post.Targets[0].ID
+	e.publishNow(post)
+	e.process(id) // lost; the check in the same run cannot tell
+	e.expectTarget(id, StatusUnknown)
+	save(time.Now().Add(-time.Hour)) // the token has expired and cannot be refreshed
+	for range 2 {
+		if err := e.tx(func(q *store.Queries) error {
+			_, checking, err := e.eng.RetryFailedTargets(e.ctx, q, e.f.WorkspaceID, post.Post.ID)
+			if checking != 1 {
+				t.Errorf("checking = %d", checking)
+			}
+			return err
+		}); err != nil {
+			t.Fatal(err)
+		}
+		e.process(id)
+		e.expectTarget(id, StatusUnknown)
+	}
+	if sends, _ := stub.counts(); sends != 1 {
+		t.Fatalf("sends = %d", sends)
 	}
 }

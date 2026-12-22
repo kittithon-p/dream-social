@@ -602,94 +602,130 @@ func (e *Engine) CancelTargets(ctx context.Context, q *store.Queries, workspaceI
 	return nil
 }
 
-// RetryTarget re-queues one FAILED or UNKNOWN target of the post's current version for immediate publishing. It
-// reuses the target's provider idempotency key; other targets are untouched (partial success retries only failures).
+// RetryTarget re-queues one FAILED or UNKNOWN target of the post's current version. It reuses the target's provider
+// idempotency key; other targets are untouched (partial success retries only failures). When the latest attempt may
+// have published (in flight or unknown), only a person (WithHumanDecision) can have it sent again: anyone else just
+// makes the engine check with the platform again, and it is sent only if the platform says definitively that the post
+// does not exist.
 func (e *Engine) RetryTarget(ctx context.Context, q *store.Queries, workspaceID, targetID uuid.UUID) error {
-	t, err := e.lockTarget(ctx, q, workspaceID, targetID)
-	if err != nil {
-		return err
-	}
-	if t.Status != StatusFailed && t.Status != StatusUnknown {
-		return httpx.Conflict(ErrCodeInvalidState, "ส่งใหม่ได้เฉพาะบัญชีที่เผยแพร่ล้มเหลวหรือไม่ทราบผล")
-	}
-	post, err := q.GetPostByIDForUpdate(ctx, t.PostID)
-	if err != nil {
-		return err
-	}
-	if post.DeletedAt != nil || post.CurrentVersionID == nil || *post.CurrentVersionID != t.PostVersionID {
-		return httpx.Conflict(CodeVersionSuperseded, "โพสต์ถูกแก้ไขแล้ว กรุณาตั้งเวลาเวอร์ชันใหม่แทนการส่งซ้ำ")
-	}
-	if err := e.abandonOpenAttempts(ctx, q, t.ID); err != nil {
-		return err
-	}
-	now := e.now().UTC()
-	// A person's retry lets an adapter repeat a request it must never repeat on its own.
-	if err := stampResend(ctx, q, t.ID); err != nil {
-		return err
-	}
-	if err := q.SetTargetStatus(ctx, store.SetTargetStatusParams{Status: StatusQueued, StatusReason: strPtr("ส่งใหม่ด้วยมือ"), ScheduledAt: &now, ID: t.ID}); err != nil {
-		return err
-	}
-	job, err := e.ensureJob(ctx, q, jobSpec{workspaceID: t.WorkspaceID, brandID: t.BrandID, targetID: t.ID, accountID: t.SocialAccountID, runAt: now, actorType: "user"})
-	if err != nil {
-		return err
-	}
-	e.logStep(ctx, q, job, nil, "info", "claim", "ส่งใหม่ด้วยมือ", map[string]any{"previous_status": t.Status})
-	_, err = e.recompute(ctx, q, t.PostID, true)
+	_, err := e.retryTarget(ctx, q, workspaceID, targetID)
 	return err
 }
 
-// abandonOpenAttempts closes in-flight/unknown attempts of a target after a human decided to send again, so the
-// worker publishes instead of reconciling.
-func (e *Engine) abandonOpenAttempts(ctx context.Context, q *store.Queries, targetID uuid.UUID) error {
+// retryTarget reports whether the target is only being checked.
+func (e *Engine) retryTarget(ctx context.Context, q *store.Queries, workspaceID, targetID uuid.UUID) (checking bool, err error) {
+	t, err := e.lockTarget(ctx, q, workspaceID, targetID)
+	if err != nil {
+		return false, err
+	}
+	if t.Status != StatusFailed && t.Status != StatusUnknown {
+		return false, httpx.Conflict(ErrCodeInvalidState, "ส่งใหม่ได้เฉพาะบัญชีที่เผยแพร่ล้มเหลวหรือไม่ทราบผล")
+	}
+	post, err := q.GetPostByIDForUpdate(ctx, t.PostID)
+	if err != nil {
+		return false, err
+	}
+	if post.DeletedAt != nil || post.CurrentVersionID == nil || *post.CurrentVersionID != t.PostVersionID {
+		return false, httpx.Conflict(CodeVersionSuperseded, "โพสต์ถูกแก้ไขแล้ว กรุณาตั้งเวลาเวอร์ชันใหม่แทนการส่งซ้ำ")
+	}
+	open, err := e.openAttempts(ctx, q, t.ID)
+	if err != nil {
+		return false, err
+	}
+	checking = len(open) > 0 && !HumanDecision(ctx)
+	status, reason := StatusQueued, "ส่งใหม่ด้วยมือ"
+	if checking {
+		// The open attempt stays, so the worker reconciles instead of publishing.
+		status, reason = StatusUnknown, "กำลังตรวจสอบกับแพลตฟอร์มอีกครั้ง (ยังไม่ส่งซ้ำ)"
+	} else {
+		if err := e.abandonAttempts(ctx, q, open); err != nil {
+			return false, err
+		}
+		// A person's retry lets an adapter repeat a request it must never repeat on its own.
+		if err := stampResend(ctx, q, t.ID); err != nil {
+			return false, err
+		}
+	}
+	now := e.now().UTC()
+	if err := q.SetTargetStatus(ctx, store.SetTargetStatusParams{Status: status, StatusReason: strPtr(reason), ScheduledAt: &now, ID: t.ID}); err != nil {
+		return false, err
+	}
+	job, err := e.ensureJob(ctx, q, jobSpec{workspaceID: t.WorkspaceID, brandID: t.BrandID, targetID: t.ID, accountID: t.SocialAccountID, runAt: now, actorType: "user"})
+	if err != nil {
+		return false, err
+	}
+	e.logStep(ctx, q, job, nil, "info", "claim", reason, map[string]any{"previous_status": t.Status, "check_only": checking})
+	_, err = e.recompute(ctx, q, t.PostID, true)
+	return checking, err
+}
+
+// openAttempts lists the attempts of a target that may have published: the latest of each job when it is still in
+// flight or unknown.
+func (e *Engine) openAttempts(ctx context.Context, q *store.Queries, targetID uuid.UUID) ([]store.PublishingAttempt, error) {
 	jobs, err := q.ListJobsForTarget(ctx, targetID)
 	if err != nil {
-		return err
+		return nil, err
 	}
+	var open []store.PublishingAttempt
 	for _, j := range jobs {
 		a, err := q.LatestAttempt(ctx, j.ID)
 		if errors.Is(err, pgx.ErrNoRows) {
 			continue
 		}
 		if err != nil {
-			return err
+			return nil, err
 		}
 		if a.Outcome == "in_flight" || a.Outcome == "unknown" {
-			if err := q.FinishAttempt(ctx, store.FinishAttemptParams{Outcome: "abandoned", ErrorCode: a.ErrorCode, ErrorMessage: a.ErrorMessage, ID: a.ID}); err != nil {
-				return err
-			}
+			open = append(open, a)
+		}
+	}
+	return open, nil
+}
+
+// abandonAttempts closes open attempts after a person decided to send again, so the worker publishes instead of
+// reconciling.
+func (e *Engine) abandonAttempts(ctx context.Context, q *store.Queries, open []store.PublishingAttempt) error {
+	for _, a := range open {
+		if err := q.FinishAttempt(ctx, store.FinishAttemptParams{Outcome: "abandoned", ErrorCode: a.ErrorCode, ErrorMessage: a.ErrorMessage, ID: a.ID}); err != nil {
+			return err
 		}
 	}
 	return nil
 }
 
-// RetryFailedTargets retries every FAILED/UNKNOWN target of the post's current version and returns how many.
-func (e *Engine) RetryFailedTargets(ctx context.Context, q *store.Queries, workspaceID, postID uuid.UUID) (int, error) {
+// RetryFailedTargets retries every FAILED/UNKNOWN target of the post's current version. Nobody looked at each target,
+// so those that may have been published are only checked (counted in checking); the others are sent again (retried).
+func (e *Engine) RetryFailedTargets(ctx context.Context, q *store.Queries, workspaceID, postID uuid.UUID) (retried, checking int, err error) {
 	post, err := q.GetPost(ctx, store.GetPostParams{WorkspaceID: workspaceID, ID: postID})
 	if errors.Is(err, pgx.ErrNoRows) {
-		return 0, httpx.NotFound("ไม่พบโพสต์")
+		return 0, 0, httpx.NotFound("ไม่พบโพสต์")
 	}
 	if err != nil {
-		return 0, err
+		return 0, 0, err
 	}
 	if post.CurrentVersionID == nil {
-		return 0, nil
+		return 0, 0, nil
 	}
 	rows, err := q.ListTargetsForVersion(ctx, *post.CurrentVersionID)
 	if err != nil {
-		return 0, err
+		return 0, 0, err
 	}
-	n := 0
 	ctx = withoutHumanDecision(ctx)
 	for _, t := range rows {
-		if t.Status == StatusFailed || t.Status == StatusUnknown {
-			if err := e.RetryTarget(ctx, q, workspaceID, t.ID); err != nil {
-				return n, err
-			}
-			n++
+		if t.Status != StatusFailed && t.Status != StatusUnknown {
+			continue
+		}
+		onlyCheck, err := e.retryTarget(ctx, q, workspaceID, t.ID)
+		if err != nil {
+			return retried, checking, err
+		}
+		if onlyCheck {
+			checking++
+		} else {
+			retried++
 		}
 	}
-	return n, nil
+	return retried, checking, nil
 }
 
 // ResolveTarget records a human decision for an UNKNOWN (or FAILED) target: published (with the post URL) or not.
@@ -700,6 +736,10 @@ func (e *Engine) ResolveTarget(ctx context.Context, q *store.Queries, workspaceI
 	}
 	if t.Status != StatusUnknown && t.Status != StatusFailed {
 		return httpx.Conflict(ErrCodeInvalidState, "ยืนยันผลได้เฉพาะบัญชีที่ไม่ทราบผลหรือล้มเหลว")
+	}
+	if !published && !HumanDecision(ctx) {
+		// Only a person who looked can say a post is not there; anyone else's word would make it look safe to resend.
+		return httpx.Forbidden("session_required", "เฉพาะผู้ใช้ที่เข้าสู่ระบบเท่านั้นที่ยืนยันว่าโพสต์ไม่ได้ถูกเผยแพร่ได้")
 	}
 	externalURL = strings.TrimSpace(externalURL)
 	if published && !strings.HasPrefix(externalURL, "https://") && !strings.HasPrefix(externalURL, "http://") {

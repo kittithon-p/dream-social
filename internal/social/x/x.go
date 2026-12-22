@@ -214,7 +214,7 @@ func (p *Provider) Publish(ctx context.Context, cred social.Credential, req soci
 	id := ""
 	if sent, ok := c.st.CreateSent(); ok {
 		// An earlier create had no definite answer: look before posting again.
-		found, err := c.find(ctx, sent)
+		found, _, err := c.find(ctx, sent)
 		if err != nil {
 			return social.PublishResult{}, adapterkit.LookupError(err)
 		}
@@ -467,7 +467,7 @@ func (c *call) waitProcessed(ctx context.Context, id string, info *processing) e
 
 // find looks for the post among the author's posts since the create request. It returns "" when there is none and an
 // error when the answer is ambiguous or unavailable.
-func (c *call) find(ctx context.Context, sent time.Time) (string, error) {
+func (c *call) find(ctx context.Context, sent time.Time) (id string, complete bool, err error) {
 	var out struct {
 		Data []struct {
 			ID          string `json:"id"`
@@ -477,11 +477,14 @@ func (c *call) find(ctx context.Context, sent time.Time) (string, error) {
 				MediaKeys []string `json:"media_keys"`
 			} `json:"attachments"`
 		} `json:"data"`
+		Meta struct {
+			Next string `json:"next_token"`
+		} `json:"meta"`
 	}
 	q := url.Values{"start_time": {sent.Add(-adapterkit.ReconcileSkew).UTC().Format(time.RFC3339)}, "max_results": {"10"},
 		"tweet.fields": {"created_at,text,attachments"}, "expansions": {"attachments.media_keys"}}
 	if _, err := c.h.Get(ctx, c.p.api("/2/users/"+c.req.Account.ExternalAccountID+"/tweets"), q, &out, nil); err != nil {
-		return "", err
+		return "", false, err
 	}
 	text := c.text()
 	var matches []string
@@ -496,11 +499,12 @@ func (c *call) find(ctx context.Context, sent time.Time) (string, error) {
 	}
 	switch len(matches) {
 	case 0:
-		return "", nil
+		// The list is filtered by the send time, so a full page means there is more than was read.
+		return "", len(out.Data) < 10 && out.Meta.Next == "", nil
 	case 1:
-		return matches[0], nil
+		return matches[0], true, nil
 	}
-	return "", adapterkit.Unknown("ambiguous_match", "several recent posts match; check the account before retrying")
+	return "", false, adapterkit.Unknown("ambiguous_match", "several recent posts match; check the account before retrying")
 }
 
 // Reconcile implements social.Provider.
@@ -513,12 +517,15 @@ func (p *Provider) Reconcile(ctx context.Context, cred social.Credential, req so
 	if !ok {
 		return adapterkit.NotFound(), nil // the create request was never sent
 	}
-	id, err := c.find(ctx, sent)
+	id, complete, err := c.find(ctx, sent)
 	if err != nil {
 		if social.AsError(err).Code == "ambiguous_match" {
 			return adapterkit.Inconclusive(), nil
 		}
 		return social.ReconcileResult{}, err
+	}
+	if id == "" && !complete {
+		return adapterkit.Inconclusive(), nil
 	}
 	if id == "" {
 		// The author's timeline includes every own post, but a new one can be missing for a while.

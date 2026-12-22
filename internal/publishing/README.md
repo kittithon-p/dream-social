@@ -37,7 +37,7 @@ func (e *Engine) ScheduleTargets(ctx context.Context, q *store.Queries, post sto
 func (e *Engine) RescheduleTargets(ctx context.Context, q *store.Queries, workspaceID uuid.UUID, targetIDs []uuid.UUID, at time.Time) ([]TargetSchedule, error)
 func (e *Engine) CancelTargets(ctx context.Context, q *store.Queries, workspaceID uuid.UUID, targetIDs []uuid.UUID, reason string) error
 func (e *Engine) RetryTarget(ctx context.Context, q *store.Queries, workspaceID, targetID uuid.UUID) error         // เฉพาะ FAILED/UNKNOWN
-func (e *Engine) RetryFailedTargets(ctx context.Context, q *store.Queries, workspaceID, postID uuid.UUID) (int, error) // partial success: retry เฉพาะตัวที่ล้มเหลว
+func (e *Engine) RetryFailedTargets(ctx context.Context, q *store.Queries, workspaceID, postID uuid.UUID) (retried, checking int, err error) // partial success; ตัวที่อาจโพสต์ไปแล้วจะถูกตรวจสอบเท่านั้น ไม่ส่งซ้ำ
 func (e *Engine) ResolveTarget(ctx context.Context, q *store.Queries, workspaceID, targetID uuid.UUID, published bool, externalURL string) error // คนยืนยันผล UNKNOWN
 func (e *Engine) ApplyPause(ctx context.Context, q *store.Queries, pause store.QueuePause) (int, error)   // หลัง INSERT queue_pauses
 func (e *Engine) ApplyResume(ctx context.Context, q *store.Queries, pause store.QueuePause) (int, error)  // หลัง resume queue_pauses

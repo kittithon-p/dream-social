@@ -492,6 +492,9 @@ func (p *Provider) Reconcile(ctx context.Context, cred social.Credential, req so
 				ID string `json:"id"`
 			} `json:"application"`
 		} `json:"data"`
+		Paging struct {
+			Next string `json:"next"`
+		} `json:"paging"`
 	}
 	if _, err := c.h.Get(ctx, c.g.URL("/"+c.page+edge), q, &list, nil); err != nil {
 		return social.ReconcileResult{}, err
@@ -507,6 +510,10 @@ func (p *Provider) Reconcile(ctx context.Context, cred social.Credential, req so
 		if adapterkit.TextMatches(it.Message, req.Caption) {
 			return social.ReconcileResult{Found: true, ExternalID: it.ID, URL: c.postURL(it.ID), Definitive: true}, nil
 		}
+	}
+	// The list is filtered by the send time, so a full page means there is more than was read.
+	if len(list.Data) >= 25 || list.Paging.Next != "" {
+		return adapterkit.Inconclusive(), nil
 	}
 	return adapterkit.NotListed(), nil
 }

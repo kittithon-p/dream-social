@@ -258,7 +258,7 @@ func (p *Provider) Publish(ctx context.Context, cred social.Credential, req soci
 	name := c.st.Str("post_name")
 	if sent, ok := c.st.CreateSent(); ok && name == "" {
 		post, found, err := c.find(ctx, sent)
-		if err != nil {
+		if err != nil && social.AsError(err).Code != "list_truncated" {
 			return social.PublishResult{}, adapterkit.LookupError(err)
 		}
 		if found {
@@ -350,10 +350,11 @@ func (c *call) find(ctx context.Context, sent time.Time) (localPost, bool, error
 			}
 		}
 		if page = out.Next; page == "" {
-			break
+			return localPost{}, false, nil
 		}
 	}
-	return localPost{}, false, nil
+	// More pages than are read: the answer is not complete.
+	return localPost{}, false, adapterkit.Unknown("list_truncated", "too many recent posts to check; look at the profile before retrying")
 }
 
 // Reconcile implements social.Provider.
@@ -382,6 +383,9 @@ func (p *Provider) Reconcile(ctx context.Context, cred social.Credential, req so
 		return adapterkit.NotFound(), nil
 	}
 	post, ok, err := c.find(ctx, sent)
+	if err != nil && social.AsError(err).Code == "list_truncated" {
+		return adapterkit.Inconclusive(), nil
+	}
 	if err != nil {
 		return social.ReconcileResult{}, err
 	}

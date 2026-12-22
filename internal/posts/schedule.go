@@ -268,13 +268,13 @@ func (s *Service) handleRetryFailed(w http.ResponseWriter, r *http.Request) erro
 		if err != nil {
 			return err
 		}
-		n, err := s.Engine.RetryFailedTargets(ctx, q, a.WorkspaceID, post.ID)
+		n, checking, err := s.Engine.RetryFailedTargets(ctx, q, a.WorkspaceID, post.ID)
 		if err != nil {
 			return err
 		}
-		out = map[string]any{"post_id": post.ID, "retried_targets": n}
+		out = map[string]any{"post_id": post.ID, "retried_targets": n, "checking_targets": checking}
 		return audit.Record(ctx, q, r.UserAgent(), audit.Entry{WorkspaceID: &a.WorkspaceID, BrandID: &post.BrandID, Action: "post.retry_failed", TargetType: "post",
-			TargetID: post.ID.String(), Metadata: map[string]any{"targets": n}})
+			TargetID: post.ID.String(), Metadata: map[string]any{"targets": n, "checking": checking}})
 	})
 	if err != nil {
 		return err
@@ -365,7 +365,10 @@ func (s *Service) handleResolveTarget(w http.ResponseWriter, r *http.Request) er
 	if identity.PrincipalFrom(r.Context()).IsAIAgent {
 		return httpx.Forbidden("ai_agent_forbidden", "AI Agent ไม่สามารถยืนยันผลการเผยแพร่แทนคนได้")
 	}
-	ctx := humanDecision(r.Context()) // an API key may resolve, but never authorises a resend
+	if !*req.Published && !identity.PrincipalFrom(r.Context()).IsSessionUser() {
+		return httpx.Forbidden("session_required", "เฉพาะผู้ใช้ที่เข้าสู่ระบบเท่านั้นที่ยืนยันว่าโพสต์ไม่ได้ถูกเผยแพร่ได้")
+	}
+	ctx := humanDecision(r.Context()) // an API key may mark as published, but never authorises a resend
 	a := identity.AccessFrom(ctx)
 	var out store.PostTarget
 	err := db.InTx(ctx, s.Pool, func(q *store.Queries) error {

@@ -48,7 +48,8 @@ type Engine interface {
 	PublishNow(ctx context.Context, q *store.Queries, in ScheduleInput) ([]TargetSchedule, error)
 	CancelTargets(ctx context.Context, q *store.Queries, workspaceID uuid.UUID, targetIDs []uuid.UUID, reason string) error
 	RetryTarget(ctx context.Context, q *store.Queries, workspaceID, targetID uuid.UUID) error
-	RetryFailedTargets(ctx context.Context, q *store.Queries, workspaceID, postID uuid.UUID) (int, error)
+	// RetryFailedTargets returns how many targets are sent again and how many, possibly published, are only checked.
+	RetryFailedTargets(ctx context.Context, q *store.Queries, workspaceID, postID uuid.UUID) (retried, checking int, err error)
 	ResolveTarget(ctx context.Context, q *store.Queries, workspaceID, targetID uuid.UUID, published bool, externalURL string) error
 	ApplyPause(ctx context.Context, q *store.Queries, pause store.QueuePause) (int, error)
 	ApplyResume(ctx context.Context, q *store.Queries, pause store.QueuePause) (int, error)

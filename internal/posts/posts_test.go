@@ -97,9 +97,9 @@ func (f *fakeEngine) RetryTarget(ctx context.Context, _ *store.Queries, _, _ uui
 	return nil
 }
 
-func (f *fakeEngine) RetryFailedTargets(context.Context, *store.Queries, uuid.UUID, uuid.UUID) (int, error) {
+func (f *fakeEngine) RetryFailedTargets(context.Context, *store.Queries, uuid.UUID, uuid.UUID) (int, int, error) {
 	f.log("retry_failed")
-	return 0, nil
+	return 0, 0, nil
 }
 
 func (f *fakeEngine) ResolveTarget(ctx context.Context, _ *store.Queries, _, _ uuid.UUID, _ bool, _ string) error {

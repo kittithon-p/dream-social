@@ -300,3 +300,20 @@ func TestServerErrorOnPublishIsUnknown(t *testing.T) {
 		pt.Kind(t, err, social.Unknown)
 	}
 }
+
+// A full page of newer posts may have pushed ours off the list: that is no proof it was never published.
+func TestReconcileFullPageIsInconclusive(t *testing.T) {
+	started := time.Now().UTC().Add(-time.Minute)
+	data := make([]any, 25)
+	for i := range data {
+		data[i] = map[string]any{"id": "o", "created_time": started.Format("2006-01-02T15:04:05-0700"), "message": "another post", "application": map[string]any{"id": "app1"}}
+	}
+	s, p := setup(t)
+	s.On("GET", "/v27.0/"+page+"/feed", pt.Reply(200, map[string]any{"data": data}))
+	r := req(social.FormatText, "hello world", nil)
+	r.PriorState = map[string]any{"started_at": started.Format(time.RFC3339Nano)}
+	res, err := p.Reconcile(context.Background(), cred(), r)
+	if err != nil || res.Found || res.Definitive {
+		t.Fatalf("%+v %v", res, err)
+	}
+}
