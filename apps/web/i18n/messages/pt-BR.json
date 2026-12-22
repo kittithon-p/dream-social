@@ -167,7 +167,7 @@
     "autosave": {
       "idle": "Não salvo",
       "saving": "Salvando automaticamente…",
-      "saved": "Rascunho salvo {time}",
+      "saved": "Salvo {time}",
       "dirty": "Alterações não salvas",
       "error": "Falha ao salvar automaticamente",
       "paused": "O salvamento automático está desligado neste status (editar anula a aprovação). Salve quando terminar."
@@ -325,7 +325,8 @@
         "all": "Todos",
         "DRAFT": "Rascunhos",
         "REJECTED": "Rejeitadas",
-        "PENDING_REVIEW": "Aguardando revisão"
+        "PENDING_REVIEW": "Aguardando revisão",
+        "APPROVED": "Aprovadas"
       }
     },
     "published": {
@@ -450,7 +451,8 @@
     "cannotApprove": "Você não tem permissão para aprovar (posts.approve).",
     "added": "Adicionado",
     "removed": "Removido",
-    "renderedPreview": "Texto que será publicado em cada destino"
+    "renderedPreview": "Texto que será publicado em cada destino",
+    "openPost": "Abrir publicação"
   },
   "mediaPage": {
     "title": "Biblioteca de mídia",
@@ -525,7 +527,8 @@
     },
     "needsAttention": "Precisa de atenção",
     "purgeDays": "O arquivo é removido definitivamente após {days, plural, one {# dia} other {# dias}}.",
-    "purgeHours": "O arquivo é removido definitivamente após {hours, plural, one {# hora} other {# horas}}."
+    "purgeHours": "O arquivo é removido definitivamente após {hours, plural, one {# hora} other {# horas}}.",
+    "chooseBrand": "Escolha uma marca"
   },
   "campaigns": {
     "title": "Campanhas",
@@ -617,7 +620,7 @@
     "liveConfirm": "Ativar publicação ao vivo",
     "modeChanged": "Modo alterado para {mode}",
     "mock": {
-      "title": "Contas simuladas (desenvolvimento)",
+      "title": "Conta de teste (experimente sem publicar em lugar nenhum)",
       "body": "Contas simuladas nunca acessam uma plataforma real. Use para testar agendamento, aprovação e falhas (coloque #mock:fail ou #mock:retry=2 na legenda).",
       "create": "Criar conta simulada",
       "brand": "Marca",
@@ -754,7 +757,7 @@
   },
   "gettingStarted": {
     "title": "Primeiros passos",
-    "intro": "Três passos e você já está publicando.",
+    "intro": "Quatro passos até sua primeira publicação.",
     "done": "Feito",
     "mockHint": "Ainda sem app na plataforma? Crie uma conta simulada para testar tudo sem publicar nada.",
     "askAdmin": "Peça a um administrador do espaço de trabalho para fazer este passo.",
@@ -773,6 +776,13 @@
         "title": "Escreva sua primeira publicação",
         "body": "Escreva uma vez, ajuste por plataforma e agende.",
         "action": "Escrever publicação"
+      },
+      "publish": {
+        "title": "Publique sua primeira publicação",
+        "body": "Abra a publicação e publique em uma conta de teste para ver todo o caminho. Se a marca exigir aprovação, envie e aprove primeiro.",
+        "action": "Abrir meus rascunhos",
+        "approve": "Revisar",
+        "open": "Abrir a publicação"
       }
     }
   },
@@ -1455,7 +1465,7 @@
     "fields": {
       "name": "Nome da marca",
       "slug": "Slug",
-      "slugHint": "Usado na API e nas URLs, ex.: acme-studio",
+      "slugHint": "Usado na API e nas URLs, ex.: acme-studio. Deixe em branco e um será criado.",
       "color": "Cor da marca",
       "colorHint": "Diferencia a marca em calendários e listas",
       "description": "Descrição",
@@ -2491,7 +2501,9 @@
       "skipped": "Ignorado",
       "waiting": "Aguardando",
       "planned": "Faria"
-    }
+    },
+    "attachPicture": "Anexar a imagem do artigo",
+    "attachPictureHint": "A imagem pode pertencer a outra pessoa."
   },
   "permissions": {
     "workspace.read": "Ver o espaço de trabalho",
@@ -2686,5 +2698,145 @@
     "deleted": "Conjunto excluído",
     "saved": "Conjunto salvo",
     "insert": "Inserir conjunto {name}"
+  },
+  "setupPage": {
+    "tab": "Configuração do servidor",
+    "title": "O que está configurado neste servidor",
+    "intro": "Só quem administra esta instalação vê esta página. Nenhuma senha ou chave é mostrada. Altere isto no ambiente do servidor e reinicie.",
+    "address": "Endereço público",
+    "states": {
+      "ok": "Pronto",
+      "warning": "Verifique",
+      "missing": "Faltando",
+      "off": "Desligado"
+    },
+    "items": {
+      "public_address": "Endereço público",
+      "mail": "E-mail de saída",
+      "storage": "Armazenamento de mídia",
+      "backup": "Backups",
+      "worker": "Processo de publicação",
+      "publishing": "Publicação em plataformas reais"
+    },
+    "codes": {
+      "ok": "Nada a fazer.",
+      "local_address": "O endereço só funciona nesta máquina. Defina APP_URL com o endereço que as pessoas usam, para que os links de e-mail e os logins das plataformas funcionem.",
+      "not_https": "O endereço não usa https. Coloque um proxy TLS na frente do app.",
+      "not_configured": "Não configurado. Convites, redefinições de senha e avisos não podem ser entregues.",
+      "test_server": "O e-mail vai para um servidor de teste e não chega a ninguém.",
+      "unencrypted": "O e-mail é enviado sem criptografia.",
+      "local_disk": "Os arquivos ficam no disco deste servidor. Inclua-os nos backups ou use armazenamento compatível com S3.",
+      "storage_not_configured": "O armazenamento de objetos foi escolhido, mas nenhum bucket está definido.",
+      "never": "Nenhum backup foi registrado ainda. Agende scripts/ops/backup.sh.",
+      "stale": "O último backup tem mais de dois dias.",
+      "same_machine": "O último backup ficou nesta máquina. Copie os backups para outro lugar (BACKUP_S3_URI).",
+      "not_running": "Nenhum processo está em execução, então nada será publicado.",
+      "unreachable": "Não foi possível verificar a fila do processo.",
+      "test_only": "A publicação em plataformas reais está desligada. Só contas de teste publicam.",
+      "test_accounts_allowed": "Contas de teste estão permitidas em um servidor de produção."
+    },
+    "lastBackup": "Último backup",
+    "platforms": "Apps das plataformas",
+    "platformsNote": "Estas plataformas precisam de um app registrado nelas por você. As outras se conectam com os dados da conta do próprio usuário.",
+    "configured": "Chaves configuradas",
+    "notConfigured": "Sem chaves"
+  },
+  "templates": {
+    "title": "Modelos",
+    "intro": "Legendas que você usa sempre. Comece uma publicação a partir de uma no editor.",
+    "use": "Usar um modelo",
+    "useHint": "Ao escolher um, a legenda, as hashtags e os textos por plataforma são preenchidos.",
+    "save": "Salvar como modelo",
+    "saveHint": "Um modelo guarda uma legenda, suas hashtags e os textos por plataforma.",
+    "name": "Nome do modelo",
+    "shareAll": "Compartilhar com todas as marcas",
+    "saved": "Modelo salvo",
+    "emptyTitle": "Ainda não há modelos",
+    "emptyBody": "Salve uma publicação como modelo para usar de novo.",
+    "replaceTitle": "Substituir sua legenda?",
+    "replaceBody": "A legenda que você escreveu será substituída pelo modelo.",
+    "replace": "Substituir",
+    "create": "Novo modelo",
+    "edit": "Editar modelo",
+    "delete": "Excluir",
+    "deleteTitle": "Excluir este modelo?",
+    "deleteBody": "“{name}” será removido. As publicações feitas a partir dele continuam como estão.",
+    "deleted": "Modelo excluído",
+    "body": "Legenda",
+    "allBrands": "Todas as marcas"
+  },
+  "planPage": {
+    "tab": "Plano",
+    "current": "Seu plano: {name}",
+    "noPlan": "Sem plano",
+    "sources": {
+      "default": "O plano padrão desta instalação.",
+      "operator": "Definido pelo administrador desta instalação.",
+      "subscription": "Da sua assinatura.",
+      "lapsed": "Sua assinatura terminou, então este plano vale por enquanto.",
+      "none": "Nenhum limite se aplica a este espaço de trabalho."
+    },
+    "unlimited": "Este plano não tem limites.",
+    "limitNames": {
+      "brands": "Marcas",
+      "social_accounts": "Contas de redes sociais",
+      "members": "Membros e convites pendentes",
+      "scheduled_posts_per_month": "Publicações agendadas neste mês, por destino",
+      "storage_bytes": "Armazenamento de mídia",
+      "ai_usd_per_month": "Gasto com IA neste mês",
+      "api_calls_per_month": "Pedidos da API e de clientes de IA neste mês",
+      "owned_free_workspaces": "Espaços de trabalho seus sem pagamento"
+    },
+    "usedOf": "{used} de {limit}",
+    "full": "O limite foi atingido. Nada do que você tem é removido ou interrompido.",
+    "notIncluded": "Não incluído neste plano",
+    "featureNames": {
+      "ai": "Assistente de IA",
+      "automation": "Automação",
+      "integrations": "Integrações",
+      "api_access": "Acesso à API"
+    },
+    "billing": "Cobrança",
+    "subscribe": "Assinar {name}",
+    "manage": "Gerenciar pagamento e faturas",
+    "statuses": {
+      "active": "Assinatura ativa.",
+      "trialing": "Período de teste.",
+      "past_due": "O último pagamento falhou.",
+      "canceled": "A assinatura foi cancelada.",
+      "unpaid": "A assinatura está sem pagamento.",
+      "incomplete": "O pagamento não foi concluído.",
+      "incomplete_expired": "O pagamento não foi concluído a tempo.",
+      "paused": "A assinatura está pausada."
+    },
+    "banner": {
+      "pastDue": "O último pagamento falhou. Atualize seus dados de pagamento para manter o plano.",
+      "pastDueUntil": "O último pagamento falhou. Seu plano vale até {date}; atualize seus dados de pagamento antes disso.",
+      "lapsed": "Sua assinatura terminou. Agora vale um plano menor; nada do que você tem foi removido.",
+      "action": "Ver plano e cobrança"
+    },
+    "operator": {
+      "tab": "Planos (operador)",
+      "plans": "Planos",
+      "newPlan": "Novo plano",
+      "edit": "Editar plano",
+      "formHint": "Um limite vazio significa sem limite.",
+      "code": "Código",
+      "name": "Nome",
+      "priceId": "ID do preço no provedor de pagamento",
+      "limits": "Limites",
+      "noLimit": "Sem limite",
+      "features": "Recursos",
+      "archive": "Arquivar",
+      "archived": "arquivado",
+      "archiveTitle": "Arquivar este plano?",
+      "archiveBody": "“{name}” não poderá mais ser escolhido. Os espaços de trabalho que o têm continuam com ele.",
+      "saved": "Salvo",
+      "workspaces": "Espaços de trabalho",
+      "search": "Buscar espaços de trabalho",
+      "override": "Plano definido por você",
+      "noOverride": "Sem definição"
+    },
+    "featureOff": "Seu plano não inclui isto: {name}."
   }
 }

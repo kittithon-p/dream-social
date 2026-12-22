@@ -167,7 +167,7 @@
     "autosave": {
       "idle": "Non enregistré",
       "saving": "Enregistrement automatique…",
-      "saved": "Brouillon enregistré {time}",
+      "saved": "Enregistré {time}",
       "dirty": "Modifications non enregistrées",
       "error": "Échec de l’enregistrement automatique",
       "paused": "L’enregistrement automatique est désactivé dans cet état (modifier annule l’approbation). Enregistrez quand vous avez terminé."
@@ -325,7 +325,8 @@
         "all": "Tous",
         "DRAFT": "Brouillons",
         "REJECTED": "Refusées",
-        "PENDING_REVIEW": "En attente de relecture"
+        "PENDING_REVIEW": "En attente de relecture",
+        "APPROVED": "Approuvées"
       }
     },
     "published": {
@@ -450,7 +451,8 @@
     "cannotApprove": "Vous n’avez pas l’autorisation d’approuver (posts.approve).",
     "added": "Ajouté",
     "removed": "Retiré",
-    "renderedPreview": "Texte qui sera publié sur chaque destination"
+    "renderedPreview": "Texte qui sera publié sur chaque destination",
+    "openPost": "Ouvrir la publication"
   },
   "mediaPage": {
     "title": "Bibliothèque de médias",
@@ -525,7 +527,8 @@
     },
     "needsAttention": "À vérifier",
     "purgeDays": "Le fichier est supprimé définitivement après {days, plural, one {# jour} other {# jours}}.",
-    "purgeHours": "Le fichier est supprimé définitivement après {hours, plural, one {# heure} other {# heures}}."
+    "purgeHours": "Le fichier est supprimé définitivement après {hours, plural, one {# heure} other {# heures}}.",
+    "chooseBrand": "Choisissez une marque"
   },
   "campaigns": {
     "title": "Campagnes",
@@ -617,7 +620,7 @@
     "liveConfirm": "Activer la publication en direct",
     "modeChanged": "Mode changé : {mode}",
     "mock": {
-      "title": "Comptes simulés (développement)",
+      "title": "Compte de test (essayez sans rien publier nulle part)",
       "body": "Les comptes simulés ne contactent jamais une vraie plateforme. Utilisez-les pour tester la programmation, l’approbation et les échecs (mettez #mock:fail ou #mock:retry=2 dans la légende).",
       "create": "Créer un compte simulé",
       "brand": "Marque",
@@ -754,7 +757,7 @@
   },
   "gettingStarted": {
     "title": "Bien démarrer",
-    "intro": "Trois étapes et vous publiez.",
+    "intro": "Quatre étapes jusqu’à votre première publication.",
     "done": "Fait",
     "mockHint": "Pas encore d’application sur la plateforme ? Créez un compte simulé pour tout essayer sans rien publier.",
     "askAdmin": "Demandez à un administrateur de l’espace de travail de faire cette étape.",
@@ -773,6 +776,13 @@
         "title": "Rédigez votre première publication",
         "body": "Rédigez une fois, ajustez par plateforme, puis programmez.",
         "action": "Rédiger une publication"
+      },
+      "publish": {
+        "title": "Publiez votre première publication",
+        "body": "Ouvrez la publication et publiez-la sur un compte de test pour voir tout le parcours. Si la marque exige une approbation, soumettez-la et approuvez-la d’abord.",
+        "action": "Ouvrir mes brouillons",
+        "approve": "La relire",
+        "open": "Ouvrir la publication"
       }
     }
   },
@@ -1455,7 +1465,7 @@
     "fields": {
       "name": "Nom de la marque",
       "slug": "Slug",
-      "slugHint": "Utilisé dans l’API et les URL, p. ex. acme-studio",
+      "slugHint": "Utilisé dans l’API et les URL, p. ex. acme-studio. Laissez vide et un identifiant sera créé.",
       "color": "Couleur de la marque",
       "colorHint": "Distingue la marque dans les calendriers et les listes",
       "description": "Description",
@@ -2491,7 +2501,9 @@
       "skipped": "Ignoré",
       "waiting": "En attente",
       "planned": "Serait fait"
-    }
+    },
+    "attachPicture": "Joindre l’image de l’article",
+    "attachPictureHint": "L’image peut appartenir à quelqu’un d’autre."
   },
   "permissions": {
     "workspace.read": "Voir l’espace de travail",
@@ -2686,5 +2698,145 @@
     "deleted": "Groupe supprimé",
     "saved": "Groupe enregistré",
     "insert": "Insérer le groupe {name}"
+  },
+  "setupPage": {
+    "tab": "Configuration du serveur",
+    "title": "Ce qui est configuré sur ce serveur",
+    "intro": "Seule la personne qui gère cette installation voit cette page. Aucun mot de passe ni aucune clé n’est affiché. Modifiez cela dans l’environnement du serveur, puis redémarrez.",
+    "address": "Adresse publique",
+    "states": {
+      "ok": "Prêt",
+      "warning": "À vérifier",
+      "missing": "Manquant",
+      "off": "Désactivé"
+    },
+    "items": {
+      "public_address": "Adresse publique",
+      "mail": "E-mail sortant",
+      "storage": "Stockage des médias",
+      "backup": "Sauvegardes",
+      "worker": "Processus de publication",
+      "publishing": "Publication sur les vraies plateformes"
+    },
+    "codes": {
+      "ok": "Rien à faire.",
+      "local_address": "L’adresse ne fonctionne que sur cette machine. Mettez dans APP_URL l’adresse utilisée par les personnes, pour que les liens des e-mails et les connexions aux plateformes fonctionnent.",
+      "not_https": "L’adresse n’utilise pas https. Placez un proxy TLS devant l’application.",
+      "not_configured": "Non configuré. Les invitations, réinitialisations de mot de passe et avis ne peuvent pas être remis.",
+      "test_server": "Le courrier va à un serveur de test et n’atteint personne.",
+      "unencrypted": "Le courrier est envoyé sans chiffrement.",
+      "local_disk": "Les fichiers sont conservés sur le disque de ce serveur. Incluez-les dans vos sauvegardes ou utilisez un stockage compatible S3.",
+      "storage_not_configured": "Le stockage objet est choisi mais aucun bucket n’est défini.",
+      "never": "Aucune sauvegarde n’a encore été enregistrée. Planifiez scripts/ops/backup.sh.",
+      "stale": "La dernière sauvegarde date de plus de deux jours.",
+      "same_machine": "La dernière sauvegarde est restée sur cette machine. Copiez les sauvegardes ailleurs (BACKUP_S3_URI).",
+      "not_running": "Aucun processus ne tourne : rien ne sera publié.",
+      "unreachable": "La file du processus n’a pas pu être vérifiée.",
+      "test_only": "La publication sur les vraies plateformes est désactivée. Seuls les comptes de test publient.",
+      "test_accounts_allowed": "Les comptes de test sont autorisés sur un serveur de production."
+    },
+    "lastBackup": "Dernière sauvegarde",
+    "platforms": "Applications des plateformes",
+    "platformsNote": "Ces plateformes exigent une application que vous enregistrez chez elles. Les autres se connectent avec les identifiants du compte de l’utilisateur.",
+    "configured": "Clés définies",
+    "notConfigured": "Aucune clé"
+  },
+  "templates": {
+    "title": "Modèles",
+    "intro": "Des légendes que vous réutilisez. Commencez une publication à partir de l’une d’elles dans l’éditeur.",
+    "use": "Utiliser un modèle",
+    "useHint": "En choisir un remplit la légende, les hashtags et les textes par plateforme.",
+    "save": "Enregistrer comme modèle",
+    "saveHint": "Un modèle conserve une légende, ses hashtags et ses textes par plateforme.",
+    "name": "Nom du modèle",
+    "shareAll": "Partager avec toutes les marques",
+    "saved": "Modèle enregistré",
+    "emptyTitle": "Aucun modèle pour l’instant",
+    "emptyBody": "Enregistrez une publication comme modèle pour la réutiliser.",
+    "replaceTitle": "Remplacer votre légende ?",
+    "replaceBody": "La légende que vous avez écrite sera remplacée par le modèle.",
+    "replace": "Remplacer",
+    "create": "Nouveau modèle",
+    "edit": "Modifier le modèle",
+    "delete": "Supprimer",
+    "deleteTitle": "Supprimer ce modèle ?",
+    "deleteBody": "« {name} » sera supprimé. Les publications créées à partir de lui ne changent pas.",
+    "deleted": "Modèle supprimé",
+    "body": "Légende",
+    "allBrands": "Toutes les marques"
+  },
+  "planPage": {
+    "tab": "Offre",
+    "current": "Votre offre : {name}",
+    "noPlan": "Aucune offre",
+    "sources": {
+      "default": "L’offre standard de cette installation.",
+      "operator": "Définie par l’administrateur de cette installation.",
+      "subscription": "Issue de votre abonnement.",
+      "lapsed": "Votre abonnement a pris fin : cette offre s’applique pour l’instant.",
+      "none": "Aucune limite ne s’applique à cet espace de travail."
+    },
+    "unlimited": "Cette offre n’a pas de limites.",
+    "limitNames": {
+      "brands": "Marques",
+      "social_accounts": "Comptes de réseaux sociaux",
+      "members": "Membres et invitations en attente",
+      "scheduled_posts_per_month": "Publications programmées ce mois-ci, par destination",
+      "storage_bytes": "Stockage des médias",
+      "ai_usd_per_month": "Dépenses d’IA ce mois-ci",
+      "api_calls_per_month": "Requêtes de l’API et des clients IA ce mois-ci",
+      "owned_free_workspaces": "Espaces de travail à vous sans paiement"
+    },
+    "usedOf": "{used} sur {limit}",
+    "full": "La limite est atteinte. Rien de ce que vous avez n’est supprimé ni arrêté.",
+    "notIncluded": "Non inclus dans cette offre",
+    "featureNames": {
+      "ai": "Assistant IA",
+      "automation": "Automatisation",
+      "integrations": "Intégrations",
+      "api_access": "Accès à l’API"
+    },
+    "billing": "Facturation",
+    "subscribe": "S’abonner à {name}",
+    "manage": "Gérer le paiement et les factures",
+    "statuses": {
+      "active": "Abonnement actif.",
+      "trialing": "Période d’essai.",
+      "past_due": "Le dernier paiement a échoué.",
+      "canceled": "L’abonnement a été annulé.",
+      "unpaid": "L’abonnement est impayé.",
+      "incomplete": "Le paiement n’est pas terminé.",
+      "incomplete_expired": "Le paiement n’a pas été terminé à temps.",
+      "paused": "L’abonnement est suspendu."
+    },
+    "banner": {
+      "pastDue": "Le dernier paiement a échoué. Mettez à jour vos informations de paiement pour garder votre offre.",
+      "pastDueUntil": "Le dernier paiement a échoué. Votre offre reste jusqu’au {date} ; mettez à jour vos informations de paiement avant.",
+      "lapsed": "Votre abonnement a pris fin. Une offre plus petite s’applique ; rien de ce que vous avez n’a été supprimé.",
+      "action": "Voir l’offre et la facturation"
+    },
+    "operator": {
+      "tab": "Offres (opérateur)",
+      "plans": "Offres",
+      "newPlan": "Nouvelle offre",
+      "edit": "Modifier l’offre",
+      "formHint": "Une limite vide signifie aucune limite.",
+      "code": "Code",
+      "name": "Nom",
+      "priceId": "Identifiant du prix chez le prestataire de paiement",
+      "limits": "Limites",
+      "noLimit": "Aucune limite",
+      "features": "Fonctionnalités",
+      "archive": "Archiver",
+      "archived": "archivée",
+      "archiveTitle": "Archiver cette offre ?",
+      "archiveBody": "« {name} » ne pourra plus être choisie. Les espaces de travail qui l’ont la conservent.",
+      "saved": "Enregistré",
+      "workspaces": "Espaces de travail",
+      "search": "Rechercher des espaces de travail",
+      "override": "Offre définie par vous",
+      "noOverride": "Aucune définition"
+    },
+    "featureOff": "Votre offre n’inclut pas ceci : {name}."
   }
 }

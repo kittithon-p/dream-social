@@ -167,7 +167,7 @@
     "autosave": {
       "idle": "Nicht gespeichert",
       "saving": "Wird automatisch gespeichert…",
-      "saved": "Entwurf gespeichert {time}",
+      "saved": "Gespeichert {time}",
       "dirty": "Nicht gespeicherte Änderungen",
       "error": "Automatisches Speichern fehlgeschlagen",
       "paused": "In diesem Status ist das automatische Speichern aus (Bearbeiten hebt die Freigabe auf). Speichern Sie, wenn Sie fertig sind."
@@ -325,7 +325,8 @@
         "all": "Alle",
         "DRAFT": "Entwürfe",
         "REJECTED": "Abgelehnt",
-        "PENDING_REVIEW": "Wartet auf Prüfung"
+        "PENDING_REVIEW": "Wartet auf Prüfung",
+        "APPROVED": "Freigegeben"
       }
     },
     "published": {
@@ -450,7 +451,8 @@
     "cannotApprove": "Ihnen fehlt die Berechtigung zum Freigeben (posts.approve).",
     "added": "Hinzugefügt",
     "removed": "Entfernt",
-    "renderedPreview": "Text, der je Ziel veröffentlicht wird"
+    "renderedPreview": "Text, der je Ziel veröffentlicht wird",
+    "openPost": "Beitrag öffnen"
   },
   "mediaPage": {
     "title": "Medienbibliothek",
@@ -525,7 +527,8 @@
     },
     "needsAttention": "Benötigt Aufmerksamkeit",
     "purgeDays": "Die Datei wird nach {days, plural, one {# Tag} other {# Tagen}} endgültig entfernt.",
-    "purgeHours": "Die Datei wird nach {hours, plural, one {# Stunde} other {# Stunden}} endgültig entfernt."
+    "purgeHours": "Die Datei wird nach {hours, plural, one {# Stunde} other {# Stunden}} endgültig entfernt.",
+    "chooseBrand": "Marke wählen"
   },
   "campaigns": {
     "title": "Kampagnen",
@@ -617,7 +620,7 @@
     "liveConfirm": "Live-Veröffentlichen einschalten",
     "modeChanged": "Modus geändert: {mode}",
     "mock": {
-      "title": "Simulierte Konten (Entwicklung)",
+      "title": "Testkonto (ausprobieren, ohne irgendwo zu veröffentlichen)",
       "body": "Simulierte Konten kontaktieren nie eine echte Plattform. Damit testen Sie Planung, Freigabe und Fehler (#mock:fail oder #mock:retry=2 in den Text schreiben).",
       "create": "Simuliertes Konto anlegen",
       "brand": "Marke",
@@ -754,7 +757,7 @@
   },
   "gettingStarted": {
     "title": "Erste Schritte",
-    "intro": "Drei Schritte, und Sie veröffentlichen.",
+    "intro": "Vier Schritte bis zu deinem ersten Beitrag.",
     "done": "Erledigt",
     "mockHint": "Noch keine Plattform-App? Legen Sie ein simuliertes Konto an und probieren Sie alles aus, ohne etwas zu veröffentlichen.",
     "askAdmin": "Bitten Sie einen Administrator des Arbeitsbereichs um diesen Schritt.",
@@ -773,6 +776,13 @@
         "title": "Ersten Beitrag schreiben",
         "body": "Einmal schreiben, je Plattform anpassen, dann planen.",
         "action": "Beitrag schreiben"
+      },
+      "publish": {
+        "title": "Veröffentliche deinen ersten Beitrag",
+        "body": "Öffne den Beitrag und veröffentliche ihn auf einem Testkonto, um den ganzen Ablauf zu sehen. Verlangt die Marke eine Freigabe, reiche ihn zuerst ein und gib ihn frei.",
+        "action": "Meine Entwürfe öffnen",
+        "approve": "Prüfen",
+        "open": "Beitrag öffnen"
       }
     }
   },
@@ -1455,7 +1465,7 @@
     "fields": {
       "name": "Markenname",
       "slug": "Slug",
-      "slugHint": "Für API und URLs, z. B. acme-studio",
+      "slugHint": "Wird in der API und in URLs verwendet, z. B. acme-studio. Leer lassen, dann wird eins erzeugt.",
       "color": "Markenfarbe",
       "colorHint": "Unterscheidet die Marke in Kalendern und Listen",
       "description": "Beschreibung",
@@ -2491,7 +2501,9 @@
       "skipped": "Übersprungen",
       "waiting": "Wartet",
       "planned": "Würde ausgeführt"
-    }
+    },
+    "attachPicture": "Bild des Artikels anhängen",
+    "attachPictureHint": "Das Bild kann jemand anderem gehören."
   },
   "permissions": {
     "workspace.read": "Arbeitsbereich ansehen",
@@ -2686,5 +2698,145 @@
     "deleted": "Set gelöscht",
     "saved": "Set gespeichert",
     "insert": "Set {name} einfügen"
+  },
+  "setupPage": {
+    "tab": "Servereinrichtung",
+    "title": "Was auf diesem Server eingerichtet ist",
+    "intro": "Nur die Person, die diese Installation betreibt, sieht diese Seite. Es werden keine Passwörter oder Schlüssel angezeigt. Ändere dies in der Serverumgebung und starte neu.",
+    "address": "Öffentliche Adresse",
+    "states": {
+      "ok": "Bereit",
+      "warning": "Prüfen",
+      "missing": "Fehlt",
+      "off": "Ausgeschaltet"
+    },
+    "items": {
+      "public_address": "Öffentliche Adresse",
+      "mail": "Ausgehende E-Mail",
+      "storage": "Medienspeicher",
+      "backup": "Sicherungen",
+      "worker": "Veröffentlichungsprozess",
+      "publishing": "Veröffentlichung auf echten Plattformen"
+    },
+    "codes": {
+      "ok": "Nichts zu tun.",
+      "local_address": "Die Adresse funktioniert nur auf diesem Rechner. Setze APP_URL auf die Adresse, die die Leute nutzen, damit Links in E-Mails und Plattform-Anmeldungen funktionieren.",
+      "not_https": "Die Adresse nutzt kein https. Setze einen TLS-Proxy vor die Anwendung.",
+      "not_configured": "Nicht eingerichtet. Einladungen, Passwortzurücksetzungen und Hinweise können nicht zugestellt werden.",
+      "test_server": "E-Mails gehen an einen Testserver und erreichen niemanden.",
+      "unencrypted": "E-Mails werden unverschlüsselt gesendet.",
+      "local_disk": "Dateien liegen auf der Festplatte dieses Servers. Nimm sie in deine Sicherungen auf oder nutze S3-kompatiblen Speicher.",
+      "storage_not_configured": "Objektspeicher ist gewählt, aber kein Bucket eingestellt.",
+      "never": "Noch keine Sicherung erfasst. Plane scripts/ops/backup.sh ein.",
+      "stale": "Die letzte Sicherung ist älter als zwei Tage.",
+      "same_machine": "Die letzte Sicherung blieb auf diesem Rechner. Kopiere Sicherungen woandershin (BACKUP_S3_URI).",
+      "not_running": "Kein Prozess läuft, deshalb wird nichts veröffentlicht.",
+      "unreachable": "Die Warteschlange des Prozesses konnte nicht geprüft werden.",
+      "test_only": "Das Veröffentlichen auf echten Plattformen ist ausgeschaltet. Nur Testkonten veröffentlichen.",
+      "test_accounts_allowed": "Testkonten sind auf einem Produktivserver erlaubt."
+    },
+    "lastBackup": "Letzte Sicherung",
+    "platforms": "Plattform-Apps",
+    "platformsNote": "Diese Plattformen brauchen eine App, die du bei ihnen registrierst. Die anderen verbinden sich mit den Kontodaten der Nutzer.",
+    "configured": "Schlüssel hinterlegt",
+    "notConfigured": "Keine Schlüssel"
+  },
+  "templates": {
+    "title": "Vorlagen",
+    "intro": "Texte, die du immer wieder nutzt. Beginne im Editor einen Beitrag damit.",
+    "use": "Vorlage verwenden",
+    "useHint": "Eine Auswahl füllt Text, Hashtags und Texte je Plattform aus.",
+    "save": "Als Vorlage speichern",
+    "saveHint": "Eine Vorlage behält einen Text, seine Hashtags und seine Texte je Plattform.",
+    "name": "Name der Vorlage",
+    "shareAll": "Mit allen Marken teilen",
+    "saved": "Vorlage gespeichert",
+    "emptyTitle": "Noch keine Vorlagen",
+    "emptyBody": "Speichere einen Beitrag als Vorlage, um ihn wiederzuverwenden.",
+    "replaceTitle": "Deinen Text ersetzen?",
+    "replaceBody": "Der geschriebene Text wird durch die Vorlage ersetzt.",
+    "replace": "Ersetzen",
+    "create": "Neue Vorlage",
+    "edit": "Vorlage bearbeiten",
+    "delete": "Löschen",
+    "deleteTitle": "Diese Vorlage löschen?",
+    "deleteBody": "„{name}“ wird entfernt. Daraus erstellte Beiträge bleiben unverändert.",
+    "deleted": "Vorlage gelöscht",
+    "body": "Text",
+    "allBrands": "Alle Marken"
+  },
+  "planPage": {
+    "tab": "Tarif",
+    "current": "Dein Tarif: {name}",
+    "noPlan": "Kein Tarif",
+    "sources": {
+      "default": "Der Standardtarif dieser Installation.",
+      "operator": "Vom Administrator dieser Installation festgelegt.",
+      "subscription": "Aus deinem Abonnement.",
+      "lapsed": "Dein Abonnement ist beendet, daher gilt vorerst dieser Tarif.",
+      "none": "Für diesen Arbeitsbereich gelten keine Grenzen."
+    },
+    "unlimited": "Dieser Tarif hat keine Grenzen.",
+    "limitNames": {
+      "brands": "Marken",
+      "social_accounts": "Social-Media-Konten",
+      "members": "Mitglieder und offene Einladungen",
+      "scheduled_posts_per_month": "Diesen Monat geplante Beiträge, je Ziel",
+      "storage_bytes": "Medienspeicher",
+      "ai_usd_per_month": "KI-Ausgaben in diesem Monat",
+      "api_calls_per_month": "API- und KI-Client-Anfragen in diesem Monat",
+      "owned_free_workspaces": "Eigene Arbeitsbereiche ohne Bezahlung"
+    },
+    "usedOf": "{used} von {limit}",
+    "full": "Die Grenze ist erreicht. Nichts Vorhandenes wird entfernt oder gestoppt.",
+    "notIncluded": "In diesem Tarif nicht enthalten",
+    "featureNames": {
+      "ai": "KI-Assistent",
+      "automation": "Automatisierung",
+      "integrations": "Integrationen",
+      "api_access": "API-Zugriff"
+    },
+    "billing": "Abrechnung",
+    "subscribe": "{name} abonnieren",
+    "manage": "Zahlung und Rechnungen verwalten",
+    "statuses": {
+      "active": "Abonnement aktiv.",
+      "trialing": "Testzeitraum.",
+      "past_due": "Die letzte Zahlung ist fehlgeschlagen.",
+      "canceled": "Das Abonnement wurde gekündigt.",
+      "unpaid": "Das Abonnement ist unbezahlt.",
+      "incomplete": "Die Zahlung ist nicht abgeschlossen.",
+      "incomplete_expired": "Die Zahlung wurde nicht rechtzeitig abgeschlossen.",
+      "paused": "Das Abonnement ist pausiert."
+    },
+    "banner": {
+      "pastDue": "Die letzte Zahlung ist fehlgeschlagen. Aktualisiere deine Zahlungsdaten, um deinen Tarif zu behalten.",
+      "pastDueUntil": "Die letzte Zahlung ist fehlgeschlagen. Dein Tarif bleibt bis {date}; aktualisiere vorher deine Zahlungsdaten.",
+      "lapsed": "Dein Abonnement ist beendet. Jetzt gilt ein kleinerer Tarif; nichts Vorhandenes wurde entfernt.",
+      "action": "Tarif und Abrechnung ansehen"
+    },
+    "operator": {
+      "tab": "Tarife (Betreiber)",
+      "plans": "Tarife",
+      "newPlan": "Neuer Tarif",
+      "edit": "Tarif bearbeiten",
+      "formHint": "Eine leere Grenze bedeutet unbegrenzt.",
+      "code": "Code",
+      "name": "Name",
+      "priceId": "Preis-ID beim Zahlungsanbieter",
+      "limits": "Grenzen",
+      "noLimit": "Unbegrenzt",
+      "features": "Funktionen",
+      "archive": "Archivieren",
+      "archived": "archiviert",
+      "archiveTitle": "Diesen Tarif archivieren?",
+      "archiveBody": "„{name}“ kann nicht mehr gewählt werden. Arbeitsbereiche mit diesem Tarif behalten ihn.",
+      "saved": "Gespeichert",
+      "workspaces": "Arbeitsbereiche",
+      "search": "Arbeitsbereiche suchen",
+      "override": "Von dir festgelegter Tarif",
+      "noOverride": "Keine Festlegung"
+    },
+    "featureOff": "Dein Tarif enthält das nicht: {name}."
   }
 }
