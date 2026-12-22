@@ -413,7 +413,8 @@
     "emptyTitle": "Antrean kosong",
     "emptyBody": "Belum ada yang dijadwalkan. Jadwalkan dari penulis postingan atau draf.",
     "upcoming": "{count, plural, other {# postingan menunggu}}",
-    "noTime": "Waktu belum ditentukan"
+    "noTime": "Waktu belum ditentukan",
+    "overdueNote": "Postingan yang terlambat lebih dari sehari akan menunggu keputusan Anda."
   },
   "approvalsPage": {
     "title": "Persetujuan",
@@ -2054,7 +2055,8 @@
     "deadline_changed": "Tenggat berubah, jadi tidak dijadwalkan.",
     "approved_late": "disetujui setelah hari yang direncanakan",
     "no_allowed_time": "tidak ada jam pada hari itu yang memenuhi aturan posting",
-    "account_unhealthy": "Akun ini tidak bisa memposting lagi. Postingan menunggu sampai akun dihubungkan kembali."
+    "account_unhealthy": "Akun ini tidak bisa memposting lagi. Postingan menunggu sampai akun dihubungkan kembali.",
+    "overdue_needs_decision": "Terlambat lebih dari {hours, plural, other {# jam}}. Terbitkan sekarang, beri waktu baru, atau batalkan."
   },
   "capabilityReasons": {
     "facebook.token_refresh": "Facebook tidak punya refresh token. Token berumur panjang ditukar; jika dicabut (ganti kata sandi, izin Halaman dihapus), hubungkan ulang akun.",
@@ -2836,5 +2838,55 @@
     "deleted": "Set dihapus",
     "saved": "Set disimpan",
     "insert": "Sisipkan set {name}"
+  },
+  "bulk": {
+    "select": "Pilih {title}",
+    "selected": "{count, plural, other {# postingan dipilih}}",
+    "limit": "Hanya {max} pertama yang diproses sekaligus.",
+    "clear": "Hapus pilihan",
+    "addToQueue": "Tambahkan ke antrean",
+    "nextSlot": "Waktu kosong berikutnya",
+    "cancelSchedule": "Batalkan jadwal",
+    "cancelTitle": "{count, plural, other {Batalkan jadwal # postingan?}}",
+    "cancelBody": "Postingan itu tidak akan terbit. Postingannya sendiri tetap disimpan.",
+    "done": "{count, plural, other {# postingan selesai}}",
+    "failedTitle": "{count, plural, other {# postingan tidak diubah}}",
+    "failedBody": "Yang lain sudah diproses. Buka ini untuk melihat apa yang diperlukan."
+  },
+  "resumeDialog": {
+    "title": "Lanjutkan penerbitan",
+    "body": "Postingan yang waktunya lewat saat antrean dijeda ditangani sesuai pilihan Anda.",
+    "returned": "{count, plural, other {# postingan kembali ke draf}}",
+    "options": {
+      "spread": {
+        "title": "Sebar ulang",
+        "body": "Mendapat waktu baru, satu per satu, mengikuti aturan posting tiap akun."
+      },
+      "publish_now": {
+        "title": "Terbitkan sekarang",
+        "body": "Semua yang terlambat langsung dikirim."
+      },
+      "draft": {
+        "title": "Kembali ke draf",
+        "body": "Yang terlambat tidak dikirim. Anda meninjau dan menjadwalkannya lagi."
+      }
+    }
+  },
+  "overdue": {
+    "newTime": "Beri waktu baru",
+    "waiting": "Postingan ini terlambat dan menunggu keputusan Anda."
+  },
+  "deletePublished": {
+    "action": "Hapus dari {platform}",
+    "title": "Hapus postingan ini dari {platform} ({account})?",
+    "body": "Postingan dihapus dari {platform} untuk semua orang. Ini tidak bisa dibatalkan.",
+    "done": "Dihapus dari platform",
+    "removed": "Dihapus dari platform {time}"
+  },
+  "cancelArticle": {
+    "title": "{count, plural, other {# postingan dari artikel ini sedang menunggu}}",
+    "action": "Batalkan semua postingan artikel ini",
+    "confirm": "{count, plural, one {Postingan ini tidak akan terbit.} other {# postingan ini tidak akan terbit.}}",
+    "reason": "Alasan (opsional, dicatat di riwayat)"
   }
 }
