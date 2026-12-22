@@ -17,6 +17,7 @@ import (
 	"github.com/kittithon-p/dream-social/internal/social/mock"
 	"github.com/kittithon-p/dream-social/internal/social/pricing"
 	"github.com/kittithon-p/dream-social/internal/social/providers"
+	"github.com/kittithon-p/dream-social/internal/store"
 	"github.com/kittithon-p/dream-social/internal/tcas"
 )
 
@@ -60,6 +61,9 @@ func (rt *Runtime) BuildContent(ctx context.Context) (*Content, error) {
 	n := notify.New(rt.Pool, rt.Keys, rt.Cfg.AppURL.String(), true)
 	mediaSvc := media.New(rt.Pool, st, media.ConfigFrom(rt.Cfg.Media), nil, rt.Log)
 	guard := PlanGuard(rt.Cfg)
+	if err := checkPlans(ctx, store.New(rt.Pool), guard); err != nil {
+		return nil, err
+	}
 	mediaSvc.Plans = guard
 	p := rt.Cfg.Publishing
 	prices, err := pricing.Parse(p.PriceOverrides)

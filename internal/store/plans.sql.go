@@ -44,8 +44,8 @@ func (q *Queries) PlanArchive(ctx context.Context, code string) (int64, error) {
 }
 
 const planAssignUnassigned = `-- name: PlanAssignUnassigned :execrows
-INSERT INTO workspace_plan_overrides (workspace_id, plan_code)
-SELECT w.id, $1 FROM workspaces w WHERE w.deleted_at IS NULL
+INSERT INTO workspace_plan_overrides (workspace_id, plan_code, bulk)
+SELECT w.id, $1, true FROM workspaces w WHERE w.deleted_at IS NULL
   AND NOT EXISTS (SELECT 1 FROM workspace_plan_overrides o WHERE o.workspace_id = w.id)
   AND NOT EXISTS (SELECT 1 FROM workspace_subscriptions s WHERE s.workspace_id = w.id)
 `
@@ -218,19 +218,24 @@ func (q *Queries) PlanOverrideDelete(ctx context.Context, workspaceID uuid.UUID)
 }
 
 const planOverrideGet = `-- name: PlanOverrideGet :one
-SELECT plan_code FROM workspace_plan_overrides WHERE workspace_id = $1
+SELECT plan_code, bulk FROM workspace_plan_overrides WHERE workspace_id = $1
 `
 
-func (q *Queries) PlanOverrideGet(ctx context.Context, workspaceID uuid.UUID) (string, error) {
+type PlanOverrideGetRow struct {
+	PlanCode string `json:"plan_code"`
+	Bulk     bool   `json:"bulk"`
+}
+
+func (q *Queries) PlanOverrideGet(ctx context.Context, workspaceID uuid.UUID) (PlanOverrideGetRow, error) {
 	row := q.db.QueryRow(ctx, planOverrideGet, workspaceID)
-	var plan_code string
-	err := row.Scan(&plan_code)
-	return plan_code, err
+	var i PlanOverrideGetRow
+	err := row.Scan(&i.PlanCode, &i.Bulk)
+	return i, err
 }
 
 const planOverrideSet = `-- name: PlanOverrideSet :exec
 INSERT INTO workspace_plan_overrides (workspace_id, plan_code) VALUES ($1, $2)
-ON CONFLICT (workspace_id) DO UPDATE SET plan_code = excluded.plan_code, set_at = now()
+ON CONFLICT (workspace_id) DO UPDATE SET plan_code = excluded.plan_code, set_at = now(), bulk = false
 `
 
 type PlanOverrideSetParams struct {
@@ -271,13 +276,17 @@ func (q *Queries) PlanOwnedWorkspaces(ctx context.Context, userID uuid.UUID) ([]
 
 const planScheduledByMonth = `-- name: PlanScheduledByMonth :many
 SELECT date_trunc('month', scheduled_at AT TIME ZONE 'UTC')::date AS month,
-  count(*) FILTER (WHERE id <> ALL($1::uuid[])) AS others, count(*) FILTER (WHERE id = ANY($1::uuid[])) AS own
-FROM post_targets WHERE workspace_id = $2 AND status <> 'CANCELLED' AND scheduled_at >= $3 AND scheduled_at < $4
+  count(*) FILTER (WHERE status IN ('SCHEDULED', 'QUEUED', 'PROCESSING', 'PAUSED', 'UNKNOWN', 'PUBLISHED') AND id <> ALL($1::uuid[])) AS others,
+  count(DISTINCT (post_id, social_account_id)) FILTER (WHERE
+    (status IN ('SCHEDULED', 'QUEUED', 'PROCESSING', 'PAUSED', 'UNKNOWN', 'PUBLISHED') AND id = ANY($1::uuid[]))
+    OR (status = 'CANCELLED' AND post_id = ANY($2::uuid[]) AND status_reason_code IN ('source_changed', 'deadline_changed', 'awaiting_verification'))) AS own
+FROM post_targets WHERE workspace_id = $3 AND scheduled_at >= $4 AND scheduled_at < $5
 GROUP BY 1
 `
 
 type PlanScheduledByMonthParams struct {
 	Moving      []uuid.UUID `json:"moving"`
+	Posts       []uuid.UUID `json:"posts"`
 	WorkspaceID uuid.UUID   `json:"workspace_id"`
 	FromTime    *time.Time  `json:"from_time"`
 	ToTime      *time.Time  `json:"to_time"`
@@ -289,10 +298,14 @@ type PlanScheduledByMonthRow struct {
 	Own    int64       `json:"own"`
 }
 
-// Destinations per calendar month (UTC) of their publishing time; "moving" are the ones about to be given a new time.
+// Places per calendar month (UTC) of their publishing time: destinations that are planned or were published. A failed,
+// cancelled or expired one holds no place. "own" are the places the slots being written already have: the targets
+// about to move, and those of the same posts that the system itself took off the schedule (the source article or the
+// deadline changed), so that such a post gets its place back.
 func (q *Queries) PlanScheduledByMonth(ctx context.Context, arg PlanScheduledByMonthParams) ([]PlanScheduledByMonthRow, error) {
 	rows, err := q.db.Query(ctx, planScheduledByMonth,
 		arg.Moving,
+		arg.Posts,
 		arg.WorkspaceID,
 		arg.FromTime,
 		arg.ToTime,

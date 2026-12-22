@@ -15,11 +15,11 @@ SELECT * FROM plans ORDER BY archived_at NULLS FIRST, code;
 UPDATE plans SET archived_at = now() WHERE code = @code AND archived_at IS NULL;
 
 -- name: PlanOverrideGet :one
-SELECT plan_code FROM workspace_plan_overrides WHERE workspace_id = @workspace_id;
+SELECT plan_code, bulk FROM workspace_plan_overrides WHERE workspace_id = @workspace_id;
 
 -- name: PlanOverrideSet :exec
 INSERT INTO workspace_plan_overrides (workspace_id, plan_code) VALUES (@workspace_id, @plan_code)
-ON CONFLICT (workspace_id) DO UPDATE SET plan_code = excluded.plan_code, set_at = now();
+ON CONFLICT (workspace_id) DO UPDATE SET plan_code = excluded.plan_code, set_at = now(), bulk = false;
 
 -- name: PlanOverrideDelete :execrows
 DELETE FROM workspace_plan_overrides WHERE workspace_id = @workspace_id;
@@ -28,8 +28,8 @@ DELETE FROM workspace_plan_overrides WHERE workspace_id = @workspace_id;
 SELECT * FROM workspace_subscriptions WHERE workspace_id = @workspace_id;
 
 -- name: PlanAssignUnassigned :execrows
-INSERT INTO workspace_plan_overrides (workspace_id, plan_code)
-SELECT w.id, @plan_code FROM workspaces w WHERE w.deleted_at IS NULL
+INSERT INTO workspace_plan_overrides (workspace_id, plan_code, bulk)
+SELECT w.id, @plan_code, true FROM workspaces w WHERE w.deleted_at IS NULL
   AND NOT EXISTS (SELECT 1 FROM workspace_plan_overrides o WHERE o.workspace_id = w.id)
   AND NOT EXISTS (SELECT 1 FROM workspace_subscriptions s WHERE s.workspace_id = w.id);
 
@@ -69,10 +69,16 @@ SELECT COALESCE(sum(cost_usd_micros), 0)::bigint FROM ai_usage
 WHERE workspace_id = @workspace_id AND created_at >= @month_start AND status IN ('reserved', 'succeeded', 'failed');
 
 -- name: PlanScheduledByMonth :many
--- Destinations per calendar month (UTC) of their publishing time; "moving" are the ones about to be given a new time.
+-- Places per calendar month (UTC) of their publishing time: destinations that are planned or were published. A failed,
+-- cancelled or expired one holds no place. "own" are the places the slots being written already have: the targets
+-- about to move, and those of the same posts that the system itself took off the schedule (the source article or the
+-- deadline changed), so that such a post gets its place back.
 SELECT date_trunc('month', scheduled_at AT TIME ZONE 'UTC')::date AS month,
-  count(*) FILTER (WHERE id <> ALL(@moving::uuid[])) AS others, count(*) FILTER (WHERE id = ANY(@moving::uuid[])) AS own
-FROM post_targets WHERE workspace_id = @workspace_id AND status <> 'CANCELLED' AND scheduled_at >= @from_time AND scheduled_at < @to_time
+  count(*) FILTER (WHERE status IN ('SCHEDULED', 'QUEUED', 'PROCESSING', 'PAUSED', 'UNKNOWN', 'PUBLISHED') AND id <> ALL(@moving::uuid[])) AS others,
+  count(DISTINCT (post_id, social_account_id)) FILTER (WHERE
+    (status IN ('SCHEDULED', 'QUEUED', 'PROCESSING', 'PAUSED', 'UNKNOWN', 'PUBLISHED') AND id = ANY(@moving::uuid[]))
+    OR (status = 'CANCELLED' AND post_id = ANY(@posts::uuid[]) AND status_reason_code IN ('source_changed', 'deadline_changed', 'awaiting_verification'))) AS own
+FROM post_targets WHERE workspace_id = @workspace_id AND scheduled_at >= @from_time AND scheduled_at < @to_time
 GROUP BY 1;
 
 -- name: PlanCountCall :one

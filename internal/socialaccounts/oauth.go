@@ -289,6 +289,10 @@ func (s *Service) handleConnectFinish(w http.ResponseWriter, r *http.Request) er
 		if err != nil {
 			return err
 		}
+		// Before any account row is locked, so that two connections cannot block each other.
+		if err := s.Plans.Lock(ctx, q, a.WorkspaceID, plans.SocialAccounts); err != nil {
+			return err
+		}
 		for _, ext := range req.ExternalAccountIDs {
 			i := slices.IndexFunc(pc.Accounts, func(x social.AccountInfo) bool { return x.ExternalAccountID == ext })
 			if i < 0 {

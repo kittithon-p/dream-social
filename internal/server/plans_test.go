@@ -139,3 +139,63 @@ func TestPlanScheduledApiCallsAndFeatures(t *testing.T) {
 		t.Fatal("nil guard refused")
 	}
 }
+
+// Only places that are planned or were published count; what the system takes off the schedule keeps its place, and a
+// bulk assignment is not payment.
+func TestPlanMonthlyPlacesAndBulkAssignment(t *testing.T) {
+	e := newEnv(t)
+	ctx := context.Background()
+	q := store.New(e.pool)
+	user, ws := e.createUser("owner@example.com", "Owner", "One")
+	if _, err := plans.Save(ctx, q, "p", plans.Definition{Name: "P", Limits: map[string]float64{plans.ScheduledPosts: 1, plans.OwnWorkspaces: 1}}); err != nil {
+		t.Fatal(err)
+	}
+	g := &plans.Guard{Default: "p"}
+	exec := func(sql string, args ...any) uuid.UUID {
+		t.Helper()
+		var id uuid.UUID
+		if err := e.pool.QueryRow(ctx, sql, args...).Scan(&id); err != nil {
+			t.Fatal(err)
+		}
+		return id
+	}
+	brand := exec("INSERT INTO brands (workspace_id, name, slug) VALUES ($1, 'B', 'b') RETURNING id", ws)
+	acct := exec("INSERT INTO social_accounts (workspace_id, brand_id, provider, external_account_id, display_name) VALUES ($1, $2, 'mock', 'x', 'x') RETURNING id", ws, brand)
+	at := time.Now().Add(time.Hour)
+	post := func(status string, reason any) uuid.UUID {
+		id := exec("INSERT INTO posts (workspace_id, brand_id, status, created_by_type) VALUES ($1, $2, 'APPROVED', 'user') RETURNING id", ws, brand)
+		ver := exec("INSERT INTO post_versions (workspace_id, brand_id, post_id, version_no, caption, content_hash, created_by_type) VALUES ($1, $2, $3, 1, 'c', '\\x00', 'user') RETURNING id", ws, brand, id)
+		exec("INSERT INTO post_targets (workspace_id, brand_id, post_id, post_version_id, social_account_id, provider, content_format, status, status_reason_code, scheduled_at) VALUES ($1, $2, $3, $4, $5, 'mock', 'feed', $6, $7, $8) RETURNING id",
+			ws, brand, id, ver, acct, status, reason, at)
+		return id
+	}
+	add := func(p uuid.UUID) error {
+		return g.Scheduled(ctx, q, ws, []plans.Slot{{TargetID: uuid.New(), PostID: p, At: at}})
+	}
+	post("FAILED", nil)
+	post("CANCELLED", "cancelled_by_user")
+	if err := add(uuid.New()); err != nil {
+		t.Fatal("failed and cancelled destinations counted: ", err)
+	}
+	moved := post("CANCELLED", "deadline_changed")
+	post("SCHEDULED", nil) // the month is full
+	if err := add(uuid.New()); err == nil {
+		t.Fatal("a full month accepted a new post")
+	}
+	if err := add(moved); err != nil {
+		t.Fatal("a moved reminder lost its place: ", err)
+	}
+
+	if _, err := q.PlanAssignUnassigned(ctx, "p"); err != nil {
+		t.Fatal(err)
+	}
+	if err := g.NewWorkspace(ctx, q, user.ID); err == nil {
+		t.Fatal("a bulk assignment counted as payment")
+	}
+	if err := plans.Assign(ctx, q, ws, "p"); err != nil {
+		t.Fatal(err)
+	}
+	if err := g.NewWorkspace(ctx, q, user.ID); err != nil {
+		t.Fatal(err)
+	}
+}

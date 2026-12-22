@@ -90,9 +90,11 @@ const (
 
 // Plan is what applies to a workspace now. The zero value is unlimited.
 type Plan struct {
-	Code     string
-	Name     string
-	Source   Source
+	Code   string
+	Name   string
+	Source Source
+	// Bulk marks an override given to every workspace that had none.
+	Bulk     bool
 	Limits   map[string]float64
 	Features map[string]bool
 }
@@ -110,7 +112,9 @@ func (p Plan) Has(feature string) bool {
 }
 
 // Paying reports whether somebody pays for or vouched for the workspace.
-func (p Plan) Paying() bool { return p.Source == SourceOverride || p.Source == SourceSubscription }
+func (p Plan) Paying() bool {
+	return (p.Source == SourceOverride && !p.Bulk) || p.Source == SourceSubscription
+}
 
 // active reports whether a subscription still gives its plan.
 func active(s store.WorkspaceSubscription, now time.Time) bool {
@@ -131,11 +135,11 @@ func (g *Guard) Effective(ctx context.Context, q *store.Queries, workspaceID uui
 	if g == nil {
 		return Plan{Source: SourceNone}, nil
 	}
-	code, source := g.Default, SourceDefault
+	code, source, bulk := g.Default, SourceDefault, false
 	override, err := q.PlanOverrideGet(ctx, workspaceID)
 	switch {
 	case err == nil:
-		code, source = override, SourceOverride
+		code, source, bulk = override.PlanCode, SourceOverride, override.Bulk
 	case !db.IsNotFound(err):
 		return Plan{}, err
 	default:
@@ -160,7 +164,9 @@ func (g *Guard) Effective(ctx context.Context, q *store.Queries, workspaceID uui
 	if err != nil {
 		return Plan{}, err
 	}
-	return fromRow(row, source)
+	p, err := fromRow(row, source)
+	p.Bulk = bulk
+	return p, err
 }
 
 func fromRow(row store.Plan, source Source) (Plan, error) {
@@ -192,7 +198,7 @@ func (g *Guard) Used(ctx context.Context, q *store.Queries, workspaceID uuid.UUI
 	case APICalls:
 		n, err = q.PlanCalls(ctx, store.PlanCallsParams{WorkspaceID: workspaceID, Month: pgMonth(g.now())})
 	case ScheduledPosts:
-		rows, err := q.PlanScheduledByMonth(ctx, store.PlanScheduledByMonthParams{WorkspaceID: workspaceID, Moving: []uuid.UUID{},
+		rows, err := q.PlanScheduledByMonth(ctx, store.PlanScheduledByMonthParams{WorkspaceID: workspaceID, Moving: []uuid.UUID{}, Posts: []uuid.UUID{},
 			FromTime: ptr(Month(g.now())), ToTime: ptr(Month(g.now()).AddDate(0, 1, 0))})
 		if len(rows) == 0 {
 			return 0, err
@@ -261,6 +267,7 @@ func (g *Guard) Allowed(ctx context.Context, q *store.Queries, workspaceID uuid.
 // Slot is a destination about to get a publishing time.
 type Slot struct {
 	TargetID uuid.UUID
+	PostID   uuid.UUID
 	At       time.Time
 }
 
@@ -282,9 +289,11 @@ func (g *Guard) Scheduled(ctx context.Context, q *store.Queries, workspaceID uui
 		return err
 	}
 	moving := make([]uuid.UUID, 0, len(slots))
+	posts := make([]uuid.UUID, 0, len(slots))
 	added := map[time.Time]int64{}
 	for _, s := range slots {
 		moving = append(moving, s.TargetID)
+		posts = append(posts, s.PostID)
 		added[Month(s.At)]++
 	}
 	months := make([]time.Time, 0, len(added))
@@ -292,7 +301,7 @@ func (g *Guard) Scheduled(ctx context.Context, q *store.Queries, workspaceID uui
 		months = append(months, m)
 	}
 	slices.SortFunc(months, time.Time.Compare)
-	rows, err := q.PlanScheduledByMonth(ctx, store.PlanScheduledByMonthParams{WorkspaceID: workspaceID, Moving: moving,
+	rows, err := q.PlanScheduledByMonth(ctx, store.PlanScheduledByMonthParams{WorkspaceID: workspaceID, Moving: moving, Posts: posts,
 		FromTime: ptr(months[0]), ToTime: ptr(months[len(months)-1].AddDate(0, 1, 0))})
 	if err != nil {
 		return err
@@ -391,4 +400,20 @@ func (g *Guard) FirstNotice(ctx context.Context, q *store.Queries, workspaceID u
 	}
 	n, qerr := q.PlanNotice(ctx, store.PlanNoticeParams{WorkspaceID: workspaceID, LimitKey: key, Month: pgMonth(g.now())})
 	return n > 0, qerr
+}
+
+// Lock takes the lock of a limit ahead of Check, for transactions that would otherwise lock rows after it. It does
+// nothing without the limit.
+func (g *Guard) Lock(ctx context.Context, q *store.Queries, workspaceID uuid.UUID, key string) error {
+	if g == nil {
+		return nil
+	}
+	p, err := g.Effective(ctx, q, workspaceID)
+	if err != nil {
+		return err
+	}
+	if _, ok := p.Limit(key); !ok {
+		return nil
+	}
+	return q.PlanLock(ctx, workspaceID.String()+":"+key)
 }

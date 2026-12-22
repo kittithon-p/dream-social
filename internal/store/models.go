@@ -1068,6 +1068,7 @@ type WorkspacePlanOverride struct {
 	WorkspaceID uuid.UUID `json:"workspace_id"`
 	PlanCode    string    `json:"plan_code"`
 	SetAt       time.Time `json:"set_at"`
+	Bulk        bool      `json:"bulk"`
 }
 
 type WorkspaceSubscription struct {

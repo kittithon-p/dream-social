@@ -15,6 +15,7 @@ import (
 
 	"github.com/kittithon-p/dream-social/internal/oauthserver"
 	"github.com/kittithon-p/dream-social/internal/platform/db"
+	"github.com/kittithon-p/dream-social/internal/platform/httpx"
 	"github.com/kittithon-p/dream-social/internal/platform/idempotency"
 	"github.com/kittithon-p/dream-social/internal/platform/ratelimit"
 	"github.com/kittithon-p/dream-social/internal/platform/security"
@@ -153,6 +154,14 @@ func dispatch[In any](ctx context.Context, s *Server, t tool[In], g *oauthserver
 		return none, &toolError{Code: "forbidden", Message: "you do not have permission for this action", Details: map[string]string{"required_permission": t.perm}}
 	}
 	if err := s.limit(ctx, ruleTool, g.FamilyID.String()); err != nil {
+		return none, err
+	}
+	// Here, not in the HTTP layer: every tool call passes, however its message was written.
+	if err := s.cfg.Plans.APICall(ctx, store.New(s.cfg.Pool), g.WorkspaceID); err != nil {
+		var he *httpx.Error
+		if errors.As(err, &he) {
+			return none, errTool(he.Code, he.Message)
+		}
 		return none, err
 	}
 	if w, ok := any(&in).(workspaceArg); ok {

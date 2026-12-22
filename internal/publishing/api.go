@@ -240,7 +240,7 @@ func (e *Engine) schedule(ctx context.Context, q *store.Queries, in ScheduleInpu
 	}
 	slots := make([]quota.Slot, 0, len(plans))
 	for _, p := range plans {
-		slots = append(slots, quota.Slot{TargetID: p.row.ID, At: p.at})
+		slots = append(slots, quota.Slot{TargetID: p.row.ID, PostID: post.ID, At: p.at})
 	}
 	if err := e.plans.Scheduled(ctx, q, post.WorkspaceID, slots); err != nil {
 		return nil, err
@@ -517,7 +517,7 @@ func (e *Engine) RescheduleTargets(ctx context.Context, q *store.Queries, worksp
 	}
 	slots := make([]quota.Slot, 0, len(targets))
 	for _, t := range targets {
-		slots = append(slots, quota.Slot{TargetID: t.ID, At: at})
+		slots = append(slots, quota.Slot{TargetID: t.ID, PostID: t.PostID, At: at})
 	}
 	if err := e.plans.Scheduled(ctx, q, workspaceID, slots); err != nil {
 		return nil, err

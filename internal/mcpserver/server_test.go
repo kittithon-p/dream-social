@@ -20,6 +20,7 @@ import (
 	"github.com/kittithon-p/dream-social/internal/approval"
 	"github.com/kittithon-p/dream-social/internal/mcpserver"
 	"github.com/kittithon-p/dream-social/internal/oauthserver"
+	"github.com/kittithon-p/dream-social/internal/plans"
 	"github.com/kittithon-p/dream-social/internal/platform/httpx"
 	"github.com/kittithon-p/dream-social/internal/platform/idempotency"
 	"github.com/kittithon-p/dream-social/internal/platform/ratelimit"
@@ -135,8 +136,12 @@ func (f *mfx) exec(sql string, args ...any) {
 
 func newMCP(t *testing.T) *mfx { return newMCPLimited(t, nil) }
 
-func newMCPLimited(t *testing.T, limiter ratelimit.Limiter) *mfx {
+func newMCPLimited(t *testing.T, limiter ratelimit.Limiter, guard ...*plans.Guard) *mfx {
 	t.Helper()
+	var pg *plans.Guard
+	if len(guard) > 0 {
+		pg = guard[0]
+	}
 	f := &mfx{t: t, engine: &stubEngine{}}
 	var ap *approval.Service
 	var ps *posts.Service
@@ -177,7 +182,7 @@ func newMCPLimited(t *testing.T, limiter ratelimit.Limiter) *mfx {
 		r.Get("/media", func(w http.ResponseWriter, _ *http.Request) { httpx.Data(w, http.StatusOK, strings.Repeat("x", 1<<20)) })
 		r.Get("/media/{mediaID}", func(http.ResponseWriter, *http.Request) { panic("boom with details") })
 	}
-	s := mcpserver.New(mcpserver.Config{Pool: f.env.Pool, OAuth: oauthserver.New(f.env.Pool, oauthserver.Config{Issuer: srv.URL}, nil, nil), Keys: f.env.Keys, Slots: scheduling.NewService(), Limiter: limiter, AI: f.authoring.ai, Integrations: f.authoring.integrations,
+	s := mcpserver.New(mcpserver.Config{Pool: f.env.Pool, OAuth: oauthserver.New(f.env.Pool, oauthserver.Config{Issuer: srv.URL}, nil, nil), Keys: f.env.Keys, Plans: pg, Slots: scheduling.NewService(), Limiter: limiter, AI: f.authoring.ai, Integrations: f.authoring.integrations,
 		Mounts: []mcpserver.Routes{ps.Routes, ap.Routes, uploads, (&analytics.Reports{Pool: f.env.Pool}).Routes, f.authoring.automation.Routes,
 			f.authoring.integrations.Routes, f.authoring.ai.Routes}, Version: "test", Now: func() time.Time {
 			f.mu.Lock()
