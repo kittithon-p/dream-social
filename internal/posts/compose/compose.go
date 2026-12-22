@@ -1,0 +1,608 @@
+// Package compose holds the pure content rules of the composer: content normalization and hashing (approval binds to
+// the hash), per-target rendering (platform overrides, hashtags, UTM-tagged links), character counting with each
+// platform's rules, and capability validation against the capability matrix (social.Load). It has no HTTP or
+// database side effects except LoadVersion, so the publishing engine can reuse Render for the exact text it sends.
+package compose
+
+import (
+	"context"
+	"crypto/sha256"
+	"encoding/json"
+	"fmt"
+	"net/url"
+	"regexp"
+	"slices"
+	"sort"
+	"strings"
+	"time"
+	"unicode"
+	"unicode/utf16"
+	"unicode/utf8"
+
+	"github.com/google/uuid"
+	"golang.org/x/text/unicode/norm"
+
+	"github.com/kittithon-p/dream-social/internal/social"
+	"github.com/kittithon-p/dream-social/internal/store"
+)
+
+// Override is a per-provider (platform_overrides) or per-target text override.
+type Override struct {
+	Caption      *string `json:"caption,omitempty"`
+	FirstComment *string `json:"first_comment,omitempty"`
+}
+
+// Target is one destination account of a version.
+type Target struct {
+	ID              uuid.UUID      `json:"id,omitempty"` // existing post_targets.id (zero for unsaved content)
+	SocialAccountID uuid.UUID      `json:"social_account_id"`
+	Provider        string         `json:"provider"`
+	Format          string         `json:"content_format"`
+	Options         map[string]any `json:"options"`
+	Caption         *string        `json:"caption,omitempty"`
+	FirstComment    *string        `json:"first_comment,omitempty"`
+	AccountName     string         `json:"-"`
+	AccountStatus   string         `json:"-"`
+}
+
+// Media is one attachment of a version.
+type Media struct {
+	AssetID         uuid.UUID      `json:"media_asset_id"`
+	TargetAccountID *uuid.UUID     `json:"target_social_account_id,omitempty"`
+	Position        int            `json:"position"`
+	AltText         string         `json:"alt_text"`
+	Crop            map[string]any `json:"crop,omitempty"`
+	Kind            string         `json:"-"`
+	Status          string         `json:"-"`
+	MimeType        string         `json:"-"`
+	SizeBytes       int64          `json:"-"`
+	Width           int            `json:"-"`
+	Height          int            `json:"-"`
+	DurationMs      int            `json:"-"`
+}
+
+// Content is everything that defines a post version.
+type Content struct {
+	ContentKind  string              `json:"content_kind"`
+	CampaignID   *uuid.UUID          `json:"campaign_id"`
+	ExpiresAt    *time.Time          `json:"expires_at"`
+	Caption      string              `json:"caption"`
+	FirstComment string              `json:"first_comment"`
+	LinkURL      string              `json:"link_url"`
+	UTM          map[string]string   `json:"utm"`
+	Hashtags     []string            `json:"hashtags"`
+	Overrides    map[string]Override `json:"platform_overrides"`
+	Targets      []Target            `json:"targets"`
+	Media        []Media             `json:"media"`
+}
+
+// NormalizeText applies NFC, LF line endings and trims trailing spaces of the whole text.
+func NormalizeText(s string) string {
+	s = strings.ReplaceAll(strings.ReplaceAll(s, "\r\n", "\n"), "\r", "\n")
+	return strings.TrimSpace(norm.NFC.String(s))
+}
+
+func normPtr(p *string) *string {
+	if p == nil {
+		return nil
+	}
+	v := NormalizeText(*p)
+	return &v
+}
+
+// Normalize returns a canonical copy: normalized text, hashtags without '#', de-duplicated, targets sorted by
+// account and media by (target, position).
+func (c Content) Normalize() Content {
+	out := c
+	out.Caption, out.FirstComment, out.LinkURL = NormalizeText(c.Caption), NormalizeText(c.FirstComment), strings.TrimSpace(c.LinkURL)
+	out.Hashtags = NormalizeHashtags(c.Hashtags)
+	out.UTM = map[string]string{}
+	for k, v := range c.UTM {
+		if v = strings.TrimSpace(v); v != "" {
+			out.UTM[k] = v
+		}
+	}
+	out.Overrides = map[string]Override{}
+	for k, o := range c.Overrides {
+		o = Override{Caption: normPtr(o.Caption), FirstComment: normPtr(o.FirstComment)}
+		if o.Caption != nil || o.FirstComment != nil {
+			out.Overrides[k] = o
+		}
+	}
+	out.Targets = make([]Target, len(c.Targets))
+	for i, t := range c.Targets {
+		t.Caption, t.FirstComment = normPtr(t.Caption), normPtr(t.FirstComment)
+		if t.Options == nil {
+			t.Options = map[string]any{}
+		}
+		out.Targets[i] = t
+	}
+	sort.SliceStable(out.Targets, func(i, j int) bool {
+		return out.Targets[i].SocialAccountID.String() < out.Targets[j].SocialAccountID.String()
+	})
+	out.Media = make([]Media, len(c.Media))
+	for i, m := range c.Media {
+		m.AltText = NormalizeText(m.AltText)
+		if m.Crop == nil {
+			m.Crop = map[string]any{}
+		}
+		out.Media[i] = m
+	}
+	sort.SliceStable(out.Media, func(i, j int) bool {
+		a, b := targetKey(out.Media[i].TargetAccountID), targetKey(out.Media[j].TargetAccountID)
+		if a != b {
+			return a < b
+		}
+		return out.Media[i].Position < out.Media[j].Position
+	})
+	return out
+}
+
+func targetKey(id *uuid.UUID) string {
+	if id == nil {
+		return ""
+	}
+	return id.String()
+}
+
+// NormalizeHashtags strips '#', spaces and duplicates (case-insensitive), keeping order.
+func NormalizeHashtags(tags []string) []string {
+	out := []string{}
+	seen := map[string]bool{}
+	for _, t := range tags {
+		t = strings.TrimSpace(strings.TrimLeft(strings.TrimSpace(norm.NFC.String(t)), "#"))
+		t = strings.Join(strings.Fields(t), "")
+		if t == "" || seen[strings.ToLower(t)] {
+			continue
+		}
+		seen[strings.ToLower(t)] = true
+		out = append(out, t)
+	}
+	return out
+}
+
+// Hash is the SHA-256 of the canonical JSON of the normalized content (text, link, UTM, hashtags, overrides, kind,
+// expiry, targets with formats/options/overrides, media with positions/alt text/crop). Approval binds to it.
+func (c Content) Hash() []byte {
+	n := c.Normalize()
+	type ht struct {
+		Account      uuid.UUID      `json:"a"`
+		Format       string         `json:"f"`
+		Options      map[string]any `json:"o"`
+		Caption      *string        `json:"c"`
+		FirstComment *string        `json:"fc"`
+	}
+	type hm struct {
+		Asset    uuid.UUID      `json:"a"`
+		Target   *uuid.UUID     `json:"t"`
+		Position int            `json:"p"`
+		Alt      string         `json:"alt"`
+		Crop     map[string]any `json:"crop"`
+	}
+	doc := struct {
+		Kind      string              `json:"kind"`
+		Campaign  *uuid.UUID          `json:"campaign"`
+		ExpiresAt *int64              `json:"exp"`
+		Caption   string              `json:"caption"`
+		First     string              `json:"first"`
+		Link      string              `json:"link"`
+		UTM       map[string]string   `json:"utm"`
+		Hashtags  []string            `json:"tags"`
+		Overrides map[string]Override `json:"ovr"`
+		Targets   []ht                `json:"targets"`
+		Media     []hm                `json:"media"`
+	}{Kind: n.ContentKind, Campaign: n.CampaignID, Caption: n.Caption, First: n.FirstComment, Link: n.LinkURL, UTM: n.UTM, Hashtags: n.Hashtags, Overrides: n.Overrides}
+	if n.ExpiresAt != nil {
+		u := n.ExpiresAt.Unix()
+		doc.ExpiresAt = &u
+	}
+	for _, t := range n.Targets {
+		doc.Targets = append(doc.Targets, ht{t.SocialAccountID, t.Format, t.Options, t.Caption, t.FirstComment})
+	}
+	for _, m := range n.Media {
+		doc.Media = append(doc.Media, hm{m.AssetID, m.TargetAccountID, m.Position, m.AltText, m.Crop})
+	}
+	raw, _ := json.Marshal(doc) // map keys are sorted by encoding/json
+	sum := sha256.Sum256(raw)
+	return sum[:]
+}
+
+// UTMKeys are the query parameters the UTM builder may set.
+var UTMKeys = []string{"utm_source", "utm_medium", "utm_campaign", "utm_content", "utm_term"}
+
+// BuildLink appends UTM parameters to rawURL for one provider. Nothing is added when utm is empty and the campaign has
+// no utm_campaign. Defaults: utm_source = provider, utm_medium = social, utm_campaign = campaign value. "{provider}"
+// inside a value is replaced. Existing parameters with the same names are replaced; other parameters are kept.
+func BuildLink(rawURL string, utm map[string]string, provider, campaignUTM string) (string, error) {
+	if rawURL == "" {
+		return "", nil
+	}
+	u, err := url.Parse(rawURL)
+	if err != nil || (u.Scheme != "http" && u.Scheme != "https") || u.Host == "" {
+		return "", fmt.Errorf("compose: invalid link %q", rawURL)
+	}
+	vals := map[string]string{}
+	for _, k := range UTMKeys {
+		if v := strings.TrimSpace(utm[k]); v != "" {
+			vals[k] = strings.ReplaceAll(v, "{provider}", provider)
+		}
+	}
+	if len(vals) == 0 && campaignUTM == "" {
+		return rawURL, nil
+	}
+	if vals["utm_source"] == "" {
+		vals["utm_source"] = provider
+	}
+	if vals["utm_medium"] == "" {
+		vals["utm_medium"] = "social"
+	}
+	if vals["utm_campaign"] == "" && campaignUTM != "" {
+		vals["utm_campaign"] = campaignUTM
+	}
+	q := u.Query()
+	for _, k := range UTMKeys {
+		if v, ok := vals[k]; ok {
+			q.Set(k, v)
+		}
+	}
+	u.RawQuery = q.Encode()
+	return u.String(), nil
+}
+
+// Severity of an issue.
+const (
+	SeverityError   = "error"
+	SeverityWarning = "warning"
+)
+
+// Issue is one validation finding; errors block submit/schedule, warnings are shown in the composer.
+type Issue struct {
+	SocialAccountID *uuid.UUID `json:"social_account_id,omitempty"`
+	Provider        string     `json:"provider,omitempty"`
+	Severity        string     `json:"severity"`
+	Code            string     `json:"code"`
+	Capability      string     `json:"capability,omitempty"`
+	ReasonTH        string     `json:"reason_th"`
+}
+
+// Rendered is the final text of one target.
+type Rendered struct {
+	SocialAccountID uuid.UUID `json:"social_account_id"`
+	AccountName     string    `json:"account_name,omitempty"`
+	Provider        string    `json:"provider"`
+	Format          string    `json:"content_format"`
+	Caption         string    `json:"caption"`       // what is sent as the post text (link appended for providers without a link field)
+	FirstComment    string    `json:"first_comment"` // after overrides
+	LinkURL         string    `json:"link_url"`      // link with UTM parameters
+	CharCount       int       `json:"char_count"`
+	CharLimit       int       `json:"char_limit"`
+	CountMethod     string    `json:"count_method"`
+	HashtagCount    int       `json:"hashtag_count"`
+	MediaIDs        []string  `json:"media_ids"`
+	Issues          []Issue   `json:"issues"`
+}
+
+// MediaFor returns the media of a target: target-specific media when any exist, otherwise the shared media.
+func (c Content) MediaFor(accountID uuid.UUID) []Media {
+	var own, shared []Media
+	for _, m := range c.Media {
+		switch {
+		case m.TargetAccountID == nil:
+			shared = append(shared, m)
+		case *m.TargetAccountID == accountID:
+			own = append(own, m)
+		}
+	}
+	out := shared
+	if len(own) > 0 {
+		out = own
+	}
+	sort.SliceStable(out, func(i, j int) bool { return out[i].Position < out[j].Position })
+	return out
+}
+
+var hashtagRe = regexp.MustCompile(`#[\p{L}\p{M}\p{N}_]+`)
+
+// linkInline lists providers whose API has no separate link field: the link is appended to the text.
+var linkInline = map[string]bool{social.X: true, social.Threads: true, social.Bluesky: true, social.Mastodon: true, social.LineOA: true, social.Mock: true}
+
+// RenderTarget builds the final caption/first comment/link for one target.
+func RenderTarget(c Content, t Target, campaignUTM string) Rendered {
+	r := Rendered{SocialAccountID: t.SocialAccountID, AccountName: t.AccountName, Provider: t.Provider, Format: t.Format, Issues: []Issue{}, MediaIDs: []string{}}
+	caption, first := c.Caption, c.FirstComment
+	if o, ok := c.Overrides[t.Provider]; ok {
+		if o.Caption != nil {
+			caption = *o.Caption
+		}
+		if o.FirstComment != nil {
+			first = *o.FirstComment
+		}
+	}
+	if t.Caption != nil {
+		caption = *t.Caption
+	}
+	if t.FirstComment != nil {
+		first = *t.FirstComment
+	}
+	caption, first = NormalizeText(caption), NormalizeText(first)
+	present := map[string]bool{}
+	for _, h := range hashtagRe.FindAllString(caption, -1) {
+		present[strings.ToLower(strings.TrimPrefix(h, "#"))] = true
+	}
+	var add []string
+	for _, h := range NormalizeHashtags(c.Hashtags) {
+		if !present[strings.ToLower(h)] {
+			add = append(add, "#"+h)
+		}
+	}
+	if len(add) > 0 {
+		if caption != "" {
+			caption += "\n\n"
+		}
+		caption += strings.Join(add, " ")
+	}
+	if link, err := BuildLink(c.LinkURL, c.UTM, t.Provider, campaignUTM); err == nil {
+		r.LinkURL = link
+	}
+	if r.LinkURL != "" && linkInline[t.Provider] && !strings.Contains(caption, c.LinkURL) {
+		if caption != "" {
+			caption += "\n"
+		}
+		caption += r.LinkURL
+	}
+	r.Caption, r.FirstComment = caption, first
+	r.HashtagCount = len(hashtagRe.FindAllString(caption, -1))
+	lim := limitFor(t.Provider, t.Format)
+	r.CharLimit, r.CountMethod = lim.max, lim.method
+	r.CharCount = lim.count(caption)
+	for _, m := range c.MediaFor(t.SocialAccountID) {
+		r.MediaIDs = append(r.MediaIDs, m.AssetID.String())
+	}
+	return r
+}
+
+type charLimit struct {
+	max    int
+	method string
+	count  func(string) int
+}
+
+func runes(s string) int { return utf8.RuneCountInString(s) }
+
+func utf16Units(s string) int { return len(utf16.Encode([]rune(s))) }
+
+// Graphemes approximates user-perceived characters: combining marks (Thai vowels and tone marks above/below,
+// variation selectors, ZWJ sequences) do not count separately.
+func Graphemes(s string) int {
+	n := 0
+	prevZWJ := false
+	for _, r := range s {
+		switch {
+		case unicode.Is(unicode.Mn, r) || unicode.Is(unicode.Me, r) || (r >= 0xFE00 && r <= 0xFE0F) || (r >= 0x1F3FB && r <= 0x1F3FF):
+		case r == 0x200D:
+			prevZWJ = true
+			continue
+		case prevZWJ:
+		default:
+			n++
+		}
+		prevZWJ = false
+	}
+	return n
+}
+
+var urlRe = regexp.MustCompile(`https?://[^\s]+`)
+
+// XWeighted counts like twitter-text v3: code points up to U+10FF (Latin, Thai ...) and some punctuation weigh 1,
+// everything else (CJK, emoji) 2; every URL counts as 23.
+func XWeighted(s string) int {
+	n := 0
+	rest := urlRe.ReplaceAllStringFunc(s, func(string) string { n += 23; return "" })
+	for _, r := range rest {
+		switch {
+		case r <= 0x10FF, r >= 0x2000 && r <= 0x200D, r >= 0x2010 && r <= 0x201F, r >= 0x2032 && r <= 0x2037:
+			n++
+		default:
+			n += 2
+		}
+	}
+	return n
+}
+
+// ThreadsCount counts characters with emoji weighted by their UTF-8 length (Threads API docs).
+func ThreadsCount(s string) int {
+	n := 0
+	for _, r := range s {
+		if r >= 0x1F000 || (r >= 0x2600 && r <= 0x27BF) {
+			n += utf8.RuneLen(r)
+		} else {
+			n++
+		}
+	}
+	return n
+}
+
+// MastodonCount counts characters with every URL as 23.
+func MastodonCount(s string) int {
+	n := 0
+	rest := urlRe.ReplaceAllStringFunc(s, func(string) string { n += 23; return "" })
+	return n + runes(rest)
+}
+
+// Limits from docs/SOCIAL_API_MATRIX.md and docs/research (facebook: Graph API post limit).
+func limitFor(provider, format string) charLimit {
+	switch provider {
+	case social.Facebook:
+		return charLimit{63206, "characters", runes}
+	case social.Instagram:
+		return charLimit{2200, "characters", runes}
+	case social.Threads:
+		return charLimit{500, "characters (emoji = UTF-8 bytes)", ThreadsCount}
+	case social.X:
+		return charLimit{280, "x_weighted (URL = 23)", XWeighted}
+	case social.TikTok:
+		if format == social.FormatFeed || format == social.FormatCarousel {
+			return charLimit{4000, "utf16", utf16Units} // photo description
+		}
+		return charLimit{2200, "utf16", utf16Units}
+	case social.YouTube:
+		return charLimit{5000, "characters", runes}
+	case social.LinkedIn:
+		return charLimit{3000, "characters", runes}
+	case social.Pinterest:
+		return charLimit{500, "characters", runes}
+	case social.LineOA:
+		return charLimit{5000, "utf16", utf16Units}
+	case social.GoogleBusiness:
+		return charLimit{1500, "characters", runes}
+	case social.Bluesky:
+		return charLimit{300, "graphemes", Graphemes}
+	case social.Mastodon:
+		return charLimit{500, "characters (URL = 23)", MastodonCount}
+	}
+	return charLimit{5000, "characters", runes}
+}
+
+// mediaLimits: max items per post (carousel/multi-image) and minimum for a carousel.
+var mediaLimits = map[string]struct{ max, carouselMin, maxVideos int }{
+	social.Facebook: {10, 2, 1}, social.Instagram: {10, 2, 1}, social.Threads: {20, 2, 1}, social.X: {4, 2, 1}, social.TikTok: {35, 2, 1},
+	social.YouTube: {1, 0, 1}, social.LinkedIn: {20, 2, 1}, social.Pinterest: {5, 2, 1}, social.LineOA: {5, 2, 1}, social.GoogleBusiness: {1, 0, 1},
+	social.Bluesky: {4, 2, 1}, social.Mastodon: {4, 2, 1}, social.Mock: {35, 2, 35},
+}
+
+var maxHashtags = map[string]int{social.Instagram: 30, social.TikTok: 100}
+
+// Check validates content for every target. strict adds the rules that only matter when the post is about to be
+// reviewed or published (media must be processed, at least one target, account must be connected).
+func Check(c Content, campaignUTM string, strict bool) ([]Rendered, []Issue) {
+	m, mErr := social.Load()
+	var all []Issue
+	add := func(r *Rendered, sev, code, capKey, reason string) {
+		id := r.SocialAccountID
+		is := Issue{SocialAccountID: &id, Provider: r.Provider, Severity: sev, Code: code, Capability: capKey, ReasonTH: reason}
+		r.Issues = append(r.Issues, is)
+		all = append(all, is)
+	}
+	if strict && len(c.Targets) == 0 {
+		all = append(all, Issue{Severity: SeverityError, Code: "no_targets", ReasonTH: "ต้องเลือกบัญชีปลายทางอย่างน้อย 1 บัญชี"})
+	}
+	if c.ExpiresAt != nil && strict && !c.ExpiresAt.After(time.Now()) {
+		all = append(all, Issue{Severity: SeverityError, Code: "content_expired", ReasonTH: "เนื้อหานี้หมดอายุแล้ว (เลยเวลา expires_at) จึงเผยแพร่ไม่ได้"})
+	}
+	out := make([]Rendered, 0, len(c.Targets))
+	for _, t := range c.Targets {
+		r := RenderTarget(c, t, campaignUTM)
+		media := c.MediaFor(t.SocialAccountID)
+		var kinds []string
+		videos := 0
+		for _, md := range media {
+			kinds = append(kinds, md.Kind)
+			if md.Kind == "video" {
+				videos++
+			}
+			if strict && md.Status != "ready" {
+				add(&r, SeverityError, "media_not_ready", "", "ไฟล์สื่อยังประมวลผลไม่เสร็จหรือใช้ไม่ได้ (สถานะ "+md.Status+")")
+			}
+		}
+		if t.Provider != social.Mock && mErr == nil {
+			capKey := social.CapabilityKey(t.Provider, t.Format)
+			need := social.FormatCapability(t.Format, kinds)
+			checkCap(m, &r, add, capKey, need)
+			if r.FirstComment != "" {
+				checkCap(m, &r, add, capKey, "first_comment")
+			}
+		}
+		if (t.Format == social.FormatReel || t.Format == social.FormatShort) && (videos != 1 || len(media) != 1) {
+			add(&r, SeverityError, "video_required", "reels_short", "Reels/Shorts ต้องมีวิดีโอ 1 ไฟล์เท่านั้น")
+		}
+		if lim, ok := mediaLimits[t.Provider]; ok {
+			if len(media) > lim.max {
+				add(&r, SeverityError, "too_many_media", "carousel", fmt.Sprintf("แพลตฟอร์มนี้แนบสื่อได้สูงสุด %d ไฟล์ต่อโพสต์ (มี %d)", lim.max, len(media)))
+			}
+			if t.Format == social.FormatCarousel && len(media) < lim.carouselMin {
+				add(&r, SeverityError, "too_few_media", "carousel", fmt.Sprintf("Carousel ต้องมีสื่ออย่างน้อย %d ไฟล์", lim.carouselMin))
+			}
+			if videos > lim.maxVideos {
+				add(&r, SeverityError, "too_many_videos", "video", fmt.Sprintf("แนบวิดีโอได้สูงสุด %d ไฟล์ต่อโพสต์", lim.maxVideos))
+			}
+		}
+		if r.CharCount > r.CharLimit {
+			add(&r, SeverityError, "caption_too_long", "text", fmt.Sprintf("ข้อความยาว %d เกินกำหนด %d ของแพลตฟอร์ม (นับแบบ %s)", r.CharCount, r.CharLimit, r.CountMethod))
+		}
+		if mx, ok := maxHashtags[t.Provider]; ok && r.HashtagCount > mx {
+			add(&r, SeverityError, "too_many_hashtags", "text", fmt.Sprintf("ใช้แฮชแท็กได้สูงสุด %d แท็ก (มี %d)", mx, r.HashtagCount))
+		}
+		if t.AccountStatus == "needs_reconnect" || t.AccountStatus == "disabled" {
+			sev := SeverityWarning
+			if strict {
+				sev = SeverityError
+			}
+			add(&r, sev, "account_needs_reconnect", "", "บัญชี "+t.AccountName+" ต้องเชื่อมต่อใหม่ก่อนเผยแพร่")
+		}
+		out = append(out, r)
+	}
+	return out, all
+}
+
+func checkCap(m *social.Matrix, r *Rendered, add func(*Rendered, string, string, string, string), capKey, need string) {
+	cp, ok := m.Capability(capKey, need)
+	switch {
+	case !ok:
+		add(r, SeverityError, "capability_not_supported", need, "ยังไม่รองรับรูปแบบนี้บนแพลตฟอร์มนี้")
+	case cp.Status == social.Supported:
+	case cp.Status == social.Partial:
+		add(r, SeverityWarning, "capability_partial", need, cp.ReasonTH)
+	default: // not_supported, unverified
+		add(r, SeverityError, "capability_not_supported", need, cp.ReasonTH)
+	}
+}
+
+// HasErrors reports whether any issue is an error.
+func HasErrors(issues []Issue) bool {
+	return slices.ContainsFunc(issues, func(i Issue) bool { return i.Severity == SeverityError })
+}
+
+// LoadVersion rebuilds the Content of a stored version (targets with account status, media with asset state).
+func LoadVersion(ctx context.Context, q *store.Queries, p store.Post, v store.PostVersion) (Content, error) {
+	c := Content{ContentKind: p.ContentKind, CampaignID: p.CampaignID, ExpiresAt: p.ExpiresAt, Caption: v.Caption, FirstComment: v.FirstComment, Hashtags: v.Hashtags}
+	if v.LinkUrl != nil {
+		c.LinkURL = *v.LinkUrl
+	}
+	_ = json.Unmarshal(v.Utm, &c.UTM)
+	_ = json.Unmarshal(v.PlatformOverrides, &c.Overrides)
+	targets, err := q.ListTargetsForVersion(ctx, v.ID)
+	if err != nil {
+		return c, err
+	}
+	for _, t := range targets {
+		ct := Target{ID: t.ID, SocialAccountID: t.SocialAccountID, Provider: t.Provider, Format: t.ContentFormat, Caption: t.CaptionOverride,
+			FirstComment: t.FirstCommentOverride, AccountName: t.AccountName, AccountStatus: "active"}
+		_ = json.Unmarshal(t.Options, &ct.Options)
+		if acct, err := q.GetSocialAccountByID(ctx, t.SocialAccountID); err == nil {
+			ct.AccountStatus = acct.Status
+		} else {
+			ct.AccountStatus = "disabled"
+		}
+		c.Targets = append(c.Targets, ct)
+	}
+	media, err := q.ListPostMedia(ctx, v.ID)
+	if err != nil {
+		return c, err
+	}
+	for _, m := range media {
+		cm := Media{AssetID: m.MediaAssetID, TargetAccountID: m.TargetSocialAccountID, Position: int(m.Position), AltText: m.AltText, Kind: m.Kind,
+			Status: m.AssetStatus, MimeType: m.MimeType, SizeBytes: m.SizeBytes}
+		_ = json.Unmarshal(m.Crop, &cm.Crop)
+		if m.Width != nil {
+			cm.Width = int(*m.Width)
+		}
+		if m.Height != nil {
+			cm.Height = int(*m.Height)
+		}
+		if m.DurationMs != nil {
+			cm.DurationMs = int(*m.DurationMs)
+		}
+		c.Media = append(c.Media, cm)
+	}
+	return c, nil
+}

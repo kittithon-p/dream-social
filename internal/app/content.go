@@ -1,0 +1,56 @@
+package app
+
+import (
+	"context"
+	"fmt"
+
+	"github.com/kittithon-p/dream-social/internal/media"
+	"github.com/kittithon-p/dream-social/internal/notify"
+	"github.com/kittithon-p/dream-social/internal/platform/storage"
+	"github.com/kittithon-p/dream-social/internal/publishing"
+	"github.com/kittithon-p/dream-social/internal/social"
+	"github.com/kittithon-p/dream-social/internal/social/mock"
+)
+
+// Content bundles the Phase 2 services shared by api, worker and scheduler so every binary builds them identically.
+type Content struct {
+	Storage  storage.Storage
+	Registry *social.Registry
+	Media    *media.Service
+	Notifier *notify.Notifier
+	Engine   *publishing.Engine
+}
+
+// RealProviders returns the real platform adapters. It is a variable so the provider package (Phase 3) can be plugged
+// in without changing this file's callers; until then no real provider is registered.
+var RealProviders = func(rt *Runtime) []social.Provider { return nil }
+
+// BuildContent opens media storage and builds the provider registry, notifier, media service and publishing engine.
+// The mock provider is registered only when ALLOW_MOCK_PROVIDER is true (never in production: config refuses it).
+func (rt *Runtime) BuildContent(ctx context.Context) (*Content, error) {
+	st, err := media.OpenStorage(ctx, rt.Cfg.Media, rt.Cfg.AppURL.String(), storage.DeriveSigningKey(rt.Cfg.EncryptionKeys[rt.Cfg.EncryptionActiveKey]))
+	if err != nil {
+		return nil, fmt.Errorf("media storage: %w", err)
+	}
+	providers := RealProviders(rt)
+	if rt.Cfg.Publishing.AllowMockProvider {
+		providers = append(providers, mock.New())
+	}
+	reg, err := social.NewRegistry(rt.Cfg.Publishing.AllowMockProvider, providers...)
+	if err != nil {
+		return nil, err
+	}
+	n := notify.New(rt.Pool, rt.Keys, rt.Cfg.AppURL.String(), true)
+	mediaSvc := media.New(rt.Pool, st, media.ConfigFrom(rt.Cfg.Media), nil, rt.Log)
+	p := rt.Cfg.Publishing
+	eng := publishing.New(publishing.Deps{
+		Pool: rt.Pool, Registry: reg, Credentials: publishing.KeyringCredentials{Keys: rt.Keys}, Media: mediaSvc, Notifier: n, Log: rt.Log,
+	}, publishing.Options{
+		RealPublishingEnabled: p.AllowRealPublishing, Timeout: p.Timeout, VideoTimeout: p.VideoTimeout, MaxAttempts: p.MaxAttempts,
+		LogRetention: p.LogRetention, MediaURLTTL: rt.Cfg.Media.URLTTL,
+	})
+	if p.AllowRealPublishing {
+		rt.Log.Warn("ALLOW_REAL_PUBLISHING=true: accounts in publish_mode=live will post to real platforms")
+	}
+	return &Content{Storage: st, Registry: reg, Media: mediaSvc, Notifier: n, Engine: eng}, nil
+}

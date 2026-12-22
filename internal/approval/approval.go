@@ -1,0 +1,776 @@
+// Package approval implements the approval workflow (master prompt §6.9): submit, approve (multi-level, each level by
+// a different person), reject, request changes, comment and revoke, with an immutable history. Approval binds to one
+// post version and its content hash: any new version supersedes open requests and clears the approval.
+package approval
+
+import (
+	"context"
+	"encoding/hex"
+	"encoding/json"
+	"net/http"
+	"net/url"
+	"slices"
+	"strconv"
+	"strings"
+	"time"
+	"unicode/utf8"
+
+	"github.com/go-chi/chi/v5"
+	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/kittithon-p/dream-social/internal/audit"
+	"github.com/kittithon-p/dream-social/internal/identity"
+	"github.com/kittithon-p/dream-social/internal/notify"
+	"github.com/kittithon-p/dream-social/internal/platform/db"
+	"github.com/kittithon-p/dream-social/internal/platform/httpx"
+	"github.com/kittithon-p/dream-social/internal/posts/compose"
+	"github.com/kittithon-p/dream-social/internal/rbac"
+	"github.com/kittithon-p/dream-social/internal/store"
+	"github.com/kittithon-p/dream-social/internal/workspace"
+)
+
+// Canceller cancels scheduled publishing of targets (implemented by the publishing engine).
+type Canceller interface {
+	CancelTargets(ctx context.Context, q *store.Queries, workspaceID uuid.UUID, targetIDs []uuid.UUID, reason string) error
+}
+
+// Service holds the approval dependencies. Notifier and Engine are optional.
+type Service struct {
+	Pool     *pgxpool.Pool
+	Notifier *notify.Notifier
+	Engine   Canceller
+	now      func() time.Time
+}
+
+// New builds the service.
+func New(pool *pgxpool.Pool, notifier *notify.Notifier, engine Canceller) *Service {
+	return &Service{Pool: pool, Notifier: notifier, Engine: engine, now: time.Now}
+}
+
+// Routes mounts the workspace-scoped approval routes (flat routes: they share /posts/{postID} with internal/posts).
+func (s *Service) Routes(r chi.Router) {
+	r.With(workspace.Require(rbac.PermPostsRead)).Get("/approvals", httpx.Handle(s.handlePending))
+	r.With(workspace.Require(rbac.PermPostsRead)).Get("/posts/{postID}/approvals", httpx.Handle(s.handleHistory))
+	r.With(workspace.Require(rbac.PermPostsDraft)).Post("/posts/{postID}/submit", httpx.Handle(s.handleSubmit))
+	r.With(workspace.Require(rbac.PermPostsApprove)).Post("/posts/{postID}/approve", httpx.Handle(s.decision(actionApprove)))
+	r.With(workspace.Require(rbac.PermPostsApprove)).Post("/posts/{postID}/reject", httpx.Handle(s.decision(actionReject)))
+	r.With(workspace.Require(rbac.PermPostsApprove)).Post("/posts/{postID}/request-changes", httpx.Handle(s.decision(actionChanges)))
+	r.With(workspace.Require(rbac.PermPostsApprove)).Post("/posts/{postID}/revoke", httpx.Handle(s.handleRevoke))
+	r.With(workspace.Require(rbac.PermPostsRead)).Post("/posts/{postID}/comments", httpx.Handle(s.handleComment))
+}
+
+// Policy is the brand approval policy (same JSON as workspace.ApprovalPolicy).
+type Policy = workspace.ApprovalPolicy
+
+// Actor is who performs an approval action.
+type Actor struct {
+	Type     string // user | api_key
+	UserID   *uuid.UUID
+	APIKeyID *uuid.UUID
+	IsAI     bool
+	Via      string // web | api | mcp | automation
+	// Person is the human behind the action: the user, or the creator of the API key. "Submitter cannot approve" rules
+	// compare people, so a user cannot approve through the web what their own API key submitted.
+	Person *uuid.UUID
+}
+
+// ActorFrom derives the actor from the request principal.
+func ActorFrom(ctx context.Context) Actor {
+	p := identity.PrincipalFrom(ctx)
+	if p == nil {
+		return Actor{Type: "system", Via: "automation"}
+	}
+	if p.IsAPIKey() {
+		k, u := p.APIKeyID, p.UserID
+		return Actor{Type: "api_key", APIKeyID: &k, IsAI: p.IsAIAgent, Via: "api", Person: &u}
+	}
+	u := p.UserID
+	return Actor{Type: "user", UserID: &u, Via: "web", Person: &u}
+}
+
+// same reports whether the actor is the principal recorded as (userID, keyID): the same API key, or the same person.
+func (a Actor) same(userID, keyID *uuid.UUID) bool {
+	if a.APIKeyID != nil && keyID != nil && *keyID == *a.APIKeyID {
+		return true
+	}
+	return a.Person != nil && userID != nil && *userID == *a.Person
+}
+
+// PolicyFor reads the brand's policy with defaults.
+func PolicyFor(b store.Brand) Policy {
+	p := workspace.DefaultApprovalPolicy()
+	_ = json.Unmarshal(b.ApprovalPolicy, &p)
+	return p
+}
+
+// Risk classifies content for risk-based approval. High risk: expires within 48 hours, a reel/short, or a link to a
+// domain that is not one of the brand's websites.
+func Risk(c compose.Content, websites []string, now time.Time) (string, []string) {
+	var reasons []string
+	if c.ExpiresAt != nil && c.ExpiresAt.Before(now.Add(48*time.Hour)) {
+		reasons = append(reasons, "expires_within_48h")
+	}
+	reel := c.ContentKind == "reel"
+	for _, t := range c.Targets {
+		reel = reel || t.Format == "reel" || t.Format == "short"
+	}
+	if reel {
+		reasons = append(reasons, "reel")
+	}
+	if c.LinkURL != "" && !ownDomain(c.LinkURL, websites) {
+		reasons = append(reasons, "external_link")
+	}
+	switch {
+	case len(reasons) > 0:
+		return "high", reasons
+	case c.LinkURL == "":
+		return "low", []string{}
+	}
+	return "normal", []string{}
+}
+
+func ownDomain(link string, websites []string) bool {
+	u, err := url.Parse(link)
+	if err != nil {
+		return false
+	}
+	host := strings.TrimPrefix(strings.ToLower(u.Hostname()), "www.")
+	for _, w := range websites {
+		wu, err := url.Parse(w)
+		if err != nil {
+			continue
+		}
+		wh := strings.TrimPrefix(strings.ToLower(wu.Hostname()), "www.")
+		if wh != "" && (host == wh || strings.HasSuffix(host, "."+wh)) {
+			return true
+		}
+	}
+	return false
+}
+
+// Result describes the outcome of a submission.
+type Result struct {
+	Request      store.ApprovalRequest
+	AutoApproved bool
+	RiskLevel    string
+	RiskReasons  []string
+}
+
+var submittable = []string{"DRAFT", "REJECTED", "FAILED", "CANCELLED", "EXPIRED"}
+
+// SubmitVersion creates the approval request for the post's current version (the post row must be locked by the
+// caller's transaction). Automatic policies and low-risk content under risk_based approve immediately, except for
+// AI-agent submissions unless the policy allows AI self-approval.
+func (s *Service) SubmitVersion(ctx context.Context, q *store.Queries, post store.Post, v store.PostVersion, c compose.Content, actor Actor, comment string) (Result, error) {
+	brand, err := q.GetBrand(ctx, store.GetBrandParams{WorkspaceID: post.WorkspaceID, ID: post.BrandID})
+	if err != nil {
+		return Result{}, err
+	}
+	policy := PolicyFor(brand)
+	sites, err := q.ListWebsites(ctx, store.ListWebsitesParams{WorkspaceID: post.WorkspaceID, BrandID: post.BrandID})
+	if err != nil {
+		return Result{}, err
+	}
+	urls := make([]string, 0, len(sites))
+	for _, w := range sites {
+		urls = append(urls, w.Url)
+	}
+	level, reasons := Risk(c, urls, s.now())
+	if _, err := s.Supersede(ctx, q, post, "resubmitted"); err != nil {
+		return Result{}, err
+	}
+	auto := policy.Mode == "automatic" || (policy.Mode == "risk_based" && level != "high")
+	if auto && actor.IsAI && !policy.AllowAISelfApproval {
+		auto = false
+	}
+	levels := policy.Levels
+	if !auto && levels < 1 {
+		levels = 1
+	}
+	if auto {
+		levels = 0
+	}
+	snap, _ := json.Marshal(map[string]any{"mode": policy.Mode, "levels": policy.Levels, "require_different_approver": policy.RequireDifferentApprover,
+		"allow_ai_self_approval": policy.AllowAISelfApproval, "risk_level": level, "risk_reasons": reasons, "auto_approved": auto})
+	arg := store.CreateApprovalRequestParams{WorkspaceID: post.WorkspaceID, BrandID: post.BrandID, PostID: post.ID, PostVersionID: v.ID, ContentHash: v.ContentHash,
+		PolicySnapshot: snap, RiskLevel: level, LevelsRequired: int16(levels), SubmittedByType: actor.Type, SubmittedByUserID: actor.Person, //nolint:gosec // G115: 0-5
+		SubmittedByApiKeyID: actor.APIKeyID}
+	if actor.Type == "system" {
+		arg.SubmittedByType = "system"
+	}
+	req, err := q.CreateApprovalRequest(ctx, arg)
+	if err != nil {
+		return Result{}, err
+	}
+	if err := s.history(ctx, q, req, 1, "submitted", comment, actor); err != nil {
+		return Result{}, err
+	}
+	res := Result{Request: req, AutoApproved: auto, RiskLevel: level, RiskReasons: reasons}
+	if auto {
+		if err := s.history(ctx, q, req, 1, "auto_approved", "", Actor{Type: "system", Via: "automation"}); err != nil {
+			return res, err
+		}
+		if err := q.UpdateApprovalRequest(ctx, store.UpdateApprovalRequestParams{Status: "approved", LevelsApproved: 0, ID: req.ID}); err != nil {
+			return res, err
+		}
+		res.Request.Status = "approved"
+		if err := s.markApproved(ctx, q, post, v.ID); err != nil {
+			return res, err
+		}
+		return res, nil
+	}
+	if err := q.SetPostStatus(ctx, store.SetPostStatusParams{Status: "PENDING_REVIEW", ClearApproval: true, ID: post.ID}); err != nil {
+		return res, err
+	}
+	if err := q.SetVersionTargetsStatus(ctx, store.SetVersionTargetsStatusParams{Status: "PENDING_REVIEW", PostVersionID: v.ID,
+		FromStatuses: []string{"DRAFT", "REJECTED", "APPROVED", "CANCELLED", "FAILED", "EXPIRED"}}); err != nil {
+		return res, err
+	}
+	if s.Notifier != nil {
+		if _, err := s.Notifier.ApprovalRequested(ctx, q, post.WorkspaceID, post.BrandID, post.ID, post.Title, actor.UserID); err != nil {
+			return res, err
+		}
+	}
+	return res, nil
+}
+
+func (s *Service) markApproved(ctx context.Context, q *store.Queries, post store.Post, versionID uuid.UUID) error {
+	if err := q.SetPostApprovedVersion(ctx, store.SetPostApprovedVersionParams{VersionID: &versionID, ID: post.ID}); err != nil {
+		return err
+	}
+	return q.SetVersionTargetsStatus(ctx, store.SetVersionTargetsStatusParams{Status: "APPROVED", PostVersionID: versionID,
+		FromStatuses: []string{"DRAFT", "PENDING_REVIEW", "REJECTED", "CANCELLED", "FAILED", "EXPIRED"}})
+}
+
+// Supersede closes the open request of a post (a new version was created); it returns the number closed.
+func (s *Service) Supersede(ctx context.Context, q *store.Queries, post store.Post, reason string) (int64, error) {
+	open, err := q.GetOpenApprovalForPost(ctx, post.ID)
+	if db.IsNotFound(err) {
+		return 0, nil
+	}
+	if err != nil {
+		return 0, err
+	}
+	if err := s.history(ctx, q, open, clampLevel(int(open.LevelsApproved)+1), "superseded", reason, Actor{Type: "system", Via: "automation"}); err != nil {
+		return 0, err
+	}
+	return q.SupersedeOpenApprovals(ctx, post.ID)
+}
+
+func clampLevel(l int) int16 {
+	return int16(max(1, min(5, l))) //nolint:gosec // G115: clamped to 1-5
+}
+
+func (s *Service) history(ctx context.Context, q *store.Queries, req store.ApprovalRequest, level int16, action, comment string, a Actor) error {
+	typ := a.Type
+	if typ == "" {
+		typ = "system"
+	}
+	via := a.Via
+	if via == "" {
+		via = "web"
+	}
+	arg := store.InsertApprovalHistoryParams{WorkspaceID: req.WorkspaceID, ApprovalRequestID: req.ID, Level: level, Action: action, Comment: comment, ActorType: typ,
+		ActorUserID: a.Person, ActorApiKeyID: a.APIKeyID, Via: via, ContentHash: req.ContentHash}
+	_, err := q.InsertApprovalHistory(ctx, arg)
+	return err
+}
+
+// --- HTTP ---------------------------------------------------------------------------------------------------------
+
+var errPostNotFound = httpx.NotFound("post not found")
+
+// LoadPost loads (and locks, when forUpdate) a post of the caller's workspace and brands.
+func LoadPost(r *http.Request, q *store.Queries, forUpdate bool) (store.Post, error) {
+	ctx := r.Context()
+	a := identity.AccessFrom(ctx)
+	id, err := uuid.Parse(chi.URLParam(r, "postID"))
+	if err != nil {
+		return store.Post{}, errPostNotFound
+	}
+	var p store.Post
+	if forUpdate {
+		p, err = q.GetPostForUpdate(ctx, store.GetPostForUpdateParams{WorkspaceID: a.WorkspaceID, ID: id})
+	} else {
+		p, err = q.GetPost(ctx, store.GetPostParams{WorkspaceID: a.WorkspaceID, ID: id})
+	}
+	if db.IsNotFound(err) || (err == nil && !a.CanAccessBrand(p.BrandID)) {
+		return store.Post{}, errPostNotFound
+	}
+	return p, err
+}
+
+type actionRequest struct {
+	Comment     string `json:"comment"`
+	ContentHash string `json:"content_hash"` // hex sha256 the reviewer saw; must match the pending version
+}
+
+func decodeAction(w http.ResponseWriter, r *http.Request) (actionRequest, error) {
+	var req actionRequest
+	if r.ContentLength != 0 {
+		if err := httpx.DecodeJSON(w, r, &req); err != nil {
+			return req, err
+		}
+	}
+	req.Comment = strings.TrimSpace(req.Comment)
+	if utf8.RuneCountInString(req.Comment) > 4000 {
+		return req, httpx.Validation{"comment": "max 4000 characters"}.Err()
+	}
+	return req, nil
+}
+
+// RequestDTO is the API view of an approval request.
+type RequestDTO struct {
+	ID             uuid.UUID       `json:"id"`
+	PostID         uuid.UUID       `json:"post_id"`
+	BrandID        uuid.UUID       `json:"brand_id"`
+	PostVersionID  uuid.UUID       `json:"post_version_id"`
+	ContentHash    string          `json:"content_hash"`
+	Status         string          `json:"status"`
+	RiskLevel      string          `json:"risk_level"`
+	LevelsRequired int16           `json:"levels_required"`
+	LevelsApproved int16           `json:"levels_approved"`
+	Policy         json.RawMessage `json:"policy_snapshot"`
+	SubmittedBy    string          `json:"submitted_by_type"`
+	SubmittedAt    time.Time       `json:"submitted_at"`
+	DecidedAt      *time.Time      `json:"decided_at"`
+	Title          string          `json:"title,omitempty"`
+	ContentKind    string          `json:"content_kind,omitempty"`
+	Caption        string          `json:"caption,omitempty"`
+	VersionNo      int32           `json:"version_no,omitempty"`
+}
+
+func toRequestDTO(r store.ApprovalRequest) RequestDTO {
+	return RequestDTO{ID: r.ID, PostID: r.PostID, BrandID: r.BrandID, PostVersionID: r.PostVersionID, ContentHash: hex.EncodeToString(r.ContentHash), Status: r.Status,
+		RiskLevel: r.RiskLevel, LevelsRequired: r.LevelsRequired, LevelsApproved: r.LevelsApproved, Policy: r.PolicySnapshot, SubmittedBy: r.SubmittedByType,
+		SubmittedAt: r.SubmittedAt, DecidedAt: r.DecidedAt}
+}
+
+// HistoryDTO is one approval history entry.
+type HistoryDTO struct {
+	ID                uuid.UUID  `json:"id"`
+	ApprovalRequestID uuid.UUID  `json:"approval_request_id"`
+	Level             int16      `json:"level"`
+	Action            string     `json:"action"`
+	Comment           string     `json:"comment"`
+	ActorType         string     `json:"actor_type"`
+	ActorUserID       *uuid.UUID `json:"actor_user_id"`
+	ActorAPIKeyID     *uuid.UUID `json:"actor_api_key_id"`
+	ActorName         *string    `json:"actor_name"`
+	Via               string     `json:"via"`
+	ContentHash       string     `json:"content_hash"`
+	CreatedAt         time.Time  `json:"created_at"`
+}
+
+func (s *Service) handlePending(w http.ResponseWriter, r *http.Request) error {
+	ctx := r.Context()
+	a := identity.AccessFrom(ctx)
+	rows, err := store.New(s.Pool).ListPendingApprovals(ctx, store.ListPendingApprovalsParams{WorkspaceID: a.WorkspaceID, BrandIds: a.BrandFilter()})
+	if err != nil {
+		return err
+	}
+	out := make([]RequestDTO, 0, len(rows))
+	for _, x := range rows {
+		d := toRequestDTO(store.ApprovalRequest{ID: x.ID, WorkspaceID: x.WorkspaceID, BrandID: x.BrandID, PostID: x.PostID, PostVersionID: x.PostVersionID,
+			ContentHash: x.ContentHash, PolicySnapshot: x.PolicySnapshot, RiskLevel: x.RiskLevel, LevelsRequired: x.LevelsRequired, LevelsApproved: x.LevelsApproved,
+			Status: x.Status, SubmittedByType: x.SubmittedByType, SubmittedAt: x.SubmittedAt, DecidedAt: x.DecidedAt})
+		d.Title, d.ContentKind, d.Caption, d.VersionNo = x.Title, x.ContentKind, x.Caption, x.VersionNo
+		out = append(out, d)
+	}
+	httpx.Data(w, http.StatusOK, out)
+	return nil
+}
+
+func (s *Service) handleHistory(w http.ResponseWriter, r *http.Request) error {
+	q := store.New(s.Pool)
+	p, err := LoadPost(r, q, false)
+	if err != nil {
+		return err
+	}
+	reqs, err := q.ListApprovalsForPost(r.Context(), p.ID)
+	if err != nil {
+		return err
+	}
+	hist, err := q.ListApprovalHistoryForPost(r.Context(), p.ID)
+	if err != nil {
+		return err
+	}
+	rd := make([]RequestDTO, 0, len(reqs))
+	for _, x := range reqs {
+		rd = append(rd, toRequestDTO(x))
+	}
+	hd := make([]HistoryDTO, 0, len(hist))
+	for _, h := range hist {
+		hd = append(hd, HistoryDTO{ID: h.ID, ApprovalRequestID: h.ApprovalRequestID, Level: h.Level, Action: h.Action, Comment: h.Comment, ActorType: h.ActorType,
+			ActorUserID: h.ActorUserID, ActorAPIKeyID: h.ActorApiKeyID, ActorName: h.ActorName, Via: h.Via, ContentHash: hex.EncodeToString(h.ContentHash), CreatedAt: h.CreatedAt})
+	}
+	httpx.Data(w, http.StatusOK, map[string]any{"requests": rd, "history": hd})
+	return nil
+}
+
+// SubmitResponse is returned by POST /posts/{id}/submit.
+type SubmitResponse struct {
+	Request      RequestDTO      `json:"request"`
+	AutoApproved bool            `json:"auto_approved"`
+	PostStatus   string          `json:"post_status"`
+	RiskReasons  []string        `json:"risk_reasons"`
+	Issues       []compose.Issue `json:"issues"`
+}
+
+// ValidationError renders blocking composer issues as a 422 with the first Thai reason as message.
+func ValidationError(issues []compose.Issue) error {
+	details := map[string]string{}
+	msg := "เนื้อหาไม่ผ่านการตรวจสอบ"
+	for i, is := range issues {
+		if is.Severity != compose.SeverityError {
+			continue
+		}
+		key := is.Code
+		if is.SocialAccountID != nil {
+			key = is.SocialAccountID.String() + "." + is.Code
+		}
+		details[key] = is.ReasonTH
+		if i == 0 || msg == "เนื้อหาไม่ผ่านการตรวจสอบ" {
+			msg = is.ReasonTH
+		}
+	}
+	e := httpx.Unprocessable("content_invalid", msg)
+	e.Details = details
+	return e
+}
+
+func (s *Service) handleSubmit(w http.ResponseWriter, r *http.Request) error {
+	req, err := decodeAction(w, r)
+	if err != nil {
+		return err
+	}
+	ctx := r.Context()
+	a := identity.AccessFrom(ctx)
+	var out SubmitResponse
+	err = db.InTx(ctx, s.Pool, func(q *store.Queries) error {
+		p, err := LoadPost(r, q, true)
+		if err != nil {
+			return err
+		}
+		if p.Status == "PENDING_REVIEW" {
+			return httpx.Conflict("already_pending", "โพสต์นี้รออนุมัติอยู่แล้ว")
+		}
+		if !slices.Contains(submittable, p.Status) || p.CurrentVersionID == nil {
+			return httpx.Conflict("invalid_status", "ส่งอนุมัติได้เฉพาะโพสต์ที่เป็นแบบร่างหรือถูกปฏิเสธ (สถานะปัจจุบัน "+p.Status+")")
+		}
+		v, err := q.GetPostVersion(ctx, *p.CurrentVersionID)
+		if err != nil {
+			return err
+		}
+		c, err := compose.LoadVersion(ctx, q, p, v)
+		if err != nil {
+			return err
+		}
+		campaignUTM := CampaignUTM(ctx, q, p)
+		_, issues := compose.Check(c, campaignUTM, true)
+		if compose.HasErrors(issues) {
+			return ValidationError(issues)
+		}
+		res, err := s.SubmitVersion(ctx, q, p, v, c, ActorFrom(ctx), req.Comment)
+		if err != nil {
+			return err
+		}
+		out = SubmitResponse{Request: toRequestDTO(res.Request), AutoApproved: res.AutoApproved, PostStatus: "PENDING_REVIEW", RiskReasons: res.RiskReasons, Issues: issues}
+		if res.AutoApproved {
+			out.PostStatus = "APPROVED"
+		}
+		return audit.Record(ctx, q, r.UserAgent(), audit.Entry{WorkspaceID: &a.WorkspaceID, BrandID: &p.BrandID, Action: "post.submit", TargetType: "post",
+			TargetID: p.ID.String(), Metadata: map[string]any{"version_id": v.ID.String(), "auto_approved": res.AutoApproved, "risk_level": res.RiskLevel}})
+	})
+	if err != nil {
+		return err
+	}
+	httpx.Data(w, http.StatusOK, out)
+	return nil
+}
+
+// CampaignUTM returns the campaign's utm_campaign for UTM defaults ("" when none).
+func CampaignUTM(ctx context.Context, q *store.Queries, p store.Post) string {
+	if p.CampaignID == nil {
+		return ""
+	}
+	c, err := q.GetCampaign(ctx, store.GetCampaignParams{WorkspaceID: p.WorkspaceID, ID: *p.CampaignID})
+	if err != nil || c.UtmCampaign == nil {
+		return ""
+	}
+	return *c.UtmCampaign
+}
+
+const (
+	actionApprove = "approved"
+	actionReject  = "rejected"
+	actionChanges = "changes_requested"
+)
+
+func parsePolicy(raw json.RawMessage) Policy {
+	p := workspace.DefaultApprovalPolicy()
+	_ = json.Unmarshal(raw, &p)
+	return p
+}
+
+// recipients of a decision: the submitter (user) and the post creator.
+func decisionRecipients(req store.ApprovalRequest, p store.Post) []uuid.UUID {
+	var out []uuid.UUID
+	if req.SubmittedByUserID != nil {
+		out = append(out, *req.SubmittedByUserID)
+	}
+	if p.CreatedByUserID != nil {
+		out = append(out, *p.CreatedByUserID)
+	}
+	return out
+}
+
+// DecisionResponse is returned by approve/reject/request-changes.
+type DecisionResponse struct {
+	Request    RequestDTO `json:"request"`
+	PostStatus string     `json:"post_status"`
+	Level      int16      `json:"level"`
+}
+
+func (s *Service) decision(action string) httpx.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) error {
+		body, err := decodeAction(w, r)
+		if err != nil {
+			return err
+		}
+		if action != actionApprove && body.Comment == "" {
+			return httpx.Validation{"comment": "required: tell the author why"}.Err()
+		}
+		ctx := r.Context()
+		a := identity.AccessFrom(ctx)
+		actor := ActorFrom(ctx)
+		var out DecisionResponse
+		err = db.InTx(ctx, s.Pool, func(q *store.Queries) error {
+			p, err := LoadPost(r, q, true)
+			if err != nil {
+				return err
+			}
+			req, err := q.GetOpenApprovalForPost(ctx, p.ID)
+			if db.IsNotFound(err) {
+				return httpx.Conflict("no_pending_approval", "โพสต์นี้ไม่มีคำขออนุมัติที่รอดำเนินการ")
+			}
+			if err != nil {
+				return err
+			}
+			if p.CurrentVersionID == nil || *p.CurrentVersionID != req.PostVersionID {
+				return httpx.Conflict("content_changed", "เนื้อหาถูกแก้ไขหลังส่งอนุมัติ กรุณาตรวจเวอร์ชันล่าสุด")
+			}
+			if body.ContentHash != "" && !strings.EqualFold(body.ContentHash, hex.EncodeToString(req.ContentHash)) {
+				return httpx.Conflict("content_changed", "เนื้อหาที่คุณตรวจไม่ใช่เวอร์ชันที่รออนุมัติ กรุณาโหลดใหม่")
+			}
+			policy := parsePolicy(req.PolicySnapshot)
+			if actor.IsAI && !policy.AllowAISelfApproval {
+				return httpx.Forbidden("ai_agent_cannot_approve", "AI Agent ไม่สามารถอนุมัติหรือปฏิเสธโพสต์ได้ ต้องให้คนตรวจ")
+			}
+			level := clampLevel(int(req.LevelsApproved) + 1)
+			status := action
+			switch action {
+			case actionApprove:
+				// AI agents only reach this point when the policy allows AI approval (allow_ai_self_approval).
+				if actor.same(req.SubmittedByUserID, req.SubmittedByApiKeyID) && policy.RequireDifferentApprover {
+					return httpx.Forbidden("self_approval_forbidden", "นโยบายของแบรนด์ไม่อนุญาตให้ผู้ส่งอนุมัติโพสต์ของตัวเอง")
+				}
+				prior, err := q.ApprovalActorsForRequest(ctx, req.ID)
+				if err != nil {
+					return err
+				}
+				for _, pa := range prior {
+					if actor.same(pa.ActorUserID, pa.ActorApiKeyID) {
+						return httpx.Conflict("already_approved", "คุณอนุมัติโพสต์นี้ไปแล้ว ระดับถัดไปต้องเป็นผู้อนุมัติคนอื่น")
+					}
+				}
+				if int(req.LevelsApproved)+1 < int(req.LevelsRequired) {
+					status = "pending"
+				}
+				if err := s.history(ctx, q, req, level, actionApprove, body.Comment, actor); err != nil {
+					return err
+				}
+				if err := q.UpdateApprovalRequest(ctx, store.UpdateApprovalRequestParams{Status: status, LevelsApproved: req.LevelsApproved + 1, ID: req.ID}); err != nil {
+					return err
+				}
+				req.LevelsApproved++
+				out.PostStatus = "PENDING_REVIEW"
+				if status == actionApprove {
+					if err := s.markApproved(ctx, q, p, req.PostVersionID); err != nil {
+						return err
+					}
+					out.PostStatus = "APPROVED"
+				} else if s.Notifier != nil {
+					if _, err := s.Notifier.ApprovalRequested(ctx, q, p.WorkspaceID, p.BrandID, p.ID, p.Title+" (ระดับ "+itoa(int(req.LevelsApproved)+1)+")", actor.UserID); err != nil {
+						return err
+					}
+				}
+			case actionReject, actionChanges:
+				if err := s.history(ctx, q, req, level, action, body.Comment, actor); err != nil {
+					return err
+				}
+				if err := q.UpdateApprovalRequest(ctx, store.UpdateApprovalRequestParams{Status: action, LevelsApproved: req.LevelsApproved, ID: req.ID}); err != nil {
+					return err
+				}
+				out.PostStatus = map[string]string{actionReject: "REJECTED", actionChanges: "DRAFT"}[action]
+				if err := q.SetPostStatus(ctx, store.SetPostStatusParams{Status: out.PostStatus, StatusReason: &body.Comment, ClearApproval: true, ID: p.ID}); err != nil {
+					return err
+				}
+				if err := q.SetVersionTargetsStatus(ctx, store.SetVersionTargetsStatusParams{Status: out.PostStatus, PostVersionID: req.PostVersionID,
+					FromStatuses: []string{"PENDING_REVIEW", "DRAFT", "APPROVED"}}); err != nil {
+					return err
+				}
+			}
+			req.Status = status
+			out.Request, out.Level = toRequestDTO(req), level
+			if s.Notifier != nil && status != "pending" {
+				if _, err := s.Notifier.ApprovalDecided(ctx, q, p.WorkspaceID, p.BrandID, p.ID, p.Title, action, body.Comment, decisionRecipients(req, p), actor.UserID); err != nil {
+					return err
+				}
+			}
+			return audit.Record(ctx, q, r.UserAgent(), audit.Entry{WorkspaceID: &a.WorkspaceID, BrandID: &p.BrandID, Action: "post.approval." + action, TargetType: "post",
+				TargetID: p.ID.String(), Metadata: map[string]any{"request_id": req.ID.String(), "level": level, "request_status": status, "via": actor.Via}})
+		})
+		if err != nil {
+			return err
+		}
+		httpx.Data(w, http.StatusOK, out)
+		return nil
+	}
+}
+
+func itoa(n int) string { return strconv.Itoa(n) }
+
+var revocable = []string{"APPROVED", "SCHEDULED", "QUEUED", "PAUSED"}
+
+func (s *Service) handleRevoke(w http.ResponseWriter, r *http.Request) error {
+	body, err := decodeAction(w, r)
+	if err != nil {
+		return err
+	}
+	if body.Comment == "" {
+		return httpx.Validation{"comment": "required"}.Err()
+	}
+	ctx := r.Context()
+	a := identity.AccessFrom(ctx)
+	actor := ActorFrom(ctx)
+	if actor.IsAI {
+		return httpx.Forbidden("ai_agent_cannot_approve", "AI Agent ไม่สามารถถอนการอนุมัติได้")
+	}
+	var out DecisionResponse
+	err = db.InTx(ctx, s.Pool, func(q *store.Queries) error {
+		p, err := LoadPost(r, q, true)
+		if err != nil {
+			return err
+		}
+		if !slices.Contains(revocable, p.Status) || p.ApprovedVersionID == nil {
+			return httpx.Conflict("not_approved", "ถอนการอนุมัติได้เฉพาะโพสต์ที่อนุมัติแล้วและยังไม่เผยแพร่")
+		}
+		req, err := q.LatestApprovedRequestForVersion(ctx, store.LatestApprovedRequestForVersionParams{PostID: p.ID, PostVersionID: *p.ApprovedVersionID})
+		if err != nil && !db.IsNotFound(err) {
+			return err
+		}
+		if err == nil {
+			if err := s.history(ctx, q, req, clampLevel(int(req.LevelsApproved)), "revoked", body.Comment, actor); err != nil {
+				return err
+			}
+			if err := q.UpdateApprovalRequest(ctx, store.UpdateApprovalRequestParams{Status: "revoked", LevelsApproved: req.LevelsApproved, ID: req.ID}); err != nil {
+				return err
+			}
+			req.Status = "revoked"
+			out.Request = toRequestDTO(req)
+		}
+		if err := s.StopScheduled(ctx, q, p, "approval revoked"); err != nil {
+			return err
+		}
+		if err := q.SetVersionTargetsStatus(ctx, store.SetVersionTargetsStatusParams{Status: "DRAFT", PostVersionID: *p.CurrentVersionID,
+			FromStatuses: []string{"APPROVED", "SCHEDULED", "QUEUED", "PAUSED", "CANCELLED"}}); err != nil {
+			return err
+		}
+		reason := "approval revoked: " + body.Comment
+		if err := q.SetPostStatus(ctx, store.SetPostStatusParams{Status: "DRAFT", StatusReason: &reason, ClearApproval: true, ID: p.ID}); err != nil {
+			return err
+		}
+		out.PostStatus = "DRAFT"
+		if s.Notifier != nil {
+			if _, err := s.Notifier.ApprovalDecided(ctx, q, p.WorkspaceID, p.BrandID, p.ID, p.Title, "revoked", body.Comment, decisionRecipients(req, p), actor.UserID); err != nil {
+				return err
+			}
+		}
+		return audit.Record(ctx, q, r.UserAgent(), audit.Entry{WorkspaceID: &a.WorkspaceID, BrandID: &p.BrandID, Action: "post.approval.revoked", TargetType: "post",
+			TargetID: p.ID.String(), Metadata: map[string]any{"previous_status": p.Status}})
+	})
+	if err != nil {
+		return err
+	}
+	httpx.Data(w, http.StatusOK, out)
+	return nil
+}
+
+// StopScheduled cancels publishing of the current version's scheduled/queued/paused targets (via the engine when
+// wired, otherwise by cancelling open jobs directly).
+func (s *Service) StopScheduled(ctx context.Context, q *store.Queries, p store.Post, reason string) error {
+	if p.CurrentVersionID == nil {
+		return nil
+	}
+	return s.StopVersion(ctx, q, p.WorkspaceID, *p.CurrentVersionID, reason)
+}
+
+// StopVersion cancels scheduled publishing of one version's targets.
+func (s *Service) StopVersion(ctx context.Context, q *store.Queries, workspaceID, versionID uuid.UUID, reason string) error {
+	ids, err := q.ListActiveTargetIDsForVersion(ctx, versionID)
+	if err != nil || len(ids) == 0 {
+		return err
+	}
+	if s.Engine != nil {
+		return s.Engine.CancelTargets(ctx, q, workspaceID, ids, reason)
+	}
+	if _, err := q.CancelOpenJobsForTargets(ctx, ids); err != nil {
+		return err
+	}
+	return q.SetVersionTargetsStatus(ctx, store.SetVersionTargetsStatusParams{Status: "CANCELLED", StatusReason: &reason, PostVersionID: versionID,
+		FromStatuses: []string{"SCHEDULED", "QUEUED", "PAUSED"}})
+}
+
+func (s *Service) handleComment(w http.ResponseWriter, r *http.Request) error {
+	body, err := decodeAction(w, r)
+	if err != nil {
+		return err
+	}
+	ctx := r.Context()
+	a := identity.AccessFrom(ctx)
+	if !a.Has(rbac.PermPostsDraft) && !a.Has(rbac.PermPostsApprove) {
+		return httpx.Forbidden("forbidden", "you do not have permission for this action")
+	}
+	if body.Comment == "" {
+		return httpx.Validation{"comment": "required"}.Err()
+	}
+	var out HistoryDTO
+	err = db.InTx(ctx, s.Pool, func(q *store.Queries) error {
+		p, err := LoadPost(r, q, false)
+		if err != nil {
+			return err
+		}
+		req, err := q.LatestApprovalRequestForPost(ctx, p.ID)
+		if db.IsNotFound(err) {
+			return httpx.Conflict("no_approval_request", "ยังไม่มีคำขออนุมัติสำหรับโพสต์นี้")
+		}
+		if err != nil {
+			return err
+		}
+		actor := ActorFrom(ctx)
+		if err := s.history(ctx, q, req, clampLevel(int(req.LevelsApproved)+1), "commented", body.Comment, actor); err != nil {
+			return err
+		}
+		out = HistoryDTO{ApprovalRequestID: req.ID, Action: "commented", Comment: body.Comment, ActorType: actor.Type, ActorUserID: actor.UserID, ActorAPIKeyID: actor.APIKeyID,
+			Via: actor.Via, ContentHash: hex.EncodeToString(req.ContentHash), CreatedAt: s.now().UTC()}
+		return audit.Record(ctx, q, r.UserAgent(), audit.Entry{WorkspaceID: &a.WorkspaceID, BrandID: &p.BrandID, Action: "post.approval.commented", TargetType: "post",
+			TargetID: p.ID.String()})
+	})
+	if err != nil {
+		return err
+	}
+	httpx.Data(w, http.StatusCreated, out)
+	return nil
+}

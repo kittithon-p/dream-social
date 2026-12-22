@@ -47,5 +47,11 @@ func (s *Service) Routes(r chi.Router) {
 		})
 
 		r.With(Require(rbac.PermAuditRead)).Get("/audit-logs", httpx.Handle(s.handleListAuditLogs))
+
+		// Other modules (posts, media, social accounts, approvals, notifications ...) mount their workspace-scoped
+		// routes here so they run behind the same Resolve middleware.
+		if s.Extra != nil {
+			s.Extra(r)
+		}
 	})
 }

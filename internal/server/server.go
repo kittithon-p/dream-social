@@ -11,14 +11,21 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/redis/go-redis/v9"
 
+	"github.com/kittithon-p/dream-social/internal/approval"
 	"github.com/kittithon-p/dream-social/internal/auth"
 	"github.com/kittithon-p/dream-social/internal/config"
+	"github.com/kittithon-p/dream-social/internal/media"
+	"github.com/kittithon-p/dream-social/internal/notify"
 	"github.com/kittithon-p/dream-social/internal/platform/health"
 	"github.com/kittithon-p/dream-social/internal/platform/httpx"
 	"github.com/kittithon-p/dream-social/internal/platform/idempotency"
 	"github.com/kittithon-p/dream-social/internal/platform/metrics"
 	"github.com/kittithon-p/dream-social/internal/platform/ratelimit"
 	"github.com/kittithon-p/dream-social/internal/platform/security"
+	"github.com/kittithon-p/dream-social/internal/platform/storage"
+	"github.com/kittithon-p/dream-social/internal/posts"
+	"github.com/kittithon-p/dream-social/internal/social"
+	"github.com/kittithon-p/dream-social/internal/socialaccounts"
 	"github.com/kittithon-p/dream-social/internal/workspace"
 )
 
@@ -33,12 +40,35 @@ type Deps struct {
 	Log     *slog.Logger
 	Metrics *metrics.Registry
 	Version string
+
+	// Phase 2 content services. All optional so tests can build the router with a subset:
+	// MediaStore nil disables uploads at request time; Registry nil means no providers; Engine nil makes scheduling
+	// endpoints answer 503 engine_unavailable.
+	MediaStore storage.Storage
+	Registry   *social.Registry
+	Engine     posts.Engine
 }
 
 // New returns the root handler.
 func New(d Deps) http.Handler {
 	authSvc := &auth.Service{Pool: d.Pool, Cfg: d.Cfg, Keys: d.Keys, Limiter: d.Limiter, Google: d.Google, Log: d.Log}
 	wsSvc := &workspace.Service{Pool: d.Pool, Keys: d.Keys, AppURL: d.Cfg.AppURL.String()}
+	registry := d.Registry
+	if registry == nil {
+		registry, _ = social.NewRegistry(false)
+	}
+	notifier := notify.New(d.Pool, d.Keys, d.Cfg.AppURL.String(), true)
+	mediaSvc := media.New(d.Pool, d.MediaStore, media.ConfigFrom(d.Cfg.Media), nil, d.Log)
+	approvalSvc := approval.New(d.Pool, notifier, d.Engine)
+	postsSvc := posts.New(d.Pool, approvalSvc, d.Engine, mediaSvc)
+	accountsSvc := socialaccounts.New(d.Pool, d.Keys, registry, notifier, d.Cfg.AppURL.String(), d.Cfg.CookieSecure)
+	wsSvc.Extra = func(r chi.Router) {
+		mediaSvc.Routes(r)
+		accountsSvc.Routes(r)
+		postsSvc.Routes(r)
+		approvalSvc.Routes(r)
+		notifier.Routes(r)
+	}
 
 	r := chi.NewRouter()
 	r.Use(httpx.RequestContext(d.Log, d.Cfg.TrustedProxies))
@@ -60,6 +90,8 @@ func New(d Deps) http.Handler {
 		r.Method(http.MethodGet, "/metrics", d.Metrics.Handler(d.Cfg.MetricsToken))
 	}
 	r.Get("/api/openapi.yaml", serveOpenAPI)
+	// Signed local-storage URLs (HMAC token, no session/CSRF); answers 404 when the S3 driver is used.
+	mediaSvc.FileRoutes(r)
 
 	r.Route("/api/v1", func(r chi.Router) {
 		r.Use(authSvc.Authenticate)
@@ -68,6 +100,7 @@ func New(d Deps) http.Handler {
 		r.Group(func(r chi.Router) {
 			r.Use(authSvc.RequireUser)
 			authSvc.MeRoutes(r)
+			accountsSvc.CallbackRoutes(r)
 			wsSvc.Routes(r)
 		})
 	})

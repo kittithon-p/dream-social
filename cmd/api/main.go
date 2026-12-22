@@ -22,6 +22,7 @@ import (
 	"github.com/kittithon-p/dream-social/internal/platform/db"
 	"github.com/kittithon-p/dream-social/internal/platform/metrics"
 	"github.com/kittithon-p/dream-social/internal/platform/ratelimit"
+	"github.com/kittithon-p/dream-social/internal/posts"
 	"github.com/kittithon-p/dream-social/internal/server"
 )
 
@@ -84,8 +85,13 @@ func serve(ctx context.Context, rt *app.Runtime) error {
 			google = g
 		}
 	}
+	content, err := rt.BuildContent(ctx)
+	if err != nil {
+		return err
+	}
 	h := server.New(server.Deps{Cfg: rt.Cfg, Pool: rt.Pool, Redis: rt.Redis, Keys: rt.Keys, Limiter: ratelimit.NewRedis(rt.Redis), Google: google,
-		Log: rt.Log, Metrics: metrics.New("api"), Version: app.Version})
+		Log: rt.Log, Metrics: metrics.New("api"), Version: app.Version,
+		MediaStore: content.Storage, Registry: content.Registry, Engine: posts.FromPublishing(content.Engine)})
 	return app.Serve(ctx, app.NewHTTPServer(rt.Cfg.HTTPAddr, h), rt.Log)
 }
 

@@ -1,0 +1,152 @@
+package compose
+
+import (
+	"bytes"
+	"net/url"
+	"strings"
+	"testing"
+	"time"
+
+	"github.com/google/uuid"
+
+	"github.com/kittithon-p/dream-social/internal/social"
+)
+
+func TestBuildLinkUTM(t *testing.T) {
+	got, err := BuildLink("https://www.sunnybooks.com/tcas/round3?ref=home&utm_source=old", map[string]string{"utm_campaign": "tcas69", "utm_content": "{provider}-poster"}, "facebook", "")
+	if err != nil {
+		t.Fatal(err)
+	}
+	u, _ := url.Parse(got)
+	q := u.Query()
+	if q.Get("utm_source") != "facebook" || q.Get("utm_medium") != "social" || q.Get("utm_campaign") != "tcas69" || q.Get("utm_content") != "facebook-poster" || q.Get("ref") != "home" {
+		t.Fatalf("link = %s", got)
+	}
+	// No UTM and no campaign default: link untouched.
+	if got, _ := BuildLink("https://x.test/a?b=1", nil, "x", ""); got != "https://x.test/a?b=1" {
+		t.Fatalf("untouched = %s", got)
+	}
+	// Campaign default only.
+	if got, _ := BuildLink("https://x.test/a", nil, "threads", "admission"); !strings.Contains(got, "utm_campaign=admission") || !strings.Contains(got, "utm_source=threads") {
+		t.Fatalf("campaign default = %s", got)
+	}
+	if _, err := BuildLink("javascript:alert(1)", nil, "x", ""); err == nil {
+		t.Fatal("non-http link accepted")
+	}
+}
+
+func TestHashIsCanonical(t *testing.T) {
+	a, b := uuid.New(), uuid.New()
+	m := uuid.New()
+	c1 := Content{ContentKind: "feed", Caption: "สวัสดี TCAS\r\n", Hashtags: []string{"#TCAS69", "tcas69", "dek69"},
+		Targets: []Target{{SocialAccountID: a, Format: "feed"}, {SocialAccountID: b, Format: "feed"}}, Media: []Media{{AssetID: m, Position: 0}}}
+	c2 := Content{ContentKind: "feed", Caption: "สวัสดี TCAS", Hashtags: []string{"TCAS69", "dek69"},
+		Targets: []Target{{SocialAccountID: b, Format: "feed", Options: map[string]any{}}, {SocialAccountID: a, Format: "feed"}}, Media: []Media{{AssetID: m, Position: 0, Crop: map[string]any{}}}}
+	if !bytes.Equal(c1.Hash(), c2.Hash()) {
+		t.Fatal("equivalent content hashes differ")
+	}
+	for name, mut := range map[string]func(*Content){
+		"caption":  func(c *Content) { c.Caption += "!" },
+		"target":   func(c *Content) { c.Targets = c.Targets[:1] },
+		"format":   func(c *Content) { c.Targets[0].Format = "story" },
+		"media":    func(c *Content) { c.Media[0].AssetID = uuid.New() },
+		"alt":      func(c *Content) { c.Media[0].AltText = "alt" },
+		"link":     func(c *Content) { c.LinkURL = "https://x.test" },
+		"override": func(c *Content) { s := "IG"; c.Overrides = map[string]Override{"instagram": {Caption: &s}} },
+		"expiry":   func(c *Content) { t := time.Now(); c.ExpiresAt = &t },
+	} {
+		c := c2
+		c.Targets = append([]Target{}, c2.Targets...)
+		c.Media = append([]Media{}, c2.Media...)
+		mut(&c)
+		if bytes.Equal(c.Hash(), c2.Hash()) {
+			t.Errorf("%s change does not change the hash", name)
+		}
+	}
+}
+
+func TestRenderTargetOverridesHashtagsAndLink(t *testing.T) {
+	acct := uuid.New()
+	ig := "แคปชันสำหรับ IG #TCAS69"
+	c := Content{Caption: "ข่าว TCAS รอบ 3", FirstComment: "ลิงก์ในคอมเมนต์", LinkURL: "https://www.sunnybooks.com/news", UTM: map[string]string{"utm_campaign": "r3"},
+		Hashtags: []string{"TCAS69", "dek69"}, Overrides: map[string]Override{social.Instagram: {Caption: &ig}}}
+	r := RenderTarget(c, Target{SocialAccountID: acct, Provider: social.Instagram, Format: "feed"}, "")
+	if r.Caption != "แคปชันสำหรับ IG #TCAS69\n\n#dek69" || r.FirstComment != "ลิงก์ในคอมเมนต์" || !strings.Contains(r.LinkURL, "utm_source=instagram") {
+		t.Fatalf("instagram = %+v", r)
+	}
+	x := RenderTarget(c, Target{SocialAccountID: acct, Provider: social.X, Format: "feed"}, "")
+	if !strings.HasSuffix(x.Caption, x.LinkURL) || !strings.Contains(x.LinkURL, "utm_source=x") || x.CharLimit != 280 {
+		t.Fatalf("x = %+v", x)
+	}
+	own := "เฉพาะบัญชีนี้"
+	tr := RenderTarget(c, Target{SocialAccountID: acct, Provider: social.Facebook, Format: "feed", Caption: &own}, "")
+	if !strings.HasPrefix(tr.Caption, own) {
+		t.Fatalf("target override = %q", tr.Caption)
+	}
+}
+
+func TestCharacterCounting(t *testing.T) {
+	// Thai combining vowels/tone marks are not separate graphemes.
+	if n := Graphemes("ที่นี่"); n != 2 { // ที่ + นี่ (6 code points)
+		t.Fatalf("graphemes(ที่นี่) = %d", n)
+	}
+	if n := Graphemes("👩‍💻ok"); n != 3 {
+		t.Fatalf("graphemes(zwj) = %d", n)
+	}
+	if n := XWeighted("สวัสดี https://example.com/very/long/path"); n != 6+1+23 {
+		t.Fatalf("x weighted = %d", n)
+	}
+	if n := XWeighted("日本"); n != 4 {
+		t.Fatalf("x cjk = %d", n)
+	}
+	if n := ThreadsCount("a😀"); n != 5 {
+		t.Fatalf("threads emoji = %d", n)
+	}
+}
+
+func TestCheckCapabilities(t *testing.T) {
+	acct := uuid.New()
+	img := Media{AssetID: uuid.New(), Kind: "image", Status: "ready"}
+	vid := Media{AssetID: uuid.New(), Kind: "video", Status: "ready"}
+	cases := []struct {
+		name     string
+		provider string
+		format   string
+		media    []Media
+		wantCode string
+	}{
+		{"instagram text-only", social.Instagram, "feed", nil, "capability_not_supported"},
+		{"tiktok text-only", social.TikTok, "feed", nil, "capability_not_supported"},
+		{"threads reel", social.Threads, "reel", []Media{vid}, "capability_not_supported"},
+		{"instagram reel without video", social.Instagram, "reel", []Media{img}, "video_required"},
+		{"x five images", social.X, "feed", []Media{img, img, img, img, img}, "too_many_media"},
+		{"instagram carousel of one", social.Instagram, "carousel", []Media{img}, "too_few_media"},
+		{"media not ready", social.Facebook, "feed", []Media{{AssetID: uuid.New(), Kind: "image", Status: "processing"}}, "media_not_ready"},
+	}
+	for _, tc := range cases {
+		c := Content{Caption: "x", Targets: []Target{{SocialAccountID: acct, Provider: tc.provider, Format: tc.format}}, Media: tc.media}
+		_, issues := Check(c, "", true)
+		found := false
+		for _, is := range issues {
+			if is.Code == tc.wantCode && is.Severity == SeverityError && is.ReasonTH != "" {
+				found = true
+			}
+		}
+		if !found {
+			t.Errorf("%s: issues = %+v", tc.name, issues)
+		}
+	}
+	// Valid: Facebook text, Instagram single image, Threads text.
+	for _, ok := range []Target{{SocialAccountID: acct, Provider: social.Facebook, Format: "feed"}, {SocialAccountID: acct, Provider: social.Threads, Format: "text"}} {
+		if _, issues := Check(Content{Caption: "hello", Targets: []Target{ok}}, "", true); HasErrors(issues) {
+			t.Errorf("%s: %+v", ok.Provider, issues)
+		}
+	}
+	if _, issues := Check(Content{Caption: "hi", Targets: []Target{{SocialAccountID: acct, Provider: social.Instagram, Format: "feed"}}, Media: []Media{img}}, "", true); HasErrors(issues) {
+		t.Errorf("instagram image: %+v", issues)
+	}
+	// Too long for X.
+	if _, issues := Check(Content{Caption: strings.Repeat("ก", 281), Targets: []Target{{SocialAccountID: acct, Provider: social.X, Format: "text"}}}, "", false); !HasErrors(issues) {
+		t.Error("281 chars accepted for X")
+	}
+}

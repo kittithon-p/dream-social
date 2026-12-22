@@ -23,6 +23,8 @@ type Service struct {
 	Pool   *pgxpool.Pool
 	Keys   *security.Keyring
 	AppURL string
+	// Extra mounts additional workspace-scoped routes behind Resolve (set by internal/server).
+	Extra func(r chi.Router)
 }
 
 func (s *Service) q() *store.Queries { return store.New(s.Pool) }
