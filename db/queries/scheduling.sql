@@ -59,3 +59,16 @@ UPDATE queue_pauses SET resumed_at = now() WHERE resumed_at IS NULL AND resume_a
 -- LockAccountSchedule serialises slot reservation per social account inside the caller's transaction.
 -- name: LockAccountSchedule :exec
 SELECT pg_advisory_xact_lock(hashtextextended('ds:schedule:' || (sqlc.arg(social_account_id)::uuid)::text, 0));
+-- ResumeExpiredPausesReturning ends pauses whose resume_at passed and returns them so the engine can reschedule
+-- the targets they held.
+-- name: ResumeExpiredPausesReturning :many
+UPDATE queue_pauses SET resumed_at = now() WHERE resumed_at IS NULL AND resume_at IS NOT NULL AND resume_at <= now() RETURNING *;
+
+-- AccountTargetTimes lists the effective times (published_at, else scheduled_at) of an account's live targets in a
+-- window, excluding every target of one post (its own targets and superseded versions). Used by the posting rules.
+-- name: AccountTargetTimes :many
+SELECT t.id, t.post_id, COALESCE(t.published_at, t.scheduled_at)::timestamptz AS effective_at, t.content_format FROM post_targets t
+WHERE t.social_account_id = @social_account_id AND t.post_id <> @exclude_post_id
+  AND t.status IN ('SCHEDULED', 'QUEUED', 'PROCESSING', 'PUBLISHED', 'PAUSED', 'UNKNOWN')
+  AND COALESCE(t.published_at, t.scheduled_at) BETWEEN @from_at::timestamptz AND @to_at::timestamptz
+ORDER BY 3;

@@ -797,6 +797,24 @@ func (q *Queries) ListTargetsInPauseScope(ctx context.Context, arg ListTargetsIn
 	return items, nil
 }
 
+const markJobReconciling = `-- name: MarkJobReconciling :exec
+UPDATE publishing_jobs SET status = 'reconciling', last_error_kind = 'unknown', last_error_code = $1,
+  last_error_message = $2
+WHERE id = $3
+`
+
+type MarkJobReconcilingParams struct {
+	LastErrorCode    *string   `json:"last_error_code"`
+	LastErrorMessage *string   `json:"last_error_message"`
+	ID               uuid.UUID `json:"id"`
+}
+
+// MarkJobReconciling records an UNKNOWN outcome while the worker keeps its lease and reconciles in the same run.
+func (q *Queries) MarkJobReconciling(ctx context.Context, arg MarkJobReconcilingParams) error {
+	_, err := q.db.Exec(ctx, markJobReconciling, arg.LastErrorCode, arg.LastErrorMessage, arg.ID)
+	return err
+}
+
 const recoverStaleJobs = `-- name: RecoverStaleJobs :many
 UPDATE publishing_jobs SET status = CASE WHEN status = 'running' THEN 'reconciling' ELSE 'queued' END, locked_by = NULL, locked_until = NULL, run_at = now()
 WHERE status IN ('dispatched', 'running', 'reconciling') AND locked_until < now()
@@ -828,6 +846,32 @@ func (q *Queries) RecoverStaleJobs(ctx context.Context) ([]RecoverStaleJobsRow, 
 		return nil, err
 	}
 	return items, nil
+}
+
+const renewJobLease = `-- name: RenewJobLease :execrows
+UPDATE publishing_jobs SET locked_until = now() + make_interval(secs => $1::float8)
+WHERE id = $2 AND locked_by = $3 AND fencing_token = $4 AND status IN ('running', 'reconciling')
+`
+
+type RenewJobLeaseParams struct {
+	LeaseSeconds float64   `json:"lease_seconds"`
+	ID           uuid.UUID `json:"id"`
+	LockedBy     *string   `json:"locked_by"`
+	FencingToken *int64    `json:"fencing_token"`
+}
+
+// RenewJobLease extends the lease of a job this worker still owns (heartbeat during long provider calls).
+func (q *Queries) RenewJobLease(ctx context.Context, arg RenewJobLeaseParams) (int64, error) {
+	result, err := q.db.Exec(ctx, renewJobLease,
+		arg.LeaseSeconds,
+		arg.ID,
+		arg.LockedBy,
+		arg.FencingToken,
+	)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
 }
 
 const reopenJob = `-- name: ReopenJob :one
@@ -905,6 +949,59 @@ type StartJobParams struct {
 
 func (q *Queries) StartJob(ctx context.Context, arg StartJobParams) (PublishingJob, error) {
 	row := q.db.QueryRow(ctx, startJob,
+		arg.LockedBy,
+		arg.LeaseSeconds,
+		arg.FencingToken,
+		arg.ID,
+	)
+	var i PublishingJob
+	err := row.Scan(
+		&i.ID,
+		&i.WorkspaceID,
+		&i.BrandID,
+		&i.PostTargetID,
+		&i.SocialAccountID,
+		&i.Kind,
+		&i.Status,
+		&i.RunAt,
+		&i.Priority,
+		&i.AttemptCount,
+		&i.MaxAttempts,
+		&i.ProviderIdempotencyKey,
+		&i.LockedBy,
+		&i.LockedUntil,
+		&i.FencingToken,
+		&i.DispatchedAt,
+		&i.StartedAt,
+		&i.FinishedAt,
+		&i.LastErrorKind,
+		&i.LastErrorCode,
+		&i.LastErrorMessage,
+		&i.CreatedByType,
+		&i.CreatedByUserID,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
+}
+
+const startReconcile = `-- name: StartReconcile :one
+UPDATE publishing_jobs SET status = 'reconciling', started_at = now(), locked_by = $1,
+  locked_until = now() + make_interval(secs => $2::float8), fencing_token = $3
+WHERE id = $4 AND status IN ('dispatched', 'queued', 'retry_wait', 'reconciling') RETURNING id, workspace_id, brand_id, post_target_id, social_account_id, kind, status, run_at, priority, attempt_count, max_attempts, provider_idempotency_key, locked_by, locked_until, fencing_token, dispatched_at, started_at, finished_at, last_error_kind, last_error_code, last_error_message, created_by_type, created_by_user_id, created_at, updated_at
+`
+
+type StartReconcileParams struct {
+	LockedBy     *string   `json:"locked_by"`
+	LeaseSeconds float64   `json:"lease_seconds"`
+	FencingToken *int64    `json:"fencing_token"`
+	ID           uuid.UUID `json:"id"`
+}
+
+// StartReconcile takes a job whose previous attempt may have reached the provider (in_flight/unknown). It does not
+// count as a new attempt: the worker only asks the provider whether the post exists.
+func (q *Queries) StartReconcile(ctx context.Context, arg StartReconcileParams) (PublishingJob, error) {
+	row := q.db.QueryRow(ctx, startReconcile,
 		arg.LockedBy,
 		arg.LeaseSeconds,
 		arg.FencingToken,

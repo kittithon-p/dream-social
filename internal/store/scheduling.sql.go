@@ -14,6 +14,60 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+const accountTargetTimes = `-- name: AccountTargetTimes :many
+SELECT t.id, t.post_id, COALESCE(t.published_at, t.scheduled_at)::timestamptz AS effective_at, t.content_format FROM post_targets t
+WHERE t.social_account_id = $1 AND t.post_id <> $2
+  AND t.status IN ('SCHEDULED', 'QUEUED', 'PROCESSING', 'PUBLISHED', 'PAUSED', 'UNKNOWN')
+  AND COALESCE(t.published_at, t.scheduled_at) BETWEEN $3::timestamptz AND $4::timestamptz
+ORDER BY 3
+`
+
+type AccountTargetTimesParams struct {
+	SocialAccountID uuid.UUID `json:"social_account_id"`
+	ExcludePostID   uuid.UUID `json:"exclude_post_id"`
+	FromAt          time.Time `json:"from_at"`
+	ToAt            time.Time `json:"to_at"`
+}
+
+type AccountTargetTimesRow struct {
+	ID            uuid.UUID `json:"id"`
+	PostID        uuid.UUID `json:"post_id"`
+	EffectiveAt   time.Time `json:"effective_at"`
+	ContentFormat string    `json:"content_format"`
+}
+
+// AccountTargetTimes lists the effective times (published_at, else scheduled_at) of an account's live targets in a
+// window, excluding every target of one post (its own targets and superseded versions). Used by the posting rules.
+func (q *Queries) AccountTargetTimes(ctx context.Context, arg AccountTargetTimesParams) ([]AccountTargetTimesRow, error) {
+	rows, err := q.db.Query(ctx, accountTargetTimes,
+		arg.SocialAccountID,
+		arg.ExcludePostID,
+		arg.FromAt,
+		arg.ToAt,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []AccountTargetTimesRow{}
+	for rows.Next() {
+		var i AccountTargetTimesRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.PostID,
+			&i.EffectiveAt,
+			&i.ContentFormat,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const createPostingSlot = `-- name: CreatePostingSlot :one
 INSERT INTO posting_slots (workspace_id, brand_id, social_account_id, weekday, local_time, timezone, content_kind, source, enabled)
 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, true) RETURNING id, workspace_id, brand_id, social_account_id, weekday, local_time, timezone, content_kind, source, enabled, created_at, updated_at
@@ -383,6 +437,46 @@ func (q *Queries) ResumeExpiredPauses(ctx context.Context) (int64, error) {
 		return 0, err
 	}
 	return result.RowsAffected(), nil
+}
+
+const resumeExpiredPausesReturning = `-- name: ResumeExpiredPausesReturning :many
+UPDATE queue_pauses SET resumed_at = now() WHERE resumed_at IS NULL AND resume_at IS NOT NULL AND resume_at <= now() RETURNING id, workspace_id, brand_id, social_account_id, content_kind, reason, is_emergency, paused_by_type, paused_by_user_id, paused_at, resume_at, resumed_at, resumed_by
+`
+
+// ResumeExpiredPausesReturning ends pauses whose resume_at passed and returns them so the engine can reschedule
+// the targets they held.
+func (q *Queries) ResumeExpiredPausesReturning(ctx context.Context) ([]QueuePause, error) {
+	rows, err := q.db.Query(ctx, resumeExpiredPausesReturning)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []QueuePause{}
+	for rows.Next() {
+		var i QueuePause
+		if err := rows.Scan(
+			&i.ID,
+			&i.WorkspaceID,
+			&i.BrandID,
+			&i.SocialAccountID,
+			&i.ContentKind,
+			&i.Reason,
+			&i.IsEmergency,
+			&i.PausedByType,
+			&i.PausedByUserID,
+			&i.PausedAt,
+			&i.ResumeAt,
+			&i.ResumedAt,
+			&i.ResumedBy,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const resumeQueuePause = `-- name: ResumeQueuePause :execrows

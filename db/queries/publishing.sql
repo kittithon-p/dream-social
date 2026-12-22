@@ -103,3 +103,21 @@ WHERE t.workspace_id = @workspace_id AND p.deleted_at IS NULL AND p.current_vers
   AND (sqlc.narg(social_account_id)::uuid IS NULL OR t.social_account_id = sqlc.narg(social_account_id)::uuid)
   AND t.status = ANY(@statuses::text[])
 ORDER BY t.scheduled_at NULLS LAST LIMIT 5000;
+
+-- StartReconcile takes a job whose previous attempt may have reached the provider (in_flight/unknown). It does not
+-- count as a new attempt: the worker only asks the provider whether the post exists.
+-- name: StartReconcile :one
+UPDATE publishing_jobs SET status = 'reconciling', started_at = now(), locked_by = @locked_by,
+  locked_until = now() + make_interval(secs => @lease_seconds::float8), fencing_token = @fencing_token
+WHERE id = @id AND status IN ('dispatched', 'queued', 'retry_wait', 'reconciling') RETURNING *;
+
+-- MarkJobReconciling records an UNKNOWN outcome while the worker keeps its lease and reconciles in the same run.
+-- name: MarkJobReconciling :exec
+UPDATE publishing_jobs SET status = 'reconciling', last_error_kind = 'unknown', last_error_code = sqlc.narg(last_error_code),
+  last_error_message = sqlc.narg(last_error_message)
+WHERE id = @id;
+
+-- RenewJobLease extends the lease of a job this worker still owns (heartbeat during long provider calls).
+-- name: RenewJobLease :execrows
+UPDATE publishing_jobs SET locked_until = now() + make_interval(secs => @lease_seconds::float8)
+WHERE id = @id AND locked_by = @locked_by AND fencing_token = @fencing_token AND status IN ('running', 'reconciling');

@@ -1,0 +1,1018 @@
+package publishing
+
+import (
+	"context"
+	"crypto/sha256"
+	"encoding/json"
+	"errors"
+	"fmt"
+	"io"
+	"net/url"
+	"sort"
+	"strings"
+	"time"
+
+	"github.com/google/uuid"
+	"github.com/hibiken/asynq"
+	"github.com/jackc/pgx/v5"
+
+	"github.com/kittithon-p/dream-social/internal/scheduling"
+	"github.com/kittithon-p/dream-social/internal/social"
+	"github.com/kittithon-p/dream-social/internal/store"
+)
+
+// Thai messages shown in the UI (post_targets.status_reason / last_error_message).
+const (
+	msgExpired          = "เนื้อหาหมดอายุแล้ว (เช่น ปิดรับสมัคร) จึงไม่เผยแพร่"
+	msgBrandMismatch    = "บัญชีปลายทางไม่ได้อยู่ในแบรนด์เดียวกับโพสต์ ระบบจึงไม่ส่งโพสต์ (ป้องกันการโพสต์ข้ามแบรนด์)"
+	msgRealDisabled     = "ระบบปิดการโพสต์จริงอยู่ (ALLOW_REAL_PUBLISHING=false หรือบัญชีอยู่ในโหมดทดสอบ validate_only) จึงไม่ได้ส่งโพสต์ไปยังแพลตฟอร์ม"
+	msgAuthExpired      = "สิทธิ์เข้าถึงบัญชีหมดอายุ กรุณาเชื่อมต่อบัญชีใหม่แล้วกดส่งใหม่"
+	msgNotApproved      = "เวอร์ชันนี้ไม่ได้รับการอนุมัติแล้ว จึงยกเลิกการเผยแพร่"
+	msgSuperseded       = "โพสต์ถูกแก้ไขเป็นเวอร์ชันใหม่ จึงยกเลิกการเผยแพร่ของเวอร์ชันเดิม"
+	msgNotPublishable   = "โพสต์ไม่อยู่ในสถานะที่เผยแพร่ได้"
+	msgAccountGone      = "บัญชีโซเชียลถูกปิดหรือถูกลบ จึงเผยแพร่ไม่ได้"
+	msgBrandInactive    = "แบรนด์ถูกปิดใช้งาน จึงเผยแพร่ไม่ได้"
+	msgNoProvider       = "ระบบยังไม่รองรับการเผยแพร่ไปยังแพลตฟอร์มนี้"
+	msgNoCredential     = "ไม่พบข้อมูลการเชื่อมต่อบัญชี กรุณาเชื่อมต่อบัญชีใหม่" //nolint:gosec // G101: a UI message, not a credential
+	msgInconclusive     = "ไม่สามารถยืนยันได้ว่าโพสต์ถูกเผยแพร่หรือไม่ กรุณาตรวจสอบบนแพลตฟอร์มแล้วยืนยันผลหรือกดส่งใหม่"
+	msgReconcileMissing = "ตรวจสอบแล้วไม่พบโพสต์บนแพลตฟอร์ม ระบบจะส่งใหม่อย่างปลอดภัย"
+	msgFirstComment     = "เผยแพร่โพสต์สำเร็จ แต่คอมเมนต์แรกล้มเหลว"
+)
+
+// run is the state of one job execution.
+type run struct {
+	job       store.PublishingJob
+	target    store.PostTarget
+	post      store.Post
+	version   store.PostVersion
+	account   store.SocialAccount
+	brand     store.Brand
+	rules     scheduling.Rules
+	provider  social.Provider
+	holder    string
+	token     int64
+	reconcile bool // the latest attempt may have reached the provider: reconcile, never re-send
+	refreshed bool
+	attempt   store.PublishingAttempt
+	cred      social.Credential
+	req       social.PublishRequest
+	media     []string // media kinds
+}
+
+// finish describes the end state of an execution step.
+type finish struct {
+	targetStatus   string
+	reason         string
+	code           string
+	message        string
+	jobStatus      string
+	runAt          *time.Time
+	errKind        string
+	attemptOutcome string
+	httpStatus     int
+	retryAfter     time.Duration
+	externalID     string
+	externalURL    string
+	publishedAt    *time.Time
+	level          string
+	step           string
+	logMsg         string
+	data           map[string]any
+	notify         bool
+}
+
+// ProcessTask is the Asynq handler for TaskType.
+func (e *Engine) ProcessTask(ctx context.Context, t *asynq.Task) error {
+	var p TaskPayload
+	if err := json.Unmarshal(t.Payload(), &p); err != nil || p.JobID == uuid.Nil {
+		return fmt.Errorf("publishing: bad task payload: %w", asynq.SkipRetry)
+	}
+	return e.ProcessJob(ctx, p.JobID)
+}
+
+// ProcessJob executes one publishing job. It is safe to call concurrently and repeatedly for the same job: the job
+// row is claimed under a row lock, so the provider is called at most once per claim. Provider outcomes are stored in
+// PostgreSQL; a returned error means an infrastructure failure (the task is retried, the job lease recovers it).
+func (e *Engine) ProcessJob(ctx context.Context, jobID uuid.UUID) error {
+	r, err := e.prepare(ctx, jobID)
+	if err != nil || r == nil {
+		return err
+	}
+	defer e.releaseLease(ctx, r)
+	ok, err := e.prepareCredential(ctx, r)
+	if err != nil || !ok {
+		return err
+	}
+	if err := e.buildRequest(ctx, r); err != nil {
+		var se *social.Error
+		if !errors.As(err, &se) {
+			return err // infrastructure: the job lease expires and RecoverStale retries it
+		}
+		return e.finishTx(ctx, r, buildFailure(r, se, e.now().Add(e.backoff(int(r.job.AttemptCount)))))
+	}
+	if r.reconcile {
+		return e.reconcile(ctx, r)
+	}
+	if err := e.writeAttempt(ctx, r); err != nil {
+		if errors.Is(err, errLeaseLost) {
+			return nil
+		}
+		return err
+	}
+	if e.beforeProvider != nil {
+		if err := e.beforeProvider(r); err != nil {
+			r.token = 0 // simulated crash: the lease is not released
+			return err
+		}
+	}
+	res, perr := e.callPublish(ctx, r)
+	if e.afterProvider != nil {
+		if err := e.afterProvider(r); err != nil {
+			r.token = 0
+			return err
+		}
+	}
+	return e.handleOutcome(ctx, r, res, perr)
+}
+
+func terminalJob(s string) bool {
+	return s == JobSucceeded || s == JobFailed || s == JobDead || s == JobCancelled
+}
+
+func (e *Engine) runnable(j store.PublishingJob) bool {
+	now := e.now()
+	switch j.Status {
+	case JobQueued, JobRetryWait:
+		return !j.RunAt.After(now.Add(time.Second))
+	case JobDispatched:
+		return true
+	case JobReconciling:
+		return j.LockedUntil == nil || j.LockedUntil.Before(now)
+	}
+	return false // running (held or awaiting recovery) or terminal
+}
+
+func (e *Engine) leaseSeconds() float64 { return e.opt.JobLease.Seconds() }
+
+// heartbeat renews the job and account leases while a long provider call runs; stop it with the returned func.
+func (e *Engine) heartbeat(ctx context.Context, r *run) func() {
+	hctx, cancel := context.WithCancel(context.WithoutCancel(ctx))
+	done := make(chan struct{})
+	go func() {
+		defer close(done)
+		t := time.NewTicker(e.opt.LeaseRenew)
+		defer t.Stop()
+		for {
+			select {
+			case <-hctx.Done():
+				return
+			case <-t.C:
+				q := store.New(e.pool)
+				n, err := q.RenewJobLease(hctx, store.RenewJobLeaseParams{LeaseSeconds: e.leaseSeconds(), ID: r.job.ID, LockedBy: &r.holder, FencingToken: &r.token})
+				if err == nil && n == 0 {
+					e.log.WarnContext(hctx, "publishing job lease lost during provider call", "job_id", r.job.ID)
+					return
+				}
+				if _, err := q.RenewAccountLease(hctx, store.RenewAccountLeaseParams{LeaseSeconds: e.leaseSeconds(), SocialAccountID: r.account.ID,
+					Holder: r.holder, FencingToken: r.token}); err != nil && hctx.Err() == nil {
+					e.log.WarnContext(hctx, "renew account lease", "job_id", r.job.ID, "err", err)
+				}
+			}
+		}
+	}()
+	return func() { cancel(); <-done }
+}
+
+// prepare claims the job and performs every check that must pass right before calling the provider.
+func (e *Engine) prepare(ctx context.Context, jobID uuid.UUID) (*run, error) {
+	q0 := store.New(e.pool)
+	job, err := q0.GetPublishingJob(ctx, jobID)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	if terminalJob(job.Status) || !e.runnable(job) {
+		return nil, nil
+	}
+	var out *run
+	err = pgx.BeginFunc(ctx, e.pool, func(tx pgx.Tx) error {
+		out = nil
+		q := store.New(tx)
+		t0, err := q.GetPostTarget(ctx, job.PostTargetID)
+		if err != nil {
+			return err
+		}
+		post, err := q.GetPostByIDForUpdate(ctx, t0.PostID)
+		if err != nil {
+			return err
+		}
+		target, err := q.GetPostTargetForUpdate(ctx, t0.ID)
+		if err != nil {
+			return err
+		}
+		job, err := q.GetPublishingJobForUpdate(ctx, jobID)
+		if err != nil {
+			return err
+		}
+		if terminalJob(job.Status) || !e.runnable(job) {
+			return nil
+		}
+		r := &run{job: job, target: target, post: post, holder: e.opt.WorkerID + ":" + job.ID.String()}
+		if job.Kind != "publish" {
+			return e.applyFinish(ctx, tx, r, finish{jobStatus: JobFailed, errKind: "permanent", code: "unsupported_kind", message: "job kind " + job.Kind + " is not handled yet",
+				level: "error", step: "claim", logMsg: "unsupported job kind"})
+		}
+		if target.Status == StatusPublished {
+			return e.applyFinish(ctx, tx, r, finish{jobStatus: JobSucceeded, level: "info", step: "claim", logMsg: "target already published"})
+		}
+		if target.Status == StatusCancelled || target.Status == StatusExpired {
+			return e.applyFinish(ctx, tx, r, finish{jobStatus: JobCancelled, level: "info", step: "claim", logMsg: "target is " + target.Status})
+		}
+		if a, err := q.LatestAttempt(ctx, job.ID); err == nil {
+			if a.Outcome == "in_flight" || a.Outcome == "unknown" {
+				r.attempt, r.reconcile = a, true
+			}
+		} else if !errors.Is(err, pgx.ErrNoRows) {
+			return err
+		}
+		if done, err := e.recheck(ctx, tx, r); err != nil || done {
+			return err
+		}
+		// (e) per-account lease with fencing token
+		token, err := q.AcquireAccountLease(ctx, store.AcquireAccountLeaseParams{SocialAccountID: r.account.ID, Holder: r.holder, LeaseSeconds: e.leaseSeconds()})
+		if errors.Is(err, pgx.ErrNoRows) {
+			runAt := e.now().Add(e.opt.LeaseBusyDelay)
+			return e.applyFinish(ctx, tx, r, finish{jobStatus: JobQueued, runAt: &runAt, level: "info", step: "lock", logMsg: "account busy, retry later"})
+		}
+		if err != nil {
+			return err
+		}
+		r.token = token
+		params := store.StartJobParams{LockedBy: &r.holder, LeaseSeconds: e.leaseSeconds(), FencingToken: &token, ID: job.ID}
+		if r.reconcile {
+			job, err = q.StartReconcile(ctx, store.StartReconcileParams(params))
+		} else {
+			job, err = q.StartJob(ctx, params)
+		}
+		if errors.Is(err, pgx.ErrNoRows) {
+			return errSkip // roll back the lease taken above
+		}
+		if err != nil {
+			return err
+		}
+		r.job = job
+		e.logStep(ctx, q, job, nil, "info", "lock", "claimed job", map[string]any{"fencing_token": token, "attempt": job.AttemptCount, "reconcile": r.reconcile})
+		out = r
+		return nil
+	})
+	if errors.Is(err, errSkip) {
+		return nil, nil
+	}
+	return out, err
+}
+
+var errSkip = errors.New("publishing: job no longer runnable")
+
+// recheck re-reads ownership, approval, expiry, pauses, the real-publishing guard and rate limits. done reports that
+// the execution ended (the outcome is already written in tx).
+func (e *Engine) recheck(ctx context.Context, tx pgx.Tx, r *run) (bool, error) {
+	q := store.New(tx)
+	t, post, job := r.target, r.post, r.job
+	acct, err := q.GetSocialAccountByID(ctx, t.SocialAccountID)
+	if errors.Is(err, pgx.ErrNoRows) || (err == nil && acct.Status == "disabled") {
+		return true, e.applyFinish(ctx, tx, r, failTarget("permanent", CodeAccountUnavailable, msgAccountGone, "recheck"))
+	}
+	if err != nil {
+		return false, err
+	}
+	r.account = acct
+	// (a) brand ownership right before the provider call (defence in depth behind the composite foreign keys)
+	if t.BrandID != acct.BrandID || t.BrandID != post.BrandID || job.BrandID != post.BrandID || job.SocialAccountID != acct.ID ||
+		t.WorkspaceID != acct.WorkspaceID || t.WorkspaceID != post.WorkspaceID || job.WorkspaceID != post.WorkspaceID {
+		f := failTarget("permanent", CodeBrandMismatch, msgBrandMismatch, "recheck")
+		f.level, f.data = "error", map[string]any{"post_brand_id": post.BrandID, "account_brand_id": acct.BrandID, "target_brand_id": t.BrandID}
+		return true, e.applyFinish(ctx, tx, r, f)
+	}
+	brand, err := q.GetBrand(ctx, store.GetBrandParams{WorkspaceID: post.WorkspaceID, ID: post.BrandID})
+	if errors.Is(err, pgx.ErrNoRows) || (err == nil && brand.Status != "active") {
+		return true, e.applyFinish(ctx, tx, r, failTarget("permanent", CodeBrandInactive, msgBrandInactive, "recheck"))
+	}
+	if err != nil {
+		return false, err
+	}
+	r.brand = brand
+	if r.reconcile && (t.Status == StatusProcessing || t.Status == StatusUnknown || t.Status == StatusQueued) {
+		// The previous attempt may have published already: only ask the provider, never re-check expiry/pauses here.
+		return e.recheckProvider(ctx, tx, r)
+	}
+	// (b) publishable state and approved version
+	if post.DeletedAt != nil {
+		return true, e.applyFinish(ctx, tx, r, cancelTarget(CodePostNotPublishable, msgNotPublishable))
+	}
+	if post.CurrentVersionID == nil || *post.CurrentVersionID != t.PostVersionID {
+		return true, e.applyFinish(ctx, tx, r, cancelTarget(CodeVersionSuperseded, msgSuperseded))
+	}
+	if ApprovalRequired(brand.ApprovalPolicy) && (post.ApprovedVersionID == nil || *post.ApprovedVersionID != t.PostVersionID) {
+		return true, e.applyFinish(ctx, tx, r, cancelTarget(CodeNotApproved, msgNotApproved))
+	}
+	switch post.Status {
+	case StatusDraft, StatusPendingReview, StatusRejected, StatusCancelled:
+		return true, e.applyFinish(ctx, tx, r, cancelTarget(CodePostNotPublishable, msgNotPublishable+" ("+post.Status+")"))
+	}
+	switch t.Status {
+	case StatusScheduled, StatusQueued, StatusPaused, StatusProcessing, StatusFailed, StatusUnknown, StatusApproved:
+	default:
+		return true, e.applyFinish(ctx, tx, r, cancelTarget(CodePostNotPublishable, msgNotPublishable+" ("+t.Status+")"))
+	}
+	rules, err := e.sched.Rules(ctx, q, post.BrandID, acct.ID)
+	if err != nil {
+		return false, err
+	}
+	r.rules = rules
+	// (d) content expiry
+	if rules.BlockExpired && post.ExpiresAt != nil && post.ExpiresAt.Before(e.now()) {
+		f := finish{targetStatus: StatusExpired, reason: msgExpired, code: CodeContentExpired, message: msgExpired, jobStatus: JobCancelled,
+			level: "warn", step: "recheck", logMsg: "content expired", notify: false}
+		return true, e.applyFinish(ctx, tx, r, f)
+	}
+	// (c) queue pause / emergency stop
+	pauses, err := q.ListActivePauses(ctx, post.WorkspaceID)
+	if err != nil {
+		return false, err
+	}
+	if code, p := scheduling.MatchPause(pauses, scheduling.PauseScope{WorkspaceID: post.WorkspaceID, BrandID: post.BrandID, AccountID: acct.ID,
+		ContentKind: post.ContentKind, Format: t.ContentFormat}); code != "" {
+		runAt := e.now().Add(e.opt.PauseRecheckDelay)
+		reason := scheduling.PauseMessage(code) + pauseSuffix(*p)
+		return true, e.applyFinish(ctx, tx, r, finish{targetStatus: StatusPaused, reason: reason, jobStatus: JobQueued, runAt: &runAt,
+			level: "info", step: "recheck", logMsg: "queue paused", data: map[string]any{"pause_id": p.ID, "code": code}})
+	}
+	if acct.Status == "needs_reconnect" {
+		return true, e.applyFinish(ctx, tx, r, failTarget("auth_expired", CodeAuthExpired, msgAuthExpired, "recheck"))
+	}
+	return e.recheckProvider(ctx, tx, r)
+}
+
+// recheckProvider applies the real-publishing guard and the account rate limit.
+func (e *Engine) recheckProvider(ctx context.Context, tx pgx.Tx, r *run) (bool, error) {
+	p, ok := e.reg.Get(r.account.Provider)
+	if !ok {
+		return true, e.applyFinish(ctx, tx, r, failTarget("permanent", CodeProviderUnavailable, msgNoProvider, "recheck"))
+	}
+	if p.Key() != social.Mock && (!e.opt.RealPublishingEnabled || r.account.PublishMode != "live") {
+		f := failTarget("permanent", CodeRealPublishingDisabled, msgRealDisabled, "recheck")
+		if r.reconcile { // an earlier attempt may have published; without network access a human has to decide
+			f.targetStatus, f.reason = StatusUnknown, msgInconclusive+" ("+msgRealDisabled+")"
+		}
+		f.data = map[string]any{"provider": p.Key(), "publish_mode": r.account.PublishMode, "allow_real_publishing": e.opt.RealPublishingEnabled}
+		return true, e.applyFinish(ctx, tx, r, f)
+	}
+	r.provider = p
+	// (g) honour the account's rate limit window
+	if until := r.account.RateLimitedUntil; until != nil && until.After(e.now()) {
+		runAt := *until
+		return true, e.applyFinish(ctx, tx, r, finish{jobStatus: JobRetryWait, runAt: &runAt, level: "info", step: "rate_check",
+			logMsg: "account rate limited", data: map[string]any{"rate_limited_until": until}})
+	}
+	return false, nil
+}
+
+// buildFailure handles media problems found while building the request (before any provider call).
+func buildFailure(r *run, se *social.Error, retryAt time.Time) finish {
+	if se.Kind == social.Retryable && r.job.AttemptCount < r.job.MaxAttempts {
+		return finish{targetStatus: StatusQueued, reason: se.Message + " จะลองใหม่", code: se.Code, message: se.Message, jobStatus: JobRetryWait, runAt: &retryAt,
+			errKind: string(se.Kind), level: "warn", step: "upload", logMsg: "request not ready, retrying"}
+	}
+	f := failTarget(string(social.Permanent), se.Code, se.Message, "upload")
+	if se.Kind == social.Retryable {
+		f.jobStatus = JobDead
+	}
+	return f
+}
+
+func failTarget(kind, code, msg, step string) finish {
+	return finish{targetStatus: StatusFailed, reason: msg, code: code, message: msg, jobStatus: JobFailed, errKind: kind,
+		attemptOutcome: kind, level: "error", step: step, logMsg: code, notify: true}
+}
+
+func cancelTarget(code, msg string) finish {
+	return finish{targetStatus: StatusCancelled, reason: msg, code: code, message: msg, jobStatus: JobCancelled, level: "warn", step: "recheck", logMsg: code}
+}
+
+// prepareCredential loads the credential and refreshes it under the credential row lock when it is about to expire
+// (or force is set and the provider can refresh).
+func (e *Engine) prepareCredential(ctx context.Context, r *run) (bool, error) {
+	isMock := r.provider.Key() == social.Mock
+	if e.creds == nil {
+		if isMock {
+			return true, nil
+		}
+		return false, e.finishTx(ctx, r, failTarget("permanent", CodeCredentialMissing, msgNoCredential, "token_refresh"))
+	}
+	proceed := false
+	err := pgx.BeginFunc(ctx, e.pool, func(tx pgx.Tx) error {
+		proceed = false
+		q := store.New(tx)
+		row, err := q.LockSocialCredential(ctx, r.account.ID)
+		if errors.Is(err, pgx.ErrNoRows) {
+			if isMock {
+				proceed = true
+				return nil
+			}
+			return e.applyLocked(ctx, tx, r, failTarget("permanent", CodeCredentialMissing, msgNoCredential, "token_refresh"))
+		}
+		if err != nil {
+			return err
+		}
+		cred, err := e.creds.LoadCredential(ctx, q, r.account.ID)
+		if err != nil {
+			return err
+		}
+		ref, canRefresh := r.provider.(social.Refresher)
+		if canRefresh && cred.NeedsRefresh(e.now(), e.opt.RefreshSkew) {
+			rctx, cancel := context.WithTimeout(ctx, e.opt.RefreshTimeout)
+			next, rerr := ref.Refresh(rctx, cred)
+			cancel()
+			r.refreshed = true
+			if rerr != nil {
+				se := social.AsError(rerr)
+				if ferr := q.RecordCredentialRefreshFailure(ctx, r.account.ID); ferr != nil {
+					return ferr
+				}
+				if se.Kind == social.AuthExpired || se.Kind == social.Permanent {
+					if err := q.UpdateSocialAccountStatus(ctx, store.UpdateSocialAccountStatusParams{Status: "needs_reconnect", LastErrorCode: strPtr(CodeAuthExpired), ID: r.account.ID}); err != nil {
+						return err
+					}
+					f := failTarget("auth_expired", CodeAuthExpired, msgAuthExpired, "token_refresh")
+					f.data = map[string]any{"refresh_error": se.Code}
+					return e.applyLocked(ctx, tx, r, f)
+				}
+				runAt := e.now().Add(e.backoff(int(r.job.AttemptCount)))
+				return e.applyLocked(ctx, tx, r, finish{targetStatus: StatusQueued, reason: "ต่ออายุสิทธิ์เข้าถึงไม่สำเร็จ จะลองใหม่", code: se.Code, message: se.Message,
+					jobStatus: JobRetryWait, runAt: &runAt, errKind: string(se.Kind), level: "warn", step: "token_refresh", logMsg: "token refresh failed, retrying"})
+			}
+			if err := e.creds.SaveCredential(ctx, q, r.account.WorkspaceID, r.account.ID, row.AuthType, next); err != nil {
+				return err
+			}
+			e.logStep(ctx, q, r.job, nil, "info", "token_refresh", "access token refreshed", map[string]any{"expires_at": next.ExpiresAt})
+			cred = next
+		}
+		r.cred = cred
+		proceed = true
+		return nil
+	})
+	return proceed, err
+}
+
+// applyLocked writes a finish inside a transaction that does not hold the post/target/job locks yet.
+func (e *Engine) applyLocked(ctx context.Context, tx pgx.Tx, r *run, f finish) error {
+	q := store.New(tx)
+	if _, err := q.GetPostByIDForUpdate(ctx, r.post.ID); err != nil {
+		return err
+	}
+	if _, err := q.GetPostTargetForUpdate(ctx, r.target.ID); err != nil {
+		return err
+	}
+	job, err := q.GetPublishingJobForUpdate(ctx, r.job.ID)
+	if err != nil {
+		return err
+	}
+	if !e.owns(job, r) {
+		e.logStep(ctx, q, job, nil, "warn", f.step, "lease lost, result not written", nil)
+		return nil
+	}
+	return e.applyFinish(ctx, tx, r, f)
+}
+
+func (e *Engine) owns(job store.PublishingJob, r *run) bool {
+	return (job.Status == JobRunning || job.Status == JobReconciling) && job.LockedBy != nil && *job.LockedBy == r.holder
+}
+
+// finishTx runs applyLocked in its own transaction (independent of the caller's cancellation).
+func (e *Engine) finishTx(ctx context.Context, r *run, f finish) error {
+	dbCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 30*time.Second)
+	defer cancel()
+	return pgx.BeginFunc(dbCtx, e.pool, func(tx pgx.Tx) error { return e.applyLocked(dbCtx, tx, r, f) })
+}
+
+func (e *Engine) releaseLease(ctx context.Context, r *run) {
+	if r.token == 0 {
+		return
+	}
+	dbCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 10*time.Second)
+	defer cancel()
+	if err := store.New(e.pool).ReleaseAccountLease(dbCtx, store.ReleaseAccountLeaseParams{SocialAccountID: r.account.ID, Holder: r.holder, FencingToken: r.token}); err != nil {
+		e.log.WarnContext(ctx, "release account lease", "job_id", r.job.ID, "err", err)
+	}
+}
+
+func isVideoFormat(f string) bool { return f == "reel" || f == "short" || f == "video" || f == "story" }
+
+// buildRequest assembles the provider request. Media problems come back as *social.Error.
+func (e *Engine) buildRequest(ctx context.Context, r *run) error {
+	q := store.New(e.pool)
+	v, err := q.GetPostVersion(ctx, r.target.PostVersionID)
+	if err != nil {
+		return err
+	}
+	r.version = v
+	opts := map[string]any{}
+	if len(r.target.Options) > 0 {
+		_ = json.Unmarshal(r.target.Options, &opts)
+	}
+	var overrides map[string]map[string]any
+	_ = json.Unmarshal(v.PlatformOverrides, &overrides)
+	caption := v.Caption
+	if o, ok := overrides[r.target.Provider]["caption"].(string); ok && o != "" {
+		caption = o
+	}
+	if r.target.CaptionOverride != nil && *r.target.CaptionOverride != "" {
+		caption = *r.target.CaptionOverride
+	}
+	caption = appendHashtags(caption, v.Hashtags)
+	first := v.FirstComment
+	if r.target.FirstCommentOverride != nil {
+		first = *r.target.FirstCommentOverride
+	}
+	link := ""
+	if v.LinkUrl != nil {
+		link = withUTM(*v.LinkUrl, v.Utm)
+	}
+	flags := map[string]bool{}
+	_ = json.Unmarshal(r.account.CapabilityFlags, &flags)
+	acct := social.Account{ID: r.account.ID.String(), ExternalAccountID: r.account.ExternalAccountID, Flags: flags}
+	if r.account.InstanceUrl != nil {
+		acct.InstanceURL = *r.account.InstanceUrl
+	}
+	if r.account.Username != nil {
+		acct.Username = *r.account.Username
+	}
+	media, merr := e.loadMedia(ctx, q, r)
+	if merr != nil && !r.reconcile { // reconciling only asks whether the post exists
+		return merr
+	}
+	prior := map[string]any{}
+	if raw, err := q.LatestProviderState(ctx, r.target.ID); err == nil {
+		_ = json.Unmarshal(raw, &prior)
+	} else if !errors.Is(err, pgx.ErrNoRows) {
+		return err
+	}
+	r.req = social.PublishRequest{Account: acct, Format: r.target.ContentFormat, Caption: caption, FirstComment: first, LinkURL: link, Media: media,
+		Options: opts, IdempotencyKey: r.job.ProviderIdempotencyKey, PriorState: prior}
+	return nil
+}
+
+func (e *Engine) loadMedia(ctx context.Context, q *store.Queries, r *run) ([]social.Media, error) {
+	rows, err := q.ListPostMedia(ctx, r.target.PostVersionID)
+	if err != nil {
+		return nil, err
+	}
+	var own, shared []store.ListPostMediaRow
+	for _, m := range rows {
+		switch {
+		case m.TargetSocialAccountID == nil:
+			shared = append(shared, m)
+		case *m.TargetSocialAccountID == r.account.ID:
+			own = append(own, m)
+		}
+	}
+	if len(own) > 0 {
+		shared = own
+	}
+	out := make([]social.Media, 0, len(shared))
+	for _, m := range shared {
+		switch m.AssetStatus {
+		case "ready":
+		case "uploading", "processing":
+			return nil, &social.Error{Kind: social.Retryable, Code: CodeMediaNotReady, Message: "สื่อยังประมวลผลไม่เสร็จ"}
+		default:
+			return nil, &social.Error{Kind: social.Permanent, Code: CodeMediaUnavailable, Message: "ไฟล์สื่อใช้งานไม่ได้ (" + m.AssetStatus + ")"}
+		}
+		if e.media == nil {
+			return nil, &social.Error{Kind: social.Permanent, Code: CodeMediaUnavailable, Message: "ระบบจัดเก็บสื่อยังไม่ได้ตั้งค่า"}
+		}
+		signed, err := e.media.SignedURL(ctx, m.StorageKey, e.opt.MediaURLTTL)
+		if err != nil {
+			return nil, &social.Error{Kind: social.Retryable, Code: CodeMediaUnavailable, Message: "สร้างลิงก์สื่อไม่สำเร็จ", Err: err}
+		}
+		key, resolver := m.StorageKey, e.media
+		md := social.Media{AssetID: m.MediaAssetID.String(), Kind: m.Kind, MimeType: m.MimeType, URL: signed, SizeBytes: m.SizeBytes, AltText: m.AltText}
+		md.Open = func(ctx context.Context) (io.ReadCloser, error) { return resolver.Open(ctx, key) }
+		if m.Width != nil {
+			md.Width = int(*m.Width)
+		}
+		if m.Height != nil {
+			md.Height = int(*m.Height)
+		}
+		if m.DurationMs != nil {
+			md.DurationMs = int(*m.DurationMs)
+		}
+		r.media = append(r.media, m.Kind)
+		out = append(out, md)
+	}
+	return out, nil
+}
+
+func appendHashtags(caption string, tags []string) string {
+	var add []string
+	for _, t := range tags {
+		t = strings.TrimSpace(t)
+		if t == "" {
+			continue
+		}
+		if !strings.HasPrefix(t, "#") {
+			t = "#" + t
+		}
+		if !strings.Contains(caption, t) {
+			add = append(add, t)
+		}
+	}
+	if len(add) == 0 {
+		return caption
+	}
+	return strings.TrimRight(caption, " \n") + "\n\n" + strings.Join(add, " ")
+}
+
+func withUTM(link string, raw json.RawMessage) string {
+	var utm map[string]string
+	if len(raw) == 0 || json.Unmarshal(raw, &utm) != nil || len(utm) == 0 {
+		return link
+	}
+	u, err := url.Parse(link)
+	if err != nil {
+		return link
+	}
+	q := u.Query()
+	keys := make([]string, 0, len(utm))
+	for k := range utm {
+		keys = append(keys, k)
+	}
+	sort.Strings(keys)
+	for _, k := range keys {
+		name := k
+		if !strings.HasPrefix(name, "utm_") {
+			name = "utm_" + name
+		}
+		if q.Get(name) == "" && utm[k] != "" {
+			q.Set(name, utm[k])
+		}
+	}
+	u.RawQuery = q.Encode()
+	return u.String()
+}
+
+// RequestHash is the sha256 of the normalized provider payload (stored on the attempt to detect content drift).
+func RequestHash(provider string, req social.PublishRequest) []byte {
+	ids := make([]string, len(req.Media))
+	for i, m := range req.Media {
+		ids[i] = m.AssetID
+	}
+	raw, _ := json.Marshal(map[string]any{"provider": provider, "account": req.Account.ExternalAccountID, "format": req.Format, "caption": req.Caption,
+		"first_comment": req.FirstComment, "link": req.LinkURL, "media": ids, "options": req.Options})
+	sum := sha256.Sum256(raw)
+	return sum[:]
+}
+
+// writeAttempt records the attempt (write-ahead) and moves the target to PROCESSING before the provider call.
+func (e *Engine) writeAttempt(ctx context.Context, r *run) error {
+	return pgx.BeginFunc(ctx, e.pool, func(tx pgx.Tx) error {
+		q := store.New(tx)
+		if _, err := q.GetPostByIDForUpdate(ctx, r.post.ID); err != nil {
+			return err
+		}
+		if _, err := q.GetPostTargetForUpdate(ctx, r.target.ID); err != nil {
+			return err
+		}
+		job, err := q.GetPublishingJobForUpdate(ctx, r.job.ID)
+		if err != nil {
+			return err
+		}
+		if !e.owns(job, r) {
+			return errLeaseLost
+		}
+		no := int32(1)
+		if prev, err := q.LatestAttempt(ctx, job.ID); err == nil {
+			no = prev.AttemptNo + 1
+		} else if !errors.Is(err, pgx.ErrNoRows) {
+			return err
+		}
+		state, _ := json.Marshal(r.req.PriorState)
+		a, err := q.CreateAttempt(ctx, store.CreateAttemptParams{WorkspaceID: job.WorkspaceID, PublishingJobID: job.ID, AttemptNo: no,
+			IdempotencyKey: fmt.Sprintf("%s-a%d", job.ProviderIdempotencyKey, no), WorkerID: e.opt.WorkerID, FencingToken: r.token,
+			RequestHash: RequestHash(r.provider.Key(), r.req), ProviderState: state})
+		if err != nil {
+			return err
+		}
+		r.attempt = a
+		if err := q.SetTargetStatus(ctx, store.SetTargetStatusParams{Status: StatusProcessing, ID: r.target.ID}); err != nil {
+			return err
+		}
+		if err := q.IncrementTargetAttempts(ctx, r.target.ID); err != nil {
+			return err
+		}
+		if _, _, err := e.RecomputePost(ctx, q, r.post.ID); err != nil {
+			return err
+		}
+		e.logStep(ctx, q, job, &a.ID, "info", "publish", "calling provider", map[string]any{"provider": r.provider.Key(), "attempt_no": no, "format": r.req.Format})
+		return nil
+	})
+}
+
+var errLeaseLost = errors.New("publishing: job lease lost before the provider call")
+
+func (e *Engine) callPublish(ctx context.Context, r *run) (social.PublishResult, error) {
+	timeout := e.opt.Timeout
+	if isVideoFormat(r.target.ContentFormat) {
+		timeout = e.opt.VideoTimeout
+	}
+	for _, k := range r.media {
+		if k == "video" {
+			timeout = e.opt.VideoTimeout
+		}
+	}
+	attemptID := r.attempt.ID
+	pool := e.pool
+	req := r.req
+	req.Checkpoint = func(ctx context.Context, state map[string]any) error {
+		raw, err := json.Marshal(state)
+		if err != nil {
+			return err
+		}
+		return store.New(pool).CheckpointAttempt(ctx, store.CheckpointAttemptParams{ProviderState: raw, ID: attemptID})
+	}
+	stop := e.heartbeat(ctx, r)
+	defer stop()
+	pctx, cancel := context.WithTimeout(ctx, timeout)
+	defer cancel()
+	res, err := r.provider.Publish(pctx, r.cred, req)
+	if err == nil && res.ExternalID == "" && res.URL == "" {
+		err = &social.Error{Kind: social.Unknown, Code: "empty_result", Message: "provider returned no post id"}
+	}
+	return res, err
+}
+
+// handleOutcome classifies the provider result and writes it (only while this execution still owns the job).
+func (e *Engine) handleOutcome(ctx context.Context, r *run, res social.PublishResult, perr error) error {
+	now := e.now()
+	if perr == nil {
+		f := finish{targetStatus: StatusPublished, jobStatus: JobSucceeded, attemptOutcome: "succeeded", externalID: res.ExternalID, externalURL: res.URL,
+			level: "info", step: "publish", logMsg: "published", notify: true, data: map[string]any{"external_post_id": res.ExternalID}}
+		if !res.PublishedAt.IsZero() {
+			f.publishedAt = &res.PublishedAt
+		}
+		if res.FirstCommentErr != nil {
+			f.code, f.message, f.reason = CodeFirstCommentFailed, res.FirstCommentErr.Message, msgFirstComment
+			f.data["first_comment_error"] = res.FirstCommentErr.Code
+		}
+		return e.finishTx(ctx, r, f)
+	}
+	se := social.AsError(perr)
+	base := finish{code: se.Code, message: se.Message, errKind: string(se.Kind), attemptOutcome: string(se.Kind), httpStatus: se.HTTPStatus,
+		retryAfter: se.RetryAfter, step: "publish", data: map[string]any{"error_kind": se.Kind, "error_code": se.Code, "http_status": se.HTTPStatus}}
+	attempts, maxAttempts := int(r.job.AttemptCount), int(r.job.MaxAttempts)
+	switch se.Kind {
+	case social.Retryable, social.RateLimited:
+		delay := se.RetryAfter
+		if delay <= 0 {
+			delay = e.backoff(attempts)
+		}
+		if se.Kind == social.RateLimited {
+			until := now.Add(max(delay, time.Minute))
+			if err := store.New(e.pool).UpdateSocialAccountStatus(context.WithoutCancel(ctx), store.UpdateSocialAccountStatusParams{Status: "rate_limited",
+				LastErrorCode: strPtr(se.Code), RateLimitedUntil: &until, ID: r.account.ID}); err != nil {
+				return err
+			}
+		}
+		if attempts >= maxAttempts {
+			f := base
+			f.targetStatus, f.jobStatus, f.level, f.notify = StatusFailed, JobDead, "error", true
+			f.reason = fmt.Sprintf("ลองส่งครบ %d ครั้งแล้วยังไม่สำเร็จ: %s", maxAttempts, se.Message)
+			f.logMsg = "retries exhausted (dead letter)"
+			return e.finishTx(ctx, r, f)
+		}
+		runAt := now.Add(delay)
+		f := base
+		f.targetStatus, f.jobStatus, f.runAt, f.level = StatusQueued, JobRetryWait, &runAt, "warn"
+		f.reason = fmt.Sprintf("ส่งไม่สำเร็จชั่วคราว จะลองใหม่ (ครั้งที่ %d/%d)", attempts, maxAttempts)
+		f.logMsg = "retry scheduled"
+		f.data["retry_at"] = runAt
+		return e.finishTx(ctx, r, f)
+	case social.Permanent:
+		f := base
+		f.targetStatus, f.jobStatus, f.level, f.notify, f.reason, f.logMsg = StatusFailed, JobFailed, "error", true, se.Message, "permanent failure"
+		return e.finishTx(ctx, r, f)
+	case social.AuthExpired:
+		_, canRefresh := r.provider.(social.Refresher)
+		dbCtx := context.WithoutCancel(ctx)
+		row, cerr := store.New(e.pool).GetSocialCredential(dbCtx, r.account.ID)
+		if cerr != nil && !errors.Is(cerr, pgx.ErrNoRows) {
+			return cerr
+		}
+		if canRefresh && cerr == nil && !r.refreshed && attempts < maxAttempts && e.creds != nil {
+			// The provider rejected a token we believed valid: mark it expired so the next run refreshes it first.
+			expired := r.cred
+			expired.ExpiresAt = &now
+			if err := e.creds.SaveCredential(dbCtx, store.New(e.pool), r.account.WorkspaceID, r.account.ID, row.AuthType, expired); err != nil {
+				return err
+			}
+			f := base
+			f.targetStatus, f.jobStatus, f.runAt, f.level, f.logMsg = StatusQueued, JobRetryWait, &now, "warn", "token rejected, refreshing before retry"
+			f.reason = "สิทธิ์เข้าถึงหมดอายุ กำลังต่ออายุแล้วส่งใหม่"
+			return e.finishTx(ctx, r, f)
+		}
+		if err := store.New(e.pool).UpdateSocialAccountStatus(context.WithoutCancel(ctx), store.UpdateSocialAccountStatusParams{Status: "needs_reconnect",
+			LastErrorCode: strPtr(CodeAuthExpired), ID: r.account.ID}); err != nil {
+			return err
+		}
+		f := base
+		f.targetStatus, f.jobStatus, f.level, f.notify, f.code, f.message, f.reason = StatusFailed, JobFailed, "error", true, CodeAuthExpired, msgAuthExpired, msgAuthExpired
+		f.logMsg = "auth expired, account needs reconnect"
+		return e.finishTx(ctx, r, f)
+	default: // Unknown: the request may have been applied. Reconcile before anything else.
+		f := base
+		f.targetStatus, f.jobStatus, f.level, f.logMsg = StatusUnknown, JobReconciling, "warn", "outcome unknown, reconciling"
+		f.reason = "ไม่ทราบผลการเผยแพร่ กำลังตรวจสอบกับแพลตฟอร์ม"
+		if err := e.finishTx(ctx, r, f); err != nil {
+			return err
+		}
+		return e.reconcile(ctx, r)
+	}
+}
+
+// reconcile asks the provider whether the post of an unknown/in-flight attempt exists. It never re-publishes.
+func (e *Engine) reconcile(ctx context.Context, r *run) error {
+	stop := e.heartbeat(ctx, r)
+	rctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), e.opt.ReconcileTimeout)
+	res, err := r.provider.Reconcile(rctx, r.cred, r.req)
+	cancel()
+	stop()
+	now := e.now()
+	attempts, maxAttempts := int(r.job.AttemptCount), int(r.job.MaxAttempts)
+	switch {
+	case err != nil:
+		se := social.AsError(err)
+		if r.attempt.ID != uuid.Nil && now.Sub(r.attempt.StartedAt) > e.opt.ReconcileWindow {
+			return e.finishTx(ctx, r, finish{targetStatus: StatusUnknown, reason: msgInconclusive, code: CodeReconcileInconclusive, message: msgInconclusive,
+				jobStatus: JobFailed, errKind: "unknown", attemptOutcome: "unknown", level: "error", step: "reconcile", logMsg: "reconcile window exhausted", notify: true})
+		}
+		runAt := now.Add(e.backoff(attempts + 1))
+		return e.finishTx(ctx, r, finish{targetStatus: StatusUnknown, reason: "ไม่ทราบผลการเผยแพร่ จะตรวจสอบกับแพลตฟอร์มอีกครั้ง", code: se.Code, message: se.Message,
+			jobStatus: JobRetryWait, runAt: &runAt, errKind: "unknown", attemptOutcome: "unknown", level: "warn", step: "reconcile", logMsg: "reconcile failed, will retry",
+			data: map[string]any{"error_code": se.Code}})
+	case res.Found:
+		return e.finishTx(ctx, r, finish{targetStatus: StatusPublished, jobStatus: JobSucceeded, attemptOutcome: "reconciled_published", externalID: res.ExternalID,
+			externalURL: res.URL, level: "info", step: "reconcile", logMsg: "reconcile found the post", notify: true, data: map[string]any{"external_post_id": res.ExternalID}})
+	case res.Definitive:
+		if attempts >= maxAttempts {
+			return e.finishTx(ctx, r, finish{targetStatus: StatusFailed, reason: fmt.Sprintf("ลองส่งครบ %d ครั้งแล้วยังไม่สำเร็จ", maxAttempts), code: CodeNotPublished,
+				message: msgReconcileMissing, jobStatus: JobDead, errKind: "unknown", attemptOutcome: "reconciled_not_found", level: "error", step: "reconcile",
+				logMsg: "not published and retries exhausted (dead letter)", notify: true})
+		}
+		return e.finishTx(ctx, r, finish{targetStatus: StatusQueued, reason: msgReconcileMissing, code: CodeNotPublished, message: msgReconcileMissing,
+			jobStatus: JobQueued, runAt: &now, errKind: "unknown", attemptOutcome: "reconciled_not_found", level: "warn", step: "reconcile",
+			logMsg: "reconcile: definitively not published, safe to retry"})
+	default:
+		return e.finishTx(ctx, r, finish{targetStatus: StatusUnknown, reason: msgInconclusive, code: CodeReconcileInconclusive, message: msgInconclusive,
+			jobStatus: JobFailed, errKind: "unknown", attemptOutcome: "unknown", level: "warn", step: "reconcile", logMsg: "reconcile inconclusive, needs a human", notify: true})
+	}
+}
+
+// applyFinish writes target, attempt, job, log, post aggregate and notification in tx (locks already held).
+func (e *Engine) applyFinish(ctx context.Context, tx pgx.Tx, r *run, f finish) error {
+	q := store.New(tx)
+	var attemptID *uuid.UUID
+	if r.attempt.ID != uuid.Nil {
+		attemptID = &r.attempt.ID
+		if f.attemptOutcome != "" && (r.attempt.Outcome == "in_flight" || r.attempt.Outcome == "unknown") {
+			p := store.FinishAttemptParams{Outcome: f.attemptOutcome, ErrorCode: strPtr(f.code), ErrorMessage: strPtr(f.message),
+				ExternalPostID: strPtr(f.externalID), ExternalUrl: strPtr(f.externalURL), ID: r.attempt.ID}
+			if p.ErrorCode == nil { // keep the original failure (e.g. timeout) when a reconcile resolves it
+				p.ErrorCode, p.ErrorMessage = r.attempt.ErrorCode, r.attempt.ErrorMessage
+			}
+			if f.httpStatus != 0 {
+				p.HttpStatus = ptr(int32(f.httpStatus)) //nolint:gosec // G115: HTTP status codes fit in int32
+			}
+			if f.retryAfter > 0 {
+				p.RetryAfterSeconds = ptr(int32(f.retryAfter / time.Second)) //nolint:gosec // G115: bounded by provider Retry-After
+			}
+			if err := q.FinishAttempt(ctx, p); err != nil {
+				return err
+			}
+			r.attempt.Outcome, r.attempt.ErrorCode, r.attempt.ErrorMessage = f.attemptOutcome, p.ErrorCode, p.ErrorMessage
+		}
+	}
+	if f.jobStatus == JobReconciling {
+		if err := q.MarkJobReconciling(ctx, store.MarkJobReconcilingParams{LastErrorCode: strPtr(f.code), LastErrorMessage: strPtr(f.message), ID: r.job.ID}); err != nil {
+			return err
+		}
+	} else if f.jobStatus != "" {
+		if err := q.FinishJob(ctx, store.FinishJobParams{Status: f.jobStatus, RunAt: f.runAt, LastErrorKind: strPtr(f.errKind), LastErrorCode: strPtr(f.code),
+			LastErrorMessage: strPtr(f.message), ID: r.job.ID}); err != nil {
+			return err
+		}
+	}
+	switch f.targetStatus {
+	case "":
+	case StatusPublished:
+		if err := q.MarkTargetPublished(ctx, store.MarkTargetPublishedParams{ExternalPostID: strPtr(f.externalID), ExternalUrl: strPtr(f.externalURL),
+			PublishedAt: f.publishedAt, ID: r.target.ID}); err != nil {
+			return err
+		}
+		if f.code != "" { // published, but e.g. the first comment failed
+			if err := q.SetTargetStatus(ctx, store.SetTargetStatusParams{Status: StatusPublished, StatusReason: strPtr(f.reason), LastErrorCode: strPtr(f.code),
+				LastErrorMessage: strPtr(f.message), ID: r.target.ID}); err != nil {
+				return err
+			}
+		}
+		if r.account.Status == "rate_limited" || r.account.Status == "error" {
+			if err := q.UpdateSocialAccountStatus(ctx, store.UpdateSocialAccountStatusParams{Status: "active", ID: r.account.ID}); err != nil {
+				return err
+			}
+		}
+	default:
+		if err := q.SetTargetStatus(ctx, store.SetTargetStatusParams{Status: f.targetStatus, StatusReason: strPtr(f.reason), LastErrorCode: strPtr(f.code),
+			LastErrorMessage: strPtr(f.message), ID: r.target.ID}); err != nil {
+			return err
+		}
+	}
+	level := f.level
+	if level == "" {
+		level = "info"
+	}
+	step := f.step
+	if step == "" {
+		step = "release"
+	}
+	data := f.data
+	if data == nil {
+		data = map[string]any{}
+	}
+	if f.targetStatus != "" {
+		data["target_status"] = f.targetStatus
+	}
+	data["job_status"] = f.jobStatus
+	e.logStep(ctx, q, r.job, attemptID, level, step, f.logMsg, data)
+	agg, changed, err := e.RecomputePost(ctx, q, r.post.ID)
+	if err != nil {
+		return err
+	}
+	if e.notifier == nil {
+		return nil
+	}
+	status, detail := "", f.reason
+	switch {
+	case changed && (agg == StatusPublished || agg == StatusPartiallyPublished || agg == StatusFailed || agg == StatusUnknown):
+		status = agg
+	case f.notify && (f.targetStatus == StatusFailed || f.targetStatus == StatusUnknown):
+		status = f.targetStatus
+	}
+	if status == "" {
+		return nil
+	}
+	if detail == "" {
+		detail = notifyDetail(status)
+	}
+	sp, err := tx.Begin(ctx)
+	if err != nil {
+		return err
+	}
+	if nerr := e.notifier.PublishResult(ctx, store.New(sp), r.post.WorkspaceID, r.post.BrandID, r.post.ID, r.target.ID, status, detail); nerr != nil {
+		e.log.WarnContext(ctx, "publish notification failed", "post_id", r.post.ID, "err", nerr)
+		return sp.Rollback(ctx)
+	}
+	return sp.Commit(ctx)
+}
+
+func notifyDetail(status string) string {
+	switch status {
+	case StatusPublished:
+		return "เผยแพร่โพสต์สำเร็จทุกบัญชี"
+	case StatusPartiallyPublished:
+		return "เผยแพร่สำเร็จบางบัญชี บางบัญชีล้มเหลว"
+	case StatusFailed:
+		return "เผยแพร่โพสต์ไม่สำเร็จ"
+	case StatusUnknown:
+		return msgInconclusive
+	}
+	return status
+}
+
+// logStep writes a publishing log row. Data must never contain secrets.
+func (e *Engine) logStep(ctx context.Context, q *store.Queries, job store.PublishingJob, attemptID *uuid.UUID, level, step, msg string, data map[string]any) {
+	if data == nil {
+		data = map[string]any{}
+	}
+	raw, err := json.Marshal(data)
+	if err != nil {
+		raw = []byte("{}")
+	}
+	if msg == "" {
+		msg = step
+	}
+	if err := q.InsertPublishingLog(ctx, store.InsertPublishingLogParams{WorkspaceID: job.WorkspaceID, PublishingJobID: job.ID, PublishingAttemptID: attemptID,
+		Level: level, Step: step, Message: msg, Data: raw}); err != nil {
+		e.log.WarnContext(ctx, "write publishing log", "job_id", job.ID, "err", err)
+	}
+}

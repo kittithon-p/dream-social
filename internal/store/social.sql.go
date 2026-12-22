@@ -381,6 +381,32 @@ func (q *Queries) ReleaseAccountLease(ctx context.Context, arg ReleaseAccountLea
 	return err
 }
 
+const renewAccountLease = `-- name: RenewAccountLease :execrows
+UPDATE social_account_locks SET lease_until = now() + make_interval(secs => $1::float8)
+WHERE social_account_id = $2 AND holder = $3 AND fencing_token = $4
+`
+
+type RenewAccountLeaseParams struct {
+	LeaseSeconds    float64   `json:"lease_seconds"`
+	SocialAccountID uuid.UUID `json:"social_account_id"`
+	Holder          string    `json:"holder"`
+	FencingToken    int64     `json:"fencing_token"`
+}
+
+// RenewAccountLease extends a per-account publishing lease without bumping the fencing token.
+func (q *Queries) RenewAccountLease(ctx context.Context, arg RenewAccountLeaseParams) (int64, error) {
+	result, err := q.db.Exec(ctx, renewAccountLease,
+		arg.LeaseSeconds,
+		arg.SocialAccountID,
+		arg.Holder,
+		arg.FencingToken,
+	)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const softDeleteSocialAccount = `-- name: SoftDeleteSocialAccount :execrows
 UPDATE social_accounts SET deleted_at = now(), status = 'disabled' WHERE workspace_id = $1 AND id = $2 AND deleted_at IS NULL
 `

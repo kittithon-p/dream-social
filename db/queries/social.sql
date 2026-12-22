@@ -62,3 +62,8 @@ UPDATE social_account_locks SET lease_until = now() WHERE social_account_id = @s
 
 -- name: CurrentFencingToken :one
 SELECT fencing_token FROM social_account_locks WHERE social_account_id = $1;
+
+-- RenewAccountLease extends a per-account publishing lease without bumping the fencing token.
+-- name: RenewAccountLease :execrows
+UPDATE social_account_locks SET lease_until = now() + make_interval(secs => @lease_seconds::float8)
+WHERE social_account_id = @social_account_id AND holder = @holder AND fencing_token = @fencing_token;
