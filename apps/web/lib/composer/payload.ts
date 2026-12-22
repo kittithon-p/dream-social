@@ -156,6 +156,15 @@ export function stateFromDetail(detail: PostDetail, timeZone: string): ComposerS
   }
 }
 
+/**
+ * The state with the brand the form shows. A preselected brand is not written into the state by anyone, so it has to
+ * be filled in before the first save and after it: otherwise the saved post looks edited for ever and cannot be sent.
+ */
+export function withBrand(state: ComposerState, savedBrandId: string | undefined, fallbackBrandId: string): ComposerState {
+  if (state.brandId) return state
+  return { ...state, brandId: savedBrandId ?? fallbackBrandId }
+}
+
 /** Stable string of everything that is saved (used for dirty detection / autosave). */
 export function composerSignature(state: ComposerState): string {
   return JSON.stringify({

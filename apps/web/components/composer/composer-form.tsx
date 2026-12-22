@@ -34,7 +34,7 @@ import { contentApi } from '@/lib/api/content-endpoints'
 import { useCampaigns, useCapabilities, usePost, useSocialAccounts } from '@/lib/api/content-hooks'
 import { CONTENT_KINDS, type ContentKind, type Post, type PostDetail, type PostVersion } from '@/lib/api/content-schemas'
 import { contentIssues, isEngineUnavailable, isVersionConflict, ruleViolations, validationDetails } from '@/lib/composer/errors'
-import { buildContentInput, composerSignature, emptyComposerState, hasContent, stateFromDetail, type ComposerMedia, type ComposerState } from '@/lib/composer/payload'
+import { buildContentInput, composerSignature, emptyComposerState, hasContent, stateFromDetail, withBrand, type ComposerMedia, type ComposerState } from '@/lib/composer/payload'
 import { normalizeHashtags } from '@/lib/composer/render'
 import { formatDateTime, isBuddhistEraInput } from '@/lib/datetime'
 import { errorMessage } from '@/lib/errors'
@@ -133,7 +133,7 @@ function ComposerForm({ initialDetail, onCreated }: { initialDetail: PostDetail 
   const [confirm, setConfirm] = useState<'publish' | 'save-reset' | null>(null)
 
   const fallbackBrand = selectedBrand?.id ?? (activeBrands.length === 1 ? (activeBrands[0]?.id ?? '') : '')
-  const view = useMemo<ComposerState>(() => (state.brandId || saved ? state : { ...state, brandId: fallbackBrand }), [state, saved, fallbackBrand])
+  const view = useMemo<ComposerState>(() => withBrand(state, saved?.post.brand_id, fallbackBrand), [state, saved, fallbackBrand])
   const patch = useCallback((value: Partial<ComposerState>) => setState((current) => ({ ...current, ...value })), [])
   const setMedia = useCallback((updater: (current: ComposerMedia[]) => ComposerMedia[]) => setState((current) => ({ ...current, media: updater(current.media) })), [])
 
