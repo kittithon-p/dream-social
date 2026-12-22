@@ -737,6 +737,10 @@ func (s *Service) handleResume(w http.ResponseWriter, r *http.Request) error {
 		affected, returned := 0, 0
 		if s.Engine != nil {
 			if req.Overdue == "draft" {
+				// All locks at once: the drafts first and the rest later would break the id order.
+				if err = s.Engine.LockHeldPosts(ctx, q, pause); err != nil {
+					return err
+				}
 				if returned, err = s.returnOverdue(ctx, q, r.UserAgent(), pause); err != nil {
 					return err
 				}

@@ -976,6 +976,28 @@ func (e *Engine) OverduePosts(ctx context.Context, q *store.Queries, pause store
 // queue_pauses row, in the same transaction). Targets still covered by another active pause stay PAUSED; targets
 // whose time passed during the pause get the next rule-compliant time; expired content becomes EXPIRED.
 func (e *Engine) ApplyResume(ctx context.Context, q *store.Queries, pause store.QueuePause, publishNow ...bool) (int, error) {
+	return e.applyResume(ctx, q, pause, false, publishNow...)
+}
+
+// LockHeldPosts locks the posts the pause holds, in id order. A caller that changes some of them before ApplyResume
+// takes all the locks first, so that two resumes at once cannot wait for each other.
+func (e *Engine) LockHeldPosts(ctx context.Context, q *store.Queries, pause store.QueuePause) error {
+	held, err := e.heldTargets(ctx, q, pause)
+	if err != nil {
+		return err
+	}
+	ids := make([]uuid.UUID, 0, len(held))
+	for _, t := range held {
+		ids = append(ids, t.PostID)
+	}
+	return lockPosts(ctx, q, ids)
+}
+
+// applyResume is ApplyResume with the kind of resume. automatic resumes (a timed pause, a recovered account) do not
+// give an overdue post a new time: that is a person's decision. A post already waiting for that decision is taken along
+// only by "publish now".
+func (e *Engine) applyResume(ctx context.Context, q *store.Queries, pause store.QueuePause, automatic bool, publishNow ...bool) (int, error) {
+	direct0 := len(publishNow) > 0 && publishNow[0]
 	resume, err := e.heldTargets(ctx, q, pause)
 	if err != nil {
 		return 0, err
@@ -1006,8 +1028,8 @@ func (e *Engine) ApplyResume(ctx context.Context, q *store.Queries, pause store.
 		if cur.Status != StatusPaused {
 			continue
 		}
-		// Waiting for a decision about being late: no resume makes it, also not one of another pause.
-		if cur.StatusReasonCode != nil && *cur.StatusReasonCode == reasonOverdue {
+		// Waiting for a decision about being late: only an explicit "publish now" makes it.
+		if !direct0 && cur.StatusReasonCode != nil && *cur.StatusReasonCode == reasonOverdue {
 			continue
 		}
 		// A worker is looking at this one right now; it checks the pauses itself and needs no help here.
@@ -1044,7 +1066,7 @@ func (e *Engine) ApplyResume(ctx context.Context, q *store.Queries, pause store.
 				PostID: t.PostID, Format: t.ContentFormat, ContentKind: post.ContentKind, ContentHash: version.ContentHash, ExpiresAt: post.ExpiresAt, StrictExpiry: post.StrictExpiry}
 			at = now
 			// "Now" keeps the posting rules: what they do not allow at once takes the next time they do.
-			direct := len(publishNow) > 0 && publishNow[0]
+			direct := direct0
 			if direct {
 				vs, verr := e.sched.ValidateNow(ctx, q, st)
 				if verr != nil {

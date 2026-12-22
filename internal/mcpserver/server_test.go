@@ -118,6 +118,9 @@ func (e *stubEngine) OverduePosts(context.Context, *store.Queries, store.QueuePa
 	return nil, nil
 }
 
+func (e *stubEngine) LockHeldPosts(context.Context, *store.Queries, store.QueuePause) error {
+	return nil
+}
 func (e *stubEngine) ApplyResume(context.Context, *store.Queries, store.QueuePause, ...bool) (int, error) {
 	return 0, nil
 }

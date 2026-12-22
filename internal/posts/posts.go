@@ -55,6 +55,7 @@ type Engine interface {
 	ApplyPause(ctx context.Context, q *store.Queries, pause store.QueuePause) (int, error)
 	// ApplyResume moves held destinations on; with now, what is overdue goes out at once where the rules allow.
 	ApplyResume(ctx context.Context, q *store.Queries, p store.QueuePause, now ...bool) (int, error)
+	LockHeldPosts(ctx context.Context, q *store.Queries, p store.QueuePause) error
 	DeletePublished(ctx context.Context, workspaceID, targetID uuid.UUID, record func(context.Context, *store.Queries, string) error) error
 	// OverduePosts lists the posts a pause holds whose time has passed.
 	OverduePosts(ctx context.Context, q *store.Queries, p store.QueuePause) ([]uuid.UUID, error)

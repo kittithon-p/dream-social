@@ -155,6 +155,23 @@ func TestResumeChoices(t *testing.T) {
 	if got := f.scalar("SELECT status || '|' || (scheduled_at > now() + interval '1 hour')::text FROM post_targets WHERE post_id = $1", id); got != "SCHEDULED|true" {
 		t.Fatal(got)
 	}
+
+	// A post already waiting because it is late: new times leave it, "back to drafts" takes it.
+	wait := func() (uuid.UUID, string) {
+		id, pause := held()
+		f.exec("UPDATE post_targets SET status_reason_code = 'overdue_needs_decision' WHERE post_id = $1", id)
+		return id, pause
+	}
+	id, pause = wait()
+	resume(pause, "spread")
+	if got := f.scalar("SELECT status FROM post_targets WHERE post_id = $1", id); got != "PAUSED" {
+		t.Fatal("a waiting post was given a new time:", got)
+	}
+	id, pause = wait()
+	resume(pause, "draft")
+	if got := f.scalar("SELECT status FROM posts WHERE id = $1", id); got != "DRAFT" {
+		t.Fatal(got)
+	}
 }
 
 func TestDeletePublishedPost(t *testing.T) {

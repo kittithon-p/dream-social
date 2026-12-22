@@ -125,6 +125,9 @@ func (f *fakeEngine) OverduePosts(context.Context, *store.Queries, store.QueuePa
 	return nil, nil
 }
 
+func (f *fakeEngine) LockHeldPosts(context.Context, *store.Queries, store.QueuePause) error {
+	return nil
+}
 func (f *fakeEngine) ApplyResume(_ context.Context, _ *store.Queries, p store.QueuePause, _ ...bool) (int, error) {
 	f.log("resume")
 	return 0, nil

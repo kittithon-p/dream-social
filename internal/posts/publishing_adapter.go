@@ -57,6 +57,10 @@ func (a publishingAdapter) ApplyPause(ctx context.Context, q *store.Queries, p s
 	return a.e.ApplyPause(ctx, q, p)
 }
 
+func (a publishingAdapter) LockHeldPosts(ctx context.Context, q *store.Queries, p store.QueuePause) error {
+	return a.e.LockHeldPosts(ctx, q, p)
+}
+
 func (a publishingAdapter) ApplyResume(ctx context.Context, q *store.Queries, p store.QueuePause, now ...bool) (int, error) {
 	return a.e.ApplyResume(ctx, q, p, now...)
 }
