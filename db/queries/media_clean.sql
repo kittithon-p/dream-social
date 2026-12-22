@@ -29,3 +29,6 @@ SELECT * FROM media_assets WHERE stale_since < @stale_before AND storage_driver 
 
 -- name: MediaClearStale :exec
 UPDATE media_assets SET stale_keys = '{}', stale_since = NULL WHERE id = @id AND stale_keys = @stale_keys::text[];
+
+-- name: MediaCleanGiveBack :exec
+UPDATE media_assets SET metadata_clean_attempts = greatest(metadata_clean_attempts - 1, 0) WHERE id = @id;

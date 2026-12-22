@@ -4,6 +4,7 @@ import (
 	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"image"
 	"io"
@@ -189,9 +190,19 @@ func (s *Service) handleCleanEvent(ctx context.Context, _ store.OutboxEvent) err
 		if err != nil || len(rows) == 0 {
 			return err
 		}
-		// A file that cannot be cleaned stays unpublishable and is tried a few times in all; the others go on.
-		if _, err := s.Clean(ctx, rows[0].ID); err != nil && !db.IsNotFound(err) {
+		_, err = s.Clean(ctx, rows[0].ID)
+		var bad *permanentError
+		switch {
+		case err == nil, db.IsNotFound(err):
+		case errors.As(err, &bad):
+			// This file cannot be cleaned and stays unpublishable; the others go on.
 			s.Log.ErrorContext(ctx, "media could not be cleaned and will not be published until it is", "asset_id", rows[0].ID, "err", err)
+		default:
+			// Storage or database trouble says nothing about the file: it keeps its attempt and the task is retried later.
+			if gerr := s.q().MediaCleanGiveBack(context.WithoutCancel(ctx), rows[0].ID); gerr != nil {
+				err = errors.Join(err, gerr)
+			}
+			return err
 		}
 	}
 	return nil

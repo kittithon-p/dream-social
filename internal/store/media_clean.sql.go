@@ -46,6 +46,15 @@ func (q *Queries) MediaClaimUncleaned(ctx context.Context, rowLimit int32) ([]Me
 	return items, nil
 }
 
+const mediaCleanGiveBack = `-- name: MediaCleanGiveBack :exec
+UPDATE media_assets SET metadata_clean_attempts = greatest(metadata_clean_attempts - 1, 0) WHERE id = $1
+`
+
+func (q *Queries) MediaCleanGiveBack(ctx context.Context, id uuid.UUID) error {
+	_, err := q.db.Exec(ctx, mediaCleanGiveBack, id)
+	return err
+}
+
 const mediaCleanPending = `-- name: MediaCleanPending :one
 SELECT count(*) FROM outbox_events WHERE topic = 'media.clean' AND status IN ('pending', 'dispatched')
 `
