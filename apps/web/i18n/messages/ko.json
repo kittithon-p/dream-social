@@ -1802,6 +1802,7 @@
     "campaign.delete": "캠페인 삭제",
     "invitation.create": "초대 전송",
     "invitation.revoke": "초대 철회",
+    "media.import": "글에서 이미지를 가져옴",
     "media.upload_start": "미디어 업로드 시작",
     "media.upload_complete": "미디어 업로드",
     "media.update": "미디어 수정",

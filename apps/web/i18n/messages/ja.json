@@ -1802,6 +1802,7 @@
     "campaign.delete": "キャンペーンを削除",
     "invitation.create": "招待を送信",
     "invitation.revoke": "招待を取り消し",
+    "media.import": "記事から画像を取り込みました",
     "media.upload_start": "メディアのアップロードを開始",
     "media.upload_complete": "メディアをアップロード",
     "media.update": "メディアを更新",

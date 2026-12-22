@@ -1747,6 +1747,7 @@
     "campaign.delete": "Удалил кампанию",
     "invitation.create": "Отправил приглашение",
     "invitation.revoke": "Отозвал приглашение",
+    "media.import": "Импортировано изображение из статьи",
     "media.upload_start": "Начал загрузку медиа",
     "media.upload_complete": "Загрузил медиа",
     "media.update": "Изменил медиа",

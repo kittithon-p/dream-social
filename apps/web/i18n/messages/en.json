@@ -1812,6 +1812,7 @@
     "campaign.delete": "Deleted a campaign",
     "invitation.create": "Sent an invitation",
     "invitation.revoke": "Revoked an invitation",
+    "media.import": "Imported a picture from an article",
     "media.upload_start": "Started a media upload",
     "media.upload_complete": "Uploaded media",
     "media.update": "Updated media",

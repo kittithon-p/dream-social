@@ -1802,6 +1802,7 @@
     "campaign.delete": "删除了营销活动",
     "invitation.create": "发送了邀请",
     "invitation.revoke": "撤销了邀请",
+    "media.import": "从文章导入了图片",
     "media.upload_start": "开始上传媒体",
     "media.upload_complete": "上传了媒体",
     "media.update": "更新了媒体",

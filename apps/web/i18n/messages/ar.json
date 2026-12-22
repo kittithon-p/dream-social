@@ -1747,6 +1747,7 @@
     "campaign.delete": "حذف حملة",
     "invitation.create": "أرسل دعوة",
     "invitation.revoke": "ألغى دعوة",
+    "media.import": "استورد صورة من مقال",
     "media.upload_start": "بدأ رفع وسائط",
     "media.upload_complete": "رفع وسائط",
     "media.update": "حدّث وسائط",

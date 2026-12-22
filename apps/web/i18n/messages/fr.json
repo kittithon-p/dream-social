@@ -1806,6 +1806,7 @@
     "campaign.delete": "A supprimé une campagne",
     "invitation.create": "A envoyé une invitation",
     "invitation.revoke": "A révoqué une invitation",
+    "media.import": "A importé une image depuis un article",
     "media.upload_start": "A commencé un import de média",
     "media.upload_complete": "A importé un média",
     "media.update": "A modifié un média",

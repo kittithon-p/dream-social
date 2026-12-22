@@ -1802,6 +1802,7 @@
     "campaign.delete": "Đã xóa chiến dịch",
     "invitation.create": "Đã gửi lời mời",
     "invitation.revoke": "Đã thu hồi lời mời",
+    "media.import": "Đã nhập ảnh từ bài viết",
     "media.upload_start": "Bắt đầu tải phương tiện",
     "media.upload_complete": "Đã tải phương tiện lên",
     "media.update": "Đã cập nhật phương tiện",

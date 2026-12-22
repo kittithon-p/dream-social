@@ -1747,6 +1747,7 @@
     "campaign.delete": "Menghapus kampanye",
     "invitation.create": "Mengirim undangan",
     "invitation.revoke": "Mencabut undangan",
+    "media.import": "Mengimpor gambar dari artikel",
     "media.upload_start": "Memulai unggahan media",
     "media.upload_complete": "Mengunggah media",
     "media.update": "Memperbarui media",

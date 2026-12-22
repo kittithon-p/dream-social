@@ -1812,6 +1812,7 @@
     "campaign.delete": "ลบแคมเปญ",
     "invitation.create": "เชิญสมาชิก",
     "invitation.revoke": "ยกเลิกคำเชิญ",
+    "media.import": "นำเข้ารูปจากบทความ",
     "media.upload_start": "เริ่มอัปโหลดสื่อ",
     "media.upload_complete": "อัปโหลดสื่อเสร็จ",
     "media.update": "แก้ไขข้อมูลสื่อ",

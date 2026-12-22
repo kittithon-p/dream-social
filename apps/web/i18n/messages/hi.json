@@ -1747,6 +1747,7 @@
     "campaign.delete": "कैंपेन हटाया",
     "invitation.create": "निमंत्रण भेजा",
     "invitation.revoke": "निमंत्रण रद्द किया",
+    "media.import": "लेख से चित्र आयात किया",
     "media.upload_start": "मीडिया अपलोड शुरू किया",
     "media.upload_complete": "मीडिया अपलोड किया",
     "media.update": "मीडिया अपडेट किया",
