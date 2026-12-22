@@ -6,12 +6,8 @@
 
 ## สถานะ
 
-| สัญลักษณ์ | ความหมาย |
-|---|---|
-| ✅ Implemented (Phase 1) | ตารางมีอยู่จริงใน `db/migrations/00001_foundation.sql` / `00002_rbac_seed.sql` คอลัมน์ในเอกสารนี้คัดลอกตรงจาก migration |
-| ⏳ Planned (Phase N) | ออกแบบแล้ว ยังไม่มี migration ชื่อ migration ที่ระบุเป็นแผน อาจแยก/รวมไฟล์ตอนลงมือได้ แต่ต้องเป็น migration ใหม่เสมอ |
+**ความจริงคือ `db/migrations`** (ฐานข้อมูลปัจจุบันมีประมาณ 70 ตาราง) ตารางในหัวข้อ 3 และ 5–7 เขียนเป็นแบบร่างก่อนลงมือ: เครื่องหมาย ⏳ และชื่อไฟล์ migration ในหัวข้อเหล่านั้นเป็นของแบบร่าง ตารางส่วนใหญ่สร้างแล้ว แต่ชนิดและชื่อคอลัมน์บางตัวต่างออกไป ก่อนอ้างคอลัมน์ให้ตรวจกับ migration (หัวข้อ 4, 7.9, 7.10, 7.12 และ 12 ตรงกับโค้ด)
 
-> **คำเตือน:** ตาราง ⏳ ทั้งหมดเป็นแบบร่างสำหรับลงมือทำ ไม่ใช่ schema ที่ใช้งานได้แล้ว ก่อนเขียน migration จริงให้ตรวจกับ requirement และ [SOCIAL_API_MATRIX.md](SOCIAL_API_MATRIX.md) อีกครั้ง
 
 ## สารบัญ
 
@@ -508,8 +504,6 @@ erDiagram
     social_accounts ||--o{ api_usage : "calls"
     oauth_clients ||--o{ oauth_grants : "consented"
     workspace_members ||--o{ oauth_grants : "grants"
-    oauth_grants ||--o{ oauth_authorization_codes : "issues"
-    oauth_grants ||--o{ oauth_refresh_tokens : "issues"
     integrations {
         uuid id PK
         uuid brand_id FK
@@ -570,14 +564,14 @@ erDiagram
     ai_usage {
         uuid id PK
         uuid brand_id FK
-        numeric cost_thb
+        bigint cost_thb_micros
         date usage_month
     }
     api_usage {
         uuid id PK
         text provider
         text operation
-        numeric cost_usd
+        bigint cost_usd_micros
     }
     account_analytics_snapshots {
         uuid id PK
@@ -587,20 +581,10 @@ erDiagram
         uuid id PK
         text client_id UK "CIMD URL or DCR id"
     }
-    oauth_grants {
-        uuid id PK
-        text_array scopes
-        uuid_array brand_ids
-    }
     oauth_authorization_codes {
         uuid id PK
         bytea code_hash UK
         text code_challenge
-    }
-    oauth_refresh_tokens {
-        uuid id PK
-        bytea token_hash UK
-        uuid family_id
     }
     brands {
         uuid id PK
@@ -1938,56 +1922,13 @@ CREATE TABLE ai_providers (
 CREATE UNIQUE INDEX ai_providers_default_key ON ai_providers (workspace_id) WHERE is_default AND deleted_at IS NULL;
 ```
 
-### 7.9 `ai_usage` ⏳ Phase 5 (append-only)
+### 7.9 `ai_usage` ✅ (append-only)
 
-AI Cost Tracking (§7) `usage_month` คิดตามเวลา Asia/Bangkok ของแบรนด์ ใช้รวมเทียบ `brands.ai_settings.monthly_budget_thb`
+คอลัมน์: id, workspace_id, brand_id, ai_provider_id, provider, model, task, actor_type, actor_user_id, input_tokens, output_tokens, cost_usd_micros, fx_usd_thb, cost_thb_micros, usage_month, status, request_id, created_at — จำนวนเงินเป็นจำนวนเต็มหน่วยล้านส่วน (micros)
 
-```sql
-CREATE TABLE ai_usage (
-  id             uuid PRIMARY KEY DEFAULT uuidv7(),
-  workspace_id   uuid NOT NULL,
-  brand_id       uuid,
-  ai_provider_id uuid,
-  model          text NOT NULL,
-  task           text NOT NULL,             -- caption, rewrite, hashtags, reel_script, repurpose_article ...
-  actor_type     text NOT NULL CHECK (actor_type IN ('user', 'api_key', 'mcp_oauth', 'automation', 'system')),
-  actor_user_id  uuid REFERENCES users (id) ON DELETE SET NULL,
-  input_tokens   integer NOT NULL DEFAULT 0 CHECK (input_tokens >= 0),
-  output_tokens  integer NOT NULL DEFAULT 0 CHECK (output_tokens >= 0),
-  cost_usd       numeric(12,6) NOT NULL DEFAULT 0 CHECK (cost_usd >= 0),
-  fx_usd_thb     numeric(10,4),
-  cost_thb       numeric(12,4) NOT NULL DEFAULT 0 CHECK (cost_thb >= 0),
-  usage_month    date NOT NULL,             -- first day of the month in the brand timezone
-  status         text NOT NULL CHECK (status IN ('succeeded', 'failed', 'blocked_budget', 'blocked_policy')),
-  request_id     text NOT NULL DEFAULT '',
-  created_at     timestamptz NOT NULL DEFAULT now(),
-  FOREIGN KEY (brand_id, workspace_id) REFERENCES brands (id, workspace_id) ON DELETE SET NULL (brand_id),
-  FOREIGN KEY (ai_provider_id, workspace_id) REFERENCES ai_providers (id, workspace_id) ON DELETE SET NULL (ai_provider_id)
-);
-CREATE INDEX ai_usage_budget_idx ON ai_usage (brand_id, usage_month);
-CREATE INDEX ai_usage_workspace_idx ON ai_usage (workspace_id, created_at DESC);
-```
+### 7.10 `api_usage` ✅ (append-only)
 
-### 7.10 `api_usage` ⏳ Phase 3 (append-only)
-
-API Usage / API Cost ของแพลตฟอร์มโซเชียล (§6.10) เช่น X คิดเงินต่อ request ($0.015 ต่อโพสต์, $0.20 เมื่อมี URL ตาม research 2026-12-21) ใช้ทั้งแสดงค่าใช้จ่ายและคุม quota (YouTube 100 uploads/วัน/project)
-
-```sql
-CREATE TABLE api_usage (
-  id                uuid PRIMARY KEY DEFAULT uuidv7(),
-  workspace_id      uuid NOT NULL REFERENCES workspaces (id) ON DELETE CASCADE,
-  social_account_id uuid REFERENCES social_accounts (id) ON DELETE SET NULL,
-  provider          text NOT NULL,
-  operation         text NOT NULL,          -- post_create, post_create_with_url, media_upload, read, analytics, delete
-  units             integer NOT NULL DEFAULT 1 CHECK (units >= 0),
-  cost_usd          numeric(12,6) NOT NULL DEFAULT 0 CHECK (cost_usd >= 0), -- from configured price table, 0 when free
-  publishing_attempt_id uuid REFERENCES publishing_attempts (id) ON DELETE SET NULL,
-  http_status       integer,
-  occurred_at       timestamptz NOT NULL DEFAULT now()
-);
-CREATE INDEX api_usage_workspace_idx ON api_usage (workspace_id, occurred_at DESC);
-CREATE INDEX api_usage_quota_idx ON api_usage (provider, operation, occurred_at);
-```
+คอลัมน์: id, workspace_id, brand_id, social_account_id, provider, operation, units, cost_usd_micros, publishing_attempt_id, http_status, occurred_at
 
 ### 7.11 `analytics_snapshots` และ `account_analytics_snapshots` ⏳ Phase 6 (`00014_analytics`)
 
@@ -2040,69 +1981,19 @@ CREATE TABLE account_analytics_snapshots (
 );
 ```
 
-### 7.12 OAuth สำหรับ MCP: `oauth_clients`, `oauth_grants`, `oauth_authorization_codes`, `oauth_refresh_tokens` ⏳ Phase 4 (`00011_oauth_mcp`)
+### 7.12 OAuth สำหรับ MCP ✅ (`00008_oauth_mcp`)
 
-Authorization Server ในตัว (ARCHITECTURE ADR-018, [MCP_SPECIFICATION.md](MCP_SPECIFICATION.md#3-authentication-และ-authorization)) access token เป็น JWT อายุสั้นไม่เก็บใน DB ส่วน code และ refresh token เก็บเป็น SHA-256
+ใช้ access token แบบ opaque (ADR-021) ไม่มีตาราง `oauth_grants` หรือ `oauth_refresh_tokens` ตามแบบร่าง
 
-```sql
-CREATE TABLE oauth_clients (
-  id                 uuid PRIMARY KEY DEFAULT uuidv7(),
-  client_id          text NOT NULL UNIQUE,    -- CIMD URL (https://chatgpt.com/oauth/client.json) or generated id for DCR
-  registration_type  text NOT NULL CHECK (registration_type IN ('cimd', 'dcr', 'preregistered')),
-  client_name        text NOT NULL,
-  redirect_uris      text[] NOT NULL CHECK (cardinality(redirect_uris) > 0),
-  token_endpoint_auth_method text NOT NULL DEFAULT 'none' CHECK (token_endpoint_auth_method IN ('none', 'private_key_jwt')),
-  jwks_uri           text,
-  metadata           jsonb NOT NULL DEFAULT '{}'::jsonb,   -- cached CIMD document
-  metadata_fetched_at timestamptz,
-  disabled_at        timestamptz,
-  created_at         timestamptz NOT NULL DEFAULT now(),
-  updated_at         timestamptz NOT NULL DEFAULT now()
-);
+| ตาราง | คอลัมน์ |
+|---|---|
+| `oauth_clients` | id, client_id, client_name, redirect_uris, metadata_url, created_via, client_uri, logo_uri, metadata, metadata_expires_at, registration_ip, disabled_at, created_at, updated_at, used_at |
+| `oauth_authorization_codes` | id, code_hash, client_id, user_id, workspace_id, brand_ids, scopes, resource, redirect_uri, code_challenge, code_challenge_method, token_family_id, expires_at, used_at, created_at |
+| `oauth_tokens` | id, family_id, client_id, user_id, workspace_id, brand_ids, scopes, resource, access_hash, refresh_hash, access_expires_at, refresh_expires_at, rotated_at, revoked_at, revoked_reason, last_used_at, created_at, grant_scopes, grant_expires_at |
+| `mcp_post_origins` | post_id, workspace_id, oauth_client_id, user_id, tool, created_at |
 
-CREATE TABLE oauth_grants (
-  id            uuid PRIMARY KEY DEFAULT uuidv7(),
-  workspace_id  uuid NOT NULL,
-  user_id       uuid NOT NULL,
-  client_id     uuid NOT NULL REFERENCES oauth_clients (id) ON DELETE CASCADE,
-  scopes        text[] NOT NULL CHECK (cardinality(scopes) > 0), -- social:read, social:draft, ...
-  brand_ids     uuid[],                     -- NULL = all brands the user can access (still intersected at runtime)
-  resource      text NOT NULL,              -- https://social.example.com/mcp
-  created_at    timestamptz NOT NULL DEFAULT now(),
-  last_used_at  timestamptz,
-  revoked_at    timestamptz,
-  UNIQUE (id, workspace_id),
-  FOREIGN KEY (workspace_id, user_id) REFERENCES workspace_members (workspace_id, user_id) ON DELETE CASCADE
-);
-CREATE UNIQUE INDEX oauth_grants_active_key ON oauth_grants (workspace_id, user_id, client_id) WHERE revoked_at IS NULL;
+code และ token เก็บเป็น hash เท่านั้น; การใช้ refresh token ซ้ำเพิกถอนทั้ง family
 
-CREATE TABLE oauth_authorization_codes (
-  id                    uuid PRIMARY KEY DEFAULT uuidv7(),
-  grant_id              uuid NOT NULL REFERENCES oauth_grants (id) ON DELETE CASCADE,
-  code_hash             bytea NOT NULL UNIQUE,
-  redirect_uri          text NOT NULL,
-  code_challenge        text NOT NULL,
-  code_challenge_method text NOT NULL CHECK (code_challenge_method = 'S256'),
-  scopes                text[] NOT NULL,
-  expires_at            timestamptz NOT NULL,   -- 60 seconds
-  used_at               timestamptz,
-  created_at            timestamptz NOT NULL DEFAULT now()
-);
-
-CREATE TABLE oauth_refresh_tokens (
-  id           uuid PRIMARY KEY DEFAULT uuidv7(),
-  grant_id     uuid NOT NULL REFERENCES oauth_grants (id) ON DELETE CASCADE,
-  family_id    uuid NOT NULL,                -- reuse of a rotated token revokes the whole family
-  token_hash   bytea NOT NULL UNIQUE,
-  expires_at   timestamptz NOT NULL,
-  rotated_at   timestamptz,
-  revoked_at   timestamptz,
-  created_at   timestamptz NOT NULL DEFAULT now()
-);
-CREATE INDEX oauth_refresh_tokens_family_idx ON oauth_refresh_tokens (family_id);
-```
-
----
 ## 8. Tenant isolation
 
 ```mermaid
@@ -2219,3 +2110,22 @@ Retention ทั้งหมดต้องปรับได้ผ่าน env
 | `00012_ai` | `ai_providers`, `ai_usage` | 5 |
 | `00013_automation` | `automations`, `automation_runs`, `tcas_programs`, `tcas_deadlines` | 5 |
 | `00014_analytics` | `analytics_snapshots`, `account_analytics_snapshots`, `api_usage` (ถ้ายังไม่สร้างใน Phase 3) | 6 |
+
+
+## 12. ตารางที่เพิ่มหลังแบบร่าง ✅
+
+| ตาราง | ใช้ทำอะไร | คอลัมน์ |
+|---|---|---|
+| `analytics_fetch_state` | คิวการเก็บสถิติต่อบัญชี/โพสต์ | subject_type, subject_id, social_account_id, last_attempt_at, next_attempt_at, failure_count, last_error_code, done |
+| `analytics_provider_pauses` | หยุดเรียกแพลตฟอร์มชั่วคราว | provider, paused_until, reason |
+| `article_post_syncs` | โพสต์ตามการแก้บทความถึง revision ใด | post_id, workspace_id, article_id, handled_revision, handled_hash, waiting_revision, updated_at |
+| `pending_signups` | สมัครที่รอยืนยันอีเมล | id, email, token_hash, expires_at, created_at |
+| `tcas_reminders` | การเตือนที่วางแผนจาก deadline | id, workspace_id, brand_id, tcas_program_id, offset_kind, social_account_id, dedupe_key, deadline_revision, planned_at, status, reason, post_id, created_at, updated_at |
+| `webhook_attempts` | การส่ง event webhook แต่ละครั้ง | id, delivery_id, at, ok, response_status, duration_ms, error |
+| `plans` | แพ็กเกจ | code, name, limits, features, price_id, archived_at, created_at, updated_at |
+| `workspace_plan_overrides` | กำหนดแพ็กเกจให้ workspace | workspace_id, plan_code, set_at, bulk |
+| `workspace_subscriptions` | การสมัครจ่ายเงิน | workspace_id, customer_id, subscription_id, plan_code, status, grace_until, updated_at, checkout_session_id |
+| `billing_events` | กันประมวลผล webhook การเงินซ้ำ | event_id, received_at |
+| `plan_api_calls`, `plan_notices` | นับโควตาและกันแจ้งซ้ำ | workspace_id, month, calls / workspace_id, limit_key, month |
+
+ตารางที่เพิ่มโดย migration ใหม่กว่านี้ให้ดูใน `db/migrations`

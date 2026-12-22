@@ -1,6 +1,6 @@
 # ARCHITECTURE — สถาปัตยกรรมระบบ Dream Social
 
-> ปรับปรุงล่าสุด 2026-12-21 (Asia/Bangkok) · ผู้รับผิดชอบเอกสาร: Software Architect (doc-arch)
+> ปรับปรุงล่าสุด 2026-12-22 (Asia/Bangkok) · ผู้รับผิดชอบเอกสาร: Software Architect (doc-arch)
 > แหล่งความจริงของ Requirement: [MASTER_PROMPT.md](requirements/MASTER_PROMPT.md) · ข้อเท็จจริงของ API ภายนอก: [SOCIAL_API_MATRIX.md](SOCIAL_API_MATRIX.md) และ `docs/research/*`
 > เอกสารที่เกี่ยวข้อง: [DATABASE_SCHEMA.md](DATABASE_SCHEMA.md) · [MCP_SPECIFICATION.md](MCP_SPECIFICATION.md) · [SECURITY.md](SECURITY.md) · [TEST_PLAN.md](TEST_PLAN.md) · [API_SPECIFICATION.md](API_SPECIFICATION.md) · [DEPLOYMENT.md](DEPLOYMENT.md)
 
@@ -13,7 +13,7 @@
 | ⏳ Planned (Phase N) | ออกแบบแล้วแต่ยังไม่มีโค้ด ตัวเลขคือ Phase ตาม [ROADMAP.md](ROADMAP.md) |
 | 🔑 Waiting for credentials/approval | ต้องรอ credential, App Review หรือการอนุมัติจากเจ้าของ/แพลตฟอร์ม |
 
-ทุกส่วนที่เป็น ⏳ ในเอกสารนี้คือ **แบบที่ออกแบบไว้** ไม่ใช่ความสามารถที่ใช้งานได้แล้ว
+ส่วนที่ยังเป็น ⏳ คือแบบที่ยังไม่ได้ทำ รายละเอียดออกแบบบางจุดในหัวข้อ 8–16 เขียนก่อนลงมือ ถ้าขัดกับโค้ดให้ยึดโค้ด
 
 ## สารบัญ
 
@@ -24,7 +24,7 @@
 5. [Request lifecycle และลำดับ Middleware](#5-request-lifecycle-และลำดับ-middleware)
 6. [Login + 2FA](#6-login--2fa)
 7. [Transactional Outbox, Worker และการกู้คืนคิว](#7-transactional-outbox-worker-และการกู้คืนคิว)
-8. [Publishing Pipeline (⏳ Phase 2/3)](#8-publishing-pipeline--phase-23)
+8. [Publishing Pipeline](#8-publishing-pipeline)
 9. [Provider Adapter และ Mock Provider](#9-provider-adapter-และ-mock-provider)
 10. [Capability Matrix](#10-capability-matrix)
 11. [Media Pipeline](#11-media-pipeline)
@@ -56,13 +56,13 @@ Dream Social เป็น **Modular Monolith** เขียนด้วย Go �
 | `api` | `cmd/api` (`/app/api serve`) | REST API `/api/v1`, OpenAPI, health, metrics และคำสั่ง `migrate`, `bootstrap`, `healthcheck` | 8080 | ✅ |
 | `worker` | `cmd/worker` | รับงานจาก Asynq แล้วประมวลผล outbox event (ตอนนี้มี topic `email.send`) | 8081 (health/metrics) | ✅ |
 | `scheduler` | `cmd/scheduler` | relay outbox → Asynq ทุก 2 วินาที, re-queue งานที่หายจาก Redis ทุก 5 นาที, retention ทุก 1 ชั่วโมง ทุกงานถือ advisory lock | 8082 (health/metrics) | ✅ |
-| `mcp-server` | `cmd/mcp-server` | MCP Streamable HTTP สำหรับ ChatGPT/Claude ตอนนี้เป็น stub ที่พิมพ์ข้อความแล้ว exit code 2 | 8083 (วางแผน) | ⏳ Phase 4 |
+| `mcp-server` | `cmd/mcp-server` | MCP Streamable HTTP สำหรับผู้ช่วย AI | 8083 | ✅ |
 | `migrate` | `cmd/api migrate up` | one-shot ใน docker compose ก่อนเริ่ม api/worker/scheduler | - | ✅ |
 | `web` | `apps/web` (Next.js 16 App Router) | Dashboard ภาษาไทย/อังกฤษ เรียก API ผ่าน origin เดียวกัน | 3000 | กำลังพัฒนาโดยทีม web |
 | `postgres` | `postgres:18-alpine` | แหล่งข้อมูลหลัก (source of truth) | 5432 | ✅ |
 | `redis` | `redis:8-alpine` (AOF, `noeviction`) | Asynq transport + rate limit counter | 6379 | ✅ |
 | `caddy` | `caddy:2-alpine` | TLS, reverse proxy `/api/*` → api, ที่เหลือ → web, ปิด `/metrics` `/readyz` จากภายนอก | 80/443 | ✅ (config ใน `infrastructure/deployment/Caddyfile`) |
-| `media-worker` | image แยกที่มี FFmpeg | transcode/thumbnail (image หลักเป็น distroless static ไม่มี FFmpeg) | - | ⏳ Phase 2 |
+| `transcoder` (ส่วนเสริม) | worker ใน image ที่มี FFmpeg | แปลงวิดีโอเมื่อ `VIDEO_TRANSCODING=true` | - | ✅ |
 
 ---
 
@@ -100,11 +100,11 @@ flowchart LR
 | Browser ผู้ใช้ | HTTPS ผ่าน Cloudflare → Caddy, cookie session + CSRF | ✅ |
 | Google OIDC | Authorization Code + PKCE + nonce (`internal/auth/google.go`) | ✅ (ต้องตั้ง `GOOGLE_CLIENT_ID/SECRET` 🔑) |
 | SMTP / SES | ส่ง e-mail ผ่าน outbox → worker (`internal/platform/mail`) | ✅ (dev ใช้ Mailpit, production ต้องมี SMTP credential 🔑) |
-| Social platform APIs | Provider adapter ต่อแพลตฟอร์ม เรียกจาก worker เท่านั้น | ⏳ Phase 2 (mock 🧪) / Phase 3 (จริง 🔑 App Review/credits) |
-| Ghost / WordPress / RSS / Sheets | webhook เข้า + polling + Admin API | ⏳ Phase 4 |
-| S3 / R2 | presigned PUT/GET, worker ประมวลผลไฟล์ | ⏳ Phase 2 (🔑 ต้องมี IAM key ของ bucket) |
-| AI providers | AI Provider interface + budget | ⏳ Phase 5 (🔑 API key) |
-| ChatGPT / Claude | MCP server + OAuth 2.1 Authorization Server ในตัว | ⏳ Phase 4 |
+| Social platform APIs | Provider adapter ต่อแพลตฟอร์ม เรียกจาก worker เท่านั้น | 🧪 🔑 โค้ดครบ ทดสอบกับของจำลอง |
+| Ghost / WordPress / RSS / Sheets | webhook เข้า + polling + Admin API | 🧪 |
+| S3 / R2 | presigned PUT/GET, worker ประมวลผลไฟล์ | 🧪 🔑 โค้ดครบ ทดสอบกับของจำลอง |
+| AI providers | AI Provider interface + budget | 🧪 🔑 โค้ดครบ ทดสอบกับของจำลอง |
+| ChatGPT / Claude | MCP server + OAuth 2.1 Authorization Server ในตัว | 🧪 🔑 โค้ดครบ ทดสอบกับของจำลอง |
 
 ---
 
@@ -148,9 +148,9 @@ flowchart TB
 กติกาสำคัญที่แผนภาพนี้บังคับ:
 
 1. **API ไม่เรียก Redis queue ตรง** handler เขียน `outbox_events` ใน transaction เดียวกับข้อมูลธุรกิจ แล้ว scheduler เป็นผู้ส่งต่อ (กฎข้อ 5 ใน [AGENTS.md](../AGENTS.md)) ✅
-2. **มีแค่ worker ที่คุยกับ API ภายนอก** (SMTP ตอนนี้, social/AI/S3 ภายหลัง) เพื่อให้ timeout/retry/rate limit อยู่ที่เดียว และ API process ไม่ต้องถือ token ของแพลตฟอร์ม ✅ (SMTP) / ⏳
+2. **มีแค่ worker ที่คุยกับ API ภายนอก** (SMTP ตอนนี้, social/AI/S3 ภายหลัง) เพื่อให้ timeout/retry/rate limit อยู่ที่เดียว และ API process ไม่ต้องถือ token ของแพลตฟอร์ม ✅
 3. **PostgreSQL คือความจริง** Redis หายทั้งก้อนได้โดยไม่เสียงาน (หัวข้อ 7) ✅
-4. `mcp-server` เป็น binary แยกแต่เรียก application service ชุดเดียวกับ REST (หัวข้อ 16) ⏳
+4. `mcp-server` เป็น binary แยกแต่เรียก application service ชุดเดียวกับ REST (หัวข้อ 16) ✅
 
 ---
 
@@ -164,10 +164,10 @@ MASTER_PROMPT เสนอ `/apps/api`, `/apps/worker`, `/apps/scheduler`, `/app
 |---|---|---|
 | `/apps/web` | `apps/web` | Next.js 16 App Router |
 | `/apps/api`, `/apps/worker`, `/apps/scheduler`, `/apps/mcp-server` | `cmd/api`, `cmd/worker`, `cmd/scheduler`, `cmd/mcp-server` | image เดียว 4 entrypoint (`Dockerfile`) |
-| `/packages/ui`, `/packages/sdk`, `/packages/types` | ยังไม่สร้าง | เลื่อนจนกว่าจะมี consumer ตัวที่สอง; types จะ generate จาก `api/openapi.yaml` ⏳ |
+| `/packages/ui`, `/packages/sdk`, `/packages/types` | ยังไม่สร้าง | เลื่อนจนกว่าจะมี consumer ตัวที่สอง; types จะ generate จาก `api/openapi.yaml` |
 | `/packages/config` | `internal/config` | config อ่านจาก env ตรวจครบตอน start |
 | `/internal/<domain>` | `internal/<domain>` | ดูตารางด้านล่าง |
-| `/infrastructure/*` | `infrastructure/deployment/Caddyfile`, `docker-compose*.yml`, `Dockerfile` | `infrastructure/monitoring` ยังว่าง ⏳ Phase 7 |
+| `/infrastructure/*` | `infrastructure/deployment/Caddyfile`, `docker-compose*.yml`, `Dockerfile` | `infrastructure/monitoring` (Prometheus, Grafana, alerts) ✅ |
 | `/docs/*` | `docs/*.md` + `docs/research/*` | ตาม §18 |
 
 ### 4.2 Module map
@@ -192,17 +192,17 @@ MASTER_PROMPT เสนอ `/apps/api`, `/apps/worker`, `/apps/scheduler`, `/app
 | `internal/platform/idempotency` | middleware `Idempotency-Key` (Postgres) + `MarkSensitive` | ✅ |
 | `internal/platform/ratelimit` | fixed window บน Redis (และ memory สำหรับ test) | ✅ |
 | `internal/platform/{mail,metrics,health,logging}` | SMTP/Memory sender, Prometheus, `/healthz` `/readyz`, slog + redaction | ✅ |
-| `internal/social` | capability matrix (`capabilities.yaml`, `Load`, `Validate`) ✅; provider registry, adapter interface, mock provider, social accounts + credentials ⏳ | ✅ บางส่วน / ⏳ Phase 2 (mock 🧪) / Phase 3 |
-| `internal/publishing` | post/version/target state machine, publishing jobs/attempts, reconcile, lock ต่อบัญชี | ⏳ Phase 2 |
-| `internal/scheduling` | posting rules/slots, next available slot, blackout, timezone math | ⏳ Phase 2 |
-| `internal/media` | media assets/folders, presigned upload, validation, FFmpeg jobs | ⏳ Phase 2 |
-| `internal/approval` | approval requests/history ผูกกับ post version, re-approval policy | ⏳ Phase 2 |
-| `internal/notification` | in-app + e-mail notifications | ⏳ Phase 2 |
-| `internal/integrations` (cms) | Ghost/WordPress/RSS/Sheets, webhook verification, articles | ⏳ Phase 4 |
-| `internal/mcp` + `internal/oauth` | MCP tools, OAuth 2.1 Authorization Server | ⏳ Phase 4 |
-| `internal/ai` | AI provider interface, usage/cost, budget, guardrails | ⏳ Phase 5 |
-| `internal/automation` | trigger/condition/action engine, TCAS planner | ⏳ Phase 5 |
-| `internal/analytics` | snapshot collection, aggregates, export | ⏳ Phase 6 |
+| `internal/social` | capability matrix (`capabilities.yaml`, `Load`, `Validate`) ✅; provider registry, adapter interface, mock provider, social accounts + credentials ✅ | ✅ / 🧪 adapter จริงทดสอบกับ stub |
+| `internal/publishing` | post/version/target state machine, publishing jobs/attempts, reconcile, lock ต่อบัญชี | ✅ |
+| `internal/scheduling` | posting rules/slots, next available slot, blackout, timezone math | ✅ |
+| `internal/media` | media assets/folders, presigned upload, validation, FFmpeg jobs | ✅ |
+| `internal/approval` | approval requests/history ผูกกับ post version, re-approval policy | ✅ |
+| `internal/notify` | in-app + e-mail notifications | ✅ |
+| `internal/integrations` (cms) | Ghost/WordPress/RSS/Sheets, webhook verification, articles | 🧪 |
+| `internal/mcpserver` + `internal/oauthserver` | MCP tools, OAuth 2.1 Authorization Server | 🧪 |
+| `internal/ai` | AI provider interface, usage/cost, budget, guardrails | 🧪 |
+| `internal/automation` | trigger/condition/action engine, TCAS planner | 🧪 |
+| `internal/analytics` | snapshot collection, aggregates, export | 🧪 |
 
 ### 4.3 กฎการพึ่งพา (dependency rules)
 
@@ -226,7 +226,7 @@ flowchart TB
 1. `internal/platform/*` ห้าม import domain module ใด ๆ (ยกเว้น `idempotency` ที่ใช้ `identity` เพื่อหา scope) ✅ ตรวจได้ด้วย `go list` ปัจจุบันเป็นจริง
 2. `internal/rbac`, `internal/config`, `internal/store` ไม่พึ่ง package อื่นของโปรเจกต์ ✅
 3. Domain module ห้ามอ่านหรือเขียนตารางของ module อื่นด้วย query ของตัวเอง ให้เรียกผ่าน **interface ที่ module เจ้าของ export** (เช่น publishing ต้องถาม `social.AccountReader` ไม่ใช่ `SELECT FROM social_accounts` เอง) ⏳ บังคับตั้งแต่ Phase 2 เมื่อมี module ที่สาม
-4. การสื่อสารแบบ async ระหว่าง module ใช้ outbox topic เท่านั้น (`publishing.target.due`, `media.process`, `cms.article.changed`, ...) ⏳
+4. การสื่อสารแบบ async ระหว่าง module ใช้ outbox topic เท่านั้น (`publishing.target.due`, `media.process`, `cms.article.changed`, ...)
 5. ทุก query ของข้อมูลระดับ tenant มี `workspace_id` ใน `WHERE` เสมอ และข้อมูลแบรนด์ต้องผ่าน `Access.CanAccessBrand` (AGENTS.md กฎข้อ 3) ✅
 6. ข้อยกเว้นที่มีอยู่ตอนนี้ (บันทึกไว้เพื่อแก้): `internal/workspace` import helper ของ `internal/auth` (`NewAPIKeyToken`, `NormalizeEmail`, `ValidTimezone`, `InvitationTTL`) และ `auth` import `workspace/slug` ควรย้าย helper กลุ่มนี้ไป `internal/platform/validate` หรือ `internal/identity` ก่อนเพิ่ม module ใหม่ ⏳
 
@@ -398,9 +398,9 @@ sequenceDiagram
 
 ---
 
-## 8. Publishing Pipeline (⏳ Phase 2/3)
+## 8. Publishing Pipeline ✅
 
-> ทั้งหัวข้อนี้เป็น **⏳ Planned** Phase 2 ทำงานกับ Mock Provider (🧪) และ Phase 3 ต่อแพลตฟอร์มจริง (🔑 ต้องผ่าน App Review / ซื้อ credits / ได้ credential) ข้อเท็จจริงของแต่ละแพลตฟอร์มอ้างอิง `docs/research/*` และ [SOCIAL_API_MATRIX.md](SOCIAL_API_MATRIX.md)
+> โค้ดอยู่ใน `internal/publishing` ทดสอบกับ mock และ stub (🧪); การเผยแพร่ไปแพลตฟอร์มจริงยังไม่เคยทำ (🔑)
 
 ### 8.1 โมเดลข้อมูลหลัก
 
@@ -555,7 +555,7 @@ MASTER_PROMPT §6.2 กำหนดให้ตรวจ "ก่อนสร้�
 
 ## 9. Provider Adapter และ Mock Provider
 
-### 9.1 Interface (⏳ Phase 2, package `internal/social`)
+### 9.1 Interface ✅ (package `internal/social`)
 
 ```go
 package social
@@ -642,12 +642,12 @@ flowchart LR
 
 | กติกา | รายละเอียด | สถานะ |
 |---|---|---|
-| Mock อยู่ package แยก `internal/social/mock` | ไม่มีโค้ด mock ปนใน adapter จริง (กฎข้อ 7) | ⏳ Phase 2 |
-| Mock เลือกไม่ได้ใน production | registry ไม่ register `mock` เมื่อ `APP_ENV=production`; config validation ล้มถ้าตั้ง `ENABLE_MOCK_PROVIDER=true` ใน production; worker ปฏิเสธ target ที่บัญชีเป็น provider `mock` ใน production และ log error | ⏳ Phase 2 |
-| ไม่ใช้ build tag | เลือก registry flag แทน เพื่อให้ binary เดียวกันทดสอบได้ทุก environment และ test ไม่ต้อง build หลายแบบ (เหตุผลใน ADR-016) | ⏳ |
-| Mock scenario ที่กำหนดได้ | `success`, `fail_retryable_n`, `rate_limited`, `auth_expired`, `permanent`, `timeout_after_send` (ใช้ทดสอบ UNKNOWN), `slow` และกำหนดผล reconcile ได้ ใช้ใน contract test ร่วมกับ adapter จริง | ⏳ |
-| Gate การโพสต์จริงชั้นที่ 1 | env `ALLOW_REAL_PUBLISHING` ค่าเริ่มต้น `false` ทุก environment (`.env.example` ระบุไว้แล้วในส่วน Planned) | ⏳ Phase 3 |
-| Gate ชั้นที่ 2 | `social_accounts.publish_mode` = `validate_only` เป็นค่าเริ่มต้นของบัญชีที่เชื่อมต่อนอก production เจ้าของต้องเปลี่ยนเป็น `live` เอง (มี audit) | ⏳ Phase 3 |
+| Mock อยู่ package แยก `internal/social/mock` | ไม่มีโค้ด mock ปนใน adapter จริง (กฎข้อ 7) | ✅ |
+| Mock เลือกไม่ได้ใน production | registry ไม่ register `mock` เมื่อ `APP_ENV=production`; config validation ล้มถ้าตั้ง `ALLOW_MOCK_PROVIDER=true` ใน production; worker ปฏิเสธ target ที่บัญชีเป็น provider `mock` ใน production และ log error | ✅ |
+| ไม่ใช้ build tag | เลือก registry flag แทน เพื่อให้ binary เดียวกันทดสอบได้ทุก environment และ test ไม่ต้อง build หลายแบบ (เหตุผลใน ADR-016) | ✅ |
+| Mock scenario ที่กำหนดได้ | `success`, `fail_retryable_n`, `rate_limited`, `auth_expired`, `permanent`, `timeout_after_send` (ใช้ทดสอบ UNKNOWN), `slow` และกำหนดผล reconcile ได้ ใช้ใน contract test ร่วมกับ adapter จริง | ✅ |
+| Gate การโพสต์จริงชั้นที่ 1 | env `ALLOW_REAL_PUBLISHING` ค่าเริ่มต้น `false` ทุก environment | ✅ |
+| Gate ชั้นที่ 2 | `social_accounts.publish_mode` = `validate_only` เป็นค่าเริ่มต้นของบัญชีที่เชื่อมต่อนอก production เจ้าของต้องเปลี่ยนเป็น `live` เอง (มี audit) | ✅ |
 
 ---
 
@@ -660,20 +660,20 @@ flowchart LR
 | โครงสร้าง | `schema_version`, `verified_at`, `capability_keys` 18 ตัว (`oauth`, `token_refresh`, `token_lifetime`, `account_validation`, `text`, `image`, `video`, `carousel`, `reels_short`, `stories`, `first_comment`, `analytics`, `delete`, `edit`, `native_schedule`, `sandbox_test_mode`, `app_review`, `pricing`) ครบทุก platform 13 ตัว (`facebook`, `instagram`, `threads`, `x`, `tiktok`, `youtube`, `youtube_shorts`, `linkedin`, `pinterest`, `line_oa`, `google_business`, `bluesky`, `mastodon`) | ✅ |
 | การตรวจ | `Matrix.Validate`: ทุก platform มีครบทุก key, status เป็น `supported`/`partial`/`not_supported`/`unverified`, ถ้าไม่ใช่ `supported` ต้องมี `reason_th`, `source` ต้องเป็น https | ✅ `TestEmbeddedMatrixIsValid`, `TestKnownPlatformLimits`, `TestValidateRejectsMissingReason` |
 | ฟิลด์เสริม | `media_delivery`, `idempotency`, `enable_when` (feature flag / flag ระดับบัญชี), `ui_hint` (ตอนนี้ Go struct ยังไม่ map ฟิลด์เหล่านี้ ใช้แค่ `status`, `reason_th`, `source`, `note`) | ✅ ข้อมูล / ⏳ การใช้งาน Phase 2 |
-| การซิงก์กับเอกสาร | ตอนนี้คัดลอกด้วยมือ (คอมเมนต์ในไฟล์ระบุ "Edit the matrix, then re-extract") ควรเพิ่มสคริปต์ extract และ CI `git diff --exit-code` แบบเดียวกับ `sqlc diff` | ⏳ Phase 2 |
+| การซิงก์กับเอกสาร | ตอนนี้คัดลอกด้วยมือ (คอมเมนต์ในไฟล์ระบุ "Edit the matrix, then re-extract") ควรเพิ่มสคริปต์ extract และ CI `git diff --exit-code` แบบเดียวกับ `sqlc diff` | ⏳ |
 
-กติกาการใช้งาน (⏳ Phase 2 เมื่อมี provider):
+กติกาการใช้งาน:
 
 - ความสามารถที่ใช้จริง = matrix ∩ flag ระดับบัญชี (เช่น `tiktok.direct_post_audited`, `x.premium`, ประเภทบัญชี Instagram, `linkedin.cm_tier`) ∩ `publish_mode`
 - `unverified` และ `partial` ถือว่า **ปิด** จนกว่าเงื่อนไขใน `enable_when` เป็นจริง (`Capability.Enabled()` คืน true เฉพาะ `supported`) UI ต้องปิดปุ่มพร้อม `reason_th` (§6.3) และ API/MCP ตอบ `capability_not_supported` แทนการพยายามเรียก
-- backend validator (ก่อนสร้างคิว) และ UI ใช้ข้อมูลชุดเดียวกัน endpoint `GET /api/v1/capabilities` และ MCP `get_account_status` จะคืนข้อมูลชุดนี้ ⏳
+- backend validator (ก่อนสร้างคิว) และ UI ใช้ข้อมูลชุดเดียวกัน endpoint `GET /api/v1/capabilities` และ MCP `get_account_status` คืนข้อมูลชุดนี้ ✅
 - ชื่อใน matrix (`facebook`, `youtube_shorts`) เป็นชื่อ "ช่องทาง" ส่วน `social_accounts.provider` ใน DATABASE_SCHEMA ใช้ `facebook_page` และ YouTube Shorts เป็นบัญชี `youtube` ที่ `content_format = short`; Phase 2 ต้องมีตาราง map หรือรวมชื่อให้เป็นชุดเดียว
 
 ---
 
 ## 11. Media Pipeline
 
-> ⏳ Phase 2 (🔑 ต้องมี S3 IAM credential ของ bucket `dream-social-media`) ค่า env วางแผนไว้แล้วใน `.env.example`: `S3_BUCKET`, `S3_REGION`, `S3_ENDPOINT`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`, `MEDIA_SIGNED_URL_TTL=6h`
+> ✅ เก็บใน local disk หรือ S3 ที่เข้ากันได้ (`MEDIA_DRIVER`) ค่า env อยู่ใน `.env.example`
 
 ```mermaid
 sequenceDiagram
@@ -714,12 +714,12 @@ sequenceDiagram
 
 ## 12. Scheduling Engine
 
-> ⏳ Phase 2 (กฎพื้นฐาน) / Phase 5 (best time, smart scheduling) ค่าเริ่มต้นของแบรนด์ถูกเก็บแล้วใน `brands.publishing_rules` ✅ (`min_interval_minutes=120`, `reels_min_lead_minutes=45`, `duplicate_check`, `block_expired_content` จาก `workspace.DefaultPublishingRules`)
+> ✅ กฎ เวลาโพสต์ประจำ ช่วงงด วันหยุด (ตั้งได้ผ่าน API และหน้าแบรนด์; กฎรายบัญชีแทนตัวเลขของแบรนด์ ส่วนช่วงงดและวันหยุดบวกรวม) และเวลาที่ดีที่สุดจากสถิติ / ค่าเริ่มต้นของแบรนด์ถูกเก็บแล้วใน `brands.publishing_rules` ✅ (`min_interval_minutes=120`, `reels_min_lead_minutes=45`, `duplicate_check`, `block_expired_content` จาก `workspace.DefaultPublishingRules`)
 
 ### 12.1 หลักการเวลา
 
 - เก็บเวลาใน DB เป็น `timestamptz` (UTC) เสมอ connection ของ pgx ตั้ง `timezone=UTC` และ scan เป็น UTC ทำให้ JSON ทุกตัวเป็น RFC 3339 ลงท้าย `Z` ✅ (`internal/platform/db/db.go:28-36`, ตรวจโดย `TestLoginSessionLogout`)
-- กฎที่เป็น "เวลาบนนาฬิกา" (slot 09:00, blackout 22:00-07:00, วันหยุด) เก็บเป็น `time`/`date` + IANA zone ของแบรนด์หรือบัญชี (`brands.timezone` ค่าเริ่มต้น `Asia/Bangkok`) แล้วแปลงเป็น UTC ตอนคำนวณด้วย `time.LoadLocation` ของ Go (image `gcr.io/distroless/static` มี tzdata อยู่แล้ว; จะเพิ่ม smoke test ใน container และอาจฝัง `time/tzdata` เป็นตัวสำรอง) ⏳
+- กฎที่เป็น "เวลาบนนาฬิกา" (slot 09:00, blackout 22:00-07:00, วันหยุด) เก็บเป็น `time`/`date` + IANA zone ของแบรนด์หรือบัญชี (`brands.timezone` ค่าเริ่มต้น `UTC`) แล้วแปลงเป็น UTC ตอนคำนวณด้วย `time.LoadLocation` ของ Go (image `gcr.io/distroless/static` มี tzdata อยู่แล้ว; จะเพิ่ม smoke test ใน container และอาจฝัง `time/tzdata` เป็นตัวสำรอง) ⏳
 - Asia/Bangkok ไม่มี DST (UTC+7 ตลอด) แต่ระบบรองรับแบรนด์ในโซนที่มี DST:
   - เวลาที่ **ไม่มีอยู่จริง** (spring forward เช่น 02:30 ของ America/New_York วันที่ 2027-03-14) → เลื่อนไปเวลาที่ถูกต้องถัดไป (03:00) และแสดงคำเตือน
   - เวลาที่ **เกิดสองครั้ง** (fall back เช่น 01:30 ของวันที่ 2027-11-07) → ใช้ครั้งแรก (offset ก่อนเปลี่ยน) และบันทึก offset ที่เลือก
@@ -761,7 +761,7 @@ flowchart TD
 
 ## 13. AI Provider, ต้นทุน และ Fact Guardrails
 
-> ⏳ Phase 5 (🔑 ต้องมี API key ของผู้ให้บริการ) ค่าตั้งต่อแบรนด์ถูกเก็บแล้วใน `brands.ai_settings` ✅ (system prompt, tone, audience, forbidden words, hashtag/CTA/logo rules, model, `monthly_budget_thb`)
+> 🧪 ทำแล้ว ทดสอบกับ stub (🔑 ต้องมี API key ของผู้ให้บริการ) ค่าตั้งต่อแบรนด์ถูกเก็บแล้วใน `brands.ai_settings` ✅ (system prompt, tone, audience, forbidden words, hashtag/CTA/logo rules, model, `monthly_budget_thb`)
 
 ```go
 package ai
@@ -797,7 +797,7 @@ type Request struct {
 
 ## 14. CMS Integration และ Webhook
 
-> ⏳ Phase 4 ตาราง `websites` (`cms_type` = none/ghost/wordpress/custom/rss) มีแล้ว ✅
+> 🧪 ทำแล้ว (`internal/integrations`) ตาราง `websites` (`cms_type` = none/ghost/wordpress/custom/rss) มีแล้ว ✅
 
 ```mermaid
 sequenceDiagram
@@ -838,7 +838,7 @@ sequenceDiagram
 
 ## 15. Automation Engine
 
-> ⏳ Phase 5
+> 🧪 ทำแล้ว (`internal/automation`)
 
 ```mermaid
 flowchart LR
@@ -862,7 +862,7 @@ flowchart LR
 
 ## 16. MCP Server
 
-> ⏳ Phase 4 รายละเอียดครบใน [MCP_SPECIFICATION.md](MCP_SPECIFICATION.md)
+> ✅ รายละเอียดครบใน [MCP_SPECIFICATION.md](MCP_SPECIFICATION.md)
 
 ```mermaid
 flowchart LR
@@ -887,9 +887,9 @@ flowchart LR
 | Health | `/healthz` (liveness), `/readyz` (postgres, redis) ในทุก process; Docker healthcheck ใช้ `/app/api healthcheck <url>` | ✅ |
 | Metrics | Prometheus `/metrics` ป้องกันด้วย `METRICS_TOKEN` และ Caddy บล็อกจากภายนอก; HTTP count/latency ต่อ route + Go/process collectors | ✅ |
 | Logs | slog JSON, `request_id`, `service`, redaction ตามชื่อ key, access log ไม่มี query string | ✅ |
-| Metrics ของคิว | outbox ต่อสถานะ (`CountOutboxByStatus` มี query แล้ว), publishing jobs due/dead, เวลาค้างของ dispatched, Asynq queue size | ⏳ Phase 2 |
-| Tracing / error tracking | OpenTelemetry (OTLP) + Sentry (`SENTRY_DSN`, `OTEL_EXPORTER_OTLP_ENDPOINT`) | ⏳ Phase 7 |
-| Dashboard / alert | Grafana + alert: outbox dead > 0, dispatched ค้าง > 30 นาที, `/readyz` ล้ม, token ใกล้หมดอายุ, AI budget 80% | ⏳ Phase 7 |
+| Metrics ของคิว | outbox ต่อสถานะ (`CountOutboxByStatus` มี query แล้ว), publishing jobs due/dead, เวลาค้างของ dispatched, Asynq queue size | ✅ |
+| Tracing / error tracking | OpenTelemetry (OTLP) + Sentry (`SENTRY_DSN`, `OTEL_EXPORTER_OTLP_ENDPOINT`) | ✅ |
+| Dashboard / alert | Grafana + alert: outbox dead > 0, dispatched ค้าง > 30 นาที, `/readyz` ล้ม, token ใกล้หมดอายุ, AI budget 80% | ✅ `infrastructure/monitoring` |
 
 ---
 
@@ -921,14 +921,14 @@ ADR บันทึกการตัดสินใจที่ย้อนก�
 | [ADR-008](#adr-008-transactional-outbox--asynq-redis-เป็นแค่-transport) | Transactional outbox + Asynq | Accepted ✅ |
 | [ADR-009](#adr-009-scheduler-หลาย-instance-ด้วย-postgresql-advisory-lock) | Scheduler + advisory lock | Accepted ✅ |
 | [ADR-010](#adr-010-idempotency-store-ใน-postgresql) | Idempotency store ใน PostgreSQL | Accepted ✅ |
-| [ADR-011](#adr-011-ไม่รับประกัน-exactly-once-ใช้-at-least-once--unknown--reconcile) | ไม่รับประกัน exactly-once | Accepted (บังคับใช้ใน outbox ✅, publishing ⏳) |
+| [ADR-011](#adr-011-ไม่รับประกัน-exactly-once-ใช้-at-least-once--unknown--reconcile) | ไม่รับประกัน exactly-once | Accepted (บังคับใช้ใน outbox ✅, publishing ✅) |
 | [ADR-012](#adr-012-super-admin-ไม่มีสิทธิ์เข้าถึงข้อมูล-tenant-โดยอัตโนมัติ) | Super admin ไม่มีสิทธิ์ tenant อัตโนมัติ | Accepted ✅ |
 | [ADR-013](#adr-013-tenant-isolation-ด้วย-workspace_id--composite-fk--404) | Tenant isolation ด้วย composite FK + 404 | Accepted ✅ |
 | [ADR-014](#adr-014-api-key--scopes--สิทธิ์สดของผู้สร้าง-และข้อจำกัด-ai-agent) | API key = scopes ∩ ผู้สร้าง, ข้อจำกัด AI agent | Accepted ✅ |
-| [ADR-015](#adr-015-เวลาเก็บเป็น-utc-กฎเวลาใช้-iana-zone-ของแบรนด์) | UTC + IANA zone ของแบรนด์ | Accepted ✅ (กฎ scheduling ⏳) |
-| [ADR-016](#adr-016-mock-provider-ใช้-registry-flag-ไม่ใช่-build-tag) | Mock provider ด้วย registry flag | Proposed ⏳ Phase 2 |
-| [ADR-017](#adr-017-lock-ต่อ-social-account-ด้วย-lease-ใน-postgresql) | Lease lock ต่อ social account | Proposed ⏳ Phase 2 |
-| [ADR-018](#adr-018-oauth-21-authorization-server-ในตัวสำหรับ-mcp) | OAuth 2.1 AS ในตัวสำหรับ MCP | Proposed ⏳ Phase 4 |
+| [ADR-015](#adr-015-เวลาเก็บเป็น-utc-กฎเวลาใช้-iana-zone-ของแบรนด์) | UTC + IANA zone ของแบรนด์ | Accepted ✅ (กฎ scheduling ✅) |
+| [ADR-016](#adr-016-mock-provider-ใช้-registry-flag-ไม่ใช่-build-tag) | Mock provider ด้วย registry flag | Accepted ✅ |
+| [ADR-017](#adr-017-lock-ต่อ-social-account-ด้วย-lease-ใน-postgresql) | Lease lock ต่อ social account | Accepted ✅ |
+| [ADR-018](#adr-018-oauth-21-authorization-server-ในตัวสำหรับ-mcp) | OAuth 2.1 AS ในตัวสำหรับ MCP | Accepted ✅ |
 | [ADR-019](#adr-019-sqlc--goose-แบบ-embed-migration-ต้องย้อนกลับได้) | sqlc + goose embed | Accepted ✅ |
 | [ADR-020](#adr-020-rate-limiter-แบบ-fail-open) | Rate limiter fail-open | Accepted ✅ |
 | [ADR-021](#adr-021-oauth-access-token-แบบ-opaque) | OAuth access token แบบ opaque และกติกา refresh ที่เข้มกว่ามาตรฐาน | Accepted ✅ |
@@ -1015,7 +1015,7 @@ ADR บันทึกการตัดสินใจที่ย้อนก�
 
 ### ADR-011: ไม่รับประกัน exactly-once ใช้ at-least-once + UNKNOWN + reconcile
 
-**สถานะ:** Accepted (outbox ✅, publishing ⏳)
+**สถานะ:** Accepted (outbox ✅, publishing ✅)
 
 - **Context:** §6.7 "ห้ามรับประกัน Exactly-once หาก Provider ไม่รองรับ" research พบว่ามีเพียง Threads (container id), X/Mastodon/LINE (idempotency header) ที่ dedupe ได้ แพลตฟอร์มอื่นไม่มี
 - **Decision:** pipeline ภายในเป็น at-least-once และ handler idempotent; การโพสต์จริงใช้ write-ahead attempt, timeout หลังส่ง = `UNKNOWN`, reconcile ก่อน retry ทุกครั้ง, ใช้ idempotency key ของแพลตฟอร์มเมื่อมี
@@ -1047,7 +1047,7 @@ ADR บันทึกการตัดสินใจที่ย้อนก�
 
 ### ADR-015: เวลาเก็บเป็น UTC กฎเวลาใช้ IANA zone ของแบรนด์
 
-**สถานะ:** Accepted ✅ (scheduling rules ⏳)
+**สถานะ:** Accepted ✅ (scheduling rules ✅)
 
 - **Context:** §6.5 เก็บ timestamp เป็น UTC แปลงตาม IANA เมื่อแสดงผล ผู้ใช้หลักอยู่ Asia/Bangkok แต่ต้องรองรับแบรนด์ในโซนอื่น
 - **Decision:** คอลัมน์เวลาเป็น `timestamptz`, connection `timezone=UTC`, pgx scan เป็น UTC, API ส่ง RFC 3339 ลงท้าย `Z`; workspace/brand/user มีคอลัมน์ `timezone` (IANA ตรวจด้วย `time.LoadLocation`); กฎแบบนาฬิกาเก็บเป็นเวลาท้องถิ่น + zone และแปลงตอนคำนวณ
@@ -1055,7 +1055,7 @@ ADR บันทึกการตัดสินใจที่ย้อนก�
 
 ### ADR-016: Mock provider ใช้ registry flag ไม่ใช่ build tag
 
-**สถานะ:** Proposed ⏳ Phase 2
+**สถานะ:** Accepted ✅
 
 - **Context:** กฎข้อ 6-7, 18: ห้าม mock data ใน production, แยก mock ออกจาก real ชัดเจน และห้ามโพสต์จริงโดยไม่ได้รับอนุญาต
 - **Decision:** mock อยู่ `internal/social/mock`; registry จะไม่ register mock เมื่อ `APP_ENV=production` และ config ล้มถ้าเปิด mock ใน production; real adapter ส่งจริงได้เฉพาะเมื่อ `ALLOW_REAL_PUBLISHING=true` และบัญชีอยู่ `publish_mode=live`
@@ -1063,7 +1063,7 @@ ADR บันทึกการตัดสินใจที่ย้อนก�
 
 ### ADR-017: Lock ต่อ social account ด้วย lease ใน PostgreSQL
 
-**สถานะ:** Proposed ⏳ Phase 2
+**สถานะ:** Accepted ✅
 
 - **Context:** §6.7 ต้องมี distributed lock; การโพสต์วิดีโออาจใช้เวลาหลายนาที advisory lock ต้องถือ connection ตลอด
 - **Decision:** ตาราง `social_account_locks` (lease_until, holder, fencing_token) ต่ออายุทุก 30 วินาที หมดอายุใน 2 นาที; token refresh ใช้ `SELECT ... FOR UPDATE` บนแถว credential
@@ -1071,7 +1071,7 @@ ADR บันทึกการตัดสินใจที่ย้อนก�
 
 ### ADR-018: OAuth 2.1 Authorization Server ในตัวสำหรับ MCP
 
-**สถานะ:** Proposed ⏳ Phase 4
+**สถานะ:** Accepted ✅
 
 - **Context:** ChatGPT ต้องใช้ OAuth 2.1 + PKCE S256 สำหรับข้อมูลผู้ใช้และ write tool และใช้ API key ไม่ได้ (docs/research/mcp.md)
 - **Decision:** ทำ AS ใน `api` (ใช้ session login + 2FA เดิม) รองรับ CIMD เป็นหลัก DCR เป็นทางสำรอง, consent เลือก workspace/แบรนด์/scope, access token อายุสั้นแบบ JWT (ES256) มี `aud` = URL ของ MCP, refresh token แบบหมุน; MCP server เป็น resource server

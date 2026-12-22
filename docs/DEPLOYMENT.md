@@ -135,7 +135,7 @@ docker compose up -d
 ## Monitoring
 
 - `/readyz` ของ api (ผ่าน Caddy ถูกปิดไว้ — ตรวจจากภายใน `docker compose exec api /app/api healthcheck http://127.0.0.1:8080/readyz`)
-- `/metrics` ของ api/worker/scheduler (port 8080/8081/8082 ภายใน network) สำหรับ Prometheus + Grafana (⏳ Phase 7: `infrastructure/monitoring`)
+- `/metrics` ของ api/worker/scheduler (port 8080/8081/8082 ภายใน network) สำหรับ Prometheus + Grafana (`infrastructure/monitoring` และ `docker-compose.monitoring.yml`)
 - Log เป็น JSON ทาง stdout → `docker compose logs -f api worker scheduler`; ทุก request มี `request_id`
 - สัญญาณที่ต้อง alert: `/readyz` 503, outbox `pending` ค้างนาน, จำนวน `dead`, 5xx rate, การ login ล้มเหลวพุ่ง
 

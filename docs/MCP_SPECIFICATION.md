@@ -2,8 +2,8 @@
 
 > ในเอกสารนี้ “แบรนด์ A” และ “แบรนด์ B” เป็นชื่อสมมติ Dream Social ใช้ได้กับทุกแบรนด์ (ต้นฉบับ MASTER_PROMPT ยกแบรนด์ของเจ้าของ เช่น SunnyBooks มาเป็นตัวอย่าง)
 
-> ปรับปรุงล่าสุด 2026-12-21 (Asia/Bangkok) · ผู้รับผิดชอบ: MCP Integration Engineer (doc-arch)
-> **สถานะทั้งเอกสาร: ⏳ Planned (Phase 4)** ตอนนี้ `cmd/mcp-server` เป็น stub ที่พิมพ์ "not implemented yet" แล้ว exit code 2 (`cmd/mcp-server/main.go`) ยังไม่มี tool ใดใช้งานได้
+> ปรับปรุงล่าสุด 2026-12-22 (Asia/Bangkok) · ผู้รับผิดชอบ: MCP Integration Engineer (doc-arch)
+> เอกสารนี้เขียนเป็นแบบก่อนลงมือ: เครื่องหมาย ⏳ ในตารางด้านล่างเป็นของแบบร่าง สถานะจริงคือย่อหน้า "สถานะ" ถัดไป และโค้ดใน `internal/mcpserver` / `internal/oauthserver` เป็นความจริง
 > ข้อเท็จจริงของโปรโตคอลอ้างอิง [docs/research/mcp.md](research/mcp.md) (ตรวจจาก official docs เมื่อ 2026-12-21) ข้อที่เป็นการออกแบบของเราเองระบุว่า (ข้อเสนอ) ในงานวิจัย และเป็น "การตัดสินใจ" ในเอกสารนี้
 > เอกสารที่เกี่ยวข้อง: [ARCHITECTURE.md](ARCHITECTURE.md#16-mcp-server) · [SECURITY.md](SECURITY.md) · [DATABASE_SCHEMA.md](DATABASE_SCHEMA.md#712-oauth-สำหรับ-mcp-oauth_clients-oauth_grants-oauth_authorization_codes-oauth_refresh_tokens--phase-4-00011_oauth_mcp) · [TEST_PLAN.md](TEST_PLAN.md)
 
@@ -13,7 +13,7 @@
 | ⏳ Planned (Phase 4) | ทุกอย่างที่เป็น MCP/OAuth ในเอกสารนี้ |
 | 🔑 Waiting | การทดสอบกับ ChatGPT ต้องใช้บัญชีที่รองรับ custom MCP (Business/Enterprise/Edu ยืนยันแล้ว, Plus/Pro ยัง UNVERIFIED) และโดเมน HTTPS สาธารณะ |
 
-> **สถานะ 2026-12-22:** server ทำงานแล้ว 31 จาก 44 tools อีก 13 tools (analytics 7, automation 4, `import_article`, `generate_social_posts`) ตอบ `not_available` จนกว่าระบบนั้นจะเสร็จ ยังไม่ได้ทดสอบกับ ChatGPT หรือ Claude จริง วิธีเชื่อมต่อและข้อจำกัดอยู่ใน [internal/mcpserver/README.md](../internal/mcpserver/README.md)
+> **สถานะ 2026-12-22:** server และ OAuth 2.1 ทำงานแล้ว tool ของ analytics, automation, import และ AI ต่อกับระบบจริงแล้ว และตอบ `not_available` เฉพาะเมื่อส่วนนั้นไม่ได้ตั้งค่า (เช่น ยังไม่มี AI provider) ยังไม่ได้ทดสอบกับ ChatGPT หรือ Claude จริง วิธีเชื่อมต่อและข้อจำกัดอยู่ใน [internal/mcpserver/README.md](../internal/mcpserver/README.md)
 >
 > **ต่างจากแบบร่าง:** `cancel_post` ต้องมี `social:schedule` และ `social:read` ด้วย · `approve_post`, `resume_queue`, การตั้งเวลาที่ใกล้กว่า 15 นาที และ `update_draft` บนโพสต์ที่ไม่ใช่ DRAFT/REJECTED ต้องมี `confirmation_token` · token นี้พิสูจน์ว่ามีการดูตัวอย่างผลแล้วเท่านั้น ไม่ได้พิสูจน์ว่ามีคนตกลง
 >
@@ -83,11 +83,11 @@ sequenceDiagram
 | MCP endpoint | `https://social.example.com/mcp` (canonical resource URI ไม่มี trailing slash) รับ `POST`; `GET`/`DELETE` ตอบ `405` ในโหมด stateless | ⏳ |
 | Protected Resource Metadata | `GET /.well-known/oauth-protected-resource/mcp` และ `/.well-known/oauth-protected-resource` (RFC 9728) | ⏳ |
 | Authorization Server metadata | `GET /.well-known/oauth-authorization-server` (RFC 8414) และ `/.well-known/openid-configuration` (ถ้าเปิด OIDC scopes) issuer = `https://social.example.com` | ⏳ |
-| AS endpoints | `/oauth/authorize`, `/oauth/token`, `/oauth/revoke`, `/oauth/register` (DCR, fallback), `/oauth/jwks.json`, หน้า consent `/oauth/consent` (Next.js) | ⏳ |
+| AS endpoints | `/oauth/authorize`, `/oauth/token`, `/oauth/revoke`, `/oauth/register` (DCR, fallback), หน้า consent `/oauth/consent` (Next.js) | ⏳ |
 | Routing | Caddy ส่ง `/mcp` และ `/.well-known/oauth-protected-resource*` ไป `mcp-server:8083`; `/oauth/*` และ `/.well-known/oauth-authorization-server` ไป `api:8080` | ⏳ |
 | Header ที่ตรวจ | `MCP-Protocol-Version` ต้องตรงกับ `_meta` ใน body (`400` + `-32020` ถ้าไม่ตรง), `Mcp-Method`/`Mcp-Name` ต้องตรงกับ body (SDK ตรวจ), body สูงสุด 1 MiB (`MaxRequestBodyBytes`) | ⏳ |
 | Origin | middleware ของเรา: ถ้ามี `Origin` และไม่อยู่ใน allowlist ตอบ `403` (ตามสเปก) request จาก ChatGPT/Claude เป็น server-to-server (การส่ง `Origin` ของสองเจ้านี้ยัง UNVERIFIED) | ⏳ |
-| Server `instructions` | สั้นและใส่สาระใน 512 ตัวอักษรแรก: "Dream Social manages scheduled social posts per brand. Times are Asia/Bangkok unless an offset is given. Always pass workspace_id and brand_id, use a new idempotency_key per intent, call dry_run before publish/cancel/pause, never invent facts such as dates, quotas or fees." | ⏳ |
+| Server `instructions` | สั้น: จัดการโพสต์ตั้งเวลาต่อแบรนด์ เวลาที่ไม่ระบุ zone คือเขตเวลาของแบรนด์ ให้ส่ง `workspace_id`/`brand_id`, ใช้ `idempotency_key` ใหม่ต่อเจตนา, dry_run ก่อน publish/cancel/pause/approve และอย่าแต่งข้อเท็จจริง (`internal/mcpserver/server.go`) | ✅ |
 | `tools/list` | ส่งรายการเดียวกันให้ทุกคน (ไม่กรองตาม scope) เพื่อให้ step-up ทำงานและ snapshot ของ ChatGPT คงที่; ลำดับคงที่; ตั้ง `ttlMs`/`cacheScope` ด้วย `SetCacheable` | ⏳ |
 | Pagination ของผลลัพธ์ | tool แบบ list รับ `cursor` + `limit` (≤ 50) คืน `next_cursor` (opaque, HMAC-signed, ผูก user+workspace+query) เพราะ claude.ai จำกัดผลลัพธ์ราว 150,000 ตัวอักษร | ⏳ |
 | Output | ทุก tool มี `outputSchema` และคืน `structuredContent` เป็น object พร้อม serialize JSON เดียวกันใน `content[0].text` เพื่อ client รุ่นเก่า | ⏳ |
