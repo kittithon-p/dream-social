@@ -109,5 +109,7 @@
   "apidocs.request": "Cuerpo de la solicitud",
   "apidocs.responses": "Respuestas",
   "apidocs.required": "obligatorio",
-  "apidocs.download": "Descargar el archivo OpenAPI"
+  "apidocs.download": "Descargar el archivo OpenAPI",
+  "notify.billing_past_due.title": "Un pago ha fallado",
+  "notify.billing_past_due.body": "Tu plan se mantiene hasta el {at, datetime}. Actualiza el método de pago en el portal de facturación."
 }

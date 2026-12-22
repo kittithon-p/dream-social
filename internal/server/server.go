@@ -18,6 +18,7 @@ import (
 	"github.com/kittithon-p/dream-social/internal/approval"
 	"github.com/kittithon-p/dream-social/internal/auth"
 	"github.com/kittithon-p/dream-social/internal/automation"
+	"github.com/kittithon-p/dream-social/internal/billing"
 	"github.com/kittithon-p/dream-social/internal/config"
 	"github.com/kittithon-p/dream-social/internal/integrations"
 	"github.com/kittithon-p/dream-social/internal/media"
@@ -43,6 +44,8 @@ import (
 
 // Deps are the shared resources the API needs.
 type Deps struct {
+	// Billing is nil unless BILLING_PROVIDER is set.
+	Billing *billing.Service
 	// Plans is nil unless PLANS_ENABLED is set.
 	Plans   *plans.Guard
 	Cfg     *config.Config
@@ -91,6 +94,7 @@ func New(d Deps) http.Handler {
 	planAPI := &plans.API{Pool: d.Pool, Guard: d.Plans}
 	wsSvc.Extra = func(r chi.Router) {
 		r.With(workspace.Require(rbac.PermWorkspaceRead)).Group(planAPI.WorkspaceRoutes)
+		r.With(workspace.RequireSession, workspace.Require(rbac.PermBillingManage)).Group(d.Billing.WorkspaceRoutes)
 		mediaSvc.Routes(r)
 		accountsSvc.Routes(r)
 		postsSvc.Routes(r)
@@ -144,6 +148,7 @@ func New(d Deps) http.Handler {
 	r.Group(func(r chi.Router) {
 		r.Use(limitByIP(d.Limiter, ratelimit.Rule{Name: "webhook_inbound", Max: 120, Window: time.Minute}))
 		integrationsSvc.PublicRoutes(r)
+		d.Billing.PublicRoutes(r)
 		if d.Automation != nil {
 			d.Automation.PublicRoutes(r)
 		}

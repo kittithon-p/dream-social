@@ -15,7 +15,11 @@ func PlanGuard(cfg *config.Config) *plans.Guard {
 	if !cfg.Plans.Enabled {
 		return nil
 	}
-	return &plans.Guard{Default: cfg.Plans.Default}
+	g := &plans.Guard{Default: cfg.Plans.Default}
+	if cfg.Billing.Provider != "" {
+		g.Fallback = cfg.Billing.FallbackPlan
+	}
+	return g
 }
 
 // checkPlans refuses to start with a configured plan that does not exist: every limited action would fail.

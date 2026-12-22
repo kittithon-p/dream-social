@@ -109,5 +109,7 @@
   "apidocs.request": "请求体",
   "apidocs.responses": "响应",
   "apidocs.required": "必填",
-  "apidocs.download": "下载 OpenAPI 文件"
+  "apidocs.download": "下载 OpenAPI 文件",
+  "notify.billing_past_due.title": "付款失败",
+  "notify.billing_past_due.body": "你的套餐保留至 {at, datetime}。请在账单门户中更新付款方式。"
 }

@@ -109,5 +109,7 @@
   "apidocs.request": "Corps de la requête",
   "apidocs.responses": "Réponses",
   "apidocs.required": "obligatoire",
-  "apidocs.download": "Télécharger le fichier OpenAPI"
+  "apidocs.download": "Télécharger le fichier OpenAPI",
+  "notify.billing_past_due.title": "Un paiement a échoué",
+  "notify.billing_past_due.body": "Votre offre reste active jusqu’au {at, datetime}. Mettez à jour le moyen de paiement dans le portail de facturation."
 }

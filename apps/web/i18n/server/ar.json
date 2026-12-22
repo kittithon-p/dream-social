@@ -105,5 +105,7 @@
   "apidocs.request": "نص الطلب",
   "apidocs.responses": "الاستجابات",
   "apidocs.required": "مطلوب",
-  "apidocs.download": "تنزيل ملف OpenAPI"
+  "apidocs.download": "تنزيل ملف OpenAPI",
+  "notify.billing_past_due.title": "فشلت عملية دفع",
+  "notify.billing_past_due.body": "تبقى خطتك حتى {at, datetime}. حدّث طريقة الدفع في بوابة الفوترة."
 }

@@ -105,5 +105,7 @@
   "apidocs.request": "Тело запроса",
   "apidocs.responses": "Ответы",
   "apidocs.required": "обязательно",
-  "apidocs.download": "Скачать файл OpenAPI"
+  "apidocs.download": "Скачать файл OpenAPI",
+  "notify.billing_past_due.title": "Платёж не прошёл",
+  "notify.billing_past_due.body": "Тариф действует до {at, datetime}. Обновите способ оплаты в разделе оплаты."
 }

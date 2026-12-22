@@ -109,5 +109,7 @@
   "apidocs.request": "요청 본문",
   "apidocs.responses": "응답",
   "apidocs.required": "필수",
-  "apidocs.download": "OpenAPI 파일 다운로드"
+  "apidocs.download": "OpenAPI 파일 다운로드",
+  "notify.billing_past_due.title": "결제에 실패했습니다",
+  "notify.billing_past_due.body": "요금제는 {at, datetime}까지 유지됩니다. 결제 포털에서 결제 수단을 업데이트하세요."
 }

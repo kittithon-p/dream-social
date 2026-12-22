@@ -47,7 +47,7 @@ const planAssignUnassigned = `-- name: PlanAssignUnassigned :execrows
 INSERT INTO workspace_plan_overrides (workspace_id, plan_code, bulk)
 SELECT w.id, $1, true FROM workspaces w WHERE w.deleted_at IS NULL
   AND NOT EXISTS (SELECT 1 FROM workspace_plan_overrides o WHERE o.workspace_id = w.id)
-  AND NOT EXISTS (SELECT 1 FROM workspace_subscriptions s WHERE s.workspace_id = w.id)
+  AND NOT EXISTS (SELECT 1 FROM workspace_subscriptions s WHERE s.workspace_id = w.id AND s.subscription_id IS NOT NULL)
 `
 
 func (q *Queries) PlanAssignUnassigned(ctx context.Context, planCode string) (int64, error) {

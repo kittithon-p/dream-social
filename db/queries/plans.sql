@@ -31,7 +31,7 @@ SELECT * FROM workspace_subscriptions WHERE workspace_id = @workspace_id;
 INSERT INTO workspace_plan_overrides (workspace_id, plan_code, bulk)
 SELECT w.id, @plan_code, true FROM workspaces w WHERE w.deleted_at IS NULL
   AND NOT EXISTS (SELECT 1 FROM workspace_plan_overrides o WHERE o.workspace_id = w.id)
-  AND NOT EXISTS (SELECT 1 FROM workspace_subscriptions s WHERE s.workspace_id = w.id);
+  AND NOT EXISTS (SELECT 1 FROM workspace_subscriptions s WHERE s.workspace_id = w.id AND s.subscription_id IS NOT NULL);
 
 -- name: PlanWorkspaces :many
 SELECT w.id, w.name, w.slug, w.created_at, o.plan_code AS override_code, s.plan_code AS subscription_code, s.status AS subscription_status

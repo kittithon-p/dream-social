@@ -109,5 +109,7 @@
   "apidocs.request": "Nội dung yêu cầu",
   "apidocs.responses": "Phản hồi",
   "apidocs.required": "bắt buộc",
-  "apidocs.download": "Tải tệp OpenAPI"
+  "apidocs.download": "Tải tệp OpenAPI",
+  "notify.billing_past_due.title": "Thanh toán không thành công",
+  "notify.billing_past_due.body": "Gói của bạn vẫn dùng được đến {at, datetime}. Hãy cập nhật phương thức thanh toán trong cổng thanh toán."
 }

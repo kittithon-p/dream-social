@@ -53,7 +53,7 @@ func run() error {
 	}
 	rt.Log.Info("publishing engine ready", "worker_id", content.Engine.WorkerID(), "providers", content.Registry.Keys(),
 		"allow_real_publishing", rt.Cfg.Publishing.AllowRealPublishing)
-	proc := &outbox.Processor{Pool: rt.Pool, Log: rt.Log, Handlers: jobs.Handlers(rt.Keys, mailer, content.Media, content.Integrations, content.Automation)}
+	proc := &outbox.Processor{Pool: rt.Pool, Log: rt.Log, Handlers: jobs.Handlers(rt.Keys, mailer, content.Media, content.Integrations, content.Automation, content.Billing)}
 	srv := asynq.NewServer(rt.RedisOpt, asynq.Config{
 		Concurrency:     rt.Cfg.WorkerConcurrency,
 		Queues:          rt.Cfg.WorkerQueues,

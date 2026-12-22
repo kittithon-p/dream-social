@@ -54,6 +54,8 @@ type Config struct {
 	WorkerQueues map[string]int
 	// Plans is off on a normal installation.
 	Plans PlansConfig
+	// Billing is off unless BILLING_PROVIDER is set.
+	Billing BillingConfig
 
 	Mail       MailConfig
 	Google     GoogleConfig
@@ -87,6 +89,15 @@ type MediaConfig struct {
 type PlansConfig struct {
 	Enabled bool
 	Default string // plan of workspaces the operator said nothing about; "" leaves them unlimited
+}
+
+// BillingConfig connects plans to a payment provider. The secrets come from the environment only.
+type BillingConfig struct {
+	Provider      string // "" (off) or "stripe"
+	FallbackPlan  string // plan of a subscription that ended
+	GraceDays     int    // days a failed payment keeps the plan
+	SecretKey     string
+	WebhookSecret string
 }
 
 // AnalyticsConfig controls metric collection. Collectors call real platforms, so every switch is off by default.
@@ -192,6 +203,10 @@ func Load(getenv func(string) string) (*Config, error) {
 	c.Plans = PlansConfig{
 		Enabled: r.boolean("PLANS_ENABLED", false), Default: r.str("PLAN_DEFAULT", ""),
 	}
+	c.Billing = BillingConfig{
+		Provider: r.str("BILLING_PROVIDER", ""), FallbackPlan: r.str("BILLING_FALLBACK_PLAN", ""), GraceDays: r.integer("BILLING_GRACE_DAYS", 14),
+		SecretKey: r.str("STRIPE_SECRET_KEY", ""), WebhookSecret: r.str("STRIPE_WEBHOOK_SECRET", ""),
+	}
 	c.Publishing = PublishingConfig{
 		AllowRealPublishing: r.boolean("ALLOW_REAL_PUBLISHING", false),
 		AllowMockProvider:   r.boolean("ALLOW_MOCK_PROVIDER", c.Env != EnvProduction),
@@ -232,6 +247,22 @@ func Load(getenv func(string) string) (*Config, error) {
 
 func (c *Config) validate() error {
 	var errs []error
+	switch b := c.Billing; {
+	case b.Provider == "":
+	case b.Provider != "stripe":
+		errs = append(errs, fmt.Errorf("BILLING_PROVIDER must be empty or stripe, got %q", b.Provider))
+	default:
+		// Without a default and a fallback plan, not paying would mean unlimited.
+		if !c.Plans.Enabled || c.Plans.Default == "" || b.FallbackPlan == "" {
+			errs = append(errs, errors.New("BILLING_PROVIDER needs PLANS_ENABLED=true, PLAN_DEFAULT and BILLING_FALLBACK_PLAN"))
+		}
+		if b.SecretKey == "" || b.WebhookSecret == "" {
+			errs = append(errs, errors.New("BILLING_PROVIDER=stripe needs STRIPE_SECRET_KEY and STRIPE_WEBHOOK_SECRET"))
+		}
+		if b.GraceDays < 0 || b.GraceDays > 90 {
+			errs = append(errs, errors.New("BILLING_GRACE_DAYS must be 0-90"))
+		}
+	}
 	switch c.Env {
 	case EnvDevelopment, EnvTest, EnvProduction:
 	default:
@@ -302,7 +333,7 @@ func (c *Config) validate() error {
 // secretKeys hold passwords and keys, alone or inside a URL.
 var secretKeys = []string{
 	"POSTGRES_PASSWORD", "DATABASE_URL", "REDIS_PASSWORD", "REDIS_URL", "ENCRYPTION_KEYS", "METRICS_TOKEN", "SMTP_PASSWORD",
-	"S3_ACCESS_KEY_ID", "S3_SECRET_ACCESS_KEY", "GOOGLE_CLIENT_SECRET", "BOOTSTRAP_PASSWORD",
+	"S3_ACCESS_KEY_ID", "S3_SECRET_ACCESS_KEY", "STRIPE_SECRET_KEY", "STRIPE_WEBHOOK_SECRET", "GOOGLE_CLIENT_SECRET", "BOOTSTRAP_PASSWORD",
 }
 
 // placeholderMarks are parts of the example values in .env.example and in common how-tos.

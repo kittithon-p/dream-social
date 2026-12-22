@@ -109,5 +109,7 @@
   "apidocs.request": "ข้อมูลในคำขอ",
   "apidocs.responses": "คำตอบ",
   "apidocs.required": "จำเป็น",
-  "apidocs.download": "ดาวน์โหลดไฟล์ OpenAPI"
+  "apidocs.download": "ดาวน์โหลดไฟล์ OpenAPI",
+  "notify.billing_past_due.title": "ชำระเงินไม่สำเร็จ",
+  "notify.billing_past_due.body": "แพ็กเกจยังใช้ได้ถึง {at, datetime} โปรดอัปเดตวิธีชำระเงินในหน้าจัดการการชำระเงิน"
 }

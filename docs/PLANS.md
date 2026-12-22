@@ -25,3 +25,18 @@
 `api plans list | set <code> --file plan.json | archive <code> | assign <workspace-slug> <code> | unassign <workspace-slug> | assign-unassigned <code> | usage <workspace-slug>` · `assign-unassigned` ไม่ถือว่า workspace นั้นเป็นลูกค้าที่จ่ายเงิน
 
 Super admin ที่เข้าผ่านเบราว์เซอร์ใช้ `/api/v1/operator/…` ได้ · เจ้าของ workspace ดูการใช้งานที่ `GET /api/v1/workspaces/{id}/plan`
+
+## Billing (Stripe) 🧪 🔑
+
+> ตาม PolyForm Shield 1.0.0 การเก็บเงินจากบุคคลที่สามเพื่อให้บริการตั้งเวลาโพสต์ทำได้เฉพาะเจ้าของโครงการหรือผู้ที่ได้รับอนุญาต
+
+ปิดอยู่จนกว่าจะตั้ง `BILLING_PROVIDER=stripe` · ต้องมี `PLANS_ENABLED=true`, `PLAN_DEFAULT`, `BILLING_FALLBACK_PLAN`, `STRIPE_SECRET_KEY`, `STRIPE_WEBHOOK_SECRET` (ไม่ครบ = ไม่เริ่มทำงาน) · ทดสอบกับ stub เท่านั้น ยังไม่เคยเรียก Stripe จริง
+
+1. สร้าง product/price แบบ recurring ใน Stripe แล้วใส่ `"price_id"` ในไฟล์แพ็กเกจ
+2. เพิ่ม webhook `https://<โดเมน>/webhooks/billing` (ต้องให้ reverse proxy ส่งมาที่ api) เลือก event `checkout.session.completed`, `customer.subscription.*`, `invoice.paid`, `invoice.payment_failed`
+3. เปิด Customer portal ใน Stripe (เปลี่ยนแพ็กเกจ/ยกเลิก/วิธีชำระเงินทำที่นั่น)
+4. workspace ที่มีอยู่ก่อน: `api plans assign-unassigned <code>` ถ้าไม่ต้องการให้ตกไปใช้ `PLAN_DEFAULT`
+
+หลักการ: ข้อมูลบัตรไม่ผ่านเซิร์ฟเวอร์นี้ · webhook บอกเพียงว่ามีอะไรเปลี่ยน ระบบอ่านสถานะปัจจุบันจาก Stripe เอง และอ่านซ้ำวันละครั้ง · `active`/`trialing` ได้แพ็กเกจ, `past_due` ได้ต่ออีก `BILLING_GRACE_DAYS` (14) วันพร้อมแจ้งเตือนครั้งเดียว, อื่น ๆ ใช้ `BILLING_FALLBACK_PLAN` · ราคาที่ไม่ตรงกับแพ็กเกจใด = คงแพ็กเกจเดิมและ log error · subscription ที่สองของลูกค้าเดียวกันถูกเพิกเฉยและ log error (ผู้ดูแลต้องยกเลิกใน Stripe)
+
+ที่มาของ API: [checkout](https://docs.stripe.com/api/checkout/sessions/create) · [customer portal](https://docs.stripe.com/api/customer_portal/sessions/create) · [subscription](https://docs.stripe.com/api/subscriptions/object) · [webhooks](https://docs.stripe.com/webhooks)

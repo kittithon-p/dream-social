@@ -109,5 +109,7 @@
   "apidocs.request": "リクエスト本文",
   "apidocs.responses": "レスポンス",
   "apidocs.required": "必須",
-  "apidocs.download": "OpenAPI ファイルをダウンロード"
+  "apidocs.download": "OpenAPI ファイルをダウンロード",
+  "notify.billing_past_due.title": "支払いに失敗しました",
+  "notify.billing_past_due.body": "プランは {at, datetime} まで利用できます。請求ポータルで支払い方法を更新してください。"
 }

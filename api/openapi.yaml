@@ -788,6 +788,17 @@ paths:
     parameters: [{$ref: '#/components/parameters/WorkspaceID'}]
     put: {tags: [plans], operationId: assignPlan, requestBody: {required: true, content: {application/json: {schema: {type: object, required: [plan_code], properties: {plan_code: {type: string}}}}}}, responses: {'204': {description: assigned}, '404': {$ref: '#/components/responses/NotFound'}, '422': {$ref: '#/components/responses/ValidationFailed'}}}
     delete: {tags: [plans], operationId: unassignPlan, responses: {'204': {description: removed}, '404': {$ref: '#/components/responses/NotFound'}}}
+  /api/v1/workspaces/{workspaceID}/billing:
+    parameters: [{$ref: '#/components/parameters/WorkspaceID'}]
+    get: {tags: [plans], operationId: getBilling, x-permission: billing.manage, description: '404 unless BILLING_PROVIDER is set; browser session only', responses: {'200': {description: OK, content: {application/json: {schema: {type: object, properties: {data: {type: object}}}}}}, '404': {$ref: '#/components/responses/NotFound'}}}
+  /api/v1/workspaces/{workspaceID}/billing/checkout:
+    parameters: [{$ref: '#/components/parameters/WorkspaceID'}]
+    post: {tags: [plans], operationId: startCheckout, x-permission: billing.manage, requestBody: {required: true, content: {application/json: {schema: {type: object, required: [plan_code], properties: {plan_code: {type: string}}}}}}, responses: {'200': {description: OK, content: {application/json: {schema: {type: object, properties: {data: {type: object}}}}}}, '404': {$ref: '#/components/responses/NotFound'}, '409': {$ref: '#/components/responses/Conflict'}, '422': {$ref: '#/components/responses/ValidationFailed'}}}
+  /api/v1/workspaces/{workspaceID}/billing/portal:
+    parameters: [{$ref: '#/components/parameters/WorkspaceID'}]
+    post: {tags: [plans], operationId: openBillingPortal, x-permission: billing.manage, responses: {'200': {description: OK, content: {application/json: {schema: {type: object, properties: {data: {type: object}}}}}}, '404': {$ref: '#/components/responses/NotFound'}, '409': {$ref: '#/components/responses/Conflict'}}}
+  /webhooks/billing:
+    post: {tags: [plans], operationId: receiveBillingWebhook, security: [], description: 'Signed by the payment provider (Stripe-Signature)', requestBody: {required: true, content: {application/json: {schema: {type: object}}}}, responses: {'200': {description: OK, content: {application/json: {schema: {type: object, properties: {data: {type: object}}}}}}, '400': {description: bad body}, '401': {description: bad signature}, '404': {$ref: '#/components/responses/NotFound'}}}
 
 components:
   securitySchemes:
