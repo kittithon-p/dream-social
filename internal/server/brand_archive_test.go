@@ -42,6 +42,11 @@ func TestArchivedBrandHoldsItsPostsAndRefusesNewOnes(t *testing.T) {
 	c.do("POST", wsPath(ws, "/posts/"+post+"/schedule"), map[string]any{"mode": "next_slot"}).expectErr(t, 409, "brand_inactive")
 	c.do("POST", wsPath(ws, "/posts/"+post+"/publish-now"), nil).expectErr(t, 409, "brand_inactive")
 
+	var pause string
+	if err := e.pool.QueryRow(context.Background(), "SELECT id FROM queue_pauses WHERE reason = 'brand_archived'").Scan(&pause); err != nil {
+		t.Fatal(err)
+	}
+	c.do("POST", wsPath(ws, "/queue/resume"), map[string]any{"pause_id": pause}).expectErr(t, 409, "brand_inactive")
 	c.do("PATCH", wsPath(ws, "/brands/"+brand), map[string]any{"status": "active"}).expect(t, 200)
 	if got := status(); got != "SCHEDULED " {
 		t.Fatal(got)

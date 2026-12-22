@@ -649,6 +649,10 @@ func (s *Service) schedule(ctx context.Context, row store.TcasReminder) error {
 			*post.ApprovedVersionID != *post.CurrentVersionID {
 			return nil
 		}
+		// An archived brand: the reminder waits; it is missed only if its day passes.
+		if b, err := q.GetBrand(ctx, store.GetBrandParams{WorkspaceID: post.WorkspaceID, ID: post.BrandID}); err == nil && b.Status != "active" {
+			return nil
+		}
 		now := s.Now()
 		planned := *row.PlannedAt
 		at := planned

@@ -737,6 +737,12 @@ func (s *Service) handleResume(w http.ResponseWriter, r *http.Request) error {
 		if pause.ResumedAt != nil {
 			return codedError(http.StatusConflict, "already_resumed", nil)
 		}
+		// The hold of an archived brand ends by making the brand active again, which gives the posts new times.
+		if pause.PausedByType == "system" && pause.Reason == brandArchivedReason && pause.BrandID != nil {
+			if b, err := q.GetBrand(ctx, store.GetBrandParams{WorkspaceID: a.WorkspaceID, ID: *pause.BrandID}); err == nil && b.Status != "active" {
+				return codedError(http.StatusConflict, "brand_inactive", nil)
+			}
+		}
 		_, uid, _ := actorFields(ctx)
 		if _, err := q.ResumeQueuePause(ctx, store.ResumeQueuePauseParams{ResumedBy: uid, WorkspaceID: a.WorkspaceID, ID: pause.ID}); err != nil {
 			return err

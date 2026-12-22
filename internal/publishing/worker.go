@@ -320,16 +320,17 @@ func (e *Engine) recheck(ctx context.Context, tx pgx.Tx, r *run) (bool, error) {
 	if err != nil {
 		return false, err
 	}
+	r.brand = brand
+	if r.reconcile && (t.Status == StatusProcessing || t.Status == StatusUnknown || t.Status == StatusQueued) {
+		// The previous attempt may have published already: only ask the provider, never re-check expiry/pauses here.
+		// This holds for an archived brand too: "paused" would say that nothing went out.
+		return e.recheckProvider(ctx, tx, r)
+	}
 	// An archived brand can come back: its post waits like one of a paused queue.
 	if brand.Status != "active" {
 		runAt := e.now().Add(e.opt.PauseRecheckDelay)
 		return true, e.applyFinish(ctx, tx, r, finish{targetStatus: StatusPaused, reason: msgBrandInactive, jobStatus: JobQueued, runAt: &runAt,
 			level: "info", step: "recheck", logMsg: "brand archived"})
-	}
-	r.brand = brand
-	if r.reconcile && (t.Status == StatusProcessing || t.Status == StatusUnknown || t.Status == StatusQueued) {
-		// The previous attempt may have published already: only ask the provider, never re-check expiry/pauses here.
-		return e.recheckProvider(ctx, tx, r)
 	}
 	// (b) publishable state and approved version
 	if post.DeletedAt != nil {
