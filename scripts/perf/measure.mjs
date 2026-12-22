@@ -123,7 +123,7 @@ async function main() {
       ['posts, drafts of one brand', `/posts?status=DRAFT&brand_id=${brand}`], ['posts, search', '/posts?q=weekend'], ['posts, search without a match', '/posts?q=zzzzqqq'],
       ['approvals', '/approvals'],
       ['dashboard: brands', '/brands'], ['dashboard: members', '/members'], ['dashboard: activity', '/audit-logs?limit=8'],
-      ['dashboard: social accounts', '/social-accounts'], ['activity log, filtered', '/audit-logs?action=post.'],
+      ['dashboard: social accounts', '/social-accounts'], ['templates', '/templates'], ['posting schedule', `/brands/${brand}/posting-schedule`], ['plan', '/plan'], ['activity log, filtered', '/audit-logs?action=post.'],
       ['analytics overview, 30 days', `/analytics/overview?${period}`], ['analytics overview, 1 year', `/analytics/overview?${year}`],
       ['analytics top posts, 30 days', `/analytics/top-posts?${period}`], ['analytics top posts, 1 year', `/analytics/top-posts?${year}`],
       ['analytics compare by brand, 30 days', `/analytics/compare?by=brand&${period}`], ['analytics best times', `/analytics/best-times?simulated=true`],
@@ -148,7 +148,7 @@ async function main() {
       const required = tool.inputSchema.required ?? []
       const known = { workspace_id: W, brand_id: brand, from: day(-14), to: day(28) }
       if (required.some((r) => !(r in known))) continue
-      const args = Object.fromEntries(Object.entries(known).filter(([k]) => required.includes(k) || k === 'workspace_id'))
+      const args = Object.fromEntries(Object.entries(known).filter(([k]) => required.includes(k) || (k === 'workspace_id' && tool.name !== 'list_workspaces')))
       try {
         // A token may call 120 tools a minute, so each tool gets fewer runs.
         await time(`mcp ${tool.name}`, 6, async () => {

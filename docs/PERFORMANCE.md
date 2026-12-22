@@ -132,6 +132,23 @@ One-year overview over all 50 brands (12,800 targets, 177,000 snapshots):
 
 The last line shows how far a busy machine stretches these numbers; it is not comparable with the others. No roll-up table is used, so there is nothing to keep in step with the snapshots.
 
+## Second round: after the next set of features
+
+Same method and data set, on the build that added publishing times, templates, the setup and plan screens, article pictures and more fields in post lists (migrations up to 00034). Calendar, queue, lists, dashboard, analytics and the dispatcher were measured again.
+
+**Nothing became slower.** Over 200 ms (p50) are only the one-year reports: overview 643 ms and top posts 479 ms (p95 1070 and 621 ms; load average 11–22).
+
+| Also measured (p50) | ms |
+|---|---:|
+| Calendar month, 50 brands | 23 |
+| Queue, post search, dashboard requests, notifications | 2–7 |
+| Analytics, 30 days and best times | 45–127 |
+| Dispatch, 100 jobs due | 396 (about 4 ms a job) |
+| Outbox relay, 100 events | 71 |
+| Automation tick, 100 rules | 52 |
+
+**Read load before numbers.** The same build at a load average of 30–40 was 4 to 8 times slower (one-year overview 2.5 s, dispatch of 100 jobs 1.9 s). Alternating requests between the previous and the new build at that load gave the same times for both, which is how to tell a busy machine from a regression.
+
 ## Still slow, not changed
 
 - The month calendar of 50 brands is 933 KB, and the MCP `get_calendar` tool refuses it as too large (it asks to narrow the filters).
