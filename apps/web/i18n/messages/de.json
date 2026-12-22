@@ -1995,6 +1995,7 @@
     "media_not_ready": "Die Medien werden noch verarbeitet.",
     "media_unavailable": "Der Medienlink konnte nicht erstellt werden.",
     "media_unavailable_status": "Eine Mediendatei ist nicht verwendbar ({status}).",
+    "media_metadata": "Standort und andere persönliche Daten einer Mediendatei lassen sich nicht entfernen, daher wurde nichts gesendet.",
     "media_storage_missing": "Der Medienspeicher ist nicht eingerichtet.",
     "queue_paused": "Die Veröffentlichungswarteschlange ist pausiert.",
     "queue_paused_note": "Die Veröffentlichungswarteschlange ist pausiert: {note}",

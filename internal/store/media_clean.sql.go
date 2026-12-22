@@ -7,15 +7,77 @@ package store
 
 import (
 	"context"
+	"time"
 
 	"github.com/google/uuid"
 )
 
+const mediaClaimUncleaned = `-- name: MediaClaimUncleaned :many
+UPDATE media_assets SET metadata_clean_attempts = metadata_clean_attempts + 1
+WHERE id IN (SELECT a.id FROM media_assets a WHERE a.metadata_cleaned_at IS NULL AND a.deleted_at IS NULL AND a.purged_at IS NULL
+    AND (a.status = 'ready' OR (a.status = 'processing' AND a.created_at < now() - interval '15 minutes'))
+    AND a.metadata_clean_attempts < 5 ORDER BY a.metadata_clean_attempts, a.id LIMIT $1 FOR UPDATE SKIP LOCKED)
+RETURNING id, workspace_id
+`
+
+type MediaClaimUncleanedRow struct {
+	ID          uuid.UUID `json:"id"`
+	WorkspaceID uuid.UUID `json:"workspace_id"`
+}
+
+// A few files that still carry metadata. A new upload is left to its own processing for a while.
+func (q *Queries) MediaClaimUncleaned(ctx context.Context, rowLimit int32) ([]MediaClaimUncleanedRow, error) {
+	rows, err := q.db.Query(ctx, mediaClaimUncleaned, rowLimit)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []MediaClaimUncleanedRow{}
+	for rows.Next() {
+		var i MediaClaimUncleanedRow
+		if err := rows.Scan(&i.ID, &i.WorkspaceID); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const mediaCleanPending = `-- name: MediaCleanPending :one
+SELECT count(*) FROM outbox_events WHERE topic = 'media.clean' AND status IN ('pending', 'dispatched')
+`
+
+func (q *Queries) MediaCleanPending(ctx context.Context) (int64, error) {
+	row := q.db.QueryRow(ctx, mediaCleanPending)
+	var count int64
+	err := row.Scan(&count)
+	return count, err
+}
+
+const mediaClearStale = `-- name: MediaClearStale :exec
+UPDATE media_assets SET stale_keys = '{}', stale_since = NULL WHERE id = $1 AND stale_keys = $2::text[]
+`
+
+type MediaClearStaleParams struct {
+	ID        uuid.UUID `json:"id"`
+	StaleKeys []string  `json:"stale_keys"`
+}
+
+func (q *Queries) MediaClearStale(ctx context.Context, arg MediaClearStaleParams) error {
+	_, err := q.db.Exec(ctx, mediaClearStale, arg.ID, arg.StaleKeys)
+	return err
+}
+
 const mediaSetCleaned = `-- name: MediaSetCleaned :execrows
 
 UPDATE media_assets SET storage_key = $1, mime_type = $2, size_bytes = $3, width = $4, height = $5,
-  metadata_cleaned_at = now()
-WHERE id = $6 AND storage_key = $7 AND purged_at IS NULL
+  metadata_cleaned_at = now(),
+  stale_keys = stale_keys || $6::text[] || CASE WHEN storage_key <> $1 THEN ARRAY[storage_key] ELSE ARRAY[]::text[] END,
+  stale_since = CASE WHEN storage_key <> $1 OR cardinality($6::text[]) > 0 THEN now() ELSE stale_since END
+WHERE id = $7 AND storage_key = $8 AND purged_at IS NULL
 `
 
 type MediaSetCleanedParams struct {
@@ -24,12 +86,14 @@ type MediaSetCleanedParams struct {
 	SizeBytes  int64     `json:"size_bytes"`
 	Width      *int32    `json:"width"`
 	Height     *int32    `json:"height"`
+	ExtraStale []string  `json:"extra_stale"`
 	ID         uuid.UUID `json:"id"`
 	OldKey     string    `json:"old_key"`
 }
 
 // Removal of personal metadata (internal/media/clean.go).
-// Matches nothing when the file of the asset was replaced or removed meanwhile.
+// Matches nothing when the file of the asset was replaced or removed meanwhile. Files that are no longer the asset's
+// are remembered and removed later.
 func (q *Queries) MediaSetCleaned(ctx context.Context, arg MediaSetCleanedParams) (int64, error) {
 	result, err := q.db.Exec(ctx, mediaSetCleaned,
 		arg.StorageKey,
@@ -37,6 +101,7 @@ func (q *Queries) MediaSetCleaned(ctx context.Context, arg MediaSetCleanedParams
 		arg.SizeBytes,
 		arg.Width,
 		arg.Height,
+		arg.ExtraStale,
 		arg.ID,
 		arg.OldKey,
 	)
@@ -44,4 +109,74 @@ func (q *Queries) MediaSetCleaned(ctx context.Context, arg MediaSetCleanedParams
 		return 0, err
 	}
 	return result.RowsAffected(), nil
+}
+
+const mediaStale = `-- name: MediaStale :many
+SELECT id, workspace_id, brand_id, folder_id, kind, purpose, status, storage_driver, bucket, storage_key, original_name, mime_type, size_bytes, width, height, duration_ms, sha256, phash, duplicate_of, alt_text, tags, metadata, variants, processing_error, uploaded_by, created_at, updated_at, deleted_at, purged_at, metadata_cleaned_at, metadata_clean_attempts, stale_keys, stale_since FROM media_assets WHERE stale_since < $1 AND storage_driver = $2 AND bucket = $3 ORDER BY stale_since LIMIT $4
+`
+
+type MediaStaleParams struct {
+	StaleBefore   *time.Time `json:"stale_before"`
+	StorageDriver string     `json:"storage_driver"`
+	Bucket        string     `json:"bucket"`
+	RowLimit      int32      `json:"row_limit"`
+}
+
+func (q *Queries) MediaStale(ctx context.Context, arg MediaStaleParams) ([]MediaAsset, error) {
+	rows, err := q.db.Query(ctx, mediaStale,
+		arg.StaleBefore,
+		arg.StorageDriver,
+		arg.Bucket,
+		arg.RowLimit,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []MediaAsset{}
+	for rows.Next() {
+		var i MediaAsset
+		if err := rows.Scan(
+			&i.ID,
+			&i.WorkspaceID,
+			&i.BrandID,
+			&i.FolderID,
+			&i.Kind,
+			&i.Purpose,
+			&i.Status,
+			&i.StorageDriver,
+			&i.Bucket,
+			&i.StorageKey,
+			&i.OriginalName,
+			&i.MimeType,
+			&i.SizeBytes,
+			&i.Width,
+			&i.Height,
+			&i.DurationMs,
+			&i.Sha256,
+			&i.Phash,
+			&i.DuplicateOf,
+			&i.AltText,
+			&i.Tags,
+			&i.Metadata,
+			&i.Variants,
+			&i.ProcessingError,
+			&i.UploadedBy,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+			&i.DeletedAt,
+			&i.PurgedAt,
+			&i.MetadataCleanedAt,
+			&i.MetadataCleanAttempts,
+			&i.StaleKeys,
+			&i.StaleSince,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }

@@ -128,7 +128,7 @@ func (q *Queries) CreatePostingSlot(ctx context.Context, arg CreatePostingSlotPa
 const createQueuePause = `-- name: CreateQueuePause :one
 INSERT INTO queue_pauses (workspace_id, brand_id, social_account_id, content_kind, reason, is_emergency, paused_by_type, paused_by_user_id, resume_at)
 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9)
-RETURNING id, workspace_id, brand_id, social_account_id, content_kind, reason, is_emergency, paused_by_type, paused_by_user_id, paused_at, resume_at, resumed_at, resumed_by
+RETURNING id, workspace_id, brand_id, social_account_id, content_kind, reason, is_emergency, paused_by_type, paused_by_user_id, paused_at, resume_at, resumed_at, resumed_by, alerted_at
 `
 
 type CreateQueuePauseParams struct {
@@ -170,6 +170,7 @@ func (q *Queries) CreateQueuePause(ctx context.Context, arg CreateQueuePausePara
 		&i.ResumeAt,
 		&i.ResumedAt,
 		&i.ResumedBy,
+		&i.AlertedAt,
 	)
 	return i, err
 }
@@ -261,7 +262,7 @@ func (q *Queries) GetPostingRule(ctx context.Context, arg GetPostingRuleParams) 
 }
 
 const listActivePauses = `-- name: ListActivePauses :many
-SELECT id, workspace_id, brand_id, social_account_id, content_kind, reason, is_emergency, paused_by_type, paused_by_user_id, paused_at, resume_at, resumed_at, resumed_by FROM queue_pauses WHERE workspace_id = $1 AND resumed_at IS NULL AND (resume_at IS NULL OR resume_at > now()) ORDER BY paused_at DESC
+SELECT id, workspace_id, brand_id, social_account_id, content_kind, reason, is_emergency, paused_by_type, paused_by_user_id, paused_at, resume_at, resumed_at, resumed_by, alerted_at FROM queue_pauses WHERE workspace_id = $1 AND resumed_at IS NULL AND (resume_at IS NULL OR resume_at > now()) ORDER BY paused_at DESC
 `
 
 func (q *Queries) ListActivePauses(ctx context.Context, workspaceID uuid.UUID) ([]QueuePause, error) {
@@ -287,6 +288,7 @@ func (q *Queries) ListActivePauses(ctx context.Context, workspaceID uuid.UUID) (
 			&i.ResumeAt,
 			&i.ResumedAt,
 			&i.ResumedBy,
+			&i.AlertedAt,
 		); err != nil {
 			return nil, err
 		}
@@ -452,7 +454,7 @@ func (q *Queries) ResumeExpiredPauses(ctx context.Context) (int64, error) {
 }
 
 const resumeExpiredPausesReturning = `-- name: ResumeExpiredPausesReturning :many
-UPDATE queue_pauses SET resumed_at = now() WHERE resumed_at IS NULL AND resume_at IS NOT NULL AND resume_at <= now() RETURNING id, workspace_id, brand_id, social_account_id, content_kind, reason, is_emergency, paused_by_type, paused_by_user_id, paused_at, resume_at, resumed_at, resumed_by
+UPDATE queue_pauses SET resumed_at = now() WHERE resumed_at IS NULL AND resume_at IS NOT NULL AND resume_at <= now() RETURNING id, workspace_id, brand_id, social_account_id, content_kind, reason, is_emergency, paused_by_type, paused_by_user_id, paused_at, resume_at, resumed_at, resumed_by, alerted_at
 `
 
 // ResumeExpiredPausesReturning ends pauses whose resume_at passed and returns them so the engine can reschedule
@@ -480,6 +482,7 @@ func (q *Queries) ResumeExpiredPausesReturning(ctx context.Context) ([]QueuePaus
 			&i.ResumeAt,
 			&i.ResumedAt,
 			&i.ResumedBy,
+			&i.AlertedAt,
 		); err != nil {
 			return nil, err
 		}

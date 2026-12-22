@@ -90,6 +90,8 @@ func QueueFor(topic string) string {
 		return "critical"
 	case TopicMediaTranscode:
 		return QueueMedia
+	case "media.clean": // behind everything that sends posts and mail
+		return "low"
 	case "webhook.event", "webhook.deliver", "automation.webhook":
 		return QueueWebhooks
 	default:
@@ -100,7 +102,7 @@ func QueueFor(topic string) string {
 // timeoutFor limits one attempt. Video conversions run long but must end before RequeueStale (30 minutes) would hand
 // the event out again.
 func timeoutFor(topic string) time.Duration {
-	if topic == TopicMediaTranscode {
+	if topic == TopicMediaTranscode || topic == "media.clean" { // a large video is copied twice
 		return 29 * time.Minute
 	}
 	return 2 * time.Minute

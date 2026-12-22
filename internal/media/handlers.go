@@ -312,7 +312,7 @@ func (s *Service) handleComplete(w http.ResponseWriter, r *http.Request) error {
 	upd := store.MarkMediaUploadedParams{Kind: info.kind, MimeType: detected, SizeBytes: obj.Size, WorkspaceID: a.WorkspaceID, ID: m.ID}
 	meta := map[string]any{"declared_mime": m.MimeType, "detected_mime": detected}
 	var dup *store.MediaAsset
-	mimeType, size, cleaned := detected, obj.Size, false
+	size, cleaned := obj.Size, false
 	if info.kind != "video" {
 		// Images are small enough (≤ MEDIA_MAX_IMAGE_MB) to hash and inspect inline, so duplicates are reported now.
 		rc, err := s.Store.Get(ctx, m.StorageKey)
@@ -343,7 +343,7 @@ func (s *Service) handleComplete(w http.ResponseWriter, r *http.Request) error {
 		}
 		// Personal metadata goes before the file can be seen by anybody. The duplicate check above compares what was
 		// uploaded.
-		out, err := s.cleanPicture(ctx, data, detected)
+		out, err := s.cleanPicture(ctx, data, detected, false)
 		if err != nil {
 			if ctx.Err() != nil {
 				return err
@@ -351,31 +351,17 @@ func (s *Service) handleComplete(w http.ResponseWriter, r *http.Request) error {
 			return s.quarantine(r, m, detected, "image_unreadable")
 		}
 		if !bytes.Equal(out.data, data) {
-			if out.turned {
-				if cfg, _, err = image.DecodeConfig(bytes.NewReader(out.data)); err != nil {
-					return err
-				}
-				wd, ht = int32(cfg.Width), int32(cfg.Height) //nolint:gosec // G115: the same pixels as before
-			}
-			key := m.StorageKey
-			if out.mime != detected {
-				key = cleanedKey(m.StorageKey, out.mime)
-				defer func() {
-					if !kept {
-						_ = s.Store.Delete(context.WithoutCancel(ctx), key)
-					}
-				}()
-			}
-			if err := s.Store.Put(ctx, key, bytes.NewReader(out.data), int64(len(out.data)), out.mime); err != nil {
+			if err := s.Store.Put(ctx, m.StorageKey, bytes.NewReader(out.data), int64(len(out.data)), out.mime); err != nil {
 				return err
 			}
-			if key != m.StorageKey && m.StorageKey != uploaded {
-				_ = s.Store.Delete(context.WithoutCancel(ctx), m.StorageKey)
-			}
-			m.StorageKey, mimeType, size = key, out.mime, int64(len(out.data))
+			size = int64(len(out.data))
 		}
-		cleaned = true
-		upd.MimeType, upd.SizeBytes = mimeType, size
+		if out.swaps {
+			wd, ht = ht, wd // as it will be shown
+		}
+		// A picture that still has to be turned is left to the worker, which also marks it as done.
+		cleaned = !out.pending
+		upd.SizeBytes = size
 	}
 	upd.Metadata, _ = json.Marshal(meta)
 	var out store.MediaAsset
@@ -395,8 +381,8 @@ func (s *Service) handleComplete(w http.ResponseWriter, r *http.Request) error {
 			out.StorageKey = m.StorageKey
 		}
 		if cleaned {
-			if _, err := q.MediaSetCleaned(ctx, store.MediaSetCleanedParams{ID: m.ID, OldKey: out.StorageKey, StorageKey: out.StorageKey, MimeType: mimeType,
-				SizeBytes: size, Width: upd.Width, Height: upd.Height}); err != nil {
+			if _, err := q.MediaSetCleaned(ctx, store.MediaSetCleanedParams{ID: m.ID, OldKey: out.StorageKey, StorageKey: out.StorageKey, MimeType: detected,
+				SizeBytes: size, Width: upd.Width, Height: upd.Height, ExtraStale: []string{}}); err != nil {
 				return err
 			}
 			now := s.now()

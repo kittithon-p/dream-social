@@ -13,7 +13,6 @@ import (
 	"hash/crc32"
 	"image"
 	"image/color"
-	"image/draw"
 	"image/jpeg"
 	"image/png"
 	"slices"
@@ -26,17 +25,51 @@ type cleanedImage struct {
 	data   []byte
 	mime   string
 	turned bool // pixels were rotated or mirrored: width and height may have swapped
+	// pending means the picture still has to be turned; its file says so in an orientation-only tag.
+	pending bool
+	swaps   bool // the pending turn swaps width and height
 }
 
-// cleanImage returns the picture without metadata. maxBytes bounds a re-encoded (turned) picture.
-func cleanImage(data []byte, mime string, maxBytes int64) (cleanedImage, error) {
+// Limits against files made to use up memory: how many pieces a file may have, and how large the buffer of a turned
+// picture may be (a second buffer of about the same size holds the decoded picture).
+const (
+	maxJPEGSegments = 5000
+	maxPNGChunks    = 100_000
+	maxWebPChunks   = 10_000
+	maxTurnBytes    = 200 << 20
+)
+
+// canTurn reports whether the picture is small enough to be turned in memory.
+func canTurn(data []byte) bool {
+	cfg, _, err := image.DecodeConfig(bytes.NewReader(data))
+	if err != nil {
+		return false
+	}
+	bpp := 4
+	switch cfg.ColorModel {
+	case color.GrayModel:
+		bpp = 1
+	case color.Gray16Model:
+		bpp = 2
+	case color.RGBA64Model, color.NRGBA64Model:
+		bpp = 8
+	}
+	if _, ok := cfg.ColorModel.(color.Palette); ok {
+		bpp = 1
+	}
+	return int64(cfg.Width)*int64(cfg.Height)*int64(bpp) <= maxTurnBytes
+}
+
+// cleanImage returns the picture without metadata. With mayTurn false nothing is decoded: a picture that has to be
+// turned keeps an orientation-only tag and is reported as pending. maxBytes bounds a re-encoded picture.
+func cleanImage(data []byte, mime string, maxBytes int64, mayTurn bool) (cleanedImage, error) {
 	switch mime {
 	case "image/jpeg":
-		return cleanJPEG(data, maxBytes)
+		return cleanJPEG(data, maxBytes, mayTurn)
 	case "image/png":
-		return cleanPNG(data)
+		return cleanPNG(data, mayTurn)
 	case "image/webp":
-		return cleanWebP(data, maxBytes)
+		return cleanWebP(data, maxBytes, mayTurn)
 	case "image/gif":
 		out, err := cleanGIF(data)
 		return cleanedImage{data: out, mime: mime}, err
@@ -108,7 +141,7 @@ func turn(src image.Image, o int) image.Image {
 		}
 		return x, y
 	}
-	// Camera JPEGs go straight into the result, without a second copy of the picture in memory.
+	// The result is written straight from the decoded picture, without another copy of it in memory.
 	if ycc, ok := src.(*image.YCbCr); ok {
 		out := image.NewRGBA(r)
 		for y := range h {
@@ -122,28 +155,49 @@ func turn(src image.Image, o int) image.Image {
 		}
 		return out
 	}
-	var in, out draw.Image
-	var inPix, outPix []byte
-	var size, inStride, outStride int
-	switch src.(type) {
-	case *image.Gray:
-		a, c := image.NewGray(image.Rect(0, 0, w, h)), image.NewGray(r)
-		in, out, inPix, outPix, size, inStride, outStride = a, c, a.Pix, c.Pix, 1, a.Stride, c.Stride
-	case *image.Gray16:
-		a, c := image.NewGray16(image.Rect(0, 0, w, h)), image.NewGray16(r)
-		in, out, inPix, outPix, size, inStride, outStride = a, c, a.Pix, c.Pix, 2, a.Stride, c.Stride
-	case *image.RGBA64, *image.NRGBA64:
-		a, c := image.NewNRGBA64(image.Rect(0, 0, w, h)), image.NewNRGBA64(r)
-		in, out, inPix, outPix, size, inStride, outStride = a, c, a.Pix, c.Pix, 8, a.Stride, c.Stride
-	default:
-		a, c := image.NewNRGBA(image.Rect(0, 0, w, h)), image.NewNRGBA(r)
-		in, out, inPix, outPix, size, inStride, outStride = a, c, a.Pix, c.Pix, 4, a.Stride, c.Stride
+	move := func(in []byte, inStride int, out []byte, outStride, size int) {
+		for y := range h {
+			for x := range w {
+				dx, dy := at(x, y)
+				copy(out[dy*outStride+dx*size:], in[y*inStride+x*size:y*inStride+x*size+size])
+			}
+		}
 	}
-	draw.Draw(in, in.Bounds(), src, b.Min, draw.Src)
+	switch p := src.(type) {
+	case *image.Gray:
+		out := image.NewGray(r)
+		move(p.Pix, p.Stride, out.Pix, out.Stride, 1)
+		return out
+	case *image.Gray16:
+		out := image.NewGray16(r)
+		move(p.Pix, p.Stride, out.Pix, out.Stride, 2)
+		return out
+	case *image.Paletted:
+		out := image.NewPaletted(r, p.Palette)
+		move(p.Pix, p.Stride, out.Pix, out.Stride, 1)
+		return out
+	case *image.NRGBA:
+		out := image.NewNRGBA(r)
+		move(p.Pix, p.Stride, out.Pix, out.Stride, 4)
+		return out
+	case *image.RGBA:
+		out := image.NewRGBA(r)
+		move(p.Pix, p.Stride, out.Pix, out.Stride, 4)
+		return out
+	case *image.NRGBA64:
+		out := image.NewNRGBA64(r)
+		move(p.Pix, p.Stride, out.Pix, out.Stride, 8)
+		return out
+	case *image.RGBA64:
+		out := image.NewRGBA64(r)
+		move(p.Pix, p.Stride, out.Pix, out.Stride, 8)
+		return out
+	}
+	out := image.NewNRGBA(r)
 	for y := range h {
 		for x := range w {
 			dx, dy := at(x, y)
-			copy(outPix[dy*outStride+dx*size:], inPix[y*inStride+x*size:y*inStride+x*size+size])
+			out.Set(dx, dy, src.At(b.Min.X+x, b.Min.Y+y))
 		}
 	}
 	return out
@@ -182,6 +236,9 @@ func jpegSegments(data []byte) ([]segment, error) {
 	out := []segment{{0xD8, data[:2]}}
 	i := 2
 	for i+1 < len(data) {
+		if len(out) > maxJPEGSegments {
+			return nil, errMalformed
+		}
 		if data[i] != 0xFF { // padding some cameras leave between segments
 			i++
 			continue
@@ -242,7 +299,7 @@ func app1Exif(tiff []byte) []byte {
 	return append([]byte{0xFF, 0xE1, byte((len(body) + 2) >> 8), byte(len(body) + 2)}, body...) //nolint:gosec // G115: bounded lengths and values
 }
 
-func cleanJPEG(data []byte, maxBytes int64) (cleanedImage, error) {
+func cleanJPEG(data []byte, maxBytes int64, mayTurn bool) (cleanedImage, error) {
 	segs, err := jpegSegments(data)
 	if err != nil {
 		return cleanedImage{}, err
@@ -277,14 +334,24 @@ func cleanJPEG(data []byte, maxBytes int64) (cleanedImage, error) {
 	if o == 1 {
 		return cleanedImage{data: join(kept), mime: "image/jpeg"}, nil
 	}
+	// keepTag says how to turn the picture instead of turning it.
+	keepTag := func(pending bool) cleanedImage {
+		tagged := slices.Insert(slices.Clone(kept), 1, segment{0xE1, app1Exif(orientationOnly(o))})
+		return cleanedImage{data: join(tagged), mime: "image/jpeg", pending: pending, swaps: o >= 5}
+	}
+	if !canTurn(data) {
+		return keepTag(false), nil
+	}
+	if !mayTurn {
+		return keepTag(true), nil
+	}
 	img, err := jpeg.Decode(bytes.NewReader(data))
 	if err != nil {
 		return cleanedImage{}, err
 	}
 	if _, cmyk := img.(*image.CMYK); cmyk {
 		// Go would write it as RGB and lose the print colours.
-		kept = slices.Insert(kept, 1, segment{0xE1, app1Exif(orientationOnly(o))})
-		return cleanedImage{data: join(kept), mime: "image/jpeg"}, nil
+		return keepTag(false), nil
 	}
 	out, err := encodeJPEG(turn(img, o), len(data), maxBytes)
 	if err != nil {
@@ -316,14 +383,18 @@ func pngChunk(kind string, body []byte) []byte {
 	return binary.BigEndian.AppendUint32(out, crc32.ChecksumIEEE(out[4:]))
 }
 
-func cleanPNG(data []byte) (cleanedImage, error) {
+func cleanPNG(data []byte, mayTurn bool) (cleanedImage, error) {
 	if !bytes.HasPrefix(data, pngSignature) {
 		return cleanedImage{}, errMalformed
 	}
 	kept := slices.Clone(pngSignature)
 	var colour []byte
 	o, animated, end := 1, false, false
+	chunks := 0
 	for i := len(pngSignature); i+12 <= len(data) && !end; {
+		if chunks++; chunks > maxPNGChunks {
+			return cleanedImage{}, errMalformed
+		}
 		n := int(binary.BigEndian.Uint32(data[i:]))
 		if n < 0 || n > len(data)-i-12 {
 			return cleanedImage{}, errMalformed
@@ -352,8 +423,12 @@ func cleanPNG(data []byte) (cleanedImage, error) {
 		return cleanedImage{data: kept, mime: "image/png"}, nil
 	}
 	const afterHeader = 8 + 25 // signature and IHDR
-	if animated {
-		return cleanedImage{data: slices.Concat(kept[:afterHeader], pngChunk("eXIf", orientationOnly(o)), kept[afterHeader:]), mime: "image/png"}, nil
+	if len(kept) < afterHeader {
+		return cleanedImage{}, errMalformed
+	}
+	if animated || !mayTurn || !canTurn(data) {
+		return cleanedImage{data: slices.Concat(kept[:afterHeader], pngChunk("eXIf", orientationOnly(o)), kept[afterHeader:]), mime: "image/png",
+			pending: !animated && canTurn(data), swaps: o >= 5}, nil
 	}
 	img, err := png.Decode(bytes.NewReader(data))
 	if err != nil {
@@ -387,7 +462,7 @@ func webpFile(chunks []riffChunk) []byte {
 	return append(out, body.Bytes()...)
 }
 
-func cleanWebP(data []byte, maxBytes int64) (cleanedImage, error) {
+func cleanWebP(data []byte, maxBytes int64, mayTurn bool) (cleanedImage, error) {
 	if len(data) < 12 || string(data[:4]) != "RIFF" || string(data[8:12]) != "WEBP" {
 		return cleanedImage{}, errMalformed
 	}
@@ -395,6 +470,9 @@ func cleanWebP(data []byte, maxBytes int64) (cleanedImage, error) {
 	var profile []byte
 	o, animated := 1, false
 	for i := 12; i+8 <= len(data); {
+		if len(kept) > maxWebPChunks {
+			return cleanedImage{}, errMalformed
+		}
 		n := int(binary.LittleEndian.Uint32(data[i+4:]))
 		if n < 0 || n > len(data)-i-8 {
 			return cleanedImage{}, errMalformed
@@ -418,7 +496,8 @@ func cleanWebP(data []byte, maxBytes int64) (cleanedImage, error) {
 		return cleanedImage{}, errMalformed
 	}
 	var exif []byte
-	if o != 1 && animated {
+	turns := o != 1 && !animated && canTurn(data)
+	if o != 1 && (!turns || !mayTurn) {
 		exif = orientationOnly(o)
 		kept = append(kept, riffChunk{"EXIF", exif})
 	}
@@ -432,8 +511,8 @@ func cleanWebP(data []byte, maxBytes int64) (cleanedImage, error) {
 			kept[i].body = body
 		}
 	}
-	if o == 1 || animated {
-		return cleanedImage{data: webpFile(kept), mime: "image/webp"}, nil
+	if o == 1 || !turns || !mayTurn {
+		return cleanedImage{data: webpFile(kept), mime: "image/webp", pending: turns, swaps: o >= 5}, nil
 	}
 	// Go cannot write WebP: a turned still picture becomes a JPEG, or a PNG when parts of it are transparent.
 	img, _, err := image.Decode(bytes.NewReader(data))

@@ -159,6 +159,9 @@ type permanentError struct{ msg string }
 
 func (e *permanentError) Error() string { return e.msg }
 
+// Permanent tells other packages that trying again cannot help.
+func (e *permanentError) Permanent() bool { return true }
+
 func (s *Service) processImage(ctx context.Context, m store.MediaAsset) (result processResult, failure error) {
 	// One picture at a time in this process, from reading the file to the last variant: see imagemem.go.
 	select {

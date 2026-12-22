@@ -28,7 +28,8 @@ func (m *cleaningMedia) Open(context.Context, string) (io.ReadCloser, error) {
 
 func (m *cleaningMedia) Clean(_ context.Context, id uuid.UUID) (store.MediaAsset, error) {
 	m.cleaned = append(m.cleaned, id)
-	return store.MediaAsset{ID: id, StorageKey: "images/clean.jpg", MimeType: "image/jpeg", SizeBytes: 1}, nil
+	now := time.Now()
+	return store.MediaAsset{ID: id, StorageKey: "images/clean.jpg", MimeType: "image/jpeg", SizeBytes: 1, MetadataCleanedAt: &now}, nil
 }
 
 // A file from before metadata was removed on upload is cleaned before anything of it is signed for a platform.

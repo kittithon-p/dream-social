@@ -603,13 +603,15 @@ func (e *Engine) loadMedia(ctx context.Context, q *store.Queries, r *run) ([]soc
 		}
 		// Nothing leaves with personal metadata in it: a file from before that was done on upload is cleaned now.
 		if m.MetadataCleanedAt == nil {
-			if c, ok := e.media.(MediaCleaner); ok {
-				asset, err := c.Clean(ctx, m.MediaAssetID)
-				if err != nil {
-					return nil, r.mediaError(social.Retryable, CodeMediaUnavailable, CodeMediaUnavailable, nil, err)
+			asset, err := e.cleanMedia(ctx, m.MediaAssetID)
+			if err != nil {
+				var p interface{ Permanent() bool }
+				if errors.As(err, &p) && p.Permanent() {
+					return nil, r.mediaError(social.Permanent, CodeMediaUnavailable, "media_metadata", nil, err)
 				}
-				m.StorageKey, m.MimeType, m.SizeBytes, m.Width, m.Height = asset.StorageKey, asset.MimeType, asset.SizeBytes, asset.Width, asset.Height
+				return nil, r.mediaError(social.Retryable, CodeMediaUnavailable, CodeMediaUnavailable, nil, err)
 			}
+			m.StorageKey, m.MimeType, m.SizeBytes, m.Width, m.Height = asset.StorageKey, asset.MimeType, asset.SizeBytes, asset.Width, asset.Height
 		}
 		signed, err := e.media.SignedURL(ctx, m.StorageKey, e.opt.MediaURLTTL)
 		if err != nil {
@@ -1136,4 +1138,17 @@ func (e *Engine) logStep(ctx context.Context, q *store.Queries, job store.Publis
 		Level: level, Step: step, Message: msg, Data: raw}); err != nil {
 		e.log.WarnContext(ctx, "write publishing log", "job_id", job.ID, "err", err)
 	}
+}
+
+// cleanMedia returns the asset once its file carries no personal metadata, and an error in every other case.
+func (e *Engine) cleanMedia(ctx context.Context, id uuid.UUID) (store.MediaAsset, error) {
+	c, ok := e.media.(MediaCleaner)
+	if !ok {
+		return store.MediaAsset{}, errors.New("publishing: the media store cannot remove metadata")
+	}
+	asset, err := c.Clean(ctx, id)
+	if err == nil && asset.MetadataCleanedAt == nil {
+		err = fmt.Errorf("publishing: asset %s could not be cleaned (status %s)", id, asset.Status)
+	}
+	return asset, err
 }

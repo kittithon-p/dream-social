@@ -1995,6 +1995,7 @@
     "media_not_ready": "A mídia ainda está sendo processada.",
     "media_unavailable": "Não foi possível criar o link da mídia.",
     "media_unavailable_status": "Um arquivo de mídia não pode ser usado ({status}).",
+    "media_metadata": "Não foi possível remover a localização e outros dados pessoais de um arquivo, por isso não foi enviado.",
     "media_storage_missing": "O armazenamento de mídia não está configurado.",
     "queue_paused": "A fila de publicação está pausada.",
     "queue_paused_note": "A fila de publicação está pausada: {note}",

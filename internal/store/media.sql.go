@@ -17,7 +17,7 @@ INSERT INTO media_assets (workspace_id, brand_id, folder_id, kind, purpose, stat
   width, height, duration_ms, sha256, alt_text, tags, metadata, uploaded_by)
 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12,
   $13, $14, $15, $16, $17, $18, $19, $20)
-RETURNING id, workspace_id, brand_id, folder_id, kind, purpose, status, storage_driver, bucket, storage_key, original_name, mime_type, size_bytes, width, height, duration_ms, sha256, phash, duplicate_of, alt_text, tags, metadata, variants, processing_error, uploaded_by, created_at, updated_at, deleted_at, purged_at, metadata_cleaned_at
+RETURNING id, workspace_id, brand_id, folder_id, kind, purpose, status, storage_driver, bucket, storage_key, original_name, mime_type, size_bytes, width, height, duration_ms, sha256, phash, duplicate_of, alt_text, tags, metadata, variants, processing_error, uploaded_by, created_at, updated_at, deleted_at, purged_at, metadata_cleaned_at, metadata_clean_attempts, stale_keys, stale_since
 `
 
 type CreateMediaAssetParams struct {
@@ -98,6 +98,9 @@ func (q *Queries) CreateMediaAsset(ctx context.Context, arg CreateMediaAssetPara
 		&i.DeletedAt,
 		&i.PurgedAt,
 		&i.MetadataCleanedAt,
+		&i.MetadataCleanAttempts,
+		&i.StaleKeys,
+		&i.StaleSince,
 	)
 	return i, err
 }
@@ -138,7 +141,7 @@ func (q *Queries) CreateMediaFolder(ctx context.Context, arg CreateMediaFolderPa
 }
 
 const findMediaBySHA = `-- name: FindMediaBySHA :one
-SELECT id, workspace_id, brand_id, folder_id, kind, purpose, status, storage_driver, bucket, storage_key, original_name, mime_type, size_bytes, width, height, duration_ms, sha256, phash, duplicate_of, alt_text, tags, metadata, variants, processing_error, uploaded_by, created_at, updated_at, deleted_at, purged_at, metadata_cleaned_at FROM media_assets WHERE brand_id = $1 AND sha256 = $2 AND deleted_at IS NULL ORDER BY created_at LIMIT 1
+SELECT id, workspace_id, brand_id, folder_id, kind, purpose, status, storage_driver, bucket, storage_key, original_name, mime_type, size_bytes, width, height, duration_ms, sha256, phash, duplicate_of, alt_text, tags, metadata, variants, processing_error, uploaded_by, created_at, updated_at, deleted_at, purged_at, metadata_cleaned_at, metadata_clean_attempts, stale_keys, stale_since FROM media_assets WHERE brand_id = $1 AND sha256 = $2 AND deleted_at IS NULL ORDER BY created_at LIMIT 1
 `
 
 type FindMediaBySHAParams struct {
@@ -180,12 +183,15 @@ func (q *Queries) FindMediaBySHA(ctx context.Context, arg FindMediaBySHAParams) 
 		&i.DeletedAt,
 		&i.PurgedAt,
 		&i.MetadataCleanedAt,
+		&i.MetadataCleanAttempts,
+		&i.StaleKeys,
+		&i.StaleSince,
 	)
 	return i, err
 }
 
 const getMediaAsset = `-- name: GetMediaAsset :one
-SELECT id, workspace_id, brand_id, folder_id, kind, purpose, status, storage_driver, bucket, storage_key, original_name, mime_type, size_bytes, width, height, duration_ms, sha256, phash, duplicate_of, alt_text, tags, metadata, variants, processing_error, uploaded_by, created_at, updated_at, deleted_at, purged_at, metadata_cleaned_at FROM media_assets WHERE workspace_id = $1 AND id = $2 AND deleted_at IS NULL
+SELECT id, workspace_id, brand_id, folder_id, kind, purpose, status, storage_driver, bucket, storage_key, original_name, mime_type, size_bytes, width, height, duration_ms, sha256, phash, duplicate_of, alt_text, tags, metadata, variants, processing_error, uploaded_by, created_at, updated_at, deleted_at, purged_at, metadata_cleaned_at, metadata_clean_attempts, stale_keys, stale_since FROM media_assets WHERE workspace_id = $1 AND id = $2 AND deleted_at IS NULL
 `
 
 type GetMediaAssetParams struct {
@@ -227,12 +233,15 @@ func (q *Queries) GetMediaAsset(ctx context.Context, arg GetMediaAssetParams) (M
 		&i.DeletedAt,
 		&i.PurgedAt,
 		&i.MetadataCleanedAt,
+		&i.MetadataCleanAttempts,
+		&i.StaleKeys,
+		&i.StaleSince,
 	)
 	return i, err
 }
 
 const getMediaAssetsByIDs = `-- name: GetMediaAssetsByIDs :many
-SELECT id, workspace_id, brand_id, folder_id, kind, purpose, status, storage_driver, bucket, storage_key, original_name, mime_type, size_bytes, width, height, duration_ms, sha256, phash, duplicate_of, alt_text, tags, metadata, variants, processing_error, uploaded_by, created_at, updated_at, deleted_at, purged_at, metadata_cleaned_at FROM media_assets WHERE workspace_id = $1 AND brand_id = $2 AND id = ANY($3::uuid[]) AND deleted_at IS NULL
+SELECT id, workspace_id, brand_id, folder_id, kind, purpose, status, storage_driver, bucket, storage_key, original_name, mime_type, size_bytes, width, height, duration_ms, sha256, phash, duplicate_of, alt_text, tags, metadata, variants, processing_error, uploaded_by, created_at, updated_at, deleted_at, purged_at, metadata_cleaned_at, metadata_clean_attempts, stale_keys, stale_since FROM media_assets WHERE workspace_id = $1 AND brand_id = $2 AND id = ANY($3::uuid[]) AND deleted_at IS NULL
 `
 
 type GetMediaAssetsByIDsParams struct {
@@ -281,6 +290,9 @@ func (q *Queries) GetMediaAssetsByIDs(ctx context.Context, arg GetMediaAssetsByI
 			&i.DeletedAt,
 			&i.PurgedAt,
 			&i.MetadataCleanedAt,
+			&i.MetadataCleanAttempts,
+			&i.StaleKeys,
+			&i.StaleSince,
 		); err != nil {
 			return nil, err
 		}
@@ -293,7 +305,7 @@ func (q *Queries) GetMediaAssetsByIDs(ctx context.Context, arg GetMediaAssetsByI
 }
 
 const listMediaAssets = `-- name: ListMediaAssets :many
-SELECT id, workspace_id, brand_id, folder_id, kind, purpose, status, storage_driver, bucket, storage_key, original_name, mime_type, size_bytes, width, height, duration_ms, sha256, phash, duplicate_of, alt_text, tags, metadata, variants, processing_error, uploaded_by, created_at, updated_at, deleted_at, purged_at, metadata_cleaned_at FROM media_assets WHERE workspace_id = $1 AND deleted_at IS NULL
+SELECT id, workspace_id, brand_id, folder_id, kind, purpose, status, storage_driver, bucket, storage_key, original_name, mime_type, size_bytes, width, height, duration_ms, sha256, phash, duplicate_of, alt_text, tags, metadata, variants, processing_error, uploaded_by, created_at, updated_at, deleted_at, purged_at, metadata_cleaned_at, metadata_clean_attempts, stale_keys, stale_since FROM media_assets WHERE workspace_id = $1 AND deleted_at IS NULL
   AND ($2::uuid[] IS NULL OR brand_id = ANY($2::uuid[]))
   AND ($3::uuid IS NULL OR brand_id = $3::uuid)
   AND ($4::uuid IS NULL OR folder_id = $4::uuid)
@@ -366,6 +378,9 @@ func (q *Queries) ListMediaAssets(ctx context.Context, arg ListMediaAssetsParams
 			&i.DeletedAt,
 			&i.PurgedAt,
 			&i.MetadataCleanedAt,
+			&i.MetadataCleanAttempts,
+			&i.StaleKeys,
+			&i.StaleSince,
 		); err != nil {
 			return nil, err
 		}
@@ -536,7 +551,7 @@ func (q *Queries) SoftDeleteMediaFolder(ctx context.Context, arg SoftDeleteMedia
 }
 
 const updateMediaAsset = `-- name: UpdateMediaAsset :one
-UPDATE media_assets SET alt_text = $1, tags = $2, folder_id = $3 WHERE workspace_id = $4 AND id = $5 AND deleted_at IS NULL RETURNING id, workspace_id, brand_id, folder_id, kind, purpose, status, storage_driver, bucket, storage_key, original_name, mime_type, size_bytes, width, height, duration_ms, sha256, phash, duplicate_of, alt_text, tags, metadata, variants, processing_error, uploaded_by, created_at, updated_at, deleted_at, purged_at, metadata_cleaned_at
+UPDATE media_assets SET alt_text = $1, tags = $2, folder_id = $3 WHERE workspace_id = $4 AND id = $5 AND deleted_at IS NULL RETURNING id, workspace_id, brand_id, folder_id, kind, purpose, status, storage_driver, bucket, storage_key, original_name, mime_type, size_bytes, width, height, duration_ms, sha256, phash, duplicate_of, alt_text, tags, metadata, variants, processing_error, uploaded_by, created_at, updated_at, deleted_at, purged_at, metadata_cleaned_at, metadata_clean_attempts, stale_keys, stale_since
 `
 
 type UpdateMediaAssetParams struct {
@@ -587,6 +602,9 @@ func (q *Queries) UpdateMediaAsset(ctx context.Context, arg UpdateMediaAssetPara
 		&i.DeletedAt,
 		&i.PurgedAt,
 		&i.MetadataCleanedAt,
+		&i.MetadataCleanAttempts,
+		&i.StaleKeys,
+		&i.StaleSince,
 	)
 	return i, err
 }

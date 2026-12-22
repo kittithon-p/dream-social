@@ -42,6 +42,7 @@ func objectKeys(m store.MediaAsset) []string {
 			keys = append(keys, v.Key)
 		}
 	}
+	keys = append(keys, m.StaleKeys...)
 	slices.Sort(keys)
 	return slices.DeleteFunc(slices.Compact(keys), func(k string) bool { return k == "" })
 }
@@ -100,7 +101,7 @@ func (s *Service) Purge(ctx context.Context) error {
 	for _, m := range due {
 		remove(m)
 	}
-	errs = append(errs, s.purgeIncoming(ctx, now))
+	errs = append(errs, s.purgeStale(ctx, now), s.purgeIncoming(ctx, now))
 	return errors.Join(errs...)
 }
 
@@ -129,4 +130,28 @@ func (s *Service) purgeIncoming(ctx context.Context, now time.Time) error {
 		}
 	}
 	return nil
+}
+
+// purgeStale removes replaced files once no link signed for them can still be in use.
+func (s *Service) purgeStale(ctx context.Context, now time.Time) error {
+	before := now.Add(-s.Cfg.URLTTL)
+	rows, err := s.q().MediaStale(ctx, store.MediaStaleParams{StaleBefore: &before, StorageDriver: s.Store.Driver(), Bucket: s.Store.Bucket(), RowLimit: purgeBatch})
+	if err != nil {
+		return err
+	}
+	var errs []error
+rows:
+	for _, m := range rows {
+		for _, key := range m.StaleKeys {
+			if key == m.StorageKey {
+				continue
+			}
+			if err := s.Store.Delete(ctx, key); err != nil && !errors.Is(err, storage.ErrNotFound) {
+				errs = append(errs, err)
+				continue rows // still remembered, tried again
+			}
+		}
+		errs = append(errs, s.q().MediaClearStale(ctx, store.MediaClearStaleParams{ID: m.ID, StaleKeys: m.StaleKeys}))
+	}
+	return errors.Join(errs...)
 }

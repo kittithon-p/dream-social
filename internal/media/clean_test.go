@@ -2,6 +2,7 @@ package media
 
 import (
 	"bytes"
+	"context"
 	"encoding/binary"
 	"image"
 	"image/color"
@@ -9,6 +10,7 @@ import (
 	"image/jpeg"
 	"image/png"
 	"os"
+	"runtime"
 	"slices"
 	"testing"
 )
@@ -79,14 +81,14 @@ func clean(t *testing.T, data []byte, mime string) cleanedImage {
 	if !bytes.Contains(data, []byte(place)) {
 		t.Fatal("the fixture holds no metadata")
 	}
-	out, err := cleanImage(data, mime, 20<<20)
+	out, err := cleanImage(data, mime, 20<<20, true)
 	if err != nil {
 		t.Fatal(err)
 	}
 	if bytes.Contains(out.data, []byte(place)) {
 		t.Fatalf("%s: metadata survived", mime)
 	}
-	again, err := cleanImage(out.data, out.mime, 20<<20)
+	again, err := cleanImage(out.data, out.mime, 20<<20, true)
 	if err != nil || !bytes.Equal(again.data, out.data) {
 		t.Fatalf("%s: cleaning again changed the file (%v)", mime, err)
 	}
@@ -234,13 +236,16 @@ func atom(kind string, parts ...[]byte) []byte {
 	return append(append(binary.BigEndian.AppendUint32(nil, uint32(len(body)+8)), kind...), body...) //nolint:gosec // G115: tiny
 }
 
+// xmpUUID is the box id XMP is stored under.
+var xmpUUID = [16]byte{0xbe, 0x7a, 0xcf, 0xcb, 0x97, 0xa9, 0x42, 0xe8, 0x9c, 0x71, 0x99, 0x94, 0x91, 0xe3, 0xaf, 0xac}
+
 func mp4WithMetadata() []byte {
 	times := []byte{0, 0, 0, 0, 0xDE, 0xAD, 0xBE, 0xEF, 0xDE, 0xAD, 0xBE, 0xEF}
 	header := atom("mvhd", times, make([]byte, 88))
 	location := atom("udta", atom("\xa9xyz", []byte(place)))
 	return slices.Concat(
 		atom("ftyp", []byte("isom")),
-		atom("moov", header, atom("trak", atom("tkhd", times, make([]byte, 72)), location), location, atom("meta", []byte("com.apple.quicktime.location.ISO6709 "+place))),
+		atom("moov", header, atom("trak", atom("tkhd", times, make([]byte, 72)), atom("mdia", atom("hdlr", make([]byte, 8), []byte("vide"), make([]byte, 13))), location), location, atom("meta", []byte("com.apple.quicktime.location.ISO6709 "+place))),
 		atom("uuid", xmpUUID[:], []byte(place)),
 		atom("mdat", []byte("the-video-itself")))
 }
@@ -255,7 +260,7 @@ func TestCleanMP4(t *testing.T) {
 	if _, err := f.Write(data); err != nil {
 		t.Fatal(err)
 	}
-	changed, err := cleanMP4(f, int64(len(data)))
+	changed, err := cleanMP4(context.Background(), f, int64(len(data)))
 	if err != nil || !changed {
 		t.Fatal(changed, err)
 	}
@@ -266,7 +271,7 @@ func TestCleanMP4(t *testing.T) {
 	if len(out) != len(data) || bytes.Contains(out, []byte(place)) || bytes.Contains(out, []byte{0xDE, 0xAD, 0xBE, 0xEF}) || bytes.Index(out, []byte("the-video-itself")) != bytes.Index(data, []byte("the-video-itself")) {
 		t.Fatal("metadata survived or bytes moved")
 	}
-	if changed, err := cleanMP4(f, int64(len(data))); err != nil || changed {
+	if changed, err := cleanMP4(context.Background(), f, int64(len(data))); err != nil || changed {
 		t.Fatal("second run", changed, err)
 	}
 }
@@ -275,8 +280,101 @@ func TestCleanMP4(t *testing.T) {
 func TestCleanRefusesDamagedFiles(t *testing.T) {
 	for mime, data := range map[string][]byte{"image/jpeg": {0xFF, 0xD8, 0xFF, 0xE1, 0xFF, 0xFF}, "image/png": pngSignature, "image/webp": []byte("RIFF\x04\x00\x00\x00WEBP"),
 		"image/gif": []byte("GIF89a")} {
-		if _, err := cleanImage(data, mime, 1<<20); err == nil {
+		if _, err := cleanImage(data, mime, 1<<20, true); err == nil {
 			t.Error(mime)
 		}
+	}
+}
+
+// A location track (GoPro, DJI, Android, iPhone) is cleared where its samples lie; picture and sound stay.
+func TestCleanMP4DropsDataTracks(t *testing.T) {
+	be := binary.BigEndian.AppendUint32
+	u32 := func(v ...uint32) []byte {
+		var b []byte
+		for _, x := range v {
+			b = be(b, x)
+		}
+		return b
+	}
+	ftyp := atom("ftyp", []byte("isom"))
+	frames := []byte("the-video-frames")
+	secret := []byte(place)
+	mdat := atom("mdat", frames, secret)
+	at := uint32(len(ftyp) + 8) //nolint:gosec // G115: tiny
+	track := func(handler string, offset, size uint32) []byte {
+		return atom("trak", atom("mdia", atom("hdlr", u32(0, 0), []byte(handler), make([]byte, 13)),
+			atom("minf", atom("stbl", atom("stsz", u32(0, size, 1)), atom("stsc", u32(0, 1, 1, 1, 1)), atom("stco", u32(0, 1, offset))))))
+	}
+	other := atom("uuid", []byte("camera-serial-id"), []byte("SN123456"))
+	data := slices.Concat(ftyp, mdat, atom("moov", track("vide", at, uint32(len(frames))), track("meta", at+uint32(len(frames)), uint32(len(secret)))), other, []byte("tail "+place))
+	f, err := os.CreateTemp(t.TempDir(), "v")
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = f.Close() }()
+	if _, err := f.Write(data); err != nil {
+		t.Fatal(err)
+	}
+	if changed, err := cleanMP4(context.Background(), f, int64(len(data))); err != nil || !changed {
+		t.Fatal(changed, err)
+	}
+	out, err := os.ReadFile(f.Name())
+	if err != nil {
+		t.Fatal(err)
+	}
+	if len(out) != len(data) || bytes.Contains(out, secret) || bytes.Contains(out, []byte("SN123456")) || !bytes.Contains(out, frames) || !bytes.Contains(out, []byte("vide")) {
+		t.Fatalf("%q", out)
+	}
+	if changed, err := cleanMP4(context.Background(), f, int64(len(data))); err != nil || changed {
+		t.Fatal("second run", changed, err)
+	}
+}
+
+// Files made to use up memory: a turned 16-bit picture, one of 40 megapixels in the api, and millions of markers.
+func TestCleanStaysWithinMemory(t *testing.T) {
+	big := func(img image.Image) []byte {
+		var buf bytes.Buffer
+		if err := png.Encode(&buf, img); err != nil {
+			t.Fatal(err)
+		}
+		b := buf.Bytes()
+		return slices.Concat(b[:33], pngChunk("eXIf", exifBlock(6)), b[33:])
+	}
+	deep := big(image.NewRGBA64(image.Rect(0, 0, 8000, 5000)))
+	flat := big(image.NewRGBA(image.Rect(0, 0, 8000, 5000)))
+	markers := append([]byte{0xFF, 0xD8}, bytes.Repeat([]byte{0xFF, 0xD0}, 10<<20)...)
+	allocated := func(f func()) uint64 {
+		var a, b runtime.MemStats
+		runtime.GC()
+		runtime.ReadMemStats(&a)
+		f()
+		runtime.ReadMemStats(&b)
+		return (b.TotalAlloc - a.TotalAlloc) >> 20
+	}
+	// The api never decodes; the worker leaves a picture that is too large to turn with its tag.
+	for _, c := range []struct {
+		name    string
+		data    []byte
+		turn    bool
+		pending bool
+	}{{"16-bit in the api", deep, false, false}, {"16-bit in the worker", deep, true, false}, {"8-bit in the api", flat, false, true}} {
+		var out cleanedImage
+		mb := allocated(func() {
+			var err error
+			if out, err = cleanImage(c.data, "image/png", 20<<20, c.turn); err != nil {
+				t.Fatal(err)
+			}
+		})
+		if mb > 50 || out.turned || out.pending != c.pending {
+			t.Fatalf("%s: %d MB allocated, turned %v pending %v", c.name, mb, out.turned, out.pending)
+		}
+	}
+	mb := allocated(func() {
+		if _, err := cleanImage(markers, "image/jpeg", 20<<20, false); err == nil {
+			t.Fatal("millions of markers accepted")
+		}
+	})
+	if mb > 20 {
+		t.Fatal("markers", mb, "MB")
 	}
 }

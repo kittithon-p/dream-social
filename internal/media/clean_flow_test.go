@@ -51,6 +51,17 @@ func TestUploadedPhotoLosesItsLocation(t *testing.T) {
 	o := me.NewOwner("owner@example.com", nil)
 	data := gpsJPEG(t, color.White)
 	a := apitest.Data[completeResp](me.upload(o.C, o.WS, o.BrandA, "holiday.jpg", "image/jpeg", data).Expect(200)).Asset
+	// The api does not turn pictures: it is shown once the worker has done that.
+	if a.URL != nil || *a.Width != 20 || *a.Height != 40 {
+		t.Fatalf("asset = %+v", a)
+	}
+	if bytes.Contains(me.read(t, a.StorageKey), []byte("GPS-")) {
+		t.Fatal("stored with its location")
+	}
+	if err := me.svc.Process(context.Background(), a.ID); err != nil {
+		t.Fatal(err)
+	}
+	a = apitest.Data[media.AssetDTO](o.C.Do("GET", apitest.WS(o.WS, "/media/"+a.ID.String()), nil).Expect(200))
 	if a.URL == nil || *a.Width != 20 || *a.Height != 40 {
 		t.Fatalf("asset = %+v", a)
 	}
@@ -90,14 +101,21 @@ func TestExistingAssetIsCleanedBeforeUse(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if cleaned.MetadataCleanedAt == nil || cleaned.StorageKey == a.StorageKey || bytes.Contains(me.read(t, cleaned.StorageKey), []byte("GPS-")) || me.exists(a.StorageKey) {
+	// The old file stays while links to it may be in use, then goes.
+	if cleaned.MetadataCleanedAt == nil || cleaned.StorageKey == a.StorageKey || bytes.Contains(me.read(t, cleaned.StorageKey), []byte("GPS-")) || !me.exists(a.StorageKey) {
 		t.Fatalf("%+v", cleaned)
 	}
 	second, err := me.svc.Clean(context.Background(), a.ID)
 	if err != nil || second.StorageKey != cleaned.StorageKey {
 		t.Fatal(err)
 	}
-	me.svc.SetClock(time.Now)
+	me.svc.SetClock(func() time.Time { return time.Now().Add(169 * time.Hour) })
+	if err := me.svc.Purge(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	if me.exists(a.StorageKey) || !me.exists(cleaned.StorageKey) {
+		t.Fatal("the file with the location was not removed")
+	}
 }
 
 func TestUploadedVideoLosesItsLocation(t *testing.T) {
@@ -120,5 +138,24 @@ func TestUploadedVideoLosesItsLocation(t *testing.T) {
 	body := me.Raw("GET", *got.URL, nil, nil).Expect(200).Body
 	if bytes.Contains(body, []byte("GPS-")) || len(body) != len(data) || !bytes.HasSuffix(body, []byte("frames")) {
 		t.Fatal("location in the video that can be downloaded")
+	}
+}
+
+// Files from before an update are worked through a few at a time, and only when the last ones are done.
+func TestQueueCleaning(t *testing.T) {
+	me := newMediaEnv(t)
+	o := me.NewOwner("owner@example.com", nil)
+	a := apitest.Data[completeResp](me.upload(o.C, o.WS, o.BrandA, "a.jpg", "image/jpeg", gpsJPEG(t, color.White)).Expect(200)).Asset
+	if err := me.svc.Process(context.Background(), a.ID); err != nil {
+		t.Fatal(err)
+	}
+	me.sql(t, "UPDATE media_assets SET metadata_cleaned_at = NULL")
+	for range 2 {
+		if err := me.svc.QueueCleaning(context.Background()); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if n := me.text(t, "SELECT count(*)::text FROM outbox_events WHERE topic = 'media.clean'"); n != "1" {
+		t.Fatal("queued", n)
 	}
 }

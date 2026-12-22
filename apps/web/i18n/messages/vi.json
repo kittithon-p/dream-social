@@ -1988,6 +1988,7 @@
     "media_not_ready": "Phương tiện vẫn đang được xử lý.",
     "media_unavailable": "Không tạo được liên kết phương tiện.",
     "media_unavailable_status": "Có tệp phương tiện không dùng được ({status}).",
+    "media_metadata": "Không thể xoá vị trí và dữ liệu cá nhân khỏi tệp phương tiện nên đã không gửi.",
     "media_storage_missing": "Chưa thiết lập nơi lưu phương tiện.",
     "queue_paused": "Hàng đợi đăng bài đang tạm dừng.",
     "queue_paused_note": "Hàng đợi đăng bài đang tạm dừng: {note}",

@@ -97,7 +97,7 @@ func (q *Queries) DeleteSocialCredential(ctx context.Context, socialAccountID uu
 }
 
 const findDuplicateMedia = `-- name: FindDuplicateMedia :one
-SELECT id, workspace_id, brand_id, folder_id, kind, purpose, status, storage_driver, bucket, storage_key, original_name, mime_type, size_bytes, width, height, duration_ms, sha256, phash, duplicate_of, alt_text, tags, metadata, variants, processing_error, uploaded_by, created_at, updated_at, deleted_at, purged_at, metadata_cleaned_at FROM media_assets WHERE brand_id = $1 AND sha256 = $2 AND id <> $3 AND deleted_at IS NULL
+SELECT id, workspace_id, brand_id, folder_id, kind, purpose, status, storage_driver, bucket, storage_key, original_name, mime_type, size_bytes, width, height, duration_ms, sha256, phash, duplicate_of, alt_text, tags, metadata, variants, processing_error, uploaded_by, created_at, updated_at, deleted_at, purged_at, metadata_cleaned_at, metadata_clean_attempts, stale_keys, stale_since FROM media_assets WHERE brand_id = $1 AND sha256 = $2 AND id <> $3 AND deleted_at IS NULL
   AND status IN ('processing', 'ready') ORDER BY created_at LIMIT 1
 `
 
@@ -141,13 +141,16 @@ func (q *Queries) FindDuplicateMedia(ctx context.Context, arg FindDuplicateMedia
 		&i.DeletedAt,
 		&i.PurgedAt,
 		&i.MetadataCleanedAt,
+		&i.MetadataCleanAttempts,
+		&i.StaleKeys,
+		&i.StaleSince,
 	)
 	return i, err
 }
 
 const getMediaAssetByID = `-- name: GetMediaAssetByID :one
 
-SELECT id, workspace_id, brand_id, folder_id, kind, purpose, status, storage_driver, bucket, storage_key, original_name, mime_type, size_bytes, width, height, duration_ms, sha256, phash, duplicate_of, alt_text, tags, metadata, variants, processing_error, uploaded_by, created_at, updated_at, deleted_at, purged_at, metadata_cleaned_at FROM media_assets WHERE id = $1 AND deleted_at IS NULL
+SELECT id, workspace_id, brand_id, folder_id, kind, purpose, status, storage_driver, bucket, storage_key, original_name, mime_type, size_bytes, width, height, duration_ms, sha256, phash, duplicate_of, alt_text, tags, metadata, variants, processing_error, uploaded_by, created_at, updated_at, deleted_at, purged_at, metadata_cleaned_at, metadata_clean_attempts, stale_keys, stale_since FROM media_assets WHERE id = $1 AND deleted_at IS NULL
 `
 
 // Queries added by the content API (social accounts, posts, approval, media, notifications). Append-only.
@@ -185,6 +188,9 @@ func (q *Queries) GetMediaAssetByID(ctx context.Context, id uuid.UUID) (MediaAss
 		&i.DeletedAt,
 		&i.PurgedAt,
 		&i.MetadataCleanedAt,
+		&i.MetadataCleanAttempts,
+		&i.StaleKeys,
+		&i.StaleSince,
 	)
 	return i, err
 }
@@ -216,7 +222,7 @@ func (q *Queries) GetMediaFolder(ctx context.Context, arg GetMediaFolderParams) 
 }
 
 const getQueuePause = `-- name: GetQueuePause :one
-SELECT id, workspace_id, brand_id, social_account_id, content_kind, reason, is_emergency, paused_by_type, paused_by_user_id, paused_at, resume_at, resumed_at, resumed_by FROM queue_pauses WHERE workspace_id = $1 AND id = $2
+SELECT id, workspace_id, brand_id, social_account_id, content_kind, reason, is_emergency, paused_by_type, paused_by_user_id, paused_at, resume_at, resumed_at, resumed_by, alerted_at FROM queue_pauses WHERE workspace_id = $1 AND id = $2
 `
 
 type GetQueuePauseParams struct {
@@ -241,6 +247,7 @@ func (q *Queries) GetQueuePause(ctx context.Context, arg GetQueuePauseParams) (Q
 		&i.ResumeAt,
 		&i.ResumedAt,
 		&i.ResumedBy,
+		&i.AlertedAt,
 	)
 	return i, err
 }
@@ -447,7 +454,7 @@ func (q *Queries) ListQueueTargets(ctx context.Context, arg ListQueueTargetsPara
 const markMediaUploaded = `-- name: MarkMediaUploaded :one
 UPDATE media_assets SET status = 'processing', kind = $1, mime_type = $2, size_bytes = $3, sha256 = $4,
   width = $5, height = $6, duplicate_of = $7, metadata = $8
-WHERE workspace_id = $9 AND id = $10 AND status = 'uploading' AND deleted_at IS NULL RETURNING id, workspace_id, brand_id, folder_id, kind, purpose, status, storage_driver, bucket, storage_key, original_name, mime_type, size_bytes, width, height, duration_ms, sha256, phash, duplicate_of, alt_text, tags, metadata, variants, processing_error, uploaded_by, created_at, updated_at, deleted_at, purged_at, metadata_cleaned_at
+WHERE workspace_id = $9 AND id = $10 AND status = 'uploading' AND deleted_at IS NULL RETURNING id, workspace_id, brand_id, folder_id, kind, purpose, status, storage_driver, bucket, storage_key, original_name, mime_type, size_bytes, width, height, duration_ms, sha256, phash, duplicate_of, alt_text, tags, metadata, variants, processing_error, uploaded_by, created_at, updated_at, deleted_at, purged_at, metadata_cleaned_at, metadata_clean_attempts, stale_keys, stale_since
 `
 
 type MarkMediaUploadedParams struct {
@@ -508,6 +515,9 @@ func (q *Queries) MarkMediaUploaded(ctx context.Context, arg MarkMediaUploadedPa
 		&i.DeletedAt,
 		&i.PurgedAt,
 		&i.MetadataCleanedAt,
+		&i.MetadataCleanAttempts,
+		&i.StaleKeys,
+		&i.StaleSince,
 	)
 	return i, err
 }

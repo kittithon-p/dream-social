@@ -1988,6 +1988,7 @@
     "media_not_ready": "媒体仍在处理中。",
     "media_unavailable": "无法生成媒体链接。",
     "media_unavailable_status": "某个媒体文件无法使用（{status}）。",
+    "media_metadata": "无法删除媒体文件中的位置等个人信息，因此未发送。",
     "media_storage_missing": "尚未设置媒体存储。",
     "queue_paused": "发布队列已暂停。",
     "queue_paused_note": "发布队列已暂停：{note}",

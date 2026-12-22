@@ -12,9 +12,11 @@ import (
 	"path"
 	"path/filepath"
 	"strings"
+	"time"
 
 	"github.com/google/uuid"
 
+	"github.com/kittithon-p/dream-social/internal/outbox"
 	"github.com/kittithon-p/dream-social/internal/platform/db"
 	"github.com/kittithon-p/dream-social/internal/store"
 )
@@ -33,15 +35,16 @@ func cleanedKey(key, mime string) string {
 	return strings.TrimSuffix(path.Dir(key), "/") + "/" + uuid.Must(uuid.NewV7()).String() + ext
 }
 
-// cleanPicture removes the metadata of a picture, one picture at a time (see imagemem.go).
-func (s *Service) cleanPicture(ctx context.Context, data []byte, mime string) (cleanedImage, error) {
+// cleanPicture removes the metadata of a picture, one picture at a time (see imagemem.go). The api passes mayTurn
+// false: it never decodes a picture.
+func (s *Service) cleanPicture(ctx context.Context, data []byte, mime string, mayTurn bool) (cleanedImage, error) {
 	select {
 	case s.imageSlot <- struct{}{}:
 		defer func() { <-s.imageSlot }()
 	case <-ctx.Done():
 		return cleanedImage{}, ctx.Err()
 	}
-	return cleanImage(data, mime, s.Cfg.MaxImageBytes)
+	return cleanImage(data, mime, s.Cfg.MaxImageBytes, mayTurn)
 }
 
 // Clean makes sure the file of an asset carries no personal metadata and returns the asset as it then is. It does
@@ -72,31 +75,33 @@ func (s *Service) Clean(ctx context.Context, assetID uuid.UUID) (store.MediaAsse
 	return s.saveCleaned(ctx, up)
 }
 
-// saveCleaned records the cleaned file and removes the one that lost.
+// saveCleaned records the cleaned file. The replaced one stays until the links to it have run out; the purge removes it.
 func (s *Service) saveCleaned(ctx context.Context, up store.MediaSetCleanedParams) (store.MediaAsset, error) {
 	var m store.MediaAsset
 	n, err := s.q().MediaSetCleaned(ctx, up)
 	if err != nil {
 		return m, err
 	}
-	if up.StorageKey != up.OldKey {
-		// The old one, or the new one when the row changed under our feet.
-		lost := up.OldKey
-		if n == 0 {
-			lost = up.StorageKey
-		}
-		if err := s.Store.Delete(context.WithoutCancel(ctx), lost); err != nil {
-			s.Log.WarnContext(ctx, "a media file with metadata could not be removed", "asset_id", up.ID, "err", err)
-		}
-	}
 	if n == 0 {
+		if up.StorageKey != up.OldKey {
+			_ = s.Store.Delete(context.WithoutCancel(ctx), up.StorageKey)
+		}
 		return m, fmt.Errorf("media: asset %s changed while it was cleaned", up.ID)
 	}
 	return s.q().GetMediaAssetByID(ctx, up.ID)
 }
 
 func cleanParams(m store.MediaAsset) store.MediaSetCleanedParams {
-	return store.MediaSetCleanedParams{ID: m.ID, OldKey: m.StorageKey, StorageKey: m.StorageKey, MimeType: m.MimeType, SizeBytes: m.SizeBytes, Width: m.Width, Height: m.Height}
+	up := store.MediaSetCleanedParams{ID: m.ID, OldKey: m.StorageKey, StorageKey: m.StorageKey, MimeType: m.MimeType, SizeBytes: m.SizeBytes, Width: m.Width, Height: m.Height,
+		ExtraStale: []string{}}
+	// The upload a video was converted from before the cleaning existed still has its metadata.
+	var meta struct {
+		Original *Original `json:"original"`
+	}
+	if json.Unmarshal(m.Metadata, &meta) == nil && meta.Original != nil && meta.Original.StorageKey != "" && meta.Original.StorageKey != m.StorageKey {
+		up.ExtraStale = append(up.ExtraStale, meta.Original.StorageKey)
+	}
+	return up
 }
 
 func (s *Service) cleanStoredPicture(ctx context.Context, up *store.MediaSetCleanedParams) error {
@@ -109,7 +114,7 @@ func (s *Service) cleanStoredPicture(ctx context.Context, up *store.MediaSetClea
 	if err != nil {
 		return err
 	}
-	out, err := s.cleanPicture(ctx, data, up.MimeType)
+	out, err := s.cleanPicture(ctx, data, up.MimeType, true)
 	if err != nil {
 		return &permanentError{"the metadata of this picture cannot be removed: " + err.Error()}
 	}
@@ -128,6 +133,13 @@ func (s *Service) cleanStoredPicture(ctx context.Context, up *store.MediaSetClea
 
 // cleanVideo works on a copy on disk.
 func (s *Service) cleanVideo(ctx context.Context, up *store.MediaSetCleanedParams) error {
+	// One video on disk at a time.
+	select {
+	case s.slot <- struct{}{}:
+		defer func() { <-s.slot }()
+	case <-ctx.Done():
+		return ctx.Err()
+	}
 	dir, err := os.MkdirTemp("", tempPrefix+"*")
 	if err != nil {
 		s.Log.ErrorContext(ctx, "cannot create a temp directory", "err", err)
@@ -152,7 +164,7 @@ func (s *Service) cleanCopy(ctx context.Context, up *store.MediaSetCleanedParams
 	if err != nil {
 		return err
 	}
-	changed, err := cleanMP4(f, st.Size())
+	changed, err := cleanMP4(ctx, f, st.Size())
 	if err != nil {
 		return &permanentError{"the metadata of this video cannot be removed: " + err.Error()}
 	}
@@ -190,4 +202,27 @@ func (s *Service) cleanBeforeProcessing(ctx context.Context, m store.MediaAsset)
 		return m, nil
 	}
 	return s.Clean(ctx, m.ID)
+}
+
+// cleanBatch bounds how many files wait in the queue at once: cleaning must not push publishing or mail aside.
+const cleanBatch = 20
+
+// QueueCleaning queues a few of the files that still carry metadata, once the last ones are done. The scheduler calls
+// it; files stored before an update are worked through this way.
+func (s *Service) QueueCleaning(ctx context.Context) error {
+	return db.InTx(ctx, s.Pool, func(q *store.Queries) error {
+		if n, err := q.MediaCleanPending(ctx); err != nil || n > 0 {
+			return err
+		}
+		rows, err := q.MediaClaimUncleaned(ctx, cleanBatch)
+		if err != nil {
+			return err
+		}
+		for _, r := range rows {
+			if _, err := outbox.Enqueue(ctx, q, &r.WorkspaceID, TopicClean, ProcessPayload{AssetID: r.ID}, time.Time{}); err != nil {
+				return err
+			}
+		}
+		return nil
+	})
 }

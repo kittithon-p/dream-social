@@ -1988,6 +1988,7 @@
     "media_not_ready": "メディアはまだ処理中です。",
     "media_unavailable": "メディアのリンクを作成できませんでした。",
     "media_unavailable_status": "使用できないメディアファイルがあります（{status}）。",
+    "media_metadata": "メディアファイルから位置情報などの個人情報を削除できないため、送信しませんでした。",
     "media_storage_missing": "メディアの保存先が設定されていません。",
     "queue_paused": "投稿キューは一時停止中です。",
     "queue_paused_note": "投稿キューは一時停止中です：{note}",

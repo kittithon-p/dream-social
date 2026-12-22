@@ -1995,6 +1995,7 @@
     "media_not_ready": "Le média est encore en cours de traitement.",
     "media_unavailable": "Impossible de créer le lien du média.",
     "media_unavailable_status": "Un fichier média est inutilisable ({status}).",
+    "media_metadata": "Impossible de retirer la localisation et d’autres données personnelles d’un fichier : il n’a pas été envoyé.",
     "media_storage_missing": "Le stockage des médias n’est pas configuré.",
     "queue_paused": "La file de publication est en pause.",
     "queue_paused_note": "La file de publication est en pause : {note}",

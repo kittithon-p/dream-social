@@ -73,6 +73,7 @@ func run() error {
 	}
 	content.Engine.Periodic(sch, client)
 	sch.Every("media_purge", 5*time.Minute, content.Media.Purge)
+	sch.Every("media_clean", 15*time.Second, content.Media.QueueCleaning)
 	sch.Every("rss_poll", time.Minute, content.Integrations.PollDue)
 	sch.Every("billing_reconcile", 24*time.Hour, content.Billing.Reconcile)
 	sch.Every("analytics_collect", 15*time.Minute, func(ctx context.Context) error {

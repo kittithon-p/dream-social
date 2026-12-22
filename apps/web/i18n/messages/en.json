@@ -2001,6 +2001,7 @@
     "media_not_ready": "The media is still being processed.",
     "media_unavailable": "The media link could not be created.",
     "media_unavailable_status": "A media file cannot be used ({status}).",
+    "media_metadata": "The location and other personal data of a media file cannot be removed, so it was not sent.",
     "media_storage_missing": "Media storage is not set up.",
     "queue_paused": "The posting queue is paused.",
     "queue_paused_note": "The posting queue is paused: {note}",

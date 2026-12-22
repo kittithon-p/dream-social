@@ -1892,6 +1892,7 @@
     "media_not_ready": "Media masih diproses.",
     "media_unavailable": "Tautan media tidak bisa dibuat.",
     "media_unavailable_status": "Ada file media yang tidak bisa dipakai ({status}).",
+    "media_metadata": "Data lokasi dan data pribadi lain pada file media tidak bisa dihapus, jadi tidak dikirim.",
     "media_storage_missing": "Penyimpanan media belum disiapkan.",
     "queue_paused": "Antrean posting sedang dijeda.",
     "queue_paused_note": "Antrean posting sedang dijeda: {note}",
