@@ -111,5 +111,7 @@
   "apidocs.required": "จำเป็น",
   "apidocs.download": "ดาวน์โหลดไฟล์ OpenAPI",
   "notify.billing_past_due.title": "ชำระเงินไม่สำเร็จ",
-  "notify.billing_past_due.body": "แพ็กเกจยังใช้ได้ถึง {at, datetime} โปรดอัปเดตวิธีชำระเงินในหน้าจัดการการชำระเงิน"
+  "notify.billing_past_due.body": "แพ็กเกจยังใช้ได้ถึง {at, datetime} โปรดอัปเดตวิธีชำระเงินในหน้าจัดการการชำระเงิน",
+  "notify.billing_twice.title": "มีการเรียกเก็บเงินซ้ำ",
+  "notify.billing_twice.body": "workspace นี้มีการสมัครสมาชิกมากกว่าหนึ่งรายการ ให้ยกเลิกรายการที่เกินในหน้าจัดการการชำระเงิน"
 }

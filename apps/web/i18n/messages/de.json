@@ -1079,6 +1079,7 @@
       "billing_subscription_exists": "Dieser Arbeitsbereich hat bereits ein Abonnement. Ändere es im Abrechnungsportal.",
       "billing_no_customer": "Dieser Arbeitsbereich hat noch kein Abrechnungskonto. Wähle zuerst einen Tarif.",
       "billing_unavailable": "Der Zahlungsdienst hat nicht geantwortet. Versuche es gleich noch einmal.",
+      "billing_plan_set_by_operator": "Der Betreiber hat den Tarif dieses Arbeitsbereichs festgelegt, ein anderer Kauf würde nichts ändern.",
       "no_webhook": "Diese Quelle hat kein Webhook-Secret.",
       "unauthenticated": "Bitte melden Sie sich zuerst an.",
       "session_expired": "Ihre Sitzung ist abgelaufen. Bitte melden Sie sich erneut an.",

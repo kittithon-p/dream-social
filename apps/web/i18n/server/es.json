@@ -111,5 +111,7 @@
   "apidocs.required": "obligatorio",
   "apidocs.download": "Descargar el archivo OpenAPI",
   "notify.billing_past_due.title": "Un pago ha fallado",
-  "notify.billing_past_due.body": "Tu plan se mantiene hasta el {at, datetime}. Actualiza el método de pago en el portal de facturación."
+  "notify.billing_past_due.body": "Tu plan se mantiene hasta el {at, datetime}. Actualiza el método de pago en el portal de facturación.",
+  "notify.billing_twice.title": "Estás pagando más de una vez",
+  "notify.billing_twice.body": "Este espacio de trabajo tiene más de una suscripción. Cancela la sobrante en el portal de facturación."
 }

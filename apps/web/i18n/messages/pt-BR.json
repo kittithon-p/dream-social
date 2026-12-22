@@ -1079,6 +1079,7 @@
       "billing_subscription_exists": "Este espaço de trabalho já tem uma assinatura. Altere no portal de cobrança.",
       "billing_no_customer": "Este espaço de trabalho ainda não tem conta de cobrança. Escolha um plano primeiro.",
       "billing_unavailable": "O serviço de pagamento não respondeu. Tente novamente em instantes.",
+      "billing_plan_set_by_operator": "O operador definiu o plano deste espaço de trabalho, então comprar outro não mudaria nada.",
       "no_webhook": "Esta fonte não tem segredo de webhook.",
       "unauthenticated": "Faça login primeiro.",
       "session_expired": "Sua sessão expirou. Faça login de novo.",

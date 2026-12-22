@@ -1079,6 +1079,7 @@
       "billing_subscription_exists": "Không gian làm việc này đã có gói đăng ký. Hãy thay đổi trong cổng thanh toán.",
       "billing_no_customer": "Không gian làm việc này chưa có tài khoản thanh toán. Hãy chọn gói trước.",
       "billing_unavailable": "Dịch vụ thanh toán không phản hồi. Vui lòng thử lại sau giây lát.",
+      "billing_plan_set_by_operator": "Gói của không gian làm việc này do người vận hành đặt, nên mua gói khác cũng không thay đổi gì.",
       "no_webhook": "Nguồn này không có secret webhook.",
       "unauthenticated": "Hãy đăng nhập trước.",
       "session_expired": "Phiên đăng nhập đã hết. Hãy đăng nhập lại.",

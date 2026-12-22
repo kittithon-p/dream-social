@@ -29,42 +29,88 @@ import (
 const webhookSecret = "whsec_test_only"
 
 type stripeStub struct {
-	mu    sync.Mutex
-	subs  map[string]map[string]any
-	calls []string // method path idempotency-key form
-	down  bool
+	mu       sync.Mutex
+	subs     map[string]map[string]any
+	sessions map[string]map[string]string // id -> status, price
+	byKey    map[string]string            // idempotency key -> session
+	calls    []string                     // method path form
+	down     bool
+	created  int
 }
 
 func (s *stripeStub) set(id, customer, status, price string) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	s.subs[id] = map[string]any{"id": id, "customer": customer, "status": status, "items": map[string]any{"data": []any{map[string]any{"price": map[string]any{"id": price}}}}}
+	s.created++
+	if old, ok := s.subs[id]; ok {
+		s.subs[id] = map[string]any{"id": id, "customer": customer, "status": status, "created": old["created"], "items": items(price)}
+		return
+	}
+	s.subs[id] = map[string]any{"id": id, "customer": customer, "status": status, "created": s.created, "items": items(price)}
+}
+
+func items(price string) map[string]any {
+	return map[string]any{"data": []any{map[string]any{"price": map[string]any{"id": price}}}}
+}
+
+// open lists the prices of the payment pages that can still be paid.
+func (s *stripeStub) open() (prices []string) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	for _, x := range s.sessions {
+		if x["status"] == "open" {
+			prices = append(prices, x["price"])
+		}
+	}
+	return prices
 }
 
 func (s *stripeStub) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	_ = r.ParseForm()
-	s.calls = append(s.calls, r.Method+" "+r.URL.Path+" "+r.Header.Get("Idempotency-Key")+" "+r.PostForm.Encode())
-	if user, _, _ := r.BasicAuth(); user != "sk_test_stub" || r.Header.Get("Stripe-Version") == "" || s.down {
+	s.calls = append(s.calls, r.Method+" "+r.URL.Path+" "+r.PostForm.Encode())
+	if user, _, _ := r.BasicAuth(); user != "sk_test_stub" || r.Header.Get("Stripe-Version") != "2026-12-16.endive" || s.down {
 		w.WriteHeader(http.StatusUnauthorized)
 		return
 	}
 	var out any
+	session, _ := strings.CutPrefix(r.URL.Path, "/v1/checkout/sessions/")
 	switch {
 	case r.URL.Path == "/v1/customers":
 		out = map[string]any{"id": "cus_1"}
 	case r.URL.Path == "/v1/checkout/sessions":
-		out = map[string]any{"url": "https://checkout.example/c/1"}
-	case r.URL.Path == "/v1/billing_portal/sessions":
-		out = map[string]any{"url": "https://billing.example/p/1"}
-	case strings.HasPrefix(r.URL.Path, "/v1/subscriptions/"):
-		sub, ok := s.subs[strings.TrimPrefix(r.URL.Path, "/v1/subscriptions/")]
-		if !ok {
-			w.WriteHeader(http.StatusNotFound)
+		key := r.Header.Get("Idempotency-Key")
+		id := s.byKey[key]
+		if id == "" {
+			id = fmt.Sprintf("cs_%d", len(s.sessions)+1)
+			s.byKey[key] = id
+			s.sessions[id] = map[string]string{"status": "open", "price": r.PostForm.Get("line_items[0][price]")}
+		}
+		out = map[string]any{"id": id, "url": "https://checkout.example/" + id}
+	case strings.HasSuffix(session, "/expire"):
+		x := s.sessions[strings.TrimSuffix(session, "/expire")]
+		if x == nil || x["status"] != "open" {
+			w.WriteHeader(http.StatusBadRequest)
 			return
 		}
-		out = sub
+		x["status"] = "expired"
+		out = x
+	case s.sessions[session] != nil:
+		out = s.sessions[session]
+	case r.URL.Path == "/v1/billing_portal/sessions":
+		out = map[string]any{"url": "https://billing.example/p/1"}
+	case r.URL.Path == "/v1/subscriptions" && r.URL.Query().Get("status") == "all":
+		list := []any{}
+		for _, x := range s.subs {
+			if x["customer"] == r.URL.Query().Get("customer") {
+				list = append(list, x)
+			}
+		}
+		out = map[string]any{"data": list, "has_more": false}
+	default:
+		w.WriteHeader(http.StatusNotFound)
+		return
 	}
 	_ = json.NewEncoder(w).Encode(out)
 }
@@ -82,7 +128,7 @@ type fixture struct {
 }
 
 func setup(t *testing.T) *fixture {
-	f := &fixture{t: t, stub: &stripeStub{subs: map[string]map[string]any{}}, handlers: map[string]outbox.Handler{}, now: time.Now()}
+	f := &fixture{t: t, stub: &stripeStub{subs: map[string]map[string]any{}, sessions: map[string]map[string]string{}, byKey: map[string]string{}}, handlers: map[string]outbox.Handler{}, now: time.Now()}
 	srv := httptest.NewServer(f.stub)
 	t.Cleanup(srv.Close)
 	f.env = apitest.New(t, func(e *apitest.Env, m apitest.Mounts) {
@@ -183,30 +229,67 @@ func TestCheckoutAndPortal(t *testing.T) {
 	f.checkout("free").Expect(422)
 	f.checkout("nope").Expect(422)
 	f.checkout("pro").Expect(200)
-	f.checkout("pro").Expect(200)
-	if len(f.stub.calls) != 3 {
-		t.Fatal("one customer and two sessions, got", f.stub.calls)
+	// Another tab chooses another plan: the first page is closed, so only one can be paid.
+	f.checkout("team").Expect(200)
+	if got := f.stub.open(); len(got) != 1 || got[0] != "price_team" {
+		t.Fatal(got)
 	}
-	first, second := f.stub.calls[1], f.stub.calls[2]
-	if first != second || !strings.Contains(first, "customer=cus_1") || !strings.Contains(first, "price_pro") || !strings.Contains(first, "mode=subscription") {
-		t.Fatal("two tabs must get one payment page:", first, second)
+	if last := f.stub.calls[len(f.stub.calls)-1]; !strings.Contains(last, "customer=cus_1") || !strings.Contains(last, "mode=subscription") {
+		t.Fatal(last)
 	}
 	f.want("free", plans.SourceDefault) // nothing is paid yet
 	f.o.C.Do("POST", f.path("/billing/portal"), nil).Expect(200)
-	f.stub.set("sub_1", "cus_1", "active", "price_pro")
-	f.deliver("cus_1", "sub_1")
-	f.checkout("team").ExpectErr(409, "billing_subscription_exists")
+	// Paid, and no event has arrived: the next attempt finds the subscription and records it.
+	f.stub.set("sub_1", "cus_1", "active", "price_team")
+	f.checkout("pro").ExpectErr(409, "billing_subscription_exists")
+	f.want("team", plans.SourceSubscription)
 	got := apitest.Data[billing.Status](f.o.C.Do("GET", f.path("/billing"), nil).Expect(200))
-	if !got.Subscribed || got.Status != "active" || *got.PlanCode != "pro" || len(got.Offers) != 2 {
+	if !got.Subscribed || got.Status != "active" || *got.PlanCode != "team" || len(got.Offers) != 2 {
 		t.Fatalf("%+v", got)
 	}
+	if err := plans.Assign(context.Background(), f.env.Q(), f.o.WS, "free"); err != nil {
+		t.Fatal(err)
+	}
+	f.checkout("pro").ExpectErr(409, "billing_plan_set_by_operator")
 	f.stub.down = true
 	f.o.C.Do("POST", f.path("/billing/portal"), nil).ExpectErr(502, "billing_unavailable")
+}
+
+// The first event can be lost, for example to a wrong webhook secret: the daily read finds the payment.
+func TestReconcileFindsWhatNoEventReported(t *testing.T) {
+	f := setup(t)
+	f.checkout("pro").Expect(200)
+	f.stub.set("sub_1", "cus_1", "active", "price_pro")
+	if err := f.svc.Reconcile(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	f.want("pro", plans.SourceSubscription)
+}
+
+func TestTwoSubscriptions(t *testing.T) {
+	f := setup(t)
+	f.checkout("pro").Expect(200)
+	f.stub.set("sub_1", "cus_1", "active", "price_pro")
+	f.deliver("cus_1", "sub_1")
+	f.stub.set("sub_2", "cus_1", "active", "price_team")
+	f.deliver("cus_1", "sub_2")
+	f.deliver("cus_1", "sub_2")
+	f.want("pro", plans.SourceSubscription) // the one already known stays
+	if n := f.scalar("SELECT count(*) FROM notifications WHERE data->>'code' = 'billing_twice'"); n != "1" {
+		t.Fatal("told", n)
+	}
+	// The stored one ends while the spare lives: the workspace gets what it still pays for.
+	f.stub.set("sub_1", "cus_1", "canceled", "price_pro")
+	f.deliver("cus_1", "sub_1")
+	f.want("team", plans.SourceSubscription)
 }
 
 func TestWebhookSignatureAndReplay(t *testing.T) {
 	f := setup(t)
 	f.checkout("pro").Expect(200)
+	// An event that concerns no subscription may have any shape.
+	other := []byte(`{"id":"evt_o","type":"charge.succeeded","data":{"object":{"customer":{"id":"cus_1"},"subscription":{"x":1}}}}`)
+	f.send(other, sign(other, f.now, webhookSecret)).Expect(200)
 	body := []byte(`{"id":"evt_x","type":"invoice.paid","data":{"object":{"object":"invoice","customer":"cus_1","parent":{"subscription_details":{"subscription":"sub_1"}}}}}`)
 	f.send(body, "").Expect(401)
 	f.send(body, sign(body, f.now, "other")).Expect(401)
@@ -239,14 +322,6 @@ func TestSubscriptionLifecycle(t *testing.T) {
 	f.stub.down = false
 	f.stub.set("sub_1", "cus_1", "active", "price_pro")
 	f.deliver("cus_1", "sub_1") // the state is read, whatever the event claimed
-	f.want("pro", plans.SourceSubscription)
-
-	// A second subscription and somebody else's are ignored.
-	f.stub.set("sub_2", "cus_1", "canceled", "price_team")
-	f.deliver("cus_1", "sub_2")
-	f.want("pro", plans.SourceSubscription)
-	f.stub.set("sub_1", "cus_other", "active", "price_team")
-	f.deliver("cus_1", "sub_1")
 	f.want("pro", plans.SourceSubscription)
 
 	// Plan change, then an unknown price keeps the plan.

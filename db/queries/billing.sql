@@ -15,8 +15,12 @@ UPDATE workspace_subscriptions SET subscription_id = @subscription_id, plan_code
   grace_until = sqlc.narg(grace_until), updated_at = now()
 WHERE workspace_id = @workspace_id;
 
--- name: BillingLive :many
-SELECT * FROM workspace_subscriptions WHERE subscription_id IS NOT NULL AND status NOT IN ('canceled', 'incomplete_expired') ORDER BY updated_at;
+-- name: BillingCustomers :many
+-- Every customer, also those without a known subscription: the first event may never have arrived.
+SELECT * FROM workspace_subscriptions ORDER BY updated_at;
+
+-- name: BillingSetCheckout :exec
+UPDATE workspace_subscriptions SET checkout_session_id = @checkout_session_id WHERE workspace_id = @workspace_id;
 
 -- name: BillingEventSeen :one
 SELECT EXISTS (SELECT 1 FROM billing_events WHERE event_id = @event_id);

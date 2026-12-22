@@ -344,7 +344,7 @@ func (q *Queries) PlanStorageBytes(ctx context.Context, workspaceID uuid.UUID) (
 }
 
 const planSubscriptionGet = `-- name: PlanSubscriptionGet :one
-SELECT workspace_id, customer_id, subscription_id, plan_code, status, grace_until, updated_at FROM workspace_subscriptions WHERE workspace_id = $1
+SELECT workspace_id, customer_id, subscription_id, plan_code, status, grace_until, updated_at, checkout_session_id FROM workspace_subscriptions WHERE workspace_id = $1
 `
 
 func (q *Queries) PlanSubscriptionGet(ctx context.Context, workspaceID uuid.UUID) (WorkspaceSubscription, error) {
@@ -358,6 +358,7 @@ func (q *Queries) PlanSubscriptionGet(ctx context.Context, workspaceID uuid.UUID
 		&i.Status,
 		&i.GraceUntil,
 		&i.UpdatedAt,
+		&i.CheckoutSessionID,
 	)
 	return i, err
 }

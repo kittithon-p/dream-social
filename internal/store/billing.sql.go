@@ -13,7 +13,7 @@ import (
 )
 
 const billingByCustomer = `-- name: BillingByCustomer :one
-SELECT workspace_id, customer_id, subscription_id, plan_code, status, grace_until, updated_at FROM workspace_subscriptions WHERE customer_id = $1
+SELECT workspace_id, customer_id, subscription_id, plan_code, status, grace_until, updated_at, checkout_session_id FROM workspace_subscriptions WHERE customer_id = $1
 `
 
 func (q *Queries) BillingByCustomer(ctx context.Context, customerID string) (WorkspaceSubscription, error) {
@@ -27,12 +27,13 @@ func (q *Queries) BillingByCustomer(ctx context.Context, customerID string) (Wor
 		&i.Status,
 		&i.GraceUntil,
 		&i.UpdatedAt,
+		&i.CheckoutSessionID,
 	)
 	return i, err
 }
 
 const billingByCustomerForUpdate = `-- name: BillingByCustomerForUpdate :one
-SELECT workspace_id, customer_id, subscription_id, plan_code, status, grace_until, updated_at FROM workspace_subscriptions WHERE customer_id = $1 FOR UPDATE
+SELECT workspace_id, customer_id, subscription_id, plan_code, status, grace_until, updated_at, checkout_session_id FROM workspace_subscriptions WHERE customer_id = $1 FOR UPDATE
 `
 
 // Held from before the provider is asked until the answer is stored, so that an older answer never overwrites a newer one.
@@ -47,6 +48,7 @@ func (q *Queries) BillingByCustomerForUpdate(ctx context.Context, customerID str
 		&i.Status,
 		&i.GraceUntil,
 		&i.UpdatedAt,
+		&i.CheckoutSessionID,
 	)
 	return i, err
 }
@@ -65,6 +67,40 @@ type BillingCustomerCreateParams struct {
 func (q *Queries) BillingCustomerCreate(ctx context.Context, arg BillingCustomerCreateParams) error {
 	_, err := q.db.Exec(ctx, billingCustomerCreate, arg.WorkspaceID, arg.CustomerID)
 	return err
+}
+
+const billingCustomers = `-- name: BillingCustomers :many
+SELECT workspace_id, customer_id, subscription_id, plan_code, status, grace_until, updated_at, checkout_session_id FROM workspace_subscriptions ORDER BY updated_at
+`
+
+// Every customer, also those without a known subscription: the first event may never have arrived.
+func (q *Queries) BillingCustomers(ctx context.Context) ([]WorkspaceSubscription, error) {
+	rows, err := q.db.Query(ctx, billingCustomers)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []WorkspaceSubscription{}
+	for rows.Next() {
+		var i WorkspaceSubscription
+		if err := rows.Scan(
+			&i.WorkspaceID,
+			&i.CustomerID,
+			&i.SubscriptionID,
+			&i.PlanCode,
+			&i.Status,
+			&i.GraceUntil,
+			&i.UpdatedAt,
+			&i.CheckoutSessionID,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const billingEventRecord = `-- name: BillingEventRecord :exec
@@ -99,38 +135,6 @@ func (q *Queries) BillingEventsPurge(ctx context.Context, receivedBefore time.Ti
 	return result.RowsAffected(), nil
 }
 
-const billingLive = `-- name: BillingLive :many
-SELECT workspace_id, customer_id, subscription_id, plan_code, status, grace_until, updated_at FROM workspace_subscriptions WHERE subscription_id IS NOT NULL AND status NOT IN ('canceled', 'incomplete_expired') ORDER BY updated_at
-`
-
-func (q *Queries) BillingLive(ctx context.Context) ([]WorkspaceSubscription, error) {
-	rows, err := q.db.Query(ctx, billingLive)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	items := []WorkspaceSubscription{}
-	for rows.Next() {
-		var i WorkspaceSubscription
-		if err := rows.Scan(
-			&i.WorkspaceID,
-			&i.CustomerID,
-			&i.SubscriptionID,
-			&i.PlanCode,
-			&i.Status,
-			&i.GraceUntil,
-			&i.UpdatedAt,
-		); err != nil {
-			return nil, err
-		}
-		items = append(items, i)
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
-}
-
 const billingPlanByPrice = `-- name: BillingPlanByPrice :one
 SELECT code FROM plans WHERE price_id = $1::text
 `
@@ -140,6 +144,20 @@ func (q *Queries) BillingPlanByPrice(ctx context.Context, priceID string) (strin
 	var code string
 	err := row.Scan(&code)
 	return code, err
+}
+
+const billingSetCheckout = `-- name: BillingSetCheckout :exec
+UPDATE workspace_subscriptions SET checkout_session_id = $1 WHERE workspace_id = $2
+`
+
+type BillingSetCheckoutParams struct {
+	CheckoutSessionID *string   `json:"checkout_session_id"`
+	WorkspaceID       uuid.UUID `json:"workspace_id"`
+}
+
+func (q *Queries) BillingSetCheckout(ctx context.Context, arg BillingSetCheckoutParams) error {
+	_, err := q.db.Exec(ctx, billingSetCheckout, arg.CheckoutSessionID, arg.WorkspaceID)
+	return err
 }
 
 const billingUpdate = `-- name: BillingUpdate :exec

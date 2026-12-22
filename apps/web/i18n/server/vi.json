@@ -111,5 +111,7 @@
   "apidocs.required": "bắt buộc",
   "apidocs.download": "Tải tệp OpenAPI",
   "notify.billing_past_due.title": "Thanh toán không thành công",
-  "notify.billing_past_due.body": "Gói của bạn vẫn dùng được đến {at, datetime}. Hãy cập nhật phương thức thanh toán trong cổng thanh toán."
+  "notify.billing_past_due.body": "Gói của bạn vẫn dùng được đến {at, datetime}. Hãy cập nhật phương thức thanh toán trong cổng thanh toán.",
+  "notify.billing_twice.title": "Bạn đang trả tiền nhiều hơn một lần",
+  "notify.billing_twice.body": "Không gian làm việc này có nhiều hơn một gói đăng ký. Hãy huỷ gói thừa trong cổng thanh toán."
 }

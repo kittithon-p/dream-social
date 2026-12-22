@@ -4,7 +4,9 @@ package billing
 // customers           https://docs.stripe.com/api/customers/create
 // checkout            https://docs.stripe.com/api/checkout/sessions/create
 // customer portal     https://docs.stripe.com/api/customer_portal/sessions/create
-// subscriptions       https://docs.stripe.com/api/subscriptions/object
+// subscriptions       https://docs.stripe.com/api/subscriptions/list
+// close a checkout    https://docs.stripe.com/api/checkout/sessions/expire
+// API version         https://docs.stripe.com/api/versioning ("The current version is 2026-12-16.endive")
 // webhook signatures  https://docs.stripe.com/webhooks
 // idempotency         https://docs.stripe.com/api/idempotent_requests
 
@@ -103,12 +105,29 @@ func (s *Stripe) CreateCustomer(ctx context.Context, name, email, workspaceID, i
 }
 
 // Checkout implements Provider.
-func (s *Stripe) Checkout(ctx context.Context, r CheckoutRequest) (string, error) {
-	var out struct{ URL string }
+func (s *Stripe) Checkout(ctx context.Context, r CheckoutRequest) (string, string, error) {
+	var out struct{ ID, URL string }
 	form := url.Values{"mode": {"subscription"}, "customer": {r.CustomerID}, "line_items[0][price]": {r.PriceID}, "line_items[0][quantity]": {"1"},
 		"success_url": {r.SuccessURL}, "cancel_url": {r.CancelURL}}
 	err := s.do(ctx, http.MethodPost, "/v1/checkout/sessions", form, r.IdempotencyKey, &out)
-	return httpsURL(out.URL, err)
+	if err == nil && out.ID == "" {
+		err = errors.New("stripe: checkout session without id")
+	}
+	page, err := httpsURL(out.URL, err)
+	return out.ID, page, err
+}
+
+// CloseCheckout implements Provider. Only an open session can be expired, so it is read first.
+func (s *Stripe) CloseCheckout(ctx context.Context, sessionID string) (bool, error) {
+	path := "/v1/checkout/sessions/" + url.PathEscape(sessionID)
+	var session struct{ Status string }
+	if err := s.do(ctx, http.MethodGet, path, nil, "", &session); err != nil {
+		return false, err
+	}
+	if session.Status != "open" {
+		return session.Status == "complete", nil
+	}
+	return false, s.do(ctx, http.MethodPost, path+"/expire", url.Values{}, "", &session)
 }
 
 // Portal implements Provider.
@@ -129,29 +148,47 @@ func httpsURL(raw string, err error) (string, error) {
 	return raw, nil
 }
 
-// Subscription implements Provider.
-func (s *Stripe) Subscription(ctx context.Context, id string) (Subscription, error) {
-	var out struct {
-		ID       string
-		Customer string
-		Status   string
-		Items    struct {
-			Data []struct {
-				Price struct{ ID string }
+// Subscriptions implements Provider.
+func (s *Stripe) Subscriptions(ctx context.Context, customerID string) ([]Subscription, error) {
+	var all []Subscription
+	after := ""
+	for range 10 { // far more than one customer of this product can have
+		query := url.Values{"customer": {customerID}, "status": {"all"}, "limit": {"100"}}
+		if after != "" {
+			query.Set("starting_after", after)
+		}
+		var out struct {
+			HasMore bool `json:"has_more"`
+			Data    []struct {
+				ID       string
+				Customer string
+				Status   string
+				Created  int64
+				Items    struct {
+					Data []struct {
+						Price struct{ ID string }
+					}
+				}
 			}
 		}
+		if err := s.do(ctx, http.MethodGet, "/v1/subscriptions?"+query.Encode(), nil, "", &out); err != nil {
+			return nil, err
+		}
+		for _, x := range out.Data {
+			if x.ID == "" || x.Status == "" {
+				return nil, errors.New("stripe: incomplete subscription")
+			}
+			sub := Subscription{ID: x.ID, CustomerID: x.Customer, Status: x.Status, Created: x.Created}
+			for _, item := range x.Items.Data {
+				sub.PriceIDs = append(sub.PriceIDs, item.Price.ID)
+			}
+			all, after = append(all, sub), x.ID
+		}
+		if !out.HasMore || len(out.Data) == 0 {
+			return all, nil
+		}
 	}
-	if err := s.do(ctx, http.MethodGet, "/v1/subscriptions/"+url.PathEscape(id), nil, "", &out); err != nil {
-		return Subscription{}, err
-	}
-	if out.ID == "" || out.Status == "" {
-		return Subscription{}, errors.New("stripe: incomplete subscription")
-	}
-	sub := Subscription{ID: out.ID, CustomerID: out.Customer, Status: out.Status}
-	for _, item := range out.Items.Data {
-		sub.PriceIDs = append(sub.PriceIDs, item.Price.ID)
-	}
-	return sub, nil
+	return nil, errors.New("stripe: too many subscriptions")
 }
 
 // ParseWebhook implements Provider: HMAC-SHA256 of "<t>.<payload>" against every v1 signature of the header.
@@ -184,33 +221,44 @@ func (s *Stripe) ParseWebhook(payload []byte, header string, now time.Time) (Eve
 	if !ok {
 		return Event{}, ErrSignature
 	}
-	var raw struct {
-		ID   string
-		Type string
-		Data struct {
-			Object struct {
-				ID           string
-				Object       string
-				Customer     string
-				Subscription string
-				Parent       struct {
-					SubscriptionDetails struct {
-						Subscription string
-					} `json:"subscription_details"`
-				}
-			}
-		}
-	}
-	if err := json.Unmarshal(payload, &raw); err != nil || raw.ID == "" {
+	// Id and type first: an event that concerns no subscription may shape its object any way it likes.
+	var head struct{ ID, Type string }
+	if err := json.Unmarshal(payload, &head); err != nil || head.ID == "" {
 		return Event{}, errors.New("stripe: invalid event")
 	}
-	o := raw.Data.Object
-	ev := Event{ID: raw.ID, Type: raw.Type, CustomerID: o.Customer, SubscriptionID: o.Subscription}
-	if o.Object == "subscription" {
-		ev.SubscriptionID = o.ID
+	ev := Event{ID: head.ID, Type: head.Type}
+	if !relevant(head.Type) {
+		return ev, nil
 	}
-	if ev.SubscriptionID == "" {
-		ev.SubscriptionID = o.Parent.SubscriptionDetails.Subscription
+	var raw struct {
+		Data struct {
+			Object struct{ Customer expandable }
+		}
 	}
+	if err := json.Unmarshal(payload, &raw); err != nil {
+		return Event{}, errors.New("stripe: invalid event")
+	}
+	ev.CustomerID = string(raw.Data.Object.Customer)
 	return ev, nil
+}
+
+// relevant reports whether an event of this type can change a subscription.
+func relevant(t string) bool {
+	return t == "checkout.session.completed" || t == "invoice.paid" || t == "invoice.payment_failed" || strings.HasPrefix(t, "customer.subscription.")
+}
+
+// expandable is a reference that is an id, or the whole object when expanded.
+type expandable string
+
+func (e *expandable) UnmarshalJSON(b []byte) error {
+	var id string
+	if json.Unmarshal(b, &id) != nil {
+		var o struct{ ID string }
+		if err := json.Unmarshal(b, &o); err != nil {
+			return err
+		}
+		id = o.ID
+	}
+	*e = expandable(id)
+	return nil
 }

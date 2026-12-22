@@ -107,5 +107,7 @@
   "apidocs.required": "आवश्यक",
   "apidocs.download": "OpenAPI फ़ाइल डाउनलोड करें",
   "notify.billing_past_due.title": "भुगतान विफल रहा",
-  "notify.billing_past_due.body": "आपका प्लान {at, datetime} तक चालू रहेगा। बिलिंग पोर्टल में भुगतान का तरीका अपडेट करें।"
+  "notify.billing_past_due.body": "आपका प्लान {at, datetime} तक चालू रहेगा। बिलिंग पोर्टल में भुगतान का तरीका अपडेट करें।",
+  "notify.billing_twice.title": "आप एक से ज़्यादा बार भुगतान कर रहे हैं",
+  "notify.billing_twice.body": "इस वर्कस्पेस की एक से ज़्यादा सदस्यताएँ हैं। अतिरिक्त सदस्यता बिलिंग पोर्टल में रद्द करें।"
 }

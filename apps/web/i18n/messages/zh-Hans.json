@@ -1079,6 +1079,7 @@
       "billing_subscription_exists": "此工作区已有订阅。请在账单门户中更改。",
       "billing_no_customer": "此工作区还没有账单账户。请先选择套餐。",
       "billing_unavailable": "支付服务没有响应。请稍后重试。",
+      "billing_plan_set_by_operator": "此工作区的套餐由运营方指定，购买其他套餐不会生效。",
       "no_webhook": "此来源没有 webhook 密钥。",
       "unauthenticated": "请先登录。",
       "session_expired": "登录已过期，请重新登录。",

@@ -111,5 +111,7 @@
   "apidocs.required": "必須",
   "apidocs.download": "OpenAPI ファイルをダウンロード",
   "notify.billing_past_due.title": "支払いに失敗しました",
-  "notify.billing_past_due.body": "プランは {at, datetime} まで利用できます。請求ポータルで支払い方法を更新してください。"
+  "notify.billing_past_due.body": "プランは {at, datetime} まで利用できます。請求ポータルで支払い方法を更新してください。",
+  "notify.billing_twice.title": "二重に請求されています",
+  "notify.billing_twice.body": "このワークスペースには複数のサブスクリプションがあります。請求ポータルで余分なものを解約してください。"
 }

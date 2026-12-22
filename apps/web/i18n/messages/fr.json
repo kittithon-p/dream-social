@@ -1079,6 +1079,7 @@
       "billing_subscription_exists": "Cet espace de travail a déjà un abonnement. Modifiez-le dans le portail de facturation.",
       "billing_no_customer": "Cet espace de travail n’a pas encore de compte de facturation. Choisissez d’abord une offre.",
       "billing_unavailable": "Le service de paiement n’a pas répondu. Réessayez dans un instant.",
+      "billing_plan_set_by_operator": "L’offre de cet espace de travail est fixée par l’opérateur : en acheter une autre ne changerait rien.",
       "no_webhook": "Cette source n’a pas de secret de webhook.",
       "unauthenticated": "Connectez-vous d’abord.",
       "session_expired": "Votre session a expiré. Reconnectez-vous.",

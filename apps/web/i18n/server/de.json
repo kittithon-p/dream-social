@@ -111,5 +111,7 @@
   "apidocs.required": "erforderlich",
   "apidocs.download": "OpenAPI-Datei herunterladen",
   "notify.billing_past_due.title": "Eine Zahlung ist fehlgeschlagen",
-  "notify.billing_past_due.body": "Dein Tarif gilt noch bis {at, datetime}. Aktualisiere die Zahlungsmethode im Abrechnungsportal."
+  "notify.billing_past_due.body": "Dein Tarif gilt noch bis {at, datetime}. Aktualisiere die Zahlungsmethode im Abrechnungsportal.",
+  "notify.billing_twice.title": "Du zahlst mehr als einmal",
+  "notify.billing_twice.body": "Dieser Arbeitsbereich hat mehr als ein Abonnement. Kündige das überzählige im Abrechnungsportal."
 }

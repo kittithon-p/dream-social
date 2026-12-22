@@ -1083,6 +1083,7 @@
       "billing_subscription_exists": "This workspace already has a subscription. Change it in the billing portal.",
       "billing_no_customer": "This workspace has no billing account yet. Choose a plan first.",
       "billing_unavailable": "The payment service did not answer. Try again in a moment.",
+      "billing_plan_set_by_operator": "The operator has set the plan of this workspace, so buying another one would change nothing.",
       "no_webhook": "This source has no webhook secret.",
       "unauthenticated": "Please sign in first.",
       "session_expired": "Your session expired. Please sign in again.",

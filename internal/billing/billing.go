@@ -16,12 +16,11 @@ import (
 	"github.com/kittithon-p/dream-social/internal/store"
 )
 
-// Event is a verified webhook, reduced to what says which subscription to read again. Nothing else in it is trusted.
+// Event is a verified webhook, reduced to whose subscriptions to read again. Nothing else in it is trusted.
 type Event struct {
-	ID             string
-	Type           string
-	CustomerID     string
-	SubscriptionID string // may be empty
+	ID         string
+	Type       string
+	CustomerID string // empty for events that do not concern a subscription
 }
 
 // Subscription is the current state at the provider.
@@ -30,6 +29,7 @@ type Subscription struct {
 	CustomerID string
 	Status     string
 	PriceIDs   []string
+	Created    int64
 }
 
 // CheckoutRequest opens the provider's payment page for one plan.
@@ -40,10 +40,13 @@ type CheckoutRequest struct {
 // Provider is a payment provider.
 type Provider interface {
 	CreateCustomer(ctx context.Context, name, email, workspaceID, idempotencyKey string) (string, error)
-	Checkout(ctx context.Context, req CheckoutRequest) (string, error)
+	Checkout(ctx context.Context, req CheckoutRequest) (sessionID, pageURL string, err error)
+	// CloseCheckout makes sure a payment page can no longer be paid. It reports true when it had already been paid.
+	CloseCheckout(ctx context.Context, sessionID string) (completed bool, err error)
 	Portal(ctx context.Context, customerID, returnURL string) (string, error)
 	ParseWebhook(payload []byte, signature string, now time.Time) (Event, error)
-	Subscription(ctx context.Context, id string) (Subscription, error)
+	// Subscriptions lists every subscription of a customer, ended ones included.
+	Subscriptions(ctx context.Context, customerID string) ([]Subscription, error)
 }
 
 // ErrSignature means a webhook did not come from the provider, or is too old.

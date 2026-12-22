@@ -107,5 +107,7 @@
   "apidocs.required": "wajib",
   "apidocs.download": "Unduh berkas OpenAPI",
   "notify.billing_past_due.title": "Pembayaran gagal",
-  "notify.billing_past_due.body": "Paket Anda tetap berlaku sampai {at, datetime}. Perbarui metode pembayaran di portal tagihan."
+  "notify.billing_past_due.body": "Paket Anda tetap berlaku sampai {at, datetime}. Perbarui metode pembayaran di portal tagihan.",
+  "notify.billing_twice.title": "Anda membayar lebih dari sekali",
+  "notify.billing_twice.body": "Ruang kerja ini punya lebih dari satu langganan. Batalkan yang berlebih di portal tagihan."
 }

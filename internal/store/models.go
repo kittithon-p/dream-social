@@ -1072,11 +1072,12 @@ type WorkspacePlanOverride struct {
 }
 
 type WorkspaceSubscription struct {
-	WorkspaceID    uuid.UUID  `json:"workspace_id"`
-	CustomerID     string     `json:"customer_id"`
-	SubscriptionID *string    `json:"subscription_id"`
-	PlanCode       *string    `json:"plan_code"`
-	Status         string     `json:"status"`
-	GraceUntil     *time.Time `json:"grace_until"`
-	UpdatedAt      time.Time  `json:"updated_at"`
+	WorkspaceID       uuid.UUID  `json:"workspace_id"`
+	CustomerID        string     `json:"customer_id"`
+	SubscriptionID    *string    `json:"subscription_id"`
+	PlanCode          *string    `json:"plan_code"`
+	Status            string     `json:"status"`
+	GraceUntil        *time.Time `json:"grace_until"`
+	UpdatedAt         time.Time  `json:"updated_at"`
+	CheckoutSessionID *string    `json:"checkout_session_id"`
 }

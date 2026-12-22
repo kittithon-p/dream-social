@@ -1,9 +1,11 @@
 package billing
 
 import (
+	"context"
 	"errors"
 	"io"
 	"net/http"
+	"slices"
 	"strings"
 	"time"
 
@@ -14,6 +16,7 @@ import (
 	"github.com/kittithon-p/dream-social/internal/outbox"
 	"github.com/kittithon-p/dream-social/internal/platform/db"
 	"github.com/kittithon-p/dream-social/internal/platform/httpx"
+	"github.com/kittithon-p/dream-social/internal/platform/idempotency"
 	"github.com/kittithon-p/dream-social/internal/store"
 )
 
@@ -104,13 +107,13 @@ func (s *Service) handleCheckout(w http.ResponseWriter, r *http.Request) error {
 	if err != nil {
 		return err
 	}
-	row, err := s.q().PlanSubscriptionGet(ctx, ws)
-	if err != nil && !db.IsNotFound(err) {
+	// Paying would change nothing while the operator has decided the plan.
+	if _, err := s.q().PlanOverrideGet(ctx, ws); err == nil {
+		return httpx.Coded(http.StatusConflict, "billing_plan_set_by_operator", nil)
+	} else if !db.IsNotFound(err) {
 		return err
 	}
-	if err == nil && hasLiveSubscription(row) {
-		return httpx.Coded(http.StatusConflict, "billing_subscription_exists", nil)
-	}
+	row, err := s.q().PlanSubscriptionGet(ctx, ws)
 	if db.IsNotFound(err) {
 		// The customer exists and is stored before anything is paid, so every event maps through our own table.
 		workspace, err := s.q().GetWorkspace(ctx, ws)
@@ -127,19 +130,74 @@ func (s *Service) handleCheckout(w http.ResponseWriter, r *http.Request) error {
 		if row, err = s.q().PlanSubscriptionGet(ctx, ws); err != nil {
 			return err
 		}
-	}
-	base := strings.TrimRight(s.AppURL, "/") + "/settings?billing="
-	url, err := s.Provider.Checkout(ctx, CheckoutRequest{CustomerID: row.CustomerID, PriceID: *plan.PriceID, SuccessURL: base + "success", CancelURL: base + "cancelled",
-		// Two tabs get the same payment page.
-		IdempotencyKey: strings.Join([]string{"checkout", row.CustomerID, *plan.PriceID, value(row.SubscriptionID), s.now().UTC().Format("2006010215")}, ":")})
-	if err != nil {
-		return unavailable(err, s, r)
-	}
-	if err := audit.Record(ctx, s.q(), r.UserAgent(), audit.Entry{WorkspaceID: &ws, Action: "billing.checkout", TargetType: "plan", TargetID: plan.Code}); err != nil {
+	} else if err != nil {
 		return err
 	}
-	httpx.Data(w, http.StatusOK, map[string]string{"url": url})
+	page, err := s.openCheckout(ctx, r, row.CustomerID, plan)
+	if errors.Is(err, errSubscribed) {
+		// The provider knows of a subscription that we may not have heard of yet.
+		if serr := s.sync(ctx, syncJob{CustomerID: row.CustomerID}); serr != nil {
+			return serr
+		}
+		return httpx.Coded(http.StatusConflict, "billing_subscription_exists", nil)
+	}
+	if err != nil {
+		return err
+	}
+	idempotency.MarkSensitive(w)
+	httpx.Data(w, http.StatusOK, map[string]string{"url": page})
 	return nil
+}
+
+var errSubscribed = errors.New("billing: already subscribed")
+
+// openCheckout makes the one payment page of a workspace. The row is locked throughout: the page opened before is
+// closed first, and nothing is opened while the provider knows of a subscription.
+func (s *Service) openCheckout(ctx context.Context, r *http.Request, customerID string, plan store.Plan) (string, error) {
+	page := ""
+	err := db.InTx(ctx, s.Pool, func(q *store.Queries) error {
+		row, err := q.BillingByCustomerForUpdate(ctx, customerID)
+		if err != nil {
+			return err
+		}
+		subscribed := func() error {
+			subs, err := s.subscriptions(ctx, customerID)
+			if err != nil {
+				return unavailable(err, s, r)
+			}
+			if slices.ContainsFunc(subs, func(x Subscription) bool { return !ended(x.Status) && x.Status != "incomplete" }) {
+				return errSubscribed
+			}
+			return nil
+		}
+		if err := subscribed(); err != nil {
+			return err
+		}
+		if row.CheckoutSessionID != nil {
+			paid, err := s.Provider.CloseCheckout(ctx, *row.CheckoutSessionID)
+			if err != nil {
+				return unavailable(err, s, r)
+			}
+			if paid { // between the two questions
+				if err := subscribed(); err != nil {
+					return err
+				}
+			}
+		}
+		base := strings.TrimRight(s.AppURL, "/") + "/settings?billing="
+		session, url, err := s.Provider.Checkout(ctx, CheckoutRequest{CustomerID: customerID, PriceID: *plan.PriceID, SuccessURL: base + "success", CancelURL: base + "cancelled",
+			// A retry after a failed write gets the same page.
+			IdempotencyKey: "checkout:" + customerID + ":" + value(row.CheckoutSessionID) + ":" + *plan.PriceID})
+		if err != nil {
+			return unavailable(err, s, r)
+		}
+		page = url
+		if err := q.BillingSetCheckout(ctx, store.BillingSetCheckoutParams{WorkspaceID: row.WorkspaceID, CheckoutSessionID: &session}); err != nil {
+			return err
+		}
+		return audit.Record(ctx, q, r.UserAgent(), audit.Entry{WorkspaceID: &row.WorkspaceID, Action: "billing.checkout", TargetType: "plan", TargetID: plan.Code})
+	})
+	return page, err
 }
 
 func (s *Service) handlePortal(w http.ResponseWriter, r *http.Request) error {
@@ -159,13 +217,9 @@ func (s *Service) handlePortal(w http.ResponseWriter, r *http.Request) error {
 	if err := audit.Record(ctx, s.q(), r.UserAgent(), audit.Entry{WorkspaceID: &ws, Action: "billing.portal", TargetType: "workspace", TargetID: ws.String()}); err != nil {
 		return err
 	}
+	idempotency.MarkSensitive(w) // the address opens the customer's billing pages
 	httpx.Data(w, http.StatusOK, map[string]string{"url": url})
 	return nil
-}
-
-// relevant reports whether an event of this type can change a subscription.
-func relevant(t string) bool {
-	return t == "checkout.session.completed" || t == "invoice.paid" || t == "invoice.payment_failed" || strings.HasPrefix(t, "customer.subscription.")
 }
 
 // handleWebhook checks the signature and queues the work; the answer does not wait for the provider's API.
@@ -182,7 +236,7 @@ func (s *Service) handleWebhook(w http.ResponseWriter, r *http.Request) error {
 		return httpx.BadRequest("invalid_json", "invalid event")
 	}
 	ctx := r.Context()
-	if relevant(ev.Type) && ev.CustomerID != "" {
+	if ev.CustomerID != "" {
 		err = db.InTx(ctx, s.Pool, func(q *store.Queries) error {
 			row, err := q.BillingByCustomer(ctx, ev.CustomerID)
 			if db.IsNotFound(err) {
@@ -194,7 +248,7 @@ func (s *Service) handleWebhook(w http.ResponseWriter, r *http.Request) error {
 			if seen, err := q.BillingEventSeen(ctx, ev.ID); err != nil || seen {
 				return err
 			}
-			_, err = outbox.Enqueue(ctx, q, &row.WorkspaceID, TopicSync, syncJob{EventID: ev.ID, CustomerID: ev.CustomerID, SubscriptionID: ev.SubscriptionID}, time.Time{})
+			_, err = outbox.Enqueue(ctx, q, &row.WorkspaceID, TopicSync, syncJob{EventID: ev.ID, CustomerID: ev.CustomerID}, time.Time{})
 			return err
 		})
 		if err != nil {

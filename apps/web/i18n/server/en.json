@@ -111,5 +111,7 @@
   "apidocs.required": "required",
   "apidocs.download": "Download the OpenAPI file",
   "notify.billing_past_due.title": "A payment failed",
-  "notify.billing_past_due.body": "Your plan stays until {at, datetime}. Update the payment method in the billing portal."
+  "notify.billing_past_due.body": "Your plan stays until {at, datetime}. Update the payment method in the billing portal.",
+  "notify.billing_twice.title": "You are paying more than once",
+  "notify.billing_twice.body": "This workspace has more than one subscription. Cancel the spare one in the billing portal."
 }

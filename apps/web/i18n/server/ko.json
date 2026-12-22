@@ -111,5 +111,7 @@
   "apidocs.required": "필수",
   "apidocs.download": "OpenAPI 파일 다운로드",
   "notify.billing_past_due.title": "결제에 실패했습니다",
-  "notify.billing_past_due.body": "요금제는 {at, datetime}까지 유지됩니다. 결제 포털에서 결제 수단을 업데이트하세요."
+  "notify.billing_past_due.body": "요금제는 {at, datetime}까지 유지됩니다. 결제 포털에서 결제 수단을 업데이트하세요.",
+  "notify.billing_twice.title": "요금이 중복 청구되고 있습니다",
+  "notify.billing_twice.body": "이 워크스페이스에는 구독이 두 개 이상 있습니다. 결제 포털에서 남는 구독을 해지하세요."
 }

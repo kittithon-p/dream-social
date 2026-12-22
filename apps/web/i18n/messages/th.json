@@ -1083,6 +1083,7 @@
       "billing_subscription_exists": "workspace นี้มีการสมัครสมาชิกอยู่แล้ว ให้เปลี่ยนแปลงในหน้าจัดการการชำระเงิน",
       "billing_no_customer": "workspace นี้ยังไม่มีบัญชีชำระเงิน ให้เลือกแพ็กเกจก่อน",
       "billing_unavailable": "บริการชำระเงินไม่ตอบสนอง ลองอีกครั้งในอีกสักครู่",
+      "billing_plan_set_by_operator": "ผู้ดูแลระบบกำหนดแพ็กเกจของ workspace นี้ไว้แล้ว การซื้อแพ็กเกจอื่นจะไม่มีผล",
       "no_webhook": "แหล่งข้อมูลนี้ไม่มี Webhook secret",
       "unauthenticated": "กรุณาเข้าสู่ระบบก่อน",
       "session_expired": "เซสชันหมดอายุ กรุณาเข้าสู่ระบบอีกครั้ง",
