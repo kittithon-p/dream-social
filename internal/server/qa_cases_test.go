@@ -237,10 +237,11 @@ func (r *qaRun) prepare(op qaOp, who *principal, ids map[string]string) func(*qa
 	case "POST W/posts/{postID}/cancel":
 		ids["postID"] = approved()
 		owner.do("POST", base+"/posts/"+ids["postID"]+"/schedule", obj{"mode": "at", "at": time.Now().Add(48 * time.Hour).UTC().Format(time.RFC3339)}).expect(t, 200)
-	case "POST W/posts/{postID}/targets/{targetID}/resolve", "POST W/posts/{postID}/targets/{targetID}/retry", "GET W/analytics/posts/{postID}":
+	case "POST W/posts/{postID}/targets/{targetID}/resolve", "POST W/posts/{postID}/targets/{targetID}/retry", "GET W/analytics/posts/{postID}",
+		"POST W/posts/{postID}/targets/{targetID}/delete-published":
 		ids["postID"] = approved()
 		ids["targetID"] = q.row("SELECT id FROM post_targets WHERE post_id = $1", ids["postID"])
-		status := map[bool]string{true: "PUBLISHED", false: "FAILED"}[op.method == "GET"]
+		status := map[bool]string{true: "PUBLISHED", false: "FAILED"}[op.method == "GET" || strings.HasSuffix(op.path, "/delete-published")]
 		if strings.HasSuffix(op.path, "/resolve") {
 			status = "UNKNOWN"
 		}
