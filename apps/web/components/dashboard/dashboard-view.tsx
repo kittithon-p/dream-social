@@ -8,24 +8,20 @@ import { ErrorState } from '@/components/common/states'
 import { useI18n } from '@/components/providers/i18n-provider'
 import { buttonVariants } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
+import { useCalendar } from '@/lib/api/content-hooks'
 import { useAuditLogs, useMembers } from '@/lib/api/hooks'
 import { formatDateTime, monthGrid } from '@/lib/datetime'
 import { intlLocale, type Dictionary } from '@/lib/i18n'
+import { dayOfMonth, monthRange } from '@/lib/pages/dashboard'
 import { cn } from '@/lib/utils'
 
 import { ActivityRow } from './activity-row'
+import { PublishingWidgets } from './publishing-widgets'
 
 type WidgetKey = keyof Dictionary['dashboard']['widgets']
 
 /** Required dashboard widgets (MASTER_PROMPT §12) and the phase whose data feeds them. */
 const WIDGETS: Array<{ key: WidgetKey; phase: number }> = [
-  { key: 'todayPosts', phase: 2 },
-  { key: 'pendingApproval', phase: 2 },
-  { key: 'scheduled', phase: 2 },
-  { key: 'failed', phase: 2 },
-  { key: 'nextPost', phase: 2 },
-  { key: 'socialHealth', phase: 3 },
-  { key: 'tokenExpiration', phase: 3 },
   { key: 'engagement', phase: 6 },
   { key: 'apiCost', phase: 6 },
 ]
@@ -66,6 +62,7 @@ export function DashboardView() {
         </div>
         <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
           <MiniCalendar />
+          <PublishingWidgets />
           {WIDGETS.map((widget) => (
             <PendingWidget key={widget.key} title={dict.dashboard.widgets[widget.key]} phase={widget.phase} />
           ))}
@@ -283,9 +280,15 @@ function PendingWidget({ title, phase }: { title: string; phase: number }) {
 }
 
 function MiniCalendar() {
-  const { dict, locale } = useI18n()
-  const { user } = useApp()
+  const { dict, t, locale } = useI18n()
+  const { user, workspaceId, selectedBrand, can } = useApp()
   const now = new Date()
+  const month = useCalendar(workspaceId, can('posts.read') ? { ...monthRange(now, user.timezone), brand_id: selectedBrand?.id, timezone: user.timezone } : null)
+  const postsPerDay = new Map<number, number>()
+  for (const item of month.data ?? []) {
+    const day = dayOfMonth(item.at, user.timezone)
+    postsPerDay.set(day, (postsPerDay.get(day) ?? 0) + 1)
+  }
   const grid = monthGrid(now, user.timezone)
   const monthLabel = new Intl.DateTimeFormat(intlLocale(locale), { month: 'long', year: 'numeric', timeZone: user.timezone }).format(now)
   const weekdayFormatter = new Intl.DateTimeFormat(intlLocale(locale), { weekday: 'narrow', timeZone: 'UTC' })
@@ -322,11 +325,17 @@ function MiniCalendar() {
                     <span
                       aria-current={cell.isToday ? 'date' : undefined}
                       className={cn(
-                        'tabular mx-auto flex size-8 items-center justify-center rounded-md',
+                        'tabular relative mx-auto flex size-8 items-center justify-center rounded-md',
                         cell.isToday ? 'bg-primary font-semibold text-primary-foreground' : 'text-foreground',
                       )}
                     >
                       {cell.day}
+                      {postsPerDay.has(cell.day) ? (
+                        <>
+                          <span className={cn('absolute bottom-0.5 size-1 rounded-full', cell.isToday ? 'bg-primary-foreground' : 'bg-primary')} aria-hidden />
+                          <span className="sr-only">{t(dict.dashboardWidgets.postsOnDay, { count: postsPerDay.get(cell.day) ?? 0 })}</span>
+                        </>
+                      ) : null}
                     </span>
                   ) : null}
                 </td>
@@ -335,7 +344,7 @@ function MiniCalendar() {
           ))}
         </tbody>
       </table>
-      <p className="mt-4 border-t border-border pt-3 text-xs text-muted-foreground">{dict.dashboard.calendarNote}</p>
+      <p className="mt-4 border-t border-border pt-3 text-xs text-muted-foreground">{dict.dashboardWidgets.calendarHasPosts}</p>
     </article>
   )
 }

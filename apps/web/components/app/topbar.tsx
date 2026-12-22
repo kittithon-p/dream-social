@@ -27,6 +27,7 @@ import { useUiStore } from '@/lib/stores/ui-store'
 
 import { useApp } from './app-context'
 import { BrandFilter } from './brand-filter'
+import { NotificationBell } from './notification-bell'
 import { useSignOut } from './use-sign-out'
 import { avatarInitial } from '@/lib/initials'
 
@@ -40,6 +41,7 @@ export function Topbar() {
       </Button>
       <BrandFilter />
       <div className="ml-auto flex items-center gap-1">
+        <NotificationBell />
         <ThemeMenu />
         <AccountMenu />
       </div>

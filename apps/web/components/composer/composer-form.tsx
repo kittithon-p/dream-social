@@ -34,6 +34,7 @@ import { formatDateTime } from '@/lib/datetime'
 import { errorMessage } from '@/lib/errors'
 import { createComposerSchema, createSubmitSchema } from '@/lib/forms/content-schemas'
 import { useDebouncedValue } from '@/lib/hooks/use-debounced-value'
+import { adoptPost, composerTarget, followUrl, INITIAL_COMPOSER_SESSION } from '@/lib/pages/composer-session'
 import { cn } from '@/lib/utils'
 
 import { AUTOSAVE_STATUSES, canSchedule, EDITABLE_STATUSES, RESET_ON_EDIT_STATUSES, SUBMITTABLE_STATUSES } from '../posts/post-labels'
@@ -62,17 +63,20 @@ export function ComposerPage() {
   const params = useSearchParams()
   const postParam = params.get('post')
   const nonce = params.get('n') ?? ''
-  const [owned, setOwned] = useState<string | null>(null)
-  const editingId = postParam && postParam !== owned ? postParam : null
+  const [stored, setSession] = useState(INITIAL_COMPOSER_SESSION)
+  const session = followUrl(stored, postParam)
+  if (session !== stored) setSession(session)
+  const { editingId, formKey } = composerTarget(session, postParam, nonce)
+  const onCreated = (postId: string) => setSession((current) => adoptPost(current, postId, nonce))
   const detail = usePost(workspaceId, editingId)
   if (!can('posts.read')) return <ForbiddenState permission="posts.read" />
   if (!editingId && !can('posts.draft')) return <ForbiddenState permission="posts.draft" />
   if (editingId) {
     if (detail.isPending) return <LoadingState label={dict.composer.loadingPost} rows={8} />
     if (detail.isError) return <ErrorState error={detail.error} onRetry={() => void detail.refetch()} />
-    return <ComposerForm key={editingId} initialDetail={detail.data} onCreated={setOwned} />
+    return <ComposerForm key={formKey} initialDetail={detail.data} onCreated={onCreated} />
   }
-  return <ComposerForm key={`new-${nonce}`} initialDetail={null} onCreated={setOwned} />
+  return <ComposerForm key={formKey} initialDetail={null} onCreated={onCreated} />
 }
 
 interface SaveVars {

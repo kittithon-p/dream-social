@@ -1,0 +1,51 @@
+'use client'
+
+import { useI18n } from '@/components/providers/i18n-provider'
+import type { CapabilityMatrix } from '@/lib/api/content-schemas'
+import { providerLabel } from '@/lib/composer/capabilities'
+
+export function CapabilityTable({ matrix }: { matrix: CapabilityMatrix }) {
+  const { dict, t } = useI18n()
+  const copy = dict.socialAccounts
+  const keys = matrix.capability_keys.filter((key) => key in copy.capabilityKeys)
+  const keyLabels = copy.capabilityKeys as Record<string, string>
+  return (
+    <details className="rounded-lg border border-border bg-card p-4">
+      <summary className="cursor-pointer font-semibold">{copy.capabilityTitle}</summary>
+      <p className="mt-2 text-xs text-muted-foreground">{t(copy.capabilityNote, { date: matrix.verified_at })}</p>
+      <div className="mt-3 overflow-x-auto">
+        <table className="w-full min-w-[36rem] text-left text-xs">
+          <thead>
+            <tr className="border-b border-border">
+              <th scope="col" className="py-2 pr-3">
+                {copy.columns.account}
+              </th>
+              {keys.map((key) => (
+                <th key={key} scope="col" className="py-2 pr-3 font-medium">
+                  {keyLabels[key]}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {Object.entries(matrix.platforms).map(([provider, platform]) => (
+              <tr key={provider} className="border-b border-border last:border-0">
+                <th scope="row" className="py-2 pr-3 font-medium">
+                  {platform.display_name || providerLabel(provider)}
+                </th>
+                {keys.map((key) => {
+                  const capability = platform.capabilities[key]
+                  return (
+                    <td key={key} className="py-2 pr-3" title={capability?.reason_th || capability?.note || undefined}>
+                      {copy.capabilityStatuses[capability?.status ?? 'unverified']}
+                    </td>
+                  )
+                })}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </details>
+  )
+}

@@ -78,7 +78,8 @@ function DetailForm({ asset, folders, onClose }: { asset: MediaAsset; folders: M
       toast.success(dict.mediaPage.deleted)
       setConfirming(false)
       onClose()
-      await refresh()
+      // Do not refetch the deleted asset's own queries while the dialog is closing.
+      await queryClient.invalidateQueries({ queryKey: contentKeys.mediaRoot(workspaceId), predicate: (query) => !query.queryKey.includes(asset.id) })
     },
     onError: (error) => {
       setConfirming(false)

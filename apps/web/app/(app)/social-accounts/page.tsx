@@ -1,9 +1,9 @@
 import type { Metadata } from 'next'
 
-import { PhasePlaceholder } from '@/components/common/phase-placeholder'
+import { SocialAccountsView } from '@/components/social/social-accounts-view'
 
-export const metadata: Metadata = { title: 'Social Accounts' }
+export const metadata: Metadata = { title: 'Social accounts' }
 
 export default function Page() {
-  return <PhasePlaceholder navKey="socialAccounts" contentKey="socialAccounts" />
+  return <SocialAccountsView />
 }
