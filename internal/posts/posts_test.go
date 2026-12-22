@@ -598,7 +598,8 @@ func TestQueueCalendarCampaignsTemplatesAndLinkPreview(t *testing.T) {
 		Items  []posts.QueueItem `json:"items"`
 		Pauses []posts.PauseDTO  `json:"pauses"`
 	}](o.C.Do("GET", apitest.WS(o.WS, "/queue"), nil).Expect(200))
-	if len(q.Items) != 1 || q.Items[0].Status != "SCHEDULED" {
+	// The caption names the row of a post without a title.
+	if len(q.Items) != 1 || q.Items[0].Status != "SCHEDULED" || q.Items[0].CaptionExcerpt == "" {
 		t.Fatalf("queue = %+v", q)
 	}
 	// Pause / emergency stop / resume.

@@ -27,7 +27,7 @@ export function PostPage() {
         <ErrorState error={detail.error} onRetry={() => void detail.refetch()} />
       ) : (
         <div className="rounded-lg border border-border bg-card">
-          <PostDetailContent detail={detail.data} onClose={() => router.push('/drafts')} />
+          <PostDetailContent page detail={detail.data} onClose={() => router.push('/drafts')} />
         </div>
       )}
     </div>

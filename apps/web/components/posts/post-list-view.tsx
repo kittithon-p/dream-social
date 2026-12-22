@@ -126,6 +126,7 @@ function PostList({ variant }: { variant: PostListVariant }) {
             <ListPlus aria-hidden />
             {dict.bulk.addToQueue}
           </Button>
+          <p className="w-full text-xs text-muted-foreground">{dict.bulk.scheduleHelp}</p>
         </div>
       ) : null}
 

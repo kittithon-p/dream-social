@@ -529,6 +529,7 @@ export const queueItemSchema = z.object({
   status_reason_code: nullableString,
   status_reason_params: jsonObject,
   title: text,
+  caption_excerpt: text,
   scheduled_at: nullableTimestamp,
 })
 export type QueueItem = z.infer<typeof queueItemSchema>

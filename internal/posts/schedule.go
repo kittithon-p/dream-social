@@ -566,6 +566,7 @@ type QueueItem struct {
 	StatusReasonCode   *string         `json:"status_reason_code"`
 	StatusReasonParams json.RawMessage `json:"status_reason_params,omitempty"`
 	Title              string          `json:"title"`
+	CaptionExcerpt     string          `json:"caption_excerpt"`
 	ScheduledAt        *time.Time      `json:"scheduled_at"`
 }
 
@@ -589,7 +590,7 @@ func (s *Service) handleQueue(w http.ResponseWriter, r *http.Request) error {
 	items := make([]QueueItem, 0, len(rows))
 	for _, x := range rows {
 		items = append(items, QueueItem{TargetID: x.ID, PostID: x.PostID, BrandID: x.BrandID, SocialAccountID: x.SocialAccountID, AccountName: x.AccountName, Provider: x.Provider,
-			ContentFormat: x.ContentFormat, ContentKind: x.ContentKind, Status: x.Status, StatusReason: x.StatusReason, StatusReasonCode: x.StatusReasonCode, StatusReasonParams: x.StatusReasonParams, Title: x.Title, ScheduledAt: x.ScheduledAt})
+			ContentFormat: x.ContentFormat, ContentKind: x.ContentKind, Status: x.Status, StatusReason: x.StatusReason, StatusReasonCode: x.StatusReasonCode, StatusReasonParams: x.StatusReasonParams, Title: x.Title, CaptionExcerpt: clip(x.Caption, 140), ScheduledAt: x.ScheduledAt})
 	}
 	pauses, err := q.ListActivePauses(ctx, a.WorkspaceID)
 	if err != nil {

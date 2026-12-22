@@ -118,7 +118,7 @@
     },
     "hashtags": "Hashtags",
     "hashtagsHint": "Pulsa Intro o la coma para añadirlos. Se agregan al texto si aún no están en él.",
-    "hashtagPlaceholder": "p. ej. novedad",
+    "hashtagPlaceholder": "p. ej. #novedad #oferta",
     "addHashtag": "Añadir hashtag",
     "removeHashtag": "Quitar el hashtag {tag}",
     "hashtagCount": "{count, plural, one {# hashtag} other {# hashtags}}",
@@ -2920,7 +2920,8 @@
     "cancelBody": "No se publicarán. Las publicaciones se conservan.",
     "done": "{count, plural, one {# publicación hecha} other {# publicaciones hechas}}",
     "failedTitle": "{count, plural, one {# publicación no se cambió} other {# publicaciones no se cambiaron}}",
-    "failedBody": "Las demás se gestionaron. Ábrelas para ver qué necesitan."
+    "failedBody": "Las demás se gestionaron. Ábrelas para ver qué necesitan.",
+    "scheduleHelp": "“Añadir a la cola” publica una tras otra, separadas según tus reglas de publicación. “Siguientes huecos libres” usa los horarios de publicación de cada cuenta."
   },
   "resumeDialog": {
     "title": "Reanudar la publicación",

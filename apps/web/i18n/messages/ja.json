@@ -118,7 +118,7 @@
     },
     "hashtags": "ハッシュタグ",
     "hashtagsHint": "Enter かカンマで追加します。本文にないものはキャプションの末尾に追記します。",
-    "hashtagPlaceholder": "例：新商品",
+    "hashtagPlaceholder": "例：#新商品 #セール",
     "addHashtag": "ハッシュタグを追加",
     "removeHashtag": "ハッシュタグ {tag} を削除",
     "hashtagCount": "{count, plural, other {# 個のタグ}}",
@@ -2857,7 +2857,8 @@
     "cancelBody": "これらは公開されません。投稿自体は残ります。",
     "done": "{count, plural, other {# 件の投稿を処理しました}}",
     "failedTitle": "{count, plural, other {# 件の投稿は変更されませんでした}}",
-    "failedBody": "ほかは処理しました。これらを開いて必要な対応を確認してください。"
+    "failedBody": "ほかは処理しました。これらを開いて必要な対応を確認してください。",
+    "scheduleHelp": "「キューに追加」は投稿ルールの間隔で順に公開します。「次の空き時間」は各アカウントの投稿時間を使います。"
   },
   "resumeDialog": {
     "title": "公開を再開",

@@ -8,6 +8,7 @@ import { toast } from 'sonner'
 import { useApp } from '@/components/app/app-context'
 import { ErrorState, LoadingState } from '@/components/common/states'
 import { BulkFailures, useBulkOutcome } from '@/components/posts/bulk-results'
+import { postLabel } from '@/components/posts/post-labels'
 import { StatusBadge } from '@/components/posts/status-badge'
 import { useInvalidateContent } from '@/components/posts/use-content-invalidate'
 import { useI18n } from '@/components/providers/i18n-provider'
@@ -50,7 +51,7 @@ function Panel({ articleId }: { articleId: string }) {
   if (query.isPending) return <LoadingState rows={1} />
   if (query.isError) return <ErrorState error={query.error} onRetry={() => void query.refetch()} compact />
   const posts = query.data.posts
-  const titleOf = (postId: string) => posts.find((post) => post.post_id === postId)?.title || dict.postList.untitled
+  const titleOf = (postId: string) => postLabel(posts.find((post) => post.post_id === postId) ?? { title: '' }, dict.postList.untitled)
   if (posts.length === 0) return <BulkFailures rows={failures} label={titleOf} onClose={() => setFailures([])} />
   return (
     <section aria-labelledby={`${id}-title`} className="space-y-2 rounded-md border border-border p-3">
@@ -61,7 +62,7 @@ function Panel({ articleId }: { articleId: string }) {
         {posts.map((post) => (
           <li key={post.post_id} className="flex items-center gap-2">
             <span dir="auto" className="min-w-0 flex-1 truncate">
-              {post.title || dict.postList.untitled}
+              {postLabel(post, dict.postList.untitled)}
             </span>
             <StatusBadge status={post.status as PostStatus} />
           </li>

@@ -4,9 +4,9 @@
 
 ## 1. Discovery
 
-- **Artifact**: SaaS application / operations dashboard (settings-heavy in Phase 1, publishing desk later)
+- **Artifact**: SaaS application / operations dashboard (publishing desk plus settings)
 - **ผู้ใช้**: คนหรือทีมเล็กที่ดูแลโซเชียลของธุรกิจ ครีเอเตอร์ หรือองค์กร ติดตั้งใช้เอง ใช้งานทุกวัน (ภาษาไทยและอังกฤษ)
-- **Primary job**: ตั้งค่าแบรนด์ ทีม และสิทธิ์ให้ถูกต้อง แล้ว (ตั้งแต่ Phase 2) วางแผนและเผยแพร่โพสต์อย่างมีระเบียบ
+- **Primary job**: ตั้งค่าแบรนด์ ทีม และสิทธิ์ให้ถูกต้อง แล้ววางแผนและเผยแพร่โพสต์อย่างมีระเบียบ
 - **Brand adjectives**: ไว้ใจได้ (trustworthy), เป็นระเบียบ (orderly), สงบ (calm), แม่นยำ (precise), อบอุ่นแบบไทย (warm-Thai)
 - **Aesthetic essence**: “navy editorial desk”
 
@@ -15,8 +15,7 @@
 Editorial operations desk: navy rail (#1B2138) แบบหนังสือพิมพ์/โต๊ะบรรณาธิการ + พื้นที่ทำงานสีอ่อน (#F8FAFC) ความหนาแน่นปานกลาง
 เน้นตาราง ตัวเลข tabular และ hairline borders ไม่ใช้ gradient, glow, glassmorphism หรือ emoji
 
-**Signature move**: แถบนำทาง navy ถาวรพร้อม *phase badges* (P2–P6) ที่บอกตรง ๆ ว่าเมนูไหนยังไม่พร้อม และ
-หน้า placeholder ที่มี roadmap 8 Phase แทนข้อมูลปลอม (ความซื่อสัตย์เป็นส่วนหนึ่งของแบรนด์)
+**Signature move**: แถบนำทาง navy ถาวร กับภาพตัดกระดาษยามค่ำชุดเดียวที่เห็นตอนเข้าสู่ระบบและในหน้าว่าง ความซื่อสัตย์เป็นส่วนหนึ่งของแบรนด์: ไม่มีข้อมูลปลอม และบัญชีทดสอบติดป้ายเสมอ
 
 ## 3. Typography
 
@@ -73,11 +72,13 @@ Distribution ≈ 60 neutral / 30 navy / 10 primary blue. Primary ใช้กั
 ## 6. Craft decisions
 
 - **Layout**: desktop ≥1024px persistent navy rail (collapsible to icons, persisted); tablet/mobile → left drawer (Radix Dialog sheet). Content max-w-6xl. Forms use a two-column section grid (label column 16rem + fields).
-- **Navigation**: 20 items in master-prompt order, grouped Content (1–10) / Insights (11–13) / Workspace (14–20). Items hidden when the user lacks the read permission. Upcoming items are dimmed + `P{n}` badge with screen-reader text.
+- **Navigation**: 20 items in master-prompt order, grouped Content (1–10) / Insights (11–13) / Workspace (14–20). Items hidden when the user lacks the read permission; nothing is drawn until the permissions are known.
 - **Components**: shadcn/ui (new-york) over radix-ui, shadows stripped from controls. Native `<select>` for time zone / role / brand filter (best keyboard + SR behaviour, 400+ zones).
 - **States**: every data region has skeleton loading (`role=status`, `aria-busy`), empty (dashed border + copy), error (`role=alert` + request id + retry), success (sonner toasts, aria-live).
 - **Forms**: real `<label>`s, hints + errors wired via `aria-describedby`, `aria-invalid`; 422 `details` mapped onto fields; first invalid field focused.
-- **Iconography**: lucide 1.x at 16px, 2px stroke, one set only. Brand mark is a custom crescent + post-lines glyph.
+- **Iconography**: lucide 1.x at 16px, 2px stroke, one set only; every meaning has one icon in `lib/icons/map.ts`. Platform logos (Simple Icons) sit beside the platform name. Row actions are icon buttons (`common/icon-button.tsx`) with a tooltip that names them. Brand mark is a custom crescent + post-lines glyph.
+- **Bulk actions**: a checkbox on each row that allows the action; a bar above the list says how many are chosen, explains the actions and holds them. Each post reports its own result; what failed is listed with the reason.
+- **Irreversible actions** on a platform name the platform and account and say that it cannot be undone.
 - **Imagery**: one set of generated illustrations in `public/art`: a cut-paper night scene (navy sky, crescent, paper shapes), the same in light and dark theme. No stock photos, no other style.
   - Shown like a small window (`components/common/illustration.tsx`): rounded corners, hairline border in dark mode, at most 360px wide, decorative (empty alt), size reserved before loading, lazy, never mirrored in RTL.
   - Where: auth panel (text sits in the picture's empty lower third; the week grid is the fallback), not-found, error, no-access, and the empty states of whole pages (first post, queue/calendar, media, drafts, approvals, nothing failed, analytics, automation), and onboarding. Small empty spots keep an icon.
@@ -103,8 +104,9 @@ Distribution ≈ 60 neutral / 30 navy / 10 primary blue. Primary ใช้กั
 | Icon tile above heading cards | ✅ avoided (stat tiles are text-first) |
 | Border + diffuse shadow stacked | ✅ removed from cards/inputs |
 | Gradient text / glow / glass | ✅ none |
-| Fake metrics | ✅ none — later-phase widgets show honest phase states |
+| Fake metrics | ✅ none — widgets without data say so |
 
 ## Changelog
 
+- 2026-12-23 — v2: icons and platform logos, illustrations, permission gate, bulk selection, plans and setup screens; focus rings on tab panels and date/time fields
 - 2026-12-21 — v1: Phase 1 foundation (tokens, shell, auth, brands, team, API keys, activity, settings)

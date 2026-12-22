@@ -118,7 +118,7 @@
     },
     "hashtags": "Hashtags",
     "hashtagsHint": "Appuyez sur Entrée ou virgule pour ajouter. Ils sont ajoutés à la légende s’ils n’y sont pas encore.",
-    "hashtagPlaceholder": "p. ex. nouveauté",
+    "hashtagPlaceholder": "p. ex. #nouveaute #promo",
     "addHashtag": "Ajouter un hashtag",
     "removeHashtag": "Retirer le hashtag {tag}",
     "hashtagCount": "{count, plural, one {# hashtag} other {# hashtags}}",
@@ -2920,7 +2920,8 @@
     "cancelBody": "Elles ne seront pas publiées. Les publications sont conservées.",
     "done": "{count, plural, one {# publication traitée} other {# publications traitées}}",
     "failedTitle": "{count, plural, one {# publication n’a pas été modifiée} other {# publications n’ont pas été modifiées}}",
-    "failedBody": "Les autres ont été traitées. Ouvrez celles-ci pour voir ce qu’elles demandent."
+    "failedBody": "Les autres ont été traitées. Ouvrez celles-ci pour voir ce qu’elles demandent.",
+    "scheduleHelp": "« Ajouter à la file » publie l’une après l’autre, espacées selon vos règles de publication. « Prochains créneaux libres » utilise les créneaux de chaque compte."
   },
   "resumeDialog": {
     "title": "Reprendre la publication",

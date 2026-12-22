@@ -15,7 +15,7 @@ export const bulkResultSchema = z.object({
 export type BulkResult = z.infer<typeof bulkResultSchema>
 const results = z.object({ results: z.array(bulkResultSchema).nullish().transform((value) => value ?? []) })
 
-export const articlePostSchema = z.object({ post_id: z.string(), title: text, status: z.string(), scheduled_targets: z.number().default(0) })
+export const articlePostSchema = z.object({ post_id: z.string(), title: text, caption_excerpt: text, status: z.string(), scheduled_targets: z.number().default(0) })
 export type ArticlePost = z.infer<typeof articlePostSchema>
 
 /** The server takes at most this many posts at once. */

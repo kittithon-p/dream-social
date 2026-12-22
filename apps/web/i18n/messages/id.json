@@ -118,7 +118,7 @@
     },
     "hashtags": "Tagar",
     "hashtagsHint": "Tekan Enter atau koma untuk menambah. Tagar ditambahkan ke keterangan jika belum ada di teks.",
-    "hashtagPlaceholder": "mis. produkbaru",
+    "hashtagPlaceholder": "mis. #produkbaru #diskon",
     "addHashtag": "Tambah tagar",
     "removeHashtag": "Hapus tagar {tag}",
     "hashtagCount": "{count, plural, other {# tagar}}",
@@ -2857,7 +2857,8 @@
     "cancelBody": "Postingan itu tidak akan terbit. Postingannya sendiri tetap disimpan.",
     "done": "{count, plural, other {# postingan selesai}}",
     "failedTitle": "{count, plural, other {# postingan tidak diubah}}",
-    "failedBody": "Yang lain sudah diproses. Buka ini untuk melihat apa yang diperlukan."
+    "failedBody": "Yang lain sudah diproses. Buka ini untuk melihat apa yang diperlukan.",
+    "scheduleHelp": "“Tambahkan ke antrean” menerbitkan satu per satu dengan jeda sesuai aturan publikasi. “Waktu kosong berikutnya” memakai jadwal posting setiap akun."
   },
   "resumeDialog": {
     "title": "Lanjutkan penerbitan",

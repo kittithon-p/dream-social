@@ -118,7 +118,7 @@
     },
     "hashtags": "话题标签",
     "hashtagsHint": "按回车或逗号添加。文案中没有的标签会追加到文案末尾。",
-    "hashtagPlaceholder": "例如：新品上市",
+    "hashtagPlaceholder": "例如：#新品上市 #促销",
     "addHashtag": "添加话题标签",
     "removeHashtag": "移除话题标签 {tag}",
     "hashtagCount": "{count, plural, other {# 个标签}}",
@@ -2857,7 +2857,8 @@
     "cancelBody": "这些帖子不会发布。帖子本身会保留。",
     "done": "{count, plural, other {已完成 # 篇帖子}}",
     "failedTitle": "{count, plural, other {# 篇帖子未更改}}",
-    "failedBody": "其他帖子已处理。打开这些帖子查看需要做什么。"
+    "failedBody": "其他帖子已处理。打开这些帖子查看需要做什么。",
+    "scheduleHelp": "“加入队列”按发布规则的间隔依次发布。“下一个空闲时间”使用每个账号的发布时间。"
   },
   "resumeDialog": {
     "title": "恢复发布",

@@ -12,6 +12,7 @@ import { PageHeader } from '@/components/common/page-header'
 import { EmptyState, ErrorState, ForbiddenState, LoadingState } from '@/components/common/states'
 import { Time } from '@/components/common/time'
 import { PostDetailSheet } from '@/components/posts/post-detail-sheet'
+import { postLabel } from '@/components/posts/post-labels'
 import { ProviderMark, StatusBadge } from '@/components/posts/status-badge'
 import { useInvalidateContent } from '@/components/posts/use-content-invalidate'
 import { useI18n } from '@/components/providers/i18n-provider'
@@ -77,7 +78,7 @@ function QueueBoard() {
   })
   // Posts that left the queue must not stay chosen.
   const chosen = useMemo(() => [...selected].filter((id) => queue.data?.items.some((item) => item.post_id === id)), [selected, queue.data])
-  const titleOf = (postId: string) => queue.data?.items.find((item) => item.post_id === postId)?.title || dict.postList.untitled
+  const titleOf = (postId: string) => postLabel(queue.data?.items.find((item) => item.post_id === postId) ?? { title: '' }, dict.postList.untitled)
   const cancelChosen = useMutation({
     mutationFn: () => bulkApi.cancel(workspaceId, chosen.slice(0, BULK_LIMIT)),
     onSuccess: async ({ results }) => {
@@ -261,12 +262,12 @@ function AccountQueue({ items, onOpen, selected, onToggle }: { items: QueueItem[
           <li key={item.target_id} className="flex items-stretch">
             {onToggle ? (
               <label className="flex cursor-pointer items-center ps-4">
-                <input type="checkbox" className="size-4 accent-[var(--primary)]" checked={selected.has(item.post_id)} onChange={() => onToggle(item.post_id)} aria-label={t(dict.bulk.select, { title: item.title || dict.postList.untitled })} />
+                <input type="checkbox" className="size-4 accent-[var(--primary)]" checked={selected.has(item.post_id)} onChange={() => onToggle(item.post_id)} aria-label={t(dict.bulk.select, { title: postLabel(item, dict.postList.untitled) })} />
               </label>
             ) : null}
             <button type="button" onClick={() => onOpen(item.post_id)} className="flex min-w-0 flex-1 flex-wrap items-center gap-x-4 gap-y-1 px-4 py-3 text-start text-sm hover:bg-muted/60">
               <span className="tabular w-40 shrink-0 text-muted-foreground">{item.scheduled_at ? <Time value={item.scheduled_at} /> : dict.queuePage.noTime}</span>
-              <span dir="auto" className="min-w-0 flex-1 truncate font-medium">{item.title || dict.postList.untitled}</span>
+              <span dir="auto" className="min-w-0 flex-1 basis-40 truncate font-medium">{postLabel(item, dict.postList.untitled)}</span>
               <span className="text-xs text-muted-foreground">{kinds[item.content_kind] ?? item.content_kind}</span>
               <StatusBadge status={item.status} />
               {statusReasonText(item, dict) ? <span className="w-full text-xs text-muted-foreground">{statusReasonText(item, dict)}</span> : null}

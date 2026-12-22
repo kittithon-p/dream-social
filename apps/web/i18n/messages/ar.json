@@ -118,7 +118,7 @@
     },
     "hashtags": "الوسوم",
     "hashtagsHint": "اضغط Enter أو الفاصلة للإضافة. تُلحق بالنص إن لم تكن موجودة فيه.",
-    "hashtagPlaceholder": "مثل newarrival",
+    "hashtagPlaceholder": "مثل #newarrival #sale",
     "addHashtag": "إضافة وسم",
     "removeHashtag": "إزالة الوسم {tag}",
     "hashtagCount": "{count, plural, zero {بلا وسوم} one {وسم واحد} two {وسمان} few {# وسوم} many {# وسمًا} other {# وسم}}",
@@ -2857,7 +2857,8 @@
     "cancelBody": "لن تُنشر. تبقى المنشورات نفسها محفوظة.",
     "done": "{count, plural, zero {تم # منشور} one {تم منشور واحد} two {تم منشوران} few {تمت # منشورات} many {تم # منشورًا} other {تم # منشور}}",
     "failedTitle": "{count, plural, zero {لم يتغير # منشور} one {لم يتغير منشور واحد} two {لم يتغير منشوران} few {لم تتغير # منشورات} many {لم يتغير # منشورًا} other {لم يتغير # منشور}}",
-    "failedBody": "عولجت البقية. افتح هذه لمعرفة ما تحتاجه."
+    "failedBody": "عولجت البقية. افتح هذه لمعرفة ما تحتاجه.",
+    "scheduleHelp": "«إضافة إلى قائمة الانتظار» تنشر واحدًا تلو الآخر بالفواصل المحددة في قواعد النشر. «أقرب وقت متاح» يستخدم أوقات النشر لكل حساب."
   },
   "resumeDialog": {
     "title": "استئناف النشر",

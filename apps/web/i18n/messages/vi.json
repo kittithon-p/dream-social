@@ -118,7 +118,7 @@
     },
     "hashtags": "Hashtag",
     "hashtagsHint": "Nhấn Enter hoặc dấu phẩy để thêm. Thẻ chưa có trong chú thích sẽ được nối vào cuối.",
-    "hashtagPlaceholder": "ví dụ: sanphammoi",
+    "hashtagPlaceholder": "ví dụ: #sanphammoi #giamgia",
     "addHashtag": "Thêm hashtag",
     "removeHashtag": "Xóa hashtag {tag}",
     "hashtagCount": "{count, plural, other {# thẻ}}",
@@ -2857,7 +2857,8 @@
     "cancelBody": "Các bài sẽ không được đăng. Bản thân bài viết vẫn được giữ.",
     "done": "{count, plural, other {Đã xử lý # bài}}",
     "failedTitle": "{count, plural, other {# bài không được thay đổi}}",
-    "failedBody": "Các bài khác đã được xử lý. Mở những bài này để xem cần làm gì."
+    "failedBody": "Các bài khác đã được xử lý. Mở những bài này để xem cần làm gì.",
+    "scheduleHelp": "“Thêm vào hàng đợi” đăng lần lượt, cách nhau theo quy tắc đăng bài. “Khung giờ trống tiếp theo” dùng giờ đăng của từng tài khoản."
   },
   "resumeDialog": {
     "title": "Tiếp tục đăng bài",

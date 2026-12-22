@@ -118,7 +118,7 @@
     },
     "hashtags": "Hashtags",
     "hashtagsHint": "Press Enter or comma to add. They are appended to the caption when not already in the text.",
-    "hashtagPlaceholder": "e.g. newarrival",
+    "hashtagPlaceholder": "e.g. #newarrival #sale",
     "addHashtag": "Add hashtag",
     "removeHashtag": "Remove hashtag {tag}",
     "hashtagCount": "{count, plural, one {# tag} other {# tags}}",
@@ -2857,7 +2857,8 @@
     "cancelBody": "They will not be published. The posts themselves are kept.",
     "done": "{count, plural, one {# post done} other {# posts done}}",
     "failedTitle": "{count, plural, one {# post was not changed} other {# posts were not changed}}",
-    "failedBody": "The others were handled. Open these to see what they need."
+    "failedBody": "The others were handled. Open these to see what they need.",
+    "scheduleHelp": "Add to queue publishes one after another, spaced by your posting rules. Next free times uses each account’s posting times."
   },
   "resumeDialog": {
     "title": "Resume publishing",

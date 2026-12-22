@@ -196,6 +196,7 @@ func (s *Service) handleBulkSchedule(w http.ResponseWriter, r *http.Request) err
 type ArticlePost struct {
 	PostID    uuid.UUID `json:"post_id"`
 	Title     string    `json:"title"`
+	Caption   string    `json:"caption_excerpt"`
 	Status    string    `json:"status"`
 	Scheduled int       `json:"scheduled_targets"`
 }
@@ -218,7 +219,7 @@ func (s *Service) articlePosts(r *http.Request) (uuid.UUID, []ArticlePost, error
 	out := []ArticlePost{}
 	for _, x := range rows {
 		if a.CanAccessBrand(x.BrandID) {
-			out = append(out, ArticlePost{PostID: x.ID, Title: x.Title, Status: x.Status, Scheduled: int(x.ScheduledTargets)})
+			out = append(out, ArticlePost{PostID: x.ID, Title: x.Title, Caption: clip(x.Caption, 140), Status: x.Status, Scheduled: int(x.ScheduledTargets)})
 		}
 	}
 	return id, out, err

@@ -118,7 +118,7 @@
     },
     "hashtags": "Hashtags",
     "hashtagsHint": "Mit Enter oder Komma hinzufügen. Sie werden an den Text angehängt, falls sie noch fehlen.",
-    "hashtagPlaceholder": "z. B. neuheit",
+    "hashtagPlaceholder": "z. B. #neuheit #angebot",
     "addHashtag": "Hashtag hinzufügen",
     "removeHashtag": "Hashtag {tag} entfernen",
     "hashtagCount": "{count, plural, one {# Hashtag} other {# Hashtags}}",
@@ -2920,7 +2920,8 @@
     "cancelBody": "Sie werden nicht veröffentlicht. Die Beiträge bleiben erhalten.",
     "done": "{count, plural, one {# Beitrag erledigt} other {# Beiträge erledigt}}",
     "failedTitle": "{count, plural, one {# Beitrag wurde nicht geändert} other {# Beiträge wurden nicht geändert}}",
-    "failedBody": "Die anderen wurden bearbeitet. Öffne diese, um zu sehen, was fehlt."
+    "failedBody": "Die anderen wurden bearbeitet. Öffne diese, um zu sehen, was fehlt.",
+    "scheduleHelp": "„In die Warteschlange“ veröffentlicht nacheinander mit den Abständen deiner Veröffentlichungsregeln. „Nächste freie Zeiten“ nutzt die Veröffentlichungszeiten jedes Kontos."
   },
   "resumeDialog": {
     "title": "Veröffentlichung fortsetzen",

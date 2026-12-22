@@ -10,21 +10,22 @@ npm run dev        # http://localhost:3000 (proxy /api/* → API_ORIGIN, ค่�
 npm run lint       # ESLint flat config (next core-web-vitals + typescript), max-warnings 0
 npm run typecheck  # next typegen && tsc --noEmit
 npm test           # vitest (api client, i18n parity, datetime, permissions, schemas)
+npm run i18n:check # ทุกภาษามีคีย์ครบและ placeholder ตรงกัน
 npm run build      # production build (output: standalone)
 ```
 
-## หน้าที่ใช้งานได้ (Phase 2)
+## หน้าที่ใช้งานได้
 
-สร้างโพสต์, ปฏิทิน (ลากเลื่อนเวลา + มุมมองรายการ), คิว (หยุด/หยุดฉุกเฉิน), แบบร่าง, รออนุมัติ, เผยแพร่แล้ว, ล้มเหลว,
-คลังสื่อ, แคมเปญ, บัญชีโซเชียล (Mock, OAuth, LINE/Bluesky/Mastodon), แดชบอร์ด, การแจ้งเตือน, แอปที่เชื่อมต่อ
+- **เนื้อหา**: แดชบอร์ด (พร้อมขั้นตอนเริ่มต้นสี่ขั้น), เขียนโพสต์ (เทมเพลตและชุดแฮชแท็ก), ปฏิทิน (ลากเลื่อนเวลา + มุมมองรายการ), คิว (หยุด/หยุดฉุกเฉิน/เลือกว่าจะทำอย่างไรกับโพสต์ที่เลยเวลา), แบบร่าง (ตั้งเวลาหลายโพสต์), รออนุมัติ, เผยแพร่แล้ว (ลบโพสต์บนแพลตฟอร์มได้เมื่อรองรับ), ล้มเหลว, คลังสื่อ, แคมเปญและเทมเพลต
+- **ข้อมูลเชิงลึก**: สถิติ, ผู้ช่วย AI, ระบบอัตโนมัติ
+- **Workspace**: บัญชีโซเชียล (Mock, OAuth, LINE/Bluesky/Mastodon, กฎรายบัญชี), แบรนด์ (กฎ, เวลาโพสต์ประจำ, ชุดแฮชแท็ก), ทีม, การเชื่อมต่อ (บทความ และ Event webhooks), API & MCP, กิจกรรม, ตั้งค่า
+- **ผู้ดูแลการติดตั้ง** (super admin): ตั้งค่า → ตั้งค่าเซิร์ฟเวอร์; เมื่อเปิด `PLANS_ENABLED` มีแท็บแพ็กเกจและแพ็กเกจ (ผู้ดูแล) กับแถบเตือนการชำระเงิน
 
-เมนูที่เหลือแสดง placeholder บอก Phase ตรง ๆ (`CURRENT_PHASE` ใน `lib/navigation.ts`)
+เมนูซ่อนรายการที่ผู้ใช้ไม่มีสิทธิ์อ่าน หน้าและเมนูจะยังไม่แสดงจนกว่าจะรู้สิทธิ์ของผู้ใช้ (`accessState` ใน `lib/permissions.ts`)
 
 ## ภาษาและการเริ่มใช้งาน
 
-ครั้งแรกที่เข้าเว็บ ภาษาเลือกตาม `Accept-Language` ของเบราว์เซอร์ (ไทย/อังกฤษ) และจำตัวเลือกไว้ใน cookie `ds_locale`; หลังเข้าสู่ระบบใช้ค่าในโปรไฟล์ Workspace ใหม่ที่ยังไม่มีแบรนด์จะเห็นขั้นตอน สร้างแบรนด์ → เชื่อมต่อบัญชี → เขียนโพสต์แรก
-
-ข้อความที่เซิร์ฟเวอร์สร้างยังเป็นภาษาไทย (เช่น ข้อความ error บางรหัส เหตุผลจากกฎของแพลตฟอร์ม การแจ้งเตือน)
+ข้อความทั้งหมดอยู่ใน `i18n/messages/<code>.json` (อังกฤษเป็นต้นฉบับ ไทยแปลพร้อมกัน ภาษาอื่นดู [docs/TRANSLATING.md](../../docs/TRANSLATING.md)) ครั้งแรกที่เข้าเว็บเลือกภาษาตาม `Accept-Language` และจำไว้ใน cookie `ds_locale`; หลังเข้าสู่ระบบใช้ค่าในโปรไฟล์ ชื่อผลิตภัณฑ์เขียนเป็น `{app}` เสมอ (white label, [docs/WHITE_LABEL.md](../../docs/WHITE_LABEL.md)) ข้อความจากเซิร์ฟเวอร์ส่งเป็นรหัสแล้วแปลที่หน้าเว็บ
 
 ## ความปลอดภัยของหน้าเว็บ
 
@@ -57,18 +58,21 @@ Cookie `ds_session` (HttpOnly) + `ds_csrf` ต้องเป็น `Path=/`; lo
 | `app/(auth)` | login, login/mfa, forgot-password, reset-password, invite, register |
 | `app/(app)` | หน้าหลังเข้าสู่ระบบ (auth guard ใน `components/app/app-shell.tsx`) |
 | `app/oauth/consent` | หน้าอนุญาตแอป/AI Agent (MCP OAuth) — production ต้อง route `/oauth/consent` มาที่เว็บ ส่วน `/oauth/authorize|token|register` ไปที่ API |
-| `components/<feature>` | composer, posts, calendar, queue, approvals, media, campaigns, social, dashboard, oauth |
+| `components/<feature>` | composer, posts, calendar, queue, approvals, media, campaigns, templates, schedule, social, brands, integrations, billing, settings, onboarding, dashboard, oauth |
+| `public/art` | ภาพประกอบ (ดู DESIGN.md) |
+| `lib/icons` | ไอคอนของทุกความหมายอยู่ที่ `map.ts` ที่เดียว โลโก้แพลตฟอร์มอยู่ที่ `platform-logos.ts` |
 | `lib/composer` | ตรรกะของตัวเขียนโพสต์ (นับตัวอักษร, payload, ตั้งเวลา, diff) |
 | `lib/pages` | ฟังก์ชันล้วนของแต่ละหน้า (มี test ใน `tests/`) |
 | `proxy.ts` | redirect ไป `/login?next=` เมื่อไม่มี cookie `ds_session` |
 | `lib/api` | `client.ts` (fetch + CSRF + ApiError), `schemas.ts` (zod), `endpoints.ts`, `hooks.ts`, `query-keys.ts` |
-| `lib/i18n` | พจนานุกรม th (หลัก) / en — test บังคับให้ key ตรงกัน |
+| `lib/i18n`, `i18n/` | ตัวโหลดข้อความและพจนานุกรมทุกภาษา — test บังคับให้ key และ placeholder ตรงกัน |
+| `lib/branding` | ชื่อ สี โลโก้ และการเปิด/ปิดภาพประกอบของการติดตั้ง |
 | `lib/forms/schemas.ts` | zod schemas ของฟอร์มทั้งหมด (สะท้อน validation ของ backend) |
 | `lib/stores` | Zustand (workspace id + brand filter, sidebar) persist ใน localStorage |
 | `components/ui` | shadcn/ui primitives |
 | `DESIGN.md` | ระบบออกแบบ (tokens, contrast, a11y) |
 
-ห้ามใช้ข้อมูลจำลองใน production code — หน้าของ Phase ถัดไปแสดง empty state ที่บอก Phase ตรง ๆ
+ห้ามใช้ข้อมูลจำลองใน production code — ส่วนที่ยังไม่มีข้อมูลแสดง empty state ตามจริง
 
 ปีที่แสดงในภาษาไทยเป็น พ.ศ. (ผ่าน `lib/datetime.ts`); ช่องกรอกวันที่และค่าที่ส่ง API เป็น ค.ศ. เสมอ
 

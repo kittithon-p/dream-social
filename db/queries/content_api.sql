@@ -53,8 +53,8 @@ WHERE workspace_id = @workspace_id AND id = @id AND deleted_at IS NULL RETURNING
 
 -- name: ListQueueTargets :many
 SELECT t.id, t.post_id, t.social_account_id, t.provider, t.content_format, t.status, t.status_reason, t.status_reason_code, t.status_reason_params, t.scheduled_at,
-  p.brand_id, p.title, p.content_kind, a.display_name AS account_name
-FROM post_targets t JOIN posts p ON p.id = t.post_id JOIN social_accounts a ON a.id = t.social_account_id
+  p.brand_id, p.title, p.content_kind, a.display_name AS account_name, v.caption
+FROM post_targets t JOIN posts p ON p.id = t.post_id JOIN social_accounts a ON a.id = t.social_account_id JOIN post_versions v ON v.id = t.post_version_id
 WHERE p.workspace_id = @workspace_id AND p.deleted_at IS NULL AND p.current_version_id = t.post_version_id
   AND t.status IN ('SCHEDULED', 'QUEUED', 'PROCESSING', 'PAUSED')
   AND (sqlc.narg(brand_ids)::uuid[] IS NULL OR p.brand_id = ANY(sqlc.narg(brand_ids)::uuid[]))

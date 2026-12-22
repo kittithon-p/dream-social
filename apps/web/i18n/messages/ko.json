@@ -118,7 +118,7 @@
     },
     "hashtags": "해시태그",
     "hashtagsHint": "Enter 또는 쉼표로 추가합니다. 문구에 없는 태그는 문구 끝에 덧붙입니다.",
-    "hashtagPlaceholder": "예: 신상품",
+    "hashtagPlaceholder": "예: #신상품 #세일",
     "addHashtag": "해시태그 추가",
     "removeHashtag": "해시태그 {tag} 삭제",
     "hashtagCount": "{count, plural, other {태그 #개}}",
@@ -2857,7 +2857,8 @@
     "cancelBody": "게시되지 않습니다. 게시물 자체는 남습니다.",
     "done": "{count, plural, other {게시물 #개 처리 완료}}",
     "failedTitle": "{count, plural, other {게시물 #개는 변경되지 않았습니다}}",
-    "failedBody": "나머지는 처리했습니다. 이 게시물을 열어 필요한 조치를 확인하세요."
+    "failedBody": "나머지는 처리했습니다. 이 게시물을 열어 필요한 조치를 확인하세요.",
+    "scheduleHelp": "‘대기열에 추가’는 게시 규칙의 간격으로 차례대로 게시합니다. ‘다음 빈 시간’은 각 계정의 게시 시간을 사용합니다."
   },
   "resumeDialog": {
     "title": "게시 재개",

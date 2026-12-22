@@ -118,7 +118,7 @@
     },
     "hashtags": "Hashtags",
     "hashtagsHint": "Pressione Enter ou vírgula para adicionar. Elas entram na legenda se ainda não estiverem lá.",
-    "hashtagPlaceholder": "ex.: novidade",
+    "hashtagPlaceholder": "ex.: #novidade #promocao",
     "addHashtag": "Adicionar hashtag",
     "removeHashtag": "Remover a hashtag {tag}",
     "hashtagCount": "{count, plural, one {# hashtag} other {# hashtags}}",
@@ -2920,7 +2920,8 @@
     "cancelBody": "Elas não serão publicadas. As publicações são mantidas.",
     "done": "{count, plural, one {# publicação concluída} other {# publicações concluídas}}",
     "failedTitle": "{count, plural, one {# publicação não foi alterada} other {# publicações não foram alteradas}}",
-    "failedBody": "As outras foram tratadas. Abra estas para ver o que precisam."
+    "failedBody": "As outras foram tratadas. Abra estas para ver o que precisam.",
+    "scheduleHelp": "“Adicionar à fila” publica uma após a outra, com o intervalo das suas regras de publicação. “Próximos horários livres” usa os horários de publicação de cada conta."
   },
   "resumeDialog": {
     "title": "Retomar a publicação",

@@ -58,7 +58,10 @@ function PostDetailBody({ postId, onClose }: { postId: string; onClose: () => vo
   return <PostDetailContent detail={detail.data} onClose={onClose} />
 }
 
-export function PostDetailContent({ detail, onClose }: { detail: PostDetail; onClose: () => void }) {
+export function PostDetailContent({ detail, onClose, page = false }: { detail: PostDetail; onClose: () => void; page?: boolean }) {
+  // On its own page the title follows the page's h1; in the side sheet it follows the sheet's h2.
+  const Title = page ? 'h2' : 'h3'
+  const Part = page ? 'h3' : 'h4'
   const { dict, t } = useI18n()
   const { workspaceId, brands, can } = useApp()
   const router = useRouter()
@@ -191,7 +194,7 @@ export function PostDetailContent({ detail, onClose }: { detail: PostDetail; onC
           ) : null}
           <span className="text-xs text-muted-foreground">{t(dict.postDetail.version, { version: version.version_no })}</span>
         </div>
-        <h3 className="text-lg font-semibold">{postLabel({ title: post.title, caption: version.caption }, dict.postDetail.untitled)}</h3>
+        <Title className="text-lg font-semibold">{postLabel({ title: post.title, caption: version.caption }, dict.postDetail.untitled)}</Title>
         {statusReasonText(post, dict) ? <p className="text-sm text-muted-foreground">{statusReasonText(post, dict)}</p> : null}
       </section>
 
@@ -221,19 +224,19 @@ export function PostDetailContent({ detail, onClose }: { detail: PostDetail; onC
           </Button>
         ) : null}
         <SeriesButtons postId={post.id} canCreate={can('posts.schedule')} />
-        {canScheduleNow ? (
+        {canScheduleNow && !overdue ? (
           <Button type="button" size="sm" onClick={() => setScheduleOpen(true)} disabled={busy}>
             <CalendarClock aria-hidden />
             {isScheduled ? dict.postDetail.actions.reschedule : dict.postDetail.actions.schedule}
           </Button>
         ) : null}
-        {canPublish && canSchedule(post) ? (
+        {canPublish && canSchedule(post) && !overdue ? (
           <Button type="button" size="sm" variant="destructive" onClick={() => setConfirm('publish')} disabled={busy}>
             <Zap aria-hidden />
             {dict.composer.actions.publishNow}
           </Button>
         ) : null}
-        {can('posts.schedule') && isScheduled ? (
+        {can('posts.schedule') && isScheduled && !overdue ? (
           <Button type="button" size="sm" variant="outline" onClick={() => setConfirm('cancel')} disabled={busy}>
             <XCircle aria-hidden />
             {dict.postDetail.actions.cancel}
@@ -270,9 +273,9 @@ export function PostDetailContent({ detail, onClose }: { detail: PostDetail; onC
       ) : null}
 
       <section aria-labelledby="pd-targets" className="space-y-2">
-        <h4 id="pd-targets" className="text-sm font-medium">
+        <Part id="pd-targets" className="text-sm font-medium">
           {dict.postDetail.targets}
-        </h4>
+        </Part>
         {version.targets.length === 0 ? (
           <p className="text-sm text-muted-foreground">{dict.postDetail.noTargets}</p>
         ) : (
@@ -340,9 +343,9 @@ export function PostDetailContent({ detail, onClose }: { detail: PostDetail; onC
       </section>
 
       <section aria-labelledby="pd-caption" className="space-y-2">
-        <h4 id="pd-caption" className="text-sm font-medium">
+        <Part id="pd-caption" className="text-sm font-medium">
           {dict.postDetail.caption}
-        </h4>
+        </Part>
         <p className="rounded-md border border-border bg-muted/40 px-3 py-2 text-sm whitespace-pre-wrap">{version.caption || dict.composer.previewNoText}</p>
         {version.media.length > 0 ? (
           <ul className="flex flex-wrap gap-2">
@@ -360,7 +363,7 @@ export function PostDetailContent({ detail, onClose }: { detail: PostDetail; onC
         ) : null}
       </section>
 
-      <ApprovalHistory postId={post.id} />
+      <ApprovalHistory postId={post.id} heading={Part} />
 
       <SaveTemplateDialog
         open={savingTemplate}
@@ -434,16 +437,16 @@ export function PostDetailContent({ detail, onClose }: { detail: PostDetail; onC
   )
 }
 
-export function ApprovalHistory({ postId }: { postId: string }) {
+export function ApprovalHistory({ postId, heading: Part = 'h4' }: { postId: string; heading?: 'h3' | 'h4' }) {
   const { dict, t } = useI18n()
   const { workspaceId } = useApp()
   const approvals = usePostApprovals(workspaceId, postId)
   const actions = dict.postDetail.historyActions as Record<string, string>
   return (
     <section aria-labelledby="pd-history" className="space-y-2">
-      <h4 id="pd-history" className="text-sm font-medium">
+      <Part id="pd-history" className="text-sm font-medium">
         {dict.postDetail.approvals}
-      </h4>
+      </Part>
       {approvals.isPending ? (
         <LoadingState rows={2} />
       ) : approvals.isError ? (

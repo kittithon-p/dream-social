@@ -9,6 +9,7 @@ import { useApp } from '@/components/app/app-context'
 import { HashtagInput } from '@/components/composer/hashtag-input'
 import { ConfirmDialog } from '@/components/common/confirm-dialog'
 import { IconButton } from '@/components/common/icon-button'
+import { PageHeader } from '@/components/common/page-header'
 import { EmptyState, ErrorState, LoadingState } from '@/components/common/states'
 import { useI18n } from '@/components/providers/i18n-provider'
 import { Button } from '@/components/ui/button'
@@ -45,7 +46,7 @@ export function TemplatesPanel() {
   const editable = (template: Template) => manage && (template.brand_id !== null || access?.all_brands)
   return (
     <div className="space-y-4">
-      <p className="text-sm text-muted-foreground">{copy.intro}</p>
+      <PageHeader title={copy.title} description={copy.intro} />
       {manage && brands.length > 0 ? (
         <Button type="button" size="sm" onClick={() => setEditing('new')}>
           <Plus aria-hidden />
