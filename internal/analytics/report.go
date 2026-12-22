@@ -3,7 +3,9 @@ package analytics
 import (
 	"cmp"
 	"context"
+	"fmt"
 	"slices"
+	"strings"
 	"sync"
 	"time"
 
@@ -153,6 +155,15 @@ func day(t time.Time, zone string) time.Time {
 
 // load returns the targets published between since and the end of the period, with their snapshots up to To.
 func (r *Reports) load(ctx context.Context, f Filter, since time.Time) ([]*Post, error) {
+	out, byID, ids, err := r.targets(ctx, f, since)
+	if err != nil {
+		return nil, err
+	}
+	return out, r.history(ctx, f, byID, ids)
+}
+
+// targets returns the published targets between since and the end of the period, without numbers.
+func (r *Reports) targets(ctx context.Context, f Filter, since time.Time) ([]*Post, map[uuid.UUID]*Post, []uuid.UUID, error) {
 	var account, post *uuid.UUID
 	if f.AccountID != uuid.Nil {
 		account = &f.AccountID
@@ -177,7 +188,7 @@ WHERE pt.workspace_id = $1 AND pt.status = 'PUBLISHED' AND pt.published_at >= $2
 ORDER BY pt.published_at DESC, pt.id`,
 		f.WorkspaceID, since.AddDate(0, 0, -2), f.To.AddDate(0, 0, 2), f.Brands, account, f.Provider, post, f.Simulated)
 	if err != nil {
-		return nil, err
+		return nil, nil, nil, err
 	}
 	defer rows.Close()
 	var out []*Post
@@ -187,7 +198,7 @@ ORDER BY pt.published_at DESC, pt.id`,
 		p := &Post{}
 		if err := rows.Scan(&p.TargetID, &p.PostID, &p.BrandID, &p.BrandName, &p.AccountID, &p.AccountName, &p.Provider, &p.Format, &p.CampaignID,
 			&p.CampaignName, &p.Title, &p.URL, &p.PublishedAt, &p.zone, &p.unreliable); err != nil {
-			return nil, err
+			return nil, nil, nil, err
 		}
 		if day(p.PublishedAt, p.zone).After(f.To) {
 			continue
@@ -196,15 +207,17 @@ ORDER BY pt.published_at DESC, pt.id`,
 		out = append(out, p)
 		byID[p.TargetID], ids = p, append(ids, p.TargetID)
 	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
+	return out, byID, ids, rows.Err()
+}
+
+// history reads every snapshot of the targets, for reports that need more than the ends of a period.
+func (r *Reports) history(ctx context.Context, f Filter, byID map[uuid.UUID]*Post, ids []uuid.UUID) error {
 	snaps, err := r.Pool.Query(ctx, `
 SELECT post_target_id, metric_date, impressions, reach, views, likes, comments, shares, saves, link_clicks, video_views, watch_time_ms, engagements
 FROM analytics_snapshots WHERE workspace_id = $1 AND post_target_id = ANY($2) AND metric_date <= $3 AND is_simulated = $4
 ORDER BY metric_date`, f.WorkspaceID, ids, f.To, f.Simulated)
 	if err != nil {
-		return nil, err
+		return err
 	}
 	defer snaps.Close()
 	for snaps.Next() {
@@ -213,7 +226,7 @@ ORDER BY metric_date`, f.WorkspaceID, ids, f.To, f.Simulated)
 			s  snapshot
 		)
 		if err := snaps.Scan(&id, &s.day, &s.v[0], &s.v[1], &s.v[2], &s.v[3], &s.v[4], &s.v[5], &s.v[6], &s.v[7], &s.v[8], &s.v[9], &s.v[10]); err != nil {
-			return nil, err
+			return err
 		}
 		if s.v[mEngagements] != nil {
 			byID[id].hasTotal = true
@@ -223,47 +236,118 @@ ORDER BY metric_date`, f.WorkspaceID, ids, f.To, f.Simulated)
 		}
 		byID[id].history = append(byID[id].history, s)
 	}
-	return out, snaps.Err()
+	return snaps.Err()
 }
 
-// inPeriod computes each metric's change over [from, to].
+// inPeriod computes each metric's change over [from, to] from the history of the target.
 func (p *Post) inPeriod(from time.Time) {
-	publishedInside := !day(p.PublishedAt, p.zone).Before(from)
-	for i := range metricCount {
-		var end, base *int64
-		for _, s := range p.history {
-			if s.v[i] == nil {
+	var base, end values
+	for _, s := range p.history {
+		for i, v := range s.v {
+			if v == nil {
 				continue
 			}
 			if s.day.Before(from) {
-				base = s.v[i]
+				base[i] = v
 			}
-			end = s.v[i]
+			end[i] = v
 		}
+	}
+	var last time.Time
+	if n := len(p.history); n > 0 {
+		last = p.history[n-1].day
+	}
+	p.setPeriod(from, base, end, last)
+}
+
+// setPeriod takes the last value of each metric before the period (base) and up to its end, and the day of the newest
+// snapshot (zero when there is none).
+func (p *Post) setPeriod(from time.Time, base, end values, last time.Time) {
+	publishedInside := !day(p.PublishedAt, p.zone).Before(from)
+	for i := range metricCount {
+		b := base[i]
 		if publishedInside || p.ToDate {
 			zero := int64(0)
-			base = &zero
+			b = &zero
 		}
-		if end != nil && base != nil {
-			d := *end - *base // negative when likes were taken back: shown as it is
+		if end[i] != nil && b != nil {
+			d := *end[i] - *b // negative when likes were taken back: shown as it is
 			p.period[i] = &d
 		}
 	}
-	if n := len(p.history); n > 0 {
-		p.hasSnapshot, p.AsOf = true, p.history[n-1].day.Format(time.DateOnly)
+	if !last.IsZero() {
+		p.hasSnapshot, p.AsOf = true, last.Format(time.DateOnly)
 	}
 	p.Metrics = p.period.named()
 }
 
+// endsQuery has one row per target: the newest day, whether the platform ever gave an engagement total, and for every
+// metric (then for the engagements added up from the interactions) the last value up to To and the last one before From.
+// The database does this because a year of one workspace is hundreds of thousands of snapshots.
+var endsQuery = func() string {
+	var q strings.Builder
+	q.WriteString("SELECT post_target_id, max(metric_date), bool_or(engagements IS NOT NULL)")
+	// max over (day, value) pairs is the value of the newest day that has one.
+	for _, m := range append(slices.Clone(MetricNames), "computed") {
+		fmt.Fprintf(&q, ",\n (max(ARRAY[day, %[1]s]) FILTER (WHERE %[1]s IS NOT NULL))[2]", m)
+		fmt.Fprintf(&q, ",\n (max(ARRAY[day, %[1]s]) FILTER (WHERE %[1]s IS NOT NULL AND metric_date < $5))[2]", m)
+	}
+	q.WriteString(`
+FROM (SELECT *, (metric_date - DATE '2000-01-01')::bigint AS day,
+    COALESCE(engagements, CASE WHEN num_nonnulls(likes, comments, shares, saves) > 0
+      THEN COALESCE(likes, 0) + COALESCE(comments, 0) + COALESCE(shares, 0) + COALESCE(saves, 0) END) AS computed
+  FROM analytics_snapshots
+  WHERE workspace_id = $1 AND post_target_id = ANY($2) AND metric_date <= $3 AND is_simulated = $4) s
+GROUP BY post_target_id`)
+	return q.String()
+}()
+
 // Posts returns the published posts of the filter with their numbers in the period.
 func (r *Reports) Posts(ctx context.Context, f Filter) ([]*Post, error) {
 	// Numbers only change for 30 days after publishing, so older posts add nothing to the period.
-	posts, err := r.load(ctx, f, f.From.Add(-collectWindow-24*time.Hour))
+	posts, byID, ids, err := r.targets(ctx, f, f.From.Add(-collectWindow-24*time.Hour))
 	if err != nil {
 		return nil, err
 	}
+	rows, err := r.Pool.Query(ctx, endsQuery, f.WorkspaceID, ids, f.To, f.Simulated, f.From)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	var (
+		id           uuid.UUID
+		last         time.Time
+		hasTotal     bool
+		end, base    values
+		computedEnd  *int64
+		computedBase *int64
+	)
+	dest := []any{&id, &last, &hasTotal}
+	for i := range metricCount {
+		dest = append(dest, &end[i], &base[i])
+	}
+	dest = append(dest, &computedEnd, &computedBase)
+	done := map[uuid.UUID]bool{}
+	for rows.Next() {
+		if err := rows.Scan(dest...); err != nil {
+			return nil, err
+		}
+		p := byID[id]
+		p.hasTotal = hasTotal
+		// Counts of a platform that forbids derived numbers stay as it reports them.
+		if !p.ToDate {
+			end[mEngagements], base[mEngagements] = computedEnd, computedBase
+		}
+		p.setPeriod(f.From, base, end, last)
+		done[id] = true
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
 	for _, p := range posts {
-		p.inPeriod(f.From)
+		if !done[p.TargetID] {
+			p.setPeriod(f.From, values{}, values{}, time.Time{})
+		}
 	}
 	return posts, nil
 }
