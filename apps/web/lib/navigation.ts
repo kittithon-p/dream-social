@@ -76,7 +76,7 @@ export const NAV_GROUPS: NavGroup[] = [
       { key: 'socialAccounts', href: '/social-accounts', icon: Share2, phase: 2 },
       { key: 'brands', href: '/brands', icon: Tag, phase: 1, permission: 'brands.read' },
       { key: 'team', href: '/team', icon: Users, phase: 1, permission: 'members.read' },
-      { key: 'integrations', href: '/integrations', icon: Plug, phase: 4 },
+      { key: 'integrations', href: '/integrations', icon: Plug, phase: 2 },
       { key: 'apiMcp', href: '/api-mcp', icon: KeyRound, phase: 1, permission: 'api_keys.manage' },
       { key: 'activity', href: '/activity', icon: Activity, phase: 1, permission: 'audit.read' },
       { key: 'settings', href: '/settings', icon: Settings, phase: 1 },

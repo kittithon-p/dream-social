@@ -17,6 +17,7 @@ import '@fullcalendar/react/themes/classic/palette.css'
 import './calendar.css'
 
 import { useApp, useViewerTimeZone } from '@/components/app/app-context'
+import { GettingStarted } from '@/components/onboarding/getting-started'
 import { PageHeader } from '@/components/common/page-header'
 import { ErrorState, ForbiddenState, LoadingState } from '@/components/common/states'
 import { PostDetailSheet } from '@/components/posts/post-detail-sheet'
@@ -50,6 +51,7 @@ export function CalendarView() {
   return (
     <div className="space-y-6">
       <PageHeader title={dict.calendarPage.title} description={t(dict.calendarPage.subtitle, { timezone: timeZone })} />
+      <GettingStarted />
       <CalendarBoard />
     </div>
   )

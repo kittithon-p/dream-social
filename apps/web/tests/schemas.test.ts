@@ -26,7 +26,7 @@ import { th } from '@/lib/i18n/th'
 
 const user = {
   id: 'u1',
-  email: 'kitti@sunnybooks.com',
+  email: 'owner@example.com',
   display_name: 'Kitti',
   locale: 'th',
   timezone: 'Asia/Bangkok',
@@ -40,8 +40,8 @@ const user = {
 const brand = {
   id: 'b1',
   workspace_id: 'w1',
-  name: 'SunnyBooks',
-  slug: 'sunnybooks',
+  name: 'Blue Harbor',
+  slug: 'blue-harbor',
   color: '#354FCC',
   description: '',
   timezone: 'Asia/Bangkok',
@@ -144,7 +144,7 @@ describe('response schemas', () => {
 
   it('parses workspace access', () => {
     const parsed = workspaceDetailSchema.parse({
-      workspace: { id: 'w1', name: 'SNB', slug: 'snb', timezone: 'Asia/Bangkok', locale: 'th', currency: 'THB', plan_code: 'self_hosted', created_at: 'x', updated_at: 'y' },
+      workspace: { id: 'w1', name: 'Acme', slug: 'acme', timezone: 'Asia/Bangkok', locale: 'th', currency: 'THB', plan_code: 'self_hosted', created_at: 'x', updated_at: 'y' },
       access: { role_key: 'owner', role_name: 'Owner', permissions: ['brands.read'], all_brands: true, brand_ids: null },
     })
     expect(parsed.access.brand_ids).toEqual([])
@@ -154,7 +154,7 @@ describe('response schemas', () => {
 describe('brand form schema', () => {
   const schema = createBrandSchema(th)
 
-  it('uses SunnyBooks-friendly defaults', () => {
+  it('uses safe publishing defaults', () => {
     const defaults = defaultBrandValues()
     expect(defaults.publishing_rules.min_interval_minutes).toBe(120)
     expect(defaults.publishing_rules.reels_min_lead_minutes).toBe(45)
@@ -163,7 +163,7 @@ describe('brand form schema', () => {
   })
 
   it('accepts valid input and rejects bad slug, colour and ranges', () => {
-    const valid = { ...defaultBrandValues(), name: 'Green4Living', slug: 'green4living' }
+    const valid = { ...defaultBrandValues(), name: 'Acme Studio', slug: 'acme-studio' }
     expect(schema.safeParse(valid).success).toBe(true)
     const result = schema.safeParse({
       ...valid,
@@ -219,7 +219,7 @@ describe('form helpers', () => {
 
   it('enforces the 12-character password policy and matching confirmation', () => {
     const schema = createRegisterSchema(th)
-    const base = { display_name: 'K', email: 'k@sunnybooks.com', workspace_name: 'SNB', password: 'short', confirm: 'short' }
+    const base = { display_name: 'K', email: 'k@example.com', workspace_name: 'Acme', password: 'short', confirm: 'short' }
     expect(schema.safeParse(base).success).toBe(false)
     expect(schema.safeParse({ ...base, password: 'a-long-passphrase', confirm: 'different-phrase' }).success).toBe(false)
     expect(schema.safeParse({ ...base, password: 'a-long-passphrase', confirm: 'a-long-passphrase' }).success).toBe(true)

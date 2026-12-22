@@ -5,6 +5,7 @@ import Link from 'next/link'
 
 import { useApp } from '@/components/app/app-context'
 import { ErrorState } from '@/components/common/states'
+import { GettingStarted } from '@/components/onboarding/getting-started'
 import { useI18n } from '@/components/providers/i18n-provider'
 import { buttonVariants } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
@@ -40,6 +41,8 @@ export function DashboardView() {
           {workspaceSummary.name} · {t(dict.shell.roleLabel, { role: workspaceSummary.role_name })}
         </p>
       </header>
+
+      <GettingStarted />
 
       <section aria-labelledby="overview-heading" className="space-y-4">
         <h2 id="overview-heading" className="text-sm font-medium text-muted-foreground">

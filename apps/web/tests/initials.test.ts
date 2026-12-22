@@ -9,8 +9,8 @@ describe('avatarInitial', () => {
     ['ไพลิน', 'พ'],
     ['  สมชาย', 'ส'],
     ['กิ่งแก้ว', 'ก'],
-    ['SunnyBooks', 'D'],
-    ['green4living', 'B'],
+    ['BlueHarbor', 'B'],
+    ['shop4you', 'S'],
     ['@@@', '?'],
     ['', '?'],
   ])('%s → %s', (name, expected) => {

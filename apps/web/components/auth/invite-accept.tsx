@@ -74,7 +74,7 @@ function InviteProblem({ message }: { message: string }) {
 }
 
 function useAccept(token: string, onFieldError: (error: unknown) => boolean) {
-  const { dict } = useI18n()
+  const { dict, locale } = useI18n()
   const router = useRouter()
   const queryClient = useQueryClient()
   const setWorkspace = useWorkspaceStore((state) => state.setWorkspace)
@@ -83,13 +83,15 @@ function useAccept(token: string, onFieldError: (error: unknown) => boolean) {
     mutationFn: (body: AcceptBody) => api.invitations.accept(body),
     meta: { skipAuthRedirect: true },
     onMutate: () => setFormError(null),
-    onSuccess: async (result) => {
+    onSuccess: async (result, body) => {
       const back = `/invite?token=${encodeURIComponent(token)}`
       if (result.mfa_required) {
         router.push(`${loginUrl(back)}&reason=invite_mfa`)
         return
       }
       setWorkspace(result.workspace_id)
+      // A new account (it sent a display name) keeps the language it was set up in.
+      if ('display_name' in body && body.display_name) await api.me.update({ locale }).catch(() => undefined)
       await queryClient.invalidateQueries({ queryKey: queryKeys.me })
       router.replace('/dashboard')
     },

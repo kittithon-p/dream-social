@@ -5,7 +5,7 @@ export const th = {
   ...contentTh,
   meta: {
     appName: 'Dream Social',
-    tagline: 'ระบบจัดการโซเชียลมีเดียของ SunnyBooks',
+    tagline: 'ระบบจัดการโซเชียลมีเดียที่ติดตั้งใช้เอง',
   },
   common: {
     save: 'บันทึก',
@@ -81,7 +81,7 @@ export const th = {
     passwordMin: 'รหัสผ่านต้องมีอย่างน้อย {min} ตัวอักษร',
     passwordMax: 'รหัสผ่านต้องไม่เกิน {max} ตัวอักษร',
     passwordMismatch: 'รหัสผ่านทั้งสองช่องไม่ตรงกัน',
-    slug: 'ใช้ได้เฉพาะ a-z, 0-9 และขีดกลางคั่นคำ เช่น sunny-books',
+    slug: 'ใช้ได้เฉพาะ a-z, 0-9 และขีดกลางคั่นคำ เช่น acme-studio',
     roleKey: 'ใช้ได้เฉพาะ a-z, 0-9 และ _ ความยาว 2–40 ตัว',
     color: 'ระบุสีเป็นรหัส HEX เช่น #354FCC',
     number: 'กรุณากรอกตัวเลข',
@@ -226,7 +226,7 @@ export const th = {
     welcomeBack: 'ยินดีต้อนรับกลับ',
     trustLine: 'เข้ารหัสการเชื่อมต่อ · รองรับการยืนยันสองขั้นตอน',
     asideTitle: 'โต๊ะทำงานคอนเทนต์ที่เป็นระเบียบ',
-    asideBody: 'วางแผน ตรวจทาน และเผยแพร่โพสต์ของ SunnyBooks และ Green4Living ภายใต้กฎของแต่ละแบรนด์',
+    asideBody: 'วางแผน ตรวจทาน และเผยแพร่โพสต์ของทุกแบรนด์ที่คุณดูแล ภายใต้กฎของแต่ละแบรนด์',
   },
   nav: {
     groups: {
@@ -358,7 +358,7 @@ export const th = {
       features: ['สร้างแคปชันตาม Tone of Voice ของแบรนด์', 'ตรวจคำต้องห้ามและกฎแฮชแท็ก', 'จำกัดงบประมาณ AI รายเดือนต่อแบรนด์', 'ทุกผลลัพธ์ต้องผ่านการอนุมัติ'],
     },
     automation: {
-      description: 'สร้างระบบอัตโนมัติแบบ Trigger / Condition / Action เช่น แจ้งเตือนเดดไลน์ TCAS',
+      description: 'สร้างระบบอัตโนมัติแบบ Trigger / Condition / Action เช่น แจ้งเตือนก่อนถึงกำหนด',
       features: ['ตัวสร้าง Automation แบบ Trigger / Condition / Action', 'เรียก Webhook และอัปเดต Google Sheets', 'ประวัติการทำงานทุกครั้ง', 'ป้องกันการทำงานซ้ำและวนลูป'],
     },
     socialAccounts: {
@@ -421,7 +421,7 @@ export const th = {
     create: 'สร้างแบรนด์',
     showArchived: 'แสดงแบรนด์ที่เก็บถาวร',
     emptyTitle: 'ยังไม่มีแบรนด์',
-    emptyBody: 'สร้างแบรนด์แรก เช่น SunnyBooks หรือ Green4Living เพื่อกำหนดกฎการเผยแพร่และ Brand Voice',
+    emptyBody: 'สร้างแบรนด์แรก ของธุรกิจ ลูกค้า หรือชื่อของคุณเอง เพื่อกำหนดกฎการเผยแพร่และ Brand Voice',
     emptyArchivedOnly: 'ทุกแบรนด์ถูกเก็บถาวร เปิด “แสดงแบรนด์ที่เก็บถาวร” เพื่อดู',
     columns: {
       name: 'แบรนด์',
@@ -459,7 +459,7 @@ export const th = {
     fields: {
       name: 'ชื่อแบรนด์',
       slug: 'Slug',
-      slugHint: 'ใช้อ้างอิงใน API และ URL เช่น sunnybooks',
+      slugHint: 'ใช้อ้างอิงใน API และ URL เช่น acme-studio',
       color: 'สีประจำแบรนด์',
       colorHint: 'ใช้แยกแบรนด์ในปฏิทินและรายการโพสต์',
       description: 'คำอธิบาย',

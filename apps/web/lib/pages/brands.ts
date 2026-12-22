@@ -5,7 +5,7 @@ interface ColoredBrand {
   color: string
 }
 
-/** "SunnyBooks" → "SNB", "Green4Living" → "G4L", "สุขภาพดี" → its first three characters. */
+/** "Blue Harbor" → "BH", "Shop4You" → "S4Y", a Thai name → its first three characters. */
 export function brandShortName(name: string): string {
   const marks = name.match(/\p{Lu}|\p{N}|(?<=^|[\s_-])\p{Ll}/gu) ?? []
   if (marks.length >= 2) return marks.slice(0, 4).join('').toUpperCase()

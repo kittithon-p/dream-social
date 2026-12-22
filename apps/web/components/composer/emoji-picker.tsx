@@ -7,12 +7,12 @@ import { useI18n } from '@/components/providers/i18n-provider'
 import { Button } from '@/components/ui/button'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 
-/** Curated emoji set (no heavy picker dependency): common for TCAS/education and health content. */
+/** Curated emoji set (no heavy picker dependency): a general set for announcements, shops and events. */
 export const EMOJI_GROUPS = {
   smileys: ['😀', '😄', '😊', '🥰', '😍', '🤩', '😎', '🤔', '😅', '😂', '🥹', '😢', '😮', '🥳', '😴', '🙏'],
   hands: ['👍', '👏', '🙌', '👉', '👇', '☝️', '✌️', '🤝', '💪', '✋', '👋', '🫶'],
-  education: ['🎓', '📚', '📖', '✏️', '📝', '🏫', '🧑‍🎓', '📅', '⏰', '🗓️', '📌', '🔔', '🏆', '🎯', '💡', '🧠'],
-  health: ['🩺', '💊', '🏃', '🧘', '🥗', '🍎', '💧', '😷', '❤️‍🩹', '🫀', '🦷', '🛌'],
+  events: ['📅', '⏰', '🗓️', '📌', '🔔', '🏆', '🎯', '🎓', '🎤', '🎵', '🎪', '💡'],
+  places: ['🏠', '🏪', '🚚', '🛍️', '✈️', '🏝️', '🌿', '🍽️', '☕', '🍰', '🥗', '🏃'],
   objects: ['📣', '📢', '🔗', '📎', '💻', '📱', '🎉', '🎁', '⭐', '🔥', '✨', '📈'],
   symbols: ['✅', '❌', '⚠️', '❗', '❓', '➡️', '⬇️', '🆕', '🆓', '💯', '🔴', '🟢', '🔵', '❤️', '💙', '💚'],
 } as const

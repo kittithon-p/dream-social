@@ -1,3 +1,4 @@
+import type { AppLocale } from '@/lib/i18n'
 import type { CapabilityMatrix, ContentKind, SocialAccount } from '@/lib/api/content-schemas'
 
 /** Capability gating helpers (mirror social.CapabilityKey / FormatCapability and compose.checkCap). */
@@ -95,16 +96,25 @@ export interface Gate {
 }
 
 export const UNSUPPORTED_REASON_TH = 'ยังไม่รองรับรูปแบบนี้บนแพลตฟอร์มนี้'
+const UNSUPPORTED_REASON_EN = 'Not supported for this format on this platform'
+const THAI = /[\u0e00-\u0e7f]/
+
+/** The matrix explains itself in Thai; English falls back to its note, then to a generic sentence. */
+export function capabilityReason(entry: { reason_th: string; note?: string }, locale: AppLocale, fallback: string): string {
+  if (locale === 'th') return entry.reason_th || fallback
+  return entry.note && !THAI.test(entry.note) ? entry.note : fallback
+}
 
 /** Looks up one capability: supported → ok, partial → warning, not_supported/unverified/missing → blocked. */
-export function capabilityGate(matrix: CapabilityMatrix | null | undefined, provider: string, capability: string, format = 'feed'): Gate {
+export function capabilityGate(matrix: CapabilityMatrix | null | undefined, provider: string, capability: string, format = 'feed', locale: AppLocale = 'th'): Gate {
+  const unsupported = locale === 'th' ? UNSUPPORTED_REASON_TH : UNSUPPORTED_REASON_EN
   if (provider === 'mock') return { level: 'ok', capability, reason: '' }
   const platform = matrix?.platforms[capabilityKey(provider, format)]
   const entry = platform?.capabilities[capability]
-  if (!entry) return { level: 'blocked', capability, reason: UNSUPPORTED_REASON_TH }
+  if (!entry) return { level: 'blocked', capability, reason: unsupported }
   if (entry.status === 'supported') return { level: 'ok', capability, reason: '' }
-  if (entry.status === 'partial') return { level: 'warning', capability, reason: entry.reason_th }
-  return { level: 'blocked', capability, reason: entry.reason_th || UNSUPPORTED_REASON_TH }
+  if (entry.status === 'partial') return { level: 'warning', capability, reason: capabilityReason(entry, locale, locale === 'th' ? '' : 'Partly supported on this platform') }
+  return { level: 'blocked', capability, reason: capabilityReason(entry, locale, unsupported) }
 }
 
 export interface AccountGateInput {
@@ -112,12 +122,20 @@ export interface AccountGateInput {
   kind: ContentKind | string
   mediaKinds: readonly string[]
   hasFirstComment: boolean
+  locale?: AppLocale
 }
 
 const ACCOUNT_STATUS_REASONS_TH: Record<string, string> = {
   needs_reconnect: 'บัญชีนี้ต้องเชื่อมต่อใหม่ก่อนเผยแพร่',
   disabled: 'บัญชีนี้ถูกปิดใช้งาน',
 }
+
+const ACCOUNT_STATUS_REASONS_EN: Record<string, string> = {
+  needs_reconnect: 'Reconnect this account before publishing',
+  disabled: 'This account is disabled',
+}
+
+const PROVIDER_UNAVAILABLE_REASON_EN = 'The platform app is not set up on this server, so it cannot publish'
 
 export const PROVIDER_UNAVAILABLE_REASON_TH = 'ยังไม่ได้ตั้งค่า App ของแพลตฟอร์มนี้บนเซิร์ฟเวอร์ จึงเผยแพร่ไม่ได้'
 
@@ -126,14 +144,15 @@ export const PROVIDER_UNAVAILABLE_REASON_TH = 'ยังไม่ได้ตั
  * server-side provider availability block, partial capabilities warn with the matrix's Thai reason.
  */
 export function accountGate(account: Pick<SocialAccount, 'provider' | 'status' | 'provider_available'>, input: AccountGateInput): Gate {
-  const statusReason = ACCOUNT_STATUS_REASONS_TH[account.status]
+  const locale = input.locale ?? 'th'
+  const statusReason = (locale === 'th' ? ACCOUNT_STATUS_REASONS_TH : ACCOUNT_STATUS_REASONS_EN)[account.status]
   if (statusReason && account.status === 'disabled') return { level: 'blocked', capability: '', reason: statusReason }
   if (!account.provider_available && account.provider !== 'mock') {
-    return { level: 'blocked', capability: '', reason: PROVIDER_UNAVAILABLE_REASON_TH }
+    return { level: 'blocked', capability: '', reason: locale === 'th' ? PROVIDER_UNAVAILABLE_REASON_TH : PROVIDER_UNAVAILABLE_REASON_EN }
   }
   const format = formatFor(account.provider, input.kind)
-  const gates = [capabilityGate(input.matrix, account.provider, formatCapability(format, input.mediaKinds), format)]
-  if (input.hasFirstComment) gates.push(capabilityGate(input.matrix, account.provider, 'first_comment', format))
+  const gates = [capabilityGate(input.matrix, account.provider, formatCapability(format, input.mediaKinds), format, locale)]
+  if (input.hasFirstComment) gates.push(capabilityGate(input.matrix, account.provider, 'first_comment', format, locale))
   const blocked = gates.find((gate) => gate.level === 'blocked')
   if (blocked) return blocked
   if (statusReason) return { level: 'warning', capability: '', reason: statusReason }

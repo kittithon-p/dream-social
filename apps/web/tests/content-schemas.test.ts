@@ -18,7 +18,7 @@ const detail = {
     id: 'p1',
     brand_id: 'b1',
     campaign_id: null,
-    title: 'TCAS',
+    title: 'Sale',
     content_kind: 'feed',
     status: 'DRAFT',
     status_reason: null,
@@ -139,9 +139,9 @@ describe('composer payload', () => {
       ...emptyComposerState('b1'),
       contentKind: 'reel' as const,
       caption: 'คลิปใหม่',
-      utm: { utm_campaign: 'tcas69', utm_term: ' ' },
+      utm: { utm_campaign: 'sale24', utm_term: ' ' },
       overrides: { x: { caption: '' }, youtube: { caption: 'YT' } },
-      hashtags: ['#Dek69', 'dek69'],
+      hashtags: ['#Summer', 'summer'],
       accountIds: ['a1', 'a2'],
       expiresAt: '2026-12-31T23:59',
     }
@@ -158,9 +158,9 @@ describe('composer payload', () => {
       { social_account_id: 'a1', content_format: 'short' },
       { social_account_id: 'a2', content_format: 'reel' },
     ])
-    expect(body.utm).toEqual({ utm_campaign: 'tcas69' })
+    expect(body.utm).toEqual({ utm_campaign: 'sale24' })
     expect(body.platform_overrides).toEqual({ youtube: { caption: 'YT' } })
-    expect(body.hashtags).toEqual(['Dek69'])
+    expect(body.hashtags).toEqual(['Summer'])
     expect(body.expires_at).toBe('2026-12-31T16:59:00Z')
     expect(body.link_url).toBeNull()
     expect(body.lock_version).toBeUndefined()

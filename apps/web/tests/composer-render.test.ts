@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { buildLink, compactOverrides, insertAt, normalizeHashtags, parseHashtagInput, renderForProvider, type RenderInput } from '@/lib/composer/render'
 
 const base: RenderInput = {
-  caption: 'สรุปกำหนดการ TCAS รอบ 3',
+  caption: 'โปรโมชันเปิดร้านใหม่',
   firstComment: '',
   linkUrl: '',
   utm: {},
@@ -13,22 +13,22 @@ const base: RenderInput = {
 
 describe('hashtags', () => {
   it('normalizes and de-duplicates case-insensitively', () => {
-    expect(normalizeHashtags(['#TCAS69', 'tcas69', ' # dek 69 ', '', '##ม.6'])).toEqual(['TCAS69', 'dek69', 'ม.6'])
-    expect(parseHashtagInput('#tcas69, #dek69  admission')).toEqual(['tcas69', 'dek69', 'admission'])
+    expect(normalizeHashtags(['#Sale24', 'sale24', ' # new menu ', '', '##กาแฟ'])).toEqual(['Sale24', 'newmenu', 'กาแฟ'])
+    expect(parseHashtagInput('#sale24, #newmenu  coffee')).toEqual(['sale24', 'newmenu', 'coffee'])
   })
 })
 
 describe('UTM builder', () => {
   it('returns the link untouched without UTM or campaign value', () => {
-    expect(buildLink('https://sunnybooks.com/a?x=1', {}, 'facebook')).toBe('https://sunnybooks.com/a?x=1')
+    expect(buildLink('https://example.com/a?x=1', {}, 'facebook')).toBe('https://example.com/a?x=1')
   })
 
   it('fills defaults, replaces {provider} and keeps other params', () => {
-    const link = buildLink('https://sunnybooks.com/a?x=1', { utm_content: 'post-{provider}' }, 'facebook', 'tcas69')
+    const link = buildLink('https://example.com/a?x=1', { utm_content: 'post-{provider}' }, 'facebook', 'sale24')
     const url = new URL(link)
     expect(url.searchParams.get('utm_source')).toBe('facebook')
     expect(url.searchParams.get('utm_medium')).toBe('social')
-    expect(url.searchParams.get('utm_campaign')).toBe('tcas69')
+    expect(url.searchParams.get('utm_campaign')).toBe('sale24')
     expect(url.searchParams.get('utm_content')).toBe('post-facebook')
     expect(url.searchParams.get('x')).toBe('1')
   })
@@ -50,14 +50,14 @@ describe('renderForProvider', () => {
   })
 
   it('appends hashtags that are not already in the caption', () => {
-    const input = { ...base, caption: 'อัปเดต #TCAS69', hashtags: ['tcas69', 'dek69'] }
+    const input = { ...base, caption: 'อัปเดต #SALE24', hashtags: ['sale24', 'newmenu'] }
     const out = renderForProvider(input, 'facebook', 'feed')
-    expect(out.caption).toBe('อัปเดต #TCAS69\n\n#dek69')
+    expect(out.caption).toBe('อัปเดต #SALE24\n\n#newmenu')
     expect(out.hashtagCount).toBe(2)
   })
 
   it('appends the UTM link inline only for providers without a link field', () => {
-    const input = { ...base, linkUrl: 'https://sunnybooks.com/tcas', utm: { utm_campaign: 'r3' } }
+    const input = { ...base, linkUrl: 'https://example.com/sale', utm: { utm_campaign: 'r3' } }
     const x = renderForProvider(input, 'x', 'feed')
     expect(x.caption.split('\n').at(-1)).toBe(x.linkUrl)
     expect(x.linkUrl).toContain('utm_source=x')

@@ -35,7 +35,7 @@ export function normalizeHashtags(tags: readonly string[]): string[] {
   return out
 }
 
-/** Splits free text like "#tcas69, #dek69 admission" into normalized hashtags. */
+/** Splits free text like "#sale, #newmenu coffee" into normalized hashtags. */
 export function parseHashtagInput(value: string): string[] {
   return normalizeHashtags(value.split(/[\s,]+/))
 }

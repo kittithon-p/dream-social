@@ -233,15 +233,15 @@ export const BRAND_FORM_FIELDS = [
   'approval_policy.require_different_approver',
 ] as const
 
-/** SunnyBooks-friendly defaults for a new brand (match the backend defaults). */
-export function defaultBrandValues(timezoneValue: string = DEFAULT_TIMEZONE): BrandFormValues {
+/** Defaults for a new brand (match the backend defaults); language follows the person creating it. */
+export function defaultBrandValues(timezoneValue: string = DEFAULT_TIMEZONE, language: 'th' | 'en' = 'th'): BrandFormValues {
   return {
     name: '',
     slug: '',
     color: '#354FCC',
     description: '',
     timezone: timezoneValue,
-    default_language: 'th',
+    default_language: language,
     status: 'active',
     guidelines: '',
     ai_settings: {

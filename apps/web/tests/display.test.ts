@@ -51,22 +51,22 @@ describe('activity labels', () => {
 
 describe('brands sharing a colour', () => {
   const brands = [
-    { id: 'd', name: 'SunnyBooks', color: '#354FCC' },
-    { id: 'b', name: 'Green4Living', color: '#354fcc' },
+    { id: 'd', name: 'Blue Harbor', color: '#354FCC' },
+    { id: 'b', name: 'Shop4You', color: '#354fcc' },
     { id: 'o', name: 'Other', color: '#AA0000' },
   ]
 
   it('derives short names only for the colliding brands', () => {
-    expect(brandShortName('SunnyBooks')).toBe('SNB')
-    expect(brandShortName('Green4Living')).toBe('G4L')
+    expect(brandShortName('Blue Harbor')).toBe('BH')
+    expect(brandShortName('Shop4You')).toBe('S4Y')
     expect(brandShortName('แบรนด์')).toBe('แบร')
-    expect([...ambiguousBrandNames(brands)]).toEqual([['d', 'SNB'], ['b', 'G4L']])
+    expect([...ambiguousBrandNames(brands)]).toEqual([['d', 'BH'], ['b', 'S4Y']])
     expect(brandsUsingColor(brands, '#354FCC', 'd').map((brand) => brand.id)).toEqual(['b'])
   })
 
   it('puts the short name on calendar events', () => {
     const item = { target_id: 't', brand_id: 'd', account_name: 'Page', title: 'Hello', caption_excerpt: '', at: '2026-12-22T02:00:00Z', status: 'SCHEDULED', provider: 'mock' } as CalendarItem
     const [event] = toCalendarEvents([item], brands, { canReschedule: false, untitled: '-', shortNames: ambiguousBrandNames(brands) })
-    expect(event?.title).toBe('[SNB] Page · Hello')
+    expect(event?.title).toBe('[BH] Page · Hello')
   })
 })

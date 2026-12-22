@@ -43,7 +43,7 @@ export function RegisterForm() {
 }
 
 function RegisterFormInner() {
-  const { dict } = useI18n()
+  const { dict, locale } = useI18n()
   const router = useRouter()
   const queryClient = useQueryClient()
   const [formError, setFormError] = useState<string | null>(null)
@@ -55,6 +55,8 @@ function RegisterFormInner() {
     mutationFn: (values: { display_name: string; email: string; workspace_name: string; password: string }) => api.auth.register(values),
     meta: { skipAuthRedirect: true },
     onSuccess: async () => {
+      // The API creates accounts in Thai; keep the language the person signed up in.
+      await api.me.update({ locale }).catch(() => undefined)
       await queryClient.invalidateQueries({ queryKey: queryKeys.me })
       router.replace('/dashboard')
     },

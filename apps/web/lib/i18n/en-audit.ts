@@ -26,6 +26,8 @@ export const enAudit: Record<string, string> = {
   'media_folder.create': 'Created a media folder',
   'media_folder.update': 'Updated a media folder',
   'media_folder.delete': 'Deleted a media folder',
+  'mcp.auth_rejected': 'An MCP request was rejected',
+  'mcp.scope_stepup': 'An MCP client asked for more permission',
   'member.join': 'Joined the team',
   'member.update': 'Updated a member',
   'member.remove': 'Removed a member',

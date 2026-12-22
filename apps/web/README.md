@@ -1,6 +1,6 @@
 # Dream Social — web (`apps/web`)
 
-Next.js 16 App Router dashboard สำหรับ Dream Social (social.sunnybooks.com) คุยกับ Go API ผ่าน `/api/v1` เท่านั้น
+Next.js 16 App Router dashboard สำหรับ Dream Social ระบบจัดการโซเชียลมีเดียแบบ open, self-hosted คุยกับ Go API ผ่าน `/api/v1` เท่านั้น
 
 ## คำสั่ง
 
@@ -19,6 +19,12 @@ npm run build      # production build (output: standalone)
 คลังสื่อ, แคมเปญ, บัญชีโซเชียล (Mock, OAuth, LINE/Bluesky/Mastodon), แดชบอร์ด, การแจ้งเตือน, แอปที่เชื่อมต่อ
 
 เมนูที่เหลือแสดง placeholder บอก Phase ตรง ๆ (`CURRENT_PHASE` ใน `lib/navigation.ts`)
+
+## ภาษาและการเริ่มใช้งาน
+
+ครั้งแรกที่เข้าเว็บ ภาษาเลือกตาม `Accept-Language` ของเบราว์เซอร์ (ไทย/อังกฤษ) และจำตัวเลือกไว้ใน cookie `ds_locale`; หลังเข้าสู่ระบบใช้ค่าในโปรไฟล์ Workspace ใหม่ที่ยังไม่มีแบรนด์จะเห็นขั้นตอน สร้างแบรนด์ → เชื่อมต่อบัญชี → เขียนโพสต์แรก
+
+ข้อความที่เซิร์ฟเวอร์สร้างยังเป็นภาษาไทย (เช่น ข้อความ error บางรหัส เหตุผลจากกฎของแพลตฟอร์ม การแจ้งเตือน)
 
 ## Smoke test ในเบราว์เซอร์
 

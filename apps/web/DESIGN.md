@@ -5,7 +5,7 @@
 ## 1. Discovery
 
 - **Artifact**: SaaS application / operations dashboard (settings-heavy in Phase 1, publishing desk later)
-- **ผู้ใช้**: นักพัฒนาเดี่ยวชาวไทยและทีมเล็กของ SunnyBooks / Green4Living ใช้งานทุกวัน หลายชั่วโมง
+- **ผู้ใช้**: คนหรือทีมเล็กที่ดูแลโซเชียลของธุรกิจ ครีเอเตอร์ หรือองค์กร ติดตั้งใช้เอง ใช้งานทุกวัน (ภาษาไทยและอังกฤษ)
 - **Primary job**: ตั้งค่าแบรนด์ ทีม และสิทธิ์ให้ถูกต้อง แล้ว (ตั้งแต่ Phase 2) วางแผนและเผยแพร่โพสต์อย่างมีระเบียบ
 - **Brand adjectives**: ไว้ใจได้ (trustworthy), เป็นระเบียบ (orderly), สงบ (calm), แม่นยำ (precise), อบอุ่นแบบไทย (warm-Thai)
 - **Aesthetic essence**: “navy editorial desk”

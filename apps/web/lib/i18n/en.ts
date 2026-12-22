@@ -6,7 +6,7 @@ export const en: Dictionary = {
   ...contentEn,
   meta: {
     appName: 'Dream Social',
-    tagline: 'Social media management for SunnyBooks',
+    tagline: 'Self-hosted social media management',
   },
   common: {
     save: 'Save',
@@ -82,7 +82,7 @@ export const en: Dictionary = {
     passwordMin: 'Password must be at least {min} characters',
     passwordMax: 'Password must be {max} characters or fewer',
     passwordMismatch: 'Passwords do not match',
-    slug: 'Use a-z, 0-9 and single hyphens, e.g. sunny-books',
+    slug: 'Use a-z, 0-9 and single hyphens, e.g. acme-studio',
     roleKey: 'Use a-z, 0-9 and _ (2–40 characters)',
     color: 'Use a HEX color such as #354FCC',
     number: 'Enter a number',
@@ -227,7 +227,7 @@ export const en: Dictionary = {
     welcomeBack: 'Welcome back',
     trustLine: 'Encrypted connection · Two-factor authentication supported',
     asideTitle: 'An orderly content desk',
-    asideBody: 'Plan, review and publish SunnyBooks and Green4Living posts under each brand’s own rules.',
+    asideBody: 'Plan, review and publish posts for every brand you look after, each under its own rules.',
   },
   nav: {
     groups: {
@@ -359,7 +359,7 @@ export const en: Dictionary = {
       features: ['Captions in the brand’s tone of voice', 'Forbidden-word and hashtag-rule checks', 'Monthly AI budget per brand', 'Every output goes through approval'],
     },
     automation: {
-      description: 'Trigger / condition / action automations, such as TCAS deadline reminders.',
+      description: 'Trigger / condition / action automations, such as deadline reminders.',
       features: ['Trigger / condition / action builder', 'Call webhooks and update Google Sheets', 'Execution history', 'Loop and duplicate-run protection'],
     },
     socialAccounts: {
@@ -422,7 +422,7 @@ export const en: Dictionary = {
     create: 'New brand',
     showArchived: 'Show archived brands',
     emptyTitle: 'No brands yet',
-    emptyBody: 'Create your first brand, such as SunnyBooks or Green4Living, to set publishing rules and brand voice.',
+    emptyBody: 'Create your first brand, for your business, a client or your own name, to set publishing rules and brand voice.',
     emptyArchivedOnly: 'All brands are archived. Turn on “Show archived brands” to see them.',
     columns: {
       name: 'Brand',
@@ -460,7 +460,7 @@ export const en: Dictionary = {
     fields: {
       name: 'Brand name',
       slug: 'Slug',
-      slugHint: 'Used in the API and URLs, e.g. sunnybooks',
+      slugHint: 'Used in the API and URLs, e.g. acme-studio',
       color: 'Brand colour',
       colorHint: 'Distinguishes the brand in calendars and post lists',
       description: 'Description',

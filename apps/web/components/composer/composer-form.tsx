@@ -13,6 +13,7 @@ import { DateEraHint } from '@/components/common/date-era-hint'
 import { Field, FormError } from '@/components/common/field'
 import { PageHeader } from '@/components/common/page-header'
 import { ErrorState, ForbiddenState, LoadingState } from '@/components/common/states'
+import { GettingStarted } from '@/components/onboarding/getting-started'
 import { useI18n } from '@/components/providers/i18n-provider'
 import {
   AlertDialog,
@@ -35,6 +36,7 @@ import { formatDateTime, isBuddhistEraInput } from '@/lib/datetime'
 import { errorMessage } from '@/lib/errors'
 import { createComposerSchema, createSubmitSchema } from '@/lib/forms/content-schemas'
 import { useDebouncedValue } from '@/lib/hooks/use-debounced-value'
+import { clearPrefill, readPrefill } from '@/lib/pages/prefill'
 import { adoptPost, composerTarget, followUrl, INITIAL_COMPOSER_SESSION } from '@/lib/pages/composer-session'
 import { cn } from '@/lib/utils'
 
@@ -61,7 +63,7 @@ interface Saved {
 /** /posts/new[?post=<id>]: the composer. A post created by autosave keeps the same form instance. */
 export function ComposerPage() {
   const { dict } = useI18n()
-  const { workspaceId, can } = useApp()
+  const { workspaceId, can, brands, brandsQuery } = useApp()
   const params = useSearchParams()
   const postParam = params.get('post')
   const nonce = params.get('n') ?? ''
@@ -72,6 +74,15 @@ export function ComposerPage() {
   const onCreated = (postId: string) => setSession((current) => adoptPost(current, postId, nonce))
   const detail = usePost(workspaceId, editingId)
   if (!can('posts.read')) return <ForbiddenState permission="posts.read" />
+  // Without a brand there is nothing to write for yet: guide instead of showing a dead form.
+  if (!editingId && brandsQuery.isSuccess && !brands.some((brand) => brand.status === 'active')) {
+    return (
+      <div className="space-y-6">
+        <PageHeader title={dict.composer.title} description={dict.composer.subtitle} />
+        <GettingStarted current="post" />
+      </div>
+    )
+  }
   if (!editingId && !can('posts.draft')) return <ForbiddenState permission="posts.draft" />
   if (editingId) {
     if (detail.isPending) return <LoadingState label={dict.composer.loadingPost} rows={8} />
@@ -96,7 +107,14 @@ function ComposerForm({ initialDetail, onCreated }: { initialDetail: PostDetail 
   const invalidate = useInvalidateContent()
   const activeBrands = brands.filter((brand) => brand.status === 'active')
 
-  const [state, setState] = useState<ComposerState>(() => (initialDetail ? stateFromDetail(initialDetail, timeZone) : emptyComposerState(selectedBrand?.id ?? '')))
+  const [state, setState] = useState<ComposerState>(() => {
+    if (initialDetail) return stateFromDetail(initialDetail, timeZone)
+    const prefill = readPrefill()
+    const empty = emptyComposerState(prefill?.brandId ?? selectedBrand?.id ?? '')
+    return prefill ? { ...empty, caption: prefill.caption, linkUrl: prefill.linkUrl } : empty
+  })
+  // Used once: a later new post starts blank.
+  useEffect(() => clearPrefill(), [])
   const [saved, setSaved] = useState<Saved | null>(() =>
     initialDetail
       ? { post: initialDetail.post, version: initialDetail.version, signature: composerSignature(stateFromDetail(initialDetail, timeZone)), savedAt: initialDetail.post.updated_at }
@@ -326,6 +344,8 @@ function ComposerForm({ initialDetail, onCreated }: { initialDetail: PostDetail 
           ) : null
         }
       />
+
+      {!saved ? <GettingStarted current="post" /> : null}
 
       {saved && !EDITABLE_STATUSES.has(status) ? (
         <ReadOnlyBanner postId={saved.post.id} status={status} />

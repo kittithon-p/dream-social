@@ -7,6 +7,7 @@ import { toast } from 'sonner'
 
 import { useApp } from '@/components/app/app-context'
 import { ConfirmDialog } from '@/components/common/confirm-dialog'
+import { GettingStarted } from '@/components/onboarding/getting-started'
 import { PageHeader } from '@/components/common/page-header'
 import { EmptyState, ErrorState, ForbiddenState, LoadingState } from '@/components/common/states'
 import { Time } from '@/components/common/time'
@@ -31,7 +32,8 @@ export function SocialAccountsView() {
 
 function SocialAccounts() {
   const { dict } = useI18n()
-  const { workspaceId, selectedBrand, can } = useApp()
+  const { workspaceId, selectedBrand, brands, brandsQuery, can } = useApp()
+  const noBrand = brandsQuery.isSuccess && !brands.some((brand) => brand.status === 'active')
   const canManage = can('social_accounts.manage')
   const accounts = useSocialAccounts(workspaceId, selectedBrand?.id)
   const capabilities = useCapabilities(workspaceId)
@@ -39,6 +41,7 @@ function SocialAccounts() {
   return (
     <div className="space-y-8">
       <PageHeader title={dict.socialAccounts.title} description={dict.socialAccounts.subtitle} />
+      <GettingStarted current="account" />
       {accounts.isPending ? (
         <LoadingState rows={3} />
       ) : accounts.isError ? (
@@ -52,7 +55,7 @@ function SocialAccounts() {
           ))}
         </ul>
       )}
-      {canManage ? (
+      {canManage && !noBrand ? (
         capabilities.isError ? (
           <ErrorState error={capabilities.error} onRetry={() => void capabilities.refetch()} />
         ) : capabilities.data ? (

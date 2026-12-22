@@ -26,6 +26,8 @@ export const thAudit: Record<string, string> = {
   'media_folder.create': 'สร้างโฟลเดอร์สื่อ',
   'media_folder.update': 'แก้ไขโฟลเดอร์สื่อ',
   'media_folder.delete': 'ลบโฟลเดอร์สื่อ',
+  'mcp.auth_rejected': 'ปฏิเสธคำขอ MCP',
+  'mcp.scope_stepup': 'แอป MCP ขอสิทธิ์เพิ่ม',
   'member.join': 'เข้าร่วมทีม',
   'member.update': 'แก้ไขสมาชิก',
   'member.remove': 'นำสมาชิกออก',

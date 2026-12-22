@@ -6,7 +6,7 @@
 
 const { chromium } = require('playwright');
 const BASE = process.env.BASE_URL || 'http://127.0.0.1:3000';
-const EMAIL = process.env.E2E_EMAIL || 'owner@sunnybooks.com';
+const EMAIL = process.env.E2E_EMAIL || 'owner@example.com';
 const PASSWORD = process.env.E2E_PASSWORD;
 if (!PASSWORD) { console.error('E2E_PASSWORD is required'); process.exit(2); }
 const SUFFIX = Date.now().toString(36);
@@ -29,8 +29,9 @@ let cleanup = async () => {}; // set once signed in; removes what this run creat
   await page.locator('input[type=password]').fill(PASSWORD);
   await Promise.all([page.waitForURL(/\/brands/, { timeout: 15000 }), page.locator('button[type=submit]').click()]);
   log('after login', page.url());
-  await page.locator('main').getByText('SunnyBooks', { exact: true }).first().waitFor({ timeout: 10000 });
-  log('brands visible', (await page.locator('main').getByText('Green4Living', { exact: true }).count()) > 0);
+  // Works on a fresh install too: the run creates the brand it needs in step 4.
+  await page.locator('main h1').first().waitFor({ timeout: 10000 });
+  log('brands page', true);
   await page.screenshot({ path: (process.env.SHOT_DIR || '/tmp') + '/e2e-brands.png', fullPage: true });
   let cleaned = false;
   cleanup = async () => {
@@ -83,15 +84,16 @@ let cleanup = async () => {}; // set once signed in; removes what this run creat
   const apiGet = (path) => page.evaluate(async (p) => (await (await fetch('/api/v1' + p)).json()).data, path);
   const wsId = (await apiGet('/me')).workspaces[0].id;
   const account = 'E2E Mock ' + SUFFIX, title = 'E2E โพสต์ ' + SUFFIX;
+  const brandName = (await apiGet('/workspaces/' + wsId + '/brands')).find((b) => b.name.includes(SUFFIX)).name;
   await page.goto(BASE + '/social-accounts');
   const mock = page.locator('section[aria-labelledby=connect-mock]');
-  await mock.locator('select').selectOption({ label: 'SunnyBooks' });
+  await mock.locator('select').selectOption({ label: brandName });
   await mock.locator('input[name=display_name]').fill(account);
   await mock.locator('button[type=submit]').click();
   await page.locator('main li', { hasText: account }).waitFor({ timeout: 15000 });
   log('mock account', account);
   await page.goto(BASE + '/posts/new');
-  await page.locator('main select').first().selectOption({ label: 'SunnyBooks' });
+  await page.locator('main select').first().selectOption({ label: brandName });
   await page.locator('main input').first().fill(title);
   await page.locator('main label', { hasText: account }).click();
   await page.locator('main textarea').first().fill('ทดสอบอัตโนมัติ ' + SUFFIX);

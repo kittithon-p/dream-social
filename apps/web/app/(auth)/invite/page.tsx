@@ -3,8 +3,11 @@ import { Suspense } from 'react'
 
 import { InviteAccept } from '@/components/auth/invite-accept'
 import { AuthFallback } from '@/components/auth/auth-fallback'
+import { localizedTitle } from '@/lib/server-locale'
 
-export const metadata: Metadata = { title: 'คำเชิญ' }
+export function generateMetadata(): Promise<Metadata> {
+  return localizedTitle('คำเชิญ', 'Invitation')
+}
 
 export default function Page() {
   return (

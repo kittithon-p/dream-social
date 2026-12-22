@@ -118,7 +118,7 @@ function SwitchRow({ control, name, label, hint, disabled }: { control: Control<
 }
 
 export function BrandForm({ mode, brand, workspaceId, workspaceTimezone, readOnly }: { mode: 'create' | 'edit'; brand?: Brand; workspaceId: string; workspaceTimezone: string; readOnly: boolean }) {
-  const { dict, t } = useI18n()
+  const { dict, t, locale } = useI18n()
   const router = useRouter()
   const queryClient = useQueryClient()
   const [formError, setFormError] = useState<string | null>(null)
@@ -126,7 +126,7 @@ export function BrandForm({ mode, brand, workspaceId, workspaceTimezone, readOnl
 
   const form = useForm<BrandFormValues, unknown, BrandFormOutput>({
     resolver: zodResolver(createBrandSchema(dict)),
-    defaultValues: brand ? brandToFormValues(brand) : defaultBrandValues(workspaceTimezone),
+    defaultValues: brand ? brandToFormValues(brand) : defaultBrandValues(workspaceTimezone, locale),
     disabled: readOnly,
   })
   const { errors, isDirty } = form.formState

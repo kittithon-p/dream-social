@@ -19,7 +19,7 @@ describe('character counting', () => {
   })
 
   it('weights X text like twitter-text: URL = 23, Thai = 1, emoji/CJK = 2', () => {
-    expect(countXWeighted('https://sunnybooks.com/tcas69/round-3?utm_source=x')).toBe(23)
+    expect(countXWeighted('https://example.com/news/summer-sale?utm_source=x')).toBe(23)
     expect(countXWeighted('อ่านต่อ https://a.co')).toBe(8 + 23)
     expect(countXWeighted('😀')).toBe(2)
     expect(countXWeighted('日本')).toBe(4)

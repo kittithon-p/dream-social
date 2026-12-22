@@ -19,6 +19,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
 import { usePermissionCatalog, useRoles } from '@/lib/api/hooks'
+import { roleDescription } from '@/lib/pages/roles'
 import { api, type RoleInput } from '@/lib/api/endpoints'
 import { queryKeys } from '@/lib/api/query-keys'
 import type { Role } from '@/lib/api/schemas'
@@ -84,7 +85,7 @@ export function RolesPanel() {
                       {role.name}
                       <code className="font-mono text-xs font-normal text-muted-foreground">{role.key}</code>
                     </p>
-                    {role.description ? <p className="text-sm text-muted-foreground">{role.description}</p> : null}
+                    {role.description ? <p className="text-sm text-muted-foreground">{roleDescription(role, dict.systemRoles)}</p> : null}
                     <Badge variant="secondary" className="tabular">
                       {t(dict.team.roles.permissionsCount, { count: role.permissions.length })}
                     </Badge>
@@ -150,7 +151,7 @@ function RoleEditor({ state, onDone }: { state: NonNullable<DialogState>; onDone
   const formMode = state.mode === 'create' ? 'create' : 'edit'
   const form = useForm({
     resolver: zodResolver(createRoleSchema(dict, formMode)),
-    defaultValues: { key: role?.key ?? '', name: role?.name ?? '', description: role?.description ?? '', permissions: role?.permissions ?? [] },
+    defaultValues: { key: role?.key ?? '', name: role?.name ?? '', description: role ? roleDescription(role, dict.systemRoles) : '', permissions: role?.permissions ?? [] },
   })
   const mutation = useMutation({
     mutationFn: (values: RoleInput) =>

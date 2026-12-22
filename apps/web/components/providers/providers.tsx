@@ -8,6 +8,7 @@ import { Toaster } from '@/components/ui/sonner'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { isApiError } from '@/lib/api/client'
 import { redirectToLogin, SESSION_LOST_CODES } from '@/lib/auth-redirect'
+import type { AppLocale } from '@/lib/i18n'
 
 import { I18nProvider } from './i18n-provider'
 
@@ -49,12 +50,12 @@ function makeQueryClient(): QueryClient {
   })
 }
 
-export function Providers({ children }: { children: React.ReactNode }) {
+export function Providers({ children, initialLocale }: { children: React.ReactNode; initialLocale: AppLocale }) {
   const [queryClient] = useState(makeQueryClient)
   return (
     <ThemeProvider attribute="class" defaultTheme="system" enableSystem disableTransitionOnChange>
       <QueryClientProvider client={queryClient}>
-        <I18nProvider>
+        <I18nProvider initialLocale={initialLocale}>
           <TooltipProvider delayDuration={300}>
             {children}
             <Toaster />

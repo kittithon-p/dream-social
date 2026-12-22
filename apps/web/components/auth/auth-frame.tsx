@@ -1,12 +1,12 @@
 'use client'
 
 import { BrandMark } from '@/components/app/brand-mark'
+import { LanguageSwitch } from '@/components/common/language-switch'
 import { useI18n } from '@/components/providers/i18n-provider'
-import { cn } from '@/lib/utils'
 
 /** Split auth layout: form column + navy brand panel (lg and up). */
 export function AuthFrame({ children }: { children: React.ReactNode }) {
-  const { dict, locale, setGuestLocale } = useI18n()
+  const { dict } = useI18n()
   return (
     <div className="grid min-h-dvh lg:grid-cols-[minmax(0,1fr)_minmax(0,0.9fr)]">
       <div className="flex flex-col px-6 py-8 sm:px-10">
@@ -15,23 +15,7 @@ export function AuthFrame({ children }: { children: React.ReactNode }) {
             <BrandMark />
             <span className="font-semibold tracking-tight">Dream Social</span>
           </div>
-          <div role="group" aria-label={dict.shell.language} className="flex rounded-md border border-border p-0.5 text-xs">
-            {(['th', 'en'] as const).map((option) => (
-              <button
-                key={option}
-                type="button"
-                lang={option}
-                aria-pressed={locale === option}
-                onClick={() => setGuestLocale(option)}
-                className={cn(
-                  'min-h-7 min-w-10 rounded px-2 font-medium transition-colors',
-                  locale === option ? 'bg-secondary text-secondary-foreground' : 'text-muted-foreground hover:text-foreground',
-                )}
-              >
-                {option === 'th' ? 'ไทย' : 'EN'}
-              </button>
-            ))}
-          </div>
+          <LanguageSwitch />
         </div>
         <main id="main-content" className="flex flex-1 items-center justify-center py-10">
           <div className="w-full max-w-sm">{children}</div>

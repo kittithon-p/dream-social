@@ -13,12 +13,12 @@ const item = (over: Partial<CalendarItem> = {}): CalendarItem =>
     brand_id: 'b1',
     campaign_id: null,
     social_account_id: 'a1',
-    account_name: 'SunnyBooks FB',
+    account_name: 'Blue Harbor FB',
     provider: 'facebook',
     content_format: 'feed',
     content_kind: 'feed',
     status: 'SCHEDULED',
-    title: 'TCAS รอบ 3',
+    title: 'เปิดร้านใหม่',
     caption_excerpt: 'สรุปกำหนดการ',
     at: '2026-12-22T02:00:00Z',
     scheduled_at: '2026-12-22T02:00:00Z',
@@ -28,8 +28,8 @@ const item = (over: Partial<CalendarItem> = {}): CalendarItem =>
   })
 
 const brands = [
-  { id: 'b1', color: '#354FCC', name: 'SunnyBooks' },
-  { id: 'b2', color: '#FFE066', name: 'Green4Living' },
+  { id: 'b1', color: '#354FCC', name: 'Blue Harbor' },
+  { id: 'b2', color: '#FFE066', name: 'Shop4You' },
 ]
 
 describe('calendar mapping', () => {
@@ -38,13 +38,13 @@ describe('calendar mapping', () => {
     expect(event).toMatchObject({
       id: 't1',
       start: '2026-12-22T02:00:00Z',
-      title: 'SunnyBooks FB · TCAS รอบ 3',
+      title: 'Blue Harbor FB · เปิดร้านใหม่',
       color: '#354FCC',
       contrastColor: '#FFFFFF',
       editable: true,
       className: 'ds-event ds-status-scheduled',
     })
-    expect(event?.extendedProps.brandName).toBe('SunnyBooks')
+    expect(event?.extendedProps.brandName).toBe('Blue Harbor')
   })
 
   it('locks published items and users without posts.schedule', () => {
@@ -59,15 +59,15 @@ describe('calendar mapping', () => {
       untitled: '(untitled)',
     })
     expect(event?.color).toBe('#354FCC')
-    expect(event?.title).toBe('SunnyBooks FB · บรรทัดแรก')
+    expect(event?.title).toBe('Blue Harbor FB · บรรทัดแรก')
   })
 
   it('filters by platform, status, campaign and search text', () => {
-    const items = [item(), item({ target_id: 't2', provider: 'x', status: 'PUBLISHED', campaign_id: 'c1', title: 'Dek69' })]
+    const items = [item(), item({ target_id: 't2', provider: 'x', status: 'PUBLISHED', campaign_id: 'c1', title: 'Summer' })]
     expect(items.filter((i) => matchesFilters(i, { ...EMPTY_FILTERS, providers: ['x'] })).map((i) => i.target_id)).toEqual(['t2'])
     expect(items.filter((i) => matchesFilters(i, { ...EMPTY_FILTERS, statuses: ['SCHEDULED'] })).map((i) => i.target_id)).toEqual(['t1'])
     expect(items.filter((i) => matchesFilters(i, { ...EMPTY_FILTERS, campaignId: 'c1' })).map((i) => i.target_id)).toEqual(['t2'])
-    expect(items.filter((i) => matchesFilters(i, { ...EMPTY_FILTERS, search: 'dek' })).map((i) => i.target_id)).toEqual(['t2'])
+    expect(items.filter((i) => matchesFilters(i, { ...EMPTY_FILTERS, search: 'summ' })).map((i) => i.target_id)).toEqual(['t2'])
     expect(facetValues(items)).toEqual({ providers: ['facebook', 'x'], statuses: ['PUBLISHED', 'SCHEDULED'] })
   })
 
