@@ -60,7 +60,7 @@ export function BrandAccessPicker({
                   />
                   <label htmlFor={id} className="flex min-w-0 items-center gap-2 text-sm">
                     <span className="size-2.5 shrink-0 rounded-full" style={{ backgroundColor: brand.color }} aria-hidden />
-                    <span className="truncate">{brand.name}</span>
+                    <span dir="auto" className="truncate">{brand.name}</span>
                   </label>
                 </li>
               )

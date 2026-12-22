@@ -23,6 +23,7 @@ import (
 	"github.com/kittithon-p/dream-social/internal/identity"
 	"github.com/kittithon-p/dream-social/internal/locales"
 	"github.com/kittithon-p/dream-social/internal/notify"
+	"github.com/kittithon-p/dream-social/internal/plans"
 	"github.com/kittithon-p/dream-social/internal/platform/db"
 	"github.com/kittithon-p/dream-social/internal/platform/httpx"
 	"github.com/kittithon-p/dream-social/internal/platform/ratelimit"
@@ -43,6 +44,8 @@ type Service struct {
 	// (a web page that forwards code+state to GET /api/v1/social-accounts/callback/<provider>).
 	AppURL       string
 	CookieSecure bool
+	// Plans holds the limits of a hosted installation; nil (the normal case) allows everything.
+	Plans *plans.Guard
 	// Limiter bounds connection attempts per user; New installs an in-process one, the server can share Redis.
 	Limiter ratelimit.Limiter
 	now     func() time.Time
@@ -517,6 +520,9 @@ func (s *Service) handleCreateMock(w http.ResponseWriter, r *http.Request) error
 	err := db.InTx(ctx, s.Pool, func(q *store.Queries) error {
 		b, err := loadBrand(r, q, req.BrandID)
 		if err != nil {
+			return err
+		}
+		if err := s.Plans.Check(ctx, q, a.WorkspaceID, plans.SocialAccounts, 1); err != nil {
 			return err
 		}
 		typ := "mock"

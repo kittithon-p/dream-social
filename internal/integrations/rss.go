@@ -14,8 +14,10 @@ import (
 	"strings"
 	"time"
 
+	"github.com/google/uuid"
 	"golang.org/x/net/html/charset"
 
+	"github.com/kittithon-p/dream-social/internal/plans"
 	"github.com/kittithon-p/dream-social/internal/platform/db"
 	"github.com/kittithon-p/dream-social/internal/store"
 )
@@ -30,6 +32,16 @@ const (
 
 type intgConfig struct {
 	PollMinutes int `json:"poll_minutes,omitempty"`
+
+	// Google Sheets.
+	SpreadsheetID string            `json:"spreadsheet_id,omitempty"` // id or address of the sheet
+	Range         string            `json:"range,omitempty"`          // tab name or A1 range; default every column of the first tab
+	Columns       map[string]string `json:"columns,omitempty"`        // field -> header
+	AccountIDs    []uuid.UUID       `json:"account_ids,omitempty"`    // drafts are made for these accounts
+	// Set by the server.
+	ClientEmail    string   `json:"client_email,omitempty"` // share the sheet with this address
+	Headers        []string `json:"headers,omitempty"`
+	ImportExisting bool     `json:"import_existing,omitempty"`
 }
 
 func pollEvery(raw json.RawMessage) time.Duration {
@@ -131,7 +143,7 @@ func parseFeed(body []byte) ([]Incoming, error) {
 // PollDue polls every RSS integration whose time has come. Run it as a scheduler job (the scheduler holds a lock).
 func (s *Service) PollDue(ctx context.Context) error {
 	now := s.now()
-	due, err := s.q().IntgListDuePolls(ctx, store.IntgListDuePollsParams{Types: []string{TypeRSS}, Now: &now, RowLimit: 20})
+	due, err := s.q().IntgListDuePolls(ctx, store.IntgListDuePollsParams{Types: []string{TypeRSS, TypeGoogleSheets}, Now: &now, RowLimit: 20})
 	if err != nil {
 		return err
 	}
@@ -149,18 +161,33 @@ type pollResult struct {
 	Imported int    `json:"new_or_changed"`
 	Failed   int    `json:"failed"`
 	Error    string `json:"error,omitempty"`
+	Drafts   int    `json:"drafts,omitempty"`
 }
 
 func (s *Service) poll(ctx context.Context, intg store.Integration) (pollResult, error) {
+	// A plan without integrations keeps the sources but does not read them; they are looked at again later.
+	if on, err := s.Plans.Allowed(ctx, s.q(), intg.WorkspaceID, plans.FeatureIntegrations); err != nil || !on {
+		if err != nil {
+			return pollResult{}, err
+		}
+		next := s.now().Add(pollEvery(intg.Config))
+		_, err = s.q().IntgRecordPoll(ctx, store.IntgRecordPollParams{ID: intg.ID, Config: intg.Config, Status: intg.Status, NextPollAt: &next,
+			LastSyncedAt: intg.LastSyncedAt})
+		return pollResult{}, err
+	}
+	if intg.Type == TypeGoogleSheets {
+		return s.pollSheet(ctx, intg)
+	}
 	var res pollResult
-	record := store.IntgRecordPollParams{ID: intg.ID, Etag: intg.Etag, LastModified: intg.LastModified, Status: "active"}
+	record := store.IntgRecordPollParams{ID: intg.ID, Config: intg.Config, Etag: intg.Etag, LastModified: intg.LastModified, Status: "active"}
 	next := s.now().Add(pollEvery(intg.Config))
 	record.NextPollAt = &next
 	items, etag, modified, err := s.fetchFeed(ctx, intg)
 	if err != nil {
 		msg := clipRunes(err.Error(), 500)
 		res.Error, record.LastError, record.Status = msg, &msg, "error"
-		return res, s.q().IntgRecordPoll(ctx, record)
+		_, err := s.q().IntgRecordPoll(ctx, record)
+		return res, err
 	}
 	// The first sync stores the backlog without events, so connecting a feed does not create a post for every old item.
 	src := source{workspaceID: intg.WorkspaceID, brandID: intg.BrandID, integrationID: &intg.ID, silent: intg.LastSyncedAt == nil}
@@ -186,7 +213,8 @@ func (s *Service) poll(ctx context.Context, intg store.Integration) (pollResult,
 	if etag != "" || modified != "" {
 		record.Etag, record.LastModified = strOrNil(etag), strOrNil(modified)
 	}
-	return res, s.q().IntgRecordPoll(ctx, record)
+	_, err = s.q().IntgRecordPoll(ctx, record)
+	return res, err
 }
 
 // fetchFeed returns no items when the server answers 304.

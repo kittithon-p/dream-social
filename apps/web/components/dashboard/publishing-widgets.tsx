@@ -141,7 +141,7 @@ export function PublishingWidgets() {
               <ul className="space-y-1 text-sm">
                 {expiring.map(({ account, expiresAt }) => (
                   <li key={account.id} className="flex justify-between gap-3">
-                    <span className="truncate">{account.display_name}</span>
+                    <span dir="auto" className="truncate">{account.display_name}</span>
                     <Time value={expiresAt} style="date" />
                   </li>
                 ))}

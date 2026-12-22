@@ -41,3 +41,14 @@
 ## Tests
 
 `TEST_DATABASE_URL=… go test -race ./internal/integrations`
+
+## Google Sheets (FR-CMS-006) 🧪 🔑
+
+อ่านอย่างเดียว ผ่าน service account (แชร์ชีตให้อีเมลใน `config.client_email`) · [values.get v4](https://developers.google.com/workspace/sheets/api/reference/rest/v4/spreadsheets.values/get) · [service account JWT](https://developers.google.com/identity/protocols/oauth2/service-account) · [โควตา 300 reads/นาที/project](https://developers.google.com/workspace/sheets/api/limits)
+
+- เก็บเฉพาะ `client_email` + `private_key` (เข้ารหัส) · token URL คงที่ ไม่ใช้ค่าจากไฟล์ · key ใช้ไม่ได้ = ปฏิเสธตอนบันทึก (`sheet_key_invalid`)
+- สร้างแล้วอยู่สถานะ paused → `POST …/preview` (ไม่เขียนอะไร) → `POST …/activate {import_existing}` (ค่าเริ่มต้น: เฉพาะแถวที่เพิ่มภายหลัง)
+- แถวใหม่ → บทความ + โพสต์ **DRAFT** ของ `account_ids` (ไม่ส่งอนุมัติ ไม่ตั้งเวลา ไม่เผยแพร่) · สูงสุด 50 draft ต่อรอบ ที่เหลือรอบถัดไป · แจ้งเตือนหนึ่งครั้งต่อรอบ · รอบแรก (backlog) ไม่ยิงเหตุการณ์ให้ automation
+- ทุกช่องเป็นข้อความล้วน · ลิงก์/รูปตรวจ URL เหมือนการนำเข้าอื่น · คอลัมน์หมดอายุ: ปีมากกว่า 2400 ถือเป็น พ.ศ. แล้วแปลง (เห็นใน preview) และปฏิเสธวันที่เกิน 10 ปีข้างหน้า · แถวไม่มีลิงก์ได้ที่อยู่ภายในชีตซึ่งไม่ถูกใส่ในโพสต์/ข้อความใด (`integrations.PublicURL`) · แถวที่มีปัญหาถูกข้ามพร้อมรหัสเหตุผลใน preview
+- หัวตารางเปลี่ยนหรือคอลัมน์ที่จับคู่หาย → paused พร้อม `reason_code` · เปลี่ยนชีต/ช่วง/การจับคู่ต้อง preview + activate ใหม่
+- จำกัด 500 แถว / 2 MB · ไม่เขียนกลับลงชีต (FR-AUTO-033 ยังไม่ทำ) · แถวที่ถูกลบไม่มีผล · ทดสอบกับ stub เท่านั้น ยังไม่เคยเรียก Google จริง

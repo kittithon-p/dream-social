@@ -11,6 +11,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/kittithon-p/dream-social/internal/identity"
+	"github.com/kittithon-p/dream-social/internal/plans"
 	"github.com/kittithon-p/dream-social/internal/platform/db"
 	"github.com/kittithon-p/dream-social/internal/platform/httpx"
 	"github.com/kittithon-p/dream-social/internal/platform/security"
@@ -25,6 +26,8 @@ type Service struct {
 	AppURL string
 	// Extra mounts additional workspace-scoped routes behind Resolve (set by internal/server).
 	Extra func(r chi.Router)
+	// Plans holds the limits of a hosted installation; nil (the normal case) allows everything.
+	Plans *plans.Guard
 }
 
 func (s *Service) q() *store.Queries { return store.New(s.Pool) }
@@ -68,6 +71,11 @@ func (s *Service) Resolve(next http.Handler) http.Handler {
 				access.AllBrands, access.BrandIDs = false, brands
 			}
 			access.IsAIAgent = p.IsAIAgent
+			// Requests of programs count against the plan; people in the browser do not.
+			if err := s.Plans.APICall(ctx, s.q(), wsID); err != nil {
+				httpx.WriteError(w, r, err)
+				return
+			}
 		}
 		next.ServeHTTP(w, r.WithContext(identity.WithAccess(ctx, access)))
 	})

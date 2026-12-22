@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"maps"
 	"net/http"
 	"net/url"
 	"slices"
@@ -16,6 +17,8 @@ import (
 
 	"github.com/kittithon-p/dream-social/internal/audit"
 	"github.com/kittithon-p/dream-social/internal/identity"
+	"github.com/kittithon-p/dream-social/internal/locales"
+	"github.com/kittithon-p/dream-social/internal/plans"
 	"github.com/kittithon-p/dream-social/internal/platform/db"
 	"github.com/kittithon-p/dream-social/internal/platform/httpx"
 	"github.com/kittithon-p/dream-social/internal/platform/idempotency"
@@ -38,6 +41,8 @@ func (s *Service) Routes(r chi.Router) {
 	r.With(manage).Post("/integrations/{integrationID}/revoke-previous-secret", httpx.Handle(s.handleRevokeSecret))
 	r.With(manage).Post("/integrations/{integrationID}/test", httpx.Handle(s.handleTest))
 	r.With(manage).Post("/integrations/{integrationID}/sync", httpx.Handle(s.handleSync))
+	r.With(manage).Post("/integrations/{integrationID}/preview", httpx.Handle(s.handlePreview))
+	r.With(manage).Post("/integrations/{integrationID}/activate", httpx.Handle(s.handleActivate))
 	r.With(workspace.Require(rbac.PermPostsRead)).Get("/articles", httpx.Handle(s.handleListArticles))
 	r.With(workspace.Require(rbac.PermPostsDraft)).Post("/articles/import", httpx.Handle(s.handleImport))
 	r.With(workspace.Require(rbac.PermPostsRead)).Get("/articles/{articleID}", httpx.Handle(s.handleGetArticle))
@@ -58,12 +63,17 @@ type DTO struct {
 	WebhookSecret  string          `json:"webhook_secret,omitempty"` // only in create and rotate responses
 	LastSyncedAt   *time.Time      `json:"last_synced_at"`
 	LastError      *string         `json:"last_error"`
+	ReasonCode     string          `json:"reason_code,omitempty"` // code of last_error when it has one
 	CreatedAt      time.Time       `json:"created_at"`
 }
 
 func toDTO(i store.Integration) DTO {
 	d := DTO{ID: i.ID, BrandID: i.BrandID, WebsiteID: i.WebsiteID, Type: i.Type, Name: i.Name, BaseURL: i.BaseUrl, Config: i.Config, Status: i.Status,
 		HasCredentials: i.CredentialsEnc != nil, LastSyncedAt: i.LastSyncedAt, LastError: i.LastError, CreatedAt: i.CreatedAt}
+	if e := i.LastError; e != nil && i.Type == TypeGoogleSheets && isSheetCode(*e) {
+		text := locales.English("errors.codes", *e, nil)
+		d.ReasonCode, d.LastError = *e, &text
+	}
 	if i.WebhookSecretEnc != nil {
 		d.WebhookPath = "/webhooks/inbound/" + i.ID.String()
 	}
@@ -115,7 +125,7 @@ type updateRequest struct {
 	Credentials *Credentials `json:"credentials"`
 }
 
-var supportedTypes = []string{TypeGhost, TypeWordPress, TypeCustomCMS, TypeRSS, TypeGeneric}
+var supportedTypes = []string{TypeGhost, TypeWordPress, TypeCustomCMS, TypeRSS, TypeGeneric, TypeGoogleSheets}
 
 func validate(typ, name string, baseURL string, cred *Credentials, hasCred bool) error {
 	v := httpx.Validation{}
@@ -141,11 +151,32 @@ func validate(typ, name string, baseURL string, cred *Credentials, hasCred bool)
 	return v.Err()
 }
 
+// prepareSheet checks the settings of a Google Sheets source and reduces the key file to what is stored.
+func prepareSheet(cfg *intgConfig, cred *Credentials) error {
+	if cred != nil {
+		email, key, err := parseServiceAccount(cred.ServiceAccount)
+		if err != nil {
+			return sheetHTTPError(err)
+		}
+		*cred = Credentials{ClientEmail: email, PrivateKey: key}
+		cfg.ClientEmail = email
+	}
+	v := httpx.Validation{}
+	cfg.SpreadsheetID = spreadsheetID(cfg.SpreadsheetID)
+	v.Check(cfg.SpreadsheetID != "", "config.spreadsheet_id", "the address or id of a Google sheet")
+	v.Check(len(cfg.Range) <= 200, "config.range", "at most 200 characters")
+	for field, header := range cfg.Columns {
+		v.Check(slices.Contains(sheetFields, field) && len([]rune(header)) <= 200, "config.columns", "fields are "+strings.Join(sheetFields, ", "))
+	}
+	v.Check(len(cfg.AccountIDs) <= 20, "config.account_ids", "at most 20")
+	return v.Err()
+}
+
 func (s *Service) encryptCredentials(id uuid.UUID, c *Credentials) (*string, error) {
 	if c == nil {
 		return nil, nil
 	}
-	raw, err := json.Marshal(c)
+	raw, err := json.Marshal(c) //nolint:gosec // G117: encrypted on the next line, never returned
 	if err != nil {
 		return nil, err
 	}
@@ -228,6 +259,16 @@ func (s *Service) handleCreate(w http.ResponseWriter, r *http.Request) error {
 	if err := validate(req.Type, req.Name, req.BaseURL, req.Credentials, false); err != nil {
 		return err
 	}
+	if req.Type == TypeGoogleSheets {
+		if req.Credentials == nil {
+			return sheetHTTPError(errSheetKey)
+		}
+		req.Config.ClientEmail, req.Config.Headers, req.Config.ImportExisting = "", nil, false
+		if err := prepareSheet(&req.Config, req.Credentials); err != nil {
+			return err
+		}
+		req.BaseURL = ""
+	}
 	ctx := r.Context()
 	a := identity.AccessFrom(ctx)
 	p := identity.PrincipalFrom(ctx)
@@ -243,7 +284,9 @@ func (s *Service) handleCreate(w http.ResponseWriter, r *http.Request) error {
 		arg.CreatedBy = &p.UserID
 	}
 	secret := ""
-	if req.Type == TypeRSS {
+	if req.Type == TypeGoogleSheets {
+		arg.Status = "paused" // until a person has seen the preview
+	} else if req.Type == TypeRSS {
 		now := s.now()
 		arg.NextPollAt = &now
 	} else if secret, arg.WebhookSecretEnc, err = s.newSecret(id); err != nil {
@@ -254,6 +297,9 @@ func (s *Service) handleCreate(w http.ResponseWriter, r *http.Request) error {
 		if err := requireBrand(ctx, q, req.BrandID); err != nil {
 			return err
 		}
+		if err := s.Plans.Feature(ctx, q, a.WorkspaceID, plans.FeatureIntegrations); err != nil {
+			return err
+		}
 		if req.WebsiteID != nil {
 			site, err := q.GetWebsite(ctx, store.GetWebsiteParams{WorkspaceID: a.WorkspaceID, ID: *req.WebsiteID})
 			if db.IsNotFound(err) || (err == nil && site.BrandID != req.BrandID) {
@@ -262,6 +308,11 @@ func (s *Service) handleCreate(w http.ResponseWriter, r *http.Request) error {
 			if err != nil {
 				return err
 			}
+		}
+		if ok, err := checkAccounts(ctx, q, a.WorkspaceID, req.BrandID, req.Config.AccountIDs); err != nil {
+			return err
+		} else if !ok {
+			return httpx.Validation{"config.account_ids": "accounts of this brand only"}.Err()
 		}
 		if i, err = q.IntgCreate(ctx, arg); err != nil {
 			return err
@@ -325,12 +376,25 @@ func (s *Service) handleUpdate(w http.ResponseWriter, r *http.Request) error {
 		if newURL != oldURL {
 			i.BaseUrl = strOrNil(newURL)
 		}
-		if req.Config != nil {
+		if i.Type == TypeGoogleSheets {
+			if err := s.updateSheet(ctx, q, &i, &req); err != nil {
+				return err
+			}
+		} else if req.Config != nil {
 			i.Config, _ = json.Marshal(req.Config)
 		}
 		if req.Status != nil {
 			if *req.Status != "active" && *req.Status != "paused" {
 				return httpx.Validation{"status": "must be active or paused"}.Err()
+			}
+			if i.Type == TypeGoogleSheets && *req.Status == "active" {
+				var cfg intgConfig
+				_ = json.Unmarshal(i.Config, &cfg)
+				if len(cfg.Headers) == 0 {
+					return httpx.Conflict("sheet_activate_required", locales.English("errors.codes", "sheet_activate_required", nil))
+				}
+				now := s.now()
+				i.NextPollAt = &now
 			}
 			i.Status = *req.Status
 		}
@@ -454,6 +518,17 @@ func (s *Service) handleTest(w http.ResponseWriter, r *http.Request) error {
 func (s *Service) test(ctx context.Context, i store.Integration) TestResult {
 	fail := func(msg string) TestResult { return TestResult{Error: msg} }
 	switch i.Type {
+	case TypeGoogleSheets:
+		var cfg intgConfig
+		_ = json.Unmarshal(i.Config, &cfg)
+		if _, _, _, err := s.sheetValues(ctx, i, cfg); err != nil {
+			var se sheetError
+			if errors.As(err, &se) {
+				return fail(locales.English("errors.codes", string(se), nil))
+			}
+			return fail("cannot read the sheet")
+		}
+		return TestResult{Connected: true}
 	case TypeGhost, TypeWordPress:
 		path := "/ghost/api/admin/site/"
 		if i.Type == TypeWordPress {
@@ -502,7 +577,7 @@ func (s *Service) handleSync(w http.ResponseWriter, r *http.Request) error {
 	if err != nil {
 		return err
 	}
-	if i.Type != TypeRSS || i.Status == "paused" {
+	if (i.Type != TypeRSS && i.Type != TypeGoogleSheets) || i.Status == "paused" {
 		return httpx.Conflict("sync_not_supported", "only active RSS integrations can be synced")
 	}
 	res, err := s.poll(r.Context(), i)
@@ -599,5 +674,36 @@ func (s *Service) handleImport(w http.ResponseWriter, r *http.Request) error {
 		return err
 	}
 	httpx.Data(w, http.StatusCreated, toArticleDTO(out, true))
+	return nil
+}
+
+// updateSheet applies a change of a Google Sheets source. Another sheet or mapping has to be previewed and activated
+// again.
+func (s *Service) updateSheet(ctx context.Context, q *store.Queries, i *store.Integration, req *updateRequest) error {
+	var old intgConfig
+	if err := json.Unmarshal(i.Config, &old); err != nil {
+		return err
+	}
+	cfg := old
+	if req.Config != nil {
+		cfg = *req.Config
+		cfg.ClientEmail, cfg.Headers, cfg.ImportExisting = old.ClientEmail, old.Headers, old.ImportExisting
+	}
+	if err := prepareSheet(&cfg, req.Credentials); err != nil {
+		return err
+	}
+	if ok, err := checkAccounts(ctx, q, i.WorkspaceID, i.BrandID, cfg.AccountIDs); err != nil {
+		return err
+	} else if !ok {
+		return httpx.Validation{"config.account_ids": "accounts of this brand only"}.Err()
+	}
+	if cfg.SpreadsheetID != old.SpreadsheetID || cfg.Range != old.Range || !maps.Equal(cfg.Columns, old.Columns) {
+		cfg.Headers, cfg.ImportExisting = nil, false
+		i.Status, i.NextPollAt = "paused", nil
+		if err := q.IntgResetSync(ctx, i.ID); err != nil {
+			return err
+		}
+	}
+	i.Config, _ = json.Marshal(cfg)
 	return nil
 }

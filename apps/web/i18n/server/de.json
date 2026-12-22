@@ -93,5 +93,21 @@
   "notify.note.cancelled": "Die Ankündigung wurde abgesagt; noch nicht veröffentlichte Beiträge wurden abgebrochen.",
   "notify.note.cancelled_published": "Einige Beiträge sind bereits veröffentlicht: Erwägen Sie, sie auf der Plattform zu löschen oder zu bearbeiten.",
   "notify.note.changed_held": "Die Zulassungsdaten haben sich geändert; Erinnerungen pausieren bis zur erneuten Prüfung.",
-  "notify.note.unknown_deadline": "Der Anmeldeschluss ist unbekannt. Prüfen Sie die Ankündigung und geben Sie die bestätigte Zeit ein."
+  "notify.note.unknown_deadline": "Der Anmeldeschluss ist unbekannt. Prüfen Sie die Ankündigung und geben Sie die bestätigte Zeit ein.",
+  "notify.sheet_imported.title": "Neue Entwürfe aus {name}",
+  "notify.sheet_imported.body": "Aus der Tabelle {count, plural, one {wurde # Entwurf} other {wurden # Entwürfe}} erstellt. Bitte prüfen und einreichen.",
+  "notify.sheet_paused.title": "Tabellenquelle pausiert: {name}",
+  "notify.sheet_paused.body": "{detail}",
+  "notify.webhook_disabled_failing.title": "Ein Webhook wurde abgeschaltet: {name}",
+  "notify.webhook_disabled_failing.body": "Er schlug mehrere Tage lang fehl. Prüfen Sie den Empfänger und schalten Sie ihn wieder ein.",
+  "notify.webhook_disabled_creator_lost_access.title": "Ein Webhook wurde pausiert: {name}",
+  "notify.webhook_disabled_creator_lost_access.body": "Die Person, die ihn eingerichtet hat, hat keinen Zugriff mehr auf seine Daten. Schalten Sie ihn wieder ein, um ihn zu übernehmen.",
+  "apidocs.heading": "API-Referenz",
+  "apidocs.intro": "Der stabile Teil der API. Innerhalb von Version 1 kommt nur Neues hinzu.",
+  "apidocs.scope": "Berechtigung",
+  "apidocs.parameters": "Parameter",
+  "apidocs.request": "Anfrageinhalt",
+  "apidocs.responses": "Antworten",
+  "apidocs.required": "erforderlich",
+  "apidocs.download": "OpenAPI-Datei herunterladen"
 }

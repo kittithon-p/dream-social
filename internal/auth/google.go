@@ -101,17 +101,6 @@ type oauthState struct {
 
 const oauthAAD = "oauth:google"
 
-// SafeRedirect accepts only same-site absolute paths, blocking open redirects such as //evil.com or /\evil.com.
-func SafeRedirect(p string) string {
-	if p == "" || !strings.HasPrefix(p, "/") || strings.HasPrefix(p, "//") || strings.HasPrefix(p, "/\\") || strings.ContainsAny(p, "\r\n") {
-		return "/dashboard"
-	}
-	if u, err := url.Parse(p); err != nil || u.Host != "" || u.Scheme != "" {
-		return "/dashboard"
-	}
-	return p
-}
-
 func (s *Service) handleGoogleStart(w http.ResponseWriter, r *http.Request) {
 	if s.Google == nil {
 		http.Redirect(w, r, "/login?error=google_disabled", http.StatusFound)
@@ -211,6 +200,15 @@ func (s *Service) handleGoogleCallback(w http.ResponseWriter, r *http.Request) {
 		return s.record(ctx, q, r, audit.Entry{Action: action, ActorUserID: &user.ID, TargetType: "user", TargetID: user.ID.String(), Metadata: map[string]any{"method": "google"}})
 	})
 	switch {
+	case errors.Is(err, errUnverified):
+		if res, lerr := s.Limiter.Allow(ctx, ruleForgotEmail, user.Email); lerr != nil || res.Allowed {
+			if err := s.sendPasswordReset(ctx, r, user); err != nil {
+				fail("oauth_failed", err)
+				return
+			}
+		}
+		fail("account_unverified", nil)
+		return
 	case errors.Is(err, errNoAccount):
 		fail("no_account", nil)
 		return
@@ -232,6 +230,7 @@ func (s *Service) handleGoogleCallback(w http.ResponseWriter, r *http.Request) {
 var (
 	errNoAccount       = errors.New("no account for this google identity")
 	errAccountDisabled = errors.New("account disabled")
+	errUnverified      = errors.New("the account for this address is unconfirmed")
 )
 
 // resolveGoogleUser finds the linked user, links an existing account with the same verified e-mail, or creates a new
@@ -244,6 +243,10 @@ func (s *Service) resolveGoogleUser(ctx context.Context, q *store.Queries, gid G
 	}
 	user, err := q.GetUserByEmail(ctx, gid.Email)
 	switch {
+	case err == nil && user.EmailVerifiedAt == nil:
+		// Someone else may have created this account with the address. It is not linked until the owner of the mailbox
+		// has taken it over with a password reset.
+		return user, errUnverified
 	case db.IsNotFound(err) && s.Cfg.AllowSignup:
 		name := strings.TrimSpace(gid.Name)
 		if !validName(name, 120) {
@@ -251,6 +254,9 @@ func (s *Service) resolveGoogleUser(ctx context.Context, q *store.Queries, gid G
 		}
 		user, err = q.CreateUser(ctx, store.CreateUserParams{Email: gid.Email, DisplayName: name, Locale: locale, Timezone: tz, EmailVerifiedAt: ptr(s.now())})
 		if err != nil {
+			return user, err
+		}
+		if err := q.DeletePendingSignups(ctx, gid.Email); err != nil {
 			return user, err
 		}
 		wsName := name + " Workspace"

@@ -93,5 +93,21 @@
   "notify.note.cancelled": "L’avis a été annulé ; les publications non encore publiées ont été annulées.",
   "notify.note.cancelled_published": "Certaines publications sont déjà en ligne : envisagez de les supprimer ou de les modifier sur la plateforme.",
   "notify.note.changed_held": "Les données d’admission ont changé ; les rappels sont suspendus jusqu’à nouvelle vérification.",
-  "notify.note.unknown_deadline": "L’heure de clôture est inconnue. Vérifiez l’avis et saisissez l’heure confirmée."
+  "notify.note.unknown_deadline": "L’heure de clôture est inconnue. Vérifiez l’avis et saisissez l’heure confirmée.",
+  "notify.sheet_imported.title": "Nouveaux brouillons de {name}",
+  "notify.sheet_imported.body": "{count, plural, one {# brouillon a été créé} other {# brouillons ont été créés}} à partir de la feuille. Vérifiez-les et envoyez-les.",
+  "notify.sheet_paused.title": "Source feuille suspendue : {name}",
+  "notify.sheet_paused.body": "{detail}",
+  "notify.webhook_disabled_failing.title": "Un webhook a été désactivé : {name}",
+  "notify.webhook_disabled_failing.body": "Il échouait depuis plusieurs jours. Vérifiez le destinataire, puis réactivez-le.",
+  "notify.webhook_disabled_creator_lost_access.title": "Un webhook a été suspendu : {name}",
+  "notify.webhook_disabled_creator_lost_access.body": "La personne qui l’a configuré n’a plus accès à ses données. Réactivez-le pour le reprendre.",
+  "apidocs.heading": "Référence de l’API",
+  "apidocs.intro": "La partie stable de l’API. Au sein de la version 1, elle ne fait que s’étendre.",
+  "apidocs.scope": "Autorisation",
+  "apidocs.parameters": "Paramètres",
+  "apidocs.request": "Corps de la requête",
+  "apidocs.responses": "Réponses",
+  "apidocs.required": "obligatoire",
+  "apidocs.download": "Télécharger le fichier OpenAPI"
 }

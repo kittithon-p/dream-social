@@ -9,6 +9,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/kittithon-p/dream-social/internal/platform/tracing"
 	"github.com/kittithon-p/dream-social/internal/social"
 	"github.com/kittithon-p/dream-social/internal/store"
 )
@@ -104,7 +105,10 @@ func (t *TokenRefresher) refreshLocked(ctx context.Context, q *store.Queries, pr
 		return nil // still valid and only a person can replace it
 	}
 	rctx, cancel := context.WithTimeout(ctx, t.timeout)
+	rctx, span := tracing.Start(rctx, "provider.refresh")
 	next, rerr := ref.Refresh(rctx, cred)
+	failStep(span, rerr)
+	span.End()
 	cancel()
 	if rerr == nil {
 		if err := t.creds.SaveCredential(ctx, q, acct.WorkspaceID, acct.ID, row.AuthType, next); err != nil {

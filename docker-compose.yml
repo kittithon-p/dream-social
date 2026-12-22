@@ -1,7 +1,24 @@
 # Production-like stack for one VPS. Secrets come from .env (never committed). See docs/DEPLOYMENT.md.
 name: dream-social
 
+# Settings that follow from running this file, whatever .env says: a stack started from it is always a production one.
+x-production-env: &production-env
+  APP_ENV: production
+  COOKIE_SECURE: "true"
+  GOMEMLIMIT: ${APP_GOMEMLIMIT:-400MiB} # below APP_MEMORY
+  ALLOW_MOCK_PROVIDER: "false" # .env.example allows it for development
+  MEDIA_DRIVER: s3 # the containers are read-only
+  # Caddy reaches the API over the edge network; without this every visitor would share Caddy's address.
+  TRUSTED_PROXIES: ${TRUSTED_PROXIES:-${DS_EDGE_SUBNET:-172.30.89.0/24}}
+
+# Containers run without Linux capabilities and cannot gain any.
+x-hardening: &hardening
+  security_opt: ["no-new-privileges:true"]
+  cap_drop: [ALL]
+
 x-go-service: &go-service
+  <<: *hardening
+  environment: *production-env
   image: ${DS_IMAGE:-dream-social:local}
   build:
     context: .
@@ -15,13 +32,18 @@ x-go-service: &go-service
     postgres: {condition: service_healthy}
     redis: {condition: service_healthy}
   read_only: true
-  security_opt: ["no-new-privileges:true"]
+  mem_limit: ${APP_MEMORY:-512m}
   networks: [backend]
 
 services:
   postgres:
     image: postgres:18-alpine
     restart: unless-stopped
+    <<: *hardening
+    # What the entrypoint needs to own the data directory and drop to the postgres user.
+    cap_add: [CHOWN, DAC_OVERRIDE, FOWNER, SETGID, SETUID]
+    mem_limit: ${POSTGRES_MEMORY:-1g}
+    shm_size: 256mb
     environment:
       POSTGRES_DB: ${POSTGRES_DB:-dream_social}
       POSTGRES_USER: ${POSTGRES_USER:-dream_social}
@@ -38,6 +60,9 @@ services:
   redis:
     image: redis:8-alpine
     restart: unless-stopped
+    <<: *hardening
+    cap_add: [CHOWN, DAC_OVERRIDE, SETGID, SETUID]
+    mem_limit: ${REDIS_MEMORY:-512m}
     # AOF keeps queued jobs across restarts; PostgreSQL remains the source of truth either way.
     command: ["redis-server", "--appendonly", "yes", "--requirepass", "${REDIS_PASSWORD:?set REDIS_PASSWORD in .env}", "--maxmemory-policy", "noeviction"]
     volumes:
@@ -73,8 +98,11 @@ services:
     <<: *go-service
     entrypoint: ["/app/worker"]
     command: []
+    mem_limit: ${WORKER_MEMORY:-1g}
     environment:
-      WORKER_QUEUES: critical,default,low # video conversions run in the transcoder
+      <<: *production-env
+      WORKER_QUEUES: critical,default,low,webhooks # video conversions run in the transcoder
+      GOMEMLIMIT: ${WORKER_GOMEMLIMIT:-800MiB} # below WORKER_MEMORY, so that garbage is collected before the limit
       TMPDIR: /tmp
     volumes:
       # Disk, not memory: the containers are read-only and a video being inspected can be 1 GB. One video at a time.
@@ -99,19 +127,19 @@ services:
       args:
         VERSION: ${DS_VERSION:-dev}
     restart: unless-stopped
+    <<: *hardening
     read_only: true
-    security_opt: ["no-new-privileges:true"]
     networks: [backend]
     # Only what converting needs: it opens files from strangers, so it gets no platform, mail or AI secrets.
     environment:
-      APP_ENV: ${APP_ENV:-production}
+      APP_ENV: production
       APP_URL: ${APP_URL:-http://localhost:3000}
       DATABASE_URL: ${DATABASE_URL:-}
       REDIS_URL: ${REDIS_URL:-}
       ENCRYPTION_KEYS: ${ENCRYPTION_KEYS:-}
       ENCRYPTION_ACTIVE_KEY: ${ENCRYPTION_ACTIVE_KEY:-v1}
       LOG_LEVEL: ${LOG_LEVEL:-info}
-      MEDIA_DRIVER: ${MEDIA_DRIVER:-local}
+      MEDIA_DRIVER: s3
       MEDIA_LOCAL_DIR: ${MEDIA_LOCAL_DIR:-./var/media}
       MEDIA_MAX_VIDEO_MB: ${MEDIA_MAX_VIDEO_MB:-1024}
       S3_BUCKET: ${S3_BUCKET:-dream-social-media}
@@ -171,17 +199,22 @@ services:
       args:
         API_ORIGIN: http://api:8080   # baked into Next rewrites at build time (Caddy also routes /api/* to Go)
     restart: unless-stopped
+    <<: *hardening
+    mem_limit: ${WEB_MEMORY:-512m}
     environment:
       API_ORIGIN: http://api:8080
       NODE_ENV: production
       CSP_MEDIA_ORIGINS: ${CSP_MEDIA_ORIGINS:-}
     depends_on: [api]
     expose: ["3000"]
-    networks: [backend, edge]
+    networks: [edge] # no route to the database or the queue
 
   caddy:
     image: caddy:2-alpine
     restart: unless-stopped
+    <<: *hardening
+    cap_add: [NET_BIND_SERVICE]
+    mem_limit: ${CADDY_MEMORY:-256m}
     ports: ["80:80", "443:443"]
     environment:
       DS_DOMAIN: ${DS_DOMAIN:?set DS_DOMAIN in .env}
@@ -202,3 +235,7 @@ volumes:
 networks:
   backend:
   edge:
+    ipam:
+      config:
+        # Fixed so that TRUSTED_PROXIES can name it. Change DS_EDGE_SUBNET if it collides with a network of the host.
+        - subnet: ${DS_EDGE_SUBNET:-172.30.89.0/24}

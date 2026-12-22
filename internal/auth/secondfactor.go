@@ -57,10 +57,14 @@ func (s *Service) resetLimits(ctx context.Context, rules []ratelimit.Rule, key s
 
 // alertSecondFactor tells the owner, at most once a day, that someone who passed the first factor is guessing codes.
 func (s *Service) alertSecondFactor(ctx context.Context, r *http.Request, userID uuid.UUID) {
-	if res, err := s.Limiter.Allow(ctx, ruleMFAAlert, userID.String()); err == nil && !res.Allowed {
+	res, err := s.Limiter.Allow(ctx, ruleMFAAlert, userID.String())
+	if err != nil {
+		res, err = s.localLimiter().Allow(ctx, ruleMFAAlert, userID.String())
+	}
+	if err == nil && !res.Allowed {
 		return
 	}
-	err := db.InTx(ctx, s.Pool, func(q *store.Queries) error {
+	err = db.InTx(ctx, s.Pool, func(q *store.Queries) error {
 		u, err := q.GetUserByID(ctx, userID)
 		if err != nil {
 			return err

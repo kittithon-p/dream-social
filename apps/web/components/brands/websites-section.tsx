@@ -65,14 +65,14 @@ export function WebsitesSection({ workspaceId, brandId, canManage }: { workspace
               <li key={website.id} className="flex items-center gap-3 px-4 py-3">
                 <Globe className="size-4 shrink-0 text-muted-foreground" aria-hidden />
                 <div className="min-w-0 flex-1">
-                  <p className="truncate text-sm font-medium">{website.name}</p>
+                  <p dir="auto" className="truncate text-sm font-medium">{website.name}</p>
                   <a
                     href={website.url}
                     target="_blank"
                     rel="noreferrer noopener"
                     className="inline-flex max-w-full items-center gap-1 truncate text-xs text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
                   >
-                    <span className="truncate">{website.url}</span>
+                    <span dir="auto" className="truncate">{website.url}</span>
                     <ExternalLink className="size-3 shrink-0" aria-hidden />
                   </a>
                 </div>

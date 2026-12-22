@@ -19,8 +19,10 @@ import (
 	"github.com/kittithon-p/dream-social/internal/ai"
 	"github.com/kittithon-p/dream-social/internal/approval"
 	"github.com/kittithon-p/dream-social/internal/audit"
+	"github.com/kittithon-p/dream-social/internal/events"
 	"github.com/kittithon-p/dream-social/internal/integrations"
 	"github.com/kittithon-p/dream-social/internal/notify"
+	"github.com/kittithon-p/dream-social/internal/plans"
 	"github.com/kittithon-p/dream-social/internal/platform/db"
 	"github.com/kittithon-p/dream-social/internal/platform/safehttp"
 	"github.com/kittithon-p/dream-social/internal/platform/security"
@@ -28,7 +30,6 @@ import (
 	"github.com/kittithon-p/dream-social/internal/posts/compose"
 	"github.com/kittithon-p/dream-social/internal/publishing"
 	"github.com/kittithon-p/dream-social/internal/rbac"
-	"github.com/kittithon-p/dream-social/internal/social"
 	"github.com/kittithon-p/dream-social/internal/store"
 )
 
@@ -58,6 +59,11 @@ type Service struct {
 	AI       Generator        // optional; rules that use AI fail without it
 	Webhooks *safehttp.Client
 	Now      func() time.Time
+	// Plans holds the limits of a hosted installation; nil (the normal case) allows everything.
+	Plans *plans.Guard
+
+	senderOnce sync.Once
+	events     *events.Service
 }
 
 // New builds the service.
@@ -188,6 +194,10 @@ func (s *Service) claim(ctx context.Context, a *store.Automation, ev Event) (*st
 
 // Fire runs one automation for one event, at most once per event key.
 func (s *Service) Fire(ctx context.Context, a store.Automation, ev Event) error {
+	// A plan without automation keeps the rules but does not run them.
+	if on, err := s.Plans.Allowed(ctx, s.q(), a.WorkspaceID, plans.FeatureAutomation); err != nil || !on {
+		return err
+	}
 	run, err := s.claim(ctx, &a, ev)
 	if err != nil || run == nil {
 		return err
@@ -308,6 +318,10 @@ func (s *Service) fail(ctx context.Context, a store.Automation, run store.Automa
 		if err := s.finish(ctx, q, a, run, "failed", out, clip(cause.Error(), 500)); err != nil {
 			return err
 		}
+		// A rule that runs into the plan fails on every event: one notice per limit and month is enough.
+		if first, err := s.Plans.FirstNotice(ctx, q, a.WorkspaceID, cause); err != nil || !first {
+			return err
+		}
 		return s.send(ctx, q, a, "automation_failed", "automation_failed", map[string]any{"name": a.Name, "detail": clip(cause.Error(), 500)}, "/automations/"+a.ID.String(), rbac.PermAutomationManage)
 	})
 }
@@ -342,7 +356,7 @@ func clip(s string, n int) string {
 func expand(tmpl string, sit situation) string {
 	var title, url, excerpt string
 	if sit.article != nil {
-		title, url, excerpt = sit.article.Title, sit.article.Url, sit.article.Excerpt
+		title, url, excerpt = sit.article.Title, integrations.PublicURL(*sit.article), sit.article.Excerpt
 	} else if sit.post != nil {
 		title = sit.post.Title
 	} else if sit.data != nil {
@@ -410,15 +424,7 @@ func targetsOf(act Action, sit situation) []store.SocialAccount {
 }
 
 // FormatOf is the format a text post takes on a platform.
-func FormatOf(provider string) string {
-	switch provider {
-	case "line":
-		return "broadcast"
-	case "pinterest":
-		return "pin"
-	}
-	return social.FormatFeed
-}
+func FormatOf(provider string) string { return compose.DefaultFormat(provider) }
 
 func (s *Service) createDraft(ctx context.Context, q *store.Queries, a store.Automation, act Action, sit situation, w *written) (store.Post, Step, error) {
 	step := Step{Type: act.Type, Status: "done"}
@@ -432,7 +438,7 @@ func (s *Service) createDraft(ctx context.Context, q *store.Queries, a store.Aut
 		author = posts.AuthorAutomation // AI wrote the text: the approval rules treat the post as AI-created
 	}
 	if sit.article != nil {
-		content.LinkURL = sit.article.Url
+		content.LinkURL = integrations.PublicURL(*sit.article)
 	} else if sit.data != nil {
 		if _, err := safehttp.ValidateURL(sit.data.URL); err == nil {
 			content.LinkURL = sit.data.URL

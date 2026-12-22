@@ -4,6 +4,7 @@ import (
 	"cmp"
 	"context"
 	"slices"
+	"sync"
 	"time"
 
 	"github.com/google/uuid"
@@ -129,12 +130,24 @@ func (r *Reports) now() time.Time {
 	return time.Now()
 }
 
-func day(t time.Time, zone string) time.Time {
+var locations sync.Map // zone name -> *time.Location
+
+// location is time.LoadLocation, kept: it reads the time zone database on every call, and a report asks several times
+// per post. An unknown zone counts as UTC.
+func location(zone string) *time.Location {
+	if loc, ok := locations.Load(zone); ok {
+		return loc.(*time.Location)
+	}
 	loc, err := time.LoadLocation(zone)
 	if err != nil {
-		loc = time.UTC
+		return time.UTC // not kept: callers only pass zones that are stored with a brand
 	}
-	y, m, d := t.In(loc).Date()
+	locations.Store(zone, loc)
+	return loc
+}
+
+func day(t time.Time, zone string) time.Time {
+	y, m, d := t.In(location(zone)).Date()
 	return time.Date(y, m, d, 0, 0, 0, 0, time.UTC)
 }
 

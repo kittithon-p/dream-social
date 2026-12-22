@@ -14,6 +14,7 @@ import (
 	"github.com/kittithon-p/dream-social/internal/approval"
 	"github.com/kittithon-p/dream-social/internal/notify"
 	"github.com/kittithon-p/dream-social/internal/outbox"
+	"github.com/kittithon-p/dream-social/internal/plans"
 	"github.com/kittithon-p/dream-social/internal/platform/safehttp"
 	"github.com/kittithon-p/dream-social/internal/platform/security"
 	"github.com/kittithon-p/dream-social/internal/store"
@@ -68,8 +69,12 @@ type Service struct {
 	Engine   Canceller
 	Approval *approval.Service
 	Notifier *notify.Notifier // optional
+	// Plans holds the limits of a hosted installation; nil (the normal case) allows everything.
+	Plans *plans.Guard
 	// AllowInsecureCMS permits sending CMS credentials over http; only for tests against local stubs.
 	AllowInsecureCMS bool
+	// SheetsURL and GoogleTokenURL replace Google's endpoints in tests; empty uses Google.
+	SheetsURL, GoogleTokenURL string
 
 	// consumers receive every article event (the automation engine subscribes here).
 	consumers []func(ctx context.Context, ev ArticleEvent) error

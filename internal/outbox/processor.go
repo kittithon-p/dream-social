@@ -11,6 +11,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/kittithon-p/dream-social/internal/platform/tracing"
 	"github.com/kittithon-p/dream-social/internal/store"
 )
 
@@ -47,7 +48,10 @@ func (p *Processor) ProcessTask(ctx context.Context, t *asynq.Task) error {
 		_ = q.MarkOutboxDead(ctx, store.MarkOutboxDeadParams{ID: ev.ID, LastError: ptr("no handler for topic " + ev.Topic)})
 		return fmt.Errorf("outbox: no handler for %s: %w", ev.Topic, asynq.SkipRetry)
 	}
+	ctx, span := tracing.Resume(ctx, ev.TraceParent, ev.CreatedAt, "outbox.event", tracing.EventID(ev.ID), tracing.Topic(ev.Topic))
+	defer span.End()
 	if err := h(ctx, ev); err != nil {
+		span.Fail(err)
 		retried, ok1 := asynq.GetRetryCount(ctx)
 		maxRetry, ok2 := asynq.GetMaxRetry(ctx)
 		if ok1 && ok2 && retried >= maxRetry {

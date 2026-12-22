@@ -1,0 +1,32 @@
+<!doctype html>
+<html lang="{{.Lang}}" dir="{{.Dir}}">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>{{.T.Heading}}</title>
+<link rel="stylesheet" href="/api/docs/style.css">
+</head>
+<body>
+<main>
+<h1>{{.T.Heading}}</h1>
+<p>{{.T.Intro}}</p>
+<p><a href="/api/openapi.yaml">{{.T.Download}}</a></p>
+<p class="about" lang="en" dir="ltr">{{.Spec.Description}}</p>
+{{range .Spec.Operations}}
+<section id="{{.ID}}">
+<h2 dir="ltr"><code class="method">{{.Method}}</code> <code>{{.Path}}</code></h2>
+<p lang="en" dir="ltr">{{.Summary}}</p>
+{{if .Permission}}<p>{{$.T.Scope}}: <code>{{.Permission}}</code></p>{{end}}
+{{if .Params}}<h3>{{$.T.Parameters}}</h3>
+<ul dir="ltr">{{range .Params}}<li><code>{{.Name}}</code> <span>{{.In}}</span> <span>{{.Type}}</span>{{if .Required}} <strong>{{$.T.Required}}</strong>{{end}}</li>{{end}}</ul>{{end}}
+{{if .Request}}<h3>{{$.T.Request}}</h3>
+<ul dir="ltr">{{range .Request}}<li><code>{{.Path}}</code> <span>{{.Type}}</span>{{if .Required}} <strong>{{$.T.Required}}</strong>{{end}}</li>{{end}}</ul>{{end}}
+<h3>{{$.T.Responses}}</h3>
+{{range .Responses}}<details dir="ltr"><summary><code>{{.Status}}</code> {{.Description}}</summary>
+<ul>{{range .Fields}}<li><code>{{.Path}}</code> <span>{{.Type}}</span></li>{{end}}</ul></details>
+{{end}}
+</section>
+{{end}}
+</main>
+</body>
+</html>

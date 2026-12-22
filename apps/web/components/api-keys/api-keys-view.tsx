@@ -57,9 +57,9 @@ export function ApiKeysView() {
 }
 
 function McpCard() {
-  const { dict, t } = useI18n()
+  const { dict } = useI18n()
   return (
-    <section aria-labelledby="mcp-title" className="grid gap-4 rounded-lg border border-dashed border-border bg-card p-5 sm:grid-cols-[auto_minmax(0,1fr)]">
+    <section aria-labelledby="mcp-title" className="grid gap-4 rounded-lg border border-border bg-card p-5 sm:grid-cols-[auto_minmax(0,1fr)]">
       <span className="flex size-10 items-center justify-center rounded-md bg-accent text-accent-foreground" aria-hidden>
         <ServerCog className="size-5" />
       </span>
@@ -68,9 +68,6 @@ function McpCard() {
           <h2 id="mcp-title" className="font-semibold">
             {dict.apiKeys.mcpTitle}
           </h2>
-          <Badge variant="outline" className="tabular">
-            {t(dict.phase.availableIn, { phase: 4 })}
-          </Badge>
         </div>
         <p className="text-sm text-muted-foreground">{dict.apiKeys.mcpBody}</p>
         <ul className="grid gap-1 text-sm text-muted-foreground sm:grid-cols-3">
@@ -433,7 +430,7 @@ function TokenDialog({ created, onClose }: { created: ApiKeyCreated | null; onCl
               <Input id="api-token" readOnly value={created.token} className="font-mono text-xs" onFocus={(event) => event.currentTarget.select()} />
               <CopyButton value={created.token} />
             </div>
-            <p className="text-xs text-muted-foreground">{created.api_key.name}</p>
+            <p dir="auto" className="text-xs text-muted-foreground">{created.api_key.name}</p>
           </div>
         ) : null}
         <div className="flex items-center gap-2">

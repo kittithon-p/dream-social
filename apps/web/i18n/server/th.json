@@ -93,5 +93,21 @@
   "notify.note.cancelled": "ประกาศถูกยกเลิก โพสต์ที่ยังไม่เผยแพร่ถูกยกเลิกแล้ว",
   "notify.note.cancelled_published": "มีบางโพสต์เผยแพร่ไปแล้ว กรุณาพิจารณาลบหรือแก้ไขบนแพลตฟอร์ม",
   "notify.note.changed_held": "ข้อมูลรับสมัครเปลี่ยน คิวเตือนถูกระงับจนกว่าจะตรวจสอบข้อมูลใหม่",
-  "notify.note.unknown_deadline": "ไม่ทราบเวลาปิดรับสมัคร กรุณาตรวจประกาศแล้วกรอกเวลาที่ยืนยันได้"
+  "notify.note.unknown_deadline": "ไม่ทราบเวลาปิดรับสมัคร กรุณาตรวจประกาศแล้วกรอกเวลาที่ยืนยันได้",
+  "notify.sheet_imported.title": "มีฉบับร่างใหม่จาก {name}",
+  "notify.sheet_imported.body": "สร้างฉบับร่างจากชีตแล้ว {count} รายการ โปรดตรวจแล้วส่งอนุมัติ",
+  "notify.sheet_paused.title": "หยุดแหล่งข้อมูลชีตแล้ว: {name}",
+  "notify.sheet_paused.body": "{detail}",
+  "notify.webhook_disabled_failing.title": "ปิดใช้ Webhook แล้ว: {name}",
+  "notify.webhook_disabled_failing.body": "ส่งไม่สำเร็จต่อเนื่องหลายวัน กรุณาตรวจสอบปลายทางแล้วเปิดใช้อีกครั้ง",
+  "notify.webhook_disabled_creator_lost_access.title": "พัก Webhook แล้ว: {name}",
+  "notify.webhook_disabled_creator_lost_access.body": "ผู้ที่ตั้งค่าไว้ไม่มีสิทธิ์เข้าถึงข้อมูลนี้แล้ว เปิดใช้อีกครั้งเพื่อรับช่วงต่อ",
+  "apidocs.heading": "เอกสารอ้างอิง API",
+  "apidocs.intro": "ส่วนของ API ที่คงที่ ภายในเวอร์ชัน 1 มีแต่เพิ่มขึ้น",
+  "apidocs.scope": "สิทธิ์ที่ต้องใช้",
+  "apidocs.parameters": "พารามิเตอร์",
+  "apidocs.request": "ข้อมูลในคำขอ",
+  "apidocs.responses": "คำตอบ",
+  "apidocs.required": "จำเป็น",
+  "apidocs.download": "ดาวน์โหลดไฟล์ OpenAPI"
 }

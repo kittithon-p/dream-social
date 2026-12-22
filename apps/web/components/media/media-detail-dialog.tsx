@@ -189,7 +189,11 @@ function DetailForm({ asset, folders, onClose }: { asset: MediaAsset; folders: M
         open={confirming}
         onOpenChange={setConfirming}
         title={dict.mediaPage.deleteTitle}
-        description={dict.mediaPage.deleteBody}
+        description={`${dict.mediaPage.deleteBody} ${
+          (asset?.purge_after_hours ?? 168) < 48
+            ? t(dict.mediaPage.purgeHours, { hours: asset?.purge_after_hours ?? 168 })
+            : t(dict.mediaPage.purgeDays, { days: Math.floor((asset?.purge_after_hours ?? 168) / 24) })
+        }`}
         confirmLabel={dict.mediaPage.delete}
         pending={remove.isPending}
         onConfirm={() => remove.mutate()}

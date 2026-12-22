@@ -190,6 +190,8 @@ export const mediaAssetSchema = z.object({
   variants: z.record(z.string(), mediaVariantSchema).nullish().transform((value) => value ?? {}),
   /** Code of something that needs the operator's attention (mediaPage.warnings). */
   warning: nullableString,
+  /** How long a deleted file is kept before it is removed for good. */
+  purge_after_hours: z.number().default(168),
   processing_error: nullableString,
   url: nullableString,
   thumbnail_url: nullableString,

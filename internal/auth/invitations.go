@@ -1,6 +1,7 @@
 package auth
 
 import (
+	"errors"
 	"net/http"
 	"strings"
 	"time"
@@ -112,7 +113,7 @@ func (s *Service) handleInvitationAccept(w http.ResponseWriter, r *http.Request)
 			if err := v.Err(); err != nil {
 				return err
 			}
-			hash, err := security.HashPassword(req.Password)
+			hash, err := security.HashPassword(ctx, req.Password)
 			if err != nil {
 				return err
 			}
@@ -126,6 +127,9 @@ func (s *Service) handleInvitationAccept(w http.ResponseWriter, r *http.Request)
 			if err != nil {
 				return err
 			}
+			if err := q.DeletePendingSignups(ctx, inv.Email); err != nil {
+				return err
+			}
 			newSession = true
 		case err != nil:
 			return err
@@ -135,7 +139,11 @@ func (s *Service) handleInvitationAccept(w http.ResponseWriter, r *http.Request)
 			if user.PasswordHash == nil || req.Password == "" {
 				return httpx.Unauthorized("sign_in_required", "sign in as "+inv.Email+" first, then open the invitation link again")
 			}
-			if ok, _, _ := security.VerifyPassword(*user.PasswordHash, req.Password); !ok {
+			ok, _, err := security.VerifyPassword(ctx, *user.PasswordHash, req.Password)
+			if errors.Is(err, security.ErrBusy) {
+				return err
+			}
+			if !ok {
 				return httpx.Validation{"password": "incorrect password for " + inv.Email}.Err()
 			}
 			newSession = true
@@ -146,6 +154,10 @@ func (s *Service) handleInvitationAccept(w http.ResponseWriter, r *http.Request)
 		if _, err := q.GetMembership(ctx, store.GetMembershipParams{WorkspaceID: inv.WorkspaceID, UserID: user.ID}); err == nil {
 			return httpx.Conflict("already_member", "you are already a member of this workspace")
 		} else if !db.IsNotFound(err) {
+			return err
+		}
+		// Following the e-mailed link proves the address of an existing account too.
+		if err := q.MarkUserEmailVerified(ctx, user.ID); err != nil {
 			return err
 		}
 		m, err := q.AddMember(ctx, store.AddMemberParams{WorkspaceID: inv.WorkspaceID, UserID: user.ID, RoleID: inv.RoleID, AllBrands: inv.AllBrands, InvitedBy: inv.InvitedBy})

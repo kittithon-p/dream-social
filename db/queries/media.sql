@@ -49,3 +49,6 @@ SELECT * FROM media_folders WHERE workspace_id = @workspace_id AND brand_id = @b
 
 -- name: SoftDeleteMediaFolder :execrows
 UPDATE media_folders SET deleted_at = now() WHERE workspace_id = $1 AND id = $2 AND deleted_at IS NULL;
+
+-- name: SetMediaStorageKey :exec
+UPDATE media_assets SET storage_key = @storage_key WHERE id = @id AND deleted_at IS NULL;

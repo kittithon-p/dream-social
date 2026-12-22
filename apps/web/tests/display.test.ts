@@ -42,7 +42,9 @@ describe('activity labels', () => {
   it('labels known codes and leaves unknown ones to the caller', () => {
     expect(actionLabel('post.schedule', thDict.audit)).toBe('ตั้งเวลาโพสต์')
     expect(actionLabel('brand.delete', enDict.audit)).toBe('Deleted a brand')
-    expect(actionLabel('mcp.create_post', enDict.audit)).toBeNull()
+    expect(actionLabel('mcp.create_post', enDict.audit)).toBe('AI assistant used the tool create_post')
+    expect(actionLabel('mcp.create_post.dry_run', enDict.audit)).toContain('without changing anything')
+    expect(actionLabel('something.new', enDict.audit)).toBeNull()
     expect(actionLabel('toString', enDict.audit)).toBeNull()
     expect(targetName({ title: 'Post A' })).toBe('Post A')
     expect(targetName({ count: 2 })).toBeNull()

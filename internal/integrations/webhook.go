@@ -16,6 +16,7 @@ import (
 
 	"github.com/kittithon-p/dream-social/internal/audit"
 	"github.com/kittithon-p/dream-social/internal/outbox"
+	"github.com/kittithon-p/dream-social/internal/plans"
 	"github.com/kittithon-p/dream-social/internal/platform/db"
 	"github.com/kittithon-p/dream-social/internal/platform/httpx"
 	"github.com/kittithon-p/dream-social/internal/store"
@@ -256,6 +257,11 @@ func (s *Service) handleWebhookEvent(ctx context.Context, ev store.OutboxEvent) 
 	}
 	if err != nil {
 		return err
+	}
+	if on, err := s.Plans.Allowed(ctx, s.q(), intg.WorkspaceID, plans.FeatureIntegrations); err != nil {
+		return err
+	} else if !on {
+		return s.q().IntgFinishDelivery(ctx, store.IntgFinishDeliveryParams{Status: "ignored", ID: d.ID})
 	}
 	var job webhookJob
 	if err := json.Unmarshal(d.Payload, &job); err != nil {

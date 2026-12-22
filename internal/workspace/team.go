@@ -14,6 +14,7 @@ import (
 	"github.com/kittithon-p/dream-social/internal/identity"
 	"github.com/kittithon-p/dream-social/internal/oauthserver"
 	"github.com/kittithon-p/dream-social/internal/outbox"
+	"github.com/kittithon-p/dream-social/internal/plans"
 	"github.com/kittithon-p/dream-social/internal/platform/db"
 	"github.com/kittithon-p/dream-social/internal/platform/httpx"
 	"github.com/kittithon-p/dream-social/internal/platform/mail"
@@ -151,6 +152,11 @@ func (s *Service) handleUpdateMember(w http.ResponseWriter, r *http.Request) err
 		}
 		if m.UserID == p.UserID && (arg.Status != "active" || arg.RoleID != m.RoleID) {
 			return httpx.Conflict("self_change", "you cannot change your own role or suspend yourself")
+		}
+		if arg.Status == "active" && m.Status != "active" {
+			if err := s.Plans.Check(ctx, q, a.WorkspaceID, plans.Members, 1); err != nil {
+				return err
+			}
 		}
 		updated, err := q.UpdateMember(ctx, arg)
 		if err != nil {
@@ -313,6 +319,12 @@ func (s *Service) handleCreateInvitation(w http.ResponseWriter, r *http.Request)
 		}
 		ws, err := q.GetWorkspace(ctx, a.WorkspaceID)
 		if err != nil {
+			return err
+		}
+		if err := reserveInvitation(ctx, q, p.UserID, a.WorkspaceID, email); err != nil {
+			return err
+		}
+		if err := s.Plans.Check(ctx, q, a.WorkspaceID, plans.Members, 1); err != nil {
 			return err
 		}
 		inv, err = q.CreateInvitation(ctx, store.CreateInvitationParams{WorkspaceID: a.WorkspaceID, Email: email, RoleID: role.ID, AllBrands: req.AllBrands, BrandIds: req.BrandIDs,

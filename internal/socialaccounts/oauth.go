@@ -12,6 +12,7 @@ import (
 
 	"github.com/kittithon-p/dream-social/internal/audit"
 	"github.com/kittithon-p/dream-social/internal/identity"
+	"github.com/kittithon-p/dream-social/internal/plans"
 	"github.com/kittithon-p/dream-social/internal/platform/db"
 	"github.com/kittithon-p/dream-social/internal/platform/httpx"
 	"github.com/kittithon-p/dream-social/internal/platform/security"
@@ -343,6 +344,10 @@ func (s *Service) upsertAccount(ctx context.Context, q *store.Queries, wsID, bra
 			AvatarUrl: strPtr(info.AvatarURL, existing.AvatarUrl), AccountType: strPtr(info.AccountType, existing.AccountType), WorkspaceID: wsID, ID: existing.ID})
 		return upd, true, err
 	case !db.IsNotFound(err):
+		return existing, false, err
+	}
+	// Only a new account counts; reconnecting above does not.
+	if err := s.Plans.Check(ctx, q, wsID, plans.SocialAccounts, 1); err != nil {
 		return existing, false, err
 	}
 	var inst *string

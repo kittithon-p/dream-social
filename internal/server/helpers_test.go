@@ -18,6 +18,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/kittithon-p/dream-social/internal/app"
 	"github.com/kittithon-p/dream-social/internal/auth"
 	"github.com/kittithon-p/dream-social/internal/config"
 	"github.com/kittithon-p/dream-social/internal/outbox"
@@ -41,6 +42,12 @@ type env struct {
 
 func newEnv(t *testing.T) *env {
 	t.Helper()
+	return newEnvWith(t, nil, nil)
+}
+
+// newEnvWith is newEnv with a changed configuration and a stand-in for Google sign-in.
+func newEnvWith(t *testing.T, mutate func(*config.Config), google auth.GoogleVerifier) *env {
+	t.Helper()
 	pool := testdb.New(t)
 	key := bytes.Repeat([]byte{7}, 32)
 	keys, err := security.NewKeyring(map[string][]byte{"v1": key}, "v1")
@@ -50,10 +57,13 @@ func newEnv(t *testing.T) *env {
 	appURL, _ := url.Parse("http://app.test")
 	cfg := &config.Config{Env: config.EnvTest, AppURL: appURL, CookieSecure: false, SessionTTL: 24 * time.Hour, SessionIdleTTL: 12 * time.Hour,
 		EncryptionKeys: map[string][]byte{"v1": key}, EncryptionActiveKey: "v1", AuditRetention: 24 * time.Hour}
+	if mutate != nil {
+		mutate(cfg)
+	}
 	start := time.Now()
 	frozen := func() time.Time { return start }
-	h := server.New(server.Deps{Cfg: cfg, Pool: pool, Keys: keys, Limiter: ratelimit.NewMemoryAt(frozen), Log: slog.New(slog.NewTextHandler(io.Discard, nil)), Version: "test",
-		RequestTimeout: 3 * time.Minute}) // password hashing under the race detector on a busy machine can exceed the default
+	h := server.New(server.Deps{Plans: app.PlanGuard(cfg), Cfg: cfg, Pool: pool, Keys: keys, Limiter: ratelimit.NewMemoryAt(frozen), Log: slog.New(slog.NewTextHandler(io.Discard, nil)), Version: "test",
+		Google: google, RequestTimeout: 3 * time.Minute}) // password hashing under the race detector on a busy machine can exceed the default
 	srv := httptest.NewServer(h)
 	t.Cleanup(srv.Close)
 	return &env{t: t, pool: pool, keys: keys, srv: srv}
@@ -63,7 +73,7 @@ func newEnv(t *testing.T) *env {
 func (e *env) createUser(email, name, wsName string) (store.User, uuid.UUID) {
 	e.t.Helper()
 	ctx := context.Background()
-	h, _ := security.HashPassword(testPassword)
+	h, _ := security.HashPassword(context.Background(), testPassword)
 	q := store.New(e.pool)
 	now := time.Now()
 	u, err := q.CreateUser(ctx, store.CreateUserParams{Email: email, PasswordHash: &h, DisplayName: name, Locale: "th", Timezone: "Asia/Bangkok", EmailVerifiedAt: &now})

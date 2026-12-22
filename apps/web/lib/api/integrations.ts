@@ -3,7 +3,7 @@ import { z } from 'zod'
 import { apiData, apiPage, apiVoid, newIdempotencyKey, type CursorPage } from './client'
 
 /** CMS connections and source articles (internal/integrations). */
-export const INTEGRATION_TYPES = ['ghost', 'wordpress', 'custom_cms', 'rss', 'generic_webhook'] as const
+export const INTEGRATION_TYPES = ['ghost', 'wordpress', 'custom_cms', 'rss', 'generic_webhook', 'google_sheets'] as const
 export type IntegrationType = (typeof INTEGRATION_TYPES)[number]
 
 const text = z.string().nullish().transform((value) => value ?? '')
@@ -23,6 +23,8 @@ export const integrationSchema = z.object({
   webhook_secret: text,
   last_synced_at: optional,
   last_error: optional,
+  /** Code of last_error in errors.codes, when it has one. */
+  reason_code: text,
 })
 export type Integration = z.infer<typeof integrationSchema>
 
@@ -49,14 +51,43 @@ export interface IntegrationCredentials {
   admin_api_key?: string
   username?: string
   app_password?: string
+  /** Google service account key file, as JSON text. */
+  service_account?: string
 }
+
+export const SHEET_FIELDS = ['key', 'title', 'text', 'url', 'tags', 'expires_at', 'image_url'] as const
+export type SheetField = (typeof SHEET_FIELDS)[number]
+
+export interface IntegrationConfig {
+  poll_minutes?: number
+  spreadsheet_id?: string
+  range?: string
+  columns?: Partial<Record<SheetField, string>>
+  account_ids?: string[]
+}
+
+const sheetPreviewSchema = z.object({
+  headers: z.array(z.string()).nullish().transform((value) => value ?? []),
+  missing_fields: z.array(z.string()).nullish().transform((value) => value ?? []),
+  rows: z
+    .array(z.object({ row: z.number(), key: text, title: text, url: text, expires_at: optional, state: z.string(), reason: text }))
+    .nullish()
+    .transform((value) => value ?? []),
+  total: z.number(),
+  new: z.number(),
+  changed: z.number(),
+  invalid: z.number(),
+  drafts_if_import_existing: z.number(),
+  drafts_per_poll: z.number(),
+})
+export type SheetPreview = z.infer<typeof sheetPreviewSchema>
 
 export interface IntegrationInput {
   brand_id?: string
   type?: IntegrationType
   name?: string
   base_url?: string
-  config?: { poll_minutes?: number }
+  config?: IntegrationConfig
   status?: 'active' | 'paused'
   credentials?: IntegrationCredentials
 }
@@ -74,6 +105,9 @@ export const integrationsApi = {
   revokePrevious: (workspaceId: string, id: string) => apiData(`${one(workspaceId, id)}/revoke-previous-secret`, integrationSchema, { method: 'POST' }),
   test: (workspaceId: string, id: string) => apiData(`${one(workspaceId, id)}/test`, testResultSchema, { method: 'POST' }),
   sync: (workspaceId: string, id: string) => apiData(`${one(workspaceId, id)}/sync`, syncResultSchema, { method: 'POST' }),
+  preview: (workspaceId: string, id: string) => apiData(`${one(workspaceId, id)}/preview`, sheetPreviewSchema, { method: 'POST' }),
+  activate: (workspaceId: string, id: string, importExisting: boolean) =>
+    apiData(`${one(workspaceId, id)}/activate`, integrationSchema, { method: 'POST', body: { import_existing: importExisting } }),
   articles: (workspaceId: string, params: { brand_id?: string; status?: string; cursor?: string | null }): Promise<CursorPage<Article>> =>
     apiPage(`${root(workspaceId)}/articles`, z.array(articleSchema), { query: { ...params, status: params.status || undefined, cursor: params.cursor ?? undefined } }),
   article: (workspaceId: string, id: string) => apiData(`${root(workspaceId)}/articles/${encodeURIComponent(id)}`, articleSchema),

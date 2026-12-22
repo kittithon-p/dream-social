@@ -105,13 +105,13 @@ function AccountMenu() {
           <span className="flex size-8 items-center justify-center rounded-full bg-primary text-sm font-semibold text-primary-foreground" aria-hidden>
             {initial}
           </span>
-          <span className="hidden max-w-40 truncate text-sm font-medium md:block">{user.display_name || user.email}</span>
+          <span dir="auto" className="hidden max-w-40 truncate text-sm font-medium md:block">{user.display_name || user.email}</span>
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="end" className="w-64">
         <DropdownMenuLabel className="font-normal">
-          <span className="block truncate font-medium">{user.display_name}</span>
-          <span className="block truncate text-xs text-muted-foreground">{user.email}</span>
+          <span dir="auto" className="block truncate font-medium">{user.display_name}</span>
+          <span dir="auto" className="block truncate text-xs text-muted-foreground">{user.email}</span>
         </DropdownMenuLabel>
         <DropdownMenuSeparator />
         <DropdownMenuItem asChild>

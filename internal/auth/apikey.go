@@ -2,6 +2,9 @@ package auth
 
 import (
 	"context"
+	"math"
+	"net/http"
+	"strconv"
 	"strings"
 
 	"github.com/kittithon-p/dream-social/internal/identity"
@@ -38,7 +41,8 @@ func ParseAPIKeyToken(token string) (prefix, secret string, ok bool) {
 
 var errBadAPIKey = httpx.Unauthorized("invalid_api_key", "the API key is invalid, expired or revoked")
 
-func (s *Service) authenticateAPIKey(ctx context.Context, authz string) (*identity.Principal, error) {
+// authenticateAPIKey also writes the RateLimit headers of the key into header.
+func (s *Service) authenticateAPIKey(ctx context.Context, authz string, header http.Header) (*identity.Principal, error) {
 	scheme, token, ok := strings.Cut(authz, " ")
 	if !ok || !strings.EqualFold(scheme, "Bearer") {
 		return nil, httpx.Unauthorized("invalid_authorization", "use Authorization: Bearer <api key>")
@@ -58,7 +62,7 @@ func (s *Service) authenticateAPIKey(ctx context.Context, authz string) (*identi
 	if !security.EqualConstantTime(security.HashToken(secret), key.SecretHash) {
 		return nil, errBadAPIKey
 	}
-	if err := s.limit(ctx, ruleAPIKey, key.ID.String()); err != nil {
+	if err := s.limitAPIKey(ctx, key.ID.String(), header); err != nil {
 		return nil, err
 	}
 	creator, err := q.GetUserByID(ctx, key.CreatedBy)
@@ -74,4 +78,27 @@ func (s *Service) authenticateAPIKey(ctx context.Context, authz string) (*identi
 		Timezone: creator.Timezone, APIKeyID: key.ID, APIKeyName: key.Name, APIKeyWorkspaceID: key.WorkspaceID,
 		APIKeyScopes: key.Scopes, APIKeyBrandIDs: key.BrandIds, IsAIAgent: key.IsAiAgent,
 	}, nil
+}
+
+// limitAPIKey counts a request of a key and tells the caller where it stands. Like every limit it fails open.
+func (s *Service) limitAPIKey(ctx context.Context, key string, header http.Header) error {
+	rule := ruleAPIKey
+	if s.Cfg != nil && s.Cfg.APIKeyRateLimit > 0 {
+		rule.Max = s.Cfg.APIKeyRateLimit
+	}
+	res, err := s.Limiter.Allow(ctx, rule, key)
+	if err != nil {
+		s.Log.WarnContext(ctx, "rate limiter unavailable", "rule", rule.Name, "err", err)
+		return nil
+	}
+	reset := int(math.Ceil(res.Reset.Seconds()))
+	header.Set("RateLimit-Limit", strconv.Itoa(rule.Max))
+	header.Set("RateLimit-Remaining", strconv.Itoa(res.Remaining))
+	header.Set("RateLimit-Reset", strconv.Itoa(reset))
+	if !res.Allowed {
+		e := httpx.TooManyRequests("too many requests for this API key")
+		e.RetryAfter = int(math.Ceil(res.RetryAfter.Seconds()))
+		return e
+	}
+	return nil
 }

@@ -136,6 +136,9 @@ func (s *Service) handleCreateWorkspace(w http.ResponseWriter, r *http.Request) 
 		if err != nil {
 			return err
 		}
+		if err := s.Plans.NewWorkspace(ctx, q, p.UserID); err != nil {
+			return err
+		}
 		ws, err = q.CreateWorkspace(ctx, store.CreateWorkspaceParams{Name: req.Name, Slug: req.Slug, Timezone: req.Timezone, Locale: locales.Normalize(p.Locale), Currency: req.Currency, CreatedBy: &p.UserID})
 		if db.IsNotFound(err) {
 			return httpx.Validation{"slug": "already taken"}.Err()

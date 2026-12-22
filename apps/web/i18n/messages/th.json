@@ -518,7 +518,9 @@
     "warnings": {
       "transcoder_not_responding": "วิดีโอนี้รอแปลงไฟล์ แต่ไม่มีตัวแปลงไฟล์ทำงานอยู่ เริ่มได้ด้วยคำสั่ง: docker compose --profile video up -d"
     },
-    "needsAttention": "ต้องตรวจสอบ"
+    "needsAttention": "ต้องตรวจสอบ",
+    "purgeDays": "ไฟล์จะถูกลบถาวรหลังจาก {days} วัน",
+    "purgeHours": "ไฟล์จะถูกลบถาวรหลังจาก {hours} ชั่วโมง"
   },
   "campaigns": {
     "title": "แคมเปญ",
@@ -625,7 +627,7 @@
       "body": "เชื่อมต่อผ่าน OAuth ของแพลตฟอร์ม ระบบเก็บ Token แบบเข้ารหัสและไม่ส่งถึงเบราว์เซอร์",
       "button": "เชื่อมต่อ {platform}",
       "brandFirst": "เลือกแบรนด์จากตัวกรองด้านบนก่อนเชื่อมต่อบัญชี",
-      "notConfigured": "รอการตั้งค่า App ของแพลตฟอร์ม (Phase 3)",
+      "notConfigured": "รอตั้งค่าแอปของแพลตฟอร์ม",
       "redirecting": "กำลังพาไปยัง {platform}…"
     },
     "capabilityTitle": "ความสามารถของ API",
@@ -795,14 +797,16 @@
       "wordpress": "WordPress",
       "custom_cms": "CMS ของคุณเอง",
       "rss": "ฟีด RSS / Atom",
-      "generic_webhook": "Webhook"
+      "generic_webhook": "Webhook",
+      "google_sheets": "Google Sheets"
     },
     "typeHints": {
       "ghost": "ใช้ Ghost Admin API และ Webhook ของ Ghost",
       "wordpress": "อ่านโพสต์ผ่าน WordPress REST API ส่วน Webhook คุณเป็นผู้ลงลายเซ็น",
       "custom_cms": "CMS ของคุณส่ง Webhook ที่ลงลายเซ็น",
       "rss": "ตรวจตามรอบเวลา ครั้งแรกจะบันทึกเฉพาะสิ่งที่มีอยู่แล้ว",
-      "generic_webhook": "ระบบใดก็ได้ที่ส่งคำขอพร้อมลายเซ็น"
+      "generic_webhook": "ระบบใดก็ได้ที่ส่งคำขอพร้อมลายเซ็น",
+      "google_sheets": "อ่านแถวในชีตและสร้างแบบร่างจากแถวใหม่ ไม่เผยแพร่เอง"
     },
     "fields": {
       "name": "ชื่อ",
@@ -810,7 +814,10 @@
       "admin_api_key": "Admin API key",
       "username": "ชื่อผู้ใช้",
       "app_password": "Application password",
-      "poll_minutes": "ตรวจทุก (นาที)"
+      "poll_minutes": "ตรวจทุก (นาที)",
+      "spreadsheet_id": "ที่อยู่หรือ ID ของชีต",
+      "range": "แท็บหรือช่วงข้อมูล",
+      "service_account": "Key ของ service account (JSON)"
     },
     "keepSecret": "เว้นว่างเพื่อใช้ค่าเดิม",
     "created": "เพิ่มแหล่งข้อมูลแล้ว",
@@ -865,7 +872,52 @@
     "article": "บทความ",
     "openOriginal": "เปิดต้นฉบับ",
     "writePost": "เขียนโพสต์",
-    "notLinked": "โพสต์ใหม่ไม่ได้ผูกกับบทความนี้ การแก้หรือถอนบทความภายหลังจะไม่มีผลกับโพสต์"
+    "notLinked": "โพสต์ใหม่ไม่ได้ผูกกับบทความนี้ การแก้หรือถอนบทความภายหลังจะไม่มีผลกับโพสต์",
+    "fieldHints": {
+      "spreadsheet_id": "วางที่อยู่จากเบราว์เซอร์ได้เลย",
+      "range": "เว้นว่างเพื่อใช้แท็บแรก",
+      "service_account": "สร้างใน Google Cloud แล้วแชร์ชีตให้อีเมลของ service account"
+    },
+    "keyFile": "เลือกไฟล์ key",
+    "shareWith": "แชร์ชีต (สิทธิ์ดู) ให้",
+    "draftAccounts": "สร้างแบบร่างสำหรับบัญชีเหล่านี้",
+    "draftAccountsHint": "ถ้าไม่เลือกเลย แถวจะถูกเพิ่มในบทความเท่านั้น",
+    "syncSheet": "ตรวจชีตตอนนี้",
+    "sheet": {
+      "turnOn": "ดูตัวอย่างและเปิดใช้",
+      "look": "ดูตัวอย่าง",
+      "title": "ตัวอย่างจาก Google Sheet",
+      "intro": "การดูตัวอย่างไม่เปลี่ยนอะไร เลือกว่าคอลัมน์ใดคืออะไร ตรวจแถว แล้วเปิดใช้",
+      "mapping": "คอลัมน์",
+      "none": "ไม่ใช้",
+      "fields": {
+        "key": "รหัสไม่ซ้ำ",
+        "title": "หัวข้อ",
+        "text": "ข้อความ",
+        "url": "ลิงก์",
+        "tags": "แท็ก",
+        "expires_at": "วันหมดอายุ",
+        "image_url": "ที่อยู่รูปภาพ"
+      },
+      "check": "บันทึกคอลัมน์และดูตัวอย่าง",
+      "needKeyTitle": "เลือกคอลัมน์ของรหัสไม่ซ้ำและหัวข้อ",
+      "summary": "{total} แถว · ใหม่ {new} · เปลี่ยน {changed} · ข้าม {invalid}",
+      "row": "แถว",
+      "state": "ผลที่จะเกิด",
+      "states": {
+        "new": "ใหม่",
+        "changed": "เปลี่ยน",
+        "unchanged": "นำเข้าแล้ว",
+        "invalid": "ข้าม"
+      },
+      "firstRows": "แสดงเฉพาะแถวแรก ๆ",
+      "which": "แถวใดควรสร้างเป็นแบบร่าง",
+      "later": "เฉพาะแถวที่เพิ่มหลังจากนี้",
+      "existing": "รวม {count} แถวที่มีอยู่แล้วด้วย",
+      "perCheck": "สร้างแบบร่างได้สูงสุด {count} รายการต่อรอบ ที่เหลือจะทำต่อ",
+      "activate": "เปิดใช้",
+      "activated": "เปิดใช้ชีตแล้ว"
+    }
   },
   "notifications": {
     "title": "การแจ้งเตือน",
@@ -897,7 +949,11 @@
     "noPermission": "ไม่มีสิทธิ์ดู",
     "noExpiry": "ไม่มีโทเคนที่มีวันหมดอายุ",
     "liveWarning": "{count} บัญชีอยู่ในโหมดเผยแพร่จริง",
-    "failedCountMore": "{count, number}+ โพสต์"
+    "failedCountMore": "{count, number}+ โพสต์",
+    "noFigures": "ยังไม่มีตัวเลขในช่วงนี้",
+    "engagementCaption": "การมีส่วนร่วมใน 30 วันล่าสุด",
+    "costCaption": "ค่า API ของแพลตฟอร์มตามราคาประกาศ 30 วันล่าสุด",
+    "openReport": "เปิดรายงาน"
   },
   "meta": {
     "appName": "Dream Social",
@@ -955,15 +1011,14 @@
     "showPassword": "แสดงรหัสผ่าน",
     "hidePassword": "ซ่อนรหัสผ่าน",
     "skipToContent": "ข้ามไปยังเนื้อหาหลัก",
-    "requiredMark": "จำเป็น",
-    "phase": "Phase {phase}"
+    "requiredMark": "จำเป็น"
   },
   "states": {
     "errorTitle": "โหลดข้อมูลไม่สำเร็จ",
     "errorBody": "เกิดข้อผิดพลาดระหว่างติดต่อเซิร์ฟเวอร์",
     "requestId": "รหัสอ้างอิง: {id}",
     "forbiddenTitle": "คุณไม่มีสิทธิ์เข้าถึงส่วนนี้",
-    "forbiddenBody": "ต้องมีสิทธิ์ {permission} ติดต่อเจ้าของหรือผู้ดูแล Workspace เพื่อขอสิทธิ์",
+    "forbiddenBody": "บทบาทของคุณไม่มีสิทธิ์ “{permission}” เจ้าของหรือผู้ดูแล Workspace ให้สิทธิ์นี้ได้",
     "notFoundTitle": "ไม่พบหน้าที่ต้องการ",
     "notFoundBody": "ลิงก์อาจไม่ถูกต้อง หรือข้อมูลถูกลบไปแล้ว",
     "goDashboard": "กลับไปหน้าแดชบอร์ด",
@@ -1003,6 +1058,24 @@
       "fetch_failed": "อ่านหน้าเว็บนี้ไม่ได้",
       "no_article": "ไม่พบบทความในหน้านี้",
       "sync_not_supported": "ตรวจได้เฉพาะฟีด RSS ที่ใช้งานอยู่",
+      "sheet_key_invalid": "ใช้คีย์ของ service account ไม่ได้ ให้วางไฟล์คีย์ JSON ของ Google service account ทั้งไฟล์",
+      "sheet_access_denied": "Google ไม่ให้เข้าถึง ให้แชร์ชีตกับอีเมลของ service account และตรวจว่าเปิด Sheets API แล้ว",
+      "sheet_not_found": "ไม่พบชีตหรือช่วงข้อมูลที่ระบุ",
+      "sheet_unreachable": "ติดต่อ Google Sheets ไม่ได้ ระบบจะลองใหม่",
+      "sheet_rate_limited": "Google Sheets จำกัดจำนวนคำขอชั่วคราว ระบบจะลองใหม่",
+      "sheet_too_large": "ช่วงข้อมูลเกิน 500 แถวหรือ 2 MB ให้เลือกช่วงที่เล็กลง",
+      "sheet_empty": "ชีตไม่มีแถวหัวตาราง",
+      "sheet_header_changed": "แถวหัวตารางของชีตเปลี่ยนไป ระบบจึงหยุดแหล่งข้อมูลไว้ ตรวจตัวอย่างแล้วเปิดใช้อีกครั้ง",
+      "sheet_column_missing": "ไม่พบคอลัมน์ที่จับคู่ไว้ในแถวหัวตาราง ให้แก้ชีตหรือการจับคู่คอลัมน์",
+      "sheet_activate_required": "ดูตัวอย่างชีตแล้วเปิดใช้แหล่งข้อมูลก่อน",
+      "sheet_only": "ใช้ได้เฉพาะแหล่งข้อมูล Google Sheets",
+      "sheet_row_no_key": "ช่องรหัสแถวว่างหรือยาวเกิน 200 ตัวอักษร",
+      "sheet_row_duplicate": "มีแถวอื่นใช้รหัสหรือลิงก์เดียวกัน",
+      "sheet_row_no_title": "ช่องชื่อเรื่องว่าง",
+      "sheet_row_bad_url": "ลิงก์ไม่ใช่ที่อยู่ http หรือ https ที่ถูกต้อง",
+      "sheet_row_bad_date": "วันที่ต้องอยู่ในรูปแบบ 2026-12-31 หรือ 2026-12-31 18:00",
+      "plan_limit_reached": "ถึงขีดจำกัดของแพ็กเกจแล้ว: {limit_key, select, brands {จำนวนแบรนด์} social_accounts {จำนวนบัญชีโซเชียล} members {จำนวนสมาชิกและคำเชิญ} scheduled_posts_per_month {โพสต์ที่ตั้งเวลาในเดือนนี้} storage_bytes {พื้นที่จัดเก็บ} ai_usd_per_month {งบ AI ของเดือนนี้} api_calls_per_month {คำขอ API ของเดือนนี้} owned_free_workspaces {จำนวน workspace ที่ไม่มีแพ็กเกจของคุณ} other {ขีดจำกัดนี้}}",
+      "plan_feature_off": "แพ็กเกจของคุณไม่มี{feature, select, ai {ผู้ช่วย AI} automation {ระบบอัตโนมัติ} integrations {แหล่งเนื้อหา} api_access {การเข้าถึงผ่าน API} other {ฟีเจอร์นี้}}",
       "no_webhook": "แหล่งข้อมูลนี้ไม่มี Webhook secret",
       "unauthenticated": "กรุณาเข้าสู่ระบบก่อน",
       "session_expired": "เซสชันหมดอายุ กรุณาเข้าสู่ระบบอีกครั้ง",
@@ -1086,7 +1159,7 @@
       "version_conflict": "โพสต์ถูกแก้ไขโดยผู้อื่นแล้ว",
       "not_approved": "โพสต์ยังไม่ได้รับการอนุมัติ",
       "no_accounts": "ยังไม่ได้เลือกบัญชีปลายทาง",
-      "invalid_state": "{reason, select, in_flight {มีบัญชีที่กำลังเผยแพร่หรือรอตรวจสอบผลอยู่ ตั้งเวลาใหม่ไม่ได้} no_targets {ไม่มีบัญชีปลายทางที่ตั้งเวลาได้} no_content {โพสต์ยังไม่มีเนื้อหา} not_latest_version {ตั้งเวลาได้เฉพาะเวอร์ชันล่าสุดของโพสต์} post_status {สถานะโพสต์ปัจจุบันตั้งเวลาไม่ได้} job_running {งานเผยแพร่นี้กำลังทำงานอยู่} not_reschedulable {เลื่อนเวลาได้เฉพาะโพสต์ที่ตั้งเวลาไว้หรือหยุดชั่วคราว} cancel_publishing {บัญชีนี้กำลังเผยแพร่อยู่ ยกเลิกไม่ได้} cancel_unknown {ยังไม่ทราบผลการเผยแพร่ของบัญชีนี้ กรุณายืนยันผลหรือส่งใหม่แทนการยกเลิก} retry_state {ส่งใหม่ได้เฉพาะบัญชีที่ล้มเหลวหรือไม่ทราบผล} resolve_state {ยืนยันผลได้เฉพาะบัญชีที่ไม่ทราบผลหรือล้มเหลว} other {ทำรายการนี้ในสถานะปัจจุบันไม่ได้}}",
+      "invalid_state": "{reason, select, in_flight {มีบัญชีที่กำลังเผยแพร่หรือรอตรวจสอบผลอยู่ ตั้งเวลาใหม่ไม่ได้} no_targets {ไม่มีบัญชีปลายทางที่ตั้งเวลาได้} no_content {โพสต์ยังไม่มีเนื้อหา} not_latest_version {ตั้งเวลาได้เฉพาะเวอร์ชันล่าสุดของโพสต์} post_status {สถานะโพสต์ปัจจุบันตั้งเวลาไม่ได้} job_running {งานเผยแพร่นี้กำลังทำงานอยู่} not_reschedulable {เลื่อนเวลาได้เฉพาะโพสต์ที่ตั้งเวลาไว้หรือหยุดชั่วคราว} cancel_publishing {บัญชีนี้กำลังเผยแพร่อยู่ ยกเลิกไม่ได้} cancel_unknown {ยังไม่ทราบผลการเผยแพร่ของบัญชีนี้ กรุณายืนยันผลหรือส่งใหม่แทนการยกเลิก} retry_state {ส่งใหม่ได้เฉพาะบัญชีที่ล้มเหลวหรือไม่ทราบผล} resolve_state {ยืนยันผลได้เฉพาะบัญชีที่ไม่ทราบผลหรือล้มเหลว} media_deleted {โพสต์ใช้ไฟล์สื่อที่ถูกลบแล้ว ให้เอาออกหรือแนบไฟล์อื่น} other {ทำรายการนี้ในสถานะปัจจุบันไม่ได้}}",
       "invalid_time": "{reason, select, mode {โหมดการตั้งเวลาไม่ถูกต้อง} missing {กรุณาระบุเวลาที่จะเผยแพร่} other {วันเวลาไม่ถูกต้อง}}",
       "account_unavailable": "บัญชีโซเชียล {account} ถูกปิดหรือถูกลบแล้ว",
       "brand_mismatch": "บัญชีปลายทางไม่ได้อยู่ในแบรนด์เดียวกับโพสต์",
@@ -1116,7 +1189,10 @@
       "invalid_idempotency_key": "Idempotency-Key ต้องยาว 8-255 ตัวอักษร",
       "no_content": "โพสต์ยังไม่มีเนื้อหา",
       "person_required": "ต้องให้คนที่ลงชื่อเข้าใช้ตรวจสอบข้อมูลรับสมัคร",
-      "data_changed": "ข้อมูลเปลี่ยนหลังจากที่คุณเปิดดู กรุณาตรวจอีกครั้ง"
+      "data_changed": "ข้อมูลเปลี่ยนหลังจากที่คุณเปิดดู กรุณาตรวจอีกครั้ง",
+      "all_brands_required": "เฉพาะผู้ที่เข้าถึงได้ทุกแบรนด์เท่านั้นที่สมัครรับข้อมูลทุกแบรนด์ได้",
+      "webhook_limit": "หนึ่ง Workspace มี Webhook เหตุการณ์ได้ไม่เกิน {max} รายการ",
+      "webhook_disabled": "Webhook นี้ปิดใช้อยู่ กรุณาเปิดใช้ก่อน"
     },
     "google": {
       "google_disabled": "ยังไม่ได้เปิดใช้การเข้าสู่ระบบด้วย Google",
@@ -1231,10 +1307,7 @@
     "mainLabel": "เมนูหลัก",
     "collapse": "ย่อแถบเมนู",
     "expand": "ขยายแถบเมนู",
-    "phaseBadge": "P{phase}",
-    "phaseTooltip": "เปิดใช้ใน Phase {phase}",
-    "roadmap": "ความคืบหน้าระบบ",
-    "roadmapCurrent": "ตอนนี้: Phase 2 · Core Publishing"
+    "roadmap": "ความคืบหน้าระบบ"
   },
   "shell": {
     "workspace": "Workspace",
@@ -1267,151 +1340,6 @@
     "timezone": "เขตเวลา",
     "created": "สร้าง Workspace “{name}” แล้ว"
   },
-  "phase": {
-    "badge": "Phase {phase}",
-    "availableIn": "จะพร้อมใช้งานใน Phase {phase}",
-    "plannedTitle": "สิ่งที่หน้านี้จะทำได้",
-    "honestNote": "หน้านี้ยังไม่มีข้อมูลจริง เพราะระบบส่วนที่เกี่ยวข้องยังไม่ถูกสร้าง เราจึงไม่แสดงตัวเลขสมมติ",
-    "roadmapLabel": "แผนการพัฒนา 8 Phase",
-    "names": {
-      "p1": "Foundation",
-      "p2": "Core Publishing",
-      "p3": "Social Integration",
-      "p4": "MCP & CMS",
-      "p5": "AI & Automation",
-      "p6": "Analytics",
-      "p7": "Production",
-      "p8": "SaaS"
-    }
-  },
-  "placeholders": {
-    "createPost": {
-      "description": "เขียนโพสต์ครั้งเดียวแล้วปรับแต่งรายแพลตฟอร์ม พร้อมตรวจข้อจำกัดของแต่ละแพลตฟอร์มก่อนตั้งเวลา",
-      "features": [
-        "เลือกหลายบัญชีโซเชียลพร้อมกัน และแยกแคปชันรายแพลตฟอร์ม",
-        "แนบรูป วิดีโอ Carousel และ Reels พร้อม Alt Text",
-        "บันทึกแบบร่างอัตโนมัติและประวัติเวอร์ชัน",
-        "เผยแพร่ทันที ตั้งเวลา หรือส่งเข้าคิวช่วงเวลาว่างถัดไป"
-      ]
-    },
-    "calendar": {
-      "description": "ดูแผนคอนเทนต์ทั้งหมดในมุมมองรายเดือน รายสัปดาห์ และรายวัน ตามเขตเวลาของคุณ",
-      "features": [
-        "ลากวางเพื่อเลื่อนเวลาโพสต์",
-        "กรองตามแบรนด์ แพลตฟอร์ม สถานะ และแคมเปญ",
-        "แยกสีตามแบรนด์",
-        "ตั้งเวลาหรือยกเลิกหลายโพสต์พร้อมกัน"
-      ]
-    },
-    "queue": {
-      "description": "ควบคุมคิวโพสต์ที่รอเผยแพร่ตามกฎของแต่ละแบรนด์ เช่น ระยะห่างขั้นต่ำและจำนวนโพสต์ต่อวัน",
-      "features": [
-        "ดูลำดับโพสต์ที่จะเผยแพร่ถัดไป",
-        "หยุด เริ่ม และหยุดฉุกเฉินรายแบรนด์",
-        "ช่วงเวลาโพสต์ประจำ (Posting Slots)",
-        "ตรวจโพสต์ซ้ำก่อนเผยแพร่"
-      ]
-    },
-    "drafts": {
-      "description": "รวมแบบร่างทั้งหมดของทีมและของ AI Agent เพื่อแก้ไขต่อหรือส่งอนุมัติ",
-      "features": [
-        "ค้นหาและกรองแบบร่างตามแบรนด์",
-        "ทำสำเนาโพสต์",
-        "ประวัติเวอร์ชันของแต่ละแบบร่าง",
-        "ส่งเข้ากระบวนการอนุมัติ"
-      ]
-    },
-    "approvals": {
-      "description": "ตรวจทานและอนุมัติโพสต์ตามนโยบายของแต่ละแบรนด์ ก่อนเผยแพร่จริง",
-      "features": [
-        "อนุมัติหลายระดับตามนโยบายแบรนด์",
-        "ขอแก้ไขพร้อมความคิดเห็น",
-        "AI อนุมัติงานของตัวเองไม่ได้",
-        "ประวัติการอนุมัติทุกขั้นตอน"
-      ]
-    },
-    "published": {
-      "description": "รายการโพสต์ที่เผยแพร่สำเร็จ พร้อมลิงก์ไปยังโพสต์จริงบนแต่ละแพลตฟอร์ม",
-      "features": [
-        "ลิงก์ไปยังโพสต์บนแพลตฟอร์ม",
-        "สถิติเบื้องต้นรายโพสต์ (Phase 6)",
-        "ทำสำเนาเพื่อโพสต์ซ้ำ",
-        "กรองตามแบรนด์และช่วงเวลา"
-      ]
-    },
-    "failed": {
-      "description": "โพสต์ที่เผยแพร่ไม่สำเร็จ พร้อมสาเหตุจากแพลตฟอร์มและการลองใหม่อย่างปลอดภัย",
-      "features": [
-        "สาเหตุความล้มเหลวจาก API ของแพลตฟอร์ม",
-        "ลองใหม่โดยไม่โพสต์ซ้ำ (Idempotent)",
-        "แจ้งเตือนเมื่อ Token หมดอายุ",
-        "บันทึกการพยายามเผยแพร่ทุกครั้ง"
-      ]
-    },
-    "media": {
-      "description": "คลังรูปและวิดีโอของทุกแบรนด์ จัดโฟลเดอร์และนำไปใช้ในโพสต์ได้ทันที",
-      "features": [
-        "อัปโหลดรูปและวิดีโอ",
-        "จัดโฟลเดอร์และแท็ก",
-        "ตรวจขนาดและสัดส่วนตามแพลตฟอร์ม",
-        "Alt Text สำหรับการเข้าถึง"
-      ]
-    },
-    "campaigns": {
-      "description": "จัดกลุ่มโพสต์เป็นแคมเปญ กำหนดช่วงเวลา และติดตามผลรวมของแคมเปญ",
-      "features": [
-        "กำหนดช่วงเวลาแคมเปญ",
-        "ผูกโพสต์หลายแพลตฟอร์มเข้าแคมเปญเดียว",
-        "UTM Builder",
-        "สรุปผลแคมเปญ (Phase 6)"
-      ]
-    },
-    "analytics": {
-      "description": "สถิติการมีส่วนร่วม การเติบโต และรายงานประสิทธิภาพของแต่ละแบรนด์ จากข้อมูลจริงของแพลตฟอร์ม",
-      "features": [
-        "Engagement และ Reach รายโพสต์และรายบัญชี",
-        "เวลาที่เหมาะกับการโพสต์",
-        "รายงานส่งออกได้",
-        "ติดตามต้นทุน API และ AI"
-      ]
-    },
-    "ai": {
-      "description": "ผู้ช่วยเขียนคอนเทนต์ที่ใช้ Brand Voice และกฎของแต่ละแบรนด์ที่ตั้งไว้ในหน้าแบรนด์",
-      "features": [
-        "สร้างแคปชันตาม Tone of Voice ของแบรนด์",
-        "ตรวจคำต้องห้ามและกฎแฮชแท็ก",
-        "จำกัดงบประมาณ AI รายเดือนต่อแบรนด์",
-        "ทุกผลลัพธ์ต้องผ่านการอนุมัติ"
-      ]
-    },
-    "automation": {
-      "description": "สร้างระบบอัตโนมัติแบบ Trigger / Condition / Action เช่น แจ้งเตือนก่อนถึงกำหนด",
-      "features": [
-        "ตัวสร้าง Automation แบบ Trigger / Condition / Action",
-        "เรียก Webhook และอัปเดต Google Sheets",
-        "ประวัติการทำงานทุกครั้ง",
-        "ป้องกันการทำงานซ้ำและวนลูป"
-      ]
-    },
-    "socialAccounts": {
-      "description": "เชื่อมต่อบัญชีโซเชียลผ่าน Official API เท่านั้น และติดตามสุขภาพของ Token",
-      "features": [
-        "Facebook Pages, Instagram, Threads, X, TikTok, YouTube, LINE OA",
-        "แจ้งเตือนก่อน Token หมดอายุ",
-        "แสดงความสามารถจริงของ API แต่ละแพลตฟอร์ม",
-        "เข้ารหัส Access Token ขณะจัดเก็บ"
-      ]
-    },
-    "integrations": {
-      "description": "เชื่อมต่อ CMS และบริการภายนอก เพื่อดึงบทความมาโพสต์และส่งเหตุการณ์ออกไป",
-      "features": [
-        "Ghost CMS และ WordPress",
-        "Webhook ขาเข้าและขาออก",
-        "Google Sheets",
-        "ChatGPT ผ่าน MCP"
-      ]
-    }
-  },
   "dashboard": {
     "greeting": "สวัสดี {name}",
     "todayIs": "วันนี้ {date}",
@@ -1441,7 +1369,7 @@
     "setupDone": "เสร็จแล้ว",
     "setupProgress": "เสร็จ {done} จาก {total} ขั้นตอน",
     "widgetsTitle": "งานเผยแพร่",
-    "widgetsNote": "ข้อมูลจริงจากคิวและปฏิทิน · วิดเจ็ตที่มีป้าย Phase จะพร้อมเมื่อระบบส่วนนั้นเสร็จ",
+    "widgetsNote": "ข้อมูลจริงจากคิว ปฏิทิน และรายงาน",
     "widgets": {
       "todayPosts": "โพสต์วันนี้",
       "pendingApproval": "โพสต์รออนุมัติ",
@@ -1719,7 +1647,7 @@
     "scopesCount": "{count} สิทธิ์",
     "aiBadge": "AI Agent",
     "mcpTitle": "MCP Server สำหรับ ChatGPT",
-    "mcpBody": "MCP Server จะเปิดใช้ใน Phase 4 เพื่อให้ ChatGPT สร้างแบบร่าง ตั้งเวลา และดูสถานะโพสต์ผ่าน API Key ที่มีสิทธิ์จำกัด",
+    "mcpBody": "ChatGPT และผู้ช่วยอื่นสร้างแบบร่าง ตั้งเวลา และตรวจสถานะโพสต์ผ่าน MCP server ได้ โดยใช้ API key ที่จำกัดสิทธิ์",
     "mcpPoints": [
       "ใช้ API Key แบบ AI Agent ที่สร้างจากหน้านี้",
       "AI สร้างแบบร่างได้ แต่การอนุมัติยังเป็นของคน",
@@ -1929,7 +1857,48 @@
     "website.update": "แก้ไขเว็บไซต์",
     "website.delete": "ลบเว็บไซต์",
     "workspace.create": "สร้าง Workspace",
-    "workspace.update": "แก้ไข Workspace"
+    "workspace.update": "แก้ไข Workspace",
+    "ai_provider.create": "เพิ่มผู้ให้บริการ AI",
+    "ai_provider.update": "แก้ไขผู้ให้บริการ AI",
+    "ai_provider.delete": "ลบผู้ให้บริการ AI",
+    "apikey.revoke": "เพิกถอน API key",
+    "article.published": "บทความถูกเผยแพร่",
+    "article.updated": "บทความถูกแก้ไข",
+    "article.unpublished": "บทความถูกถอน",
+    "article.deleted": "บทความถูกลบ",
+    "article.import": "นำเข้าบทความ",
+    "auth.register_requested": "ขอสมัครบัญชี",
+    "automation.create": "สร้างกฎอัตโนมัติ",
+    "automation.update": "แก้ไขกฎอัตโนมัติ",
+    "automation.delete": "ลบกฎอัตโนมัติ",
+    "automation.active": "เปิดกฎอัตโนมัติต่อ",
+    "automation.paused": "หยุดกฎอัตโนมัติ",
+    "automation.run": "กฎอัตโนมัติทำงาน",
+    "automation.rotate_secret": "สร้าง Webhook secret ใหม่ของกฎ",
+    "automation.update_post": "กฎเขียนโพสต์ใหม่",
+    "automation.webhook_received": "กฎได้รับ Webhook",
+    "integration.create": "เพิ่มแหล่งข้อมูล",
+    "integration.update": "แก้ไขแหล่งข้อมูล",
+    "integration.delete": "ลบแหล่งข้อมูล",
+    "integration.activate": "เปิดใช้แหล่งข้อมูล",
+    "integration.rotate_secret": "สร้าง Webhook secret ใหม่ของแหล่งข้อมูล",
+    "integration.revoke_secret": "ยกเลิก secret เดิมของแหล่งข้อมูล",
+    "integration.webhook_rejected": "ปฏิเสธ Webhook",
+    "tcas.created": "เพิ่มรายการ TCAS",
+    "tcas.updated": "แก้ไขรายการ TCAS",
+    "tcas.cancelled": "รายการ TCAS ถูกยกเลิก",
+    "tcas.cancel": "ยกเลิกรายการ TCAS",
+    "tcas.verify": "ตรวจยืนยันรายการ TCAS",
+    "tcas.reconcile": "ปรับการเตือน TCAS",
+    "tcas.invalid": "ข้อมูล TCAS ไม่ถูกต้อง",
+    "user.2fa_recovery_regenerate": "สร้างรหัสกู้คืนใหม่",
+    "user.2fa_reset_by_operator": "ผู้ดูแลเซิร์ฟเวอร์รีเซ็ตการยืนยันสองขั้นตอน",
+    "webhook.create": "เพิ่ม Webhook ขาออก",
+    "webhook.delete": "ลบ Webhook ขาออก",
+    "mcp.tool": "ผู้ช่วย AI ใช้เครื่องมือ {tool}",
+    "mcp.tool_dry_run": "ผู้ช่วย AI ทดลองเครื่องมือ {tool} โดยไม่เปลี่ยนอะไร",
+    "webhook.enable": "เปิด Webhook ขาออกอีกครั้ง",
+    "webhook.rotate_secret": "สร้าง secret ใหม่ของ Webhook ขาออก"
   },
   "languagePicker": {
     "search": "ค้นหาภาษา",
@@ -1957,7 +1926,8 @@
     "post": "โพสต์",
     "brand": "แบรนด์",
     "newBrand": "สร้างแบรนด์",
-    "connectAccount": "เชื่อมต่อบัญชี"
+    "connectAccount": "เชื่อมต่อบัญชี",
+    "verifyRegistration": "สร้างบัญชีให้เสร็จ"
   },
   "errorPage": {
     "title": "เกิดข้อผิดพลาดที่ไม่คาดคิด"
@@ -2524,5 +2494,31 @@
     "analyst": "นักวิเคราะห์",
     "viewer": "ผู้ชม",
     "ai_agent": "AI Agent"
+  },
+  "signUp": {
+    "emailSubtitle": "ใส่อีเมลของคุณ เราจะส่งลิงก์สำหรับสร้างบัญชีต่อให้",
+    "send": "ส่งลิงก์ให้ฉัน",
+    "sending": "กำลังส่ง…",
+    "checkTitle": "ตรวจอีเมลของคุณ",
+    "checkBody": "ถ้า {email} ใช้สมัครได้ ลิงก์กำลังส่งไปให้ ใช้ได้ 24 ชั่วโมง",
+    "verifyTitle": "สร้างบัญชีให้เสร็จ",
+    "verifySubtitle": "บอกชื่อของคุณ ตั้งชื่อ Workspace และตั้งรหัสผ่าน",
+    "verifyFor": "บัญชีของ",
+    "missingToken": "ลิงก์ไม่ครบ เปิดลิงก์จากอีเมลอีกครั้ง",
+    "again": "ขอลิงก์ใหม่",
+    "unverifiedGoogle": "อีเมลนี้มีบัญชีที่ยังไม่ได้ยืนยัน เราส่งลิงก์ตั้งรหัสผ่านใหม่ให้ทางอีเมลแล้ว หลังจากนั้นจึงเข้าด้วย Google ได้",
+    "unverifiedNotice": "อีเมลของคุณยังไม่ได้ยืนยัน ตั้งรหัสผ่านใหม่เพื่อยืนยัน",
+    "unverifiedAction": "ตั้งรหัสผ่านใหม่",
+    "notYou": "ไม่ใช่อีเมลของคุณ? ปิดหน้านี้ แล้วจะไม่มีอะไรถูกสร้าง"
+  },
+  "remainingKeys": {
+    "title": "API key เหล่านี้ยังใช้งานได้",
+    "body": "การเปลี่ยนรหัสผ่านไม่ได้หยุด API key เพิกถอนรายการที่คุณไม่รู้จัก",
+    "meta": "{workspace} · ขึ้นต้นด้วย {prefix}",
+    "lastUsed": "ใช้ล่าสุด {at, datetime}",
+    "neverUsed": "ยังไม่เคยใช้",
+    "revoke": "เพิกถอนที่เลือก",
+    "revoked": "เพิกถอนแล้ว ยังใช้งานได้อีก {count} รายการ",
+    "later": "รายการนี้ใช้ได้ 30 นาที หลังจากนั้นจัดการ key ได้ที่หน้า API และ MCP หลังเข้าสู่ระบบ"
   }
 }

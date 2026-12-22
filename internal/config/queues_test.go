@@ -17,7 +17,7 @@ func TestWorkerQueues(t *testing.T) {
 		return q, nil
 	}
 	all, err := read("")
-	if err != nil || !slices.Equal(slices.Sorted(maps.Keys(all)), []string{"critical", "default", "low", "media"}) {
+	if err != nil || !slices.Equal(slices.Sorted(maps.Keys(all)), []string{"critical", "default", "low", "media", "webhooks"}) {
 		t.Fatalf("default = %v %v", all, err)
 	}
 	if q, err := read("media"); err != nil || len(q) != 1 || q["media"] == 0 {

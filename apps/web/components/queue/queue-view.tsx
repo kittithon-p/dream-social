@@ -202,7 +202,7 @@ function AccountQueue({ items, onOpen }: { items: QueueItem[]; onOpen: (postId: 
           <li key={item.target_id}>
             <button type="button" onClick={() => onOpen(item.post_id)} className="flex w-full flex-wrap items-center gap-x-4 gap-y-1 px-4 py-3 text-start text-sm hover:bg-muted/60">
               <span className="tabular w-40 shrink-0 text-muted-foreground">{item.scheduled_at ? <Time value={item.scheduled_at} /> : dict.queuePage.noTime}</span>
-              <span className="min-w-0 flex-1 truncate font-medium">{item.title || dict.postList.untitled}</span>
+              <span dir="auto" className="min-w-0 flex-1 truncate font-medium">{item.title || dict.postList.untitled}</span>
               <span className="text-xs text-muted-foreground">{kinds[item.content_kind] ?? item.content_kind}</span>
               <StatusBadge status={item.status} />
               {statusReasonText(item, dict) ? <span className="w-full text-xs text-muted-foreground">{statusReasonText(item, dict)}</span> : null}

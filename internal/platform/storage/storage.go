@@ -42,6 +42,8 @@ type Storage interface {
 	ReadHead(ctx context.Context, key string, n int64) ([]byte, error)
 	Stat(ctx context.Context, key string) (Object, error)
 	Delete(ctx context.Context, key string) error
+	// Copy duplicates an object inside the store.
+	Copy(ctx context.Context, src, dst string) error
 	// PresignGet returns a URL that reads the object until ttl elapses.
 	PresignGet(ctx context.Context, key string, ttl time.Duration) (string, error)
 	// PresignPut returns a URL (and headers the client must send) that uploads exactly size bytes of contentType.
@@ -77,6 +79,10 @@ func VariantKey(originalKey, variant, ext string) string {
 	base := strings.TrimSuffix(path.Base(originalKey), path.Ext(originalKey))
 	return "thumbnails/" + month + "/" + base + "-" + variant + "." + ext
 }
+
+// Uploads are written under IncomingPrefix, the only place an upload URL can write to. A checked file is copied to a
+// key that no URL was ever signed for, so it cannot be replaced after its check.
+const IncomingPrefix = "incoming/"
 
 // ValidKey rejects keys that could escape the storage root or confuse URL handling.
 func ValidKey(key string) bool {

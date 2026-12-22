@@ -93,5 +93,21 @@
   "notify.note.cancelled": "O edital foi cancelado; as publicações ainda não publicadas foram canceladas.",
   "notify.note.cancelled_published": "Algumas publicações já saíram: considere excluir ou editar na plataforma.",
   "notify.note.changed_held": "Os dados de admissão mudaram; os lembretes ficam suspensos até nova conferência.",
-  "notify.note.unknown_deadline": "O horário de encerramento é desconhecido. Confira o edital e informe o horário confirmado."
+  "notify.note.unknown_deadline": "O horário de encerramento é desconhecido. Confira o edital e informe o horário confirmado.",
+  "notify.sheet_imported.title": "Novos rascunhos de {name}",
+  "notify.sheet_imported.body": "{count, plural, one {# rascunho foi criado} other {# rascunhos foram criados}} a partir da planilha. Confira e envie.",
+  "notify.sheet_paused.title": "Fonte de planilha pausada: {name}",
+  "notify.sheet_paused.body": "{detail}",
+  "notify.webhook_disabled_failing.title": "Um webhook foi desativado: {name}",
+  "notify.webhook_disabled_failing.body": "Ele falhou por vários dias seguidos. Verifique o destino e ative de novo.",
+  "notify.webhook_disabled_creator_lost_access.title": "Um webhook foi pausado: {name}",
+  "notify.webhook_disabled_creator_lost_access.body": "Quem o configurou não tem mais acesso aos dados. Ative de novo para assumi-lo.",
+  "apidocs.heading": "Referência da API",
+  "apidocs.intro": "A parte estável da API. Na versão 1 ela só cresce.",
+  "apidocs.scope": "Permissão",
+  "apidocs.parameters": "Parâmetros",
+  "apidocs.request": "Corpo da requisição",
+  "apidocs.responses": "Respostas",
+  "apidocs.required": "obrigatório",
+  "apidocs.download": "Baixar o arquivo OpenAPI"
 }

@@ -101,7 +101,7 @@ function ReviewContent({ request, detail, onClose }: { request: ApprovalRequest;
 
   return (
     <div className="space-y-6 p-4 text-sm">
-      <p className="font-medium">{detail.post.title || dict.postList.untitled}</p>
+      <p dir="auto" className="font-medium">{detail.post.title || dict.postList.untitled}</p>
       {!version ? <FormError message={dict.states.errorTitle} /> : null}
 
       <section className="space-y-2" aria-labelledby="review-changes">
@@ -154,7 +154,7 @@ function ReviewContent({ request, detail, onClose }: { request: ApprovalRequest;
             <div key={target.social_account_id} className="space-y-1 rounded-md border border-border p-3">
               <p className="flex items-center gap-2 font-medium">
                 <ProviderMark provider={target.provider} />
-                {target.account_name || targetNames.get(target.social_account_id)}
+                <bdi>{target.account_name || targetNames.get(target.social_account_id)}</bdi>
               </p>
               <p className="whitespace-pre-wrap">{target.caption}</p>
               {target.link_url ? <p className="text-xs break-all text-muted-foreground">{target.link_url}</p> : null}

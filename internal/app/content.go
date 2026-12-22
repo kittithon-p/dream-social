@@ -59,13 +59,15 @@ func (rt *Runtime) BuildContent(ctx context.Context) (*Content, error) {
 	}
 	n := notify.New(rt.Pool, rt.Keys, rt.Cfg.AppURL.String(), true)
 	mediaSvc := media.New(rt.Pool, st, media.ConfigFrom(rt.Cfg.Media), nil, rt.Log)
+	guard := PlanGuard(rt.Cfg)
+	mediaSvc.Plans = guard
 	p := rt.Cfg.Publishing
 	prices, err := pricing.Parse(p.PriceOverrides)
 	if err != nil {
 		return nil, fmt.Errorf("API_PRICE_OVERRIDES: %w", err)
 	}
 	eng := publishing.New(publishing.Deps{
-		Pool: rt.Pool, Registry: reg, Credentials: publishing.KeyringCredentials{Keys: rt.Keys}, Media: mediaSvc, Notifier: n, Log: rt.Log,
+		Pool: rt.Pool, Registry: reg, Credentials: publishing.KeyringCredentials{Keys: rt.Keys}, Media: mediaSvc, Notifier: n, Log: rt.Log, Plans: guard,
 	}, publishing.Options{
 		RealPublishingEnabled: p.AllowRealPublishing, Timeout: p.Timeout, VideoTimeout: p.VideoTimeout, MaxAttempts: p.MaxAttempts,
 		LogRetention: p.LogRetention, Prices: prices, MediaURLTTL: rt.Cfg.Media.URLTTL,
@@ -82,6 +84,7 @@ func (rt *Runtime) BuildContent(ctx context.Context) (*Content, error) {
 			CollectPinterest: rt.Cfg.Analytics.Pinterest, RetentionDays: rt.Cfg.Analytics.RetentionDays}}
 	c.AI = ai.NewWithAllowlist(rt.Pool, rt.Keys, n, rt.Cfg.AIAllowedPrivateHosts)
 	c.Automation = automation.New(rt.Pool, rt.Keys, eng, approvals, n, c.AI)
+	c.AI.Plans, c.Automation.Plans, c.Integrations.Plans = guard, guard, guard
 	c.Integrations.OnArticle(c.Automation.OnArticle)
 	if rt.Cfg.EnableTCAS {
 		c.TCAS = tcas.New(rt.Pool, eng, approvals, n)

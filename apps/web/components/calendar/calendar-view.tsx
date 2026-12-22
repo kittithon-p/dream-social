@@ -16,6 +16,7 @@ import '@fullcalendar/react/themes/classic/palette.css'
 import './calendar.css'
 
 import { firstDayOfWeek, intlLocale } from '@/lib/i18n'
+import { EventContent } from '@/components/calendar/event-content'
 import { useApp, useViewerTimeZone } from '@/components/app/app-context'
 import { GettingStarted } from '@/components/onboarding/getting-started'
 import { PageHeader } from '@/components/common/page-header'
@@ -160,7 +161,7 @@ function CalendarBoard() {
             {shownBrands.map((brand) => (
               <li key={brand.id} className="flex items-center gap-1.5">
                 <BrandDot color={brand.color} />
-                {brand.name}
+                <bdi>{brand.name}</bdi>
                 {shortNames.has(brand.id) ? <span className="font-mono text-xs">[{shortNames.get(brand.id)}]</span> : null}
               </li>
             ))}
@@ -198,13 +199,16 @@ function CalendarBoard() {
             // A day with many posts: scroll inside the grid, start at the working day, show posts side by side.
             timeGridWeek: { scrollTime: '07:00:00', slotEventOverlap: false, eventMaxStack: 3 },
             timeGridDay: { scrollTime: '07:00:00', slotEventOverlap: false },
-            listWeek: { eventTitleClass: 'ds-list-title', eventTimeClass: 'ds-list-time' },
-          }}
+                      }}
           dayMaxEvents={4}
           nowIndicator
           allDaySlot={false}
           events={events}
           datesSet={onDatesSet}
+          eventContent={(info: { timeText: string; view: { type: string }; event: { title: string; extendedProps: Record<string, unknown> } }) => {
+            const { item, tag, label } = info.event.extendedProps as { item?: { account_name: string }; tag?: string; label?: string }
+            return <EventContent timeText={info.timeText} tag={tag ?? ''} account={item?.account_name ?? ''} label={label ?? info.event.title} view={info.view.type} />
+          }}
           eventClick={(info) => {
             info.jsEvent.preventDefault()
             setOpenPost((info.event.extendedProps.item as { post_id: string }).post_id)

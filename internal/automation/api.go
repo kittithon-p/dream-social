@@ -16,6 +16,7 @@ import (
 	"github.com/kittithon-p/dream-social/internal/audit"
 	"github.com/kittithon-p/dream-social/internal/identity"
 	"github.com/kittithon-p/dream-social/internal/outbox"
+	"github.com/kittithon-p/dream-social/internal/plans"
 	"github.com/kittithon-p/dream-social/internal/platform/db"
 	"github.com/kittithon-p/dream-social/internal/platform/httpx"
 	"github.com/kittithon-p/dream-social/internal/platform/idempotency"
@@ -44,6 +45,7 @@ func (s *Service) Routes(r chi.Router) {
 	r.With(manage).Get("/automation-webhooks", httpx.Handle(s.handleListWebhooks))
 	r.With(manage).Post("/automation-webhooks", httpx.Handle(s.handleCreateWebhook))
 	r.With(manage).Delete("/automation-webhooks/{webhookID}", httpx.Handle(s.handleDeleteWebhook))
+	s.sender().Routes(r) // event webhooks share the delivery code
 }
 
 // Rule is the definition of an automation.
@@ -264,6 +266,9 @@ func (s *Service) handleCreate(w http.ResponseWriter, r *http.Request) error {
 		if _, err := q.GetBrand(ctx, store.GetBrandParams{WorkspaceID: a.WorkspaceID, ID: rule.BrandID}); db.IsNotFound(err) {
 			return httpx.NotFound("brand not found")
 		} else if err != nil {
+			return err
+		}
+		if err := s.Plans.Feature(ctx, q, a.WorkspaceID, plans.FeatureAutomation); err != nil {
 			return err
 		}
 		if err := s.validate(ctx, q, &rule); err != nil {

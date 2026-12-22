@@ -130,12 +130,12 @@ function RuleRow({ rule, onEdit, onSecret }: { rule: Automation; onEdit: () => v
     <li className="space-y-3 px-4 py-4 text-sm">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="min-w-0 space-y-1">
-          <p className="font-medium break-words">{rule.name}</p>
+          <p dir="auto" className="font-medium break-words">{rule.name}</p>
           <p className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-muted-foreground">
             {brand ? (
               <span className="flex items-center gap-1.5">
                 <BrandDot color={brand.color} />
-                {brand.name}
+                <bdi>{brand.name}</bdi>
               </span>
             ) : null}
             <span>{triggers[rule.trigger_type] ?? rule.trigger_type}</span>

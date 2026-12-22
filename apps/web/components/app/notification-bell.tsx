@@ -40,7 +40,7 @@ export function NotificationBell() {
       <p className={cn('text-sm', !item.read_at && 'font-semibold')}>
         {!item.read_at ? <span className="sr-only">{copy.unread}: </span> : null}
         {item.severity !== 'info' ? <span className={item.severity === 'critical' ? 'text-destructive' : 'text-warning-subtle-foreground'}>[{copy.severities[item.severity]}] </span> : null}
-        {item.title}
+        <bdi>{item.title}</bdi>
       </p>
       {item.body ? <p className="text-xs text-muted-foreground">{item.body}</p> : null}
       <p className="text-xs text-muted-foreground">

@@ -10,6 +10,7 @@ import (
 	"regexp"
 	"runtime/debug"
 	"strings"
+	"sync"
 	"time"
 
 	"github.com/google/uuid"
@@ -20,6 +21,7 @@ var validRequestID = regexp.MustCompile(`^[A-Za-z0-9._-]{1,64}$`)
 // RequestContext assigns a request id (honouring a safe incoming X-Request-ID), resolves the client IP through trusted
 // proxies and attaches a request-scoped logger.
 func RequestContext(base *slog.Logger, trusted []netip.Prefix) func(http.Handler) http.Handler {
+	var unknownProxy sync.Once
 	return func(next http.Handler) http.Handler {
 		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 			id := r.Header.Get("X-Request-ID")
@@ -28,6 +30,13 @@ func RequestContext(base *slog.Logger, trusted []netip.Prefix) func(http.Handler
 			}
 			w.Header().Set("X-Request-ID", id)
 			ip := ClientIPFrom(r, trusted)
+			// A forwarded address from a peer that is not trusted usually means TRUSTED_PROXIES does not list the proxy:
+			// every visitor then shares the proxy's address in rate limits and audit logs.
+			if peer := parseAddr(r.RemoteAddr); r.Header.Get("X-Forwarded-For") != "" && peer.IsValid() && !isTrusted(peer, trusted) {
+				unknownProxy.Do(func() {
+					base.Warn("requests arrive through a proxy that is not in TRUSTED_PROXIES; its X-Forwarded-For is ignored", "peer", peer.String())
+				})
+			}
 			ctx := context.WithValue(r.Context(), requestIDKey, id)
 			ctx = context.WithValue(ctx, clientIPKey, ip)
 			ctx = WithLogger(ctx, base.With("request_id", id))

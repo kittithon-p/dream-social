@@ -97,7 +97,7 @@ export function WebhooksPanel() {
           {query.data.map((hook) => (
             <li key={hook.id} className="flex flex-wrap items-center justify-between gap-2 px-4 py-3 text-sm">
               <div className="min-w-0">
-                <p className="font-medium">{hook.name}</p>
+                <p dir="auto" className="font-medium">{hook.name}</p>
                 <p dir="ltr" className="text-xs break-all text-muted-foreground">{hook.url}</p>
                 {hook.failure_count > 0 ? <p className="text-xs text-destructive">{t(copy.failures, { count: hook.failure_count })}</p> : null}
               </div>

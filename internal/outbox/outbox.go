@@ -13,6 +13,7 @@ import (
 
 	"github.com/kittithon-p/dream-social/internal/platform/mail"
 	"github.com/kittithon-p/dream-social/internal/platform/security"
+	"github.com/kittithon-p/dream-social/internal/platform/tracing"
 	"github.com/kittithon-p/dream-social/internal/store"
 )
 
@@ -26,6 +27,8 @@ const (
 // QueueMedia is the Asynq queue of video conversions, apart from everything that sends posts.
 const (
 	QueueMedia = "media"
+	// QueueWebhooks holds deliveries to outside endpoints, so that a slow receiver never delays publishing.
+	QueueWebhooks = "webhooks"
 )
 
 // TaskType is the single Asynq task type that carries outbox event ids.
@@ -47,7 +50,7 @@ func Enqueue(ctx context.Context, q *store.Queries, workspaceID *uuid.UUID, topi
 	if !at.IsZero() {
 		avail = &at
 	}
-	ev, err := q.InsertOutboxEvent(ctx, store.InsertOutboxEventParams{WorkspaceID: workspaceID, Topic: topic, Payload: raw, AvailableAt: avail})
+	ev, err := q.InsertOutboxEvent(ctx, store.InsertOutboxEventParams{TraceParent: tracing.Traceparent(ctx), WorkspaceID: workspaceID, Topic: topic, Payload: raw, AvailableAt: avail})
 	return ev.ID, err
 }
 

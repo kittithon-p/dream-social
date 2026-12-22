@@ -625,7 +625,7 @@
       "body": "Hubungkan lewat OAuth platform. Token disimpan terenkripsi dan tidak pernah sampai ke browser.",
       "button": "Hubungkan {platform}",
       "brandFirst": "Pilih merek di filter atas sebelum menghubungkan akun",
-      "notConfigured": "Menunggu penyiapan aplikasi platform (Fase 3)",
+      "notConfigured": "Menunggu penyiapan aplikasi platform",
       "redirecting": "Mengalihkan ke {platform}…"
     },
     "capabilityTitle": "Kemampuan API",
@@ -897,7 +897,11 @@
     "noPermission": "Tidak ada izin",
     "noExpiry": "Tidak ada token bertanggal kedaluwarsa",
     "liveWarning": "{count, plural, other {# akun dalam mode live}}",
-    "failedCountMore": "{count, number}+ postingan"
+    "failedCountMore": "{count, number}+ postingan",
+    "noFigures": "Belum ada angka untuk periode ini",
+    "engagementCaption": "keterlibatan dalam 30 hari terakhir",
+    "costCaption": "harga daftar API platform, 30 hari terakhir",
+    "openReport": "Buka laporan"
   },
   "meta": {
     "appName": "Dream Social",
@@ -955,8 +959,7 @@
     "showPassword": "Tampilkan kata sandi",
     "hidePassword": "Sembunyikan kata sandi",
     "skipToContent": "Lompat ke konten utama",
-    "requiredMark": "wajib",
-    "phase": "Fase {phase}"
+    "requiredMark": "wajib"
   },
   "states": {
     "errorTitle": "Gagal memuat data",
@@ -1003,6 +1006,22 @@
       "fetch_failed": "Halaman tidak dapat dibaca.",
       "no_article": "Tidak ada artikel di halaman itu.",
       "sync_not_supported": "Hanya sumber RSS aktif yang bisa diperiksa.",
+      "sheet_key_invalid": "Kunci service account tidak bisa dipakai. Tempelkan seluruh file kunci JSON dari service account Google.",
+      "sheet_access_denied": "Google menolak akses. Bagikan sheet ke alamat service account dan pastikan Sheets API aktif.",
+      "sheet_not_found": "Sheet atau rentangnya tidak ditemukan.",
+      "sheet_unreachable": "Google Sheets tidak dapat dijangkau. Akan dicoba lagi.",
+      "sheet_rate_limited": "Google Sheets sedang membatasi permintaan. Akan dicoba lagi.",
+      "sheet_too_large": "Rentang melebihi 500 baris atau 2 MB. Pilih rentang yang lebih kecil.",
+      "sheet_empty": "Sheet tidak punya baris judul kolom.",
+      "sheet_header_changed": "Baris judul kolom sheet berubah, jadi sumber dijeda. Periksa pratinjau lalu aktifkan lagi.",
+      "sheet_column_missing": "Kolom yang dipetakan tidak ada di baris judul. Perbaiki sheet atau pemetaan kolom.",
+      "sheet_activate_required": "Lihat pratinjau sheet dan aktifkan sumbernya dulu.",
+      "sheet_only": "Ini hanya untuk sumber Google Sheets.",
+      "sheet_row_no_key": "Sel kunci kosong atau lebih dari 200 karakter.",
+      "sheet_row_duplicate": "Ada baris lain dengan kunci atau tautan yang sama.",
+      "sheet_row_no_title": "Sel judul kosong.",
+      "sheet_row_bad_url": "Tautan bukan alamat http atau https yang valid.",
+      "sheet_row_bad_date": "Tanggal harus berbentuk 2026-12-31 atau 2026-12-31 18:00.",
       "no_webhook": "Sumber ini tidak punya rahasia webhook.",
       "unauthenticated": "Silakan masuk dulu.",
       "session_expired": "Sesi Anda berakhir. Silakan masuk lagi.",
@@ -1086,7 +1105,7 @@
       "version_conflict": "Orang lain sudah mengedit postingan ini.",
       "not_approved": "Postingan belum disetujui.",
       "no_accounts": "Belum ada akun tujuan yang dipilih.",
-      "invalid_state": "{reason, select, in_flight {Sebagian akun sedang menerbitkan atau menunggu hasilnya diperiksa, jadi postingan tidak bisa dijadwalkan ulang.} no_targets {Tidak ada akun yang bisa dijadwalkan.} no_content {Postingan belum punya konten.} not_latest_version {Hanya versi terbaru postingan yang bisa dijadwalkan.} post_status {Postingan tidak bisa dijadwalkan dalam status saat ini.} job_running {Pekerjaan penerbitan ini sedang berjalan.} not_reschedulable {Hanya postingan terjadwal atau dijeda yang bisa dipindahkan.} cancel_publishing {Akun ini sedang menerbitkan dan tidak bisa dibatalkan.} cancel_unknown {Hasil akun ini tidak diketahui: konfirmasi atau kirim lagi, jangan dibatalkan.} retry_state {Hanya akun yang gagal atau tidak diketahui yang bisa dikirim lagi.} resolve_state {Hanya akun yang tidak diketahui atau gagal yang bisa diselesaikan.} other {Tindakan ini tidak bisa dilakukan pada keadaan saat ini.}}",
+      "invalid_state": "{reason, select, in_flight {Sebagian akun sedang menerbitkan atau menunggu hasilnya diperiksa, jadi postingan tidak bisa dijadwalkan ulang.} no_targets {Tidak ada akun yang bisa dijadwalkan.} no_content {Postingan belum punya konten.} not_latest_version {Hanya versi terbaru postingan yang bisa dijadwalkan.} post_status {Postingan tidak bisa dijadwalkan dalam status saat ini.} job_running {Pekerjaan penerbitan ini sedang berjalan.} not_reschedulable {Hanya postingan terjadwal atau dijeda yang bisa dipindahkan.} cancel_publishing {Akun ini sedang menerbitkan dan tidak bisa dibatalkan.} cancel_unknown {Hasil akun ini tidak diketahui: konfirmasi atau kirim lagi, jangan dibatalkan.} retry_state {Hanya akun yang gagal atau tidak diketahui yang bisa dikirim lagi.} resolve_state {Hanya akun yang tidak diketahui atau gagal yang bisa diselesaikan.} media_deleted {Postingan memakai file media yang sudah dihapus. Hapus lampirannya atau pasang file lain.} other {Tindakan ini tidak bisa dilakukan pada keadaan saat ini.}}",
       "invalid_time": "{reason, select, mode {Mode penjadwalan tidak dikenal.} missing {Tentukan kapan diterbitkan.} other {Tanggal atau jam tidak valid.}}",
       "account_unavailable": "Akun media sosial {account} dinonaktifkan atau dihapus.",
       "brand_mismatch": "Akun tujuan bukan milik merek yang sama dengan postingan.",
@@ -1231,10 +1250,7 @@
     "mainLabel": "Navigasi utama",
     "collapse": "Ciutkan bilah samping",
     "expand": "Perluas bilah samping",
-    "phaseBadge": "F{phase}",
-    "phaseTooltip": "Tersedia di Fase {phase}",
-    "roadmap": "Kemajuan pembangunan",
-    "roadmapCurrent": "Sekarang: Fase 2 · Penerbitan Inti"
+    "roadmap": "Kemajuan pembangunan"
   },
   "shell": {
     "workspace": "Ruang kerja",
@@ -1267,151 +1283,6 @@
     "timezone": "Zona waktu",
     "created": "Ruang kerja “{name}” dibuat"
   },
-  "phase": {
-    "badge": "Fase {phase}",
-    "availableIn": "Tersedia di Fase {phase}",
-    "plannedTitle": "Fungsi halaman ini nanti",
-    "honestNote": "Belum ada data asli di sini karena sistem di baliknya belum dibangun, jadi kami tidak menampilkan angka palsu.",
-    "roadmapLabel": "Peta jalan 8 fase",
-    "names": {
-      "p1": "Fondasi",
-      "p2": "Penerbitan Inti",
-      "p3": "Integrasi Sosial",
-      "p4": "MCP & CMS",
-      "p5": "AI & Otomatisasi",
-      "p6": "Analitik",
-      "p7": "Produksi",
-      "p8": "SaaS"
-    }
-  },
-  "placeholders": {
-    "createPost": {
-      "description": "Tulis postingan sekali, sesuaikan per platform, dan validasi batas tiap platform sebelum menjadwalkan.",
-      "features": [
-        "Pilih beberapa akun sosial dan sesuaikan keterangan per platform",
-        "Lampirkan gambar, video, carousel, dan Reels dengan teks alternatif",
-        "Draf tersimpan otomatis dan riwayat versi",
-        "Terbitkan sekarang, jadwalkan, atau tambahkan ke slot antrean berikutnya"
-      ]
-    },
-    "calendar": {
-      "description": "Lihat seluruh rencana konten dalam tampilan bulan, minggu, dan hari di zona waktu Anda.",
-      "features": [
-        "Seret untuk menjadwalkan ulang",
-        "Filter menurut merek, platform, status, dan kampanye",
-        "Kode warna per merek",
-        "Jadwalkan atau batalkan massal"
-      ]
-    },
-    "queue": {
-      "description": "Kendalikan antrean penerbitan sesuai aturan tiap merek, seperti jeda minimum dan batas harian.",
-      "features": [
-        "Lihat apa yang terbit berikutnya",
-        "Jeda, lanjutkan, dan penghentian darurat per merek",
-        "Slot posting berulang",
-        "Deteksi duplikat sebelum terbit"
-      ]
-    },
-    "drafts": {
-      "description": "Semua draf dari tim dan agen AI Anda, siap diedit atau diajukan.",
-      "features": [
-        "Cari dan filter draf menurut merek",
-        "Duplikatkan postingan",
-        "Riwayat versi per draf",
-        "Ajukan ke alur persetujuan"
-      ]
-    },
-    "approvals": {
-      "description": "Tinjau dan setujui postingan sesuai kebijakan tiap merek sebelum tayang.",
-      "features": [
-        "Persetujuan bertingkat sesuai kebijakan merek",
-        "Minta perubahan dengan komentar",
-        "AI tidak pernah bisa menyetujui karyanya sendiri",
-        "Riwayat persetujuan lengkap"
-      ]
-    },
-    "published": {
-      "description": "Postingan yang berhasil terbit beserta tautan ke postingan tayang di tiap platform.",
-      "features": [
-        "Tautan ke postingan tayang di platform",
-        "Metrik dasar per postingan (Fase 6)",
-        "Duplikatkan untuk posting ulang",
-        "Filter menurut merek dan rentang tanggal"
-      ]
-    },
-    "failed": {
-      "description": "Postingan yang gagal terbit, dengan alasan dari platform dan coba ulang yang aman.",
-      "features": [
-        "Alasan kegagalan dari API platform",
-        "Coba ulang idempoten yang tidak pernah memposting ganda",
-        "Peringatan saat token kedaluwarsa",
-        "Setiap percobaan terbit dicatat"
-      ]
-    },
-    "media": {
-      "description": "Gambar dan video semua merek, tertata dalam folder dan siap dilampirkan ke postingan.",
-      "features": [
-        "Unggah gambar dan video",
-        "Folder dan label",
-        "Pemeriksaan ukuran dan rasio aspek per platform",
-        "Teks alternatif untuk aksesibilitas"
-      ]
-    },
-    "campaigns": {
-      "description": "Kelompokkan postingan ke kampanye dengan rentang tanggal dan pantau hasil gabungannya.",
-      "features": [
-        "Rentang tanggal kampanye",
-        "Satu kampanye di beberapa platform",
-        "Pembuat UTM",
-        "Hasil kampanye (Fase 6)"
-      ]
-    },
-    "analytics": {
-      "description": "Laporan keterlibatan, pertumbuhan, dan performa per merek, dari data platform asli.",
-      "features": [
-        "Keterlibatan dan jangkauan per postingan dan akun",
-        "Waktu terbaik untuk posting",
-        "Laporan yang bisa diekspor",
-        "Pelacakan biaya API dan AI"
-      ]
-    },
-    "ai": {
-      "description": "Asisten menulis yang mengikuti gaya merek dan aturan di halaman tiap merek.",
-      "features": [
-        "Keterangan sesuai nada bicara merek",
-        "Pemeriksaan kata terlarang dan aturan tagar",
-        "Anggaran AI bulanan per merek",
-        "Setiap hasil melewati persetujuan"
-      ]
-    },
-    "automation": {
-      "description": "Otomatisasi pemicu / kondisi / tindakan, seperti pengingat tenggat.",
-      "features": [
-        "Pembuat pemicu / kondisi / tindakan",
-        "Memanggil webhook dan memperbarui Google Sheets",
-        "Riwayat eksekusi",
-        "Perlindungan dari perulangan dan eksekusi ganda"
-      ]
-    },
-    "socialAccounts": {
-      "description": "Hubungkan akun sosial hanya lewat API resmi dan pantau kesehatan token.",
-      "features": [
-        "Facebook Pages, Instagram, Threads, X, TikTok, YouTube, LINE OA",
-        "Peringatan sebelum token kedaluwarsa",
-        "Menampilkan kemampuan API asli tiap platform",
-        "Token akses dienkripsi saat disimpan"
-      ]
-    },
-    "integrations": {
-      "description": "Hubungkan CMS dan layanan luar untuk menarik artikel masuk dan mengirim peristiwa keluar.",
-      "features": [
-        "Ghost CMS dan WordPress",
-        "Webhook masuk dan keluar",
-        "Google Sheets",
-        "ChatGPT lewat MCP"
-      ]
-    }
-  },
   "dashboard": {
     "greeting": "Halo, {name}",
     "todayIs": "Hari ini {date}",
@@ -1441,7 +1312,7 @@
     "setupDone": "Selesai",
     "setupProgress": "{done} dari {total} langkah selesai",
     "widgetsTitle": "Penerbitan",
-    "widgetsNote": "Data langsung dari antrean dan kalender · widget berlabel Fase hadir bersama fase tersebut.",
+    "widgetsNote": "Data langsung dari antrean, kalender, dan laporan.",
     "widgets": {
       "todayPosts": "Postingan hari ini",
       "pendingApproval": "Menunggu persetujuan",
@@ -1719,7 +1590,7 @@
     "scopesCount": "{count, plural, other {# cakupan}}",
     "aiBadge": "Agen AI",
     "mcpTitle": "Server MCP untuk ChatGPT",
-    "mcpBody": "Server MCP hadir di Fase 4 agar ChatGPT bisa membuat draf, menjadwalkan, dan memeriksa status postingan lewat API key bercakupan sempit.",
+    "mcpBody": "ChatGPT dan asisten lain bisa membuat draf, menjadwalkan, dan memeriksa status postingan lewat server MCP, memakai API key bercakupan sempit.",
     "mcpPoints": [
       "Memakai API key agen AI yang dibuat di halaman ini",
       "AI bisa membuat draf, tetapi persetujuan tetap di tangan manusia",
@@ -1957,7 +1828,8 @@
     "post": "Postingan",
     "brand": "Merek",
     "newBrand": "Merek baru",
-    "connectAccount": "Hubungkan akun"
+    "connectAccount": "Hubungkan akun",
+    "verifyRegistration": "Selesaikan pembuatan akun Anda"
   },
   "errorPage": {
     "title": "Terjadi hal tak terduga"
@@ -2524,5 +2396,21 @@
     "analyst": "Analis",
     "viewer": "Pengamat",
     "ai_agent": "Agen AI"
+  },
+  "signUp": {
+    "emailSubtitle": "Masukkan alamat email Anda. Kami akan mengirim tautan untuk menyelesaikan pembuatan akun.",
+    "send": "Kirimi saya tautannya",
+    "sending": "Mengirim…",
+    "checkTitle": "Periksa email Anda",
+    "checkBody": "Jika {email} bisa dipakai untuk mendaftar, tautannya sedang dikirim. Tautan berlaku 24 jam.",
+    "verifyTitle": "Selesaikan pembuatan akun Anda",
+    "verifySubtitle": "Beri tahu kami nama Anda, beri nama ruang kerja, dan pilih kata sandi.",
+    "verifyFor": "Akun untuk",
+    "missingToken": "Tautan ini tidak lengkap. Buka lagi tautan dari email Anda.",
+    "again": "Minta tautan baru",
+    "unverifiedGoogle": "Alamat ini sudah punya akun yang belum pernah dikonfirmasi. Kami mengirim tautan lewat email untuk membuat kata sandi baru; setelah itu Anda bisa memakai Google.",
+    "unverifiedNotice": "Alamat email Anda belum dikonfirmasi. Atur ulang kata sandi untuk mengonfirmasinya.",
+    "unverifiedAction": "Atur ulang kata sandi",
+    "notYou": "Bukan alamat Anda? Tutup halaman ini dan tidak ada yang dibuat."
   }
 }

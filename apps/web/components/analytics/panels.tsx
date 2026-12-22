@@ -91,8 +91,8 @@ export function TopPostsPanel({ filter }: { filter: AnalyticsFilter }) {
                       <span className="flex items-center gap-2">
                         <ProviderMark provider={post.provider} />
                         <span className="min-w-0">
-                          <span className="block break-words">{post.title || dict.postList.untitled}</span>
-                          <span className="block text-xs text-muted-foreground">{post.account_name}</span>
+                          <span dir="auto" className="block break-words">{post.title || dict.postList.untitled}</span>
+                          <span dir="auto" className="block text-xs text-muted-foreground">{post.account_name}</span>
                         </span>
                         {post.external_url && isWebLink(post.external_url) ? (
                           <a href={post.external_url} target="_blank" rel="noopener noreferrer" aria-label={copy.open}>

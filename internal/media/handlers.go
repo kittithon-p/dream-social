@@ -2,6 +2,7 @@ package media
 
 import (
 	"bytes"
+	"context"
 	"crypto/sha256"
 	"encoding/json"
 	"errors"
@@ -22,6 +23,7 @@ import (
 	"github.com/kittithon-p/dream-social/internal/identity"
 	"github.com/kittithon-p/dream-social/internal/locales"
 	"github.com/kittithon-p/dream-social/internal/outbox"
+	"github.com/kittithon-p/dream-social/internal/plans"
 	"github.com/kittithon-p/dream-social/internal/platform/db"
 	"github.com/kittithon-p/dream-social/internal/platform/httpx"
 	"github.com/kittithon-p/dream-social/internal/platform/storage"
@@ -184,8 +186,12 @@ func (s *Service) handleCreateUpload(w http.ResponseWriter, r *http.Request) err
 	if err != nil {
 		return err
 	}
+	key = storage.IncomingPrefix + key // see handleComplete
 	var asset store.MediaAsset
 	err = db.InTx(ctx, s.Pool, func(q *store.Queries) error {
+		if err := s.Plans.Check(ctx, q, a.WorkspaceID, plans.Storage, float64(req.SizeBytes)); err != nil {
+			return err
+		}
 		var err error
 		asset, err = q.CreateMediaAsset(ctx, store.CreateMediaAssetParams{WorkspaceID: a.WorkspaceID, BrandID: brand.ID, FolderID: req.FolderID, Kind: info.kind,
 			Purpose: req.Purpose, Status: "uploading", StorageDriver: s.Store.Driver(), Bucket: s.Store.Bucket(), StorageKey: key, OriginalName: req.Filename,
@@ -229,11 +235,28 @@ func (s *Service) quarantine(r *http.Request, m store.MediaAsset, detected, code
 	return e
 }
 
+// completeTimeout bounds checking one upload, including the server-side copy of up to 5 GB.
+const completeTimeout = 10 * time.Minute
+
 func (s *Service) handleComplete(w http.ResponseWriter, r *http.Request) error {
-	ctx := r.Context()
+	// The copy below takes as long as the file is large, longer than an ordinary request may: a video that could only be
+	// copied partway would fail the same way on every retry.
+	_ = http.NewResponseController(w).SetWriteDeadline(time.Now().Add(completeTimeout + time.Minute))
+	ctx, cancel := context.WithTimeout(context.WithoutCancel(r.Context()), completeTimeout)
+	defer cancel()
+	r = r.WithContext(ctx)
 	a := identity.AccessFrom(ctx)
 	m, err := s.loadAsset(r, s.q())
 	if err != nil {
+		return err
+	}
+	unlock, err := lockUpload(ctx, m.ID)
+	if err != nil {
+		return err
+	}
+	defer unlock()
+	// Read again: whoever held the lock may have finished this upload.
+	if m, err = s.loadAsset(r, s.q()); err != nil {
 		return err
 	}
 	switch m.Status {
@@ -250,6 +273,26 @@ func (s *Service) handleComplete(w http.ResponseWriter, r *http.Request) error {
 	}
 	if err != nil {
 		return err
+	}
+	// The upload URL stays valid for a while and could replace the file after the check below. So the checks run on a
+	// copy under a key of its own, which no URL can write to, and that copy becomes the asset. Every call takes a new
+	// key: a second call cannot overwrite what the first one is checking.
+	uploaded := m.StorageKey
+	kept := false
+	if rest, ok := strings.CutPrefix(uploaded, storage.IncomingPrefix); ok && obj.Size == m.SizeBytes {
+		key := path.Join(path.Dir(rest), uuid.Must(uuid.NewV7()).String()+path.Ext(rest))
+		if err := s.Store.Copy(ctx, uploaded, key); err != nil {
+			return err
+		}
+		m.StorageKey = key
+		defer func() {
+			if !kept {
+				_ = s.Store.Delete(context.WithoutCancel(ctx), key)
+			}
+		}()
+		if obj, err = s.Store.Stat(ctx, key); err != nil {
+			return err
+		}
 	}
 	head, err := s.Store.ReadHead(ctx, m.StorageKey, 512)
 	if err != nil {
@@ -309,6 +352,12 @@ func (s *Service) handleComplete(w http.ResponseWriter, r *http.Request) error {
 		if err != nil {
 			return err
 		}
+		if m.StorageKey != uploaded {
+			if err := q.SetMediaStorageKey(ctx, store.SetMediaStorageKeyParams{ID: m.ID, StorageKey: m.StorageKey}); err != nil {
+				return err
+			}
+			out.StorageKey = m.StorageKey
+		}
 		if _, err := outbox.Enqueue(ctx, q, &a.WorkspaceID, TopicProcess, ProcessPayload{AssetID: m.ID}, time.Time{}); err != nil {
 			return err
 		}
@@ -321,6 +370,10 @@ func (s *Service) handleComplete(w http.ResponseWriter, r *http.Request) error {
 	})
 	if err != nil {
 		return err
+	}
+	if m.StorageKey != uploaded {
+		kept = true
+		_ = s.Store.Delete(ctx, uploaded)
 	}
 	httpx.Data(w, http.StatusOK, map[string]any{"asset": s.toDTO(ctx, out, 0), "duplicate": dupDTO(dup)})
 	return nil

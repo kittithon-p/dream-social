@@ -81,7 +81,7 @@ export function InvitationsPanel() {
             <TableBody>
               {invitations.data.map((invitation) => (
                 <TableRow key={invitation.id}>
-                  <TableCell className="ps-5 font-medium">{invitation.email}</TableCell>
+                  <TableCell dir="auto" className="ps-5 font-medium">{invitation.email}</TableCell>
                   <TableCell>{roleName({ name: invitationRole(invitation) ?? '' }, dict.roleNames)}</TableCell>
                   <TableCell className="hidden max-w-56 truncate text-muted-foreground md:table-cell">
                     {brandScopeLabel(invitation.all_brands, invitation.brand_ids, brands, dict.common.allBrands)}

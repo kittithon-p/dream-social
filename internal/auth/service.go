@@ -40,6 +40,7 @@ const (
 	mfaPendingTTL  = 10 * time.Minute
 	touchInterval  = 5 * time.Minute
 	resetTokenTTL  = time.Hour
+	forgotFloor    = 500 * time.Millisecond
 	invitationTTL  = 7 * 24 * time.Hour
 	recoveryCodesN = 10
 	maxEmailLen    = 254 // RFC 5321 path limit, the same as the users table
@@ -56,6 +57,7 @@ var (
 	ruleReauth       = ratelimit.Rule{Name: "reauth", Max: 5, Window: 15 * time.Minute}
 	ruleRegisterIP   = ratelimit.Rule{Name: "register_ip", Max: 5, Window: time.Hour}
 	ruleInvitationIP = ratelimit.Rule{Name: "invitation_ip", Max: 30, Window: time.Hour}
+	ruleRevokeKeys   = ratelimit.Rule{Name: "reset_revoke_keys", Max: 30, Window: time.Hour}
 	ruleAPIKey       = ratelimit.Rule{Name: "api_key", Max: 600, Window: time.Minute}
 )
 
@@ -148,7 +150,7 @@ func (s *Service) Authenticate(next http.Handler) http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		ctx := r.Context()
 		if authz := r.Header.Get("Authorization"); authz != "" {
-			p, err := s.authenticateAPIKey(ctx, authz)
+			p, err := s.authenticateAPIKey(ctx, authz, w.Header())
 			if err != nil {
 				httpx.WriteError(w, r, err)
 				return

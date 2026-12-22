@@ -152,7 +152,7 @@ func (s *Service) handleChangePassword(w http.ResponseWriter, r *http.Request) e
 	if reason := security.ValidatePassword(req.NewPassword, u.Email); reason != "" {
 		return httpx.Validation{"new_password": reason}.Err()
 	}
-	hash, err := security.HashPassword(req.NewPassword)
+	hash, err := security.HashPassword(ctx, req.NewPassword)
 	if err != nil {
 		return err
 	}
@@ -194,7 +194,7 @@ func (s *Service) reauthenticate(r *http.Request, userID uuid.UUID, password str
 		}
 		return u, nil
 	}
-	ok, _, err := security.VerifyPassword(*u.PasswordHash, password)
+	ok, _, err := security.VerifyPassword(ctx, *u.PasswordHash, password)
 	if err != nil {
 		return u, err
 	}
@@ -344,7 +344,7 @@ func replaceRecoveryCodes(r *http.Request, q *store.Queries, userID uuid.UUID, c
 		return err
 	}
 	for _, c := range codes {
-		h, err := security.HashPassword(c)
+		h, err := security.HashPassword(r.Context(), c)
 		if err != nil {
 			return err
 		}

@@ -5,6 +5,7 @@ import (
 
 	"github.com/google/uuid"
 
+	"github.com/kittithon-p/dream-social/internal/events"
 	"github.com/kittithon-p/dream-social/internal/store"
 )
 
@@ -92,5 +93,24 @@ func (e *Engine) RecomputePost(ctx context.Context, q *store.Queries, postID uui
 	if err := q.SetPostStatus(ctx, store.SetPostStatusParams{Status: agg, ID: post.ID}); err != nil {
 		return "", false, err
 	}
+	announce(ctx, q, post, agg, rows)
 	return agg, true, nil
+}
+
+// announce queues the event webhook of a post that reached a result. events.Emit cannot fail the publish.
+func announce(ctx context.Context, q *store.Queries, post store.Post, status string, rows []store.ListTargetsForVersionRow) {
+	event := map[string]string{StatusPublished: events.PostPublished, StatusPartiallyPublished: events.PostFailed,
+		StatusFailed: events.PostFailed, StatusUnknown: events.PostUnknown}[status]
+	if event == "" {
+		return
+	}
+	targets := make([]events.Target, len(rows))
+	for i, r := range rows {
+		code := ""
+		if r.LastErrorCode != nil {
+			code = events.Code(*r.LastErrorCode)
+		}
+		targets[i] = events.Target{ID: r.ID, Status: r.Status, ErrorCode: code}
+	}
+	events.Emit(ctx, q, events.Body{Event: event, WorkspaceID: post.WorkspaceID, BrandID: post.BrandID, PostID: &post.ID, Status: status, Targets: targets})
 }

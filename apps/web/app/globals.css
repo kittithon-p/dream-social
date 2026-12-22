@@ -197,3 +197,13 @@ html:lang(zh-Hans) { --font-sans: var(--font-plex-sans), 'PingFang SC', 'Noto Sa
 :is(.truncate, .whitespace-pre-wrap, .break-words) {
   unicode-bidi: plaintext;
 }
+
+/* Browsers give fieldsets min-width: min-content, which pushes long labels off narrow screens. */
+fieldset {
+  min-width: 0;
+}
+
+/* User-written text keeps its own direction (dir="auto") but stays aligned with a right-to-left page. */
+[dir='rtl'] :is(p, h1, h2, h3, span, dd, td, th, code)[dir='auto'] {
+  text-align: right;
+}

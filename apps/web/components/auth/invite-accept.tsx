@@ -119,7 +119,7 @@ function InviteBody({ token, invitation, signedInEmail }: { token: string; invit
       <dl className="mb-6 grid gap-1 rounded-md border border-border bg-card px-4 py-3 text-sm">
         <div className="flex justify-between gap-4">
           <dt className="text-muted-foreground">{dict.auth.email}</dt>
-          <dd className="truncate font-medium">{invitation.email}</dd>
+          <dd dir="auto" className="truncate font-medium">{invitation.email}</dd>
         </div>
         {invitation.expires_at ? (
           <div className="flex justify-between gap-4">

@@ -128,7 +128,7 @@ function Grant({ workspace, busy, onDecide }: { workspace: ConsentWorkspace; bus
         {workspace.brands.map((brand) => (
           <label key={brand.id} className="flex items-center gap-2 text-sm">
             <Checkbox checked={allBrands || brandIds.includes(brand.id)} disabled={allBrands || busy} onCheckedChange={(value) => setBrandIds((current) => toggle(current, brand.id, value === true))} />
-            {brand.name}
+            <bdi>{brand.name}</bdi>
           </label>
         ))}
         <label className="flex items-center gap-2 border-t border-border pt-2 text-sm">

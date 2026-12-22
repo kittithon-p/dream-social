@@ -4,6 +4,7 @@
 package media
 
 import (
+	"cmp"
 	"context"
 	"encoding/hex"
 	"encoding/json"
@@ -20,6 +21,7 @@ import (
 
 	"github.com/kittithon-p/dream-social/internal/config"
 	"github.com/kittithon-p/dream-social/internal/outbox"
+	"github.com/kittithon-p/dream-social/internal/plans"
 	"github.com/kittithon-p/dream-social/internal/platform/httpx"
 	"github.com/kittithon-p/dream-social/internal/platform/storage"
 	"github.com/kittithon-p/dream-social/internal/rbac"
@@ -36,7 +38,9 @@ type Config struct {
 	MaxVideoBytes  int64         // default 1 GiB
 	URLTTL         time.Duration // default signed GET lifetime (MEDIA_URL_TTL, default 6h)
 	UploadTTL      time.Duration // presigned PUT lifetime, default 15m
-	MaxImagePixels int64         // decompression-bomb guard, default 80 MP
+	MaxImagePixels int64         // decompression-bomb guard, default 40 MP
+	// DeletedRetention is how long the files of deleted media are kept (MEDIA_DELETED_RETENTION); 0 means 168h.
+	DeletedRetention time.Duration
 	// Transcoding queues videos for the transcoder (VIDEO_TRANSCODING). Off: videos are only inspected.
 	Transcoding bool
 }
@@ -55,13 +59,13 @@ func (c *Config) defaults() {
 		c.UploadTTL = 15 * time.Minute
 	}
 	if c.MaxImagePixels <= 0 {
-		c.MaxImagePixels = 80_000_000
+		c.MaxImagePixels = defaultMaxImagePixels
 	}
 }
 
 // ConfigFrom maps the application config.
 func ConfigFrom(c config.MediaConfig) Config {
-	return Config{MaxImageBytes: c.MaxImageBytes, MaxVideoBytes: c.MaxVideoBytes, URLTTL: c.URLTTL, Transcoding: c.Transcoding}
+	return Config{MaxImageBytes: c.MaxImageBytes, MaxVideoBytes: c.MaxVideoBytes, URLTTL: c.URLTTL, Transcoding: c.Transcoding, DeletedRetention: c.DeletedRetention}
 }
 
 // Service holds dependencies of the media API and worker handler.
@@ -71,8 +75,13 @@ type Service struct {
 	Cfg   Config
 	Video VideoProcessor
 	Log   *slog.Logger
+	// Plans holds the limits of a hosted installation; nil (the normal case) allows everything.
+	Plans *plans.Guard
 	now   func() time.Time
 	slot  chan struct{} // held while converting
+	// imageSlot is held while a picture is decoded; decoding is a test hook called while it is held.
+	imageSlot chan struct{}
+	decoding  func() (done func())
 }
 
 // New builds the service. video may be nil (NewVideoProcessor() picks ffmpeg when installed, else a no-op).
@@ -85,7 +94,7 @@ func New(pool *pgxpool.Pool, st storage.Storage, cfg Config, video VideoProcesso
 	if log == nil {
 		log = slog.Default()
 	}
-	return &Service{Pool: pool, Store: st, Cfg: cfg, Video: video, Log: log, now: time.Now, slot: make(chan struct{}, 1)}
+	return &Service{Pool: pool, Store: st, Cfg: cfg, Video: video, Log: log, now: time.Now, slot: make(chan struct{}, 1), imageSlot: make(chan struct{}, 1)}
 }
 
 // OpenStorage builds the configured driver. publicBaseURL is the origin browsers use to reach /api (APP_URL) and
@@ -196,18 +205,20 @@ type AssetDTO struct {
 	Variants        map[string]Variant `json:"variants"`
 	ProcessingError *string            `json:"processing_error"`
 	// Warning is a code about the installation, such as "transcoder_not_responding".
-	Warning      string     `json:"warning,omitempty"`
-	URL          *string    `json:"url"`
-	ThumbnailURL *string    `json:"thumbnail_url"`
-	URLExpiresAt *time.Time `json:"url_expires_at"`
-	CreatedAt    time.Time  `json:"created_at"`
-	UpdatedAt    time.Time  `json:"updated_at"`
+	Warning string `json:"warning,omitempty"`
+	// PurgeAfterHours is how long after deleting the files are removed for good.
+	PurgeAfterHours int        `json:"purge_after_hours"`
+	URL             *string    `json:"url"`
+	ThumbnailURL    *string    `json:"thumbnail_url"`
+	URLExpiresAt    *time.Time `json:"url_expires_at"`
+	CreatedAt       time.Time  `json:"created_at"`
+	UpdatedAt       time.Time  `json:"updated_at"`
 }
 
 func (s *Service) toDTO(ctx context.Context, a store.MediaAsset, ttl time.Duration) AssetDTO {
 	dto := AssetDTO{ID: a.ID, BrandID: a.BrandID, FolderID: a.FolderID, Kind: a.Kind, Purpose: a.Purpose, Status: a.Status, StorageDriver: a.StorageDriver,
 		StorageKey: a.StorageKey, OriginalName: a.OriginalName, MimeType: a.MimeType, SizeBytes: a.SizeBytes, Width: a.Width, Height: a.Height,
-		DurationMs: a.DurationMs, DuplicateOf: a.DuplicateOf, AltText: a.AltText, Tags: a.Tags, Metadata: a.Metadata, ProcessingError: a.ProcessingError, Warning: s.warning(ctx, a),
+		DurationMs: a.DurationMs, DuplicateOf: a.DuplicateOf, AltText: a.AltText, Tags: a.Tags, Metadata: a.Metadata, ProcessingError: a.ProcessingError, Warning: s.warning(ctx, a), PurgeAfterHours: int(cmp.Or(s.Cfg.DeletedRetention, DefaultDeletedRetention).Hours()),
 		CreatedAt: a.CreatedAt, UpdatedAt: a.UpdatedAt, Variants: map[string]Variant{}}
 	if len(a.Sha256) > 0 {
 		dto.SHA256 = hex.EncodeToString(a.Sha256)

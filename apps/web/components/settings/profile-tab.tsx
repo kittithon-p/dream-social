@@ -61,7 +61,7 @@ export function ProfileTab() {
         <div className="grid gap-1.5">
           <p className="text-sm font-medium">{dict.settings.profile.email}</p>
           <p className="flex flex-wrap items-center gap-2 text-sm">
-            {user.email}
+            <bdi>{user.email}</bdi>
             {user.email_verified ? (
               <span className="inline-flex items-center gap-1 text-xs text-success">
                 <BadgeCheck className="size-3.5" aria-hidden />

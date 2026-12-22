@@ -38,7 +38,7 @@ func (q *Queries) CompleteIdempotencyKeyForScope(ctx context.Context, arg Comple
 const createOAuthClient = `-- name: CreateOAuthClient :one
 INSERT INTO oauth_clients (client_id, client_name, redirect_uris, metadata_url, created_via, client_uri, logo_uri, metadata, metadata_expires_at, registration_ip)
 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10)
-RETURNING id, client_id, client_name, redirect_uris, metadata_url, created_via, client_uri, logo_uri, metadata, metadata_expires_at, registration_ip, disabled_at, created_at, updated_at
+RETURNING id, client_id, client_name, redirect_uris, metadata_url, created_via, client_uri, logo_uri, metadata, metadata_expires_at, registration_ip, disabled_at, created_at, updated_at, used_at
 `
 
 type CreateOAuthClientParams struct {
@@ -83,6 +83,7 @@ func (q *Queries) CreateOAuthClient(ctx context.Context, arg CreateOAuthClientPa
 		&i.DisabledAt,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.UsedAt,
 	)
 	return i, err
 }
@@ -248,6 +249,20 @@ func (q *Queries) DeletePendingOAuthCodesForUser(ctx context.Context, arg Delete
 	return result.RowsAffected(), nil
 }
 
+const deleteUnusedOAuthClients = `-- name: DeleteUnusedOAuthClients :execrows
+DELETE FROM oauth_clients c WHERE c.used_at IS NULL AND c.created_via <> 'static' AND c.created_at < $1
+  AND NOT EXISTS (SELECT 1 FROM oauth_authorization_codes a WHERE a.client_id = c.client_id)
+  AND NOT EXISTS (SELECT 1 FROM oauth_tokens t WHERE t.client_id = c.client_id)
+`
+
+func (q *Queries) DeleteUnusedOAuthClients(ctx context.Context, before time.Time) (int64, error) {
+	result, err := q.db.Exec(ctx, deleteUnusedOAuthClients, before)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const getMCPPostOrigin = `-- name: GetMCPPostOrigin :one
 SELECT post_id, workspace_id, oauth_client_id, user_id, tool, created_at FROM mcp_post_origins WHERE workspace_id = $1 AND post_id = $2
 `
@@ -273,7 +288,7 @@ func (q *Queries) GetMCPPostOrigin(ctx context.Context, arg GetMCPPostOriginPara
 
 const getOAuthClient = `-- name: GetOAuthClient :one
 
-SELECT id, client_id, client_name, redirect_uris, metadata_url, created_via, client_uri, logo_uri, metadata, metadata_expires_at, registration_ip, disabled_at, created_at, updated_at FROM oauth_clients WHERE client_id = $1 AND disabled_at IS NULL
+SELECT id, client_id, client_name, redirect_uris, metadata_url, created_via, client_uri, logo_uri, metadata, metadata_expires_at, registration_ip, disabled_at, created_at, updated_at, used_at FROM oauth_clients WHERE client_id = $1 AND disabled_at IS NULL
 `
 
 // OAuth 2.1 authorization server for MCP clients (internal/oauthserver) and MCP bookkeeping (internal/mcpserver).
@@ -295,6 +310,7 @@ func (q *Queries) GetOAuthClient(ctx context.Context, clientID string) (OauthCli
 		&i.DisabledAt,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.UsedAt,
 	)
 	return i, err
 }
@@ -573,6 +589,15 @@ func (q *Queries) LockOAuthUser(ctx context.Context, userID uuid.UUID) error {
 	return err
 }
 
+const markOAuthClientUsed = `-- name: MarkOAuthClientUsed :exec
+UPDATE oauth_clients SET used_at = now() WHERE client_id = $1
+`
+
+func (q *Queries) MarkOAuthClientUsed(ctx context.Context, clientID string) error {
+	_, err := q.db.Exec(ctx, markOAuthClientUsed, clientID)
+	return err
+}
+
 const markOAuthTokenRotated = `-- name: MarkOAuthTokenRotated :execrows
 UPDATE oauth_tokens SET rotated_at = now() WHERE id = $1 AND rotated_at IS NULL AND revoked_at IS NULL
 `
@@ -667,7 +692,7 @@ VALUES ($1, $2, $3, $1, 'cimd', $4, $5, $6, $7)
 ON CONFLICT (client_id) DO UPDATE SET client_name = EXCLUDED.client_name, redirect_uris = EXCLUDED.redirect_uris, client_uri = EXCLUDED.client_uri,
   logo_uri = EXCLUDED.logo_uri, metadata = EXCLUDED.metadata, metadata_expires_at = EXCLUDED.metadata_expires_at, updated_at = now()
 WHERE oauth_clients.created_via = 'cimd'
-RETURNING id, client_id, client_name, redirect_uris, metadata_url, created_via, client_uri, logo_uri, metadata, metadata_expires_at, registration_ip, disabled_at, created_at, updated_at
+RETURNING id, client_id, client_name, redirect_uris, metadata_url, created_via, client_uri, logo_uri, metadata, metadata_expires_at, registration_ip, disabled_at, created_at, updated_at, used_at
 `
 
 type UpsertCIMDClientParams struct {
@@ -706,6 +731,7 @@ func (q *Queries) UpsertCIMDClient(ctx context.Context, arg UpsertCIMDClientPara
 		&i.DisabledAt,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.UsedAt,
 	)
 	return i, err
 }

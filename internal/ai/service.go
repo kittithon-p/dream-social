@@ -17,6 +17,7 @@ import (
 
 	"github.com/kittithon-p/dream-social/internal/identity"
 	"github.com/kittithon-p/dream-social/internal/notify"
+	"github.com/kittithon-p/dream-social/internal/plans"
 	"github.com/kittithon-p/dream-social/internal/platform/db"
 	"github.com/kittithon-p/dream-social/internal/platform/httpx"
 	"github.com/kittithon-p/dream-social/internal/platform/safehttp"
@@ -73,6 +74,8 @@ type Service struct {
 	Now      func() time.Time
 	// CallTimeout limits one provider call; 0 means 90 seconds.
 	CallTimeout time.Duration
+	// Plans holds the limits of a hosted installation; nil (the normal case) allows everything.
+	Plans *plans.Guard
 
 	public, local *http.Client
 	// baseURLs overrides the official API addresses (tests).
@@ -244,6 +247,9 @@ func (s *Service) Generate(ctx context.Context, req Request) (Result, error) {
 		if err := json.Unmarshal(brand.AiSettings, &settings); err != nil {
 			return err
 		}
+		if err := s.Plans.Feature(ctx, q, req.WorkspaceID, plans.FeatureAI); err != nil {
+			return err
+		}
 		budget = MonthlyBudgetUSD(brand.AiSettings)
 		list, err := q.AIListProviders(ctx, req.WorkspaceID)
 		if err != nil {
@@ -267,6 +273,10 @@ func (s *Service) Generate(ctx context.Context, req Request) (Result, error) {
 		} else {
 			spent, err := q.AISpentThisMonth(ctx, store.AISpentThisMonthParams{BrandID: &req.BrandID, UsageMonth: month})
 			if err != nil {
+				return err
+			}
+			// The plan limits all brands of the workspace together; the brand budget still applies.
+			if err := s.Plans.Check(ctx, q, req.WorkspaceID, plans.AIUSD, float64(*usd)/1e6); err != nil {
 				return err
 			}
 			if spent.SpentUsdMicros+*usd > int64(math.Round(budget*1e6)) {

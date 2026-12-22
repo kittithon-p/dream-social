@@ -1,0 +1,1944 @@
+error account_disabled
+error account_in_other_brand
+error account_in_use
+error account_unavailable
+error ai_agent_cannot_approve
+error ai_agent_forbidden
+error ai_budget_exceeded
+error ai_not_configured
+error ai_price_unknown
+error ai_provider_error
+error ai_self_approval_forbidden
+error all_brands_required
+error already_approved
+error already_member
+error already_pending
+error already_resumed
+error approval_required
+error automation_paused
+error boards_unavailable
+error body_too_large
+error brand_inactive
+error brand_mismatch
+error brand_scope
+error confirmation_required
+error connect_failed
+error content_changed
+error content_invalid
+error credential_missing
+error csrf_failed
+error data_changed
+error email_taken
+error engine_unavailable
+error fetch_failed
+error file_too_large
+error forbidden
+error idempotency_in_progress
+error idempotency_key_reused
+error idempotency_secret_not_replayable
+error image_too_many_pixels
+error image_unreadable
+error instance_connect_not_supported
+error internal_error
+error invalid_api_key
+error invalid_code
+error invalid_credentials
+error invalid_external_url
+error invalid_idempotency_key
+error invalid_if_match
+error invalid_json
+error invalid_response
+error invalid_state
+error invalid_status
+error invalid_time
+error invalid_token
+error invitation_exists
+error last_owner
+error manual_connect_not_supported
+error media_in_use
+error media_not_uploading
+error media_type_mismatch
+error method_not_allowed
+error mfa_required
+error mfa_session_missing
+error mock_disabled
+error network_error
+error no_accounts
+error no_approval_request
+error no_article
+error no_available_slot
+error no_content
+error no_grantable_scope
+error no_password
+error no_pending_approval
+error no_scope_selected
+error no_webhook
+error not_approved
+error not_editable
+error not_failed
+error not_found
+error not_pinterest
+error not_revocable
+error nothing_to_cancel
+error oauth_code_missing
+error oauth_denied
+error oauth_exchange_failed
+error oauth_not_supported
+error oauth_state_invalid
+error origin_mismatch
+error payload_too_large
+error permission_denied
+error person_required
+error post_processing
+error preview_failed
+error provider_unavailable
+error rate_limited
+error role_escalation
+error role_in_use
+error schedule_rule_violation
+error scope_escalation
+error self_approval_forbidden
+error self_change
+error session_expired
+error session_required
+error sheet_access_denied
+error sheet_activate_required
+error sheet_column_missing
+error sheet_empty
+error sheet_header_changed
+error sheet_key_invalid
+error sheet_not_found
+error sheet_only
+error sheet_rate_limited
+error sheet_row_bad_date
+error sheet_row_bad_url
+error sheet_row_duplicate
+error sheet_row_no_key
+error sheet_row_no_title
+error sheet_too_large
+error sheet_unreachable
+error sign_in_required
+error signup_disabled
+error size_mismatch
+error ssrf_blocked
+error sync_not_supported
+error system_role
+error totp_already_enabled
+error totp_not_enabled
+error totp_not_setup
+error unauthenticated
+error unsupported_media_type
+error upload_missing
+error url_blocked
+error validation_failed
+error version_conflict
+error version_superseded
+error webhook_disabled
+error webhook_limit
+operation DELETE /api/v1/workspaces/{workspaceID}/event-webhooks/{webhookID}
+operation DELETE /api/v1/workspaces/{workspaceID}/posts/{postID}
+operation GET /api/v1/me
+operation GET /api/v1/workspaces
+operation GET /api/v1/workspaces/{workspaceID}
+operation GET /api/v1/workspaces/{workspaceID}/analytics/overview
+operation GET /api/v1/workspaces/{workspaceID}/analytics/posts/{postID}
+operation GET /api/v1/workspaces/{workspaceID}/approvals
+operation GET /api/v1/workspaces/{workspaceID}/brands
+operation GET /api/v1/workspaces/{workspaceID}/brands/{brandID}
+operation GET /api/v1/workspaces/{workspaceID}/calendar
+operation GET /api/v1/workspaces/{workspaceID}/event-webhooks
+operation GET /api/v1/workspaces/{workspaceID}/event-webhooks/{webhookID}/deliveries
+operation GET /api/v1/workspaces/{workspaceID}/media
+operation GET /api/v1/workspaces/{workspaceID}/media/{mediaID}
+operation GET /api/v1/workspaces/{workspaceID}/posts
+operation GET /api/v1/workspaces/{workspaceID}/posts/{postID}
+operation GET /api/v1/workspaces/{workspaceID}/queue
+operation GET /api/v1/workspaces/{workspaceID}/social-accounts
+operation GET /api/v1/workspaces/{workspaceID}/social-accounts/{accountID}
+operation PATCH /api/v1/workspaces/{workspaceID}/posts/{postID}
+operation POST /api/v1/workspaces/{workspaceID}/event-webhooks
+operation POST /api/v1/workspaces/{workspaceID}/event-webhooks/{webhookID}/deliveries/{deliveryID}/redeliver
+operation POST /api/v1/workspaces/{workspaceID}/event-webhooks/{webhookID}/enable
+operation POST /api/v1/workspaces/{workspaceID}/event-webhooks/{webhookID}/ping
+operation POST /api/v1/workspaces/{workspaceID}/event-webhooks/{webhookID}/rotate-secret
+operation POST /api/v1/workspaces/{workspaceID}/media/uploads
+operation POST /api/v1/workspaces/{workspaceID}/media/{mediaID}/complete
+operation POST /api/v1/workspaces/{workspaceID}/posts
+operation POST /api/v1/workspaces/{workspaceID}/posts/{postID}/approve
+operation POST /api/v1/workspaces/{workspaceID}/posts/{postID}/cancel
+operation POST /api/v1/workspaces/{workspaceID}/posts/{postID}/publish-now
+operation POST /api/v1/workspaces/{workspaceID}/posts/{postID}/reject
+operation POST /api/v1/workspaces/{workspaceID}/posts/{postID}/request-changes
+operation POST /api/v1/workspaces/{workspaceID}/posts/{postID}/schedule
+operation POST /api/v1/workspaces/{workspaceID}/posts/{postID}/submit
+param DELETE /api/v1/workspaces/{workspaceID}/event-webhooks/{webhookID} path webhookID string (uuid)
+param DELETE /api/v1/workspaces/{workspaceID}/event-webhooks/{webhookID} path workspaceID string (uuid)
+param DELETE /api/v1/workspaces/{workspaceID}/posts/{postID} path postID string (uuid)
+param DELETE /api/v1/workspaces/{workspaceID}/posts/{postID} path workspaceID string (uuid)
+param GET /api/v1/workspaces/{workspaceID} path workspaceID string (uuid)
+param GET /api/v1/workspaces/{workspaceID}/analytics/overview path workspaceID string (uuid)
+param GET /api/v1/workspaces/{workspaceID}/analytics/overview query brand_id string (uuid)
+param GET /api/v1/workspaces/{workspaceID}/analytics/overview query from string (date)
+param GET /api/v1/workspaces/{workspaceID}/analytics/overview query provider string
+param GET /api/v1/workspaces/{workspaceID}/analytics/overview query simulated boolean
+param GET /api/v1/workspaces/{workspaceID}/analytics/overview query social_account_id string (uuid)
+param GET /api/v1/workspaces/{workspaceID}/analytics/overview query to string (date)
+param GET /api/v1/workspaces/{workspaceID}/analytics/posts/{postID} path postID string (uuid)
+param GET /api/v1/workspaces/{workspaceID}/analytics/posts/{postID} path workspaceID string (uuid)
+param GET /api/v1/workspaces/{workspaceID}/analytics/posts/{postID} query brand_id string (uuid)
+param GET /api/v1/workspaces/{workspaceID}/analytics/posts/{postID} query from string (date)
+param GET /api/v1/workspaces/{workspaceID}/analytics/posts/{postID} query provider string
+param GET /api/v1/workspaces/{workspaceID}/analytics/posts/{postID} query simulated boolean
+param GET /api/v1/workspaces/{workspaceID}/analytics/posts/{postID} query social_account_id string (uuid)
+param GET /api/v1/workspaces/{workspaceID}/analytics/posts/{postID} query to string (date)
+param GET /api/v1/workspaces/{workspaceID}/approvals path workspaceID string (uuid)
+param GET /api/v1/workspaces/{workspaceID}/brands path workspaceID string (uuid)
+param GET /api/v1/workspaces/{workspaceID}/brands/{brandID} path brandID string (uuid)
+param GET /api/v1/workspaces/{workspaceID}/brands/{brandID} path workspaceID string (uuid)
+param GET /api/v1/workspaces/{workspaceID}/calendar path workspaceID string (uuid)
+param GET /api/v1/workspaces/{workspaceID}/calendar query brand_id string (uuid)
+param GET /api/v1/workspaces/{workspaceID}/calendar query from string
+param GET /api/v1/workspaces/{workspaceID}/calendar query timezone string
+param GET /api/v1/workspaces/{workspaceID}/calendar query to string
+param GET /api/v1/workspaces/{workspaceID}/event-webhooks path workspaceID string (uuid)
+param GET /api/v1/workspaces/{workspaceID}/event-webhooks/{webhookID}/deliveries path webhookID string (uuid)
+param GET /api/v1/workspaces/{workspaceID}/event-webhooks/{webhookID}/deliveries path workspaceID string (uuid)
+param GET /api/v1/workspaces/{workspaceID}/event-webhooks/{webhookID}/deliveries query cursor string (uuid)
+param GET /api/v1/workspaces/{workspaceID}/media path workspaceID string (uuid)
+param GET /api/v1/workspaces/{workspaceID}/media query brand_id string (uuid)
+param GET /api/v1/workspaces/{workspaceID}/media query cursor string (uuid)
+param GET /api/v1/workspaces/{workspaceID}/media query folder_id string (uuid)
+param GET /api/v1/workspaces/{workspaceID}/media query kind string [image, video, gif]
+param GET /api/v1/workspaces/{workspaceID}/media query limit integer
+param GET /api/v1/workspaces/{workspaceID}/media query q string
+param GET /api/v1/workspaces/{workspaceID}/media query tag string
+param GET /api/v1/workspaces/{workspaceID}/media/{mediaID} path mediaID string (uuid)
+param GET /api/v1/workspaces/{workspaceID}/media/{mediaID} path workspaceID string (uuid)
+param GET /api/v1/workspaces/{workspaceID}/media/{mediaID} query url_ttl integer
+param GET /api/v1/workspaces/{workspaceID}/posts path workspaceID string (uuid)
+param GET /api/v1/workspaces/{workspaceID}/posts query brand_id string (uuid)
+param GET /api/v1/workspaces/{workspaceID}/posts query campaign_id string (uuid)
+param GET /api/v1/workspaces/{workspaceID}/posts query cursor string (uuid)
+param GET /api/v1/workspaces/{workspaceID}/posts query limit integer
+param GET /api/v1/workspaces/{workspaceID}/posts query q string
+param GET /api/v1/workspaces/{workspaceID}/posts query status string
+param GET /api/v1/workspaces/{workspaceID}/posts/{postID} path postID string (uuid)
+param GET /api/v1/workspaces/{workspaceID}/posts/{postID} path workspaceID string (uuid)
+param GET /api/v1/workspaces/{workspaceID}/queue path workspaceID string (uuid)
+param GET /api/v1/workspaces/{workspaceID}/queue query brand_id string (uuid)
+param GET /api/v1/workspaces/{workspaceID}/queue query limit integer
+param GET /api/v1/workspaces/{workspaceID}/social-accounts path workspaceID string (uuid)
+param GET /api/v1/workspaces/{workspaceID}/social-accounts query brand_id string (uuid)
+param GET /api/v1/workspaces/{workspaceID}/social-accounts/{accountID} path accountID string (uuid)
+param GET /api/v1/workspaces/{workspaceID}/social-accounts/{accountID} path workspaceID string (uuid)
+param PATCH /api/v1/workspaces/{workspaceID}/posts/{postID} header If-Match string
+param PATCH /api/v1/workspaces/{workspaceID}/posts/{postID} path postID string (uuid)
+param PATCH /api/v1/workspaces/{workspaceID}/posts/{postID} path workspaceID string (uuid)
+param POST /api/v1/workspaces/{workspaceID}/event-webhooks path workspaceID string (uuid)
+param POST /api/v1/workspaces/{workspaceID}/event-webhooks/{webhookID}/deliveries/{deliveryID}/redeliver path deliveryID string (uuid)
+param POST /api/v1/workspaces/{workspaceID}/event-webhooks/{webhookID}/deliveries/{deliveryID}/redeliver path webhookID string (uuid)
+param POST /api/v1/workspaces/{workspaceID}/event-webhooks/{webhookID}/deliveries/{deliveryID}/redeliver path workspaceID string (uuid)
+param POST /api/v1/workspaces/{workspaceID}/event-webhooks/{webhookID}/enable path webhookID string (uuid)
+param POST /api/v1/workspaces/{workspaceID}/event-webhooks/{webhookID}/enable path workspaceID string (uuid)
+param POST /api/v1/workspaces/{workspaceID}/event-webhooks/{webhookID}/ping path webhookID string (uuid)
+param POST /api/v1/workspaces/{workspaceID}/event-webhooks/{webhookID}/ping path workspaceID string (uuid)
+param POST /api/v1/workspaces/{workspaceID}/event-webhooks/{webhookID}/rotate-secret path webhookID string (uuid)
+param POST /api/v1/workspaces/{workspaceID}/event-webhooks/{webhookID}/rotate-secret path workspaceID string (uuid)
+param POST /api/v1/workspaces/{workspaceID}/media/uploads path workspaceID string (uuid)
+param POST /api/v1/workspaces/{workspaceID}/media/{mediaID}/complete path mediaID string (uuid)
+param POST /api/v1/workspaces/{workspaceID}/media/{mediaID}/complete path workspaceID string (uuid)
+param POST /api/v1/workspaces/{workspaceID}/posts path workspaceID string (uuid)
+param POST /api/v1/workspaces/{workspaceID}/posts/{postID}/approve path postID string (uuid)
+param POST /api/v1/workspaces/{workspaceID}/posts/{postID}/approve path workspaceID string (uuid)
+param POST /api/v1/workspaces/{workspaceID}/posts/{postID}/cancel path postID string (uuid)
+param POST /api/v1/workspaces/{workspaceID}/posts/{postID}/cancel path workspaceID string (uuid)
+param POST /api/v1/workspaces/{workspaceID}/posts/{postID}/publish-now path postID string (uuid)
+param POST /api/v1/workspaces/{workspaceID}/posts/{postID}/publish-now path workspaceID string (uuid)
+param POST /api/v1/workspaces/{workspaceID}/posts/{postID}/reject path postID string (uuid)
+param POST /api/v1/workspaces/{workspaceID}/posts/{postID}/reject path workspaceID string (uuid)
+param POST /api/v1/workspaces/{workspaceID}/posts/{postID}/request-changes path postID string (uuid)
+param POST /api/v1/workspaces/{workspaceID}/posts/{postID}/request-changes path workspaceID string (uuid)
+param POST /api/v1/workspaces/{workspaceID}/posts/{postID}/schedule path postID string (uuid)
+param POST /api/v1/workspaces/{workspaceID}/posts/{postID}/schedule path workspaceID string (uuid)
+param POST /api/v1/workspaces/{workspaceID}/posts/{postID}/submit path postID string (uuid)
+param POST /api/v1/workspaces/{workspaceID}/posts/{postID}/submit path workspaceID string (uuid)
+request PATCH /api/v1/workspaces/{workspaceID}/posts/{postID} brand_id string (uuid)
+request PATCH /api/v1/workspaces/{workspaceID}/posts/{postID} campaign_id string|null (uuid)
+request PATCH /api/v1/workspaces/{workspaceID}/posts/{postID} caption string
+request PATCH /api/v1/workspaces/{workspaceID}/posts/{postID} change_note string
+request PATCH /api/v1/workspaces/{workspaceID}/posts/{postID} content_kind string [feed, reel, story, poster, carousel, video, text]
+request PATCH /api/v1/workspaces/{workspaceID}/posts/{postID} expires_at string|null (date-time)
+request PATCH /api/v1/workspaces/{workspaceID}/posts/{postID} first_comment string
+request PATCH /api/v1/workspaces/{workspaceID}/posts/{postID} hashtags array
+request PATCH /api/v1/workspaces/{workspaceID}/posts/{postID} hashtags[] string
+request PATCH /api/v1/workspaces/{workspaceID}/posts/{postID} link_url string|null
+request PATCH /api/v1/workspaces/{workspaceID}/posts/{postID} lock_version integer
+request PATCH /api/v1/workspaces/{workspaceID}/posts/{postID} media array
+request PATCH /api/v1/workspaces/{workspaceID}/posts/{postID} media[] object
+request PATCH /api/v1/workspaces/{workspaceID}/posts/{postID} media[].alt_text string
+request PATCH /api/v1/workspaces/{workspaceID}/posts/{postID} media[].crop object
+request PATCH /api/v1/workspaces/{workspaceID}/posts/{postID} media[].media_asset_id string (uuid)
+request PATCH /api/v1/workspaces/{workspaceID}/posts/{postID} media[].position integer
+request PATCH /api/v1/workspaces/{workspaceID}/posts/{postID} media[].target_social_account_id string|null (uuid)
+request PATCH /api/v1/workspaces/{workspaceID}/posts/{postID} platform_overrides object
+request PATCH /api/v1/workspaces/{workspaceID}/posts/{postID} targets array
+request PATCH /api/v1/workspaces/{workspaceID}/posts/{postID} targets[] object
+request PATCH /api/v1/workspaces/{workspaceID}/posts/{postID} targets[].caption string
+request PATCH /api/v1/workspaces/{workspaceID}/posts/{postID} targets[].content_format string [feed, reel, story, carousel, video, short, text, pin, broadcast]
+request PATCH /api/v1/workspaces/{workspaceID}/posts/{postID} targets[].first_comment string
+request PATCH /api/v1/workspaces/{workspaceID}/posts/{postID} targets[].options object
+request PATCH /api/v1/workspaces/{workspaceID}/posts/{postID} targets[].social_account_id string (uuid)
+request PATCH /api/v1/workspaces/{workspaceID}/posts/{postID} title string
+request PATCH /api/v1/workspaces/{workspaceID}/posts/{postID} utm object
+request PATCH /api/v1/workspaces/{workspaceID}/posts/{postID} utm.utm_campaign string
+request PATCH /api/v1/workspaces/{workspaceID}/posts/{postID} utm.utm_content string
+request PATCH /api/v1/workspaces/{workspaceID}/posts/{postID} utm.utm_medium string
+request PATCH /api/v1/workspaces/{workspaceID}/posts/{postID} utm.utm_source string
+request PATCH /api/v1/workspaces/{workspaceID}/posts/{postID} utm.utm_term string
+request POST /api/v1/workspaces/{workspaceID}/event-webhooks brand_id string|null (uuid)
+request POST /api/v1/workspaces/{workspaceID}/event-webhooks events array
+request POST /api/v1/workspaces/{workspaceID}/event-webhooks events[] string [post.published, post.failed, post.unknown, post.review_requested, approval.decided]
+request POST /api/v1/workspaces/{workspaceID}/event-webhooks name string
+request POST /api/v1/workspaces/{workspaceID}/event-webhooks url string
+request POST /api/v1/workspaces/{workspaceID}/media/uploads alt_text string
+request POST /api/v1/workspaces/{workspaceID}/media/uploads brand_id string (uuid)
+request POST /api/v1/workspaces/{workspaceID}/media/uploads content_type string [image/jpeg, image/png, image/webp, image/gif, video/mp4, video/quicktime]
+request POST /api/v1/workspaces/{workspaceID}/media/uploads filename string
+request POST /api/v1/workspaces/{workspaceID}/media/uploads folder_id string|null (uuid)
+request POST /api/v1/workspaces/{workspaceID}/media/uploads purpose string [poster, reel, image, video, thumbnail]
+request POST /api/v1/workspaces/{workspaceID}/media/uploads size_bytes integer
+request POST /api/v1/workspaces/{workspaceID}/media/uploads tags array
+request POST /api/v1/workspaces/{workspaceID}/media/uploads tags[] string
+request POST /api/v1/workspaces/{workspaceID}/posts brand_id string (uuid)
+request POST /api/v1/workspaces/{workspaceID}/posts campaign_id string|null (uuid)
+request POST /api/v1/workspaces/{workspaceID}/posts caption string
+request POST /api/v1/workspaces/{workspaceID}/posts change_note string
+request POST /api/v1/workspaces/{workspaceID}/posts content_kind string [feed, reel, story, poster, carousel, video, text]
+request POST /api/v1/workspaces/{workspaceID}/posts expires_at string|null (date-time)
+request POST /api/v1/workspaces/{workspaceID}/posts first_comment string
+request POST /api/v1/workspaces/{workspaceID}/posts hashtags array
+request POST /api/v1/workspaces/{workspaceID}/posts hashtags[] string
+request POST /api/v1/workspaces/{workspaceID}/posts link_url string|null
+request POST /api/v1/workspaces/{workspaceID}/posts lock_version integer
+request POST /api/v1/workspaces/{workspaceID}/posts media array
+request POST /api/v1/workspaces/{workspaceID}/posts media[] object
+request POST /api/v1/workspaces/{workspaceID}/posts media[].alt_text string
+request POST /api/v1/workspaces/{workspaceID}/posts media[].crop object
+request POST /api/v1/workspaces/{workspaceID}/posts media[].media_asset_id string (uuid)
+request POST /api/v1/workspaces/{workspaceID}/posts media[].position integer
+request POST /api/v1/workspaces/{workspaceID}/posts media[].target_social_account_id string|null (uuid)
+request POST /api/v1/workspaces/{workspaceID}/posts platform_overrides object
+request POST /api/v1/workspaces/{workspaceID}/posts targets array
+request POST /api/v1/workspaces/{workspaceID}/posts targets[] object
+request POST /api/v1/workspaces/{workspaceID}/posts targets[].caption string
+request POST /api/v1/workspaces/{workspaceID}/posts targets[].content_format string [feed, reel, story, carousel, video, short, text, pin, broadcast]
+request POST /api/v1/workspaces/{workspaceID}/posts targets[].first_comment string
+request POST /api/v1/workspaces/{workspaceID}/posts targets[].options object
+request POST /api/v1/workspaces/{workspaceID}/posts targets[].social_account_id string (uuid)
+request POST /api/v1/workspaces/{workspaceID}/posts title string
+request POST /api/v1/workspaces/{workspaceID}/posts utm object
+request POST /api/v1/workspaces/{workspaceID}/posts utm.utm_campaign string
+request POST /api/v1/workspaces/{workspaceID}/posts utm.utm_content string
+request POST /api/v1/workspaces/{workspaceID}/posts utm.utm_medium string
+request POST /api/v1/workspaces/{workspaceID}/posts utm.utm_source string
+request POST /api/v1/workspaces/{workspaceID}/posts utm.utm_term string
+request POST /api/v1/workspaces/{workspaceID}/posts/{postID}/approve comment string
+request POST /api/v1/workspaces/{workspaceID}/posts/{postID}/approve content_hash string
+request POST /api/v1/workspaces/{workspaceID}/posts/{postID}/cancel reason string
+request POST /api/v1/workspaces/{workspaceID}/posts/{postID}/reject comment string
+request POST /api/v1/workspaces/{workspaceID}/posts/{postID}/reject content_hash string
+request POST /api/v1/workspaces/{workspaceID}/posts/{postID}/request-changes comment string
+request POST /api/v1/workspaces/{workspaceID}/posts/{postID}/request-changes content_hash string
+request POST /api/v1/workspaces/{workspaceID}/posts/{postID}/schedule at string (date-time)
+request POST /api/v1/workspaces/{workspaceID}/posts/{postID}/schedule local_date string (date)
+request POST /api/v1/workspaces/{workspaceID}/posts/{postID}/schedule local_time string
+request POST /api/v1/workspaces/{workspaceID}/posts/{postID}/schedule mode string [at, queue, next_slot]
+request POST /api/v1/workspaces/{workspaceID}/posts/{postID}/schedule timezone string
+request POST /api/v1/workspaces/{workspaceID}/posts/{postID}/submit comment string
+request POST /api/v1/workspaces/{workspaceID}/posts/{postID}/submit content_hash string
+require DELETE /api/v1/workspaces/{workspaceID}/event-webhooks/{webhookID} path webhookID
+require DELETE /api/v1/workspaces/{workspaceID}/event-webhooks/{webhookID} path workspaceID
+require DELETE /api/v1/workspaces/{workspaceID}/posts/{postID} path postID
+require DELETE /api/v1/workspaces/{workspaceID}/posts/{postID} path workspaceID
+require GET /api/v1/workspaces/{workspaceID} path workspaceID
+require GET /api/v1/workspaces/{workspaceID}/analytics/overview path workspaceID
+require GET /api/v1/workspaces/{workspaceID}/analytics/posts/{postID} path postID
+require GET /api/v1/workspaces/{workspaceID}/analytics/posts/{postID} path workspaceID
+require GET /api/v1/workspaces/{workspaceID}/approvals path workspaceID
+require GET /api/v1/workspaces/{workspaceID}/brands path workspaceID
+require GET /api/v1/workspaces/{workspaceID}/brands/{brandID} path brandID
+require GET /api/v1/workspaces/{workspaceID}/brands/{brandID} path workspaceID
+require GET /api/v1/workspaces/{workspaceID}/calendar path workspaceID
+require GET /api/v1/workspaces/{workspaceID}/calendar query from
+require GET /api/v1/workspaces/{workspaceID}/calendar query to
+require GET /api/v1/workspaces/{workspaceID}/event-webhooks path workspaceID
+require GET /api/v1/workspaces/{workspaceID}/event-webhooks/{webhookID}/deliveries path webhookID
+require GET /api/v1/workspaces/{workspaceID}/event-webhooks/{webhookID}/deliveries path workspaceID
+require GET /api/v1/workspaces/{workspaceID}/media path workspaceID
+require GET /api/v1/workspaces/{workspaceID}/media/{mediaID} path mediaID
+require GET /api/v1/workspaces/{workspaceID}/media/{mediaID} path workspaceID
+require GET /api/v1/workspaces/{workspaceID}/posts path workspaceID
+require GET /api/v1/workspaces/{workspaceID}/posts/{postID} path postID
+require GET /api/v1/workspaces/{workspaceID}/posts/{postID} path workspaceID
+require GET /api/v1/workspaces/{workspaceID}/queue path workspaceID
+require GET /api/v1/workspaces/{workspaceID}/social-accounts path workspaceID
+require GET /api/v1/workspaces/{workspaceID}/social-accounts/{accountID} path accountID
+require GET /api/v1/workspaces/{workspaceID}/social-accounts/{accountID} path workspaceID
+require PATCH /api/v1/workspaces/{workspaceID}/posts/{postID} body media[].media_asset_id
+require PATCH /api/v1/workspaces/{workspaceID}/posts/{postID} body targets[].social_account_id
+require PATCH /api/v1/workspaces/{workspaceID}/posts/{postID} path postID
+require PATCH /api/v1/workspaces/{workspaceID}/posts/{postID} path workspaceID
+require POST /api/v1/workspaces/{workspaceID}/event-webhooks body events
+require POST /api/v1/workspaces/{workspaceID}/event-webhooks body name
+require POST /api/v1/workspaces/{workspaceID}/event-webhooks body url
+require POST /api/v1/workspaces/{workspaceID}/event-webhooks path workspaceID
+require POST /api/v1/workspaces/{workspaceID}/event-webhooks/{webhookID}/deliveries/{deliveryID}/redeliver path deliveryID
+require POST /api/v1/workspaces/{workspaceID}/event-webhooks/{webhookID}/deliveries/{deliveryID}/redeliver path webhookID
+require POST /api/v1/workspaces/{workspaceID}/event-webhooks/{webhookID}/deliveries/{deliveryID}/redeliver path workspaceID
+require POST /api/v1/workspaces/{workspaceID}/event-webhooks/{webhookID}/enable path webhookID
+require POST /api/v1/workspaces/{workspaceID}/event-webhooks/{webhookID}/enable path workspaceID
+require POST /api/v1/workspaces/{workspaceID}/event-webhooks/{webhookID}/ping path webhookID
+require POST /api/v1/workspaces/{workspaceID}/event-webhooks/{webhookID}/ping path workspaceID
+require POST /api/v1/workspaces/{workspaceID}/event-webhooks/{webhookID}/rotate-secret path webhookID
+require POST /api/v1/workspaces/{workspaceID}/event-webhooks/{webhookID}/rotate-secret path workspaceID
+require POST /api/v1/workspaces/{workspaceID}/media/uploads body brand_id
+require POST /api/v1/workspaces/{workspaceID}/media/uploads body content_type
+require POST /api/v1/workspaces/{workspaceID}/media/uploads body filename
+require POST /api/v1/workspaces/{workspaceID}/media/uploads body size_bytes
+require POST /api/v1/workspaces/{workspaceID}/media/uploads path workspaceID
+require POST /api/v1/workspaces/{workspaceID}/media/{mediaID}/complete path mediaID
+require POST /api/v1/workspaces/{workspaceID}/media/{mediaID}/complete path workspaceID
+require POST /api/v1/workspaces/{workspaceID}/posts body media[].media_asset_id
+require POST /api/v1/workspaces/{workspaceID}/posts body targets[].social_account_id
+require POST /api/v1/workspaces/{workspaceID}/posts path workspaceID
+require POST /api/v1/workspaces/{workspaceID}/posts/{postID}/approve path postID
+require POST /api/v1/workspaces/{workspaceID}/posts/{postID}/approve path workspaceID
+require POST /api/v1/workspaces/{workspaceID}/posts/{postID}/cancel path postID
+require POST /api/v1/workspaces/{workspaceID}/posts/{postID}/cancel path workspaceID
+require POST /api/v1/workspaces/{workspaceID}/posts/{postID}/publish-now path postID
+require POST /api/v1/workspaces/{workspaceID}/posts/{postID}/publish-now path workspaceID
+require POST /api/v1/workspaces/{workspaceID}/posts/{postID}/reject path postID
+require POST /api/v1/workspaces/{workspaceID}/posts/{postID}/reject path workspaceID
+require POST /api/v1/workspaces/{workspaceID}/posts/{postID}/request-changes path postID
+require POST /api/v1/workspaces/{workspaceID}/posts/{postID}/request-changes path workspaceID
+require POST /api/v1/workspaces/{workspaceID}/posts/{postID}/schedule body mode
+require POST /api/v1/workspaces/{workspaceID}/posts/{postID}/schedule path postID
+require POST /api/v1/workspaces/{workspaceID}/posts/{postID}/schedule path workspaceID
+require POST /api/v1/workspaces/{workspaceID}/posts/{postID}/submit path postID
+require POST /api/v1/workspaces/{workspaceID}/posts/{postID}/submit path workspaceID
+response DELETE /api/v1/workspaces/{workspaceID}/event-webhooks/{webhookID} 204
+response DELETE /api/v1/workspaces/{workspaceID}/event-webhooks/{webhookID} 404
+response DELETE /api/v1/workspaces/{workspaceID}/event-webhooks/{webhookID} 404 error object
+response DELETE /api/v1/workspaces/{workspaceID}/event-webhooks/{webhookID} 404 error.code string
+response DELETE /api/v1/workspaces/{workspaceID}/event-webhooks/{webhookID} 404 error.details object
+response DELETE /api/v1/workspaces/{workspaceID}/event-webhooks/{webhookID} 404 error.message string
+response DELETE /api/v1/workspaces/{workspaceID}/event-webhooks/{webhookID} 404 error.params object
+response DELETE /api/v1/workspaces/{workspaceID}/event-webhooks/{webhookID} 404 request_id string
+response DELETE /api/v1/workspaces/{workspaceID}/posts/{postID} 204
+response DELETE /api/v1/workspaces/{workspaceID}/posts/{postID} 404
+response DELETE /api/v1/workspaces/{workspaceID}/posts/{postID} 404 error object
+response DELETE /api/v1/workspaces/{workspaceID}/posts/{postID} 404 error.code string
+response DELETE /api/v1/workspaces/{workspaceID}/posts/{postID} 404 error.details object
+response DELETE /api/v1/workspaces/{workspaceID}/posts/{postID} 404 error.message string
+response DELETE /api/v1/workspaces/{workspaceID}/posts/{postID} 404 error.params object
+response DELETE /api/v1/workspaces/{workspaceID}/posts/{postID} 404 request_id string
+response DELETE /api/v1/workspaces/{workspaceID}/posts/{postID} 409
+response DELETE /api/v1/workspaces/{workspaceID}/posts/{postID} 409 error object
+response DELETE /api/v1/workspaces/{workspaceID}/posts/{postID} 409 error.code string
+response DELETE /api/v1/workspaces/{workspaceID}/posts/{postID} 409 error.details object
+response DELETE /api/v1/workspaces/{workspaceID}/posts/{postID} 409 error.message string
+response DELETE /api/v1/workspaces/{workspaceID}/posts/{postID} 409 error.params object
+response DELETE /api/v1/workspaces/{workspaceID}/posts/{postID} 409 request_id string
+response GET /api/v1/me 200
+response GET /api/v1/me 200 data object
+response GET /api/v1/me 200 data.user object
+response GET /api/v1/me 200 data.user.created_at string (date-time)
+response GET /api/v1/me 200 data.user.display_name string
+response GET /api/v1/me 200 data.user.email string (email)
+response GET /api/v1/me 200 data.user.email_verified boolean
+response GET /api/v1/me 200 data.user.has_password boolean
+response GET /api/v1/me 200 data.user.id string (uuid)
+response GET /api/v1/me 200 data.user.is_super_admin boolean
+response GET /api/v1/me 200 data.user.locale string
+response GET /api/v1/me 200 data.user.timezone string
+response GET /api/v1/me 200 data.user.totp_enabled boolean
+response GET /api/v1/me 200 data.workspaces array
+response GET /api/v1/me 200 data.workspaces[] object
+response GET /api/v1/me 200 data.workspaces[].id string (uuid)
+response GET /api/v1/me 200 data.workspaces[].name string
+response GET /api/v1/me 200 data.workspaces[].role_key string
+response GET /api/v1/me 200 data.workspaces[].role_name string
+response GET /api/v1/me 200 data.workspaces[].slug string
+response GET /api/v1/me 200 data.workspaces[].timezone string
+response GET /api/v1/me 401
+response GET /api/v1/me 401 error object
+response GET /api/v1/me 401 error.code string
+response GET /api/v1/me 401 error.details object
+response GET /api/v1/me 401 error.message string
+response GET /api/v1/me 401 error.params object
+response GET /api/v1/me 401 request_id string
+response GET /api/v1/workspaces 200
+response GET /api/v1/workspaces 200 data array
+response GET /api/v1/workspaces 200 data[] object
+response GET /api/v1/workspaces 200 data[].created_at string (date-time)
+response GET /api/v1/workspaces 200 data[].currency string
+response GET /api/v1/workspaces 200 data[].id string (uuid)
+response GET /api/v1/workspaces 200 data[].locale string
+response GET /api/v1/workspaces 200 data[].name string
+response GET /api/v1/workspaces 200 data[].plan_code string
+response GET /api/v1/workspaces 200 data[].slug string
+response GET /api/v1/workspaces 200 data[].timezone string
+response GET /api/v1/workspaces 200 data[].updated_at string (date-time)
+response GET /api/v1/workspaces/{workspaceID} 200
+response GET /api/v1/workspaces/{workspaceID} 200 data object
+response GET /api/v1/workspaces/{workspaceID} 200 data.access object
+response GET /api/v1/workspaces/{workspaceID} 200 data.access.all_brands boolean
+response GET /api/v1/workspaces/{workspaceID} 200 data.access.brand_ids array
+response GET /api/v1/workspaces/{workspaceID} 200 data.access.brand_ids[] string (uuid)
+response GET /api/v1/workspaces/{workspaceID} 200 data.access.permissions array
+response GET /api/v1/workspaces/{workspaceID} 200 data.access.permissions[] string
+response GET /api/v1/workspaces/{workspaceID} 200 data.access.role_key string
+response GET /api/v1/workspaces/{workspaceID} 200 data.access.role_name string
+response GET /api/v1/workspaces/{workspaceID} 200 data.workspace object
+response GET /api/v1/workspaces/{workspaceID} 200 data.workspace.created_at string (date-time)
+response GET /api/v1/workspaces/{workspaceID} 200 data.workspace.currency string
+response GET /api/v1/workspaces/{workspaceID} 200 data.workspace.id string (uuid)
+response GET /api/v1/workspaces/{workspaceID} 200 data.workspace.locale string
+response GET /api/v1/workspaces/{workspaceID} 200 data.workspace.name string
+response GET /api/v1/workspaces/{workspaceID} 200 data.workspace.plan_code string
+response GET /api/v1/workspaces/{workspaceID} 200 data.workspace.slug string
+response GET /api/v1/workspaces/{workspaceID} 200 data.workspace.timezone string
+response GET /api/v1/workspaces/{workspaceID} 200 data.workspace.updated_at string (date-time)
+response GET /api/v1/workspaces/{workspaceID} 404
+response GET /api/v1/workspaces/{workspaceID} 404 error object
+response GET /api/v1/workspaces/{workspaceID} 404 error.code string
+response GET /api/v1/workspaces/{workspaceID} 404 error.details object
+response GET /api/v1/workspaces/{workspaceID} 404 error.message string
+response GET /api/v1/workspaces/{workspaceID} 404 error.params object
+response GET /api/v1/workspaces/{workspaceID} 404 request_id string
+response GET /api/v1/workspaces/{workspaceID}/analytics/overview 200
+response GET /api/v1/workspaces/{workspaceID}/analytics/overview 200 data object
+response GET /api/v1/workspaces/{workspaceID}/analytics/overview 403
+response GET /api/v1/workspaces/{workspaceID}/analytics/overview 403 error object
+response GET /api/v1/workspaces/{workspaceID}/analytics/overview 403 error.code string
+response GET /api/v1/workspaces/{workspaceID}/analytics/overview 403 error.details object
+response GET /api/v1/workspaces/{workspaceID}/analytics/overview 403 error.message string
+response GET /api/v1/workspaces/{workspaceID}/analytics/overview 403 error.params object
+response GET /api/v1/workspaces/{workspaceID}/analytics/overview 403 request_id string
+response GET /api/v1/workspaces/{workspaceID}/analytics/overview 404
+response GET /api/v1/workspaces/{workspaceID}/analytics/overview 404 error object
+response GET /api/v1/workspaces/{workspaceID}/analytics/overview 404 error.code string
+response GET /api/v1/workspaces/{workspaceID}/analytics/overview 404 error.details object
+response GET /api/v1/workspaces/{workspaceID}/analytics/overview 404 error.message string
+response GET /api/v1/workspaces/{workspaceID}/analytics/overview 404 error.params object
+response GET /api/v1/workspaces/{workspaceID}/analytics/overview 404 request_id string
+response GET /api/v1/workspaces/{workspaceID}/analytics/overview 422
+response GET /api/v1/workspaces/{workspaceID}/analytics/overview 422 error object
+response GET /api/v1/workspaces/{workspaceID}/analytics/overview 422 error.code string
+response GET /api/v1/workspaces/{workspaceID}/analytics/overview 422 error.details object
+response GET /api/v1/workspaces/{workspaceID}/analytics/overview 422 error.message string
+response GET /api/v1/workspaces/{workspaceID}/analytics/overview 422 error.params object
+response GET /api/v1/workspaces/{workspaceID}/analytics/overview 422 request_id string
+response GET /api/v1/workspaces/{workspaceID}/analytics/posts/{postID} 200
+response GET /api/v1/workspaces/{workspaceID}/analytics/posts/{postID} 200 data object
+response GET /api/v1/workspaces/{workspaceID}/analytics/posts/{postID} 403
+response GET /api/v1/workspaces/{workspaceID}/analytics/posts/{postID} 403 error object
+response GET /api/v1/workspaces/{workspaceID}/analytics/posts/{postID} 403 error.code string
+response GET /api/v1/workspaces/{workspaceID}/analytics/posts/{postID} 403 error.details object
+response GET /api/v1/workspaces/{workspaceID}/analytics/posts/{postID} 403 error.message string
+response GET /api/v1/workspaces/{workspaceID}/analytics/posts/{postID} 403 error.params object
+response GET /api/v1/workspaces/{workspaceID}/analytics/posts/{postID} 403 request_id string
+response GET /api/v1/workspaces/{workspaceID}/analytics/posts/{postID} 404
+response GET /api/v1/workspaces/{workspaceID}/analytics/posts/{postID} 404 error object
+response GET /api/v1/workspaces/{workspaceID}/analytics/posts/{postID} 404 error.code string
+response GET /api/v1/workspaces/{workspaceID}/analytics/posts/{postID} 404 error.details object
+response GET /api/v1/workspaces/{workspaceID}/analytics/posts/{postID} 404 error.message string
+response GET /api/v1/workspaces/{workspaceID}/analytics/posts/{postID} 404 error.params object
+response GET /api/v1/workspaces/{workspaceID}/analytics/posts/{postID} 404 request_id string
+response GET /api/v1/workspaces/{workspaceID}/analytics/posts/{postID} 422
+response GET /api/v1/workspaces/{workspaceID}/analytics/posts/{postID} 422 error object
+response GET /api/v1/workspaces/{workspaceID}/analytics/posts/{postID} 422 error.code string
+response GET /api/v1/workspaces/{workspaceID}/analytics/posts/{postID} 422 error.details object
+response GET /api/v1/workspaces/{workspaceID}/analytics/posts/{postID} 422 error.message string
+response GET /api/v1/workspaces/{workspaceID}/analytics/posts/{postID} 422 error.params object
+response GET /api/v1/workspaces/{workspaceID}/analytics/posts/{postID} 422 request_id string
+response GET /api/v1/workspaces/{workspaceID}/approvals 200
+response GET /api/v1/workspaces/{workspaceID}/approvals 200 data array
+response GET /api/v1/workspaces/{workspaceID}/approvals 200 data[] object
+response GET /api/v1/workspaces/{workspaceID}/approvals 200 data[].brand_id string (uuid)
+response GET /api/v1/workspaces/{workspaceID}/approvals 200 data[].caption string
+response GET /api/v1/workspaces/{workspaceID}/approvals 200 data[].content_hash string
+response GET /api/v1/workspaces/{workspaceID}/approvals 200 data[].content_kind string
+response GET /api/v1/workspaces/{workspaceID}/approvals 200 data[].decided_at string|null (date-time)
+response GET /api/v1/workspaces/{workspaceID}/approvals 200 data[].id string (uuid)
+response GET /api/v1/workspaces/{workspaceID}/approvals 200 data[].levels_approved integer
+response GET /api/v1/workspaces/{workspaceID}/approvals 200 data[].levels_required integer
+response GET /api/v1/workspaces/{workspaceID}/approvals 200 data[].policy_snapshot object
+response GET /api/v1/workspaces/{workspaceID}/approvals 200 data[].post_id string (uuid)
+response GET /api/v1/workspaces/{workspaceID}/approvals 200 data[].post_version_id string (uuid)
+response GET /api/v1/workspaces/{workspaceID}/approvals 200 data[].risk_level string [low, normal, high]
+response GET /api/v1/workspaces/{workspaceID}/approvals 200 data[].status string [pending, approved, rejected, changes_requested, superseded, revoked, cancelled]
+response GET /api/v1/workspaces/{workspaceID}/approvals 200 data[].submitted_at string (date-time)
+response GET /api/v1/workspaces/{workspaceID}/approvals 200 data[].submitted_by_type string
+response GET /api/v1/workspaces/{workspaceID}/approvals 200 data[].title string
+response GET /api/v1/workspaces/{workspaceID}/approvals 200 data[].version_no integer
+response GET /api/v1/workspaces/{workspaceID}/brands 200
+response GET /api/v1/workspaces/{workspaceID}/brands 200 data array
+response GET /api/v1/workspaces/{workspaceID}/brands 200 data[] object
+response GET /api/v1/workspaces/{workspaceID}/brands 200 data[].ai_settings object
+response GET /api/v1/workspaces/{workspaceID}/brands 200 data[].ai_settings.content_guidelines string
+response GET /api/v1/workspaces/{workspaceID}/brands 200 data[].ai_settings.cta_rules string
+response GET /api/v1/workspaces/{workspaceID}/brands 200 data[].ai_settings.forbidden_words array
+response GET /api/v1/workspaces/{workspaceID}/brands 200 data[].ai_settings.forbidden_words[] string
+response GET /api/v1/workspaces/{workspaceID}/brands 200 data[].ai_settings.hashtag_rules string
+response GET /api/v1/workspaces/{workspaceID}/brands 200 data[].ai_settings.logo_rules string
+response GET /api/v1/workspaces/{workspaceID}/brands 200 data[].ai_settings.model string
+response GET /api/v1/workspaces/{workspaceID}/brands 200 data[].ai_settings.monthly_budget_usd number
+response GET /api/v1/workspaces/{workspaceID}/brands 200 data[].ai_settings.system_prompt string
+response GET /api/v1/workspaces/{workspaceID}/brands 200 data[].ai_settings.target_audience string
+response GET /api/v1/workspaces/{workspaceID}/brands 200 data[].ai_settings.tone_of_voice string
+response GET /api/v1/workspaces/{workspaceID}/brands 200 data[].approval_policy object
+response GET /api/v1/workspaces/{workspaceID}/brands 200 data[].approval_policy.allow_ai_self_approval boolean default false
+response GET /api/v1/workspaces/{workspaceID}/brands 200 data[].approval_policy.levels integer
+response GET /api/v1/workspaces/{workspaceID}/brands 200 data[].approval_policy.mode string [manual, automatic, risk_based]
+response GET /api/v1/workspaces/{workspaceID}/brands 200 data[].approval_policy.require_different_approver boolean default false
+response GET /api/v1/workspaces/{workspaceID}/brands 200 data[].color string
+response GET /api/v1/workspaces/{workspaceID}/brands 200 data[].created_at string (date-time)
+response GET /api/v1/workspaces/{workspaceID}/brands 200 data[].default_language string
+response GET /api/v1/workspaces/{workspaceID}/brands 200 data[].description string
+response GET /api/v1/workspaces/{workspaceID}/brands 200 data[].guidelines string
+response GET /api/v1/workspaces/{workspaceID}/brands 200 data[].id string (uuid)
+response GET /api/v1/workspaces/{workspaceID}/brands 200 data[].name string
+response GET /api/v1/workspaces/{workspaceID}/brands 200 data[].publishing_rules object
+response GET /api/v1/workspaces/{workspaceID}/brands 200 data[].publishing_rules.block_expired_content boolean default true
+response GET /api/v1/workspaces/{workspaceID}/brands 200 data[].publishing_rules.daily_post_limit integer
+response GET /api/v1/workspaces/{workspaceID}/brands 200 data[].publishing_rules.duplicate_check boolean default true
+response GET /api/v1/workspaces/{workspaceID}/brands 200 data[].publishing_rules.min_interval_minutes integer default 120
+response GET /api/v1/workspaces/{workspaceID}/brands 200 data[].publishing_rules.reels_min_lead_minutes integer default 45
+response GET /api/v1/workspaces/{workspaceID}/brands 200 data[].slug string
+response GET /api/v1/workspaces/{workspaceID}/brands 200 data[].status string [active, archived]
+response GET /api/v1/workspaces/{workspaceID}/brands 200 data[].timezone string
+response GET /api/v1/workspaces/{workspaceID}/brands 200 data[].updated_at string (date-time)
+response GET /api/v1/workspaces/{workspaceID}/brands 200 data[].workspace_id string (uuid)
+response GET /api/v1/workspaces/{workspaceID}/brands/{brandID} 200
+response GET /api/v1/workspaces/{workspaceID}/brands/{brandID} 200 data object
+response GET /api/v1/workspaces/{workspaceID}/brands/{brandID} 200 data.ai_settings object
+response GET /api/v1/workspaces/{workspaceID}/brands/{brandID} 200 data.ai_settings.content_guidelines string
+response GET /api/v1/workspaces/{workspaceID}/brands/{brandID} 200 data.ai_settings.cta_rules string
+response GET /api/v1/workspaces/{workspaceID}/brands/{brandID} 200 data.ai_settings.forbidden_words array
+response GET /api/v1/workspaces/{workspaceID}/brands/{brandID} 200 data.ai_settings.forbidden_words[] string
+response GET /api/v1/workspaces/{workspaceID}/brands/{brandID} 200 data.ai_settings.hashtag_rules string
+response GET /api/v1/workspaces/{workspaceID}/brands/{brandID} 200 data.ai_settings.logo_rules string
+response GET /api/v1/workspaces/{workspaceID}/brands/{brandID} 200 data.ai_settings.model string
+response GET /api/v1/workspaces/{workspaceID}/brands/{brandID} 200 data.ai_settings.monthly_budget_usd number
+response GET /api/v1/workspaces/{workspaceID}/brands/{brandID} 200 data.ai_settings.system_prompt string
+response GET /api/v1/workspaces/{workspaceID}/brands/{brandID} 200 data.ai_settings.target_audience string
+response GET /api/v1/workspaces/{workspaceID}/brands/{brandID} 200 data.ai_settings.tone_of_voice string
+response GET /api/v1/workspaces/{workspaceID}/brands/{brandID} 200 data.approval_policy object
+response GET /api/v1/workspaces/{workspaceID}/brands/{brandID} 200 data.approval_policy.allow_ai_self_approval boolean default false
+response GET /api/v1/workspaces/{workspaceID}/brands/{brandID} 200 data.approval_policy.levels integer
+response GET /api/v1/workspaces/{workspaceID}/brands/{brandID} 200 data.approval_policy.mode string [manual, automatic, risk_based]
+response GET /api/v1/workspaces/{workspaceID}/brands/{brandID} 200 data.approval_policy.require_different_approver boolean default false
+response GET /api/v1/workspaces/{workspaceID}/brands/{brandID} 200 data.color string
+response GET /api/v1/workspaces/{workspaceID}/brands/{brandID} 200 data.created_at string (date-time)
+response GET /api/v1/workspaces/{workspaceID}/brands/{brandID} 200 data.default_language string
+response GET /api/v1/workspaces/{workspaceID}/brands/{brandID} 200 data.description string
+response GET /api/v1/workspaces/{workspaceID}/brands/{brandID} 200 data.guidelines string
+response GET /api/v1/workspaces/{workspaceID}/brands/{brandID} 200 data.id string (uuid)
+response GET /api/v1/workspaces/{workspaceID}/brands/{brandID} 200 data.name string
+response GET /api/v1/workspaces/{workspaceID}/brands/{brandID} 200 data.publishing_rules object
+response GET /api/v1/workspaces/{workspaceID}/brands/{brandID} 200 data.publishing_rules.block_expired_content boolean default true
+response GET /api/v1/workspaces/{workspaceID}/brands/{brandID} 200 data.publishing_rules.daily_post_limit integer
+response GET /api/v1/workspaces/{workspaceID}/brands/{brandID} 200 data.publishing_rules.duplicate_check boolean default true
+response GET /api/v1/workspaces/{workspaceID}/brands/{brandID} 200 data.publishing_rules.min_interval_minutes integer default 120
+response GET /api/v1/workspaces/{workspaceID}/brands/{brandID} 200 data.publishing_rules.reels_min_lead_minutes integer default 45
+response GET /api/v1/workspaces/{workspaceID}/brands/{brandID} 200 data.slug string
+response GET /api/v1/workspaces/{workspaceID}/brands/{brandID} 200 data.status string [active, archived]
+response GET /api/v1/workspaces/{workspaceID}/brands/{brandID} 200 data.timezone string
+response GET /api/v1/workspaces/{workspaceID}/brands/{brandID} 200 data.updated_at string (date-time)
+response GET /api/v1/workspaces/{workspaceID}/brands/{brandID} 200 data.workspace_id string (uuid)
+response GET /api/v1/workspaces/{workspaceID}/brands/{brandID} 404
+response GET /api/v1/workspaces/{workspaceID}/brands/{brandID} 404 error object
+response GET /api/v1/workspaces/{workspaceID}/brands/{brandID} 404 error.code string
+response GET /api/v1/workspaces/{workspaceID}/brands/{brandID} 404 error.details object
+response GET /api/v1/workspaces/{workspaceID}/brands/{brandID} 404 error.message string
+response GET /api/v1/workspaces/{workspaceID}/brands/{brandID} 404 error.params object
+response GET /api/v1/workspaces/{workspaceID}/brands/{brandID} 404 request_id string
+response GET /api/v1/workspaces/{workspaceID}/calendar 200
+response GET /api/v1/workspaces/{workspaceID}/calendar 200 data array
+response GET /api/v1/workspaces/{workspaceID}/calendar 200 data[] object
+response GET /api/v1/workspaces/{workspaceID}/calendar 200 data[].account_name string
+response GET /api/v1/workspaces/{workspaceID}/calendar 200 data[].at string (date-time)
+response GET /api/v1/workspaces/{workspaceID}/calendar 200 data[].brand_id string (uuid)
+response GET /api/v1/workspaces/{workspaceID}/calendar 200 data[].campaign_id string|null (uuid)
+response GET /api/v1/workspaces/{workspaceID}/calendar 200 data[].caption_excerpt string
+response GET /api/v1/workspaces/{workspaceID}/calendar 200 data[].content_format string
+response GET /api/v1/workspaces/{workspaceID}/calendar 200 data[].content_kind string
+response GET /api/v1/workspaces/{workspaceID}/calendar 200 data[].external_url string|null
+response GET /api/v1/workspaces/{workspaceID}/calendar 200 data[].post_id string (uuid)
+response GET /api/v1/workspaces/{workspaceID}/calendar 200 data[].provider string
+response GET /api/v1/workspaces/{workspaceID}/calendar 200 data[].published_at string|null (date-time)
+response GET /api/v1/workspaces/{workspaceID}/calendar 200 data[].scheduled_at string|null (date-time)
+response GET /api/v1/workspaces/{workspaceID}/calendar 200 data[].social_account_id string (uuid)
+response GET /api/v1/workspaces/{workspaceID}/calendar 200 data[].status string
+response GET /api/v1/workspaces/{workspaceID}/calendar 200 data[].target_id string (uuid)
+response GET /api/v1/workspaces/{workspaceID}/calendar 200 data[].title string
+response GET /api/v1/workspaces/{workspaceID}/calendar 404
+response GET /api/v1/workspaces/{workspaceID}/calendar 404 error object
+response GET /api/v1/workspaces/{workspaceID}/calendar 404 error.code string
+response GET /api/v1/workspaces/{workspaceID}/calendar 404 error.details object
+response GET /api/v1/workspaces/{workspaceID}/calendar 404 error.message string
+response GET /api/v1/workspaces/{workspaceID}/calendar 404 error.params object
+response GET /api/v1/workspaces/{workspaceID}/calendar 404 request_id string
+response GET /api/v1/workspaces/{workspaceID}/calendar 422
+response GET /api/v1/workspaces/{workspaceID}/calendar 422 error object
+response GET /api/v1/workspaces/{workspaceID}/calendar 422 error.code string
+response GET /api/v1/workspaces/{workspaceID}/calendar 422 error.details object
+response GET /api/v1/workspaces/{workspaceID}/calendar 422 error.message string
+response GET /api/v1/workspaces/{workspaceID}/calendar 422 error.params object
+response GET /api/v1/workspaces/{workspaceID}/calendar 422 request_id string
+response GET /api/v1/workspaces/{workspaceID}/event-webhooks 200
+response GET /api/v1/workspaces/{workspaceID}/event-webhooks 200 data array
+response GET /api/v1/workspaces/{workspaceID}/event-webhooks 200 data[] object
+response GET /api/v1/workspaces/{workspaceID}/event-webhooks 200 data[].active boolean
+response GET /api/v1/workspaces/{workspaceID}/event-webhooks 200 data[].brand_id string|null (uuid)
+response GET /api/v1/workspaces/{workspaceID}/event-webhooks 200 data[].created_at string (date-time)
+response GET /api/v1/workspaces/{workspaceID}/event-webhooks 200 data[].disabled_at string|null (date-time)
+response GET /api/v1/workspaces/{workspaceID}/event-webhooks 200 data[].disabled_reason string|null [failing, creator_lost_access, <nil>]
+response GET /api/v1/workspaces/{workspaceID}/event-webhooks 200 data[].events array
+response GET /api/v1/workspaces/{workspaceID}/event-webhooks 200 data[].events[] string [post.published, post.failed, post.unknown, post.review_requested, approval.decided]
+response GET /api/v1/workspaces/{workspaceID}/event-webhooks 200 data[].failing_since string|null (date-time)
+response GET /api/v1/workspaces/{workspaceID}/event-webhooks 200 data[].failure_count integer
+response GET /api/v1/workspaces/{workspaceID}/event-webhooks 200 data[].id string (uuid)
+response GET /api/v1/workspaces/{workspaceID}/event-webhooks 200 data[].name string
+response GET /api/v1/workspaces/{workspaceID}/event-webhooks 200 data[].secret string
+response GET /api/v1/workspaces/{workspaceID}/event-webhooks 200 data[].url string
+response GET /api/v1/workspaces/{workspaceID}/event-webhooks/{webhookID}/deliveries 200
+response GET /api/v1/workspaces/{workspaceID}/event-webhooks/{webhookID}/deliveries 200 data array
+response GET /api/v1/workspaces/{workspaceID}/event-webhooks/{webhookID}/deliveries 200 data[] object
+response GET /api/v1/workspaces/{workspaceID}/event-webhooks/{webhookID}/deliveries 200 data[].attempts array
+response GET /api/v1/workspaces/{workspaceID}/event-webhooks/{webhookID}/deliveries 200 data[].attempts[] object
+response GET /api/v1/workspaces/{workspaceID}/event-webhooks/{webhookID}/deliveries 200 data[].attempts[].at string (date-time)
+response GET /api/v1/workspaces/{workspaceID}/event-webhooks/{webhookID}/deliveries 200 data[].attempts[].duration_ms integer
+response GET /api/v1/workspaces/{workspaceID}/event-webhooks/{webhookID}/deliveries 200 data[].attempts[].error string|null [unreachable, http_status, <nil>]
+response GET /api/v1/workspaces/{workspaceID}/event-webhooks/{webhookID}/deliveries 200 data[].attempts[].ok boolean
+response GET /api/v1/workspaces/{workspaceID}/event-webhooks/{webhookID}/deliveries 200 data[].attempts[].response_status integer|null
+response GET /api/v1/workspaces/{workspaceID}/event-webhooks/{webhookID}/deliveries 200 data[].created_at string (date-time)
+response GET /api/v1/workspaces/{workspaceID}/event-webhooks/{webhookID}/deliveries 200 data[].delivery_id string
+response GET /api/v1/workspaces/{workspaceID}/event-webhooks/{webhookID}/deliveries 200 data[].event string
+response GET /api/v1/workspaces/{workspaceID}/event-webhooks/{webhookID}/deliveries 200 data[].id string (uuid)
+response GET /api/v1/workspaces/{workspaceID}/event-webhooks/{webhookID}/deliveries 200 data[].payload object
+response GET /api/v1/workspaces/{workspaceID}/event-webhooks/{webhookID}/deliveries 200 data[].payload.brand_id string (uuid)
+response GET /api/v1/workspaces/{workspaceID}/event-webhooks/{webhookID}/deliveries 200 data[].payload.decision string [approved, rejected, changes_requested, revoked, auto_approved]
+response GET /api/v1/workspaces/{workspaceID}/event-webhooks/{webhookID}/deliveries 200 data[].payload.event string
+response GET /api/v1/workspaces/{workspaceID}/event-webhooks/{webhookID}/deliveries 200 data[].payload.id string (uuid)
+response GET /api/v1/workspaces/{workspaceID}/event-webhooks/{webhookID}/deliveries 200 data[].payload.post_id string (uuid)
+response GET /api/v1/workspaces/{workspaceID}/event-webhooks/{webhookID}/deliveries 200 data[].payload.status string
+response GET /api/v1/workspaces/{workspaceID}/event-webhooks/{webhookID}/deliveries 200 data[].payload.targets array
+response GET /api/v1/workspaces/{workspaceID}/event-webhooks/{webhookID}/deliveries 200 data[].payload.targets[] object
+response GET /api/v1/workspaces/{workspaceID}/event-webhooks/{webhookID}/deliveries 200 data[].payload.targets[].error_code string
+response GET /api/v1/workspaces/{workspaceID}/event-webhooks/{webhookID}/deliveries 200 data[].payload.targets[].id string (uuid)
+response GET /api/v1/workspaces/{workspaceID}/event-webhooks/{webhookID}/deliveries 200 data[].payload.targets[].status string
+response GET /api/v1/workspaces/{workspaceID}/event-webhooks/{webhookID}/deliveries 200 data[].payload.time string (date-time)
+response GET /api/v1/workspaces/{workspaceID}/event-webhooks/{webhookID}/deliveries 200 data[].payload.workspace_id string (uuid)
+response GET /api/v1/workspaces/{workspaceID}/event-webhooks/{webhookID}/deliveries 200 data[].status string [pending, delivered, failed, ignored]
+response GET /api/v1/workspaces/{workspaceID}/event-webhooks/{webhookID}/deliveries 200 next_cursor string|null (uuid)
+response GET /api/v1/workspaces/{workspaceID}/event-webhooks/{webhookID}/deliveries 404
+response GET /api/v1/workspaces/{workspaceID}/event-webhooks/{webhookID}/deliveries 404 error object
+response GET /api/v1/workspaces/{workspaceID}/event-webhooks/{webhookID}/deliveries 404 error.code string
+response GET /api/v1/workspaces/{workspaceID}/event-webhooks/{webhookID}/deliveries 404 error.details object
+response GET /api/v1/workspaces/{workspaceID}/event-webhooks/{webhookID}/deliveries 404 error.message string
+response GET /api/v1/workspaces/{workspaceID}/event-webhooks/{webhookID}/deliveries 404 error.params object
+response GET /api/v1/workspaces/{workspaceID}/event-webhooks/{webhookID}/deliveries 404 request_id string
+response GET /api/v1/workspaces/{workspaceID}/media 200
+response GET /api/v1/workspaces/{workspaceID}/media 200 data array
+response GET /api/v1/workspaces/{workspaceID}/media 200 data[] object
+response GET /api/v1/workspaces/{workspaceID}/media 200 data[].alt_text string
+response GET /api/v1/workspaces/{workspaceID}/media 200 data[].brand_id string (uuid)
+response GET /api/v1/workspaces/{workspaceID}/media 200 data[].created_at string (date-time)
+response GET /api/v1/workspaces/{workspaceID}/media 200 data[].duplicate_of string|null (uuid)
+response GET /api/v1/workspaces/{workspaceID}/media 200 data[].duration_ms integer|null
+response GET /api/v1/workspaces/{workspaceID}/media 200 data[].folder_id string|null (uuid)
+response GET /api/v1/workspaces/{workspaceID}/media 200 data[].height integer|null
+response GET /api/v1/workspaces/{workspaceID}/media 200 data[].id string (uuid)
+response GET /api/v1/workspaces/{workspaceID}/media 200 data[].kind string [image, video, gif]
+response GET /api/v1/workspaces/{workspaceID}/media 200 data[].metadata object
+response GET /api/v1/workspaces/{workspaceID}/media 200 data[].mime_type string
+response GET /api/v1/workspaces/{workspaceID}/media 200 data[].original_name string
+response GET /api/v1/workspaces/{workspaceID}/media 200 data[].processing_error string|null
+response GET /api/v1/workspaces/{workspaceID}/media 200 data[].purge_after_hours integer
+response GET /api/v1/workspaces/{workspaceID}/media 200 data[].purpose string [poster, reel, image, video, thumbnail]
+response GET /api/v1/workspaces/{workspaceID}/media 200 data[].sha256 string
+response GET /api/v1/workspaces/{workspaceID}/media 200 data[].size_bytes integer
+response GET /api/v1/workspaces/{workspaceID}/media 200 data[].status string [uploading, processing, ready, failed, quarantined]
+response GET /api/v1/workspaces/{workspaceID}/media 200 data[].storage_driver string
+response GET /api/v1/workspaces/{workspaceID}/media 200 data[].storage_key string
+response GET /api/v1/workspaces/{workspaceID}/media 200 data[].tags array
+response GET /api/v1/workspaces/{workspaceID}/media 200 data[].tags[] string
+response GET /api/v1/workspaces/{workspaceID}/media 200 data[].thumbnail_url string|null
+response GET /api/v1/workspaces/{workspaceID}/media 200 data[].updated_at string (date-time)
+response GET /api/v1/workspaces/{workspaceID}/media 200 data[].url string|null
+response GET /api/v1/workspaces/{workspaceID}/media 200 data[].url_expires_at string|null (date-time)
+response GET /api/v1/workspaces/{workspaceID}/media 200 data[].variants object
+response GET /api/v1/workspaces/{workspaceID}/media 200 data[].warning string [transcoder_not_responding]
+response GET /api/v1/workspaces/{workspaceID}/media 200 data[].width integer|null
+response GET /api/v1/workspaces/{workspaceID}/media 200 next_cursor string|null
+response GET /api/v1/workspaces/{workspaceID}/media 404
+response GET /api/v1/workspaces/{workspaceID}/media 404 error object
+response GET /api/v1/workspaces/{workspaceID}/media 404 error.code string
+response GET /api/v1/workspaces/{workspaceID}/media 404 error.details object
+response GET /api/v1/workspaces/{workspaceID}/media 404 error.message string
+response GET /api/v1/workspaces/{workspaceID}/media 404 error.params object
+response GET /api/v1/workspaces/{workspaceID}/media 404 request_id string
+response GET /api/v1/workspaces/{workspaceID}/media 422
+response GET /api/v1/workspaces/{workspaceID}/media 422 error object
+response GET /api/v1/workspaces/{workspaceID}/media 422 error.code string
+response GET /api/v1/workspaces/{workspaceID}/media 422 error.details object
+response GET /api/v1/workspaces/{workspaceID}/media 422 error.message string
+response GET /api/v1/workspaces/{workspaceID}/media 422 error.params object
+response GET /api/v1/workspaces/{workspaceID}/media 422 request_id string
+response GET /api/v1/workspaces/{workspaceID}/media/{mediaID} 200
+response GET /api/v1/workspaces/{workspaceID}/media/{mediaID} 200 data object
+response GET /api/v1/workspaces/{workspaceID}/media/{mediaID} 200 data.alt_text string
+response GET /api/v1/workspaces/{workspaceID}/media/{mediaID} 200 data.brand_id string (uuid)
+response GET /api/v1/workspaces/{workspaceID}/media/{mediaID} 200 data.created_at string (date-time)
+response GET /api/v1/workspaces/{workspaceID}/media/{mediaID} 200 data.duplicate_of string|null (uuid)
+response GET /api/v1/workspaces/{workspaceID}/media/{mediaID} 200 data.duration_ms integer|null
+response GET /api/v1/workspaces/{workspaceID}/media/{mediaID} 200 data.folder_id string|null (uuid)
+response GET /api/v1/workspaces/{workspaceID}/media/{mediaID} 200 data.height integer|null
+response GET /api/v1/workspaces/{workspaceID}/media/{mediaID} 200 data.id string (uuid)
+response GET /api/v1/workspaces/{workspaceID}/media/{mediaID} 200 data.kind string [image, video, gif]
+response GET /api/v1/workspaces/{workspaceID}/media/{mediaID} 200 data.metadata object
+response GET /api/v1/workspaces/{workspaceID}/media/{mediaID} 200 data.mime_type string
+response GET /api/v1/workspaces/{workspaceID}/media/{mediaID} 200 data.original_name string
+response GET /api/v1/workspaces/{workspaceID}/media/{mediaID} 200 data.processing_error string|null
+response GET /api/v1/workspaces/{workspaceID}/media/{mediaID} 200 data.purge_after_hours integer
+response GET /api/v1/workspaces/{workspaceID}/media/{mediaID} 200 data.purpose string [poster, reel, image, video, thumbnail]
+response GET /api/v1/workspaces/{workspaceID}/media/{mediaID} 200 data.sha256 string
+response GET /api/v1/workspaces/{workspaceID}/media/{mediaID} 200 data.size_bytes integer
+response GET /api/v1/workspaces/{workspaceID}/media/{mediaID} 200 data.status string [uploading, processing, ready, failed, quarantined]
+response GET /api/v1/workspaces/{workspaceID}/media/{mediaID} 200 data.storage_driver string
+response GET /api/v1/workspaces/{workspaceID}/media/{mediaID} 200 data.storage_key string
+response GET /api/v1/workspaces/{workspaceID}/media/{mediaID} 200 data.tags array
+response GET /api/v1/workspaces/{workspaceID}/media/{mediaID} 200 data.tags[] string
+response GET /api/v1/workspaces/{workspaceID}/media/{mediaID} 200 data.thumbnail_url string|null
+response GET /api/v1/workspaces/{workspaceID}/media/{mediaID} 200 data.updated_at string (date-time)
+response GET /api/v1/workspaces/{workspaceID}/media/{mediaID} 200 data.url string|null
+response GET /api/v1/workspaces/{workspaceID}/media/{mediaID} 200 data.url_expires_at string|null (date-time)
+response GET /api/v1/workspaces/{workspaceID}/media/{mediaID} 200 data.variants object
+response GET /api/v1/workspaces/{workspaceID}/media/{mediaID} 200 data.warning string [transcoder_not_responding]
+response GET /api/v1/workspaces/{workspaceID}/media/{mediaID} 200 data.width integer|null
+response GET /api/v1/workspaces/{workspaceID}/media/{mediaID} 404
+response GET /api/v1/workspaces/{workspaceID}/media/{mediaID} 404 error object
+response GET /api/v1/workspaces/{workspaceID}/media/{mediaID} 404 error.code string
+response GET /api/v1/workspaces/{workspaceID}/media/{mediaID} 404 error.details object
+response GET /api/v1/workspaces/{workspaceID}/media/{mediaID} 404 error.message string
+response GET /api/v1/workspaces/{workspaceID}/media/{mediaID} 404 error.params object
+response GET /api/v1/workspaces/{workspaceID}/media/{mediaID} 404 request_id string
+response GET /api/v1/workspaces/{workspaceID}/media/{mediaID} 422
+response GET /api/v1/workspaces/{workspaceID}/media/{mediaID} 422 error object
+response GET /api/v1/workspaces/{workspaceID}/media/{mediaID} 422 error.code string
+response GET /api/v1/workspaces/{workspaceID}/media/{mediaID} 422 error.details object
+response GET /api/v1/workspaces/{workspaceID}/media/{mediaID} 422 error.message string
+response GET /api/v1/workspaces/{workspaceID}/media/{mediaID} 422 error.params object
+response GET /api/v1/workspaces/{workspaceID}/media/{mediaID} 422 request_id string
+response GET /api/v1/workspaces/{workspaceID}/posts 200
+response GET /api/v1/workspaces/{workspaceID}/posts 200 data array
+response GET /api/v1/workspaces/{workspaceID}/posts 200 data[] object
+response GET /api/v1/workspaces/{workspaceID}/posts 200 data[].approved_version_id string|null (uuid)
+response GET /api/v1/workspaces/{workspaceID}/posts 200 data[].brand_id string (uuid)
+response GET /api/v1/workspaces/{workspaceID}/posts 200 data[].campaign_id string|null (uuid)
+response GET /api/v1/workspaces/{workspaceID}/posts 200 data[].content_kind string
+response GET /api/v1/workspaces/{workspaceID}/posts 200 data[].created_at string (date-time)
+response GET /api/v1/workspaces/{workspaceID}/posts 200 data[].created_by_type string
+response GET /api/v1/workspaces/{workspaceID}/posts 200 data[].created_by_user_id string|null (uuid)
+response GET /api/v1/workspaces/{workspaceID}/posts 200 data[].current_version_id string|null (uuid)
+response GET /api/v1/workspaces/{workspaceID}/posts 200 data[].duplicated_from string|null (uuid)
+response GET /api/v1/workspaces/{workspaceID}/posts 200 data[].expires_at string|null (date-time)
+response GET /api/v1/workspaces/{workspaceID}/posts 200 data[].first_published_at string|null (date-time)
+response GET /api/v1/workspaces/{workspaceID}/posts 200 data[].id string (uuid)
+response GET /api/v1/workspaces/{workspaceID}/posts 200 data[].lock_version integer
+response GET /api/v1/workspaces/{workspaceID}/posts 200 data[].source string
+response GET /api/v1/workspaces/{workspaceID}/posts 200 data[].status string [DRAFT, PENDING_REVIEW, APPROVED, REJECTED, SCHEDULED, QUEUED, PROCESSING, PUBLISHED, PARTIALLY_PUBLISHED, FAILED, UNKNOWN, CANCELLED, EXPIRED, PAUSED]
+response GET /api/v1/workspaces/{workspaceID}/posts 200 data[].status_changed_at string (date-time)
+response GET /api/v1/workspaces/{workspaceID}/posts 200 data[].status_reason string|null
+response GET /api/v1/workspaces/{workspaceID}/posts 200 data[].status_reason_code string|null
+response GET /api/v1/workspaces/{workspaceID}/posts 200 data[].status_reason_params object
+response GET /api/v1/workspaces/{workspaceID}/posts 200 data[].title string
+response GET /api/v1/workspaces/{workspaceID}/posts 200 data[].updated_at string (date-time)
+response GET /api/v1/workspaces/{workspaceID}/posts 200 next_cursor string|null
+response GET /api/v1/workspaces/{workspaceID}/posts 404
+response GET /api/v1/workspaces/{workspaceID}/posts 404 error object
+response GET /api/v1/workspaces/{workspaceID}/posts 404 error.code string
+response GET /api/v1/workspaces/{workspaceID}/posts 404 error.details object
+response GET /api/v1/workspaces/{workspaceID}/posts 404 error.message string
+response GET /api/v1/workspaces/{workspaceID}/posts 404 error.params object
+response GET /api/v1/workspaces/{workspaceID}/posts 404 request_id string
+response GET /api/v1/workspaces/{workspaceID}/posts 422
+response GET /api/v1/workspaces/{workspaceID}/posts 422 error object
+response GET /api/v1/workspaces/{workspaceID}/posts 422 error.code string
+response GET /api/v1/workspaces/{workspaceID}/posts 422 error.details object
+response GET /api/v1/workspaces/{workspaceID}/posts 422 error.message string
+response GET /api/v1/workspaces/{workspaceID}/posts 422 error.params object
+response GET /api/v1/workspaces/{workspaceID}/posts 422 request_id string
+response GET /api/v1/workspaces/{workspaceID}/posts/{postID} 200
+response GET /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data object
+response GET /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.approvals array
+response GET /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.approvals[] object
+response GET /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.approvals[].brand_id string (uuid)
+response GET /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.approvals[].caption string
+response GET /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.approvals[].content_hash string
+response GET /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.approvals[].content_kind string
+response GET /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.approvals[].decided_at string|null (date-time)
+response GET /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.approvals[].id string (uuid)
+response GET /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.approvals[].levels_approved integer
+response GET /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.approvals[].levels_required integer
+response GET /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.approvals[].policy_snapshot object
+response GET /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.approvals[].post_id string (uuid)
+response GET /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.approvals[].post_version_id string (uuid)
+response GET /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.approvals[].risk_level string [low, normal, high]
+response GET /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.approvals[].status string [pending, approved, rejected, changes_requested, superseded, revoked, cancelled]
+response GET /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.approvals[].submitted_at string (date-time)
+response GET /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.approvals[].submitted_by_type string
+response GET /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.approvals[].title string
+response GET /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.approvals[].version_no integer
+response GET /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.issues array
+response GET /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.issues[] object
+response GET /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.issues[].capability string
+response GET /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.issues[].code string
+response GET /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.issues[].message string
+response GET /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.issues[].params object
+response GET /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.issues[].provider string
+response GET /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.issues[].severity string [error, warning]
+response GET /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.issues[].social_account_id string (uuid)
+response GET /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.post object
+response GET /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.post.approved_version_id string|null (uuid)
+response GET /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.post.brand_id string (uuid)
+response GET /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.post.campaign_id string|null (uuid)
+response GET /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.post.content_kind string
+response GET /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.post.created_at string (date-time)
+response GET /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.post.created_by_type string
+response GET /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.post.created_by_user_id string|null (uuid)
+response GET /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.post.current_version_id string|null (uuid)
+response GET /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.post.duplicated_from string|null (uuid)
+response GET /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.post.expires_at string|null (date-time)
+response GET /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.post.first_published_at string|null (date-time)
+response GET /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.post.id string (uuid)
+response GET /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.post.lock_version integer
+response GET /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.post.source string
+response GET /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.post.status string [DRAFT, PENDING_REVIEW, APPROVED, REJECTED, SCHEDULED, QUEUED, PROCESSING, PUBLISHED, PARTIALLY_PUBLISHED, FAILED, UNKNOWN, CANCELLED, EXPIRED, PAUSED]
+response GET /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.post.status_changed_at string (date-time)
+response GET /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.post.status_reason string|null
+response GET /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.post.status_reason_code string|null
+response GET /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.post.status_reason_params object
+response GET /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.post.title string
+response GET /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.post.updated_at string (date-time)
+response GET /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.version object
+response GET /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.version.caption string
+response GET /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.version.change_note string
+response GET /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.version.content_hash string
+response GET /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.version.created_at string (date-time)
+response GET /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.version.created_by_type string
+response GET /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.version.created_by_user_id string|null (uuid)
+response GET /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.version.first_comment string
+response GET /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.version.hashtags array
+response GET /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.version.hashtags[] string
+response GET /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.version.id string (uuid)
+response GET /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.version.link_url string|null
+response GET /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.version.media array
+response GET /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.version.media[] object
+response GET /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.version.media[].alt_text string
+response GET /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.version.media[].crop object
+response GET /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.version.media[].duration_ms integer|null
+response GET /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.version.media[].height integer|null
+response GET /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.version.media[].kind string
+response GET /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.version.media[].media_asset_id string (uuid)
+response GET /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.version.media[].mime_type string
+response GET /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.version.media[].position integer
+response GET /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.version.media[].status string
+response GET /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.version.media[].target_social_account_id string|null (uuid)
+response GET /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.version.media[].url string
+response GET /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.version.media[].width integer|null
+response GET /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.version.platform_overrides object
+response GET /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.version.targets array
+response GET /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.version.targets[] object
+response GET /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.version.targets[].account_name string
+response GET /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.version.targets[].account_username string|null
+response GET /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.version.targets[].attempt_count integer
+response GET /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.version.targets[].caption string|null
+response GET /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.version.targets[].content_format string
+response GET /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.version.targets[].external_post_id string|null
+response GET /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.version.targets[].external_url string|null
+response GET /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.version.targets[].first_comment string|null
+response GET /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.version.targets[].id string (uuid)
+response GET /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.version.targets[].last_attempt object
+response GET /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.version.targets[].last_attempt.attempt_no integer
+response GET /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.version.targets[].last_attempt.error_code string|null
+response GET /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.version.targets[].last_attempt.error_message string|null
+response GET /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.version.targets[].last_attempt.finished_at string|null (date-time)
+response GET /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.version.targets[].last_attempt.http_status integer|null
+response GET /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.version.targets[].last_attempt.outcome string
+response GET /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.version.targets[].last_attempt.started_at string (date-time)
+response GET /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.version.targets[].last_error_code string|null
+response GET /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.version.targets[].last_error_message string|null
+response GET /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.version.targets[].options object
+response GET /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.version.targets[].post_version_id string (uuid)
+response GET /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.version.targets[].provider string
+response GET /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.version.targets[].publish_mode string
+response GET /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.version.targets[].published_at string|null (date-time)
+response GET /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.version.targets[].scheduled_at string|null (date-time)
+response GET /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.version.targets[].social_account_id string (uuid)
+response GET /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.version.targets[].status string
+response GET /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.version.targets[].status_reason string|null
+response GET /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.version.targets[].status_reason_code string|null
+response GET /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.version.targets[].status_reason_params object
+response GET /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.version.utm object
+response GET /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.version.version_no integer
+response GET /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.versions array
+response GET /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.versions[] object
+response GET /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.versions[].caption string
+response GET /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.versions[].change_note string
+response GET /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.versions[].content_hash string
+response GET /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.versions[].created_at string (date-time)
+response GET /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.versions[].created_by_type string
+response GET /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.versions[].created_by_user_id string|null (uuid)
+response GET /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.versions[].first_comment string
+response GET /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.versions[].hashtags array
+response GET /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.versions[].hashtags[] string
+response GET /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.versions[].id string (uuid)
+response GET /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.versions[].link_url string|null
+response GET /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.versions[].media array
+response GET /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.versions[].media[] object
+response GET /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.versions[].media[].alt_text string
+response GET /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.versions[].media[].crop object
+response GET /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.versions[].media[].duration_ms integer|null
+response GET /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.versions[].media[].height integer|null
+response GET /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.versions[].media[].kind string
+response GET /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.versions[].media[].media_asset_id string (uuid)
+response GET /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.versions[].media[].mime_type string
+response GET /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.versions[].media[].position integer
+response GET /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.versions[].media[].status string
+response GET /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.versions[].media[].target_social_account_id string|null (uuid)
+response GET /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.versions[].media[].url string
+response GET /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.versions[].media[].width integer|null
+response GET /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.versions[].platform_overrides object
+response GET /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.versions[].targets array
+response GET /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.versions[].targets[] object
+response GET /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.versions[].targets[].account_name string
+response GET /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.versions[].targets[].account_username string|null
+response GET /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.versions[].targets[].attempt_count integer
+response GET /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.versions[].targets[].caption string|null
+response GET /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.versions[].targets[].content_format string
+response GET /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.versions[].targets[].external_post_id string|null
+response GET /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.versions[].targets[].external_url string|null
+response GET /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.versions[].targets[].first_comment string|null
+response GET /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.versions[].targets[].id string (uuid)
+response GET /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.versions[].targets[].last_attempt object
+response GET /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.versions[].targets[].last_attempt.attempt_no integer
+response GET /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.versions[].targets[].last_attempt.error_code string|null
+response GET /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.versions[].targets[].last_attempt.error_message string|null
+response GET /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.versions[].targets[].last_attempt.finished_at string|null (date-time)
+response GET /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.versions[].targets[].last_attempt.http_status integer|null
+response GET /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.versions[].targets[].last_attempt.outcome string
+response GET /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.versions[].targets[].last_attempt.started_at string (date-time)
+response GET /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.versions[].targets[].last_error_code string|null
+response GET /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.versions[].targets[].last_error_message string|null
+response GET /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.versions[].targets[].options object
+response GET /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.versions[].targets[].post_version_id string (uuid)
+response GET /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.versions[].targets[].provider string
+response GET /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.versions[].targets[].publish_mode string
+response GET /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.versions[].targets[].published_at string|null (date-time)
+response GET /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.versions[].targets[].scheduled_at string|null (date-time)
+response GET /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.versions[].targets[].social_account_id string (uuid)
+response GET /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.versions[].targets[].status string
+response GET /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.versions[].targets[].status_reason string|null
+response GET /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.versions[].targets[].status_reason_code string|null
+response GET /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.versions[].targets[].status_reason_params object
+response GET /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.versions[].utm object
+response GET /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.versions[].version_no integer
+response GET /api/v1/workspaces/{workspaceID}/posts/{postID} 404
+response GET /api/v1/workspaces/{workspaceID}/posts/{postID} 404 error object
+response GET /api/v1/workspaces/{workspaceID}/posts/{postID} 404 error.code string
+response GET /api/v1/workspaces/{workspaceID}/posts/{postID} 404 error.details object
+response GET /api/v1/workspaces/{workspaceID}/posts/{postID} 404 error.message string
+response GET /api/v1/workspaces/{workspaceID}/posts/{postID} 404 error.params object
+response GET /api/v1/workspaces/{workspaceID}/posts/{postID} 404 request_id string
+response GET /api/v1/workspaces/{workspaceID}/queue 200
+response GET /api/v1/workspaces/{workspaceID}/queue 200 data object
+response GET /api/v1/workspaces/{workspaceID}/queue 200 data.items array
+response GET /api/v1/workspaces/{workspaceID}/queue 200 data.items[] object
+response GET /api/v1/workspaces/{workspaceID}/queue 200 data.items[].account_name string
+response GET /api/v1/workspaces/{workspaceID}/queue 200 data.items[].brand_id string (uuid)
+response GET /api/v1/workspaces/{workspaceID}/queue 200 data.items[].content_format string
+response GET /api/v1/workspaces/{workspaceID}/queue 200 data.items[].content_kind string
+response GET /api/v1/workspaces/{workspaceID}/queue 200 data.items[].post_id string (uuid)
+response GET /api/v1/workspaces/{workspaceID}/queue 200 data.items[].provider string
+response GET /api/v1/workspaces/{workspaceID}/queue 200 data.items[].scheduled_at string|null (date-time)
+response GET /api/v1/workspaces/{workspaceID}/queue 200 data.items[].social_account_id string (uuid)
+response GET /api/v1/workspaces/{workspaceID}/queue 200 data.items[].status string
+response GET /api/v1/workspaces/{workspaceID}/queue 200 data.items[].status_reason string|null
+response GET /api/v1/workspaces/{workspaceID}/queue 200 data.items[].status_reason_code string|null
+response GET /api/v1/workspaces/{workspaceID}/queue 200 data.items[].status_reason_params object
+response GET /api/v1/workspaces/{workspaceID}/queue 200 data.items[].target_id string (uuid)
+response GET /api/v1/workspaces/{workspaceID}/queue 200 data.items[].title string
+response GET /api/v1/workspaces/{workspaceID}/queue 200 data.pauses array
+response GET /api/v1/workspaces/{workspaceID}/queue 200 data.pauses[] object
+response GET /api/v1/workspaces/{workspaceID}/queue 200 data.pauses[].brand_id string|null (uuid)
+response GET /api/v1/workspaces/{workspaceID}/queue 200 data.pauses[].content_kind string|null
+response GET /api/v1/workspaces/{workspaceID}/queue 200 data.pauses[].id string (uuid)
+response GET /api/v1/workspaces/{workspaceID}/queue 200 data.pauses[].is_emergency boolean
+response GET /api/v1/workspaces/{workspaceID}/queue 200 data.pauses[].paused_at string (date-time)
+response GET /api/v1/workspaces/{workspaceID}/queue 200 data.pauses[].paused_by_type string
+response GET /api/v1/workspaces/{workspaceID}/queue 200 data.pauses[].paused_by_user_id string|null (uuid)
+response GET /api/v1/workspaces/{workspaceID}/queue 200 data.pauses[].reason string
+response GET /api/v1/workspaces/{workspaceID}/queue 200 data.pauses[].resume_at string|null (date-time)
+response GET /api/v1/workspaces/{workspaceID}/queue 200 data.pauses[].resumed_at string|null (date-time)
+response GET /api/v1/workspaces/{workspaceID}/queue 200 data.pauses[].social_account_id string|null (uuid)
+response GET /api/v1/workspaces/{workspaceID}/queue 404
+response GET /api/v1/workspaces/{workspaceID}/queue 404 error object
+response GET /api/v1/workspaces/{workspaceID}/queue 404 error.code string
+response GET /api/v1/workspaces/{workspaceID}/queue 404 error.details object
+response GET /api/v1/workspaces/{workspaceID}/queue 404 error.message string
+response GET /api/v1/workspaces/{workspaceID}/queue 404 error.params object
+response GET /api/v1/workspaces/{workspaceID}/queue 404 request_id string
+response GET /api/v1/workspaces/{workspaceID}/queue 422
+response GET /api/v1/workspaces/{workspaceID}/queue 422 error object
+response GET /api/v1/workspaces/{workspaceID}/queue 422 error.code string
+response GET /api/v1/workspaces/{workspaceID}/queue 422 error.details object
+response GET /api/v1/workspaces/{workspaceID}/queue 422 error.message string
+response GET /api/v1/workspaces/{workspaceID}/queue 422 error.params object
+response GET /api/v1/workspaces/{workspaceID}/queue 422 request_id string
+response GET /api/v1/workspaces/{workspaceID}/social-accounts 200
+response GET /api/v1/workspaces/{workspaceID}/social-accounts 200 data array
+response GET /api/v1/workspaces/{workspaceID}/social-accounts 200 data[] object
+response GET /api/v1/workspaces/{workspaceID}/social-accounts 200 data[].account_type string|null
+response GET /api/v1/workspaces/{workspaceID}/social-accounts 200 data[].avatar_url string|null
+response GET /api/v1/workspaces/{workspaceID}/social-accounts 200 data[].brand_id string (uuid)
+response GET /api/v1/workspaces/{workspaceID}/social-accounts 200 data[].capability_flags object
+response GET /api/v1/workspaces/{workspaceID}/social-accounts 200 data[].created_at string (date-time)
+response GET /api/v1/workspaces/{workspaceID}/social-accounts 200 data[].credential object
+response GET /api/v1/workspaces/{workspaceID}/social-accounts 200 data[].credential.auth_type string
+response GET /api/v1/workspaces/{workspaceID}/social-accounts 200 data[].credential.expires_at string|null (date-time)
+response GET /api/v1/workspaces/{workspaceID}/social-accounts 200 data[].credential.last_refreshed_at string|null (date-time)
+response GET /api/v1/workspaces/{workspaceID}/social-accounts 200 data[].credential.refresh_expires_at string|null (date-time)
+response GET /api/v1/workspaces/{workspaceID}/social-accounts 200 data[].credential.refresh_failures integer
+response GET /api/v1/workspaces/{workspaceID}/social-accounts 200 data[].credential.scopes array
+response GET /api/v1/workspaces/{workspaceID}/social-accounts 200 data[].credential.scopes[] string
+response GET /api/v1/workspaces/{workspaceID}/social-accounts 200 data[].display_name string
+response GET /api/v1/workspaces/{workspaceID}/social-accounts 200 data[].external_account_id string
+response GET /api/v1/workspaces/{workspaceID}/social-accounts 200 data[].id string (uuid)
+response GET /api/v1/workspaces/{workspaceID}/social-accounts 200 data[].instance_url string|null
+response GET /api/v1/workspaces/{workspaceID}/social-accounts 200 data[].last_error_code string|null
+response GET /api/v1/workspaces/{workspaceID}/social-accounts 200 data[].last_validated_at string|null (date-time)
+response GET /api/v1/workspaces/{workspaceID}/social-accounts 200 data[].provider string
+response GET /api/v1/workspaces/{workspaceID}/social-accounts 200 data[].provider_available boolean
+response GET /api/v1/workspaces/{workspaceID}/social-accounts 200 data[].publish_mode string [validate_only, live]
+response GET /api/v1/workspaces/{workspaceID}/social-accounts 200 data[].rate_limited_until string|null (date-time)
+response GET /api/v1/workspaces/{workspaceID}/social-accounts 200 data[].status string [active, needs_reconnect, rate_limited, disabled, error]
+response GET /api/v1/workspaces/{workspaceID}/social-accounts 200 data[].timezone string|null
+response GET /api/v1/workspaces/{workspaceID}/social-accounts 200 data[].updated_at string (date-time)
+response GET /api/v1/workspaces/{workspaceID}/social-accounts 200 data[].username string|null
+response GET /api/v1/workspaces/{workspaceID}/social-accounts 404
+response GET /api/v1/workspaces/{workspaceID}/social-accounts 404 error object
+response GET /api/v1/workspaces/{workspaceID}/social-accounts 404 error.code string
+response GET /api/v1/workspaces/{workspaceID}/social-accounts 404 error.details object
+response GET /api/v1/workspaces/{workspaceID}/social-accounts 404 error.message string
+response GET /api/v1/workspaces/{workspaceID}/social-accounts 404 error.params object
+response GET /api/v1/workspaces/{workspaceID}/social-accounts 404 request_id string
+response GET /api/v1/workspaces/{workspaceID}/social-accounts 422
+response GET /api/v1/workspaces/{workspaceID}/social-accounts 422 error object
+response GET /api/v1/workspaces/{workspaceID}/social-accounts 422 error.code string
+response GET /api/v1/workspaces/{workspaceID}/social-accounts 422 error.details object
+response GET /api/v1/workspaces/{workspaceID}/social-accounts 422 error.message string
+response GET /api/v1/workspaces/{workspaceID}/social-accounts 422 error.params object
+response GET /api/v1/workspaces/{workspaceID}/social-accounts 422 request_id string
+response GET /api/v1/workspaces/{workspaceID}/social-accounts/{accountID} 200
+response GET /api/v1/workspaces/{workspaceID}/social-accounts/{accountID} 200 data object
+response GET /api/v1/workspaces/{workspaceID}/social-accounts/{accountID} 200 data.account_type string|null
+response GET /api/v1/workspaces/{workspaceID}/social-accounts/{accountID} 200 data.avatar_url string|null
+response GET /api/v1/workspaces/{workspaceID}/social-accounts/{accountID} 200 data.brand_id string (uuid)
+response GET /api/v1/workspaces/{workspaceID}/social-accounts/{accountID} 200 data.capability_flags object
+response GET /api/v1/workspaces/{workspaceID}/social-accounts/{accountID} 200 data.created_at string (date-time)
+response GET /api/v1/workspaces/{workspaceID}/social-accounts/{accountID} 200 data.credential object
+response GET /api/v1/workspaces/{workspaceID}/social-accounts/{accountID} 200 data.credential.auth_type string
+response GET /api/v1/workspaces/{workspaceID}/social-accounts/{accountID} 200 data.credential.expires_at string|null (date-time)
+response GET /api/v1/workspaces/{workspaceID}/social-accounts/{accountID} 200 data.credential.last_refreshed_at string|null (date-time)
+response GET /api/v1/workspaces/{workspaceID}/social-accounts/{accountID} 200 data.credential.refresh_expires_at string|null (date-time)
+response GET /api/v1/workspaces/{workspaceID}/social-accounts/{accountID} 200 data.credential.refresh_failures integer
+response GET /api/v1/workspaces/{workspaceID}/social-accounts/{accountID} 200 data.credential.scopes array
+response GET /api/v1/workspaces/{workspaceID}/social-accounts/{accountID} 200 data.credential.scopes[] string
+response GET /api/v1/workspaces/{workspaceID}/social-accounts/{accountID} 200 data.display_name string
+response GET /api/v1/workspaces/{workspaceID}/social-accounts/{accountID} 200 data.external_account_id string
+response GET /api/v1/workspaces/{workspaceID}/social-accounts/{accountID} 200 data.id string (uuid)
+response GET /api/v1/workspaces/{workspaceID}/social-accounts/{accountID} 200 data.instance_url string|null
+response GET /api/v1/workspaces/{workspaceID}/social-accounts/{accountID} 200 data.last_error_code string|null
+response GET /api/v1/workspaces/{workspaceID}/social-accounts/{accountID} 200 data.last_validated_at string|null (date-time)
+response GET /api/v1/workspaces/{workspaceID}/social-accounts/{accountID} 200 data.provider string
+response GET /api/v1/workspaces/{workspaceID}/social-accounts/{accountID} 200 data.provider_available boolean
+response GET /api/v1/workspaces/{workspaceID}/social-accounts/{accountID} 200 data.publish_mode string [validate_only, live]
+response GET /api/v1/workspaces/{workspaceID}/social-accounts/{accountID} 200 data.rate_limited_until string|null (date-time)
+response GET /api/v1/workspaces/{workspaceID}/social-accounts/{accountID} 200 data.status string [active, needs_reconnect, rate_limited, disabled, error]
+response GET /api/v1/workspaces/{workspaceID}/social-accounts/{accountID} 200 data.timezone string|null
+response GET /api/v1/workspaces/{workspaceID}/social-accounts/{accountID} 200 data.updated_at string (date-time)
+response GET /api/v1/workspaces/{workspaceID}/social-accounts/{accountID} 200 data.username string|null
+response GET /api/v1/workspaces/{workspaceID}/social-accounts/{accountID} 404
+response GET /api/v1/workspaces/{workspaceID}/social-accounts/{accountID} 404 error object
+response GET /api/v1/workspaces/{workspaceID}/social-accounts/{accountID} 404 error.code string
+response GET /api/v1/workspaces/{workspaceID}/social-accounts/{accountID} 404 error.details object
+response GET /api/v1/workspaces/{workspaceID}/social-accounts/{accountID} 404 error.message string
+response GET /api/v1/workspaces/{workspaceID}/social-accounts/{accountID} 404 error.params object
+response GET /api/v1/workspaces/{workspaceID}/social-accounts/{accountID} 404 request_id string
+response PATCH /api/v1/workspaces/{workspaceID}/posts/{postID} 200
+response PATCH /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data object
+response PATCH /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.approval_reset boolean
+response PATCH /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.issues array
+response PATCH /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.issues[] object
+response PATCH /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.issues[].capability string
+response PATCH /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.issues[].code string
+response PATCH /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.issues[].message string
+response PATCH /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.issues[].params object
+response PATCH /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.issues[].provider string
+response PATCH /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.issues[].severity string [error, warning]
+response PATCH /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.issues[].social_account_id string (uuid)
+response PATCH /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.new_version boolean
+response PATCH /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.post object
+response PATCH /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.post.approved_version_id string|null (uuid)
+response PATCH /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.post.brand_id string (uuid)
+response PATCH /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.post.campaign_id string|null (uuid)
+response PATCH /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.post.content_kind string
+response PATCH /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.post.created_at string (date-time)
+response PATCH /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.post.created_by_type string
+response PATCH /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.post.created_by_user_id string|null (uuid)
+response PATCH /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.post.current_version_id string|null (uuid)
+response PATCH /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.post.duplicated_from string|null (uuid)
+response PATCH /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.post.expires_at string|null (date-time)
+response PATCH /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.post.first_published_at string|null (date-time)
+response PATCH /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.post.id string (uuid)
+response PATCH /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.post.lock_version integer
+response PATCH /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.post.source string
+response PATCH /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.post.status string [DRAFT, PENDING_REVIEW, APPROVED, REJECTED, SCHEDULED, QUEUED, PROCESSING, PUBLISHED, PARTIALLY_PUBLISHED, FAILED, UNKNOWN, CANCELLED, EXPIRED, PAUSED]
+response PATCH /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.post.status_changed_at string (date-time)
+response PATCH /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.post.status_reason string|null
+response PATCH /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.post.status_reason_code string|null
+response PATCH /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.post.status_reason_params object
+response PATCH /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.post.title string
+response PATCH /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.post.updated_at string (date-time)
+response PATCH /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.previous_status string
+response PATCH /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.requires_reschedule boolean
+response PATCH /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.version object
+response PATCH /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.version.caption string
+response PATCH /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.version.change_note string
+response PATCH /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.version.content_hash string
+response PATCH /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.version.created_at string (date-time)
+response PATCH /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.version.created_by_type string
+response PATCH /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.version.created_by_user_id string|null (uuid)
+response PATCH /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.version.first_comment string
+response PATCH /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.version.hashtags array
+response PATCH /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.version.hashtags[] string
+response PATCH /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.version.id string (uuid)
+response PATCH /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.version.link_url string|null
+response PATCH /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.version.media array
+response PATCH /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.version.media[] object
+response PATCH /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.version.media[].alt_text string
+response PATCH /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.version.media[].crop object
+response PATCH /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.version.media[].duration_ms integer|null
+response PATCH /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.version.media[].height integer|null
+response PATCH /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.version.media[].kind string
+response PATCH /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.version.media[].media_asset_id string (uuid)
+response PATCH /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.version.media[].mime_type string
+response PATCH /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.version.media[].position integer
+response PATCH /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.version.media[].status string
+response PATCH /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.version.media[].target_social_account_id string|null (uuid)
+response PATCH /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.version.media[].url string
+response PATCH /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.version.media[].width integer|null
+response PATCH /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.version.platform_overrides object
+response PATCH /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.version.targets array
+response PATCH /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.version.targets[] object
+response PATCH /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.version.targets[].account_name string
+response PATCH /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.version.targets[].account_username string|null
+response PATCH /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.version.targets[].attempt_count integer
+response PATCH /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.version.targets[].caption string|null
+response PATCH /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.version.targets[].content_format string
+response PATCH /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.version.targets[].external_post_id string|null
+response PATCH /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.version.targets[].external_url string|null
+response PATCH /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.version.targets[].first_comment string|null
+response PATCH /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.version.targets[].id string (uuid)
+response PATCH /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.version.targets[].last_attempt object
+response PATCH /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.version.targets[].last_attempt.attempt_no integer
+response PATCH /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.version.targets[].last_attempt.error_code string|null
+response PATCH /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.version.targets[].last_attempt.error_message string|null
+response PATCH /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.version.targets[].last_attempt.finished_at string|null (date-time)
+response PATCH /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.version.targets[].last_attempt.http_status integer|null
+response PATCH /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.version.targets[].last_attempt.outcome string
+response PATCH /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.version.targets[].last_attempt.started_at string (date-time)
+response PATCH /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.version.targets[].last_error_code string|null
+response PATCH /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.version.targets[].last_error_message string|null
+response PATCH /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.version.targets[].options object
+response PATCH /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.version.targets[].post_version_id string (uuid)
+response PATCH /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.version.targets[].provider string
+response PATCH /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.version.targets[].publish_mode string
+response PATCH /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.version.targets[].published_at string|null (date-time)
+response PATCH /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.version.targets[].scheduled_at string|null (date-time)
+response PATCH /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.version.targets[].social_account_id string (uuid)
+response PATCH /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.version.targets[].status string
+response PATCH /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.version.targets[].status_reason string|null
+response PATCH /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.version.targets[].status_reason_code string|null
+response PATCH /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.version.targets[].status_reason_params object
+response PATCH /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.version.utm object
+response PATCH /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.version.version_no integer
+response PATCH /api/v1/workspaces/{workspaceID}/posts/{postID} 404
+response PATCH /api/v1/workspaces/{workspaceID}/posts/{postID} 404 error object
+response PATCH /api/v1/workspaces/{workspaceID}/posts/{postID} 404 error.code string
+response PATCH /api/v1/workspaces/{workspaceID}/posts/{postID} 404 error.details object
+response PATCH /api/v1/workspaces/{workspaceID}/posts/{postID} 404 error.message string
+response PATCH /api/v1/workspaces/{workspaceID}/posts/{postID} 404 error.params object
+response PATCH /api/v1/workspaces/{workspaceID}/posts/{postID} 404 request_id string
+response PATCH /api/v1/workspaces/{workspaceID}/posts/{postID} 409
+response PATCH /api/v1/workspaces/{workspaceID}/posts/{postID} 409 error object
+response PATCH /api/v1/workspaces/{workspaceID}/posts/{postID} 409 error.code string
+response PATCH /api/v1/workspaces/{workspaceID}/posts/{postID} 409 error.details object
+response PATCH /api/v1/workspaces/{workspaceID}/posts/{postID} 409 error.message string
+response PATCH /api/v1/workspaces/{workspaceID}/posts/{postID} 409 error.params object
+response PATCH /api/v1/workspaces/{workspaceID}/posts/{postID} 409 request_id string
+response PATCH /api/v1/workspaces/{workspaceID}/posts/{postID} 422
+response PATCH /api/v1/workspaces/{workspaceID}/posts/{postID} 422 error object
+response PATCH /api/v1/workspaces/{workspaceID}/posts/{postID} 422 error.code string
+response PATCH /api/v1/workspaces/{workspaceID}/posts/{postID} 422 error.details object
+response PATCH /api/v1/workspaces/{workspaceID}/posts/{postID} 422 error.message string
+response PATCH /api/v1/workspaces/{workspaceID}/posts/{postID} 422 error.params object
+response PATCH /api/v1/workspaces/{workspaceID}/posts/{postID} 422 request_id string
+response POST /api/v1/workspaces/{workspaceID}/event-webhooks 201
+response POST /api/v1/workspaces/{workspaceID}/event-webhooks 201 data object
+response POST /api/v1/workspaces/{workspaceID}/event-webhooks 201 data.active boolean
+response POST /api/v1/workspaces/{workspaceID}/event-webhooks 201 data.brand_id string|null (uuid)
+response POST /api/v1/workspaces/{workspaceID}/event-webhooks 201 data.created_at string (date-time)
+response POST /api/v1/workspaces/{workspaceID}/event-webhooks 201 data.disabled_at string|null (date-time)
+response POST /api/v1/workspaces/{workspaceID}/event-webhooks 201 data.disabled_reason string|null [failing, creator_lost_access, <nil>]
+response POST /api/v1/workspaces/{workspaceID}/event-webhooks 201 data.events array
+response POST /api/v1/workspaces/{workspaceID}/event-webhooks 201 data.events[] string [post.published, post.failed, post.unknown, post.review_requested, approval.decided]
+response POST /api/v1/workspaces/{workspaceID}/event-webhooks 201 data.failing_since string|null (date-time)
+response POST /api/v1/workspaces/{workspaceID}/event-webhooks 201 data.failure_count integer
+response POST /api/v1/workspaces/{workspaceID}/event-webhooks 201 data.id string (uuid)
+response POST /api/v1/workspaces/{workspaceID}/event-webhooks 201 data.name string
+response POST /api/v1/workspaces/{workspaceID}/event-webhooks 201 data.secret string
+response POST /api/v1/workspaces/{workspaceID}/event-webhooks 201 data.url string
+response POST /api/v1/workspaces/{workspaceID}/event-webhooks 409
+response POST /api/v1/workspaces/{workspaceID}/event-webhooks 409 error object
+response POST /api/v1/workspaces/{workspaceID}/event-webhooks 409 error.code string
+response POST /api/v1/workspaces/{workspaceID}/event-webhooks 409 error.details object
+response POST /api/v1/workspaces/{workspaceID}/event-webhooks 409 error.message string
+response POST /api/v1/workspaces/{workspaceID}/event-webhooks 409 error.params object
+response POST /api/v1/workspaces/{workspaceID}/event-webhooks 409 request_id string
+response POST /api/v1/workspaces/{workspaceID}/event-webhooks 422
+response POST /api/v1/workspaces/{workspaceID}/event-webhooks 422 error object
+response POST /api/v1/workspaces/{workspaceID}/event-webhooks 422 error.code string
+response POST /api/v1/workspaces/{workspaceID}/event-webhooks 422 error.details object
+response POST /api/v1/workspaces/{workspaceID}/event-webhooks 422 error.message string
+response POST /api/v1/workspaces/{workspaceID}/event-webhooks 422 error.params object
+response POST /api/v1/workspaces/{workspaceID}/event-webhooks 422 request_id string
+response POST /api/v1/workspaces/{workspaceID}/event-webhooks/{webhookID}/deliveries/{deliveryID}/redeliver 202
+response POST /api/v1/workspaces/{workspaceID}/event-webhooks/{webhookID}/deliveries/{deliveryID}/redeliver 404
+response POST /api/v1/workspaces/{workspaceID}/event-webhooks/{webhookID}/deliveries/{deliveryID}/redeliver 404 error object
+response POST /api/v1/workspaces/{workspaceID}/event-webhooks/{webhookID}/deliveries/{deliveryID}/redeliver 404 error.code string
+response POST /api/v1/workspaces/{workspaceID}/event-webhooks/{webhookID}/deliveries/{deliveryID}/redeliver 404 error.details object
+response POST /api/v1/workspaces/{workspaceID}/event-webhooks/{webhookID}/deliveries/{deliveryID}/redeliver 404 error.message string
+response POST /api/v1/workspaces/{workspaceID}/event-webhooks/{webhookID}/deliveries/{deliveryID}/redeliver 404 error.params object
+response POST /api/v1/workspaces/{workspaceID}/event-webhooks/{webhookID}/deliveries/{deliveryID}/redeliver 404 request_id string
+response POST /api/v1/workspaces/{workspaceID}/event-webhooks/{webhookID}/deliveries/{deliveryID}/redeliver 409
+response POST /api/v1/workspaces/{workspaceID}/event-webhooks/{webhookID}/deliveries/{deliveryID}/redeliver 409 error object
+response POST /api/v1/workspaces/{workspaceID}/event-webhooks/{webhookID}/deliveries/{deliveryID}/redeliver 409 error.code string
+response POST /api/v1/workspaces/{workspaceID}/event-webhooks/{webhookID}/deliveries/{deliveryID}/redeliver 409 error.details object
+response POST /api/v1/workspaces/{workspaceID}/event-webhooks/{webhookID}/deliveries/{deliveryID}/redeliver 409 error.message string
+response POST /api/v1/workspaces/{workspaceID}/event-webhooks/{webhookID}/deliveries/{deliveryID}/redeliver 409 error.params object
+response POST /api/v1/workspaces/{workspaceID}/event-webhooks/{webhookID}/deliveries/{deliveryID}/redeliver 409 request_id string
+response POST /api/v1/workspaces/{workspaceID}/event-webhooks/{webhookID}/enable 200
+response POST /api/v1/workspaces/{workspaceID}/event-webhooks/{webhookID}/enable 200 data object
+response POST /api/v1/workspaces/{workspaceID}/event-webhooks/{webhookID}/enable 200 data.active boolean
+response POST /api/v1/workspaces/{workspaceID}/event-webhooks/{webhookID}/enable 200 data.brand_id string|null (uuid)
+response POST /api/v1/workspaces/{workspaceID}/event-webhooks/{webhookID}/enable 200 data.created_at string (date-time)
+response POST /api/v1/workspaces/{workspaceID}/event-webhooks/{webhookID}/enable 200 data.disabled_at string|null (date-time)
+response POST /api/v1/workspaces/{workspaceID}/event-webhooks/{webhookID}/enable 200 data.disabled_reason string|null [failing, creator_lost_access, <nil>]
+response POST /api/v1/workspaces/{workspaceID}/event-webhooks/{webhookID}/enable 200 data.events array
+response POST /api/v1/workspaces/{workspaceID}/event-webhooks/{webhookID}/enable 200 data.events[] string [post.published, post.failed, post.unknown, post.review_requested, approval.decided]
+response POST /api/v1/workspaces/{workspaceID}/event-webhooks/{webhookID}/enable 200 data.failing_since string|null (date-time)
+response POST /api/v1/workspaces/{workspaceID}/event-webhooks/{webhookID}/enable 200 data.failure_count integer
+response POST /api/v1/workspaces/{workspaceID}/event-webhooks/{webhookID}/enable 200 data.id string (uuid)
+response POST /api/v1/workspaces/{workspaceID}/event-webhooks/{webhookID}/enable 200 data.name string
+response POST /api/v1/workspaces/{workspaceID}/event-webhooks/{webhookID}/enable 200 data.secret string
+response POST /api/v1/workspaces/{workspaceID}/event-webhooks/{webhookID}/enable 200 data.url string
+response POST /api/v1/workspaces/{workspaceID}/event-webhooks/{webhookID}/enable 404
+response POST /api/v1/workspaces/{workspaceID}/event-webhooks/{webhookID}/enable 404 error object
+response POST /api/v1/workspaces/{workspaceID}/event-webhooks/{webhookID}/enable 404 error.code string
+response POST /api/v1/workspaces/{workspaceID}/event-webhooks/{webhookID}/enable 404 error.details object
+response POST /api/v1/workspaces/{workspaceID}/event-webhooks/{webhookID}/enable 404 error.message string
+response POST /api/v1/workspaces/{workspaceID}/event-webhooks/{webhookID}/enable 404 error.params object
+response POST /api/v1/workspaces/{workspaceID}/event-webhooks/{webhookID}/enable 404 request_id string
+response POST /api/v1/workspaces/{workspaceID}/event-webhooks/{webhookID}/ping 202
+response POST /api/v1/workspaces/{workspaceID}/event-webhooks/{webhookID}/ping 404
+response POST /api/v1/workspaces/{workspaceID}/event-webhooks/{webhookID}/ping 404 error object
+response POST /api/v1/workspaces/{workspaceID}/event-webhooks/{webhookID}/ping 404 error.code string
+response POST /api/v1/workspaces/{workspaceID}/event-webhooks/{webhookID}/ping 404 error.details object
+response POST /api/v1/workspaces/{workspaceID}/event-webhooks/{webhookID}/ping 404 error.message string
+response POST /api/v1/workspaces/{workspaceID}/event-webhooks/{webhookID}/ping 404 error.params object
+response POST /api/v1/workspaces/{workspaceID}/event-webhooks/{webhookID}/ping 404 request_id string
+response POST /api/v1/workspaces/{workspaceID}/event-webhooks/{webhookID}/ping 409
+response POST /api/v1/workspaces/{workspaceID}/event-webhooks/{webhookID}/ping 409 error object
+response POST /api/v1/workspaces/{workspaceID}/event-webhooks/{webhookID}/ping 409 error.code string
+response POST /api/v1/workspaces/{workspaceID}/event-webhooks/{webhookID}/ping 409 error.details object
+response POST /api/v1/workspaces/{workspaceID}/event-webhooks/{webhookID}/ping 409 error.message string
+response POST /api/v1/workspaces/{workspaceID}/event-webhooks/{webhookID}/ping 409 error.params object
+response POST /api/v1/workspaces/{workspaceID}/event-webhooks/{webhookID}/ping 409 request_id string
+response POST /api/v1/workspaces/{workspaceID}/event-webhooks/{webhookID}/rotate-secret 200
+response POST /api/v1/workspaces/{workspaceID}/event-webhooks/{webhookID}/rotate-secret 200 data object
+response POST /api/v1/workspaces/{workspaceID}/event-webhooks/{webhookID}/rotate-secret 200 data.active boolean
+response POST /api/v1/workspaces/{workspaceID}/event-webhooks/{webhookID}/rotate-secret 200 data.brand_id string|null (uuid)
+response POST /api/v1/workspaces/{workspaceID}/event-webhooks/{webhookID}/rotate-secret 200 data.created_at string (date-time)
+response POST /api/v1/workspaces/{workspaceID}/event-webhooks/{webhookID}/rotate-secret 200 data.disabled_at string|null (date-time)
+response POST /api/v1/workspaces/{workspaceID}/event-webhooks/{webhookID}/rotate-secret 200 data.disabled_reason string|null [failing, creator_lost_access, <nil>]
+response POST /api/v1/workspaces/{workspaceID}/event-webhooks/{webhookID}/rotate-secret 200 data.events array
+response POST /api/v1/workspaces/{workspaceID}/event-webhooks/{webhookID}/rotate-secret 200 data.events[] string [post.published, post.failed, post.unknown, post.review_requested, approval.decided]
+response POST /api/v1/workspaces/{workspaceID}/event-webhooks/{webhookID}/rotate-secret 200 data.failing_since string|null (date-time)
+response POST /api/v1/workspaces/{workspaceID}/event-webhooks/{webhookID}/rotate-secret 200 data.failure_count integer
+response POST /api/v1/workspaces/{workspaceID}/event-webhooks/{webhookID}/rotate-secret 200 data.id string (uuid)
+response POST /api/v1/workspaces/{workspaceID}/event-webhooks/{webhookID}/rotate-secret 200 data.name string
+response POST /api/v1/workspaces/{workspaceID}/event-webhooks/{webhookID}/rotate-secret 200 data.secret string
+response POST /api/v1/workspaces/{workspaceID}/event-webhooks/{webhookID}/rotate-secret 200 data.url string
+response POST /api/v1/workspaces/{workspaceID}/event-webhooks/{webhookID}/rotate-secret 404
+response POST /api/v1/workspaces/{workspaceID}/event-webhooks/{webhookID}/rotate-secret 404 error object
+response POST /api/v1/workspaces/{workspaceID}/event-webhooks/{webhookID}/rotate-secret 404 error.code string
+response POST /api/v1/workspaces/{workspaceID}/event-webhooks/{webhookID}/rotate-secret 404 error.details object
+response POST /api/v1/workspaces/{workspaceID}/event-webhooks/{webhookID}/rotate-secret 404 error.message string
+response POST /api/v1/workspaces/{workspaceID}/event-webhooks/{webhookID}/rotate-secret 404 error.params object
+response POST /api/v1/workspaces/{workspaceID}/event-webhooks/{webhookID}/rotate-secret 404 request_id string
+response POST /api/v1/workspaces/{workspaceID}/media/uploads 201
+response POST /api/v1/workspaces/{workspaceID}/media/uploads 201 data object
+response POST /api/v1/workspaces/{workspaceID}/media/uploads 201 data.asset object
+response POST /api/v1/workspaces/{workspaceID}/media/uploads 201 data.asset.alt_text string
+response POST /api/v1/workspaces/{workspaceID}/media/uploads 201 data.asset.brand_id string (uuid)
+response POST /api/v1/workspaces/{workspaceID}/media/uploads 201 data.asset.created_at string (date-time)
+response POST /api/v1/workspaces/{workspaceID}/media/uploads 201 data.asset.duplicate_of string|null (uuid)
+response POST /api/v1/workspaces/{workspaceID}/media/uploads 201 data.asset.duration_ms integer|null
+response POST /api/v1/workspaces/{workspaceID}/media/uploads 201 data.asset.folder_id string|null (uuid)
+response POST /api/v1/workspaces/{workspaceID}/media/uploads 201 data.asset.height integer|null
+response POST /api/v1/workspaces/{workspaceID}/media/uploads 201 data.asset.id string (uuid)
+response POST /api/v1/workspaces/{workspaceID}/media/uploads 201 data.asset.kind string [image, video, gif]
+response POST /api/v1/workspaces/{workspaceID}/media/uploads 201 data.asset.metadata object
+response POST /api/v1/workspaces/{workspaceID}/media/uploads 201 data.asset.mime_type string
+response POST /api/v1/workspaces/{workspaceID}/media/uploads 201 data.asset.original_name string
+response POST /api/v1/workspaces/{workspaceID}/media/uploads 201 data.asset.processing_error string|null
+response POST /api/v1/workspaces/{workspaceID}/media/uploads 201 data.asset.purge_after_hours integer
+response POST /api/v1/workspaces/{workspaceID}/media/uploads 201 data.asset.purpose string [poster, reel, image, video, thumbnail]
+response POST /api/v1/workspaces/{workspaceID}/media/uploads 201 data.asset.sha256 string
+response POST /api/v1/workspaces/{workspaceID}/media/uploads 201 data.asset.size_bytes integer
+response POST /api/v1/workspaces/{workspaceID}/media/uploads 201 data.asset.status string [uploading, processing, ready, failed, quarantined]
+response POST /api/v1/workspaces/{workspaceID}/media/uploads 201 data.asset.storage_driver string
+response POST /api/v1/workspaces/{workspaceID}/media/uploads 201 data.asset.storage_key string
+response POST /api/v1/workspaces/{workspaceID}/media/uploads 201 data.asset.tags array
+response POST /api/v1/workspaces/{workspaceID}/media/uploads 201 data.asset.tags[] string
+response POST /api/v1/workspaces/{workspaceID}/media/uploads 201 data.asset.thumbnail_url string|null
+response POST /api/v1/workspaces/{workspaceID}/media/uploads 201 data.asset.updated_at string (date-time)
+response POST /api/v1/workspaces/{workspaceID}/media/uploads 201 data.asset.url string|null
+response POST /api/v1/workspaces/{workspaceID}/media/uploads 201 data.asset.url_expires_at string|null (date-time)
+response POST /api/v1/workspaces/{workspaceID}/media/uploads 201 data.asset.variants object
+response POST /api/v1/workspaces/{workspaceID}/media/uploads 201 data.asset.warning string [transcoder_not_responding]
+response POST /api/v1/workspaces/{workspaceID}/media/uploads 201 data.asset.width integer|null
+response POST /api/v1/workspaces/{workspaceID}/media/uploads 201 data.upload object
+response POST /api/v1/workspaces/{workspaceID}/media/uploads 201 data.upload.expires_at string (date-time)
+response POST /api/v1/workspaces/{workspaceID}/media/uploads 201 data.upload.headers object
+response POST /api/v1/workspaces/{workspaceID}/media/uploads 201 data.upload.method string [PUT]
+response POST /api/v1/workspaces/{workspaceID}/media/uploads 201 data.upload.url string
+response POST /api/v1/workspaces/{workspaceID}/media/uploads 404
+response POST /api/v1/workspaces/{workspaceID}/media/uploads 404 error object
+response POST /api/v1/workspaces/{workspaceID}/media/uploads 404 error.code string
+response POST /api/v1/workspaces/{workspaceID}/media/uploads 404 error.details object
+response POST /api/v1/workspaces/{workspaceID}/media/uploads 404 error.message string
+response POST /api/v1/workspaces/{workspaceID}/media/uploads 404 error.params object
+response POST /api/v1/workspaces/{workspaceID}/media/uploads 404 request_id string
+response POST /api/v1/workspaces/{workspaceID}/media/uploads 422
+response POST /api/v1/workspaces/{workspaceID}/media/uploads 422 error object
+response POST /api/v1/workspaces/{workspaceID}/media/uploads 422 error.code string
+response POST /api/v1/workspaces/{workspaceID}/media/uploads 422 error.details object
+response POST /api/v1/workspaces/{workspaceID}/media/uploads 422 error.message string
+response POST /api/v1/workspaces/{workspaceID}/media/uploads 422 error.params object
+response POST /api/v1/workspaces/{workspaceID}/media/uploads 422 request_id string
+response POST /api/v1/workspaces/{workspaceID}/media/{mediaID}/complete 200
+response POST /api/v1/workspaces/{workspaceID}/media/{mediaID}/complete 200 data object
+response POST /api/v1/workspaces/{workspaceID}/media/{mediaID}/complete 200 data.asset object
+response POST /api/v1/workspaces/{workspaceID}/media/{mediaID}/complete 200 data.asset.alt_text string
+response POST /api/v1/workspaces/{workspaceID}/media/{mediaID}/complete 200 data.asset.brand_id string (uuid)
+response POST /api/v1/workspaces/{workspaceID}/media/{mediaID}/complete 200 data.asset.created_at string (date-time)
+response POST /api/v1/workspaces/{workspaceID}/media/{mediaID}/complete 200 data.asset.duplicate_of string|null (uuid)
+response POST /api/v1/workspaces/{workspaceID}/media/{mediaID}/complete 200 data.asset.duration_ms integer|null
+response POST /api/v1/workspaces/{workspaceID}/media/{mediaID}/complete 200 data.asset.folder_id string|null (uuid)
+response POST /api/v1/workspaces/{workspaceID}/media/{mediaID}/complete 200 data.asset.height integer|null
+response POST /api/v1/workspaces/{workspaceID}/media/{mediaID}/complete 200 data.asset.id string (uuid)
+response POST /api/v1/workspaces/{workspaceID}/media/{mediaID}/complete 200 data.asset.kind string [image, video, gif]
+response POST /api/v1/workspaces/{workspaceID}/media/{mediaID}/complete 200 data.asset.metadata object
+response POST /api/v1/workspaces/{workspaceID}/media/{mediaID}/complete 200 data.asset.mime_type string
+response POST /api/v1/workspaces/{workspaceID}/media/{mediaID}/complete 200 data.asset.original_name string
+response POST /api/v1/workspaces/{workspaceID}/media/{mediaID}/complete 200 data.asset.processing_error string|null
+response POST /api/v1/workspaces/{workspaceID}/media/{mediaID}/complete 200 data.asset.purge_after_hours integer
+response POST /api/v1/workspaces/{workspaceID}/media/{mediaID}/complete 200 data.asset.purpose string [poster, reel, image, video, thumbnail]
+response POST /api/v1/workspaces/{workspaceID}/media/{mediaID}/complete 200 data.asset.sha256 string
+response POST /api/v1/workspaces/{workspaceID}/media/{mediaID}/complete 200 data.asset.size_bytes integer
+response POST /api/v1/workspaces/{workspaceID}/media/{mediaID}/complete 200 data.asset.status string [uploading, processing, ready, failed, quarantined]
+response POST /api/v1/workspaces/{workspaceID}/media/{mediaID}/complete 200 data.asset.storage_driver string
+response POST /api/v1/workspaces/{workspaceID}/media/{mediaID}/complete 200 data.asset.storage_key string
+response POST /api/v1/workspaces/{workspaceID}/media/{mediaID}/complete 200 data.asset.tags array
+response POST /api/v1/workspaces/{workspaceID}/media/{mediaID}/complete 200 data.asset.tags[] string
+response POST /api/v1/workspaces/{workspaceID}/media/{mediaID}/complete 200 data.asset.thumbnail_url string|null
+response POST /api/v1/workspaces/{workspaceID}/media/{mediaID}/complete 200 data.asset.updated_at string (date-time)
+response POST /api/v1/workspaces/{workspaceID}/media/{mediaID}/complete 200 data.asset.url string|null
+response POST /api/v1/workspaces/{workspaceID}/media/{mediaID}/complete 200 data.asset.url_expires_at string|null (date-time)
+response POST /api/v1/workspaces/{workspaceID}/media/{mediaID}/complete 200 data.asset.variants object
+response POST /api/v1/workspaces/{workspaceID}/media/{mediaID}/complete 200 data.asset.warning string [transcoder_not_responding]
+response POST /api/v1/workspaces/{workspaceID}/media/{mediaID}/complete 200 data.asset.width integer|null
+response POST /api/v1/workspaces/{workspaceID}/media/{mediaID}/complete 200 data.duplicate object|null
+response POST /api/v1/workspaces/{workspaceID}/media/{mediaID}/complete 200 data.duplicate.code string
+response POST /api/v1/workspaces/{workspaceID}/media/{mediaID}/complete 200 data.duplicate.id string (uuid)
+response POST /api/v1/workspaces/{workspaceID}/media/{mediaID}/complete 200 data.duplicate.original_name string
+response POST /api/v1/workspaces/{workspaceID}/media/{mediaID}/complete 200 data.duplicate.params object
+response POST /api/v1/workspaces/{workspaceID}/media/{mediaID}/complete 404
+response POST /api/v1/workspaces/{workspaceID}/media/{mediaID}/complete 404 error object
+response POST /api/v1/workspaces/{workspaceID}/media/{mediaID}/complete 404 error.code string
+response POST /api/v1/workspaces/{workspaceID}/media/{mediaID}/complete 404 error.details object
+response POST /api/v1/workspaces/{workspaceID}/media/{mediaID}/complete 404 error.message string
+response POST /api/v1/workspaces/{workspaceID}/media/{mediaID}/complete 404 error.params object
+response POST /api/v1/workspaces/{workspaceID}/media/{mediaID}/complete 404 request_id string
+response POST /api/v1/workspaces/{workspaceID}/media/{mediaID}/complete 409
+response POST /api/v1/workspaces/{workspaceID}/media/{mediaID}/complete 409 error object
+response POST /api/v1/workspaces/{workspaceID}/media/{mediaID}/complete 409 error.code string
+response POST /api/v1/workspaces/{workspaceID}/media/{mediaID}/complete 409 error.details object
+response POST /api/v1/workspaces/{workspaceID}/media/{mediaID}/complete 409 error.message string
+response POST /api/v1/workspaces/{workspaceID}/media/{mediaID}/complete 409 error.params object
+response POST /api/v1/workspaces/{workspaceID}/media/{mediaID}/complete 409 request_id string
+response POST /api/v1/workspaces/{workspaceID}/media/{mediaID}/complete 422
+response POST /api/v1/workspaces/{workspaceID}/media/{mediaID}/complete 422 error object
+response POST /api/v1/workspaces/{workspaceID}/media/{mediaID}/complete 422 error.code string
+response POST /api/v1/workspaces/{workspaceID}/media/{mediaID}/complete 422 error.details object
+response POST /api/v1/workspaces/{workspaceID}/media/{mediaID}/complete 422 error.message string
+response POST /api/v1/workspaces/{workspaceID}/media/{mediaID}/complete 422 error.params object
+response POST /api/v1/workspaces/{workspaceID}/media/{mediaID}/complete 422 request_id string
+response POST /api/v1/workspaces/{workspaceID}/posts 201
+response POST /api/v1/workspaces/{workspaceID}/posts 201 data object
+response POST /api/v1/workspaces/{workspaceID}/posts 201 data.issues array
+response POST /api/v1/workspaces/{workspaceID}/posts 201 data.issues[] object
+response POST /api/v1/workspaces/{workspaceID}/posts 201 data.issues[].capability string
+response POST /api/v1/workspaces/{workspaceID}/posts 201 data.issues[].code string
+response POST /api/v1/workspaces/{workspaceID}/posts 201 data.issues[].message string
+response POST /api/v1/workspaces/{workspaceID}/posts 201 data.issues[].params object
+response POST /api/v1/workspaces/{workspaceID}/posts 201 data.issues[].provider string
+response POST /api/v1/workspaces/{workspaceID}/posts 201 data.issues[].severity string [error, warning]
+response POST /api/v1/workspaces/{workspaceID}/posts 201 data.issues[].social_account_id string (uuid)
+response POST /api/v1/workspaces/{workspaceID}/posts 201 data.post object
+response POST /api/v1/workspaces/{workspaceID}/posts 201 data.post.approved_version_id string|null (uuid)
+response POST /api/v1/workspaces/{workspaceID}/posts 201 data.post.brand_id string (uuid)
+response POST /api/v1/workspaces/{workspaceID}/posts 201 data.post.campaign_id string|null (uuid)
+response POST /api/v1/workspaces/{workspaceID}/posts 201 data.post.content_kind string
+response POST /api/v1/workspaces/{workspaceID}/posts 201 data.post.created_at string (date-time)
+response POST /api/v1/workspaces/{workspaceID}/posts 201 data.post.created_by_type string
+response POST /api/v1/workspaces/{workspaceID}/posts 201 data.post.created_by_user_id string|null (uuid)
+response POST /api/v1/workspaces/{workspaceID}/posts 201 data.post.current_version_id string|null (uuid)
+response POST /api/v1/workspaces/{workspaceID}/posts 201 data.post.duplicated_from string|null (uuid)
+response POST /api/v1/workspaces/{workspaceID}/posts 201 data.post.expires_at string|null (date-time)
+response POST /api/v1/workspaces/{workspaceID}/posts 201 data.post.first_published_at string|null (date-time)
+response POST /api/v1/workspaces/{workspaceID}/posts 201 data.post.id string (uuid)
+response POST /api/v1/workspaces/{workspaceID}/posts 201 data.post.lock_version integer
+response POST /api/v1/workspaces/{workspaceID}/posts 201 data.post.source string
+response POST /api/v1/workspaces/{workspaceID}/posts 201 data.post.status string [DRAFT, PENDING_REVIEW, APPROVED, REJECTED, SCHEDULED, QUEUED, PROCESSING, PUBLISHED, PARTIALLY_PUBLISHED, FAILED, UNKNOWN, CANCELLED, EXPIRED, PAUSED]
+response POST /api/v1/workspaces/{workspaceID}/posts 201 data.post.status_changed_at string (date-time)
+response POST /api/v1/workspaces/{workspaceID}/posts 201 data.post.status_reason string|null
+response POST /api/v1/workspaces/{workspaceID}/posts 201 data.post.status_reason_code string|null
+response POST /api/v1/workspaces/{workspaceID}/posts 201 data.post.status_reason_params object
+response POST /api/v1/workspaces/{workspaceID}/posts 201 data.post.title string
+response POST /api/v1/workspaces/{workspaceID}/posts 201 data.post.updated_at string (date-time)
+response POST /api/v1/workspaces/{workspaceID}/posts 201 data.version object
+response POST /api/v1/workspaces/{workspaceID}/posts 201 data.version.caption string
+response POST /api/v1/workspaces/{workspaceID}/posts 201 data.version.change_note string
+response POST /api/v1/workspaces/{workspaceID}/posts 201 data.version.content_hash string
+response POST /api/v1/workspaces/{workspaceID}/posts 201 data.version.created_at string (date-time)
+response POST /api/v1/workspaces/{workspaceID}/posts 201 data.version.created_by_type string
+response POST /api/v1/workspaces/{workspaceID}/posts 201 data.version.created_by_user_id string|null (uuid)
+response POST /api/v1/workspaces/{workspaceID}/posts 201 data.version.first_comment string
+response POST /api/v1/workspaces/{workspaceID}/posts 201 data.version.hashtags array
+response POST /api/v1/workspaces/{workspaceID}/posts 201 data.version.hashtags[] string
+response POST /api/v1/workspaces/{workspaceID}/posts 201 data.version.id string (uuid)
+response POST /api/v1/workspaces/{workspaceID}/posts 201 data.version.link_url string|null
+response POST /api/v1/workspaces/{workspaceID}/posts 201 data.version.media array
+response POST /api/v1/workspaces/{workspaceID}/posts 201 data.version.media[] object
+response POST /api/v1/workspaces/{workspaceID}/posts 201 data.version.media[].alt_text string
+response POST /api/v1/workspaces/{workspaceID}/posts 201 data.version.media[].crop object
+response POST /api/v1/workspaces/{workspaceID}/posts 201 data.version.media[].duration_ms integer|null
+response POST /api/v1/workspaces/{workspaceID}/posts 201 data.version.media[].height integer|null
+response POST /api/v1/workspaces/{workspaceID}/posts 201 data.version.media[].kind string
+response POST /api/v1/workspaces/{workspaceID}/posts 201 data.version.media[].media_asset_id string (uuid)
+response POST /api/v1/workspaces/{workspaceID}/posts 201 data.version.media[].mime_type string
+response POST /api/v1/workspaces/{workspaceID}/posts 201 data.version.media[].position integer
+response POST /api/v1/workspaces/{workspaceID}/posts 201 data.version.media[].status string
+response POST /api/v1/workspaces/{workspaceID}/posts 201 data.version.media[].target_social_account_id string|null (uuid)
+response POST /api/v1/workspaces/{workspaceID}/posts 201 data.version.media[].url string
+response POST /api/v1/workspaces/{workspaceID}/posts 201 data.version.media[].width integer|null
+response POST /api/v1/workspaces/{workspaceID}/posts 201 data.version.platform_overrides object
+response POST /api/v1/workspaces/{workspaceID}/posts 201 data.version.targets array
+response POST /api/v1/workspaces/{workspaceID}/posts 201 data.version.targets[] object
+response POST /api/v1/workspaces/{workspaceID}/posts 201 data.version.targets[].account_name string
+response POST /api/v1/workspaces/{workspaceID}/posts 201 data.version.targets[].account_username string|null
+response POST /api/v1/workspaces/{workspaceID}/posts 201 data.version.targets[].attempt_count integer
+response POST /api/v1/workspaces/{workspaceID}/posts 201 data.version.targets[].caption string|null
+response POST /api/v1/workspaces/{workspaceID}/posts 201 data.version.targets[].content_format string
+response POST /api/v1/workspaces/{workspaceID}/posts 201 data.version.targets[].external_post_id string|null
+response POST /api/v1/workspaces/{workspaceID}/posts 201 data.version.targets[].external_url string|null
+response POST /api/v1/workspaces/{workspaceID}/posts 201 data.version.targets[].first_comment string|null
+response POST /api/v1/workspaces/{workspaceID}/posts 201 data.version.targets[].id string (uuid)
+response POST /api/v1/workspaces/{workspaceID}/posts 201 data.version.targets[].last_attempt object
+response POST /api/v1/workspaces/{workspaceID}/posts 201 data.version.targets[].last_attempt.attempt_no integer
+response POST /api/v1/workspaces/{workspaceID}/posts 201 data.version.targets[].last_attempt.error_code string|null
+response POST /api/v1/workspaces/{workspaceID}/posts 201 data.version.targets[].last_attempt.error_message string|null
+response POST /api/v1/workspaces/{workspaceID}/posts 201 data.version.targets[].last_attempt.finished_at string|null (date-time)
+response POST /api/v1/workspaces/{workspaceID}/posts 201 data.version.targets[].last_attempt.http_status integer|null
+response POST /api/v1/workspaces/{workspaceID}/posts 201 data.version.targets[].last_attempt.outcome string
+response POST /api/v1/workspaces/{workspaceID}/posts 201 data.version.targets[].last_attempt.started_at string (date-time)
+response POST /api/v1/workspaces/{workspaceID}/posts 201 data.version.targets[].last_error_code string|null
+response POST /api/v1/workspaces/{workspaceID}/posts 201 data.version.targets[].last_error_message string|null
+response POST /api/v1/workspaces/{workspaceID}/posts 201 data.version.targets[].options object
+response POST /api/v1/workspaces/{workspaceID}/posts 201 data.version.targets[].post_version_id string (uuid)
+response POST /api/v1/workspaces/{workspaceID}/posts 201 data.version.targets[].provider string
+response POST /api/v1/workspaces/{workspaceID}/posts 201 data.version.targets[].publish_mode string
+response POST /api/v1/workspaces/{workspaceID}/posts 201 data.version.targets[].published_at string|null (date-time)
+response POST /api/v1/workspaces/{workspaceID}/posts 201 data.version.targets[].scheduled_at string|null (date-time)
+response POST /api/v1/workspaces/{workspaceID}/posts 201 data.version.targets[].social_account_id string (uuid)
+response POST /api/v1/workspaces/{workspaceID}/posts 201 data.version.targets[].status string
+response POST /api/v1/workspaces/{workspaceID}/posts 201 data.version.targets[].status_reason string|null
+response POST /api/v1/workspaces/{workspaceID}/posts 201 data.version.targets[].status_reason_code string|null
+response POST /api/v1/workspaces/{workspaceID}/posts 201 data.version.targets[].status_reason_params object
+response POST /api/v1/workspaces/{workspaceID}/posts 201 data.version.utm object
+response POST /api/v1/workspaces/{workspaceID}/posts 201 data.version.version_no integer
+response POST /api/v1/workspaces/{workspaceID}/posts 404
+response POST /api/v1/workspaces/{workspaceID}/posts 404 error object
+response POST /api/v1/workspaces/{workspaceID}/posts 404 error.code string
+response POST /api/v1/workspaces/{workspaceID}/posts 404 error.details object
+response POST /api/v1/workspaces/{workspaceID}/posts 404 error.message string
+response POST /api/v1/workspaces/{workspaceID}/posts 404 error.params object
+response POST /api/v1/workspaces/{workspaceID}/posts 404 request_id string
+response POST /api/v1/workspaces/{workspaceID}/posts 422
+response POST /api/v1/workspaces/{workspaceID}/posts 422 error object
+response POST /api/v1/workspaces/{workspaceID}/posts 422 error.code string
+response POST /api/v1/workspaces/{workspaceID}/posts 422 error.details object
+response POST /api/v1/workspaces/{workspaceID}/posts 422 error.message string
+response POST /api/v1/workspaces/{workspaceID}/posts 422 error.params object
+response POST /api/v1/workspaces/{workspaceID}/posts 422 request_id string
+response POST /api/v1/workspaces/{workspaceID}/posts/{postID}/approve 200
+response POST /api/v1/workspaces/{workspaceID}/posts/{postID}/approve 200 data object
+response POST /api/v1/workspaces/{workspaceID}/posts/{postID}/approve 200 data.level integer
+response POST /api/v1/workspaces/{workspaceID}/posts/{postID}/approve 200 data.post_status string
+response POST /api/v1/workspaces/{workspaceID}/posts/{postID}/approve 200 data.request object
+response POST /api/v1/workspaces/{workspaceID}/posts/{postID}/approve 200 data.request.brand_id string (uuid)
+response POST /api/v1/workspaces/{workspaceID}/posts/{postID}/approve 200 data.request.caption string
+response POST /api/v1/workspaces/{workspaceID}/posts/{postID}/approve 200 data.request.content_hash string
+response POST /api/v1/workspaces/{workspaceID}/posts/{postID}/approve 200 data.request.content_kind string
+response POST /api/v1/workspaces/{workspaceID}/posts/{postID}/approve 200 data.request.decided_at string|null (date-time)
+response POST /api/v1/workspaces/{workspaceID}/posts/{postID}/approve 200 data.request.id string (uuid)
+response POST /api/v1/workspaces/{workspaceID}/posts/{postID}/approve 200 data.request.levels_approved integer
+response POST /api/v1/workspaces/{workspaceID}/posts/{postID}/approve 200 data.request.levels_required integer
+response POST /api/v1/workspaces/{workspaceID}/posts/{postID}/approve 200 data.request.policy_snapshot object
+response POST /api/v1/workspaces/{workspaceID}/posts/{postID}/approve 200 data.request.post_id string (uuid)
+response POST /api/v1/workspaces/{workspaceID}/posts/{postID}/approve 200 data.request.post_version_id string (uuid)
+response POST /api/v1/workspaces/{workspaceID}/posts/{postID}/approve 200 data.request.risk_level string [low, normal, high]
+response POST /api/v1/workspaces/{workspaceID}/posts/{postID}/approve 200 data.request.status string [pending, approved, rejected, changes_requested, superseded, revoked, cancelled]
+response POST /api/v1/workspaces/{workspaceID}/posts/{postID}/approve 200 data.request.submitted_at string (date-time)
+response POST /api/v1/workspaces/{workspaceID}/posts/{postID}/approve 200 data.request.submitted_by_type string
+response POST /api/v1/workspaces/{workspaceID}/posts/{postID}/approve 200 data.request.title string
+response POST /api/v1/workspaces/{workspaceID}/posts/{postID}/approve 200 data.request.version_no integer
+response POST /api/v1/workspaces/{workspaceID}/posts/{postID}/approve 403
+response POST /api/v1/workspaces/{workspaceID}/posts/{postID}/approve 403 error object
+response POST /api/v1/workspaces/{workspaceID}/posts/{postID}/approve 403 error.code string
+response POST /api/v1/workspaces/{workspaceID}/posts/{postID}/approve 403 error.details object
+response POST /api/v1/workspaces/{workspaceID}/posts/{postID}/approve 403 error.message string
+response POST /api/v1/workspaces/{workspaceID}/posts/{postID}/approve 403 error.params object
+response POST /api/v1/workspaces/{workspaceID}/posts/{postID}/approve 403 request_id string
+response POST /api/v1/workspaces/{workspaceID}/posts/{postID}/approve 404
+response POST /api/v1/workspaces/{workspaceID}/posts/{postID}/approve 404 error object
+response POST /api/v1/workspaces/{workspaceID}/posts/{postID}/approve 404 error.code string
+response POST /api/v1/workspaces/{workspaceID}/posts/{postID}/approve 404 error.details object
+response POST /api/v1/workspaces/{workspaceID}/posts/{postID}/approve 404 error.message string
+response POST /api/v1/workspaces/{workspaceID}/posts/{postID}/approve 404 error.params object
+response POST /api/v1/workspaces/{workspaceID}/posts/{postID}/approve 404 request_id string
+response POST /api/v1/workspaces/{workspaceID}/posts/{postID}/approve 409
+response POST /api/v1/workspaces/{workspaceID}/posts/{postID}/approve 409 error object
+response POST /api/v1/workspaces/{workspaceID}/posts/{postID}/approve 409 error.code string
+response POST /api/v1/workspaces/{workspaceID}/posts/{postID}/approve 409 error.details object
+response POST /api/v1/workspaces/{workspaceID}/posts/{postID}/approve 409 error.message string
+response POST /api/v1/workspaces/{workspaceID}/posts/{postID}/approve 409 error.params object
+response POST /api/v1/workspaces/{workspaceID}/posts/{postID}/approve 409 request_id string
+response POST /api/v1/workspaces/{workspaceID}/posts/{postID}/approve 422
+response POST /api/v1/workspaces/{workspaceID}/posts/{postID}/approve 422 error object
+response POST /api/v1/workspaces/{workspaceID}/posts/{postID}/approve 422 error.code string
+response POST /api/v1/workspaces/{workspaceID}/posts/{postID}/approve 422 error.details object
+response POST /api/v1/workspaces/{workspaceID}/posts/{postID}/approve 422 error.message string
+response POST /api/v1/workspaces/{workspaceID}/posts/{postID}/approve 422 error.params object
+response POST /api/v1/workspaces/{workspaceID}/posts/{postID}/approve 422 request_id string
+response POST /api/v1/workspaces/{workspaceID}/posts/{postID}/cancel 200
+response POST /api/v1/workspaces/{workspaceID}/posts/{postID}/cancel 200 data object
+response POST /api/v1/workspaces/{workspaceID}/posts/{postID}/cancel 200 data.cancelled_targets integer
+response POST /api/v1/workspaces/{workspaceID}/posts/{postID}/cancel 200 data.post_id string (uuid)
+response POST /api/v1/workspaces/{workspaceID}/posts/{postID}/cancel 200 data.post_status string
+response POST /api/v1/workspaces/{workspaceID}/posts/{postID}/cancel 404
+response POST /api/v1/workspaces/{workspaceID}/posts/{postID}/cancel 404 error object
+response POST /api/v1/workspaces/{workspaceID}/posts/{postID}/cancel 404 error.code string
+response POST /api/v1/workspaces/{workspaceID}/posts/{postID}/cancel 404 error.details object
+response POST /api/v1/workspaces/{workspaceID}/posts/{postID}/cancel 404 error.message string
+response POST /api/v1/workspaces/{workspaceID}/posts/{postID}/cancel 404 error.params object
+response POST /api/v1/workspaces/{workspaceID}/posts/{postID}/cancel 404 request_id string
+response POST /api/v1/workspaces/{workspaceID}/posts/{postID}/cancel 409
+response POST /api/v1/workspaces/{workspaceID}/posts/{postID}/cancel 409 error object
+response POST /api/v1/workspaces/{workspaceID}/posts/{postID}/cancel 409 error.code string
+response POST /api/v1/workspaces/{workspaceID}/posts/{postID}/cancel 409 error.details object
+response POST /api/v1/workspaces/{workspaceID}/posts/{postID}/cancel 409 error.message string
+response POST /api/v1/workspaces/{workspaceID}/posts/{postID}/cancel 409 error.params object
+response POST /api/v1/workspaces/{workspaceID}/posts/{postID}/cancel 409 request_id string
+response POST /api/v1/workspaces/{workspaceID}/posts/{postID}/publish-now 200
+response POST /api/v1/workspaces/{workspaceID}/posts/{postID}/publish-now 200 data object
+response POST /api/v1/workspaces/{workspaceID}/posts/{postID}/publish-now 200 data.post_id string (uuid)
+response POST /api/v1/workspaces/{workspaceID}/posts/{postID}/publish-now 200 data.post_status string
+response POST /api/v1/workspaces/{workspaceID}/posts/{postID}/publish-now 200 data.targets array
+response POST /api/v1/workspaces/{workspaceID}/posts/{postID}/publish-now 200 data.targets[] object
+response POST /api/v1/workspaces/{workspaceID}/posts/{postID}/publish-now 200 data.targets[].scheduled_at string (date-time)
+response POST /api/v1/workspaces/{workspaceID}/posts/{postID}/publish-now 200 data.targets[].target_id string (uuid)
+response POST /api/v1/workspaces/{workspaceID}/posts/{postID}/publish-now 404
+response POST /api/v1/workspaces/{workspaceID}/posts/{postID}/publish-now 404 error object
+response POST /api/v1/workspaces/{workspaceID}/posts/{postID}/publish-now 404 error.code string
+response POST /api/v1/workspaces/{workspaceID}/posts/{postID}/publish-now 404 error.details object
+response POST /api/v1/workspaces/{workspaceID}/posts/{postID}/publish-now 404 error.message string
+response POST /api/v1/workspaces/{workspaceID}/posts/{postID}/publish-now 404 error.params object
+response POST /api/v1/workspaces/{workspaceID}/posts/{postID}/publish-now 404 request_id string
+response POST /api/v1/workspaces/{workspaceID}/posts/{postID}/publish-now 409
+response POST /api/v1/workspaces/{workspaceID}/posts/{postID}/publish-now 409 error object
+response POST /api/v1/workspaces/{workspaceID}/posts/{postID}/publish-now 409 error.code string
+response POST /api/v1/workspaces/{workspaceID}/posts/{postID}/publish-now 409 error.details object
+response POST /api/v1/workspaces/{workspaceID}/posts/{postID}/publish-now 409 error.message string
+response POST /api/v1/workspaces/{workspaceID}/posts/{postID}/publish-now 409 error.params object
+response POST /api/v1/workspaces/{workspaceID}/posts/{postID}/publish-now 409 request_id string
+response POST /api/v1/workspaces/{workspaceID}/posts/{postID}/publish-now 422
+response POST /api/v1/workspaces/{workspaceID}/posts/{postID}/publish-now 422 error object
+response POST /api/v1/workspaces/{workspaceID}/posts/{postID}/publish-now 422 error.code string
+response POST /api/v1/workspaces/{workspaceID}/posts/{postID}/publish-now 422 error.details object
+response POST /api/v1/workspaces/{workspaceID}/posts/{postID}/publish-now 422 error.message string
+response POST /api/v1/workspaces/{workspaceID}/posts/{postID}/publish-now 422 error.params object
+response POST /api/v1/workspaces/{workspaceID}/posts/{postID}/publish-now 422 request_id string
+response POST /api/v1/workspaces/{workspaceID}/posts/{postID}/reject 200
+response POST /api/v1/workspaces/{workspaceID}/posts/{postID}/reject 200 data object
+response POST /api/v1/workspaces/{workspaceID}/posts/{postID}/reject 200 data.level integer
+response POST /api/v1/workspaces/{workspaceID}/posts/{postID}/reject 200 data.post_status string
+response POST /api/v1/workspaces/{workspaceID}/posts/{postID}/reject 200 data.request object
+response POST /api/v1/workspaces/{workspaceID}/posts/{postID}/reject 200 data.request.brand_id string (uuid)
+response POST /api/v1/workspaces/{workspaceID}/posts/{postID}/reject 200 data.request.caption string
+response POST /api/v1/workspaces/{workspaceID}/posts/{postID}/reject 200 data.request.content_hash string
+response POST /api/v1/workspaces/{workspaceID}/posts/{postID}/reject 200 data.request.content_kind string
+response POST /api/v1/workspaces/{workspaceID}/posts/{postID}/reject 200 data.request.decided_at string|null (date-time)
+response POST /api/v1/workspaces/{workspaceID}/posts/{postID}/reject 200 data.request.id string (uuid)
+response POST /api/v1/workspaces/{workspaceID}/posts/{postID}/reject 200 data.request.levels_approved integer
+response POST /api/v1/workspaces/{workspaceID}/posts/{postID}/reject 200 data.request.levels_required integer
+response POST /api/v1/workspaces/{workspaceID}/posts/{postID}/reject 200 data.request.policy_snapshot object
+response POST /api/v1/workspaces/{workspaceID}/posts/{postID}/reject 200 data.request.post_id string (uuid)
+response POST /api/v1/workspaces/{workspaceID}/posts/{postID}/reject 200 data.request.post_version_id string (uuid)
+response POST /api/v1/workspaces/{workspaceID}/posts/{postID}/reject 200 data.request.risk_level string [low, normal, high]
+response POST /api/v1/workspaces/{workspaceID}/posts/{postID}/reject 200 data.request.status string [pending, approved, rejected, changes_requested, superseded, revoked, cancelled]
+response POST /api/v1/workspaces/{workspaceID}/posts/{postID}/reject 200 data.request.submitted_at string (date-time)
+response POST /api/v1/workspaces/{workspaceID}/posts/{postID}/reject 200 data.request.submitted_by_type string
+response POST /api/v1/workspaces/{workspaceID}/posts/{postID}/reject 200 data.request.title string
+response POST /api/v1/workspaces/{workspaceID}/posts/{postID}/reject 200 data.request.version_no integer
+response POST /api/v1/workspaces/{workspaceID}/posts/{postID}/reject 403
+response POST /api/v1/workspaces/{workspaceID}/posts/{postID}/reject 403 error object
+response POST /api/v1/workspaces/{workspaceID}/posts/{postID}/reject 403 error.code string
+response POST /api/v1/workspaces/{workspaceID}/posts/{postID}/reject 403 error.details object
+response POST /api/v1/workspaces/{workspaceID}/posts/{postID}/reject 403 error.message string
+response POST /api/v1/workspaces/{workspaceID}/posts/{postID}/reject 403 error.params object
+response POST /api/v1/workspaces/{workspaceID}/posts/{postID}/reject 403 request_id string
+response POST /api/v1/workspaces/{workspaceID}/posts/{postID}/reject 404
+response POST /api/v1/workspaces/{workspaceID}/posts/{postID}/reject 404 error object
+response POST /api/v1/workspaces/{workspaceID}/posts/{postID}/reject 404 error.code string
+response POST /api/v1/workspaces/{workspaceID}/posts/{postID}/reject 404 error.details object
+response POST /api/v1/workspaces/{workspaceID}/posts/{postID}/reject 404 error.message string
+response POST /api/v1/workspaces/{workspaceID}/posts/{postID}/reject 404 error.params object
+response POST /api/v1/workspaces/{workspaceID}/posts/{postID}/reject 404 request_id string
+response POST /api/v1/workspaces/{workspaceID}/posts/{postID}/reject 409
+response POST /api/v1/workspaces/{workspaceID}/posts/{postID}/reject 409 error object
+response POST /api/v1/workspaces/{workspaceID}/posts/{postID}/reject 409 error.code string
+response POST /api/v1/workspaces/{workspaceID}/posts/{postID}/reject 409 error.details object
+response POST /api/v1/workspaces/{workspaceID}/posts/{postID}/reject 409 error.message string
+response POST /api/v1/workspaces/{workspaceID}/posts/{postID}/reject 409 error.params object
+response POST /api/v1/workspaces/{workspaceID}/posts/{postID}/reject 409 request_id string
+response POST /api/v1/workspaces/{workspaceID}/posts/{postID}/reject 422
+response POST /api/v1/workspaces/{workspaceID}/posts/{postID}/reject 422 error object
+response POST /api/v1/workspaces/{workspaceID}/posts/{postID}/reject 422 error.code string
+response POST /api/v1/workspaces/{workspaceID}/posts/{postID}/reject 422 error.details object
+response POST /api/v1/workspaces/{workspaceID}/posts/{postID}/reject 422 error.message string
+response POST /api/v1/workspaces/{workspaceID}/posts/{postID}/reject 422 error.params object
+response POST /api/v1/workspaces/{workspaceID}/posts/{postID}/reject 422 request_id string
+response POST /api/v1/workspaces/{workspaceID}/posts/{postID}/request-changes 200
+response POST /api/v1/workspaces/{workspaceID}/posts/{postID}/request-changes 200 data object
+response POST /api/v1/workspaces/{workspaceID}/posts/{postID}/request-changes 200 data.level integer
+response POST /api/v1/workspaces/{workspaceID}/posts/{postID}/request-changes 200 data.post_status string
+response POST /api/v1/workspaces/{workspaceID}/posts/{postID}/request-changes 200 data.request object
+response POST /api/v1/workspaces/{workspaceID}/posts/{postID}/request-changes 200 data.request.brand_id string (uuid)
+response POST /api/v1/workspaces/{workspaceID}/posts/{postID}/request-changes 200 data.request.caption string
+response POST /api/v1/workspaces/{workspaceID}/posts/{postID}/request-changes 200 data.request.content_hash string
+response POST /api/v1/workspaces/{workspaceID}/posts/{postID}/request-changes 200 data.request.content_kind string
+response POST /api/v1/workspaces/{workspaceID}/posts/{postID}/request-changes 200 data.request.decided_at string|null (date-time)
+response POST /api/v1/workspaces/{workspaceID}/posts/{postID}/request-changes 200 data.request.id string (uuid)
+response POST /api/v1/workspaces/{workspaceID}/posts/{postID}/request-changes 200 data.request.levels_approved integer
+response POST /api/v1/workspaces/{workspaceID}/posts/{postID}/request-changes 200 data.request.levels_required integer
+response POST /api/v1/workspaces/{workspaceID}/posts/{postID}/request-changes 200 data.request.policy_snapshot object
+response POST /api/v1/workspaces/{workspaceID}/posts/{postID}/request-changes 200 data.request.post_id string (uuid)
+response POST /api/v1/workspaces/{workspaceID}/posts/{postID}/request-changes 200 data.request.post_version_id string (uuid)
+response POST /api/v1/workspaces/{workspaceID}/posts/{postID}/request-changes 200 data.request.risk_level string [low, normal, high]
+response POST /api/v1/workspaces/{workspaceID}/posts/{postID}/request-changes 200 data.request.status string [pending, approved, rejected, changes_requested, superseded, revoked, cancelled]
+response POST /api/v1/workspaces/{workspaceID}/posts/{postID}/request-changes 200 data.request.submitted_at string (date-time)
+response POST /api/v1/workspaces/{workspaceID}/posts/{postID}/request-changes 200 data.request.submitted_by_type string
+response POST /api/v1/workspaces/{workspaceID}/posts/{postID}/request-changes 200 data.request.title string
+response POST /api/v1/workspaces/{workspaceID}/posts/{postID}/request-changes 200 data.request.version_no integer
+response POST /api/v1/workspaces/{workspaceID}/posts/{postID}/request-changes 403
+response POST /api/v1/workspaces/{workspaceID}/posts/{postID}/request-changes 403 error object
+response POST /api/v1/workspaces/{workspaceID}/posts/{postID}/request-changes 403 error.code string
+response POST /api/v1/workspaces/{workspaceID}/posts/{postID}/request-changes 403 error.details object
+response POST /api/v1/workspaces/{workspaceID}/posts/{postID}/request-changes 403 error.message string
+response POST /api/v1/workspaces/{workspaceID}/posts/{postID}/request-changes 403 error.params object
+response POST /api/v1/workspaces/{workspaceID}/posts/{postID}/request-changes 403 request_id string
+response POST /api/v1/workspaces/{workspaceID}/posts/{postID}/request-changes 404
+response POST /api/v1/workspaces/{workspaceID}/posts/{postID}/request-changes 404 error object
+response POST /api/v1/workspaces/{workspaceID}/posts/{postID}/request-changes 404 error.code string
+response POST /api/v1/workspaces/{workspaceID}/posts/{postID}/request-changes 404 error.details object
+response POST /api/v1/workspaces/{workspaceID}/posts/{postID}/request-changes 404 error.message string
+response POST /api/v1/workspaces/{workspaceID}/posts/{postID}/request-changes 404 error.params object
+response POST /api/v1/workspaces/{workspaceID}/posts/{postID}/request-changes 404 request_id string
+response POST /api/v1/workspaces/{workspaceID}/posts/{postID}/request-changes 409
+response POST /api/v1/workspaces/{workspaceID}/posts/{postID}/request-changes 409 error object
+response POST /api/v1/workspaces/{workspaceID}/posts/{postID}/request-changes 409 error.code string
+response POST /api/v1/workspaces/{workspaceID}/posts/{postID}/request-changes 409 error.details object
+response POST /api/v1/workspaces/{workspaceID}/posts/{postID}/request-changes 409 error.message string
+response POST /api/v1/workspaces/{workspaceID}/posts/{postID}/request-changes 409 error.params object
+response POST /api/v1/workspaces/{workspaceID}/posts/{postID}/request-changes 409 request_id string
+response POST /api/v1/workspaces/{workspaceID}/posts/{postID}/request-changes 422
+response POST /api/v1/workspaces/{workspaceID}/posts/{postID}/request-changes 422 error object
+response POST /api/v1/workspaces/{workspaceID}/posts/{postID}/request-changes 422 error.code string
+response POST /api/v1/workspaces/{workspaceID}/posts/{postID}/request-changes 422 error.details object
+response POST /api/v1/workspaces/{workspaceID}/posts/{postID}/request-changes 422 error.message string
+response POST /api/v1/workspaces/{workspaceID}/posts/{postID}/request-changes 422 error.params object
+response POST /api/v1/workspaces/{workspaceID}/posts/{postID}/request-changes 422 request_id string
+response POST /api/v1/workspaces/{workspaceID}/posts/{postID}/schedule 200
+response POST /api/v1/workspaces/{workspaceID}/posts/{postID}/schedule 200 data object
+response POST /api/v1/workspaces/{workspaceID}/posts/{postID}/schedule 200 data.post_id string (uuid)
+response POST /api/v1/workspaces/{workspaceID}/posts/{postID}/schedule 200 data.post_status string
+response POST /api/v1/workspaces/{workspaceID}/posts/{postID}/schedule 200 data.targets array
+response POST /api/v1/workspaces/{workspaceID}/posts/{postID}/schedule 200 data.targets[] object
+response POST /api/v1/workspaces/{workspaceID}/posts/{postID}/schedule 200 data.targets[].scheduled_at string (date-time)
+response POST /api/v1/workspaces/{workspaceID}/posts/{postID}/schedule 200 data.targets[].target_id string (uuid)
+response POST /api/v1/workspaces/{workspaceID}/posts/{postID}/schedule 404
+response POST /api/v1/workspaces/{workspaceID}/posts/{postID}/schedule 404 error object
+response POST /api/v1/workspaces/{workspaceID}/posts/{postID}/schedule 404 error.code string
+response POST /api/v1/workspaces/{workspaceID}/posts/{postID}/schedule 404 error.details object
+response POST /api/v1/workspaces/{workspaceID}/posts/{postID}/schedule 404 error.message string
+response POST /api/v1/workspaces/{workspaceID}/posts/{postID}/schedule 404 error.params object
+response POST /api/v1/workspaces/{workspaceID}/posts/{postID}/schedule 404 request_id string
+response POST /api/v1/workspaces/{workspaceID}/posts/{postID}/schedule 409
+response POST /api/v1/workspaces/{workspaceID}/posts/{postID}/schedule 409 error object
+response POST /api/v1/workspaces/{workspaceID}/posts/{postID}/schedule 409 error.code string
+response POST /api/v1/workspaces/{workspaceID}/posts/{postID}/schedule 409 error.details object
+response POST /api/v1/workspaces/{workspaceID}/posts/{postID}/schedule 409 error.message string
+response POST /api/v1/workspaces/{workspaceID}/posts/{postID}/schedule 409 error.params object
+response POST /api/v1/workspaces/{workspaceID}/posts/{postID}/schedule 409 request_id string
+response POST /api/v1/workspaces/{workspaceID}/posts/{postID}/schedule 422
+response POST /api/v1/workspaces/{workspaceID}/posts/{postID}/schedule 422 error object
+response POST /api/v1/workspaces/{workspaceID}/posts/{postID}/schedule 422 error.code string
+response POST /api/v1/workspaces/{workspaceID}/posts/{postID}/schedule 422 error.details object
+response POST /api/v1/workspaces/{workspaceID}/posts/{postID}/schedule 422 error.message string
+response POST /api/v1/workspaces/{workspaceID}/posts/{postID}/schedule 422 error.params object
+response POST /api/v1/workspaces/{workspaceID}/posts/{postID}/schedule 422 request_id string
+response POST /api/v1/workspaces/{workspaceID}/posts/{postID}/submit 200
+response POST /api/v1/workspaces/{workspaceID}/posts/{postID}/submit 200 data object
+response POST /api/v1/workspaces/{workspaceID}/posts/{postID}/submit 200 data.auto_approved boolean
+response POST /api/v1/workspaces/{workspaceID}/posts/{postID}/submit 200 data.issues array
+response POST /api/v1/workspaces/{workspaceID}/posts/{postID}/submit 200 data.issues[] object
+response POST /api/v1/workspaces/{workspaceID}/posts/{postID}/submit 200 data.issues[].capability string
+response POST /api/v1/workspaces/{workspaceID}/posts/{postID}/submit 200 data.issues[].code string
+response POST /api/v1/workspaces/{workspaceID}/posts/{postID}/submit 200 data.issues[].message string
+response POST /api/v1/workspaces/{workspaceID}/posts/{postID}/submit 200 data.issues[].params object
+response POST /api/v1/workspaces/{workspaceID}/posts/{postID}/submit 200 data.issues[].provider string
+response POST /api/v1/workspaces/{workspaceID}/posts/{postID}/submit 200 data.issues[].severity string [error, warning]
+response POST /api/v1/workspaces/{workspaceID}/posts/{postID}/submit 200 data.issues[].social_account_id string (uuid)
+response POST /api/v1/workspaces/{workspaceID}/posts/{postID}/submit 200 data.post_status string
+response POST /api/v1/workspaces/{workspaceID}/posts/{postID}/submit 200 data.request object
+response POST /api/v1/workspaces/{workspaceID}/posts/{postID}/submit 200 data.request.brand_id string (uuid)
+response POST /api/v1/workspaces/{workspaceID}/posts/{postID}/submit 200 data.request.caption string
+response POST /api/v1/workspaces/{workspaceID}/posts/{postID}/submit 200 data.request.content_hash string
+response POST /api/v1/workspaces/{workspaceID}/posts/{postID}/submit 200 data.request.content_kind string
+response POST /api/v1/workspaces/{workspaceID}/posts/{postID}/submit 200 data.request.decided_at string|null (date-time)
+response POST /api/v1/workspaces/{workspaceID}/posts/{postID}/submit 200 data.request.id string (uuid)
+response POST /api/v1/workspaces/{workspaceID}/posts/{postID}/submit 200 data.request.levels_approved integer
+response POST /api/v1/workspaces/{workspaceID}/posts/{postID}/submit 200 data.request.levels_required integer
+response POST /api/v1/workspaces/{workspaceID}/posts/{postID}/submit 200 data.request.policy_snapshot object
+response POST /api/v1/workspaces/{workspaceID}/posts/{postID}/submit 200 data.request.post_id string (uuid)
+response POST /api/v1/workspaces/{workspaceID}/posts/{postID}/submit 200 data.request.post_version_id string (uuid)
+response POST /api/v1/workspaces/{workspaceID}/posts/{postID}/submit 200 data.request.risk_level string [low, normal, high]
+response POST /api/v1/workspaces/{workspaceID}/posts/{postID}/submit 200 data.request.status string [pending, approved, rejected, changes_requested, superseded, revoked, cancelled]
+response POST /api/v1/workspaces/{workspaceID}/posts/{postID}/submit 200 data.request.submitted_at string (date-time)
+response POST /api/v1/workspaces/{workspaceID}/posts/{postID}/submit 200 data.request.submitted_by_type string
+response POST /api/v1/workspaces/{workspaceID}/posts/{postID}/submit 200 data.request.title string
+response POST /api/v1/workspaces/{workspaceID}/posts/{postID}/submit 200 data.request.version_no integer
+response POST /api/v1/workspaces/{workspaceID}/posts/{postID}/submit 200 data.risk_reasons array
+response POST /api/v1/workspaces/{workspaceID}/posts/{postID}/submit 200 data.risk_reasons[] string
+response POST /api/v1/workspaces/{workspaceID}/posts/{postID}/submit 404
+response POST /api/v1/workspaces/{workspaceID}/posts/{postID}/submit 404 error object
+response POST /api/v1/workspaces/{workspaceID}/posts/{postID}/submit 404 error.code string
+response POST /api/v1/workspaces/{workspaceID}/posts/{postID}/submit 404 error.details object
+response POST /api/v1/workspaces/{workspaceID}/posts/{postID}/submit 404 error.message string
+response POST /api/v1/workspaces/{workspaceID}/posts/{postID}/submit 404 error.params object
+response POST /api/v1/workspaces/{workspaceID}/posts/{postID}/submit 404 request_id string
+response POST /api/v1/workspaces/{workspaceID}/posts/{postID}/submit 409
+response POST /api/v1/workspaces/{workspaceID}/posts/{postID}/submit 409 error object
+response POST /api/v1/workspaces/{workspaceID}/posts/{postID}/submit 409 error.code string
+response POST /api/v1/workspaces/{workspaceID}/posts/{postID}/submit 409 error.details object
+response POST /api/v1/workspaces/{workspaceID}/posts/{postID}/submit 409 error.message string
+response POST /api/v1/workspaces/{workspaceID}/posts/{postID}/submit 409 error.params object
+response POST /api/v1/workspaces/{workspaceID}/posts/{postID}/submit 409 request_id string
+response POST /api/v1/workspaces/{workspaceID}/posts/{postID}/submit 422
+response POST /api/v1/workspaces/{workspaceID}/posts/{postID}/submit 422 error object
+response POST /api/v1/workspaces/{workspaceID}/posts/{postID}/submit 422 error.code string
+response POST /api/v1/workspaces/{workspaceID}/posts/{postID}/submit 422 error.details object
+response POST /api/v1/workspaces/{workspaceID}/posts/{postID}/submit 422 error.message string
+response POST /api/v1/workspaces/{workspaceID}/posts/{postID}/submit 422 error.params object
+response POST /api/v1/workspaces/{workspaceID}/posts/{postID}/submit 422 request_id string
+scope DELETE /api/v1/workspaces/{workspaceID}/event-webhooks/{webhookID} integrations.manage
+scope DELETE /api/v1/workspaces/{workspaceID}/posts/{postID} posts.delete
+scope GET /api/v1/workspaces/{workspaceID} workspace.read
+scope GET /api/v1/workspaces/{workspaceID}/analytics/overview analytics.read
+scope GET /api/v1/workspaces/{workspaceID}/analytics/posts/{postID} analytics.read
+scope GET /api/v1/workspaces/{workspaceID}/approvals posts.read
+scope GET /api/v1/workspaces/{workspaceID}/brands brands.read
+scope GET /api/v1/workspaces/{workspaceID}/brands/{brandID} brands.read
+scope GET /api/v1/workspaces/{workspaceID}/calendar posts.read
+scope GET /api/v1/workspaces/{workspaceID}/event-webhooks integrations.manage
+scope GET /api/v1/workspaces/{workspaceID}/event-webhooks/{webhookID}/deliveries integrations.manage
+scope GET /api/v1/workspaces/{workspaceID}/media media.read
+scope GET /api/v1/workspaces/{workspaceID}/media/{mediaID} media.read
+scope GET /api/v1/workspaces/{workspaceID}/posts posts.read
+scope GET /api/v1/workspaces/{workspaceID}/posts/{postID} posts.read
+scope GET /api/v1/workspaces/{workspaceID}/queue posts.read
+scope GET /api/v1/workspaces/{workspaceID}/social-accounts social_accounts.read
+scope GET /api/v1/workspaces/{workspaceID}/social-accounts/{accountID} social_accounts.read
+scope PATCH /api/v1/workspaces/{workspaceID}/posts/{postID} posts.draft
+scope POST /api/v1/workspaces/{workspaceID}/event-webhooks integrations.manage
+scope POST /api/v1/workspaces/{workspaceID}/event-webhooks/{webhookID}/deliveries/{deliveryID}/redeliver integrations.manage
+scope POST /api/v1/workspaces/{workspaceID}/event-webhooks/{webhookID}/enable integrations.manage
+scope POST /api/v1/workspaces/{workspaceID}/event-webhooks/{webhookID}/ping integrations.manage
+scope POST /api/v1/workspaces/{workspaceID}/event-webhooks/{webhookID}/rotate-secret integrations.manage
+scope POST /api/v1/workspaces/{workspaceID}/media/uploads media.manage
+scope POST /api/v1/workspaces/{workspaceID}/media/{mediaID}/complete media.manage
+scope POST /api/v1/workspaces/{workspaceID}/posts posts.draft
+scope POST /api/v1/workspaces/{workspaceID}/posts/{postID}/approve posts.approve
+scope POST /api/v1/workspaces/{workspaceID}/posts/{postID}/cancel posts.schedule
+scope POST /api/v1/workspaces/{workspaceID}/posts/{postID}/publish-now posts.publish
+scope POST /api/v1/workspaces/{workspaceID}/posts/{postID}/reject posts.approve
+scope POST /api/v1/workspaces/{workspaceID}/posts/{postID}/request-changes posts.approve
+scope POST /api/v1/workspaces/{workspaceID}/posts/{postID}/schedule posts.schedule
+scope POST /api/v1/workspaces/{workspaceID}/posts/{postID}/submit posts.draft

@@ -27,15 +27,51 @@
   outline: 2px solid var(--destructive);
 }
 
-/* List view: long titles wrap instead of being cut off, and the time takes only the room it needs. */
-.ds-calendar .ds-list-title {
+/* Event content: time, brand tag, then account and title; see event-content.tsx. */
+.ds-calendar .ds-ev,
+.ds-calendar .ds-ev-line {
+  display: flex;
   min-width: 0;
-  flex: 1 1 0 !important;
-  white-space: normal !important;
+  max-width: 100%;
+  align-items: baseline;
+  gap: 0.25rem;
+}
+.ds-calendar .ds-ev-time,
+.ds-calendar .ds-ev-tag {
+  flex: none;
+}
+.ds-calendar .ds-ev-account,
+.ds-calendar .ds-ev-title {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.ds-calendar .ds-ev-account {
+  flex: 0 1 auto;
+  max-width: 45%;
+}
+.ds-calendar .ds-ev-title {
+  flex: 1 1 0;
+}
+.ds-calendar .ds-ev-stack {
+  flex-direction: column;
+  align-items: stretch;
+  gap: 0;
+}
+.ds-calendar .ds-ev-list .ds-ev-time {
+  min-width: 3.25rem;
+}
+.ds-calendar .ds-ev-list .ds-ev-line {
+  flex: 1;
+  flex-wrap: wrap;
+}
+.ds-calendar .ds-ev-list .ds-ev-account,
+.ds-calendar .ds-ev-list .ds-ev-title {
+  max-width: 100%;
+  white-space: normal;
   overflow-wrap: anywhere;
 }
-.ds-calendar .ds-list-time {
-  flex: 0 0 auto !important;
-  width: auto !important;
-  min-width: 3.25rem;
+.ds-calendar .ds-ev-list .ds-ev-title {
+  flex: 1 1 8rem;
 }

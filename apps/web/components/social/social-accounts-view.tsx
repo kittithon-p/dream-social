@@ -123,13 +123,13 @@ function AccountRow({ account, canManage }: { account: SocialAccount; canManage:
       <div className="min-w-0 flex-1 basis-64 space-y-1">
         <p className="flex items-center gap-2 font-medium">
           <ProviderMark provider={account.provider} />
-          <span className="truncate">{account.display_name}</span>
+          <span dir="auto" className="truncate">{account.display_name}</span>
         </p>
         <p className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted-foreground">
           {brand ? (
             <span className="flex items-center gap-1.5">
               <BrandDot color={brand.color} />
-              {brand.name}
+              <bdi>{brand.name}</bdi>
             </span>
           ) : null}
           <span>

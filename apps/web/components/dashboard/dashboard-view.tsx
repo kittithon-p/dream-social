@@ -13,20 +13,13 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { useCalendar } from '@/lib/api/content-hooks'
 import { useAuditLogs, useMembers } from '@/lib/api/hooks'
 import { formatDateTime, monthGrid } from '@/lib/datetime'
-import { firstDayOfWeek, intlLocale, type Dictionary } from '@/lib/i18n'
+import { firstDayOfWeek, intlLocale } from '@/lib/i18n'
 import { dayOfMonth, monthRange } from '@/lib/pages/dashboard'
 import { cn } from '@/lib/utils'
 
 import { ActivityRow } from './activity-row'
+import { InsightWidgets } from './insight-widgets'
 import { PublishingWidgets } from './publishing-widgets'
-
-type WidgetKey = keyof Dictionary['dashboard']['widgets']
-
-/** Required dashboard widgets (MASTER_PROMPT §12) and the phase whose data feeds them. */
-const WIDGETS: Array<{ key: WidgetKey; phase: number }> = [
-  { key: 'engagement', phase: 6 },
-  { key: 'apiCost', phase: 6 },
-]
 
 export function DashboardView() {
   const { dict, t, locale } = useI18n()
@@ -67,9 +60,7 @@ export function DashboardView() {
         <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
           <MiniCalendar />
           <PublishingWidgets />
-          {WIDGETS.map((widget) => (
-            <PendingWidget key={widget.key} title={dict.dashboard.widgets[widget.key]} phase={widget.phase} />
-          ))}
+          <InsightWidgets />
         </div>
       </section>
     </div>
@@ -267,19 +258,6 @@ function SetupChecklist() {
         ))}
       </ul>
     </section>
-  )
-}
-
-function PendingWidget({ title, phase }: { title: string; phase: number }) {
-  const { dict, t } = useI18n()
-  return (
-    <article className="flex min-h-36 flex-col justify-between gap-6 rounded-lg border border-dashed border-border bg-card/60 p-5">
-      <div className="flex items-start justify-between gap-3">
-        <h3 className="font-medium">{title}</h3>
-        <span className="tabular shrink-0 rounded border border-border px-1.5 text-xs leading-5 text-muted-foreground">{t(dict.phase.badge, { phase })}</span>
-      </div>
-      <p className="text-sm text-muted-foreground">{t(dict.phase.availableIn, { phase })}</p>
-    </article>
   )
 }
 

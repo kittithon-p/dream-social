@@ -128,6 +128,10 @@ func Retention(pool *pgxpool.Pool, auditRetention time.Duration, log *slog.Logge
 		if err != nil {
 			return err
 		}
+		signups, err := q.DeleteExpiredPendingSignups(ctx, now)
+		if err != nil {
+			return err
+		}
 		before := now.Add(-7 * 24 * time.Hour)
 		outboxRows, err := q.DeleteProcessedOutboxBefore(ctx, &before)
 		if err != nil {
@@ -137,8 +141,8 @@ func Retention(pool *pgxpool.Pool, auditRetention time.Duration, log *slog.Logge
 		if err != nil {
 			return err
 		}
-		if sessions+resets+idem+outboxRows+auditRows > 0 {
-			log.Info("retention cleanup", "sessions", sessions, "reset_tokens", resets, "idempotency_keys", idem, "outbox", outboxRows, "audit_logs", auditRows)
+		if sessions+resets+signups+idem+outboxRows+auditRows > 0 {
+			log.Info("retention cleanup", "sessions", sessions, "reset_tokens", resets, "pending_signups", signups, "idempotency_keys", idem, "outbox", outboxRows, "audit_logs", auditRows)
 		}
 		return nil
 	}

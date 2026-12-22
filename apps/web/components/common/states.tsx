@@ -94,7 +94,8 @@ export function ForbiddenState({ permission }: { permission: string }) {
     <EmptyState
       icon={Lock}
       title={dict.states.forbiddenTitle}
-      description={t(dict.states.forbiddenBody, { permission })}
+      // Said in words; the key itself means nothing to the person reading.
+      description={t(dict.states.forbiddenBody, { permission: (dict.permissions as Record<string, string>)[permission] ?? permission })}
     />
   )
 }

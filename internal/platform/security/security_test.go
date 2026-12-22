@@ -1,6 +1,7 @@
 package security
 
 import (
+	"context"
 	"encoding/base32"
 	"errors"
 	"strings"
@@ -9,20 +10,20 @@ import (
 )
 
 func TestPasswordHashRoundTrip(t *testing.T) {
-	h, err := HashPassword("correct horse battery staple")
+	h, err := HashPassword(context.Background(), "correct horse battery staple")
 	if err != nil {
 		t.Fatal(err)
 	}
 	if !strings.HasPrefix(h, "$argon2id$v=19$m=19456,t=2,p=1$") {
 		t.Fatalf("unexpected hash format %s", h)
 	}
-	if ok, rehash, err := VerifyPassword(h, "correct horse battery staple"); !ok || rehash || err != nil {
+	if ok, rehash, err := VerifyPassword(context.Background(), h, "correct horse battery staple"); !ok || rehash || err != nil {
 		t.Fatalf("verify failed ok=%v rehash=%v err=%v", ok, rehash, err)
 	}
-	if ok, _, _ := VerifyPassword(h, "wrong"); ok {
+	if ok, _, _ := VerifyPassword(context.Background(), h, "wrong"); ok {
 		t.Fatal("wrong password accepted")
 	}
-	if _, _, err := VerifyPassword("$2a$10$bcrypt", "x"); !errors.Is(err, ErrInvalidHash) {
+	if _, _, err := VerifyPassword(context.Background(), "$2a$10$bcrypt", "x"); !errors.Is(err, ErrInvalidHash) {
 		t.Fatalf("want ErrInvalidHash, got %v", err)
 	}
 }

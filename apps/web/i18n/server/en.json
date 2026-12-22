@@ -93,5 +93,21 @@
   "notify.note.cancelled": "The announcement was cancelled; posts not yet published were cancelled.",
   "notify.note.cancelled_published": "Some posts are already published: consider deleting or editing them on the platform.",
   "notify.note.changed_held": "The admission data changed; reminders are on hold until it is verified again.",
-  "notify.note.unknown_deadline": "The closing time is unknown. Check the announcement and enter the confirmed time."
+  "notify.note.unknown_deadline": "The closing time is unknown. Check the announcement and enter the confirmed time.",
+  "notify.sheet_imported.title": "New drafts from {name}",
+  "notify.sheet_imported.body": "{count, plural, one {# draft was} other {# drafts were}} made from the sheet. Check and submit them.",
+  "notify.sheet_paused.title": "Sheet source paused: {name}",
+  "notify.sheet_paused.body": "{detail}",
+  "notify.webhook_disabled_failing.title": "A webhook was switched off: {name}",
+  "notify.webhook_disabled_failing.body": "It kept failing for several days. Check the receiver, then turn it on again.",
+  "notify.webhook_disabled_creator_lost_access.title": "A webhook was paused: {name}",
+  "notify.webhook_disabled_creator_lost_access.body": "The person who set it up can no longer access its data. Turn it on again to take it over.",
+  "apidocs.heading": "API reference",
+  "apidocs.intro": "The stable part of the API. It only grows within version 1.",
+  "apidocs.scope": "Scope",
+  "apidocs.parameters": "Parameters",
+  "apidocs.request": "Request body",
+  "apidocs.responses": "Responses",
+  "apidocs.required": "required",
+  "apidocs.download": "Download the OpenAPI file"
 }

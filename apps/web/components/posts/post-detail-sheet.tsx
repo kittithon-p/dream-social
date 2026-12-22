@@ -152,7 +152,7 @@ export function PostDetailContent({ detail, onClose }: { detail: PostDetail; onC
           {brand ? (
             <span className="inline-flex items-center gap-1.5 text-sm text-muted-foreground">
               <BrandDot color={brand.color} />
-              {brand.name}
+              <bdi>{brand.name}</bdi>
             </span>
           ) : null}
           <span className="text-xs text-muted-foreground">{t(dict.postDetail.version, { version: version.version_no })}</span>
@@ -224,7 +224,7 @@ export function PostDetailContent({ detail, onClose }: { detail: PostDetail; onC
               <li key={target.id} className="space-y-1.5 px-3 py-2.5 text-sm">
                 <div className="flex flex-wrap items-center gap-2">
                   <ProviderMark provider={target.provider} />
-                  <span className="min-w-0 flex-1 truncate font-medium">{target.account_name}</span>
+                  <span dir="auto" className="min-w-0 flex-1 truncate font-medium">{target.account_name}</span>
                   <StatusBadge status={target.status} />
                 </div>
                 <div className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted-foreground">

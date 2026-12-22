@@ -14,7 +14,9 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 
 	"github.com/kittithon-p/dream-social/internal/locales"
+	quota "github.com/kittithon-p/dream-social/internal/plans"
 	"github.com/kittithon-p/dream-social/internal/platform/httpx"
+	"github.com/kittithon-p/dream-social/internal/platform/tracing"
 	"github.com/kittithon-p/dream-social/internal/scheduling"
 	"github.com/kittithon-p/dream-social/internal/store"
 )
@@ -121,6 +123,12 @@ func (e *Engine) schedule(ctx context.Context, q *store.Queries, in ScheduleInpu
 	post, version, brand, err := e.loadForSchedule(ctx, q, in)
 	if err != nil {
 		return nil, err
+	}
+	// Its files are removed after a while, so a post with deleted media cannot be given a new time.
+	if gone, err := q.VersionHasDeletedMedia(ctx, version.ID); err != nil {
+		return nil, err
+	} else if gone {
+		return nil, invalidState("media_deleted")
 	}
 	rows, err := q.ListTargetsForVersion(ctx, version.ID)
 	if err != nil {
@@ -229,6 +237,13 @@ func (e *Engine) schedule(ctx context.Context, q *store.Queries, in ScheduleInpu
 	}
 	if len(details) > 0 {
 		return nil, ruleViolation(msgs, details, violations)
+	}
+	slots := make([]quota.Slot, 0, len(plans))
+	for _, p := range plans {
+		slots = append(slots, quota.Slot{TargetID: p.row.ID, At: p.at})
+	}
+	if err := e.plans.Scheduled(ctx, q, post.WorkspaceID, slots); err != nil {
+		return nil, err
 	}
 	out := make([]TargetSchedule, 0, len(plans))
 	for _, p := range plans {
@@ -394,9 +409,9 @@ func (e *Engine) ensureJob(ctx context.Context, q *store.Queries, s jobSpec) (st
 		}
 	}
 	if latest != nil {
-		return q.ReopenJob(ctx, store.ReopenJobParams{RunAt: s.runAt, ID: latest.ID})
+		return q.ReopenJob(ctx, store.ReopenJobParams{RunAt: s.runAt, ID: latest.ID, TraceParent: tracing.Traceparent(ctx)})
 	}
-	return q.CreatePublishingJob(ctx, store.CreatePublishingJobParams{WorkspaceID: s.workspaceID, BrandID: s.brandID, PostTargetID: s.targetID,
+	return q.CreatePublishingJob(ctx, store.CreatePublishingJobParams{TraceParent: tracing.Traceparent(ctx), WorkspaceID: s.workspaceID, BrandID: s.brandID, PostTargetID: s.targetID,
 		SocialAccountID: s.accountID, Kind: "publish", RunAt: s.runAt, Priority: s.priority, MaxAttempts: int32(e.opt.MaxAttempts), //nolint:gosec // G115: MaxAttempts is validated 1-20
 		ProviderIdempotencyKey: ProviderKey(s.targetID), CreatedByType: s.actorType, CreatedByUserID: s.actorUserID})
 }
@@ -498,6 +513,13 @@ func (e *Engine) RescheduleTargets(ctx context.Context, q *store.Queries, worksp
 		accounts = append(accounts, t.SocialAccountID)
 	}
 	if err := e.sched.LockAccounts(ctx, q, accounts...); err != nil {
+		return nil, err
+	}
+	slots := make([]quota.Slot, 0, len(targets))
+	for _, t := range targets {
+		slots = append(slots, quota.Slot{TargetID: t.ID, At: at})
+	}
+	if err := e.plans.Scheduled(ctx, q, workspaceID, slots); err != nil {
 		return nil, err
 	}
 	details := map[string]string{}

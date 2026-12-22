@@ -27,17 +27,12 @@ import type { Dictionary } from '@/lib/i18n'
 export type NavKey = keyof Dictionary['nav']['items']
 export type NavGroupKey = keyof Dictionary['nav']['groups']
 
-/** Latest delivered roadmap phase. */
-export const CURRENT_PHASE = 2
-
 export interface NavItem {
   key: NavKey
   href: string
   icon: LucideIcon
-  /** Phase in which the page becomes functional; pages up to CURRENT_PHASE are live. */
-  phase: number
-  /** Permission required to see the item (hidden when missing). */
-  permission?: string
+  /** The item is hidden without this permission, or without any of them. */
+  permission?: string | readonly string[]
 }
 
 export interface NavGroup {
@@ -50,36 +45,36 @@ export const NAV_GROUPS: NavGroup[] = [
   {
     key: 'content',
     items: [
-      { key: 'dashboard', href: '/dashboard', icon: LayoutDashboard, phase: 1 },
-      { key: 'createPost', href: '/posts/new', icon: SquarePen, phase: 2 },
-      { key: 'calendar', href: '/calendar', icon: CalendarDays, phase: 2 },
-      { key: 'queue', href: '/queue', icon: ListOrdered, phase: 2 },
-      { key: 'drafts', href: '/drafts', icon: FileText, phase: 2 },
-      { key: 'approvals', href: '/approvals', icon: BadgeCheck, phase: 2 },
-      { key: 'published', href: '/published', icon: Send, phase: 2 },
-      { key: 'failed', href: '/failed', icon: TriangleAlert, phase: 2 },
-      { key: 'media', href: '/media', icon: Images, phase: 2 },
-      { key: 'campaigns', href: '/campaigns', icon: Megaphone, phase: 2 },
+      { key: 'dashboard', href: '/dashboard', icon: LayoutDashboard },
+      { key: 'createPost', href: '/posts/new', icon: SquarePen, permission: 'posts.draft' },
+      { key: 'calendar', href: '/calendar', icon: CalendarDays, permission: 'posts.read' },
+      { key: 'queue', href: '/queue', icon: ListOrdered, permission: 'posts.read' },
+      { key: 'drafts', href: '/drafts', icon: FileText, permission: 'posts.read' },
+      { key: 'approvals', href: '/approvals', icon: BadgeCheck, permission: 'posts.approve' },
+      { key: 'published', href: '/published', icon: Send, permission: 'posts.read' },
+      { key: 'failed', href: '/failed', icon: TriangleAlert, permission: 'posts.read' },
+      { key: 'media', href: '/media', icon: Images, permission: 'media.read' },
+      { key: 'campaigns', href: '/campaigns', icon: Megaphone, permission: 'posts.read' },
     ],
   },
   {
     key: 'insights',
     items: [
-      { key: 'analytics', href: '/analytics', icon: ChartColumn, phase: 2 },
-      { key: 'ai', href: '/ai', icon: Bot, phase: 2 },
-      { key: 'automation', href: '/automation', icon: Workflow, phase: 2 },
+      { key: 'analytics', href: '/analytics', icon: ChartColumn, permission: 'analytics.read' },
+      { key: 'ai', href: '/ai', icon: Bot, permission: ['settings.manage', 'analytics.read'] },
+      { key: 'automation', href: '/automation', icon: Workflow, permission: 'automation.read' },
     ],
   },
   {
     key: 'workspace',
     items: [
-      { key: 'socialAccounts', href: '/social-accounts', icon: Share2, phase: 2 },
-      { key: 'brands', href: '/brands', icon: Tag, phase: 1, permission: 'brands.read' },
-      { key: 'team', href: '/team', icon: Users, phase: 1, permission: 'members.read' },
-      { key: 'integrations', href: '/integrations', icon: Plug, phase: 2 },
-      { key: 'apiMcp', href: '/api-mcp', icon: KeyRound, phase: 1, permission: 'api_keys.manage' },
-      { key: 'activity', href: '/activity', icon: Activity, phase: 1, permission: 'audit.read' },
-      { key: 'settings', href: '/settings', icon: Settings, phase: 1 },
+      { key: 'socialAccounts', href: '/social-accounts', icon: Share2, permission: 'social_accounts.read' },
+      { key: 'brands', href: '/brands', icon: Tag, permission: 'brands.read' },
+      { key: 'team', href: '/team', icon: Users, permission: 'members.read' },
+      { key: 'integrations', href: '/integrations', icon: Plug, permission: ['integrations.manage', 'posts.read'] },
+      { key: 'apiMcp', href: '/api-mcp', icon: KeyRound, permission: 'api_keys.manage' },
+      { key: 'activity', href: '/activity', icon: Activity, permission: 'audit.read' },
+      { key: 'settings', href: '/settings', icon: Settings },
     ],
   },
 ]
@@ -88,4 +83,9 @@ export const NAV_ITEMS: NavItem[] = NAV_GROUPS.flatMap((group) => group.items)
 
 export function isNavItemActive(item: NavItem, pathname: string): boolean {
   return pathname === item.href || pathname.startsWith(`${item.href}/`)
+}
+
+export function canSee(item: NavItem, can: (permission: string) => boolean): boolean {
+  if (!item.permission) return true
+  return typeof item.permission === 'string' ? can(item.permission) : item.permission.some(can)
 }

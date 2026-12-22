@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io"
 	"net/http"
+	"net/url"
 	"strconv"
 	"strings"
 	"time"
@@ -128,6 +129,17 @@ func (s *S3) Stat(ctx context.Context, key string) (Object, error) {
 		return Object{}, mapErr(err)
 	}
 	return Object{Key: key, Size: aws.ToInt64(out.ContentLength), ContentType: aws.ToString(out.ContentType)}, nil
+}
+
+// Copy implements Storage with a server-side copy (objects up to 5 GB).
+func (s *S3) Copy(ctx context.Context, src, dst string) error {
+	// Keys are built by Key and ValidKey: apart from the slashes they need no escaping beyond PathEscape.
+	parts := strings.Split(s.bucket+"/"+src, "/")
+	for i, p := range parts {
+		parts[i] = url.PathEscape(p)
+	}
+	_, err := s.cli.CopyObject(ctx, &s3.CopyObjectInput{Bucket: aws.String(s.bucket), Key: aws.String(dst), CopySource: aws.String(strings.Join(parts, "/"))})
+	return mapErr(err)
 }
 
 // Delete implements Storage.

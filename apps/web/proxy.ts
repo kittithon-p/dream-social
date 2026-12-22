@@ -3,6 +3,8 @@ import { NextResponse, type NextRequest } from 'next/server'
 import { contentSecurityPolicy } from '@/lib/csp'
 
 const SESSION_COOKIE = 'ds_session'
+/** Never sent to /login, but still given the policy: a missing file answers with an HTML page. */
+const STATIC_FILE = /\.(?:svg|png|jpg|jpeg|gif|webp|ico|txt)$/
 const PUBLIC_PREFIXES = ['/login', '/forgot-password', '/reset-password', '/invite', '/register']
 
 /**
@@ -27,7 +29,7 @@ function route(request: NextRequest, nonce: string, policy: string): NextRespons
 
   const { pathname, search } = request.nextUrl
   if (PUBLIC_PREFIXES.some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`))) return pass()
-  if (request.cookies.has(SESSION_COOKIE)) return pass()
+  if (request.cookies.has(SESSION_COOKIE) || STATIC_FILE.test(pathname)) return pass()
 
   const url = request.nextUrl.clone()
   url.pathname = '/login'
@@ -37,8 +39,7 @@ function route(request: NextRequest, nonce: string, policy: string): NextRespons
 }
 
 export const config = {
-  matcher: [
-    // Everything except the API proxy, Next internals and static files.
-    '/((?!api/|_next/static|_next/image|favicon.ico|icon.svg|robots.txt|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico|txt)$).*)',
-  ],
+  // Every page and every not-found answer needs the policy, whatever the address ends with. Only the API proxy and
+  // Next's own build files are left out.
+  matcher: ['/((?!api/|_next/static|_next/image).*)'],
 }

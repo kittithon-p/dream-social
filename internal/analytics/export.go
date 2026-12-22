@@ -58,10 +58,7 @@ func PostTable(posts []*Post, from, to time.Time, simulated bool, locale string)
 		t.Notes = append(t.Notes, text(locale, "note_youtube"))
 	}
 	for _, p := range posts {
-		loc, err := time.LoadLocation(p.zone)
-		if err != nil {
-			loc = time.UTC
-		}
+		loc := location(p.zone)
 		var campaign, link string
 		if p.CampaignName != nil {
 			campaign = *p.CampaignName

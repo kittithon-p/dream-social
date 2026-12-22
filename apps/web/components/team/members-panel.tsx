@@ -103,7 +103,7 @@ export function MembersPanel() {
                         {isSelf ? <Badge variant="secondary">{dict.common.you}</Badge> : null}
                         {member.status === 'suspended' ? <Badge variant="outline">{dict.common.suspended}</Badge> : null}
                       </p>
-                      <p className="truncate text-xs text-muted-foreground">{member.email}</p>
+                      <p dir="auto" className="truncate text-xs text-muted-foreground">{member.email}</p>
                     </div>
                   </TableCell>
                   <TableCell>
@@ -240,7 +240,7 @@ function MemberBrandsForm({ member, pending, onSubmit }: { member: Member; pendi
     >
       <DialogHeader>
         <DialogTitle>{t(dict.team.members.editBrandsTitle, { name: member.display_name || member.email })}</DialogTitle>
-        <DialogDescription>{member.email}</DialogDescription>
+        <DialogDescription dir="auto">{member.email}</DialogDescription>
       </DialogHeader>
       <BrandAccessPicker
         name="member-brands"

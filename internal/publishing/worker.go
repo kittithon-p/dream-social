@@ -16,6 +16,7 @@ import (
 	"github.com/hibiken/asynq"
 	"github.com/jackc/pgx/v5"
 
+	"github.com/kittithon-p/dream-social/internal/platform/tracing"
 	"github.com/kittithon-p/dream-social/internal/scheduling"
 	"github.com/kittithon-p/dream-social/internal/social"
 	"github.com/kittithon-p/dream-social/internal/store"
@@ -104,6 +105,9 @@ func (e *Engine) ProcessJob(ctx context.Context, jobID uuid.UUID) error {
 		return err
 	}
 	defer e.releaseLease(ctx, r)
+	ctx, span := tracing.Resume(ctx, r.job.TraceParent, r.job.CreatedAt, "publishing.job",
+		append(jobAttrs(r.job), tracing.PostID(r.post.ID), tracing.Attempt(int(r.job.AttemptCount)))...)
+	defer span.End()
 	ok, err := e.prepareCredential(ctx, r)
 	if err != nil || !ok {
 		return err
@@ -770,7 +774,10 @@ func (e *Engine) callPublish(ctx context.Context, r *run) (social.PublishResult,
 	defer stop()
 	pctx, cancel := context.WithTimeout(ctx, timeout)
 	defer cancel()
+	pctx, span := tracing.Start(pctx, "provider.publish", tracing.Provider(r.provider.Key()))
+	defer span.End()
 	res, err := r.provider.Publish(e.recordUsage(pctx, r), r.cred, req)
+	failStep(span, err)
 	if err == nil && res.ExternalID == "" && res.URL == "" {
 		err = &social.Error{Kind: social.Unknown, Code: "empty_result", Message: "provider returned no post id"}
 	}
@@ -886,7 +893,10 @@ const msgResendNeedsConfirmation = social.CodeResendNeedsConfirmation
 func (e *Engine) reconcile(ctx context.Context, r *run) error {
 	stop := e.heartbeat(ctx, r)
 	rctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), e.opt.ReconcileTimeout)
+	rctx, span := tracing.Start(rctx, "provider.reconcile", tracing.Provider(r.provider.Key()))
 	res, err := r.provider.Reconcile(e.recordUsage(rctx, r), r.cred, r.req)
+	failStep(span, err)
+	span.End()
 	cancel()
 	stop()
 	now := e.now()

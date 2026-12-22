@@ -38,7 +38,9 @@ export function LoginForm() {
   const queryClient = useQueryClient()
   const next = safeNextPath(searchParams.get('next'))
   const reason = searchParams.get('reason')
-  const googleError = googleErrorMessage(searchParams.get('error'), dict)
+  const unverified = searchParams.get('error') === 'account_unverified'
+  // That one is not a failure to show in red: the next step is in the person's mail.
+  const googleError = unverified ? null : googleErrorMessage(searchParams.get('error'), dict)
   const config = useAuthConfig()
   const [formError, setFormError] = useState<string | null>(null)
 
@@ -70,6 +72,11 @@ export function LoginForm() {
         {reason === 'expired' ? (
           <Alert>
             <AlertDescription>{dict.auth.sessionExpired}</AlertDescription>
+          </Alert>
+        ) : null}
+        {unverified ? (
+          <Alert role="status">
+            <AlertDescription>{dict.signUp.unverifiedGoogle}</AlertDescription>
           </Alert>
         ) : null}
         {reason === 'invite_mfa' ? (

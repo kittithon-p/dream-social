@@ -17,8 +17,10 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Label } from '@/components/ui/label'
 import { integrationsApi, type Integration } from '@/lib/api/integrations'
 import { errorMessage } from '@/lib/errors'
+import { codeText } from '@/lib/i18n/server-text'
 
 import { IntegrationForm, integrationsKey } from './integration-form'
+import { SheetDialog } from './sheet-dialog'
 import { SecretDialog } from './secret-dialog'
 
 export function ConnectionsPanel() {
@@ -73,7 +75,8 @@ function ConnectionRow({ item, onEdit, onSecret }: { item: Integration; onEdit: 
   const queryClient = useQueryClient()
   const copy = dict.integrationsPage
   const brand = brands.find((entry) => entry.id === item.brand_id)
-  const [dialog, setDialog] = useState<'delete' | 'rotate' | 'revoke' | null>(null)
+  const [dialog, setDialog] = useState<'delete' | 'rotate' | 'revoke' | 'sheet' | null>(null)
+  const sheet = item.type === 'google_sheets'
   const [revokeNow, setRevokeNow] = useState(false)
   const revokeId = useId()
   const refresh = () => queryClient.invalidateQueries({ queryKey: integrationsKey(workspaceId) })
@@ -146,12 +149,12 @@ function ConnectionRow({ item, onEdit, onSecret }: { item: Integration; onEdit: 
     <li className="space-y-3 px-4 py-4 text-sm">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="min-w-0 space-y-1">
-          <p className="font-medium break-words">{item.name}</p>
+          <p dir="auto" className="font-medium break-words">{item.name}</p>
           <p className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted-foreground">
             {brand ? (
               <span className="flex items-center gap-1.5">
                 <BrandDot color={brand.color} />
-                {brand.name}
+                <bdi>{brand.name}</bdi>
               </span>
             ) : null}
             <span>{(copy.types as Record<string, string>)[item.type] ?? item.type}</span>
@@ -162,14 +165,16 @@ function ConnectionRow({ item, onEdit, onSecret }: { item: Integration; onEdit: 
               </span>
             ) : null}
           </p>
-          {item.last_error ? <p className="text-xs break-words text-destructive">{item.last_error}</p> : null}
+          {item.last_error ? <p className="text-xs break-words text-destructive">{codeText(dict.errors.codes, item.reason_code, {}, dict) ?? item.last_error}</p> : null}
         </div>
         <ToneBadge tone={item.status === 'active' ? 'success' : item.status === 'paused' ? 'muted' : 'danger'}>{(copy.statuses as Record<string, string>)[item.status] ?? item.status}</ToneBadge>
       </div>
       <div className="flex flex-wrap gap-2">
         {action(copy.test, () => test.mutate(), test.isPending)}
-        {item.type === 'rss' && item.status === 'active' ? action(copy.sync, () => sync.mutate(), sync.isPending) : null}
-        {action(item.status === 'paused' ? copy.resume : copy.pause, () => setStatus.mutate(item.status === 'paused' ? 'active' : 'paused'), setStatus.isPending)}
+        {(item.type === 'rss' || sheet) && item.status === 'active' ? action(sheet ? copy.syncSheet : copy.sync, () => sync.mutate(), sync.isPending) : null}
+        {sheet ? action(item.status === 'active' ? copy.sheet.look : copy.sheet.turnOn, () => setDialog('sheet')) : null}
+        {/* A sheet is turned on only after its preview has been seen. */}
+        {sheet && item.status !== 'active' ? null : action(item.status === 'paused' ? copy.resume : copy.pause, () => setStatus.mutate(item.status === 'paused' ? 'active' : 'paused'), setStatus.isPending)}
         {action(dict.common.edit, onEdit)}
         {item.webhook_path ? action(copy.rotate, () => { setRevokeNow(false); setDialog('rotate') }) : null}
         {item.webhook_path ? action(copy.revoke, () => setDialog('revoke')) : null}
@@ -177,6 +182,7 @@ function ConnectionRow({ item, onEdit, onSecret }: { item: Integration; onEdit: 
           {dict.common.delete}
         </Button>
       </div>
+      {sheet ? <SheetDialog integration={item} open={dialog === 'sheet'} onClose={() => setDialog(null)} /> : null}
       <ConfirmDialog open={dialog === 'delete'} onOpenChange={(open) => setDialog(open ? 'delete' : null)} title={t(copy.deleteTitle, { name: item.name })} description={copy.deleteBody} confirmLabel={dict.common.delete} onConfirm={() => remove.mutate()} pending={remove.isPending} />
       <ConfirmDialog open={dialog === 'revoke'} onOpenChange={(open) => setDialog(open ? 'revoke' : null)} title={copy.revokeTitle} description={copy.revokeBody} confirmLabel={copy.revoke} onConfirm={() => revoke.mutate()} pending={revoke.isPending} />
       <Dialog open={dialog === 'rotate'} onOpenChange={(open) => setDialog(open ? 'rotate' : null)}>

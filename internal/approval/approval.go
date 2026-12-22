@@ -20,6 +20,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/kittithon-p/dream-social/internal/audit"
+	"github.com/kittithon-p/dream-social/internal/events"
 	"github.com/kittithon-p/dream-social/internal/identity"
 	"github.com/kittithon-p/dream-social/internal/locales"
 	"github.com/kittithon-p/dream-social/internal/notify"
@@ -229,6 +230,7 @@ func (s *Service) SubmitVersion(ctx context.Context, q *store.Queries, post stor
 		if err := s.markApproved(ctx, q, post, v.ID); err != nil {
 			return res, err
 		}
+		announce(ctx, q, post, events.ApprovalDecided, "APPROVED", "auto_approved")
 		return res, nil
 	}
 	if err := q.SetPostStatus(ctx, store.SetPostStatusParams{Status: "PENDING_REVIEW", ClearApproval: true, ID: post.ID}); err != nil {
@@ -238,6 +240,7 @@ func (s *Service) SubmitVersion(ctx context.Context, q *store.Queries, post stor
 		FromStatuses: []string{"DRAFT", "REJECTED", "APPROVED", "CANCELLED", "FAILED", "EXPIRED"}}); err != nil {
 		return res, err
 	}
+	announce(ctx, q, post, events.ReviewRequested, "PENDING_REVIEW", "")
 	if s.Notifier != nil {
 		if _, err := s.Notifier.ApprovalRequested(ctx, q, post.WorkspaceID, post.BrandID, post.ID, post.Title, actor.UserID); err != nil {
 			return res, err
@@ -621,7 +624,7 @@ func (s *Service) decision(action string) httpx.HandlerFunc {
 						return err
 					}
 					out.PostStatus = "APPROVED"
-				} else if s.Notifier != nil {
+				} else if announce(ctx, q, p, events.ReviewRequested, out.PostStatus, ""); s.Notifier != nil {
 					if _, err := s.Notifier.ApprovalRequested(ctx, q, p.WorkspaceID, p.BrandID, p.ID, p.Title+" ("+itoa(int(req.LevelsApproved)+1)+"/"+itoa(int(req.LevelsRequired))+")", actor.UserID); err != nil {
 						return err
 					}
@@ -644,6 +647,9 @@ func (s *Service) decision(action string) httpx.HandlerFunc {
 			}
 			req.Status = status
 			out.Request, out.Level = toRequestDTO(req), level
+			if status != "pending" {
+				announce(ctx, q, p, events.ApprovalDecided, out.PostStatus, action)
+			}
 			if s.Notifier != nil && status != "pending" {
 				if _, err := s.Notifier.ApprovalDecided(ctx, q, p.WorkspaceID, p.BrandID, p.ID, p.Title, action, body.Comment, decisionRecipients(req, p), actor.UserID); err != nil {
 					return err
@@ -730,6 +736,7 @@ func (s *Service) handleRevoke(w http.ResponseWriter, r *http.Request) error {
 			return err
 		}
 		out.PostStatus = "DRAFT"
+		announce(ctx, q, p, events.ApprovalDecided, out.PostStatus, "revoked")
 		if s.Notifier != nil {
 			if _, err := s.Notifier.ApprovalDecided(ctx, q, p.WorkspaceID, p.BrandID, p.ID, p.Title, "revoked", body.Comment, decisionRecipients(req, p), actor.UserID); err != nil {
 				return err
@@ -811,4 +818,9 @@ func (s *Service) handleComment(w http.ResponseWriter, r *http.Request) error {
 	}
 	httpx.Data(w, http.StatusCreated, out)
 	return nil
+}
+
+// announce queues the event webhook of an approval step. decision is empty for a request.
+func announce(ctx context.Context, q *store.Queries, p store.Post, event, status, decision string) {
+	events.Emit(ctx, q, events.Body{Event: event, WorkspaceID: p.WorkspaceID, BrandID: p.BrandID, PostID: &p.ID, Status: status, Decision: decision})
 }

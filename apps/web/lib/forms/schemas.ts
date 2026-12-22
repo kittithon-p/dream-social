@@ -97,11 +97,13 @@ export const createResetSchema = (dict: Dictionary) =>
     .object({ password: password(dict), confirm: z.string() })
     .refine((value) => value.password === value.confirm, { path: ['confirm'], message: dict.validation.passwordMismatch })
 
-export const createRegisterSchema = (dict: Dictionary) =>
+export const createRegisterSchema = (dict: Dictionary) => z.object({ email: email(dict) })
+
+/** Second step, opened from the e-mail link. */
+export const createVerifyRegistrationSchema = (dict: Dictionary) =>
   z
     .object({
       display_name: requiredText(dict, 120),
-      email: email(dict),
       workspace_name: requiredText(dict, 120),
       password: password(dict),
       confirm: z.string(),

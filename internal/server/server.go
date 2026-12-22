@@ -14,6 +14,7 @@ import (
 
 	"github.com/kittithon-p/dream-social/internal/ai"
 	"github.com/kittithon-p/dream-social/internal/analytics"
+	"github.com/kittithon-p/dream-social/internal/apidocs"
 	"github.com/kittithon-p/dream-social/internal/approval"
 	"github.com/kittithon-p/dream-social/internal/auth"
 	"github.com/kittithon-p/dream-social/internal/automation"
@@ -22,6 +23,7 @@ import (
 	"github.com/kittithon-p/dream-social/internal/media"
 	"github.com/kittithon-p/dream-social/internal/notify"
 	"github.com/kittithon-p/dream-social/internal/oauthserver"
+	"github.com/kittithon-p/dream-social/internal/plans"
 	"github.com/kittithon-p/dream-social/internal/platform/health"
 	"github.com/kittithon-p/dream-social/internal/platform/httpx"
 	"github.com/kittithon-p/dream-social/internal/platform/idempotency"
@@ -30,7 +32,9 @@ import (
 	"github.com/kittithon-p/dream-social/internal/platform/safehttp"
 	"github.com/kittithon-p/dream-social/internal/platform/security"
 	"github.com/kittithon-p/dream-social/internal/platform/storage"
+	"github.com/kittithon-p/dream-social/internal/platform/tracing"
 	"github.com/kittithon-p/dream-social/internal/posts"
+	"github.com/kittithon-p/dream-social/internal/rbac"
 	"github.com/kittithon-p/dream-social/internal/social"
 	"github.com/kittithon-p/dream-social/internal/socialaccounts"
 	"github.com/kittithon-p/dream-social/internal/tcas"
@@ -39,6 +43,8 @@ import (
 
 // Deps are the shared resources the API needs.
 type Deps struct {
+	// Plans is nil unless PLANS_ENABLED is set.
+	Plans   *plans.Guard
 	Cfg     *config.Config
 	Pool    *pgxpool.Pool
 	Redis   redis.UniversalClient // optional: nil disables the Redis readiness check
@@ -65,22 +71,26 @@ type Deps struct {
 // New returns the root handler.
 func New(d Deps) http.Handler {
 	authSvc := &auth.Service{Pool: d.Pool, Cfg: d.Cfg, Keys: d.Keys, Limiter: d.Limiter, Google: d.Google, Log: d.Log}
-	wsSvc := &workspace.Service{Pool: d.Pool, Keys: d.Keys, AppURL: d.Cfg.AppURL.String()}
+	wsSvc := &workspace.Service{Pool: d.Pool, Keys: d.Keys, AppURL: d.Cfg.AppURL.String(), Plans: d.Plans}
 	registry := d.Registry
 	if registry == nil {
 		registry, _ = social.NewRegistry(false)
 	}
 	notifier := notify.New(d.Pool, d.Keys, d.Cfg.AppURL.String(), true)
 	mediaSvc := media.New(d.Pool, d.MediaStore, media.ConfigFrom(d.Cfg.Media), nil, d.Log)
+	mediaSvc.Plans = d.Plans
 	approvalSvc := approval.New(d.Pool, notifier, d.Engine)
 	postsSvc := posts.New(d.Pool, approvalSvc, d.Engine, mediaSvc)
 	accountsSvc := socialaccounts.New(d.Pool, d.Keys, registry, notifier, d.Cfg.AppURL.String(), d.Cfg.CookieSecure)
+	accountsSvc.Plans = d.Plans
 	// OAuth 2.1 authorization server for MCP clients (ChatGPT, Claude). Client metadata documents are user-supplied URLs,
 	// so they are fetched with the SSRF-safe client.
 	oauthSvc := oauthserver.New(d.Pool, oauthserver.Config{Issuer: d.Cfg.AppURL.String()}, d.Limiter, safehttp.New(safehttp.Options{MaxBodyBytes: 64 << 10}))
 	accountsSvc.Limiter = d.Limiter
 	integrationsSvc := integrations.New(d.Pool, d.Keys, nil, d.Engine, approvalSvc, notifier)
+	planAPI := &plans.API{Pool: d.Pool, Guard: d.Plans}
 	wsSvc.Extra = func(r chi.Router) {
+		r.With(workspace.Require(rbac.PermWorkspaceRead)).Group(planAPI.WorkspaceRoutes)
 		mediaSvc.Routes(r)
 		accountsSvc.Routes(r)
 		postsSvc.Routes(r)
@@ -100,6 +110,7 @@ func New(d Deps) http.Handler {
 	}
 
 	r := chi.NewRouter()
+	r.Use(tracing.Middleware) // does nothing unless tracing is configured
 	r.Use(httpx.RequestContext(d.Log, d.Cfg.TrustedProxies))
 	r.Use(httpx.Recoverer)
 	r.Use(httpx.AccessLog)
@@ -123,6 +134,8 @@ func New(d Deps) http.Handler {
 		r.Method(http.MethodGet, "/metrics", d.Metrics.Handler(d.Cfg.MetricsToken))
 	}
 	r.Get("/api/openapi.yaml", serveOpenAPI)
+	r.Get("/api/docs", apidocs.Page)
+	r.Get("/api/docs/style.css", apidocs.Style)
 	// Signed local-storage URLs (HMAC token, no session/CSRF); answers 404 when the S3 driver is used.
 	mediaSvc.FileRoutes(r)
 	// Token, registration and metadata endpoints carry their own client authentication: no session cookie, no CSRF.
@@ -146,6 +159,7 @@ func New(d Deps) http.Handler {
 			accountsSvc.CallbackRoutes(r)
 			oauthSvc.SessionRoutes(r)
 			wsSvc.Routes(r)
+			planAPI.OperatorRoutes(r)
 		})
 	})
 	r.NotFound(func(w http.ResponseWriter, r *http.Request) {

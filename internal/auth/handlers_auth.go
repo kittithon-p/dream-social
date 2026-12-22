@@ -1,8 +1,8 @@
 package auth
 
 import (
+	"errors"
 	"net/http"
-	"net/url"
 	"strings"
 	"time"
 	"unicode/utf8"
@@ -15,6 +15,7 @@ import (
 	"github.com/kittithon-p/dream-social/internal/outbox"
 	"github.com/kittithon-p/dream-social/internal/platform/db"
 	"github.com/kittithon-p/dream-social/internal/platform/httpx"
+	"github.com/kittithon-p/dream-social/internal/platform/idempotency"
 	"github.com/kittithon-p/dream-social/internal/platform/mail"
 	"github.com/kittithon-p/dream-social/internal/platform/security"
 	"github.com/kittithon-p/dream-social/internal/rbac"
@@ -29,8 +30,11 @@ func (s *Service) PublicRoutes(r chi.Router) {
 	r.Post("/auth/mfa/verify", httpx.Handle(s.handleMFAVerify))
 	r.Post("/auth/logout", httpx.Handle(s.handleLogout))
 	r.Post("/auth/register", httpx.Handle(s.handleRegister))
+	r.Post("/auth/register/verify", httpx.Handle(s.handleRegisterVerify))
+	r.Get("/auth/register/lookup", httpx.Handle(s.handleRegisterLookup))
 	r.Post("/auth/password/forgot", httpx.Handle(s.handleForgotPassword))
 	r.Post("/auth/password/reset", httpx.Handle(s.handleResetPassword))
+	r.Post("/auth/password/reset/revoke-keys", httpx.Handle(s.handleResetRevokeKeys))
 	r.Get("/auth/google/start", s.handleGoogleStart)
 	r.Get("/auth/google/callback", s.handleGoogleCallback)
 	r.Get("/invitations/lookup", httpx.Handle(s.handleInvitationLookup))
@@ -71,7 +75,9 @@ func (s *Service) handleLogin(w http.ResponseWriter, r *http.Request) error {
 	}
 	u, err := s.q().GetUserByEmail(ctx, email)
 	if db.IsNotFound(err) || (err == nil && u.PasswordHash == nil) {
-		security.BurnPasswordCheck(req.Password)
+		if err := security.BurnPasswordCheck(ctx, req.Password); err != nil {
+			return err
+		}
 		var actor *uuid.UUID
 		if err == nil {
 			actor = &u.ID
@@ -82,7 +88,7 @@ func (s *Service) handleLogin(w http.ResponseWriter, r *http.Request) error {
 	if err != nil {
 		return err
 	}
-	ok, rehash, err := security.VerifyPassword(*u.PasswordHash, req.Password)
+	ok, rehash, err := security.VerifyPassword(ctx, *u.PasswordHash, req.Password)
 	if err != nil {
 		return err
 	}
@@ -98,7 +104,7 @@ func (s *Service) handleLogin(w http.ResponseWriter, r *http.Request) error {
 		_ = s.Limiter.Reset(ctx, ruleLoginEmail, email)
 	}
 	if rehash {
-		if h, err := security.HashPassword(req.Password); err == nil {
+		if h, err := security.HashPassword(ctx, req.Password); err == nil {
 			_ = s.q().RehashUserPassword(ctx, store.RehashUserPasswordParams{ID: u.ID, PasswordHash: &h})
 		}
 	}
@@ -220,7 +226,11 @@ func (s *Service) verifySecondFactor(r *http.Request, q *store.Queries, u store.
 	}
 	normalized := security.NormalizeRecoveryCode(recovery)
 	for _, c := range codes {
-		if ok, _, _ := security.VerifyPassword(c.CodeHash, normalized); ok {
+		ok, _, err := security.VerifyPassword(ctx, c.CodeHash, normalized)
+		if errors.Is(err, security.ErrBusy) {
+			return false, "", err
+		}
+		if ok {
 			n, err := q.MarkRecoveryCodeUsed(ctx, c.ID)
 			return n == 1, "recovery_code", err
 		}
@@ -239,73 +249,6 @@ func (s *Service) handleLogout(w http.ResponseWriter, r *http.Request) error {
 	}
 	s.clearSessionCookies(w)
 	w.WriteHeader(http.StatusNoContent)
-	return nil
-}
-
-type registerRequest struct {
-	Email         string `json:"email"`
-	Password      string `json:"password"`
-	DisplayName   string `json:"display_name"`
-	WorkspaceName string `json:"workspace_name"`
-}
-
-// handleRegister is self-service signup, disabled by default for the self-hosted deployment (ALLOW_SIGNUP=false).
-func (s *Service) handleRegister(w http.ResponseWriter, r *http.Request) error {
-	if !s.Cfg.AllowSignup {
-		return httpx.Forbidden("signup_disabled", "self-service signup is disabled; ask a workspace owner for an invitation")
-	}
-	ctx := r.Context()
-	if err := s.limit(ctx, ruleRegisterIP, httpx.RateKey(ctx)); err != nil {
-		return err
-	}
-	var req registerRequest
-	if err := httpx.DecodeJSON(w, r, &req); err != nil {
-		return err
-	}
-	email := NormalizeEmail(req.Email)
-	name := strings.TrimSpace(req.DisplayName)
-	wsName := strings.TrimSpace(req.WorkspaceName)
-	v := httpx.Validation{}
-	v.Check(email != "", "email", "must be a valid e-mail address")
-	if reason := security.ValidatePassword(req.Password, email); reason != "" {
-		v.Add("password", reason)
-	}
-	v.Check(validName(name, 120), "display_name", "must be 1-120 characters")
-	v.Check(validName(wsName, 120), "workspace_name", "must be 1-120 characters")
-	if err := v.Err(); err != nil {
-		return err
-	}
-	hash, err := security.HashPassword(req.Password)
-	if err != nil {
-		return err
-	}
-	var user store.User
-	var token string
-	var exp time.Time
-	err = db.InTx(ctx, s.Pool, func(q *store.Queries) error {
-		var err error
-		tz, locale := clientPreferences(r, "UTC", "en")
-		user, err = q.CreateUser(ctx, store.CreateUserParams{Email: email, PasswordHash: &hash, DisplayName: name, Locale: locale, Timezone: tz, PasswordChangedAt: ptr(s.now())})
-		if db.IsUniqueViolation(err, "") {
-			return httpx.Conflict("email_taken", "an account with this e-mail already exists")
-		}
-		if err != nil {
-			return err
-		}
-		ws, err := CreateWorkspaceWithOwner(ctx, q, wsName, slug.Make(wsName), tz, locale, user.ID)
-		if err != nil {
-			return err
-		}
-		if token, exp, err = s.newSession(ctx, r, q, user.ID, "password", false); err != nil {
-			return err
-		}
-		return s.record(ctx, q, r, audit.Entry{WorkspaceID: &ws.ID, Action: "auth.register", ActorUserID: &user.ID, TargetType: "user", TargetID: user.ID.String()})
-	})
-	if err != nil {
-		return err
-	}
-	s.setSessionCookies(w, token, exp)
-	httpx.Data(w, http.StatusCreated, map[string]any{"user": ToUserDTO(user)})
 	return nil
 }
 
@@ -349,7 +292,17 @@ func (s *Service) handleForgotPassword(w http.ResponseWriter, r *http.Request) e
 	if email == "" {
 		return httpx.Validation{"email": "must be a valid e-mail address"}.Err()
 	}
-	accepted := func() error { httpx.Data(w, http.StatusAccepted, map[string]any{}); return nil }
+	// Every answer takes at least this long, so that the time a known address needs to get its link does not show.
+	floor := time.NewTimer(forgotFloor)
+	defer floor.Stop()
+	accepted := func() error {
+		select {
+		case <-floor.C:
+		case <-ctx.Done():
+		}
+		httpx.Data(w, http.StatusAccepted, map[string]any{})
+		return nil
+	}
 	if res, err := s.Limiter.Allow(ctx, ruleForgotEmail, email); err == nil && !res.Allowed {
 		return accepted()
 	}
@@ -360,22 +313,7 @@ func (s *Service) handleForgotPassword(w http.ResponseWriter, r *http.Request) e
 	if err != nil {
 		return err
 	}
-	token := security.RandomToken(32)
-	err = db.InTx(ctx, s.Pool, func(q *store.Queries) error {
-		if err := q.InvalidateUserResetTokens(ctx, u.ID); err != nil {
-			return err
-		}
-		if _, err := q.CreatePasswordResetToken(ctx, store.CreatePasswordResetTokenParams{UserID: u.ID, TokenHash: security.HashToken(token), RequestedIp: httpx.ClientIPPtr(ctx), ExpiresAt: s.now().Add(resetTokenTTL)}); err != nil {
-			return err
-		}
-		link := s.Cfg.AppURL.String() + "/reset-password?token=" + url.QueryEscape(token)
-		subject, body := mail.PasswordReset(u.Locale, u.DisplayName, link, resetTokenTTL)
-		if err := outbox.EnqueueEmail(ctx, q, s.Keys, nil, mail.Message{To: u.Email, Subject: subject, Body: body}); err != nil {
-			return err
-		}
-		return s.record(ctx, q, r, audit.Entry{Action: "auth.password_reset_requested", ActorUserID: &u.ID, TargetType: "user", TargetID: u.ID.String()})
-	})
-	if err != nil {
+	if err := s.sendPasswordReset(ctx, r, u); err != nil {
 		return err
 	}
 	return accepted()
@@ -413,7 +351,7 @@ func (s *Service) handleResetPassword(w http.ResponseWriter, r *http.Request) er
 		if reason := security.ValidatePassword(req.Password, u.Email); reason != "" {
 			return httpx.Validation{"password": reason}.Err() // rolls back: the token stays usable
 		}
-		hash, err := security.HashPassword(req.Password)
+		hash, err := security.HashPassword(ctx, req.Password)
 		if err != nil {
 			return err
 		}
@@ -428,6 +366,13 @@ func (s *Service) handleResetPassword(w http.ResponseWriter, r *http.Request) er
 		}
 		if err := q.InvalidateUserResetTokens(ctx, u.ID); err != nil {
 			return err
+		}
+		// An account whose address was never confirmed may have been set up by someone else: its API keys die with the old
+		// password. 2FA stays, so that the mailbox alone never opens an account protected by it.
+		if u.EmailVerifiedAt == nil {
+			if _, err := q.RevokeAPIKeysCreatedBy(ctx, u.ID); err != nil {
+				return err
+			}
 		}
 		if err := q.MarkUserEmailVerified(ctx, u.ID); err != nil {
 			return err
@@ -445,6 +390,16 @@ func (s *Service) handleResetPassword(w http.ResponseWriter, r *http.Request) er
 	s.resetLimits(ctx, rulesMFAAction, u.ID.String())
 	_ = s.Limiter.Reset(ctx, ruleLoginEmail, u.Email)
 	s.clearSessionCookies(w)
+	review, err := s.keysAfterReset(r, u.ID)
+	if err != nil {
+		// The password is changed either way; the keys can also be revoked after signing in.
+		s.Log.ErrorContext(ctx, "cannot list API keys after a password reset", "err", err)
+	}
+	if review != nil {
+		idempotency.MarkSensitive(w)
+		httpx.Data(w, http.StatusOK, review)
+		return nil
+	}
 	w.WriteHeader(http.StatusNoContent)
 	return nil
 }

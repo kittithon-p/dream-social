@@ -16,8 +16,8 @@ DELETE FROM idempotency_keys WHERE expires_at < $1;
 
 -- name: InsertOutboxEvent :one
 -- A NULL available_at means "now" by the database clock, so app/DB clock skew cannot delay immediate events.
-INSERT INTO outbox_events (workspace_id, topic, payload, available_at)
-VALUES (sqlc.narg(workspace_id), @topic, @payload, COALESCE(sqlc.narg(available_at)::timestamptz, now())) RETURNING *;
+INSERT INTO outbox_events (trace_parent, workspace_id, topic, payload, available_at)
+VALUES (sqlc.narg(trace_parent), sqlc.narg(workspace_id), @topic, @payload, COALESCE(sqlc.narg(available_at)::timestamptz, now())) RETURNING *;
 
 -- ClaimOutboxBatch locks due rows; SKIP LOCKED lets several relays run without double-dispatching.
 -- name: ClaimOutboxBatch :many

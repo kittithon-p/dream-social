@@ -644,3 +644,14 @@ func LoadVersion(ctx context.Context, q *store.Queries, p store.Post, v store.Po
 	}
 	return c, nil
 }
+
+// DefaultFormat is the format a text post takes on a platform.
+func DefaultFormat(provider string) string {
+	switch provider {
+	case social.LineOA:
+		return "broadcast"
+	case social.Pinterest:
+		return "pin"
+	}
+	return social.FormatFeed
+}

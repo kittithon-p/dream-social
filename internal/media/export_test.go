@@ -7,3 +7,9 @@ var ErrInterrupted = errInterrupted
 
 // SetClock lets the external tests move the service clock.
 func (s *Service) SetClock(now func() time.Time) { s.now = now }
+
+// OnDecode is called while a picture is being processed.
+func (s *Service) OnDecode(f func() (done func())) { s.decoding = f }
+
+// Shrink is shrink.
+var Shrink = shrink

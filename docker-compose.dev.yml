@@ -5,19 +5,21 @@ services:
   redis:
     ports: ["127.0.0.1:6379:6379"]
   mailpit:
-    image: axllent/mailpit:latest
+    image: axllent/mailpit:v1.35.1
     ports: ["127.0.0.1:1025:1025", "127.0.0.1:8025:8025"]
     networks: [backend]
-  minio:
-    image: minio/minio:latest
-    command: ["server", "/data", "--console-address", ":9001"]
+  # Local S3 (SeaweedFS, Apache-2.0): MEDIA_DRIVER=s3, S3_ENDPOINT=http://localhost:9000, S3_FORCE_PATH_STYLE=true. The
+  # bucket is created by the first upload.
+  s3:
+    image: chrislusf/seaweedfs:4.59
+    command: ["server", "-s3", "-dir=/data"]
     environment:
-      MINIO_ROOT_USER: ${S3_ACCESS_KEY_ID:-devaccess}
-      MINIO_ROOT_PASSWORD: ${S3_SECRET_ACCESS_KEY:-devsecret123}
-    ports: ["127.0.0.1:9000:9000", "127.0.0.1:9001:9001"]
+      AWS_ACCESS_KEY_ID: ${S3_ACCESS_KEY_ID:-devaccess}
+      AWS_SECRET_ACCESS_KEY: ${S3_SECRET_ACCESS_KEY:-devsecret123}
+    ports: ["127.0.0.1:9000:8333"]
     volumes:
-      - miniodata:/data
+      - s3data:/data
     networks: [backend]
 
 volumes:
-  miniodata:
+  s3data:

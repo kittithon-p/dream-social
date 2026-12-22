@@ -131,10 +131,7 @@ func scores(posts []*Post) []scored {
 			if f := byFormat[s.p.Format]; len(f) >= minPerAccount {
 				base = median(f) // a reel is compared with reels when there are enough
 			}
-			loc, err := time.LoadLocation(s.p.zone)
-			if err != nil {
-				loc = time.UTC
-			}
+			loc := location(s.p.zone)
 			at := s.p.PublishedAt.In(loc)
 			out = append(out, scored{post: s.p.PostID, account: account, format: s.p.Format, weekday: int(at.Weekday()), block: at.Hour() / blockHours,
 				value: (eng[i] + 1) / (base + 1)})

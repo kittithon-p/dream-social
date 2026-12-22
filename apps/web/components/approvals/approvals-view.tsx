@@ -50,7 +50,7 @@ function ApprovalList() {
                     {brand ? (
                       <span className="flex items-center gap-1.5">
                         <BrandDot color={brand.color} />
-                        {brand.name}
+                        <bdi>{brand.name}</bdi>
                       </span>
                     ) : null}
                     <span>{kinds[request.content_kind] ?? request.content_kind}</span>

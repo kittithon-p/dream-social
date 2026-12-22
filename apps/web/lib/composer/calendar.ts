@@ -63,9 +63,10 @@ export function matchesFilters(item: CalendarItem, filters: CalendarFilters): bo
 }
 
 /** Event title: post title, else the caption excerpt, prefixed by the account. */
+export const eventLabel = (item: CalendarItem, untitled: string): string => item.title.trim() || item.caption_excerpt.trim().split('\n')[0] || untitled
+
 export function eventTitle(item: CalendarItem, untitled: string): string {
-  const label = item.title.trim() || item.caption_excerpt.trim().split('\n')[0] || untitled
-  return `${item.account_name} · ${label}`
+  return `${item.account_name} · ${eventLabel(item, untitled)}`
 }
 
 export function toCalendarEvents(
@@ -90,7 +91,7 @@ export function toCalendarEvents(
         contrastColor: contrastText(color),
         editable: options.canReschedule && RESCHEDULABLE_STATUSES.has(item.status),
         className: `ds-event ds-status-${item.status.toLowerCase()}`,
-        extendedProps: { item, brandName: brand?.name ?? '' },
+        extendedProps: { item, brandName: brand?.name ?? '', tag: options.shortNames?.has(item.brand_id) ? `[${options.shortNames.get(item.brand_id)}]` : '', label: eventLabel(item, options.untitled) },
       }
     })
 }

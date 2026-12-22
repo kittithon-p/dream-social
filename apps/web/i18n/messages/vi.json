@@ -518,7 +518,9 @@
     "warnings": {
       "transcoder_not_responding": "Video này đang chờ chuyển đổi nhưng không có trình chuyển đổi nào chạy. Khởi động bằng: docker compose --profile video up -d"
     },
-    "needsAttention": "Cần xử lý"
+    "needsAttention": "Cần xử lý",
+    "purgeDays": "Tệp sẽ bị xóa vĩnh viễn sau {days, plural, other {# ngày}}.",
+    "purgeHours": "Tệp sẽ bị xóa vĩnh viễn sau {hours, plural, other {# giờ}}."
   },
   "campaigns": {
     "title": "Chiến dịch",
@@ -625,7 +627,7 @@
       "body": "Kết nối qua OAuth của nền tảng. Token được lưu mã hóa và không bao giờ đến trình duyệt.",
       "button": "Kết nối {platform}",
       "brandFirst": "Chọn thương hiệu ở bộ lọc phía trên trước khi kết nối",
-      "notConfigured": "Đang chờ thiết lập ứng dụng nền tảng (Giai đoạn 3)",
+      "notConfigured": "Đang chờ thiết lập ứng dụng nền tảng",
       "redirecting": "Đang chuyển đến {platform}…"
     },
     "capabilityTitle": "Khả năng của API",
@@ -795,14 +797,16 @@
       "wordpress": "WordPress",
       "custom_cms": "CMS riêng",
       "rss": "Nguồn RSS / Atom",
-      "generic_webhook": "Webhook"
+      "generic_webhook": "Webhook",
+      "google_sheets": "Google Sheets"
     },
     "typeHints": {
       "ghost": "Dùng Ghost Admin API và webhook của Ghost.",
       "wordpress": "Đọc bài qua WordPress REST API; webhook do bạn ký.",
       "custom_cms": "CMS của bạn gửi webhook có chữ ký.",
       "rss": "Được kiểm tra định kỳ. Lần đầu chỉ ghi nhận những gì đã có.",
-      "generic_webhook": "Mọi hệ thống gửi được yêu cầu có chữ ký."
+      "generic_webhook": "Mọi hệ thống gửi được yêu cầu có chữ ký.",
+      "google_sheets": "Đọc các dòng của trang tính và tạo nháp từ dòng mới. Không có gì tự được đăng."
     },
     "fields": {
       "name": "Tên",
@@ -810,7 +814,10 @@
       "admin_api_key": "Khóa Admin API",
       "username": "Tên đăng nhập",
       "app_password": "Mật khẩu ứng dụng",
-      "poll_minutes": "Kiểm tra mỗi (phút)"
+      "poll_minutes": "Kiểm tra mỗi (phút)",
+      "spreadsheet_id": "Địa chỉ hoặc ID trang tính",
+      "range": "Thẻ hoặc vùng dữ liệu",
+      "service_account": "Khóa tài khoản dịch vụ (JSON)"
     },
     "keepSecret": "Để trống để giữ giá trị đã lưu.",
     "created": "Đã thêm nguồn",
@@ -865,7 +872,52 @@
     "article": "Bài viết",
     "openOriginal": "Mở bản gốc",
     "writePost": "Viết bài đăng",
-    "notLinked": "Bài đăng mới không liên kết với bài viết này, nên thay đổi sau này của bài viết không ảnh hưởng đến nó."
+    "notLinked": "Bài đăng mới không liên kết với bài viết này, nên thay đổi sau này của bài viết không ảnh hưởng đến nó.",
+    "fieldHints": {
+      "spreadsheet_id": "Dán địa chỉ từ trình duyệt của bạn.",
+      "range": "Để trống để dùng thẻ đầu tiên.",
+      "service_account": "Tạo trong Google Cloud, rồi chia sẻ trang tính với địa chỉ email của nó."
+    },
+    "keyFile": "Chọn tệp khóa",
+    "shareWith": "Chia sẻ trang tính (quyền xem) với",
+    "draftAccounts": "Tạo nháp cho các tài khoản này",
+    "draftAccountsHint": "Nếu không chọn, các dòng chỉ được thêm vào Bài viết.",
+    "syncSheet": "Kiểm tra trang tính ngay",
+    "sheet": {
+      "turnOn": "Xem trước và bật",
+      "look": "Xem trước",
+      "title": "Xem trước Google Sheet",
+      "intro": "Xem trước không thay đổi gì. Chọn ý nghĩa từng cột, kiểm tra các dòng rồi bật.",
+      "mapping": "Cột",
+      "none": "Không dùng",
+      "fields": {
+        "key": "ID duy nhất",
+        "title": "Tiêu đề",
+        "text": "Nội dung",
+        "url": "Liên kết",
+        "tags": "Thẻ",
+        "expires_at": "Ngày hết hạn",
+        "image_url": "Địa chỉ ảnh"
+      },
+      "check": "Lưu cột và xem trước",
+      "needKeyTitle": "Hãy chọn cột cho ID duy nhất và tiêu đề.",
+      "summary": "{total, plural, other {# dòng}} · {new} mới · {changed} thay đổi · {invalid} bỏ qua",
+      "row": "Dòng",
+      "state": "Sẽ xử lý",
+      "states": {
+        "new": "Mới",
+        "changed": "Đã thay đổi",
+        "unchanged": "Đã nhập",
+        "invalid": "Bỏ qua"
+      },
+      "firstRows": "Chỉ hiển thị các dòng đầu.",
+      "which": "Những dòng nào sẽ thành bản nháp?",
+      "later": "Chỉ các dòng thêm từ bây giờ",
+      "existing": "Cả {count, plural, other {# dòng}} đã có",
+      "perCheck": "Mỗi lần kiểm tra tạo tối đa {count} bản nháp; phần còn lại tạo tiếp sau.",
+      "activate": "Bật",
+      "activated": "Đã bật trang tính"
+    }
   },
   "notifications": {
     "title": "Thông báo",
@@ -897,7 +949,11 @@
     "noPermission": "Không có quyền",
     "noExpiry": "Không có token nào có hạn",
     "liveWarning": "{count, plural, other {# tài khoản đang ở chế độ đăng thật}}",
-    "failedCountMore": "{count, number}+ bài"
+    "failedCountMore": "{count, number}+ bài",
+    "noFigures": "Chưa có số liệu cho kỳ này",
+    "engagementCaption": "lượt tương tác trong 30 ngày qua",
+    "costCaption": "giá niêm yết API nền tảng, 30 ngày qua",
+    "openReport": "Mở báo cáo"
   },
   "meta": {
     "appName": "Dream Social",
@@ -955,8 +1011,7 @@
     "showPassword": "Hiện mật khẩu",
     "hidePassword": "Ẩn mật khẩu",
     "skipToContent": "Đến nội dung chính",
-    "requiredMark": "bắt buộc",
-    "phase": "Giai đoạn {phase}"
+    "requiredMark": "bắt buộc"
   },
   "states": {
     "errorTitle": "Không tải được dữ liệu",
@@ -1003,6 +1058,24 @@
       "fetch_failed": "Không đọc được trang.",
       "no_article": "Không tìm thấy bài viết nào ở trang đó.",
       "sync_not_supported": "Chỉ kiểm tra được nguồn RSS đang bật.",
+      "sheet_key_invalid": "Không dùng được khóa này. Hãy dán toàn bộ tệp khóa JSON của tài khoản dịch vụ Google.",
+      "sheet_access_denied": "Google từ chối truy cập. Hãy chia sẻ trang tính với địa chỉ tài khoản dịch vụ và kiểm tra Sheets API đã bật.",
+      "sheet_not_found": "Không tìm thấy trang tính hoặc vùng dữ liệu.",
+      "sheet_unreachable": "Không kết nối được Google Sheets. Sẽ thử lại.",
+      "sheet_rate_limited": "Google Sheets đang giới hạn yêu cầu. Sẽ thử lại.",
+      "sheet_too_large": "Vùng dữ liệu quá 500 dòng hoặc 2 MB. Hãy chọn vùng nhỏ hơn.",
+      "sheet_empty": "Trang tính không có dòng tiêu đề cột.",
+      "sheet_header_changed": "Dòng tiêu đề cột đã thay đổi nên nguồn bị tạm dừng. Hãy xem trước và bật lại.",
+      "sheet_column_missing": "Một cột đã chọn không có trong dòng tiêu đề cột. Hãy sửa trang tính hoặc cách gán cột.",
+      "sheet_activate_required": "Hãy xem trước trang tính và bật nguồn trước.",
+      "sheet_only": "Chỉ dùng được với nguồn Google Sheets.",
+      "sheet_row_no_key": "Ô ID trống hoặc dài hơn 200 ký tự.",
+      "sheet_row_duplicate": "Có dòng khác trùng ID hoặc liên kết.",
+      "sheet_row_no_title": "Ô tiêu đề trống.",
+      "sheet_row_bad_url": "Liên kết không phải địa chỉ http hoặc https hợp lệ.",
+      "sheet_row_bad_date": "Ngày phải có dạng 2026-12-31 hoặc 2026-12-31 18:00.",
+      "plan_limit_reached": "Đã đạt giới hạn của gói: {limit_key, select, brands {thương hiệu} social_accounts {tài khoản mạng xã hội} members {thành viên và lời mời} scheduled_posts_per_month {bài lên lịch tháng này} storage_bytes {dung lượng lưu trữ} ai_usd_per_month {ngân sách AI tháng này} api_calls_per_month {yêu cầu API tháng này} owned_free_workspaces {không gian làm việc chưa có gói của bạn} other {giới hạn này}}.",
+      "plan_feature_off": "Gói của bạn không bao gồm {feature, select, ai {Trợ lý AI} automation {Tự động hóa} integrations {Nguồn nội dung} api_access {Quyền truy cập API} other {tính năng này}}.",
       "no_webhook": "Nguồn này không có secret webhook.",
       "unauthenticated": "Hãy đăng nhập trước.",
       "session_expired": "Phiên đăng nhập đã hết. Hãy đăng nhập lại.",
@@ -1116,7 +1189,10 @@
       "invalid_idempotency_key": "Idempotency-Key phải dài 8 đến 255 ký tự.",
       "no_content": "Bài không có nội dung.",
       "person_required": "Dữ liệu tuyển sinh phải do người đã đăng nhập kiểm tra.",
-      "data_changed": "Dữ liệu đã thay đổi sau khi bạn mở. Hãy kiểm tra lại."
+      "data_changed": "Dữ liệu đã thay đổi sau khi bạn mở. Hãy kiểm tra lại.",
+      "all_brands_required": "Chỉ người có quyền với mọi thương hiệu mới đăng ký nhận cho tất cả thương hiệu được.",
+      "webhook_limit": "Mỗi không gian làm việc có tối đa {max} webhook sự kiện.",
+      "webhook_disabled": "Webhook này đang tắt. Hãy bật trước."
     },
     "google": {
       "google_disabled": "Đăng nhập bằng Google chưa được bật.",
@@ -1231,10 +1307,7 @@
     "mainLabel": "Điều hướng chính",
     "collapse": "Thu gọn thanh bên",
     "expand": "Mở thanh bên",
-    "phaseBadge": "P{phase}",
-    "phaseTooltip": "Có ở Giai đoạn {phase}",
-    "roadmap": "Tiến độ phát triển",
-    "roadmapCurrent": "Hiện tại: Giai đoạn 2 · Đăng bài cốt lõi"
+    "roadmap": "Tiến độ phát triển"
   },
   "shell": {
     "workspace": "Không gian làm việc",
@@ -1267,151 +1340,6 @@
     "timezone": "Múi giờ",
     "created": "Đã tạo không gian làm việc “{name}”"
   },
-  "phase": {
-    "badge": "Giai đoạn {phase}",
-    "availableIn": "Có ở Giai đoạn {phase}",
-    "plannedTitle": "Trang này sẽ làm được gì",
-    "honestNote": "Chưa có dữ liệu thật vì hệ thống nền chưa được xây dựng, nên chúng tôi không hiển thị số liệu giả.",
-    "roadmapLabel": "Lộ trình 8 giai đoạn",
-    "names": {
-      "p1": "Nền tảng",
-      "p2": "Đăng bài cốt lõi",
-      "p3": "Tích hợp mạng xã hội",
-      "p4": "MCP và CMS",
-      "p5": "AI và tự động hóa",
-      "p6": "Phân tích",
-      "p7": "Vận hành thật",
-      "p8": "SaaS"
-    }
-  },
-  "placeholders": {
-    "createPost": {
-      "description": "Viết bài một lần, tùy chỉnh theo nền tảng và kiểm tra giới hạn trước khi lên lịch.",
-      "features": [
-        "Chọn nhiều tài khoản và tùy chỉnh chú thích theo nền tảng",
-        "Đính kèm ảnh, video, ảnh cuộn và Reel có văn bản thay thế",
-        "Tự lưu nháp và lịch sử phiên bản",
-        "Đăng ngay, lên lịch, hoặc thêm vào khung giờ trống tiếp theo"
-      ]
-    },
-    "calendar": {
-      "description": "Xem toàn bộ kế hoạch nội dung theo tháng, tuần, ngày, đúng múi giờ của bạn.",
-      "features": [
-        "Kéo thả để đổi lịch",
-        "Lọc theo thương hiệu, nền tảng, trạng thái và chiến dịch",
-        "Phân màu theo thương hiệu",
-        "Lên lịch hoặc hủy hàng loạt"
-      ]
-    },
-    "queue": {
-      "description": "Điều khiển hàng đợi đăng theo quy tắc của từng thương hiệu, như khoảng cách tối thiểu và giới hạn mỗi ngày.",
-      "features": [
-        "Xem bài sắp đăng",
-        "Tạm dừng, tiếp tục và dừng khẩn cấp theo thương hiệu",
-        "Khung giờ đăng lặp lại",
-        "Phát hiện trùng lặp trước khi đăng"
-      ]
-    },
-    "drafts": {
-      "description": "Mọi bản nháp của nhóm và tác nhân AI, sẵn sàng sửa hoặc gửi duyệt.",
-      "features": [
-        "Tìm và lọc nháp theo thương hiệu",
-        "Nhân bản bài",
-        "Lịch sử phiên bản của từng nháp",
-        "Gửi vào quy trình phê duyệt"
-      ]
-    },
-    "approvals": {
-      "description": "Xem xét và duyệt bài theo chính sách của thương hiệu trước khi đăng.",
-      "features": [
-        "Phê duyệt nhiều cấp theo chính sách",
-        "Yêu cầu sửa kèm nhận xét",
-        "AI không bao giờ duyệt được bài của chính nó",
-        "Đầy đủ lịch sử phê duyệt"
-      ]
-    },
-    "published": {
-      "description": "Các bài đã đăng thành công, kèm liên kết đến bài thật trên từng nền tảng.",
-      "features": [
-        "Liên kết đến bài đang hiển thị",
-        "Số liệu cơ bản từng bài (Giai đoạn 6)",
-        "Nhân bản để đăng lại",
-        "Lọc theo thương hiệu và khoảng ngày"
-      ]
-    },
-    "failed": {
-      "description": "Bài đăng lỗi, kèm lý do từ nền tảng và cách thử lại an toàn.",
-      "features": [
-        "Lý do lỗi từ API của nền tảng",
-        "Thử lại không bao giờ đăng trùng",
-        "Cảnh báo khi token hết hạn",
-        "Ghi lại mọi lần thử đăng"
-      ]
-    },
-    "media": {
-      "description": "Ảnh và video của mọi thương hiệu, xếp theo thư mục, sẵn sàng đính kèm.",
-      "features": [
-        "Tải ảnh và video lên",
-        "Thư mục và thẻ",
-        "Kiểm tra kích thước và tỷ lệ theo nền tảng",
-        "Văn bản thay thế để dễ tiếp cận"
-      ]
-    },
-    "campaigns": {
-      "description": "Nhóm bài thành chiến dịch có thời gian và theo dõi kết quả chung.",
-      "features": [
-        "Khoảng thời gian chiến dịch",
-        "Một chiến dịch trên nhiều nền tảng",
-        "Trình tạo UTM",
-        "Kết quả chiến dịch (Giai đoạn 6)"
-      ]
-    },
-    "analytics": {
-      "description": "Báo cáo tương tác, tăng trưởng và hiệu quả theo thương hiệu, từ dữ liệu thật của nền tảng.",
-      "features": [
-        "Tương tác và lượt tiếp cận theo bài và tài khoản",
-        "Giờ đăng tốt nhất",
-        "Báo cáo xuất được",
-        "Theo dõi chi phí API và AI"
-      ]
-    },
-    "ai": {
-      "description": "Trợ lý viết theo giọng văn và quy tắc đã đặt ở trang từng thương hiệu.",
-      "features": [
-        "Chú thích theo giọng thương hiệu",
-        "Kiểm tra từ cấm và quy tắc hashtag",
-        "Ngân sách AI hằng tháng cho mỗi thương hiệu",
-        "Mọi kết quả đều qua phê duyệt"
-      ]
-    },
-    "automation": {
-      "description": "Tự động hóa kiểu trình kích hoạt / điều kiện / hành động, như nhắc hạn chót.",
-      "features": [
-        "Công cụ dựng trình kích hoạt, điều kiện, hành động",
-        "Gọi webhook và cập nhật Google Sheets",
-        "Lịch sử chạy",
-        "Chống lặp vòng và chạy trùng"
-      ]
-    },
-    "socialAccounts": {
-      "description": "Kết nối tài khoản chỉ qua API chính thức và theo dõi tình trạng token.",
-      "features": [
-        "Trang Facebook, Instagram, Threads, X, TikTok, YouTube, LINE OA",
-        "Cảnh báo trước khi token hết hạn",
-        "Cho biết API từng nền tảng thật sự làm được gì",
-        "Token truy cập được mã hóa khi lưu"
-      ]
-    },
-    "integrations": {
-      "description": "Kết nối CMS và dịch vụ ngoài để lấy bài viết về và đẩy sự kiện đi.",
-      "features": [
-        "Ghost CMS và WordPress",
-        "Webhook nhận và gửi",
-        "Google Sheets",
-        "ChatGPT qua MCP"
-      ]
-    }
-  },
   "dashboard": {
     "greeting": "Xin chào, {name}",
     "todayIs": "Hôm nay là {date}",
@@ -1441,7 +1369,7 @@
     "setupDone": "Xong",
     "setupProgress": "Hoàn thành {done}/{total} bước",
     "widgetsTitle": "Đăng bài",
-    "widgetsNote": "Dữ liệu trực tiếp từ hàng đợi và lịch · ô có nhãn Giai đoạn sẽ có ở giai đoạn đó.",
+    "widgetsNote": "Dữ liệu trực tiếp từ hàng đợi, lịch và báo cáo.",
     "widgets": {
       "todayPosts": "Bài hôm nay",
       "pendingApproval": "Chờ duyệt",
@@ -1719,7 +1647,7 @@
     "scopesCount": "{count, plural, other {# phạm vi quyền}}",
     "aiBadge": "Tác nhân AI",
     "mcpTitle": "Máy chủ MCP cho ChatGPT",
-    "mcpBody": "Máy chủ MCP có ở Giai đoạn 4 để ChatGPT tạo nháp, lên lịch và kiểm tra trạng thái bài bằng khóa API phạm vi hẹp.",
+    "mcpBody": "ChatGPT và các trợ lý khác có thể tạo nháp, lên lịch và kiểm tra trạng thái bài qua máy chủ MCP, dùng khóa API phạm vi hẹp.",
     "mcpPoints": [
       "Dùng khóa API cho tác nhân AI tạo ở trang này",
       "AI được viết nháp, còn phê duyệt vẫn do con người",
@@ -1929,7 +1857,48 @@
     "website.update": "Đã cập nhật website",
     "website.delete": "Đã xóa website",
     "workspace.create": "Đã tạo không gian làm việc",
-    "workspace.update": "Đã cập nhật không gian làm việc"
+    "workspace.update": "Đã cập nhật không gian làm việc",
+    "ai_provider.create": "Đã thêm nhà cung cấp AI",
+    "ai_provider.update": "Đã sửa nhà cung cấp AI",
+    "ai_provider.delete": "Đã xóa nhà cung cấp AI",
+    "apikey.revoke": "Đã thu hồi khóa API",
+    "article.published": "Một bài viết được xuất bản",
+    "article.updated": "Một bài viết đã thay đổi",
+    "article.unpublished": "Một bài viết bị gỡ",
+    "article.deleted": "Một bài viết đã bị xóa",
+    "article.import": "Đã nhập bài viết",
+    "auth.register_requested": "Đã yêu cầu đăng ký",
+    "automation.create": "Đã tạo quy tắc tự động",
+    "automation.update": "Đã sửa quy tắc tự động",
+    "automation.delete": "Đã xóa quy tắc tự động",
+    "automation.active": "Đã tiếp tục quy tắc tự động",
+    "automation.paused": "Đã tạm dừng quy tắc tự động",
+    "automation.run": "Một quy tắc tự động đã chạy",
+    "automation.rotate_secret": "Đã tạo secret webhook mới cho quy tắc",
+    "automation.update_post": "Một quy tắc đã viết lại bài",
+    "automation.webhook_received": "Một quy tắc đã nhận webhook",
+    "integration.create": "Đã thêm nguồn nội dung",
+    "integration.update": "Đã sửa nguồn nội dung",
+    "integration.delete": "Đã xóa nguồn nội dung",
+    "integration.activate": "Đã bật nguồn nội dung",
+    "integration.rotate_secret": "Đã tạo secret webhook mới cho nguồn",
+    "integration.revoke_secret": "Đã thu hồi secret cũ của nguồn",
+    "integration.webhook_rejected": "Đã từ chối một webhook",
+    "tcas.created": "Đã thêm chương trình TCAS",
+    "tcas.updated": "Đã sửa chương trình TCAS",
+    "tcas.cancelled": "Một chương trình TCAS đã bị hủy",
+    "tcas.cancel": "Đã hủy chương trình TCAS",
+    "tcas.verify": "Đã kiểm tra chương trình TCAS",
+    "tcas.reconcile": "Đã cập nhật nhắc nhở TCAS",
+    "tcas.invalid": "Một bản ghi TCAS không hợp lệ",
+    "user.2fa_recovery_regenerate": "Đã tạo mã khôi phục mới",
+    "user.2fa_reset_by_operator": "Người vận hành đã đặt lại xác thực hai yếu tố",
+    "webhook.create": "Đã thêm webhook gửi đi",
+    "webhook.delete": "Đã xóa webhook gửi đi",
+    "mcp.tool": "Trợ lý AI đã dùng công cụ {tool}",
+    "mcp.tool_dry_run": "Trợ lý AI đã chạy thử công cụ {tool}, không thay đổi gì",
+    "webhook.enable": "Đã bật lại một webhook gửi đi",
+    "webhook.rotate_secret": "Đã tạo secret mới cho một webhook gửi đi"
   },
   "languagePicker": {
     "search": "Tìm ngôn ngữ",
@@ -1957,7 +1926,8 @@
     "post": "Bài đăng",
     "brand": "Thương hiệu",
     "newBrand": "Thương hiệu mới",
-    "connectAccount": "Kết nối tài khoản"
+    "connectAccount": "Kết nối tài khoản",
+    "verifyRegistration": "Hoàn tất tạo tài khoản"
   },
   "errorPage": {
     "title": "Đã xảy ra sự cố ngoài dự kiến"
@@ -2524,5 +2494,31 @@
     "analyst": "Nhà phân tích",
     "viewer": "Người xem",
     "ai_agent": "Tác nhân AI"
+  },
+  "signUp": {
+    "emailSubtitle": "Nhập địa chỉ email. Chúng tôi sẽ gửi liên kết để hoàn tất tạo tài khoản.",
+    "send": "Gửi liên kết cho tôi",
+    "sending": "Đang gửi…",
+    "checkTitle": "Kiểm tra email",
+    "checkBody": "Nếu {email} dùng được để đăng ký, liên kết sẽ được gửi đến. Liên kết có hiệu lực trong 24 giờ.",
+    "verifyTitle": "Hoàn tất tạo tài khoản",
+    "verifySubtitle": "Cho biết tên của bạn, đặt tên không gian làm việc và chọn mật khẩu.",
+    "verifyFor": "Tài khoản cho",
+    "missingToken": "Liên kết không đầy đủ. Hãy mở lại liên kết trong email.",
+    "again": "Yêu cầu liên kết mới",
+    "unverifiedGoogle": "Địa chỉ này đã có tài khoản chưa từng được xác nhận. Chúng tôi đã gửi email kèm liên kết đặt mật khẩu mới; sau đó bạn có thể dùng Google.",
+    "unverifiedNotice": "Email của bạn chưa được xác nhận. Đặt lại mật khẩu để xác nhận.",
+    "unverifiedAction": "Đặt lại mật khẩu",
+    "notYou": "Không phải địa chỉ của bạn? Hãy đóng trang, sẽ không có gì được tạo."
+  },
+  "remainingKeys": {
+    "title": "Các khóa API này vẫn còn hiệu lực",
+    "body": "Đổi mật khẩu không làm khóa API ngừng hoạt động. Hãy thu hồi khóa bạn không nhận ra.",
+    "meta": "{workspace} · bắt đầu bằng {prefix}",
+    "lastUsed": "Dùng lần cuối {at, datetime}",
+    "neverUsed": "Chưa từng dùng",
+    "revoke": "Thu hồi mục đã chọn",
+    "revoked": "Đã thu hồi. {count, plural, =0 {Không còn khóa nào khác trong danh sách.} other {Còn # khóa hoạt động.}}",
+    "later": "Danh sách này có trong 30 phút. Sau đó, hãy đăng nhập và quản lý khóa ở trang API và MCP."
   }
 }

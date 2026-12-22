@@ -19,6 +19,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/kittithon-p/dream-social/internal/plans"
 	"github.com/kittithon-p/dream-social/internal/scheduling"
 	"github.com/kittithon-p/dream-social/internal/social"
 	"github.com/kittithon-p/dream-social/internal/social/pricing"
@@ -193,6 +194,8 @@ type Deps struct {
 	Notifier    Notifier
 	Log         *slog.Logger
 	Scheduling  *scheduling.Service
+	// Plans limits how much may be scheduled in a month; nil on a normal installation.
+	Plans *plans.Guard
 }
 
 // Engine schedules, dispatches and executes publishing jobs.
@@ -205,6 +208,7 @@ type Engine struct {
 	notifier Notifier
 	log      *slog.Logger
 	sched    *scheduling.Service
+	plans    *plans.Guard
 	opt      Options
 	// Test hooks: beforeProvider runs after the attempt is written, afterProvider right after the provider returned
 	// (a panic there simulates a worker crash mid-publish).
@@ -227,7 +231,7 @@ func New(d Deps, opt Options) *Engine {
 	}
 	tokens := NewTokenRefresher(d.Pool, d.Credentials, opt.RefreshTimeout)
 	tokens.now = opt.Now
-	return &Engine{pool: d.Pool, reg: d.Registry, creds: d.Credentials, tokens: tokens, media: d.Media, notifier: d.Notifier, log: d.Log, sched: d.Scheduling, opt: opt}
+	return &Engine{pool: d.Pool, reg: d.Registry, creds: d.Credentials, tokens: tokens, media: d.Media, notifier: d.Notifier, log: d.Log, sched: d.Scheduling, plans: d.Plans, opt: opt}
 }
 
 // Tokens returns the shared token refresher; analytics and other callers of platform APIs must use it.

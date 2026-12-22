@@ -38,10 +38,11 @@ SELECT * FROM integrations
 WHERE deleted_at IS NULL AND status IN ('active', 'error') AND type = ANY(@types::text[]) AND next_poll_at IS NOT NULL AND next_poll_at <= @now
 ORDER BY next_poll_at LIMIT @row_limit;
 
--- name: IntgRecordPoll :exec
+-- name: IntgRecordPoll :execrows
+-- Matches nothing when a person paused the source or changed its settings while it was being polled.
 UPDATE integrations SET etag = sqlc.narg(etag), last_modified = sqlc.narg(last_modified), next_poll_at = @next_poll_at,
   last_synced_at = COALESCE(sqlc.narg(last_synced_at), last_synced_at), last_error = sqlc.narg(last_error), status = @status
-WHERE id = @id AND deleted_at IS NULL;
+WHERE id = @id AND deleted_at IS NULL AND status <> 'paused' AND config = @config;
 
 -- name: IntgInsertInboundDelivery :one
 INSERT INTO webhook_deliveries (workspace_id, direction, integration_id, event, dedupe_key, signature_valid, payload_hash, payload, status, error)
@@ -109,12 +110,12 @@ VALUES (@id, @workspace_id, sqlc.narg(brand_id), @name, @url, @events::text[], @
 RETURNING *;
 
 -- name: IntgListWebhooks :many
-SELECT * FROM webhooks WHERE workspace_id = @workspace_id AND deleted_at IS NULL
+SELECT * FROM webhooks WHERE workspace_id = @workspace_id AND deleted_at IS NULL AND 'automation' = ANY(events)
   AND (sqlc.narg(brand_ids)::uuid[] IS NULL OR brand_id IS NULL OR brand_id = ANY(sqlc.narg(brand_ids)::uuid[]))
 ORDER BY created_at DESC;
 
 -- name: IntgGetWebhook :one
-SELECT * FROM webhooks WHERE workspace_id = @workspace_id AND id = @id AND deleted_at IS NULL;
+SELECT * FROM webhooks WHERE workspace_id = @workspace_id AND id = @id AND deleted_at IS NULL AND 'automation' = ANY(events);
 
 -- name: IntgSoftDeleteWebhook :execrows
 UPDATE webhooks SET deleted_at = now(), active = false WHERE workspace_id = @workspace_id AND id = @id AND deleted_at IS NULL;
@@ -168,3 +169,14 @@ UPDATE articles SET unannounced_event = CASE WHEN unannounced_event = 'published
 
 -- name: IntgClearArticleEvent :exec
 UPDATE articles SET unannounced_event = NULL WHERE id = @id;
+
+-- name: IntgClearPollError :exec
+UPDATE integrations SET last_error = NULL WHERE id = @id;
+
+-- name: IntgResetSync :exec
+-- The sheet or its mapping changed: the next activation starts over, with the choice about existing rows.
+UPDATE integrations SET last_synced_at = NULL, last_error = NULL WHERE id = @id;
+
+-- name: IntgLockUnchanged :one
+-- Held while one polled row is stored.
+SELECT id FROM integrations WHERE id = @id AND deleted_at IS NULL AND status <> 'paused' AND config = @config FOR SHARE;

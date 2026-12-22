@@ -25,7 +25,7 @@ export function NoWorkspace({ me }: { me: Me }) {
       <div className="space-y-2">
         <h1 className="text-2xl font-semibold tracking-tight">{dict.shell.noWorkspaceTitle}</h1>
         <p className="text-sm text-muted-foreground">{dict.shell.noWorkspaceBody}</p>
-        <p className="text-xs text-muted-foreground">{me.user.email}</p>
+        <p dir="auto" className="text-xs text-muted-foreground">{me.user.email}</p>
       </div>
       <div className="rounded-lg border border-border bg-card p-6">
         <CreateWorkspaceForm />

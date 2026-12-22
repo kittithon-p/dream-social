@@ -117,7 +117,7 @@ function PostRow({ post, variant, links, onOpen }: { post: Post; variant: PostLi
           {brand ? (
             <span className="flex items-center gap-1.5">
               <BrandDot color={brand.color} />
-              {brand.name}
+              <bdi>{brand.name}</bdi>
             </span>
           ) : null}
           <span>{kinds[post.content_kind] ?? post.content_kind}</span>

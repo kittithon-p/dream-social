@@ -4,8 +4,11 @@
 # Grafana listens on 127.0.0.1:3001 only; reach it through an SSH tunnel, never expose it publicly.
 services:
   prometheus:
-    image: prom/prometheus:latest
+    image: prom/prometheus:v3.17.0
     restart: unless-stopped
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    mem_limit: ${PROMETHEUS_MEMORY:-512m}
     command: ["--config.file=/etc/prometheus/prometheus.yml", "--storage.tsdb.retention.time=30d"]
     volumes:
       - ./infrastructure/monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
@@ -14,8 +17,11 @@ services:
       - promdata:/prometheus
     networks: [backend]
   grafana:
-    image: grafana/grafana:latest
+    image: grafana/grafana:13.4.0
     restart: unless-stopped
+    security_opt: ["no-new-privileges:true"]
+    cap_drop: [ALL]
+    mem_limit: ${GRAFANA_MEMORY:-512m}
     environment:
       GF_SECURITY_ADMIN_PASSWORD: ${GRAFANA_ADMIN_PASSWORD:?set GRAFANA_ADMIN_PASSWORD}
       GF_USERS_ALLOW_SIGN_UP: "false"

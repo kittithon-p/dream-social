@@ -1,6 +1,7 @@
 package security
 
 import (
+	"context"
 	"crypto/rand"
 	"crypto/subtle"
 	"encoding/base64"
@@ -45,18 +46,21 @@ func ValidatePassword(pw, email string) string {
 }
 
 // HashPassword returns an argon2id PHC string: $argon2id$v=19$m=..,t=..,p=..$salt$hash.
-func HashPassword(pw string) (string, error) {
+func HashPassword(ctx context.Context, pw string) (string, error) {
 	salt := make([]byte, argonSaltLen)
 	if _, err := rand.Read(salt); err != nil {
 		return "", err
 	}
-	key := argon2.IDKey([]byte(pw), salt, argonTime, argonMemoryKiB, argonThreads, argonKeyLen)
+	key, err := derive(ctx, []byte(pw), salt, argonTime, argonMemoryKiB, argonThreads, argonKeyLen)
+	if err != nil {
+		return "", err
+	}
 	return fmt.Sprintf("$argon2id$v=%d$m=%d,t=%d,p=%d$%s$%s", argon2.Version, argonMemoryKiB, argonTime, argonThreads,
 		base64.RawStdEncoding.EncodeToString(salt), base64.RawStdEncoding.EncodeToString(key)), nil
 }
 
 // VerifyPassword checks pw against a PHC hash. needsRehash is true when the hash used weaker parameters.
-func VerifyPassword(encoded, pw string) (ok, needsRehash bool, err error) {
+func VerifyPassword(ctx context.Context, encoded, pw string) (ok, needsRehash bool, err error) {
 	parts := strings.Split(encoded, "$")
 	if len(parts) != 6 || parts[1] != "argon2id" {
 		return false, false, ErrInvalidHash
@@ -75,14 +79,20 @@ func VerifyPassword(encoded, pw string) (ok, needsRehash bool, err error) {
 	if err1 != nil || err2 != nil || len(want) == 0 || len(want) > 1024 {
 		return false, false, ErrInvalidHash
 	}
-	got := argon2.IDKey([]byte(pw), salt, iter, mem, threads, uint32(len(want))) //nolint:gosec // G115: bounded to 1024 above
+	got, err := derive(ctx, []byte(pw), salt, iter, mem, threads, uint32(len(want))) //nolint:gosec // G115: bounded to 1024 above
+	if err != nil {
+		return false, false, err
+	}
 	ok = subtle.ConstantTimeCompare(got, want) == 1
 	needsRehash = mem < argonMemoryKiB || iter < argonTime || len(want) < argonKeyLen
 	return ok, needsRehash, nil
 }
 
-var dummyHash, _ = HashPassword("dummy-password-for-timing")
+var dummyHash, _ = HashPassword(context.Background(), "dummy-password-for-timing")
 
 // BurnPasswordCheck spends the same work as a real verification; call it when the user does not exist so login timing
-// does not reveal which e-mail addresses are registered.
-func BurnPasswordCheck(pw string) { _, _, _ = VerifyPassword(dummyHash, pw) }
+// does not reveal which e-mail addresses are registered. Its error must be handled like that of a real check.
+func BurnPasswordCheck(ctx context.Context, pw string) error {
+	_, _, err := VerifyPassword(ctx, dummyHash, pw)
+	return err
+}

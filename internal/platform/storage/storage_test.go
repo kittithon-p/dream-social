@@ -7,6 +7,7 @@ import (
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"net/url"
 	"strconv"
 	"strings"
 	"sync"
@@ -150,6 +151,13 @@ func (f *fakeS3) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	key := strings.TrimPrefix(r.URL.Path, "/dream-social-media/")
 	switch r.Method {
 	case http.MethodPut:
+		if src := r.Header.Get("X-Amz-Copy-Source"); src != "" {
+			from, _ := url.PathUnescape(strings.TrimPrefix(src, "dream-social-media/"))
+			f.objects[key], f.types[key] = f.objects[from], f.types[from]
+			w.Header().Set("Content-Type", "application/xml")
+			_, _ = io.WriteString(w, "<CopyObjectResult><ETag>x</ETag></CopyObjectResult>")
+			return
+		}
 		b, _ := io.ReadAll(r.Body)
 		f.objects[key], f.types[key] = b, r.Header.Get("Content-Type")
 		w.Header().Set("ETag", "\"x\"")
@@ -247,6 +255,9 @@ func TestS3DriverAgainstSigV4Fake(t *testing.T) {
 	_ = res.Body.Close()
 	if res.StatusCode != 200 || string(fake.objects["images/2026-12/y.jpg"]) != "abc" {
 		t.Fatalf("presigned put %d", res.StatusCode)
+	}
+	if err := s.Copy(ctx, "images/2026-12/y.jpg", "images/2026-12/copy.jpg"); err != nil || string(fake.objects["images/2026-12/copy.jpg"]) != "abc" {
+		t.Fatalf("copy: %v", err)
 	}
 	if err := s.Delete(ctx, key); err != nil {
 		t.Fatal(err)

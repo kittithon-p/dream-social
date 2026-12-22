@@ -14,7 +14,7 @@ import (
 )
 
 const claimOutboxBatch = `-- name: ClaimOutboxBatch :many
-SELECT id, workspace_id, topic, payload, status, attempts, available_at, dispatched_at, processed_at, last_error, created_at FROM outbox_events WHERE status = 'pending' AND available_at <= now() ORDER BY available_at, id LIMIT $1 FOR UPDATE SKIP LOCKED
+SELECT id, workspace_id, topic, payload, status, attempts, available_at, dispatched_at, processed_at, last_error, created_at, trace_parent FROM outbox_events WHERE status = 'pending' AND available_at <= now() ORDER BY available_at, id LIMIT $1 FOR UPDATE SKIP LOCKED
 `
 
 // ClaimOutboxBatch locks due rows; SKIP LOCKED lets several relays run without double-dispatching.
@@ -39,6 +39,7 @@ func (q *Queries) ClaimOutboxBatch(ctx context.Context, limit int32) ([]OutboxEv
 			&i.ProcessedAt,
 			&i.LastError,
 			&i.CreatedAt,
+			&i.TraceParent,
 		); err != nil {
 			return nil, err
 		}
@@ -163,7 +164,7 @@ func (q *Queries) GetIdempotencyKey(ctx context.Context, arg GetIdempotencyKeyPa
 }
 
 const getOutboxEvent = `-- name: GetOutboxEvent :one
-SELECT id, workspace_id, topic, payload, status, attempts, available_at, dispatched_at, processed_at, last_error, created_at FROM outbox_events WHERE id = $1
+SELECT id, workspace_id, topic, payload, status, attempts, available_at, dispatched_at, processed_at, last_error, created_at, trace_parent FROM outbox_events WHERE id = $1
 `
 
 func (q *Queries) GetOutboxEvent(ctx context.Context, id uuid.UUID) (OutboxEvent, error) {
@@ -181,6 +182,7 @@ func (q *Queries) GetOutboxEvent(ctx context.Context, id uuid.UUID) (OutboxEvent
 		&i.ProcessedAt,
 		&i.LastError,
 		&i.CreatedAt,
+		&i.TraceParent,
 	)
 	return i, err
 }
@@ -243,11 +245,12 @@ func (q *Queries) InsertIdempotencyKey(ctx context.Context, arg InsertIdempotenc
 }
 
 const insertOutboxEvent = `-- name: InsertOutboxEvent :one
-INSERT INTO outbox_events (workspace_id, topic, payload, available_at)
-VALUES ($1, $2, $3, COALESCE($4::timestamptz, now())) RETURNING id, workspace_id, topic, payload, status, attempts, available_at, dispatched_at, processed_at, last_error, created_at
+INSERT INTO outbox_events (trace_parent, workspace_id, topic, payload, available_at)
+VALUES ($1, $2, $3, $4, COALESCE($5::timestamptz, now())) RETURNING id, workspace_id, topic, payload, status, attempts, available_at, dispatched_at, processed_at, last_error, created_at, trace_parent
 `
 
 type InsertOutboxEventParams struct {
+	TraceParent *string         `json:"trace_parent"`
 	WorkspaceID *uuid.UUID      `json:"workspace_id"`
 	Topic       string          `json:"topic"`
 	Payload     json.RawMessage `json:"payload"`
@@ -257,6 +260,7 @@ type InsertOutboxEventParams struct {
 // A NULL available_at means "now" by the database clock, so app/DB clock skew cannot delay immediate events.
 func (q *Queries) InsertOutboxEvent(ctx context.Context, arg InsertOutboxEventParams) (OutboxEvent, error) {
 	row := q.db.QueryRow(ctx, insertOutboxEvent,
+		arg.TraceParent,
 		arg.WorkspaceID,
 		arg.Topic,
 		arg.Payload,
@@ -275,6 +279,7 @@ func (q *Queries) InsertOutboxEvent(ctx context.Context, arg InsertOutboxEventPa
 		&i.ProcessedAt,
 		&i.LastError,
 		&i.CreatedAt,
+		&i.TraceParent,
 	)
 	return i, err
 }

@@ -71,7 +71,7 @@ export function ArticlesPanel() {
             <li key={article.id} className="flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-3 text-sm">
               <div className="min-w-0 flex-1 basis-56">
                 <button type="button" onClick={() => setOpenId(article.id)} className="block max-w-full truncate text-start font-medium hover:underline">
-                  {article.title || article.url}
+                  <bdi>{article.title || article.url}</bdi>
                 </button>
                 <p className="text-xs text-muted-foreground">
                   <Time value={article.published_at ?? article.updated_at} />
@@ -184,7 +184,7 @@ function ArticleContent({ article }: { article: Article }) {
   const copy = dict.integrationsPage
   return (
     <div className="space-y-3 text-sm">
-      <h3 className="font-semibold break-words">{article.title || article.url}</h3>
+      <h3 dir="auto" className="font-semibold break-words">{article.title || article.url}</h3>
       {article.excerpt ? <p className="text-muted-foreground">{article.excerpt}</p> : null}
       {article.body_text ? <p className="max-h-60 overflow-y-auto rounded-md border border-border bg-muted/40 p-3 whitespace-pre-wrap">{article.body_text}</p> : null}
       <div className="flex flex-wrap gap-2">

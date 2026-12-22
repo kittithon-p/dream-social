@@ -57,7 +57,7 @@ func bootstrap(ctx context.Context, rt *app.Runtime, getenv func(string) string)
 	if reason := security.ValidatePassword(password, email); reason != "" {
 		return fmt.Errorf("BOOTSTRAP_PASSWORD %s", reason)
 	}
-	hash, err := security.HashPassword(password)
+	hash, err := security.HashPassword(ctx, password)
 	if err != nil {
 		return err
 	}

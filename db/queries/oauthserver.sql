@@ -97,3 +97,11 @@ DELETE FROM oauth_authorization_codes WHERE expires_at < sqlc.arg(cutoff);
 DELETE FROM oauth_tokens t WHERE NOT EXISTS (
   SELECT 1 FROM oauth_tokens l WHERE l.family_id = t.family_id
     AND COALESCE(l.revoked_at, l.refresh_expires_at, l.access_expires_at) >= sqlc.arg(cutoff)::timestamptz);
+
+-- name: MarkOAuthClientUsed :exec
+UPDATE oauth_clients SET used_at = now() WHERE client_id = $1;
+
+-- name: DeleteUnusedOAuthClients :execrows
+DELETE FROM oauth_clients c WHERE c.used_at IS NULL AND c.created_via <> 'static' AND c.created_at < @before
+  AND NOT EXISTS (SELECT 1 FROM oauth_authorization_codes a WHERE a.client_id = c.client_id)
+  AND NOT EXISTS (SELECT 1 FROM oauth_tokens t WHERE t.client_id = c.client_id);

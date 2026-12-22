@@ -77,7 +77,7 @@ function GrantRow({ grant, onRevoke }: { grant: OAuthGrant; onRevoke: () => void
   return (
     <li className="flex flex-wrap items-start justify-between gap-3 py-3 text-sm first:pt-0 last:pb-0">
       <div className="min-w-0 space-y-1">
-        <p className="font-medium break-words">{grant.client_name || copy.unnamed}</p>
+        <p dir="auto" className="font-medium break-words">{grant.client_name || copy.unnamed}</p>
         <p className="text-muted-foreground">
           {workspace?.name ?? grant.workspace_id.slice(0, 8)} · {copy.brands}: {brandText}
         </p>

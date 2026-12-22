@@ -1,0 +1,10 @@
+:root { color-scheme: light dark; }
+body { font-family: system-ui, sans-serif; line-height: 1.5; margin: 0; }
+main { max-width: 56rem; margin: 0 auto; padding: 1rem; }
+h2 { font-size: 1.05rem; border-top: 1px solid #8886; padding-top: 1rem; overflow-wrap: anywhere; }
+h3 { font-size: 0.95rem; }
+code { font-family: ui-monospace, monospace; overflow-wrap: anywhere; }
+.method { font-weight: 700; }
+.about { white-space: pre-line; }
+li span { opacity: 0.8; margin-inline-start: 0.5rem; }
+summary { cursor: pointer; }

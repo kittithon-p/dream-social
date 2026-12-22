@@ -18,6 +18,10 @@ const nextConfig: NextConfig = {
   output: 'standalone',
   poweredByHeader: false,
   reactStrictMode: true,
+  async redirects() {
+    // The page is singular; people type the plural that the API uses.
+    return [{ source: '/automations', destination: '/automation', permanent: false }]
+  },
   async rewrites() {
     return [{ source: '/api/:path*', destination: `${apiOrigin}/api/:path*` }]
   },

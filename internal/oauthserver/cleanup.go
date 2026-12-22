@@ -11,7 +11,7 @@ import (
 const retention = 30 * 24 * time.Hour
 
 // CleanupExpired deletes authorization codes 30 days after they expired, and token families 30 days after their last
-// row expired or was revoked. It returns the number of rows deleted. The scheduler calls it periodically.
+// row expired or was revoked. Client registrations nobody ever approved go after 30 days too. It returns the number of rows deleted. The scheduler calls it periodically.
 func (s *Service) CleanupExpired(ctx context.Context) (int64, error) {
 	q := store.New(s.Pool)
 	cutoff := s.now().Add(-retention)
@@ -20,5 +20,9 @@ func (s *Service) CleanupExpired(ctx context.Context) (int64, error) {
 		return 0, err
 	}
 	tokens, err := q.DeleteDeadOAuthTokenFamilies(ctx, cutoff)
-	return codes + tokens, err
+	if err != nil {
+		return 0, err
+	}
+	clients, err := q.DeleteUnusedOAuthClients(ctx, cutoff)
+	return codes + tokens + clients, err
 }

@@ -265,6 +265,11 @@ type AutomationRun struct {
 	FinishedAt        *time.Time      `json:"finished_at"`
 }
 
+type BillingEvent struct {
+	EventID    string    `json:"event_id"`
+	ReceivedAt time.Time `json:"received_at"`
+}
+
 type Brand struct {
 	ID              uuid.UUID       `json:"id"`
 	WorkspaceID     uuid.UUID       `json:"workspace_id"`
@@ -408,6 +413,7 @@ type MediaAsset struct {
 	CreatedAt       time.Time       `json:"created_at"`
 	UpdatedAt       time.Time       `json:"updated_at"`
 	DeletedAt       *time.Time      `json:"deleted_at"`
+	PurgedAt        *time.Time      `json:"purged_at"`
 }
 
 type MediaFolder struct {
@@ -472,6 +478,7 @@ type OauthClient struct {
 	DisabledAt        *time.Time      `json:"disabled_at"`
 	CreatedAt         time.Time       `json:"created_at"`
 	UpdatedAt         time.Time       `json:"updated_at"`
+	UsedAt            *time.Time      `json:"used_at"`
 }
 
 type OauthIdentity struct {
@@ -517,6 +524,7 @@ type OutboxEvent struct {
 	ProcessedAt  *time.Time      `json:"processed_at"`
 	LastError    *string         `json:"last_error"`
 	CreatedAt    time.Time       `json:"created_at"`
+	TraceParent  *string         `json:"trace_parent"`
 }
 
 type PasswordResetToken struct {
@@ -529,11 +537,42 @@ type PasswordResetToken struct {
 	CreatedAt   time.Time   `json:"created_at"`
 }
 
+type PendingSignup struct {
+	ID        uuid.UUID `json:"id"`
+	Email     string    `json:"email"`
+	TokenHash []byte    `json:"token_hash"`
+	ExpiresAt time.Time `json:"expires_at"`
+	CreatedAt time.Time `json:"created_at"`
+}
+
 type Permission struct {
 	Key           string `json:"key"`
 	Category      string `json:"category"`
 	DescriptionTh string `json:"description_th"`
 	DescriptionEn string `json:"description_en"`
+}
+
+type Plan struct {
+	Code       string          `json:"code"`
+	Name       string          `json:"name"`
+	Limits     json.RawMessage `json:"limits"`
+	Features   json.RawMessage `json:"features"`
+	PriceID    *string         `json:"price_id"`
+	ArchivedAt *time.Time      `json:"archived_at"`
+	CreatedAt  time.Time       `json:"created_at"`
+	UpdatedAt  time.Time       `json:"updated_at"`
+}
+
+type PlanApiCall struct {
+	WorkspaceID uuid.UUID   `json:"workspace_id"`
+	Month       pgtype.Date `json:"month"`
+	Calls       int64       `json:"calls"`
+}
+
+type PlanNotice struct {
+	WorkspaceID uuid.UUID   `json:"workspace_id"`
+	LimitKey    string      `json:"limit_key"`
+	Month       pgtype.Date `json:"month"`
 }
 
 type Post struct {
@@ -724,6 +763,7 @@ type PublishingJob struct {
 	CreatedByUserID        *uuid.UUID `json:"created_by_user_id"`
 	CreatedAt              time.Time  `json:"created_at"`
 	UpdatedAt              time.Time  `json:"updated_at"`
+	TraceParent            *string    `json:"trace_parent"`
 }
 
 type PublishingLog struct {
@@ -928,19 +968,34 @@ type UserRecoveryCode struct {
 }
 
 type Webhook struct {
-	ID           uuid.UUID  `json:"id"`
-	WorkspaceID  uuid.UUID  `json:"workspace_id"`
-	BrandID      *uuid.UUID `json:"brand_id"`
-	Name         string     `json:"name"`
-	Url          string     `json:"url"`
-	Events       []string   `json:"events"`
-	SecretEnc    string     `json:"secret_enc"`
-	Active       bool       `json:"active"`
-	FailureCount int32      `json:"failure_count"`
-	CreatedBy    *uuid.UUID `json:"created_by"`
-	CreatedAt    time.Time  `json:"created_at"`
-	UpdatedAt    time.Time  `json:"updated_at"`
-	DeletedAt    *time.Time `json:"deleted_at"`
+	ID                      uuid.UUID  `json:"id"`
+	WorkspaceID             uuid.UUID  `json:"workspace_id"`
+	BrandID                 *uuid.UUID `json:"brand_id"`
+	Name                    string     `json:"name"`
+	Url                     string     `json:"url"`
+	Events                  []string   `json:"events"`
+	SecretEnc               string     `json:"secret_enc"`
+	Active                  bool       `json:"active"`
+	FailureCount            int32      `json:"failure_count"`
+	CreatedBy               *uuid.UUID `json:"created_by"`
+	CreatedAt               time.Time  `json:"created_at"`
+	UpdatedAt               time.Time  `json:"updated_at"`
+	DeletedAt               *time.Time `json:"deleted_at"`
+	PreviousSecretEnc       *string    `json:"previous_secret_enc"`
+	PreviousSecretExpiresAt *time.Time `json:"previous_secret_expires_at"`
+	FailingSince            *time.Time `json:"failing_since"`
+	DisabledAt              *time.Time `json:"disabled_at"`
+	DisabledReason          *string    `json:"disabled_reason"`
+}
+
+type WebhookAttempt struct {
+	ID             uuid.UUID `json:"id"`
+	DeliveryID     uuid.UUID `json:"delivery_id"`
+	At             time.Time `json:"at"`
+	Ok             bool      `json:"ok"`
+	ResponseStatus *int32    `json:"response_status"`
+	DurationMs     int32     `json:"duration_ms"`
+	Error          *string   `json:"error"`
 }
 
 type WebhookDelivery struct {
@@ -1006,4 +1061,20 @@ type WorkspaceMemberBrand struct {
 	MemberID    uuid.UUID `json:"member_id"`
 	BrandID     uuid.UUID `json:"brand_id"`
 	WorkspaceID uuid.UUID `json:"workspace_id"`
+}
+
+type WorkspacePlanOverride struct {
+	WorkspaceID uuid.UUID `json:"workspace_id"`
+	PlanCode    string    `json:"plan_code"`
+	SetAt       time.Time `json:"set_at"`
+}
+
+type WorkspaceSubscription struct {
+	WorkspaceID    uuid.UUID  `json:"workspace_id"`
+	CustomerID     string     `json:"customer_id"`
+	SubscriptionID *string    `json:"subscription_id"`
+	PlanCode       *string    `json:"plan_code"`
+	Status         string     `json:"status"`
+	GraceUntil     *time.Time `json:"grace_until"`
+	UpdatedAt      time.Time  `json:"updated_at"`
 }

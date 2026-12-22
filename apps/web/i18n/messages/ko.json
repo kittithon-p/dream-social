@@ -518,7 +518,9 @@
     "warnings": {
       "transcoder_not_responding": "이 동영상은 변환을 기다리고 있지만 실행 중인 변환기가 없습니다. 다음 명령으로 시작하세요: docker compose --profile video up -d"
     },
-    "needsAttention": "확인 필요"
+    "needsAttention": "확인 필요",
+    "purgeDays": "파일은 {days, plural, other {#일}} 후에 완전히 삭제됩니다.",
+    "purgeHours": "파일은 {hours, plural, other {#시간}} 후에 완전히 삭제됩니다."
   },
   "campaigns": {
     "title": "캠페인",
@@ -625,7 +627,7 @@
       "body": "플랫폼의 OAuth로 연결합니다. 토큰은 암호화해 저장하며 브라우저에는 전달하지 않습니다.",
       "button": "{platform} 연결",
       "brandFirst": "계정을 연결하기 전에 위의 필터에서 브랜드를 선택하세요",
-      "notConfigured": "플랫폼 앱 설정 대기(3단계)",
+      "notConfigured": "플랫폼 앱 설정 대기",
       "redirecting": "{platform}(으)로 이동하는 중…"
     },
     "capabilityTitle": "API 지원 기능",
@@ -795,14 +797,16 @@
       "wordpress": "WordPress",
       "custom_cms": "자체 CMS",
       "rss": "RSS / Atom 피드",
-      "generic_webhook": "Webhook"
+      "generic_webhook": "Webhook",
+      "google_sheets": "Google Sheets"
     },
     "typeHints": {
       "ghost": "Ghost Admin API와 Ghost webhook을 사용합니다.",
       "wordpress": "WordPress REST API로 글을 읽으며, webhook 서명은 직접 설정합니다.",
       "custom_cms": "CMS가 서명된 webhook을 보냅니다.",
       "rss": "정해진 주기로 확인합니다. 첫 확인에서는 기존 글을 기록만 합니다.",
-      "generic_webhook": "서명된 요청을 보낼 수 있는 모든 시스템."
+      "generic_webhook": "서명된 요청을 보낼 수 있는 모든 시스템.",
+      "google_sheets": "시트의 행을 읽어 새 행으로 초안을 만듭니다. 스스로 게시하는 것은 없습니다."
     },
     "fields": {
       "name": "이름",
@@ -810,7 +814,10 @@
       "admin_api_key": "Admin API 키",
       "username": "사용자 이름",
       "app_password": "애플리케이션 비밀번호",
-      "poll_minutes": "확인 주기(분)"
+      "poll_minutes": "확인 주기(분)",
+      "spreadsheet_id": "시트 주소 또는 ID",
+      "range": "탭 또는 범위",
+      "service_account": "서비스 계정 키(JSON)"
     },
     "keepSecret": "비워 두면 저장된 값을 유지합니다.",
     "created": "소스를 추가했습니다",
@@ -865,7 +872,52 @@
     "article": "글",
     "openOriginal": "원문 열기",
     "writePost": "게시물 작성",
-    "notLinked": "새 게시물은 이 글과 연결되지 않으므로, 이후 글이 바뀌어도 영향을 받지 않습니다."
+    "notLinked": "새 게시물은 이 글과 연결되지 않으므로, 이후 글이 바뀌어도 영향을 받지 않습니다.",
+    "fieldHints": {
+      "spreadsheet_id": "브라우저의 주소를 붙여 넣으세요.",
+      "range": "비워 두면 첫 번째 탭입니다.",
+      "service_account": "Google Cloud에서 만든 뒤, 그 이메일 주소에 시트를 공유하세요."
+    },
+    "keyFile": "키 파일 선택",
+    "shareWith": "다음 주소에 시트를 공유(보기 권한)",
+    "draftAccounts": "초안을 만들 계정",
+    "draftAccountsHint": "아무것도 선택하지 않으면 행은 ‘글’에만 추가됩니다.",
+    "syncSheet": "지금 시트 확인",
+    "sheet": {
+      "turnOn": "미리 보고 켜기",
+      "look": "미리보기",
+      "title": "Google 시트 미리보기",
+      "intro": "보기만으로는 아무것도 바뀌지 않습니다. 각 열을 지정하고 행을 확인한 뒤 켜세요.",
+      "mapping": "열 지정",
+      "none": "사용 안 함",
+      "fields": {
+        "key": "고유 ID",
+        "title": "제목",
+        "text": "본문",
+        "url": "링크",
+        "tags": "태그",
+        "expires_at": "만료일",
+        "image_url": "이미지 주소"
+      },
+      "check": "열 저장 후 미리보기",
+      "needKeyTitle": "고유 ID와 제목에 해당하는 열을 선택하세요.",
+      "summary": "{total, plural, other {#행}} · 새 항목 {new} · 변경 {changed} · 건너뜀 {invalid}",
+      "row": "행",
+      "state": "처리 결과",
+      "states": {
+        "new": "새 항목",
+        "changed": "변경됨",
+        "unchanged": "이미 가져옴",
+        "invalid": "건너뜀"
+      },
+      "firstRows": "처음 몇 행만 표시합니다.",
+      "which": "어떤 행을 초안으로 만들까요?",
+      "later": "지금부터 추가되는 행만",
+      "existing": "이미 있는 {count, plural, other {#행}}도 포함",
+      "perCheck": "확인할 때마다 초안을 최대 {count}개 만들며, 나머지는 이어서 만듭니다.",
+      "activate": "켜기",
+      "activated": "시트를 켰습니다"
+    }
   },
   "notifications": {
     "title": "알림",
@@ -897,7 +949,11 @@
     "noPermission": "권한 없음",
     "noExpiry": "만료일이 있는 토큰이 없습니다",
     "liveWarning": "{count, plural, other {계정 #개가 실제 게시 모드}}",
-    "failedCountMore": "게시물 {count, number}개 이상"
+    "failedCountMore": "게시물 {count, number}개 이상",
+    "noFigures": "이 기간의 수치가 아직 없습니다",
+    "engagementCaption": "최근 30일 참여수",
+    "costCaption": "플랫폼 API 정가, 최근 30일",
+    "openReport": "보고서 열기"
   },
   "meta": {
     "appName": "Dream Social",
@@ -955,8 +1011,7 @@
     "showPassword": "비밀번호 표시",
     "hidePassword": "비밀번호 숨기기",
     "skipToContent": "본문으로 건너뛰기",
-    "requiredMark": "필수",
-    "phase": "{phase}단계"
+    "requiredMark": "필수"
   },
   "states": {
     "errorTitle": "데이터를 불러올 수 없습니다",
@@ -1003,6 +1058,24 @@
       "fetch_failed": "페이지를 읽을 수 없습니다.",
       "no_article": "해당 페이지에서 글을 찾지 못했습니다.",
       "sync_not_supported": "사용 중인 RSS 소스만 확인할 수 있습니다.",
+      "sheet_key_invalid": "이 서비스 계정 키를 사용할 수 없습니다. Google 서비스 계정의 JSON 키 파일 전체를 붙여 넣으세요.",
+      "sheet_access_denied": "Google이 접근을 거부했습니다. 서비스 계정 주소에 시트를 공유하고 Sheets API가 켜져 있는지 확인하세요.",
+      "sheet_not_found": "시트 또는 범위를 찾을 수 없습니다.",
+      "sheet_unreachable": "Google Sheets에 연결할 수 없습니다. 나중에 다시 시도합니다.",
+      "sheet_rate_limited": "Google Sheets가 요청을 제한하고 있습니다. 나중에 다시 시도합니다.",
+      "sheet_too_large": "범위가 500행 또는 2 MB를 넘습니다. 더 작은 범위를 선택하세요.",
+      "sheet_empty": "시트에 머리글 행이 없습니다.",
+      "sheet_header_changed": "시트의 머리글 행이 바뀌어 소스를 일시중지했습니다. 미리보기를 확인하고 다시 켜세요.",
+      "sheet_column_missing": "지정한 열이 머리글 행에 없습니다. 시트나 열 지정을 수정하세요.",
+      "sheet_activate_required": "먼저 시트를 미리 보고 소스를 켜세요.",
+      "sheet_only": "Google Sheets 소스에서만 가능한 작업입니다.",
+      "sheet_row_no_key": "고유 ID 셀이 비어 있거나 200자를 넘습니다.",
+      "sheet_row_duplicate": "같은 ID나 링크를 가진 행이 있습니다.",
+      "sheet_row_no_title": "제목 셀이 비어 있습니다.",
+      "sheet_row_bad_url": "링크가 올바른 http 또는 https 주소가 아닙니다.",
+      "sheet_row_bad_date": "날짜는 2026-12-31 또는 2026-12-31 18:00 형식이어야 합니다.",
+      "plan_limit_reached": "요금제 한도에 도달했습니다: {limit_key, select, brands {브랜드} social_accounts {소셜 계정} members {구성원과 초대} scheduled_posts_per_month {이번 달 예약 게시물} storage_bytes {저장 공간} ai_usd_per_month {이번 달 AI 예산} api_calls_per_month {이번 달 API 요청} owned_free_workspaces {요금제 없는 워크스페이스} other {이 한도}}.",
+      "plan_feature_off": "{feature, select, ai {AI 도우미} automation {자동화} integrations {콘텐츠 소스} api_access {API 접근} other {이 기능}}은(는) 사용 중인 요금제에 포함되어 있지 않습니다.",
       "no_webhook": "이 소스에는 webhook 시크릿이 없습니다.",
       "unauthenticated": "먼저 로그인하세요.",
       "session_expired": "세션이 만료되었습니다. 다시 로그인하세요.",
@@ -1116,7 +1189,10 @@
       "invalid_idempotency_key": "Idempotency-Key는 8~255자여야 합니다.",
       "no_content": "게시물에 내용이 없습니다.",
       "person_required": "입시 데이터는 로그인한 사람이 확인해야 합니다.",
-      "data_changed": "화면을 연 뒤에 데이터가 바뀌었습니다. 다시 확인하세요."
+      "data_changed": "화면을 연 뒤에 데이터가 바뀌었습니다. 다시 확인하세요.",
+      "all_brands_required": "모든 브랜드에 접근할 수 있는 사람만 전체 브랜드를 구독할 수 있습니다.",
+      "webhook_limit": "워크스페이스당 이벤트 webhook은 최대 {max}개입니다.",
+      "webhook_disabled": "이 webhook은 꺼져 있습니다. 먼저 켜세요."
     },
     "google": {
       "google_disabled": "Google 로그인을 사용할 수 없습니다.",
@@ -1231,10 +1307,7 @@
     "mainLabel": "주 메뉴",
     "collapse": "사이드바 접기",
     "expand": "사이드바 펼치기",
-    "phaseBadge": "P{phase}",
-    "phaseTooltip": "{phase}단계에서 제공",
-    "roadmap": "개발 진행",
-    "roadmapCurrent": "현재: 2단계 · 핵심 게시 기능"
+    "roadmap": "개발 진행"
   },
   "shell": {
     "workspace": "워크스페이스",
@@ -1267,151 +1340,6 @@
     "timezone": "시간대",
     "created": "워크스페이스 “{name}”을(를) 만들었습니다"
   },
-  "phase": {
-    "badge": "{phase}단계",
-    "availableIn": "{phase}단계에서 제공",
-    "plannedTitle": "이 페이지에서 할 수 있게 될 일",
-    "honestNote": "기반 시스템이 아직 없어 실제 데이터가 없으며, 임의의 수치는 표시하지 않습니다.",
-    "roadmapLabel": "8단계 로드맵",
-    "names": {
-      "p1": "기반",
-      "p2": "핵심 게시 기능",
-      "p3": "소셜 플랫폼 연동",
-      "p4": "MCP와 CMS",
-      "p5": "AI와 자동화",
-      "p6": "분석",
-      "p7": "운영",
-      "p8": "SaaS"
-    }
-  },
-  "placeholders": {
-    "createPost": {
-      "description": "게시물을 한 번 작성해 플랫폼별로 다듬고, 예약 전에 각 제한을 확인합니다.",
-      "features": [
-        "여러 소셜 계정을 선택하고 플랫폼별 문구 설정",
-        "이미지, 동영상, 캐러셀, 대체 텍스트가 있는 릴스 첨부",
-        "초안 자동 저장과 버전 기록",
-        "지금 게시, 예약 또는 대기열의 다음 빈 시간에 추가"
-      ]
-    },
-    "calendar": {
-      "description": "전체 콘텐츠 계획을 월, 주, 일 보기로 내 시간대에 맞춰 확인합니다.",
-      "features": [
-        "끌어다 놓아 일정 변경",
-        "브랜드, 플랫폼, 상태, 캠페인으로 필터",
-        "브랜드별 색상 구분",
-        "일괄 예약 및 취소"
-      ]
-    },
-    "queue": {
-      "description": "최소 간격과 하루 한도 같은 브랜드 규칙에 따라 게시 대기열을 관리합니다.",
-      "features": [
-        "다음에 게시될 항목 확인",
-        "브랜드별 일시중지, 재개, 긴급 중지",
-        "반복 게시 시간",
-        "게시 전 중복 감지"
-      ]
-    },
-    "drafts": {
-      "description": "팀과 AI 에이전트의 모든 초안을 수정하거나 승인 요청할 수 있습니다.",
-      "features": [
-        "브랜드별 초안 검색과 필터",
-        "게시물 복제",
-        "초안별 버전 기록",
-        "승인 절차에 제출"
-      ]
-    },
-    "approvals": {
-      "description": "게시 전에 브랜드 정책에 따라 게시물을 검토하고 승인합니다.",
-      "features": [
-        "브랜드 정책에 따른 다단계 승인",
-        "의견과 함께 수정 요청",
-        "AI는 자신의 작업물을 승인할 수 없음",
-        "전체 승인 기록"
-      ]
-    },
-    "published": {
-      "description": "게시에 성공한 게시물과 각 플랫폼의 실제 게시물 링크입니다.",
-      "features": [
-        "실제 플랫폼 게시물 링크",
-        "게시물별 기본 지표(6단계)",
-        "복제해서 다시 게시",
-        "브랜드와 기간으로 필터"
-      ]
-    },
-    "failed": {
-      "description": "게시에 실패한 게시물을 플랫폼의 사유와 안전한 재시도 방법과 함께 보여 줍니다.",
-      "features": [
-        "플랫폼 API가 알려 주는 실패 사유",
-        "중복 게시 없는 멱등 재시도",
-        "토큰 만료 알림",
-        "모든 게시 시도 기록"
-      ]
-    },
-    "media": {
-      "description": "모든 브랜드의 이미지와 동영상을 폴더로 정리해 바로 첨부합니다.",
-      "features": [
-        "이미지와 동영상 업로드",
-        "폴더와 태그",
-        "플랫폼별 크기와 화면 비율 확인",
-        "접근성을 위한 대체 텍스트"
-      ]
-    },
-    "campaigns": {
-      "description": "기간이 있는 캠페인으로 게시물을 묶고 성과를 함께 추적합니다.",
-      "features": [
-        "캠페인 기간 설정",
-        "여러 플랫폼에 걸친 하나의 캠페인",
-        "UTM 생성기",
-        "캠페인 성과(6단계)"
-      ]
-    },
-    "analytics": {
-      "description": "실제 플랫폼 데이터를 바탕으로 한 브랜드별 참여, 성장, 성과 보고서.",
-      "features": [
-        "게시물과 계정별 참여와 도달",
-        "게시하기 좋은 시간",
-        "내보낼 수 있는 보고서",
-        "API 및 AI 비용 추적"
-      ]
-    },
-    "ai": {
-      "description": "각 브랜드 페이지에 설정한 말투와 규칙을 따르는 글쓰기 도우미입니다.",
-      "features": [
-        "브랜드 말투에 맞춘 문구",
-        "금지어와 해시태그 규칙 확인",
-        "브랜드별 월간 AI 예산",
-        "모든 결과물은 승인을 거침"
-      ]
-    },
-    "automation": {
-      "description": "마감 알림 같은 트리거·조건·동작 방식의 자동화입니다.",
-      "features": [
-        "트리거, 조건, 동작 편집기",
-        "webhook 호출과 Google Sheets 업데이트",
-        "실행 기록",
-        "반복 실행과 중복 실행 방지"
-      ]
-    },
-    "socialAccounts": {
-      "description": "공식 API로만 소셜 계정을 연결하고 토큰 상태를 살핍니다.",
-      "features": [
-        "Facebook 페이지, Instagram, Threads, X, TikTok, YouTube, LINE OA",
-        "토큰 만료 전 알림",
-        "각 플랫폼 API가 실제로 지원하는 기능 표시",
-        "접근 토큰 암호화 저장"
-      ]
-    },
-    "integrations": {
-      "description": "CMS와 외부 서비스를 연결해 글을 가져오고 이벤트를 내보냅니다.",
-      "features": [
-        "Ghost CMS와 WordPress",
-        "수신·발신 webhook",
-        "Google Sheets",
-        "MCP를 통한 ChatGPT"
-      ]
-    }
-  },
   "dashboard": {
     "greeting": "안녕하세요, {name}님",
     "todayIs": "오늘은 {date}입니다",
@@ -1441,7 +1369,7 @@
     "setupDone": "완료",
     "setupProgress": "{total}단계 중 {done}단계 완료",
     "widgetsTitle": "게시 현황",
-    "widgetsNote": "대기열과 캘린더의 실시간 데이터 · 단계 표시가 있는 위젯은 해당 단계에서 추가됩니다.",
+    "widgetsNote": "대기열, 캘린더, 보고서의 실시간 데이터입니다.",
     "widgets": {
       "todayPosts": "오늘의 게시물",
       "pendingApproval": "승인 대기",
@@ -1719,7 +1647,7 @@
     "scopesCount": "{count, plural, other {권한 범위 #개}}",
     "aiBadge": "AI 에이전트",
     "mcpTitle": "ChatGPT용 MCP 서버",
-    "mcpBody": "MCP 서버는 4단계에서 제공합니다. 범위를 좁힌 API 키로 ChatGPT가 초안을 만들고, 예약하고, 게시 상태를 확인할 수 있습니다.",
+    "mcpBody": "ChatGPT 같은 도우미는 범위를 좁힌 API 키로 MCP 서버를 통해 초안 작성, 예약, 게시 상태 확인을 할 수 있습니다.",
     "mcpPoints": [
       "이 페이지에서 만든 AI 에이전트 API 키를 사용",
       "AI는 초안을 만들 수 있고 승인은 사람이 함",
@@ -1929,7 +1857,48 @@
     "website.update": "웹사이트 수정",
     "website.delete": "웹사이트 삭제",
     "workspace.create": "워크스페이스 생성",
-    "workspace.update": "워크스페이스 수정"
+    "workspace.update": "워크스페이스 수정",
+    "ai_provider.create": "AI 공급자 추가",
+    "ai_provider.update": "AI 공급자 변경",
+    "ai_provider.delete": "AI 공급자 삭제",
+    "apikey.revoke": "API 키 폐기",
+    "article.published": "글이 게시됨",
+    "article.updated": "글이 변경됨",
+    "article.unpublished": "글이 내려감",
+    "article.deleted": "글이 삭제됨",
+    "article.import": "글 가져오기",
+    "auth.register_requested": "가입 요청",
+    "automation.create": "자동화 규칙 생성",
+    "automation.update": "자동화 규칙 변경",
+    "automation.delete": "자동화 규칙 삭제",
+    "automation.active": "자동화 규칙 재개",
+    "automation.paused": "자동화 규칙 일시중지",
+    "automation.run": "자동화 규칙 실행",
+    "automation.rotate_secret": "규칙의 새 webhook 시크릿 생성",
+    "automation.update_post": "규칙이 게시물을 다시 씀",
+    "automation.webhook_received": "규칙이 webhook을 수신",
+    "integration.create": "콘텐츠 소스 추가",
+    "integration.update": "콘텐츠 소스 변경",
+    "integration.delete": "콘텐츠 소스 삭제",
+    "integration.activate": "콘텐츠 소스 켬",
+    "integration.rotate_secret": "소스의 새 webhook 시크릿 생성",
+    "integration.revoke_secret": "소스의 이전 시크릿 폐기",
+    "integration.webhook_rejected": "webhook 거부",
+    "tcas.created": "TCAS 프로그램 추가",
+    "tcas.updated": "TCAS 프로그램 변경",
+    "tcas.cancelled": "TCAS 프로그램이 취소됨",
+    "tcas.cancel": "TCAS 프로그램 취소",
+    "tcas.verify": "TCAS 프로그램 확인",
+    "tcas.reconcile": "TCAS 리마인더 갱신",
+    "tcas.invalid": "유효하지 않은 TCAS 기록",
+    "user.2fa_recovery_regenerate": "새 복구 코드 생성",
+    "user.2fa_reset_by_operator": "운영자가 2단계 인증을 초기화",
+    "webhook.create": "발신 webhook 추가",
+    "webhook.delete": "발신 webhook 삭제",
+    "mcp.tool": "AI 도우미가 도구 {tool}을(를) 사용",
+    "mcp.tool_dry_run": "AI 도우미가 도구 {tool}을(를) 변경 없이 시험",
+    "webhook.enable": "발신 webhook 다시 켬",
+    "webhook.rotate_secret": "발신 webhook의 새 시크릿 생성"
   },
   "languagePicker": {
     "search": "언어 검색",
@@ -1957,7 +1926,8 @@
     "post": "게시물",
     "brand": "브랜드",
     "newBrand": "새 브랜드",
-    "connectAccount": "계정 연결"
+    "connectAccount": "계정 연결",
+    "verifyRegistration": "계정 만들기 완료"
   },
   "errorPage": {
     "title": "예기치 않은 문제가 발생했습니다"
@@ -2524,5 +2494,31 @@
     "analyst": "분석가",
     "viewer": "뷰어",
     "ai_agent": "AI 에이전트"
+  },
+  "signUp": {
+    "emailSubtitle": "이메일 주소를 입력하세요. 계정 만들기를 마칠 수 있는 링크를 보내 드립니다.",
+    "send": "링크 보내기",
+    "sending": "보내는 중…",
+    "checkTitle": "이메일을 확인하세요",
+    "checkBody": "{email}(으)로 가입할 수 있으면 곧 링크가 도착합니다. 링크는 24시간 동안 유효합니다.",
+    "verifyTitle": "계정 만들기 완료",
+    "verifySubtitle": "이름과 워크스페이스 이름을 입력하고 비밀번호를 정하세요.",
+    "verifyFor": "가입할 주소",
+    "missingToken": "링크가 불완전합니다. 이메일의 링크를 다시 여세요.",
+    "again": "새 링크 요청",
+    "unverifiedGoogle": "이 주소에는 인증되지 않은 계정이 이미 있습니다. 새 비밀번호를 설정하는 링크를 이메일로 보냈습니다. 설정한 뒤에는 Google을 사용할 수 있습니다.",
+    "unverifiedNotice": "이메일 주소가 아직 인증되지 않았습니다. 비밀번호를 재설정해 인증하세요.",
+    "unverifiedAction": "비밀번호 재설정",
+    "notYou": "본인 주소가 아닌가요? 이 페이지를 닫으면 아무것도 만들어지지 않습니다."
+  },
+  "remainingKeys": {
+    "title": "다음 API 키는 여전히 작동합니다",
+    "body": "비밀번호를 바꿔도 API 키는 중지되지 않습니다. 모르는 키는 폐기하세요.",
+    "meta": "{workspace} · {prefix}(으)로 시작",
+    "lastUsed": "마지막 사용 {at, datetime}",
+    "neverUsed": "사용한 적 없음",
+    "revoke": "선택한 키 폐기",
+    "revoked": "폐기했습니다. {count, plural, =0 {표시할 다른 키가 없습니다.} other {키 #개가 아직 작동합니다.}}",
+    "later": "이 목록은 30분 동안 볼 수 있습니다. 이후에는 로그인해 ‘API 및 MCP’ 페이지에서 관리하세요."
   }
 }

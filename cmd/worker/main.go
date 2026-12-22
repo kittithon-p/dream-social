@@ -88,5 +88,10 @@ type asynqLogger struct{ rt *app.Runtime }
 func (l asynqLogger) Debug(args ...any) { l.rt.Log.Debug(fmt.Sprint(args...)) }
 func (l asynqLogger) Info(args ...any)  { l.rt.Log.Info(fmt.Sprint(args...)) }
 func (l asynqLogger) Warn(args ...any)  { l.rt.Log.Warn(fmt.Sprint(args...)) }
-func (l asynqLogger) Error(args ...any) { l.rt.Log.Error(fmt.Sprint(args...)) }
-func (l asynqLogger) Fatal(args ...any) { l.rt.Log.Error(fmt.Sprint(args...)); os.Exit(1) }
+
+// Asynq's text can hold a task's error: it stays in the local log, and the constant message is what error tracking sees.
+func (l asynqLogger) Error(args ...any) { l.rt.Log.Error("asynq error", "detail", fmt.Sprint(args...)) }
+func (l asynqLogger) Fatal(args ...any) {
+	l.rt.Log.Error("asynq fatal error", "detail", fmt.Sprint(args...))
+	os.Exit(1)
+}

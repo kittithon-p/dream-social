@@ -1,7 +1,7 @@
 -- name: CreatePublishingJob :one
-INSERT INTO publishing_jobs (workspace_id, brand_id, post_target_id, social_account_id, kind, status, run_at, priority, max_attempts, provider_idempotency_key, created_by_type, created_by_user_id)
-VALUES (@workspace_id, @brand_id, @post_target_id, @social_account_id, @kind, 'queued', @run_at, @priority, @max_attempts, @provider_idempotency_key, @created_by_type, sqlc.narg(created_by_user_id))
-ON CONFLICT (post_target_id, kind) WHERE status NOT IN ('succeeded', 'failed', 'dead', 'cancelled') DO UPDATE SET run_at = EXCLUDED.run_at, priority = EXCLUDED.priority
+INSERT INTO publishing_jobs (trace_parent, workspace_id, brand_id, post_target_id, social_account_id, kind, status, run_at, priority, max_attempts, provider_idempotency_key, created_by_type, created_by_user_id)
+VALUES (sqlc.narg(trace_parent), @workspace_id, @brand_id, @post_target_id, @social_account_id, @kind, 'queued', @run_at, @priority, @max_attempts, @provider_idempotency_key, @created_by_type, sqlc.narg(created_by_user_id))
+ON CONFLICT (post_target_id, kind) WHERE status NOT IN ('succeeded', 'failed', 'dead', 'cancelled') DO UPDATE SET run_at = EXCLUDED.run_at, priority = EXCLUDED.priority, trace_parent = EXCLUDED.trace_parent
 RETURNING *;
 
 -- name: GetPublishingJob :one
@@ -91,7 +91,7 @@ DELETE FROM publishing_logs WHERE created_at < $1;
 -- provider idempotency key (unique per account), so providers that dedupe never see a second post. The attempt budget restarts.
 -- name: ReopenJob :one
 UPDATE publishing_jobs SET status = 'queued', run_at = @run_at, attempt_count = 0, finished_at = NULL, started_at = NULL, dispatched_at = NULL,
-  locked_by = NULL, locked_until = NULL, last_error_kind = NULL, last_error_code = NULL, last_error_message = NULL
+  locked_by = NULL, locked_until = NULL, last_error_kind = NULL, last_error_code = NULL, last_error_message = NULL, trace_parent = sqlc.narg(trace_parent)
 WHERE id = @id AND status IN ('succeeded', 'failed', 'dead', 'cancelled') RETURNING *;
 
 -- ListTargetsInPauseScope lists current-version targets of a workspace (optionally one brand/account) in the given

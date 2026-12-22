@@ -22,6 +22,7 @@ type Result struct {
 	Allowed    bool
 	Remaining  int
 	RetryAfter time.Duration
+	Reset      time.Duration // until the window starts again
 }
 
 // Limiter counts events per (rule, key).
@@ -62,9 +63,9 @@ func (l *Redis) Reset(ctx context.Context, rule Rule, key string) error {
 
 func result(rule Rule, n int, ttl time.Duration) Result {
 	if n > rule.Max {
-		return Result{Allowed: false, Remaining: 0, RetryAfter: ttl}
+		return Result{Allowed: false, Remaining: 0, RetryAfter: ttl, Reset: ttl}
 	}
-	return Result{Allowed: true, Remaining: rule.Max - n}
+	return Result{Allowed: true, Remaining: rule.Max - n, Reset: ttl}
 }
 
 // Memory is an in-process limiter for tests and single-process development.

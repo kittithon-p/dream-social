@@ -10,6 +10,7 @@ import (
 	"github.com/hibiken/asynq"
 	"github.com/jackc/pgx/v5"
 
+	"github.com/kittithon-p/dream-social/internal/platform/tracing"
 	"github.com/kittithon-p/dream-social/internal/store"
 )
 
@@ -45,10 +46,13 @@ func (e *Engine) Dispatch(ctx context.Context, queue Enqueuer) (int, error) {
 	}
 	n := 0
 	for _, j := range jobs {
-		if err := e.markQueued(ctx, j); err != nil {
+		jctx, span := tracing.Resume(ctx, j.TraceParent, j.CreatedAt, "publishing.dispatch", jobAttrs(j)...)
+		if err := e.markQueued(jctx, j); err != nil {
 			e.log.WarnContext(ctx, "mark target queued", "job_id", j.ID, "err", err)
 		}
-		if err := e.enqueue(ctx, queue, j); err != nil {
+		if err := e.enqueue(jctx, queue, j); err != nil {
+			span.Fail(err)
+			span.End()
 			e.log.WarnContext(ctx, "enqueue publishing job failed, returning it to the queue", "job_id", j.ID, "err", err)
 			dbCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 10*time.Second)
 			rerr := e.requeueAfterEnqueueFailure(dbCtx, j)
@@ -58,6 +62,7 @@ func (e *Engine) Dispatch(ctx context.Context, queue Enqueuer) (int, error) {
 			}
 			continue
 		}
+		span.End()
 		n++
 	}
 	return n, nil

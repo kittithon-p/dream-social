@@ -72,6 +72,7 @@ func run() error {
 		return err
 	}
 	content.Engine.Periodic(sch, client)
+	sch.Every("media_purge", 5*time.Minute, content.Media.Purge)
 	sch.Every("rss_poll", time.Minute, content.Integrations.PollDue)
 	sch.Every("analytics_collect", 15*time.Minute, func(ctx context.Context) error {
 		_, err := content.Collector.CollectDue(ctx)

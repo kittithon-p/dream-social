@@ -81,7 +81,7 @@ export function PreviewPanel({
                       {account.display_name.slice(0, 1).toUpperCase()}
                     </span>
                     <div className="min-w-0 flex-1">
-                      <p className="truncate text-sm font-medium">{account.display_name}</p>
+                      <p dir="auto" className="truncate text-sm font-medium">{account.display_name}</p>
                       <p className="text-xs text-muted-foreground">
                         <ProviderMark provider={account.provider} showLabel /> · {(dict.formats as Record<string, string>)[format] ?? format}
                       </p>

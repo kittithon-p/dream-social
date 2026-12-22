@@ -14,6 +14,7 @@ import (
 	"strings"
 
 	"github.com/kittithon-p/dream-social/internal/locales"
+	"github.com/kittithon-p/dream-social/internal/platform/security"
 )
 
 // Error is an API error rendered as {"error":{code,message,details},"request_id":...}.
@@ -120,7 +121,10 @@ func Data(w http.ResponseWriter, status int, v any) { WriteJSON(w, status, map[s
 // WriteError renders err. Unknown errors become a 500 without leaking internals and are logged.
 func WriteError(w http.ResponseWriter, r *http.Request, err error) {
 	var apiErr *Error
-	if !errors.As(err, &apiErr) {
+	if errors.Is(err, security.ErrBusy) {
+		apiErr = &Error{Status: http.StatusTooManyRequests, Code: "rate_limited", Message: "the server is busy, try again", RetryAfter: 5}
+	}
+	if apiErr == nil && !errors.As(err, &apiErr) {
 		if errors.Is(err, context.Canceled) {
 			return // client went away
 		}

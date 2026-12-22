@@ -17,6 +17,7 @@ import {
   createInvitationSchema,
   createMfaCodeSchema,
   createRegisterSchema,
+  createVerifyRegistrationSchema,
   defaultBrandValues,
   normaliseOtp,
   parseWordList,
@@ -219,8 +220,10 @@ describe('form helpers', () => {
   })
 
   it('enforces the 12-character password policy and matching confirmation', () => {
-    const schema = createRegisterSchema(th)
-    const base = { display_name: 'K', email: 'k@example.com', workspace_name: 'Acme', password: 'short', confirm: 'short' }
+    expect(createRegisterSchema(th).safeParse({ email: 'k@example.com' }).success).toBe(true)
+    expect(createRegisterSchema(th).safeParse({ email: 'not-an-address' }).success).toBe(false)
+    const schema = createVerifyRegistrationSchema(th)
+    const base = { display_name: 'K', workspace_name: 'Acme', password: 'short', confirm: 'short' }
     expect(schema.safeParse(base).success).toBe(false)
     expect(schema.safeParse({ ...base, password: 'a-long-passphrase', confirm: 'different-phrase' }).success).toBe(false)
     expect(schema.safeParse({ ...base, password: 'a-long-passphrase', confirm: 'a-long-passphrase' }).success).toBe(true)

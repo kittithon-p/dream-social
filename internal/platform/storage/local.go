@@ -139,6 +139,20 @@ func (l *Local) Stat(_ context.Context, key string) (Object, error) {
 	return Object{Key: key, Size: st.Size(), ContentType: mime.TypeByExtension(path.Ext(key))}, nil
 }
 
+// Copy implements Storage.
+func (l *Local) Copy(ctx context.Context, src, dst string) error {
+	f, err := l.open(src)
+	if err != nil {
+		return err
+	}
+	defer func() { _ = f.Close() }()
+	st, err := f.Stat()
+	if err != nil {
+		return err
+	}
+	return l.Put(ctx, dst, f, st.Size(), "")
+}
+
 // Delete implements Storage; deleting a missing object is not an error.
 func (l *Local) Delete(_ context.Context, key string) error {
 	if !ValidKey(key) {

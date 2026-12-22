@@ -592,3 +592,35 @@ func TestCIMDPrivateAddressBlocked(t *testing.T) {
 	f := newFx(t, safehttp.New(safehttp.Options{}))
 	f.owner.C.Do(http.MethodGet, f.authorizeURL("https://127.0.0.1:9/client.json", redirectURI), nil).ExpectErr(http.StatusBadRequest, "invalid_client")
 }
+
+// Anyone can register a client, so registrations nobody approved must not pile up, and approved ones must stay even
+// after their tokens are gone.
+func TestCleanupDeletesNeverUsedClients(t *testing.T) {
+	f := newFx(t, nil)
+	ctx := context.Background()
+	f.issue(t) // approves the fixture's client
+	if _, err := f.e.Pool.Exec(ctx, "INSERT INTO oauth_clients (client_id, redirect_uris, created_via) VALUES ('dcr_never_used_1', '{https://c.example/cb}', 'dcr')"); err != nil {
+		t.Fatal(err)
+	}
+	count := func(where string) (n int) {
+		if err := f.e.Pool.QueryRow(ctx, "SELECT count(*) FROM oauth_clients WHERE "+where).Scan(&n); err != nil {
+			t.Fatal(err)
+		}
+		return n
+	}
+	used := count("used_at IS NOT NULL")
+	for _, wait := range []time.Duration{29 * 24 * time.Hour, 200 * 24 * time.Hour} {
+		f.advance(wait)
+		for range 2 { // codes and tokens go first, then the client
+			if _, err := f.svc.CleanupExpired(ctx); err != nil {
+				t.Fatal(err)
+			}
+		}
+		if wait < 30*24*time.Hour && count("client_id = 'dcr_never_used_1'") != 1 {
+			t.Fatal("a young registration was deleted")
+		}
+	}
+	if count("client_id = 'dcr_never_used_1'") != 0 || used == 0 || count("used_at IS NOT NULL") != used {
+		t.Fatalf("never used left, or used clients deleted (%d used before)", used)
+	}
+}

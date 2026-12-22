@@ -89,7 +89,7 @@ function Providers() {
           {query.data.map((provider) => (
             <li key={provider.id} className="space-y-2 px-4 py-4 text-sm">
               <div className="flex flex-wrap items-center gap-2">
-                <p className="min-w-0 flex-1 font-medium break-words">{provider.name}</p>
+                <p dir="auto" className="min-w-0 flex-1 font-medium break-words">{provider.name}</p>
                 {provider.is_default ? <ToneBadge tone="info">{copy.defaultBadge}</ToneBadge> : null}
                 <ToneBadge tone={provider.enabled ? 'success' : 'muted'}>{provider.enabled ? copy.on : copy.off}</ToneBadge>
               </div>
@@ -172,7 +172,7 @@ function Budget() {
                 <tr key={brand.id}>
                   <th scope="row">
                     <Link href={`/brands/${brand.id}`} className="hover:underline">
-                      {brand.name}
+                      <bdi>{brand.name}</bdi>
                     </Link>
                   </th>
                   <td className="tabular">{brand.ai_settings.monthly_budget_usd > 0 ? numbers.usd(brand.ai_settings.monthly_budget_usd) : copy.noPaidCalls}</td>

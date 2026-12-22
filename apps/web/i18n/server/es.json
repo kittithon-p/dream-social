@@ -93,5 +93,21 @@
   "notify.note.cancelled": "Se canceló la convocatoria; se cancelaron las publicaciones aún sin publicar.",
   "notify.note.cancelled_published": "Algunas publicaciones ya están publicadas: valora eliminarlas o editarlas en la plataforma.",
   "notify.note.changed_held": "Los datos de admisión cambiaron; los recordatorios quedan en espera hasta que se verifiquen de nuevo.",
-  "notify.note.unknown_deadline": "No se conoce la hora de cierre. Revisa la convocatoria e introduce la hora confirmada."
+  "notify.note.unknown_deadline": "No se conoce la hora de cierre. Revisa la convocatoria e introduce la hora confirmada.",
+  "notify.sheet_imported.title": "Borradores nuevos de {name}",
+  "notify.sheet_imported.body": "{count, plural, one {Se creó # borrador} other {Se crearon # borradores}} a partir de la hoja. Revísalos y envíalos.",
+  "notify.sheet_paused.title": "Origen de hoja pausado: {name}",
+  "notify.sheet_paused.body": "{detail}",
+  "notify.webhook_disabled_failing.title": "Se desactivó un webhook: {name}",
+  "notify.webhook_disabled_failing.body": "Ha estado fallando varios días. Revisa el receptor y vuelve a activarlo.",
+  "notify.webhook_disabled_creator_lost_access.title": "Se pausó un webhook: {name}",
+  "notify.webhook_disabled_creator_lost_access.body": "La persona que lo configuró ya no puede acceder a sus datos. Actívalo de nuevo para hacerte cargo.",
+  "apidocs.heading": "Referencia de la API",
+  "apidocs.intro": "La parte estable de la API. Dentro de la versión 1 solo crece.",
+  "apidocs.scope": "Permiso",
+  "apidocs.parameters": "Parámetros",
+  "apidocs.request": "Cuerpo de la solicitud",
+  "apidocs.responses": "Respuestas",
+  "apidocs.required": "obligatorio",
+  "apidocs.download": "Descargar el archivo OpenAPI"
 }

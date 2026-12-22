@@ -1,6 +1,6 @@
 import { z } from 'zod'
 
-import { browserTimeZone, apiData, apiPage, apiVoid, newIdempotencyKey, type CursorPage } from './client'
+import { browserTimeZone, apiData, apiDataOrNothing, apiPage, apiVoid, newIdempotencyKey, type CursorPage } from './client'
 import {
   acceptInvitationResultSchema,
   apiKeyCreatedSchema,
@@ -97,6 +97,22 @@ export interface WorkspacePatch {
 }
 
 /** Typed wrappers for every Phase 1 endpoint. All paths are relative to /api/v1. */
+export const remainingKeysSchema = z.object({
+  revoke_token: z.string(),
+  api_keys: z.array(
+    z.object({
+      id: z.string(),
+      name: z.string(),
+      prefix: z.string(),
+      workspace_name: z.string(),
+      created_at: z.string(),
+      last_used_at: z.string().nullish(),
+      expires_at: z.string().nullish(),
+    }),
+  ),
+})
+export type RemainingKeys = z.infer<typeof remainingKeysSchema>
+
 export const api = {
   auth: {
     config: () => apiData('/auth/config', authConfigSchema),
@@ -104,10 +120,16 @@ export const api = {
     verifyMfa: (body: { code: string } | { recovery_code: string }) =>
       apiData('/auth/mfa/verify', userEnvelopeSchema, { method: 'POST', body }),
     logout: () => apiVoid('/auth/logout', { method: 'POST' }),
-    register: (body: { email: string; password: string; display_name: string; workspace_name: string }) =>
-      apiData('/auth/register', userEnvelopeSchema, { method: 'POST', body }),
+    /** Always answers 202, whether or not the address has an account; the next step is in the e-mail. */
+    register: (body: { email: string }) => apiVoid('/auth/register', { method: 'POST', body }),
+    /** The address a sign-up link is for; reading it does not use the link up. */
+    lookupRegistration: (token: string) => apiData('/auth/register/lookup', z.object({ email: z.string() }), { query: { token } }),
+    verifyRegistration: (body: { token: string; password: string; display_name: string; workspace_name: string }) =>
+      apiData('/auth/register/verify', userEnvelopeSchema, { method: 'POST', body }),
     forgotPassword: (body: { email: string }) => apiVoid('/auth/password/forgot', { method: 'POST', body }),
-    resetPassword: (body: { token: string; password: string }) => apiVoid('/auth/password/reset', { method: 'POST', body }),
+    /** Answers with the API keys that still work, when there are any. */
+    resetPassword: (body: { token: string; password: string }) => apiDataOrNothing('/auth/password/reset', remainingKeysSchema, { method: 'POST', body }),
+    revokeKeysAfterReset: (body: { revoke_token: string; key_ids: string[] }) => apiVoid('/auth/password/reset/revoke-keys', { method: 'POST', body }),
     googleStartUrl: (redirect: string) => `/api/v1/auth/google/start?redirect=${enc(redirect)}&timezone=${enc(browserTimeZone())}`,
   },
   invitations: {

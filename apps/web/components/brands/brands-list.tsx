@@ -78,7 +78,7 @@ export function BrandsList() {
                               href={`/brands/${brand.id}`}
                               className="font-medium after:absolute after:inset-0 hover:text-primary focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:outline-ring"
                             >
-                              {brand.name}
+                              <bdi>{brand.name}</bdi>
                             </Link>
                             <p className="font-mono text-xs text-muted-foreground">{brand.slug}</p>
                           </div>

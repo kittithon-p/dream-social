@@ -15,6 +15,7 @@ import (
 
 	"github.com/kittithon-p/dream-social/internal/audit"
 	"github.com/kittithon-p/dream-social/internal/identity"
+	"github.com/kittithon-p/dream-social/internal/integrations"
 	"github.com/kittithon-p/dream-social/internal/platform/db"
 	"github.com/kittithon-p/dream-social/internal/platform/httpx"
 	"github.com/kittithon-p/dream-social/internal/platform/safehttp"
@@ -348,7 +349,7 @@ func (s *Service) handleGenerate(w http.ResponseWriter, r *http.Request) error {
 
 // ArticleSource is the fact source text of an article.
 func ArticleSource(a store.Article) string {
-	s := a.Title + "\n" + a.Excerpt + "\n" + a.BodyText + "\n" + a.Url
+	s := a.Title + "\n" + a.Excerpt + "\n" + a.BodyText + "\n" + integrations.PublicURL(a)
 	if a.PublishedAt != nil {
 		s += "\npublished " + a.PublishedAt.Format(time.DateOnly)
 	}

@@ -518,7 +518,9 @@
     "warnings": {
       "transcoder_not_responding": "This video is waiting to be converted, but no transcoder is running. Start it with: docker compose --profile video up -d"
     },
-    "needsAttention": "Needs attention"
+    "needsAttention": "Needs attention",
+    "purgeDays": "The file is removed for good after {days, plural, one {# day} other {# days}}.",
+    "purgeHours": "The file is removed for good after {hours, plural, one {# hour} other {# hours}}."
   },
   "campaigns": {
     "title": "Campaigns",
@@ -625,7 +627,7 @@
       "body": "Connect via the platform’s OAuth. Tokens are stored encrypted and never reach the browser.",
       "button": "Connect {platform}",
       "brandFirst": "Choose a brand in the filter above before connecting an account",
-      "notConfigured": "Waiting for the platform app setup (Phase 3)",
+      "notConfigured": "Waiting for the platform app setup",
       "redirecting": "Redirecting to {platform}…"
     },
     "capabilityTitle": "API capabilities",
@@ -795,14 +797,16 @@
       "wordpress": "WordPress",
       "custom_cms": "Custom CMS",
       "rss": "RSS / Atom feed",
-      "generic_webhook": "Webhook"
+      "generic_webhook": "Webhook",
+      "google_sheets": "Google Sheets"
     },
     "typeHints": {
       "ghost": "Uses the Ghost Admin API and Ghost webhooks.",
       "wordpress": "Reads posts over the WordPress REST API; webhooks are signed by you.",
       "custom_cms": "Your CMS sends signed webhooks.",
       "rss": "Checked on a schedule. The first check only records what is already there.",
-      "generic_webhook": "Any system that can send a signed request."
+      "generic_webhook": "Any system that can send a signed request.",
+      "google_sheets": "Reads rows of a sheet and makes drafts from new ones. Nothing is published by itself."
     },
     "fields": {
       "name": "Name",
@@ -810,7 +814,10 @@
       "admin_api_key": "Admin API key",
       "username": "Username",
       "app_password": "Application password",
-      "poll_minutes": "Check every (minutes)"
+      "poll_minutes": "Check every (minutes)",
+      "spreadsheet_id": "Sheet address or ID",
+      "range": "Tab or range",
+      "service_account": "Service account key (JSON)"
     },
     "keepSecret": "Leave empty to keep the stored value.",
     "created": "Source added",
@@ -865,7 +872,52 @@
     "article": "Article",
     "openOriginal": "Open original",
     "writePost": "Write a post",
-    "notLinked": "The new post is not linked to this article, so later changes to the article do not affect it."
+    "notLinked": "The new post is not linked to this article, so later changes to the article do not affect it.",
+    "fieldHints": {
+      "spreadsheet_id": "Paste the address from your browser.",
+      "range": "Leave empty for the first tab.",
+      "service_account": "Create it in Google Cloud, then share the sheet with its e-mail address."
+    },
+    "keyFile": "Choose the key file",
+    "shareWith": "Share the sheet (view access) with",
+    "draftAccounts": "Make drafts for these accounts",
+    "draftAccountsHint": "With none selected, rows are only added to Articles.",
+    "syncSheet": "Check sheet now",
+    "sheet": {
+      "turnOn": "Preview and turn on",
+      "look": "Preview",
+      "title": "Google Sheet preview",
+      "intro": "Nothing is changed by looking. Choose which column is which, check the rows, then turn it on.",
+      "mapping": "Columns",
+      "none": "Not used",
+      "fields": {
+        "key": "Unique ID",
+        "title": "Title",
+        "text": "Text",
+        "url": "Link",
+        "tags": "Tags",
+        "expires_at": "Expiry date",
+        "image_url": "Image address"
+      },
+      "check": "Save columns and preview",
+      "needKeyTitle": "Choose the columns for the unique ID and the title.",
+      "summary": "{total, plural, one {# row} other {# rows}} · {new} new · {changed} changed · {invalid} skipped",
+      "row": "Row",
+      "state": "What happens",
+      "states": {
+        "new": "New",
+        "changed": "Changed",
+        "unchanged": "Already imported",
+        "invalid": "Skipped"
+      },
+      "firstRows": "The first rows are shown.",
+      "which": "Which rows should become drafts?",
+      "later": "Only rows added from now on",
+      "existing": "Also the {count, plural, one {# row} other {# rows}} already there",
+      "perCheck": "At most {count} drafts are made per check; the rest follow.",
+      "activate": "Turn on",
+      "activated": "The sheet is on"
+    }
   },
   "notifications": {
     "title": "Notifications",
@@ -897,7 +949,11 @@
     "noPermission": "No permission",
     "noExpiry": "No tokens with an expiry date",
     "liveWarning": "{count, plural, one {# account is in live mode} other {# accounts are in live mode}}",
-    "failedCountMore": "{count, number}+ posts"
+    "failedCountMore": "{count, number}+ posts",
+    "noFigures": "No figures for this period yet",
+    "engagementCaption": "engagements in the last 30 days",
+    "costCaption": "platform API list price, last 30 days",
+    "openReport": "Open the report"
   },
   "meta": {
     "appName": "Dream Social",
@@ -955,15 +1011,14 @@
     "showPassword": "Show password",
     "hidePassword": "Hide password",
     "skipToContent": "Skip to main content",
-    "requiredMark": "required",
-    "phase": "Phase {phase}"
+    "requiredMark": "required"
   },
   "states": {
     "errorTitle": "Could not load data",
     "errorBody": "Something went wrong while contacting the server.",
     "requestId": "Reference: {id}",
     "forbiddenTitle": "You do not have access to this section",
-    "forbiddenBody": "This needs the {permission} permission. Ask a workspace owner or admin to grant it.",
+    "forbiddenBody": "Your role does not include “{permission}”. A workspace owner or admin can give it to you.",
     "notFoundTitle": "Page not found",
     "notFoundBody": "The link may be wrong, or the item was deleted.",
     "goDashboard": "Back to dashboard",
@@ -1003,6 +1058,24 @@
       "fetch_failed": "The page could not be read.",
       "no_article": "No article was found on that page.",
       "sync_not_supported": "Only active RSS sources can be checked.",
+      "sheet_key_invalid": "The service account key cannot be used. Paste the whole JSON key file of a Google service account.",
+      "sheet_access_denied": "Google refused access. Share the sheet with the service account address and check that the Sheets API is enabled.",
+      "sheet_not_found": "The sheet or the range was not found.",
+      "sheet_unreachable": "Google Sheets could not be reached. It will be tried again.",
+      "sheet_rate_limited": "Google Sheets is limiting requests for now. It will be tried again.",
+      "sheet_too_large": "The range has more than 500 rows or 2 MB. Choose a smaller range.",
+      "sheet_empty": "The sheet has no header row.",
+      "sheet_header_changed": "The header row of the sheet changed, so the source was paused. Check the preview and activate it again.",
+      "sheet_column_missing": "A mapped column is not in the header row. Fix the sheet or the column mapping.",
+      "sheet_activate_required": "Preview the sheet and activate the source first.",
+      "sheet_only": "This works only for a Google Sheets source.",
+      "sheet_row_no_key": "The key cell is empty or longer than 200 characters.",
+      "sheet_row_duplicate": "Another row has the same key or link.",
+      "sheet_row_no_title": "The title cell is empty.",
+      "sheet_row_bad_url": "The link is not a valid http or https address.",
+      "sheet_row_bad_date": "The date must look like 2026-12-31 or 2026-12-31 18:00.",
+      "plan_limit_reached": "Plan limit reached: {limit_key, select, brands {brands} social_accounts {social accounts} members {members and invitations} scheduled_posts_per_month {scheduled posts this month} storage_bytes {storage} ai_usd_per_month {AI budget this month} api_calls_per_month {API requests this month} owned_free_workspaces {your workspaces without a plan} other {this limit}}.",
+      "plan_feature_off": "{feature, select, ai {The AI assistant} automation {Automation} integrations {Content sources} api_access {API access} other {This feature}} is not part of your plan.",
       "no_webhook": "This source has no webhook secret.",
       "unauthenticated": "Please sign in first.",
       "session_expired": "Your session expired. Please sign in again.",
@@ -1086,7 +1159,7 @@
       "version_conflict": "Someone else edited this post.",
       "not_approved": "The post has not been approved.",
       "no_accounts": "No destination accounts selected.",
-      "invalid_state": "{reason, select, in_flight {Some accounts are publishing or waiting for their result to be checked, so the post cannot be rescheduled.} no_targets {There is no account that can be scheduled.} no_content {The post has no content yet.} not_latest_version {Only the latest version of a post can be scheduled.} post_status {This post cannot be scheduled in its current status.} job_running {This publishing job is running right now.} not_reschedulable {Only scheduled or paused posts can be moved.} cancel_publishing {This account is publishing right now and cannot be cancelled.} cancel_unknown {The result for this account is unknown: confirm it or send it again instead of cancelling.} retry_state {Only failed or unknown accounts can be sent again.} resolve_state {Only unknown or failed accounts can be resolved.} other {This action is not possible in the current state.}}",
+      "invalid_state": "{reason, select, in_flight {Some accounts are publishing or waiting for their result to be checked, so the post cannot be rescheduled.} no_targets {There is no account that can be scheduled.} no_content {The post has no content yet.} not_latest_version {Only the latest version of a post can be scheduled.} post_status {This post cannot be scheduled in its current status.} job_running {This publishing job is running right now.} not_reschedulable {Only scheduled or paused posts can be moved.} cancel_publishing {This account is publishing right now and cannot be cancelled.} cancel_unknown {The result for this account is unknown: confirm it or send it again instead of cancelling.} retry_state {Only failed or unknown accounts can be sent again.} resolve_state {Only unknown or failed accounts can be resolved.} media_deleted {The post uses a media file that was deleted. Remove it or attach another one.} other {This action is not possible in the current state.}}",
       "invalid_time": "{reason, select, mode {Unknown scheduling mode.} missing {Choose when to publish.} other {The date or time is not valid.}}",
       "account_unavailable": "The social account {account} was disabled or removed.",
       "brand_mismatch": "The destination account does not belong to the same brand as the post.",
@@ -1116,7 +1189,10 @@
       "invalid_idempotency_key": "Idempotency-Key must be 8 to 255 characters.",
       "no_content": "The post has no content.",
       "person_required": "A signed-in person has to check the admission data.",
-      "data_changed": "The data changed after you opened it. Please check it again."
+      "data_changed": "The data changed after you opened it. Please check it again.",
+      "all_brands_required": "Only someone with access to all brands can subscribe to every brand.",
+      "webhook_limit": "A workspace can have at most {max} event webhooks.",
+      "webhook_disabled": "This webhook is switched off. Turn it on first."
     },
     "google": {
       "google_disabled": "Google sign-in is not enabled.",
@@ -1231,10 +1307,7 @@
     "mainLabel": "Main navigation",
     "collapse": "Collapse sidebar",
     "expand": "Expand sidebar",
-    "phaseBadge": "P{phase}",
-    "phaseTooltip": "Available in Phase {phase}",
-    "roadmap": "Build progress",
-    "roadmapCurrent": "Now: Phase 2 · Core Publishing"
+    "roadmap": "Build progress"
   },
   "shell": {
     "workspace": "Workspace",
@@ -1267,151 +1340,6 @@
     "timezone": "Time zone",
     "created": "Workspace “{name}” created"
   },
-  "phase": {
-    "badge": "Phase {phase}",
-    "availableIn": "Available in Phase {phase}",
-    "plannedTitle": "What this page will do",
-    "honestNote": "There is no real data here yet because the underlying system has not been built, so we show no placeholder numbers.",
-    "roadmapLabel": "8-phase roadmap",
-    "names": {
-      "p1": "Foundation",
-      "p2": "Core Publishing",
-      "p3": "Social Integration",
-      "p4": "MCP & CMS",
-      "p5": "AI & Automation",
-      "p6": "Analytics",
-      "p7": "Production",
-      "p8": "SaaS"
-    }
-  },
-  "placeholders": {
-    "createPost": {
-      "description": "Write a post once, tailor it per platform, and validate each platform’s limits before scheduling.",
-      "features": [
-        "Pick several social accounts and customise captions per platform",
-        "Attach images, video, carousels and Reels with alt text",
-        "Auto-saved drafts and version history",
-        "Publish now, schedule, or add to the next free queue slot"
-      ]
-    },
-    "calendar": {
-      "description": "See the whole content plan in month, week and day views in your own time zone.",
-      "features": [
-        "Drag and drop to reschedule",
-        "Filter by brand, platform, status and campaign",
-        "Colour-coded by brand",
-        "Bulk schedule or cancel"
-      ]
-    },
-    "queue": {
-      "description": "Control the publishing queue under each brand’s rules, such as minimum interval and daily limit.",
-      "features": [
-        "See what publishes next",
-        "Pause, resume and emergency-stop per brand",
-        "Recurring posting slots",
-        "Duplicate detection before publishing"
-      ]
-    },
-    "drafts": {
-      "description": "All drafts from your team and AI agents, ready to edit or submit for approval.",
-      "features": [
-        "Search and filter drafts by brand",
-        "Duplicate posts",
-        "Version history per draft",
-        "Submit into the approval workflow"
-      ]
-    },
-    "approvals": {
-      "description": "Review and approve posts according to each brand’s policy before they go live.",
-      "features": [
-        "Multi-level approval per brand policy",
-        "Request changes with comments",
-        "AI can never approve its own work",
-        "Full approval history"
-      ]
-    },
-    "published": {
-      "description": "Successfully published posts with links to the live post on each platform.",
-      "features": [
-        "Links to the live platform post",
-        "Basic per-post metrics (Phase 6)",
-        "Duplicate to re-post",
-        "Filter by brand and date range"
-      ]
-    },
-    "failed": {
-      "description": "Posts that failed to publish, with the platform’s reason and a safe retry.",
-      "features": [
-        "Failure reason from the platform API",
-        "Idempotent retry that never double-posts",
-        "Alerts when a token expires",
-        "Every publishing attempt is logged"
-      ]
-    },
-    "media": {
-      "description": "Images and videos for every brand, organised in folders and ready to attach to posts.",
-      "features": [
-        "Upload images and video",
-        "Folders and tags",
-        "Size and aspect-ratio checks per platform",
-        "Alt text for accessibility"
-      ]
-    },
-    "campaigns": {
-      "description": "Group posts into campaigns with a date range and track combined results.",
-      "features": [
-        "Campaign date ranges",
-        "One campaign across several platforms",
-        "UTM builder",
-        "Campaign results (Phase 6)"
-      ]
-    },
-    "analytics": {
-      "description": "Engagement, growth and performance reports per brand, from real platform data.",
-      "features": [
-        "Engagement and reach per post and account",
-        "Best times to post",
-        "Exportable reports",
-        "API and AI cost tracking"
-      ]
-    },
-    "ai": {
-      "description": "A writing assistant that follows the brand voice and rules configured on each brand page.",
-      "features": [
-        "Captions in the brand’s tone of voice",
-        "Forbidden-word and hashtag-rule checks",
-        "Monthly AI budget per brand",
-        "Every output goes through approval"
-      ]
-    },
-    "automation": {
-      "description": "Trigger / condition / action automations, such as deadline reminders.",
-      "features": [
-        "Trigger / condition / action builder",
-        "Call webhooks and update Google Sheets",
-        "Execution history",
-        "Loop and duplicate-run protection"
-      ]
-    },
-    "socialAccounts": {
-      "description": "Connect social accounts through official APIs only and monitor token health.",
-      "features": [
-        "Facebook Pages, Instagram, Threads, X, TikTok, YouTube, LINE OA",
-        "Alerts before tokens expire",
-        "Shows each platform’s real API capabilities",
-        "Access tokens encrypted at rest"
-      ]
-    },
-    "integrations": {
-      "description": "Connect CMSs and external services to pull articles in and push events out.",
-      "features": [
-        "Ghost CMS and WordPress",
-        "Inbound and outbound webhooks",
-        "Google Sheets",
-        "ChatGPT via MCP"
-      ]
-    }
-  },
   "dashboard": {
     "greeting": "Hello, {name}",
     "todayIs": "Today is {date}",
@@ -1441,7 +1369,7 @@
     "setupDone": "Done",
     "setupProgress": "{done} of {total} steps done",
     "widgetsTitle": "Publishing",
-    "widgetsNote": "Live data from the queue and calendar · widgets with a Phase badge arrive with that phase.",
+    "widgetsNote": "Live data from the queue, calendar and reports.",
     "widgets": {
       "todayPosts": "Today’s posts",
       "pendingApproval": "Pending approval",
@@ -1719,7 +1647,7 @@
     "scopesCount": "{count, plural, one {# scope} other {# scopes}}",
     "aiBadge": "AI agent",
     "mcpTitle": "MCP server for ChatGPT",
-    "mcpBody": "The MCP server arrives in Phase 4 so ChatGPT can create drafts, schedule and check post status through a narrowly scoped API key.",
+    "mcpBody": "ChatGPT and other assistants can create drafts, schedule and check post status through the MCP server, using a narrowly scoped API key.",
     "mcpPoints": [
       "Uses an AI-agent API key created on this page",
       "AI can draft, but approval stays with humans",
@@ -1929,7 +1857,48 @@
     "website.update": "Updated a website",
     "website.delete": "Removed a website",
     "workspace.create": "Created the workspace",
-    "workspace.update": "Updated the workspace"
+    "workspace.update": "Updated the workspace",
+    "ai_provider.create": "Added an AI provider",
+    "ai_provider.update": "Changed an AI provider",
+    "ai_provider.delete": "Deleted an AI provider",
+    "apikey.revoke": "Revoked an API key",
+    "article.published": "An article was published",
+    "article.updated": "An article was changed",
+    "article.unpublished": "An article was withdrawn",
+    "article.deleted": "An article was deleted",
+    "article.import": "Imported an article",
+    "auth.register_requested": "Asked to sign up",
+    "automation.create": "Created an automation rule",
+    "automation.update": "Changed an automation rule",
+    "automation.delete": "Deleted an automation rule",
+    "automation.active": "Resumed an automation rule",
+    "automation.paused": "Paused an automation rule",
+    "automation.run": "An automation rule ran",
+    "automation.rotate_secret": "Created a new webhook secret for a rule",
+    "automation.update_post": "A rule rewrote a post",
+    "automation.webhook_received": "A rule received a webhook",
+    "integration.create": "Added a content source",
+    "integration.update": "Changed a content source",
+    "integration.delete": "Deleted a content source",
+    "integration.activate": "Turned a content source on",
+    "integration.rotate_secret": "Created a new webhook secret for a source",
+    "integration.revoke_secret": "Revoked a source’s old secret",
+    "integration.webhook_rejected": "Rejected a webhook",
+    "tcas.created": "Added a TCAS programme",
+    "tcas.updated": "Changed a TCAS programme",
+    "tcas.cancelled": "A TCAS programme was cancelled",
+    "tcas.cancel": "Cancelled a TCAS programme",
+    "tcas.verify": "Checked a TCAS programme",
+    "tcas.reconcile": "Updated TCAS reminders",
+    "tcas.invalid": "A TCAS record was not valid",
+    "user.2fa_recovery_regenerate": "Created new recovery codes",
+    "user.2fa_reset_by_operator": "An operator reset two-factor sign-in",
+    "webhook.create": "Added an outgoing webhook",
+    "webhook.delete": "Deleted an outgoing webhook",
+    "mcp.tool": "AI assistant used the tool {tool}",
+    "mcp.tool_dry_run": "AI assistant tried the tool {tool} without changing anything",
+    "webhook.enable": "Turned an outgoing webhook back on",
+    "webhook.rotate_secret": "Created a new secret for an outgoing webhook"
   },
   "languagePicker": {
     "search": "Search languages",
@@ -1957,7 +1926,8 @@
     "post": "Post",
     "brand": "Brand",
     "newBrand": "New brand",
-    "connectAccount": "Connect account"
+    "connectAccount": "Connect account",
+    "verifyRegistration": "Finish creating your account"
   },
   "errorPage": {
     "title": "Something unexpected happened"
@@ -2524,5 +2494,31 @@
     "analyst": "Analyst",
     "viewer": "Viewer",
     "ai_agent": "AI Agent"
+  },
+  "signUp": {
+    "emailSubtitle": "Enter your e-mail address. We will send you a link to finish creating your account.",
+    "send": "Send me the link",
+    "sending": "Sending…",
+    "checkTitle": "Check your e-mail",
+    "checkBody": "If {email} can be used to sign up, a link is on its way. It works for 24 hours.",
+    "verifyTitle": "Finish creating your account",
+    "verifySubtitle": "Tell us your name, name your workspace and choose a password.",
+    "verifyFor": "Account for",
+    "missingToken": "This link is incomplete. Open the link from your e-mail again.",
+    "again": "Ask for a new link",
+    "unverifiedGoogle": "This address already has an account that was never confirmed. We e-mailed you a link to set a new password; after that you can use Google.",
+    "unverifiedNotice": "Your e-mail address is not confirmed yet. Reset your password to confirm it.",
+    "unverifiedAction": "Reset password",
+    "notYou": "Not your address? Close this page and nothing is created."
+  },
+  "remainingKeys": {
+    "title": "These API keys still work",
+    "body": "Changing the password does not stop API keys. Revoke any you do not recognise.",
+    "meta": "{workspace} · starts with {prefix}",
+    "lastUsed": "Last used {at, datetime}",
+    "neverUsed": "Never used",
+    "revoke": "Revoke selected",
+    "revoked": "Revoked. {count, plural, =0 {No other keys are listed.} one {# key still works.} other {# keys still work.}}",
+    "later": "This list is available for 30 minutes. Later, manage keys on the API & MCP page after signing in."
   }
 }

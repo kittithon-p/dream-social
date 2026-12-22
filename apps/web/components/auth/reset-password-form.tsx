@@ -12,23 +12,25 @@ import { Field, FormError } from '@/components/common/field'
 import { PasswordInput } from '@/components/common/password-input'
 import { useI18n } from '@/components/providers/i18n-provider'
 import { buttonVariants } from '@/components/ui/button'
-import { api } from '@/lib/api/endpoints'
+import { api, type RemainingKeys } from '@/lib/api/endpoints'
 import { applyFieldErrors, errorMessage } from '@/lib/errors'
 import { createResetSchema } from '@/lib/forms/schemas'
 
 import { AuthHeading } from './auth-frame'
+import { KeysStillWorking } from './keys-still-working'
 import { SubmitButton } from './submit-button'
 
 export function ResetPasswordForm() {
   const { dict } = useI18n()
   const token = useSearchParams().get('token') ?? ''
-  const [done, setDone] = useState(false)
+  const [done, setDone] = useState<{ keys: RemainingKeys | null } | null>(null)
   const [formError, setFormError] = useState<string | null>(null)
   const form = useForm({ resolver: zodResolver(createResetSchema(dict)), defaultValues: { password: '', confirm: '' } })
   const mutation = useMutation({
     mutationFn: (password: string) => api.auth.resetPassword({ token, password }),
     meta: { skipAuthRedirect: true },
-    onSuccess: () => setDone(true),
+    gcTime: 0,
+    onSuccess: (keys) => setDone({ keys }),
     onError: (error) => {
       const { applied } = applyFieldErrors(error, form.setError, ['password'])
       setFormError(applied ? null : errorMessage(error, dict))
@@ -52,6 +54,7 @@ export function ResetPasswordForm() {
       <div role="status" aria-live="polite" className="space-y-6">
         <CircleCheck className="size-8 text-success" aria-hidden />
         <AuthHeading title={dict.auth.resetDoneTitle} description={dict.auth.resetDoneBody} />
+        {done.keys && done.keys.api_keys.length > 0 ? <KeysStillWorking remaining={done.keys} /> : null}
         <Link href="/login" className={buttonVariants({ size: 'lg' })}>
           {dict.auth.signIn}
         </Link>

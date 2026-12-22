@@ -22,6 +22,15 @@ func (q *Queries) IntgClearArticleEvent(ctx context.Context, id uuid.UUID) error
 	return err
 }
 
+const intgClearPollError = `-- name: IntgClearPollError :exec
+UPDATE integrations SET last_error = NULL WHERE id = $1
+`
+
+func (q *Queries) IntgClearPollError(ctx context.Context, id uuid.UUID) error {
+	_, err := q.db.Exec(ctx, intgClearPollError, id)
+	return err
+}
+
 const intgCopyPostArticle = `-- name: IntgCopyPostArticle :exec
 UPDATE posts d SET article_id = s.article_id FROM posts s
 WHERE d.id = $1 AND s.id = $2 AND d.workspace_id = $3 AND s.workspace_id = $3 AND s.article_id IS NOT NULL
@@ -127,7 +136,7 @@ func (q *Queries) IntgCreate(ctx context.Context, arg IntgCreateParams) (Integra
 const intgCreateWebhook = `-- name: IntgCreateWebhook :one
 INSERT INTO webhooks (id, workspace_id, brand_id, name, url, events, secret_enc, created_by)
 VALUES ($1, $2, $3, $4, $5, $6::text[], $7, $8)
-RETURNING id, workspace_id, brand_id, name, url, events, secret_enc, active, failure_count, created_by, created_at, updated_at, deleted_at
+RETURNING id, workspace_id, brand_id, name, url, events, secret_enc, active, failure_count, created_by, created_at, updated_at, deleted_at, previous_secret_enc, previous_secret_expires_at, failing_since, disabled_at, disabled_reason
 `
 
 type IntgCreateWebhookParams struct {
@@ -167,6 +176,11 @@ func (q *Queries) IntgCreateWebhook(ctx context.Context, arg IntgCreateWebhookPa
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.DeletedAt,
+		&i.PreviousSecretEnc,
+		&i.PreviousSecretExpiresAt,
+		&i.FailingSince,
+		&i.DisabledAt,
+		&i.DisabledReason,
 	)
 	return i, err
 }
@@ -479,7 +493,7 @@ func (q *Queries) IntgGetPostSync(ctx context.Context, postID uuid.UUID) (Articl
 }
 
 const intgGetWebhook = `-- name: IntgGetWebhook :one
-SELECT id, workspace_id, brand_id, name, url, events, secret_enc, active, failure_count, created_by, created_at, updated_at, deleted_at FROM webhooks WHERE workspace_id = $1 AND id = $2 AND deleted_at IS NULL
+SELECT id, workspace_id, brand_id, name, url, events, secret_enc, active, failure_count, created_by, created_at, updated_at, deleted_at, previous_secret_enc, previous_secret_expires_at, failing_since, disabled_at, disabled_reason FROM webhooks WHERE workspace_id = $1 AND id = $2 AND deleted_at IS NULL AND 'automation' = ANY(events)
 `
 
 type IntgGetWebhookParams struct {
@@ -504,6 +518,11 @@ func (q *Queries) IntgGetWebhook(ctx context.Context, arg IntgGetWebhookParams) 
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.DeletedAt,
+		&i.PreviousSecretEnc,
+		&i.PreviousSecretExpiresAt,
+		&i.FailingSince,
+		&i.DisabledAt,
+		&i.DisabledReason,
 	)
 	return i, err
 }
@@ -911,7 +930,7 @@ func (q *Queries) IntgListPostTargetStates(ctx context.Context, postID uuid.UUID
 }
 
 const intgListWebhooks = `-- name: IntgListWebhooks :many
-SELECT id, workspace_id, brand_id, name, url, events, secret_enc, active, failure_count, created_by, created_at, updated_at, deleted_at FROM webhooks WHERE workspace_id = $1 AND deleted_at IS NULL
+SELECT id, workspace_id, brand_id, name, url, events, secret_enc, active, failure_count, created_by, created_at, updated_at, deleted_at, previous_secret_enc, previous_secret_expires_at, failing_since, disabled_at, disabled_reason FROM webhooks WHERE workspace_id = $1 AND deleted_at IS NULL AND 'automation' = ANY(events)
   AND ($2::uuid[] IS NULL OR brand_id IS NULL OR brand_id = ANY($2::uuid[]))
 ORDER BY created_at DESC
 `
@@ -944,6 +963,11 @@ func (q *Queries) IntgListWebhooks(ctx context.Context, arg IntgListWebhooksPara
 			&i.CreatedAt,
 			&i.UpdatedAt,
 			&i.DeletedAt,
+			&i.PreviousSecretEnc,
+			&i.PreviousSecretExpiresAt,
+			&i.FailingSince,
+			&i.DisabledAt,
+			&i.DisabledReason,
 		); err != nil {
 			return nil, err
 		}
@@ -953,6 +977,23 @@ func (q *Queries) IntgListWebhooks(ctx context.Context, arg IntgListWebhooksPara
 		return nil, err
 	}
 	return items, nil
+}
+
+const intgLockUnchanged = `-- name: IntgLockUnchanged :one
+SELECT id FROM integrations WHERE id = $1 AND deleted_at IS NULL AND status <> 'paused' AND config = $2 FOR SHARE
+`
+
+type IntgLockUnchangedParams struct {
+	ID     uuid.UUID       `json:"id"`
+	Config json.RawMessage `json:"config"`
+}
+
+// Held while one polled row is stored.
+func (q *Queries) IntgLockUnchanged(ctx context.Context, arg IntgLockUnchangedParams) (uuid.UUID, error) {
+	row := q.db.QueryRow(ctx, intgLockUnchanged, arg.ID, arg.Config)
+	var id uuid.UUID
+	err := row.Scan(&id)
+	return id, err
 }
 
 const intgMarkPostHandled = `-- name: IntgMarkPostHandled :exec
@@ -1016,24 +1057,26 @@ func (q *Queries) IntgPurgeDeliveries(ctx context.Context, before time.Time) (in
 	return result.RowsAffected(), nil
 }
 
-const intgRecordPoll = `-- name: IntgRecordPoll :exec
+const intgRecordPoll = `-- name: IntgRecordPoll :execrows
 UPDATE integrations SET etag = $1, last_modified = $2, next_poll_at = $3,
   last_synced_at = COALESCE($4, last_synced_at), last_error = $5, status = $6
-WHERE id = $7 AND deleted_at IS NULL
+WHERE id = $7 AND deleted_at IS NULL AND status <> 'paused' AND config = $8
 `
 
 type IntgRecordPollParams struct {
-	Etag         *string    `json:"etag"`
-	LastModified *string    `json:"last_modified"`
-	NextPollAt   *time.Time `json:"next_poll_at"`
-	LastSyncedAt *time.Time `json:"last_synced_at"`
-	LastError    *string    `json:"last_error"`
-	Status       string     `json:"status"`
-	ID           uuid.UUID  `json:"id"`
+	Etag         *string         `json:"etag"`
+	LastModified *string         `json:"last_modified"`
+	NextPollAt   *time.Time      `json:"next_poll_at"`
+	LastSyncedAt *time.Time      `json:"last_synced_at"`
+	LastError    *string         `json:"last_error"`
+	Status       string          `json:"status"`
+	ID           uuid.UUID       `json:"id"`
+	Config       json.RawMessage `json:"config"`
 }
 
-func (q *Queries) IntgRecordPoll(ctx context.Context, arg IntgRecordPollParams) error {
-	_, err := q.db.Exec(ctx, intgRecordPoll,
+// Matches nothing when a person paused the source or changed its settings while it was being polled.
+func (q *Queries) IntgRecordPoll(ctx context.Context, arg IntgRecordPollParams) (int64, error) {
+	result, err := q.db.Exec(ctx, intgRecordPoll,
 		arg.Etag,
 		arg.LastModified,
 		arg.NextPollAt,
@@ -1041,8 +1084,12 @@ func (q *Queries) IntgRecordPoll(ctx context.Context, arg IntgRecordPollParams) 
 		arg.LastError,
 		arg.Status,
 		arg.ID,
+		arg.Config,
 	)
-	return err
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
 }
 
 const intgRecordWebhookResult = `-- name: IntgRecordWebhookResult :exec
@@ -1056,6 +1103,16 @@ type IntgRecordWebhookResultParams struct {
 
 func (q *Queries) IntgRecordWebhookResult(ctx context.Context, arg IntgRecordWebhookResultParams) error {
 	_, err := q.db.Exec(ctx, intgRecordWebhookResult, arg.Ok, arg.ID)
+	return err
+}
+
+const intgResetSync = `-- name: IntgResetSync :exec
+UPDATE integrations SET last_synced_at = NULL, last_error = NULL WHERE id = $1
+`
+
+// The sheet or its mapping changed: the next activation starts over, with the choice about existing rows.
+func (q *Queries) IntgResetSync(ctx context.Context, id uuid.UUID) error {
+	_, err := q.db.Exec(ctx, intgResetSync, id)
 	return err
 }
 

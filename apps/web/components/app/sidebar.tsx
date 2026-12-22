@@ -8,7 +8,7 @@ import { useI18n } from '@/components/providers/i18n-provider'
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from '@/components/ui/sheet'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import { useMediaQuery } from '@/lib/hooks/use-media-query'
-import { isNavItemActive, NAV_GROUPS, type NavItem, CURRENT_PHASE } from '@/lib/navigation'
+import { canSee, isNavItemActive, NAV_GROUPS, type NavItem } from '@/lib/navigation'
 import { useUiStore } from '@/lib/stores/ui-store'
 import { cn } from '@/lib/utils'
 
@@ -85,7 +85,7 @@ function NavList({ collapsed, onNavigate }: { collapsed: boolean; onNavigate?: (
   return (
     <nav aria-label={dict.nav.mainLabel} className="flex-1 overflow-y-auto px-3 pb-4 [scrollbar-width:thin]">
       {NAV_GROUPS.map((group, index) => {
-        const items = group.items.filter((item) => !item.permission || can(item.permission))
+        const items = group.items.filter((item) => canSee(item, can))
         if (items.length === 0) return null
         const headingId = `nav-group-${group.key}`
         return (
@@ -112,9 +112,8 @@ function NavList({ collapsed, onNavigate }: { collapsed: boolean; onNavigate?: (
 }
 
 function NavLink({ item, active, collapsed, onNavigate }: { item: NavItem; active: boolean; collapsed: boolean; onNavigate?: () => void }) {
-  const { dict, t } = useI18n()
+  const { dict } = useI18n()
   const label = dict.nav.items[item.key]
-  const upcoming = item.phase > CURRENT_PHASE
   const Icon = item.icon
   const link = (
     <Link
@@ -131,19 +130,10 @@ function NavLink({ item, active, collapsed, onNavigate }: { item: NavItem; activ
       )}
     >
       {active ? <span className="absolute inset-y-2 start-0 w-0.5 rounded-full bg-sidebar-primary" aria-hidden /> : null}
-      <Icon className={cn('size-4 shrink-0', active ? 'text-sidebar-primary' : upcoming ? 'text-sidebar-muted' : '')} aria-hidden />
+      <Icon className={cn('size-4 shrink-0', active && 'text-sidebar-primary')} aria-hidden />
       {collapsed ? null : (
         <>
-          <span className={cn('min-w-0 flex-1 truncate', upcoming && !active && 'text-sidebar-muted')}>{label}</span>
-          {upcoming ? (
-            <span
-              className="tabular rounded border border-sidebar-border px-1.5 text-[0.65rem] leading-4 font-medium text-sidebar-muted"
-              title={t(dict.nav.phaseTooltip, { phase: item.phase })}
-            >
-              <span aria-hidden>{t(dict.nav.phaseBadge, { phase: item.phase })}</span>
-              <span className="sr-only">{t(dict.nav.phaseTooltip, { phase: item.phase })}</span>
-            </span>
-          ) : null}
+          <span className="min-w-0 flex-1 truncate">{label}</span>
         </>
       )}
     </Link>
@@ -152,10 +142,7 @@ function NavLink({ item, active, collapsed, onNavigate }: { item: NavItem; activ
   return (
     <Tooltip>
       <TooltipTrigger asChild>{link}</TooltipTrigger>
-      <TooltipContent side="right">
-        {label}
-        {upcoming ? ` · ${t(dict.nav.phaseTooltip, { phase: item.phase })}` : ''}
-      </TooltipContent>
+      <TooltipContent side="right">{label}</TooltipContent>
     </Tooltip>
   )
 }

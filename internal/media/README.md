@@ -8,7 +8,9 @@
 
 1. `POST /media/uploads` ตรวจชนิด/ขนาดที่ประกาศ + แบรนด์ + โฟลเดอร์ → สร้างแถว `status=uploading` แล้วตอบ URL สำหรับ PUT (S3 presigned หรือ `/api/v1/media-files/{token}` ของ local driver อายุ 15 นาที; Content-Type และขนาดถูกเซ็นไว้)
 2. client `PUT` ไฟล์ไปที่ URL นั้นพร้อม headers ที่ได้รับ
-3. `POST /media/{id}/complete` อ่าน 512 ไบต์แรก → ตรวจ magic bytes (`DetectMIME`: JPEG/PNG/GIF/WebP/MP4/MOV + `http.DetectContentType`) ถ้าไม่ตรงกับที่ประกาศ → `quarantined` + 422 `media_type_mismatch` (มี `reason_th`) · ตรวจขนาดจริง/limit · รูป: `image.DecodeConfig` (รวม WebP) + กัน decompression bomb (80 MP) + sha256 → ถ้าซ้ำในแบรนด์ตั้ง `duplicate_of` และตอบ `duplicate` (เตือน ไม่บล็อก) → `status=processing` + outbox `media.process`
+
+> อัปโหลดเขียนได้เฉพาะ key ใต้ `incoming/`; ตอน complete ระบบคัดลอก (server-side copy) ไปยัง key ใหม่ที่ไม่เคยออก URL ให้ แล้วจึงตรวจไฟล์ชุดนั้น ไฟล์ที่ตรวจแล้วจึงถูกเขียนทับไม่ได้ แนะนำตั้ง lifecycle ของ bucket ให้ลบ `incoming/` ที่ค้างเกิน 1 วัน
+3. `POST /media/{id}/complete` อ่าน 512 ไบต์แรก → ตรวจ magic bytes (`DetectMIME`: JPEG/PNG/GIF/WebP/MP4/MOV + `http.DetectContentType`) ถ้าไม่ตรงกับที่ประกาศ → `quarantined` + 422 `media_type_mismatch` (มี `reason_th`) · ตรวจขนาดจริง/limit · รูป: `image.DecodeConfig` (รวม WebP) + กัน decompression bomb (40 MP; ถอดรหัสทีละรูปใน worker) + sha256 → ถ้าซ้ำในแบรนด์ตั้ง `duplicate_of` และตอบ `duplicate` (เตือน ไม่บล็อก) → `status=processing` + outbox `media.process`
 4. worker (`HandleProcessEvent`) สร้าง `thumbnail` (ด้านยาว 400px) และ variants `1080x1350`, `1080x1080`, `1080x1920`, `1600x900` (crop กลางภาพ, ไม่ขยายภาพเล็ก, JPEG q85) เก็บที่ `thumbnails/YYYY-MM/<uuid>-<variant>.jpg` → `ready` · วิดีโอ: sha256 + duplicate + `VideoProcessor` (FFmpeg ถ้ามี `ffprobe` ใน PATH, ไม่งั้น `Noop` → `metadata.ffprobe = "unavailable"`) · idempotent (ข้ามถ้าไม่ใช่ `processing`)
 
 Object key: `<purpose>s/YYYY-MM/<uuid>.<ext>` (เดือนตามเขตเวลาของแบรนด์) เช่น `posters/2026-12/…`, `reels/…`, `images/…`, `videos/…`, `thumbnails/…` ใน bucket `S3_BUCKET` (ค่าเริ่มต้น `dream-social-media`)
@@ -74,3 +76,7 @@ Env: `MEDIA_DRIVER` (local|s3), `MEDIA_LOCAL_DIR`, `S3_BUCKET`, `S3_REGION`, `S3
 ## Tests
 
 `TestDetectMIME`, `TestCoverAndThumbnailSizes`, `TestNoopProcessorSelectedWithoutFFprobe`, `TestFFmpegProcessorWhenInstalled` (skip ถ้าไม่มี ffprobe), `TestMediaUploadProcessDuplicateAndQuarantine` (PDF ที่ตั้งชื่อ .jpg ถูก quarantine, ซ้ำในแบรนด์เดียวกันเท่านั้น, thumbnail + 4 variants), `TestMediaVideoWithoutFFprobe`, `TestMediaSignedURLExpiry`, `TestMediaTenantAndBrandIsolation`, `TestMediaFolders`
+
+## การลบไฟล์จริง (`purge.go`)
+
+ลบสื่อ = ซ่อนทันที · หลัง `MEDIA_DELETED_RETENTION` (ค่าเริ่มต้น 168h) job `media_purge` ของ scheduler ลบไฟล์ต้นฉบับ ไฟล์ที่แปลง รูปย่อ และ variant แล้วตั้ง `purged_at` (ทำซ้ำได้หลังล่ม) · ไม่ลบระหว่างที่ปลายทางที่ใช้ไฟล์ยัง SCHEDULED/QUEUED/PROCESSING/PAUSED/UNKNOWN/FAILED · โพสต์ที่มีสื่อที่ลบแล้วตั้งเวลา/เผยแพร่ใหม่ไม่ได้ (`media_deleted`) · job เดียวกันลบการอัปโหลดที่ค้างเกิน 24 ชม. และ object ใต้ `incoming/` ที่ไม่มีเจ้าของ (S3 ต้องมีสิทธิ์ ListBucket)

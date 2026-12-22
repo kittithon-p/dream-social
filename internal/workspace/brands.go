@@ -15,6 +15,7 @@ import (
 	"github.com/kittithon-p/dream-social/internal/auth"
 	"github.com/kittithon-p/dream-social/internal/identity"
 	"github.com/kittithon-p/dream-social/internal/locales"
+	"github.com/kittithon-p/dream-social/internal/plans"
 	"github.com/kittithon-p/dream-social/internal/platform/db"
 	"github.com/kittithon-p/dream-social/internal/platform/httpx"
 	"github.com/kittithon-p/dream-social/internal/scheduling"
@@ -250,10 +251,16 @@ func (s *Service) handleCreateBrand(w http.ResponseWriter, r *http.Request) erro
 	if err := req.apply(&dto, true); err != nil {
 		return err
 	}
+	if err := personOnly(r, DefaultApprovalPolicy(), dto.ApprovalPolicy); err != nil {
+		return err
+	}
 	ai, rules, policy := dto.jsonFields()
 	var b store.Brand
 	err = db.InTx(ctx, s.Pool, func(q *store.Queries) error {
 		var err error
+		if err := s.Plans.Check(ctx, q, a.WorkspaceID, plans.Brands, 1); err != nil {
+			return err
+		}
 		b, err = q.CreateBrand(ctx, store.CreateBrandParams{WorkspaceID: a.WorkspaceID, Name: dto.Name, Slug: dto.Slug, Color: dto.Color, Description: dto.Description,
 			Timezone: dto.Timezone, DefaultLanguage: dto.DefaultLanguage, Guidelines: dto.Guidelines, AiSettings: ai, PublishingRules: rules, ApprovalPolicy: policy})
 		if db.IsUniqueViolation(err, "") {
@@ -291,6 +298,9 @@ func (s *Service) handleUpdateBrand(w http.ResponseWriter, r *http.Request) erro
 		if err := req.apply(&dto, false); err != nil {
 			return err
 		}
+		if err := personOnly(r, toBrandDTO(cur).ApprovalPolicy, dto.ApprovalPolicy); err != nil {
+			return err
+		}
 		ai, rules, policy := dto.jsonFields()
 		out, err = q.UpdateBrand(ctx, store.UpdateBrandParams{WorkspaceID: a.WorkspaceID, ID: cur.ID, Name: dto.Name, Slug: dto.Slug, Color: dto.Color, Description: dto.Description,
 			Timezone: dto.Timezone, DefaultLanguage: dto.DefaultLanguage, Status: dto.Status, Guidelines: dto.Guidelines, AiSettings: ai, PublishingRules: rules, ApprovalPolicy: policy})
@@ -310,6 +320,15 @@ func (s *Service) handleUpdateBrand(w http.ResponseWriter, r *http.Request) erro
 	}
 	httpx.Data(w, http.StatusOK, toBrandDTO(out))
 	return nil
+}
+
+// personOnly keeps the approval policy in the hands of signed-in people: a program that may edit brands must not be able
+// to switch off the review of its own posts.
+func personOnly(r *http.Request, before, after ApprovalPolicy) error {
+	if before == after || identity.PrincipalFrom(r.Context()).IsSessionUser() {
+		return nil
+	}
+	return httpx.Forbidden("session_required", "only a signed-in person can change the approval policy")
 }
 
 func changedFields(req brandRequest) []string {

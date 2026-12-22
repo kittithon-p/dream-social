@@ -413,6 +413,9 @@ func (s *Service) handleDecision(w http.ResponseWriter, r *http.Request) error {
 			CodeChallenge: req.CodeChallenge, ExpiresAt: s.now().Add(s.Cfg.CodeTTL)}); err != nil {
 			return err
 		}
+		if err := q.MarkOAuthClientUsed(ctx, v.Client.ClientID); err != nil {
+			return err
+		}
 		ws := a.WorkspaceID
 		return audit.Record(ctx, q, r.UserAgent(), audit.Entry{WorkspaceID: &ws, Action: "oauth.grant", TargetType: "oauth_client", TargetID: v.Client.ClientID,
 			Metadata: map[string]any{"client_name": v.Client.ClientName, "created_via": v.Client.CreatedVia, "scopes": scopes, "brand_ids": brands,

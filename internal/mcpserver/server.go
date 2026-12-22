@@ -21,9 +21,12 @@ import (
 	"github.com/kittithon-p/dream-social/internal/ai"
 	"github.com/kittithon-p/dream-social/internal/integrations"
 	"github.com/kittithon-p/dream-social/internal/oauthserver"
+	"github.com/kittithon-p/dream-social/internal/plans"
+	"github.com/kittithon-p/dream-social/internal/platform/httpx"
 	"github.com/kittithon-p/dream-social/internal/platform/ratelimit"
 	"github.com/kittithon-p/dream-social/internal/platform/security"
 	"github.com/kittithon-p/dream-social/internal/scheduling"
+	"github.com/kittithon-p/dream-social/internal/store"
 )
 
 const (
@@ -53,6 +56,8 @@ type Config struct {
 	Mounts  []Routes
 	Limiter ratelimit.Limiter // nil disables rate limiting
 	// AllowedOrigins are the browser origins accepted besides the issuer's. Requests without Origin are accepted.
+	// Plans counts tool calls against the plan of the workspace; nil on a normal installation.
+	Plans          *plans.Guard
 	AllowedOrigins []string
 	Version        string
 	Now            func() time.Time
@@ -182,6 +187,18 @@ func (s *Server) stepUp(next http.Handler) http.Handler {
 				s.auditRejection(r, g, "mcp.scope_stepup", msg.Params.Name)
 				w.Header().Set("WWW-Authenticate", s.challenge(`error="insufficient_scope", scope="`+strings.Join(want, " ")+`", `))
 				httpError(w, http.StatusForbidden, "insufficient_scope")
+				return
+			}
+		}
+		if msg.Method == "tools/call" && g != nil {
+			if err := s.cfg.Plans.APICall(r.Context(), store.New(s.cfg.Pool), g.WorkspaceID); err != nil {
+				var he *httpx.Error
+				if !errors.As(err, &he) {
+					slog.ErrorContext(r.Context(), "mcp plan check failed", "error", err)
+					httpError(w, http.StatusServiceUnavailable, "temporarily_unavailable")
+					return
+				}
+				httpError(w, he.Status, he.Code)
 				return
 			}
 		}

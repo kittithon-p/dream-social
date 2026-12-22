@@ -16,9 +16,11 @@ import (
 
 	"github.com/kittithon-p/dream-social/internal/config"
 	"github.com/kittithon-p/dream-social/internal/platform/db"
+	"github.com/kittithon-p/dream-social/internal/platform/errtrack"
 	"github.com/kittithon-p/dream-social/internal/platform/logging"
 	"github.com/kittithon-p/dream-social/internal/platform/mail"
 	"github.com/kittithon-p/dream-social/internal/platform/security"
+	"github.com/kittithon-p/dream-social/internal/platform/tracing"
 )
 
 // Version is set at build time with -ldflags "-X github.com/kittithon-p/dream-social/internal/app.Version=...".
@@ -32,6 +34,8 @@ type Runtime struct {
 	Redis    *redis.Client
 	RedisOpt asynq.RedisConnOpt
 	Keys     *security.Keyring
+
+	stopTelemetry func()
 }
 
 // Bootstrap loads configuration and connects to PostgreSQL and Redis.
@@ -40,8 +44,17 @@ func Bootstrap(ctx context.Context, service string) (*Runtime, error) {
 	if err != nil {
 		return nil, fmt.Errorf("config: %w", err)
 	}
-	log := logging.New(os.Stdout, cfg.LogFormat, cfg.LogLevel, service)
+	local := logging.New(os.Stdout, cfg.LogFormat, cfg.LogLevel, service)
+	reporter, err := errtrack.New(os.Getenv, service, Version, local)
+	if err != nil {
+		return nil, err
+	}
+	log := reporter.Logger(local) // error records are reported too, when SENTRY_DSN is set
 	slog.SetDefault(log)
+	stopTracing, err := tracing.Setup(ctx, os.Getenv, service, Version, local)
+	if err != nil {
+		return nil, err
+	}
 	keys, err := security.NewKeyring(cfg.EncryptionKeys, cfg.EncryptionActiveKey)
 	if err != nil {
 		return nil, err
@@ -60,13 +73,17 @@ func Bootstrap(ctx context.Context, service string) (*Runtime, error) {
 		pool.Close()
 		return nil, fmt.Errorf("REDIS_URL: %w", err)
 	}
-	return &Runtime{Cfg: cfg, Log: log, Pool: pool, Redis: redis.NewClient(redisOpts), RedisOpt: asynqOpt, Keys: keys}, nil
+	return &Runtime{Cfg: cfg, Log: log, Pool: pool, Redis: redis.NewClient(redisOpts), RedisOpt: asynqOpt, Keys: keys,
+		stopTelemetry: func() { stopTracing(); reporter.Close() }}, nil
 }
 
 // Close releases connections.
 func (rt *Runtime) Close() {
 	_ = rt.Redis.Close()
 	rt.Pool.Close()
+	if rt.stopTelemetry != nil {
+		rt.stopTelemetry() // last: it sends what is still queued, for a few seconds at most
+	}
 }
 
 // Mailer builds the configured mail sender.

@@ -19,6 +19,7 @@ import (
 
 	"github.com/kittithon-p/dream-social/internal/app"
 	"github.com/kittithon-p/dream-social/internal/auth"
+	"github.com/kittithon-p/dream-social/internal/plans"
 	"github.com/kittithon-p/dream-social/internal/platform/db"
 	"github.com/kittithon-p/dream-social/internal/platform/metrics"
 	"github.com/kittithon-p/dream-social/internal/platform/ratelimit"
@@ -63,8 +64,14 @@ func run(args []string) error {
 		return migrate(ctx, rt, sub)
 	case "bootstrap":
 		return bootstrap(ctx, rt, os.Getenv)
+	case "users":
+		return users(ctx, rt, args[1:])
+	case "keys":
+		return keys(ctx, rt, args[1:])
+	case "plans":
+		return plans.Command(ctx, rt.Pool, app.PlanGuard(rt.Cfg), args[1:], os.Stdout)
 	default:
-		return fmt.Errorf("unknown command %q (serve|migrate up|migrate down|migrate status|bootstrap|healthcheck [url])", cmd)
+		return fmt.Errorf("unknown command %q (serve|migrate up|migrate down|migrate status|bootstrap|users reset-2fa <email>|keys rotate|plans …|healthcheck [url])", cmd)
 	}
 }
 
@@ -91,7 +98,8 @@ func serve(ctx context.Context, rt *app.Runtime) error {
 	}
 	h := server.New(server.Deps{Cfg: rt.Cfg, Pool: rt.Pool, Redis: rt.Redis, Keys: rt.Keys, Limiter: ratelimit.NewRedis(rt.Redis), Google: google,
 		Log: rt.Log, Metrics: metrics.New("api"), Version: app.Version,
-		MediaStore: content.Storage, Registry: content.Registry, Engine: posts.FromPublishing(content.Engine), TCAS: content.TCAS, AI: content.AI, Automation: content.Automation})
+		MediaStore: content.Storage, Registry: content.Registry, Engine: posts.FromPublishing(content.Engine), TCAS: content.TCAS, AI: content.AI, Automation: content.Automation,
+		Plans: app.PlanGuard(rt.Cfg)})
 	return app.Serve(ctx, app.NewHTTPServer(rt.Cfg.HTTPAddr, h), rt.Log)
 }
 

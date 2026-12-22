@@ -42,6 +42,8 @@ type Config struct {
 	AIAllowedPrivateHosts []string
 	TrustedProxies        []netip.Prefix
 	MetricsToken          string
+	// APIKeyRateLimit is how many requests one API key may make each minute (API_KEY_RATE_LIMIT).
+	APIKeyRateLimit int
 
 	EncryptionKeys      map[string][]byte
 	EncryptionActiveKey string
@@ -50,6 +52,8 @@ type Config struct {
 	WorkerConcurrency int
 	// WorkerQueues are the Asynq queues this worker consumes, with their weights (WORKER_QUEUES).
 	WorkerQueues map[string]int
+	// Plans is off on a normal installation.
+	Plans PlansConfig
 
 	Mail       MailConfig
 	Google     GoogleConfig
@@ -74,7 +78,15 @@ type MediaConfig struct {
 	URLTTL         time.Duration
 	MaxImageBytes  int64
 	MaxVideoBytes  int64
-	Transcoding    bool // queue videos for the transcoder (needs a worker that consumes the "media" queue)
+	// DeletedRetention is how long the files of deleted media are kept before they are removed for good.
+	DeletedRetention time.Duration
+	Transcoding      bool // queue videos for the transcoder (needs a worker that consumes the "media" queue)
+}
+
+// PlansConfig switches plans and quotas on for installations run for others (off by default).
+type PlansConfig struct {
+	Enabled bool
+	Default string // plan of workspaces the operator said nothing about; "" leaves them unlimited
 }
 
 // AnalyticsConfig controls metric collection. Collectors call real platforms, so every switch is off by default.
@@ -143,6 +155,7 @@ func Load(getenv func(string) string) (*Config, error) {
 		AllowSignup:       r.boolean("ALLOW_SIGNUP", false),
 		EnableTCAS:        r.boolean("ENABLE_TCAS", false),
 		MetricsToken:      r.str("METRICS_TOKEN", ""),
+		APIKeyRateLimit:   r.integer("API_KEY_RATE_LIMIT", 600),
 		AuditRetention:    r.duration("AUDIT_RETENTION", 365*24*time.Hour),
 		WorkerConcurrency: r.integer("WORKER_CONCURRENCY", 10),
 		Mail: MailConfig{
@@ -161,20 +174,24 @@ func Load(getenv func(string) string) (*Config, error) {
 		},
 	}
 	c.Media = MediaConfig{
-		Driver:         r.str("MEDIA_DRIVER", "local"),
-		LocalDir:       r.str("MEDIA_LOCAL_DIR", "./var/media"),
-		Bucket:         r.str("S3_BUCKET", "dream-social-media"),
-		Region:         r.str("S3_REGION", "ap-southeast-1"),
-		Endpoint:       r.str("S3_ENDPOINT", ""),
-		AccessKeyID:    r.str("S3_ACCESS_KEY_ID", ""),
-		SecretKey:      r.str("S3_SECRET_ACCESS_KEY", ""),
-		ForcePathStyle: r.boolean("S3_FORCE_PATH_STYLE", false),
-		URLTTL:         r.duration("MEDIA_URL_TTL", 6*time.Hour),
-		MaxImageBytes:  int64(r.integer("MEDIA_MAX_IMAGE_MB", 20)) << 20,
-		MaxVideoBytes:  int64(r.integer("MEDIA_MAX_VIDEO_MB", 1024)) << 20,
-		Transcoding:    r.boolean("VIDEO_TRANSCODING", false),
+		Driver:           r.str("MEDIA_DRIVER", "local"),
+		LocalDir:         r.str("MEDIA_LOCAL_DIR", "./var/media"),
+		Bucket:           r.str("S3_BUCKET", "dream-social-media"),
+		Region:           r.str("S3_REGION", "ap-southeast-1"),
+		Endpoint:         r.str("S3_ENDPOINT", ""),
+		AccessKeyID:      r.str("S3_ACCESS_KEY_ID", ""),
+		SecretKey:        r.str("S3_SECRET_ACCESS_KEY", ""),
+		ForcePathStyle:   r.boolean("S3_FORCE_PATH_STYLE", false),
+		URLTTL:           r.duration("MEDIA_URL_TTL", 6*time.Hour),
+		DeletedRetention: r.duration("MEDIA_DELETED_RETENTION", 168*time.Hour),
+		MaxImageBytes:    int64(r.integer("MEDIA_MAX_IMAGE_MB", 20)) << 20,
+		MaxVideoBytes:    int64(r.integer("MEDIA_MAX_VIDEO_MB", 1024)) << 20,
+		Transcoding:      r.boolean("VIDEO_TRANSCODING", false),
 	}
 	c.WorkerQueues = r.queues("WORKER_QUEUES")
+	c.Plans = PlansConfig{
+		Enabled: r.boolean("PLANS_ENABLED", false), Default: r.str("PLAN_DEFAULT", ""),
+	}
 	c.Publishing = PublishingConfig{
 		AllowRealPublishing: r.boolean("ALLOW_REAL_PUBLISHING", false),
 		AllowMockProvider:   r.boolean("ALLOW_MOCK_PROVIDER", c.Env != EnvProduction),
@@ -201,6 +218,12 @@ func Load(getenv func(string) string) (*Config, error) {
 	c.TrustedProxies = r.prefixes("TRUSTED_PROXIES")
 	c.AIAllowedPrivateHosts = r.list("AI_ALLOWED_PRIVATE_HOSTS")
 	c.EncryptionKeys, c.EncryptionActiveKey = r.keyring("ENCRYPTION_KEYS", "ENCRYPTION_ACTIVE_KEY")
+	if c.APIKeyRateLimit < 1 {
+		r.errs = append(r.errs, errors.New("API_KEY_RATE_LIMIT must be at least 1: a key is always limited"))
+	}
+	if c.IsProduction() {
+		r.errs = append(r.errs, placeholders(getenv)...)
+	}
 	if err := errors.Join(r.errs...); err != nil {
 		return nil, err
 	}
@@ -250,6 +273,9 @@ func (c *Config) validate() error {
 	if c.Media.URLTTL < time.Minute || c.Media.URLTTL > 7*24*time.Hour {
 		errs = append(errs, errors.New("MEDIA_URL_TTL must be between 1m and 168h (S3 presign limit)"))
 	}
+	if c.Media.DeletedRetention < time.Hour {
+		errs = append(errs, errors.New("MEDIA_DELETED_RETENTION must be at least 1h"))
+	}
 	if c.Publishing.MaxAttempts < 1 || c.Publishing.MaxAttempts > 20 {
 		errs = append(errs, errors.New("PUBLISH_MAX_ATTEMPTS must be 1-20"))
 	}
@@ -271,6 +297,27 @@ func (c *Config) validate() error {
 		}
 	}
 	return errors.Join(errs...)
+}
+
+// secretKeys hold passwords and keys, alone or inside a URL.
+var secretKeys = []string{
+	"POSTGRES_PASSWORD", "DATABASE_URL", "REDIS_PASSWORD", "REDIS_URL", "ENCRYPTION_KEYS", "METRICS_TOKEN", "SMTP_PASSWORD",
+	"S3_ACCESS_KEY_ID", "S3_SECRET_ACCESS_KEY", "GOOGLE_CLIENT_SECRET", "BOOTSTRAP_PASSWORD",
+}
+
+// placeholderMarks are parts of the example values in .env.example and in common how-tos.
+var placeholderMarks = []string{"change-me", "changeme", "change_me", "replace_with", "replace-with", "replaceme", "devsecret", "your-password", "your_password"}
+
+// placeholders refuses example values: a public installation using one is open to anyone who has read this repository.
+func placeholders(getenv func(string) string) []error {
+	var errs []error
+	for _, key := range append(slices.Clone(secretKeys), providerEnvKeys...) {
+		v := strings.ToLower(getenv(key))
+		if slices.ContainsFunc(placeholderMarks, func(m string) bool { return strings.Contains(v, m) }) {
+			errs = append(errs, fmt.Errorf("%s still holds a placeholder value; set a real one", key)) // never print the value
+		}
+	}
+	return errs
 }
 
 // providerEnvKeys are the per-platform app settings the provider registry understands (see
@@ -417,8 +464,9 @@ func (r *reader) keyring(keysVar, activeVar string) (map[string][]byte, string) 
 	return keys, active
 }
 
-// queueWeights are the Asynq queues and how often each is served. "media" holds video conversions.
-var queueWeights = map[string]int{"critical": 6, "default": 3, "low": 1, "media": 1}
+// queueWeights are the Asynq queues and how often each is served. "media" holds video conversions and "webhooks" deliveries to servers
+// chosen by users.
+var queueWeights = map[string]int{"critical": 6, "default": 3, "low": 1, "webhooks": 1, "media": 1}
 
 // queues reads a comma separated list of queue names; empty means every queue.
 func (r *reader) queues(key string) map[string]int {

@@ -110,7 +110,7 @@ function Candidates({ result }: { result: ConnectCallback }) {
                   }
                 />
                 <span className="min-w-0 flex-1">
-                  <span className="block truncate font-medium">{candidate.display_name || candidate.external_account_id}</span>
+                  <span dir="auto" className="block truncate font-medium">{candidate.display_name || candidate.external_account_id}</span>
                   <span className="block text-xs text-muted-foreground">{[candidate.username, candidate.account_type].filter(Boolean).join(' · ')}</span>
                 </span>
                 {candidate.already_connected ? <span className="text-xs text-muted-foreground">{copy.alreadyConnected}</span> : null}

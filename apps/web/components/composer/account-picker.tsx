@@ -64,7 +64,7 @@ export function AccountPicker({
           <p className="flex items-center gap-2 text-xs font-medium text-muted-foreground">
             <ProviderMark provider={group.provider} showLabel />
           </p>
-          <ul className="grid gap-1 sm:grid-cols-2">
+          <ul className="grid grid-cols-1 gap-1 sm:grid-cols-2">
             {group.accounts.map((account) => {
               const gate = accountGate(account, { matrix, kind, mediaKinds, hasFirstComment, dict })
               const checked = selected.includes(account.id)
@@ -94,7 +94,7 @@ function AccountOption({ account, gate, checked, onCheckedChange }: { account: S
   return (
     <li
       className={cn(
-        'flex items-start gap-2.5 rounded-md border px-3 py-2 text-sm',
+        'flex min-w-0 items-start gap-2.5 rounded-md border px-3 py-2 text-sm',
         checked ? 'border-primary/60 bg-accent/60' : 'border-border',
         blocked && !checked && 'opacity-70',
         blocked && checked && 'border-destructive/50',
@@ -109,8 +109,8 @@ function AccountOption({ account, gate, checked, onCheckedChange }: { account: S
         className="mt-0.5"
       />
       <div className="min-w-0 flex-1">
-        <label htmlFor={id} className="flex min-w-0 items-center gap-1.5 font-medium">
-          <span className="truncate">{account.display_name}</span>
+        <label htmlFor={id} className="flex min-w-0 flex-wrap items-center gap-x-1.5 font-medium">
+          <span dir="auto" className="max-w-full truncate">{account.display_name}</span>
           {account.publish_mode === 'live' ? (
             <span className="shrink-0 rounded border border-destructive/40 px-1 text-[0.65rem] text-destructive">{dict.composer.liveBadge}</span>
           ) : (
@@ -119,7 +119,7 @@ function AccountOption({ account, gate, checked, onCheckedChange }: { account: S
         </label>
         {account.username ? <p className="truncate text-xs text-muted-foreground">@{account.username}</p> : null}
         {gate.reason ? (
-          <p id={reasonId} className={cn('mt-0.5 flex items-start gap-1 text-xs', blocked ? 'text-destructive' : 'text-warning')}>
+          <p id={reasonId} className={cn('mt-0.5 flex items-start gap-1 text-xs', blocked ? 'text-destructive' : 'text-warning-subtle-foreground')}>
             <span className="sr-only">{blocked ? dict.composer.accountBlocked : dict.composer.accountWarning}: </span>
             <span className="line-clamp-2">{gate.reason}</span>
           </p>

@@ -518,7 +518,9 @@
     "warnings": {
       "transcoder_not_responding": "Cette vidéo attend d’être convertie, mais aucun convertisseur ne fonctionne. Démarrez-le avec : docker compose --profile video up -d"
     },
-    "needsAttention": "À vérifier"
+    "needsAttention": "À vérifier",
+    "purgeDays": "Le fichier est supprimé définitivement après {days, plural, one {# jour} other {# jours}}.",
+    "purgeHours": "Le fichier est supprimé définitivement après {hours, plural, one {# heure} other {# heures}}."
   },
   "campaigns": {
     "title": "Campagnes",
@@ -625,7 +627,7 @@
       "body": "Connexion par l’OAuth de la plateforme. Les jetons sont stockés chiffrés et n’atteignent jamais le navigateur.",
       "button": "Connecter {platform}",
       "brandFirst": "Choisissez une marque dans le filtre ci-dessus avant de connecter un compte",
-      "notConfigured": "En attente de la configuration de l’application de la plateforme (phase 3)",
+      "notConfigured": "En attente de la configuration de l’application de la plateforme",
       "redirecting": "Redirection vers {platform}…"
     },
     "capabilityTitle": "Fonctions de l’API",
@@ -795,14 +797,16 @@
       "wordpress": "WordPress",
       "custom_cms": "CMS maison",
       "rss": "Flux RSS / Atom",
-      "generic_webhook": "Webhook"
+      "generic_webhook": "Webhook",
+      "google_sheets": "Google Sheets"
     },
     "typeHints": {
       "ghost": "Utilise l’Admin API et les webhooks de Ghost.",
       "wordpress": "Lit les articles via l’API REST de WordPress ; les webhooks sont signés par vous.",
       "custom_cms": "Votre CMS envoie des webhooks signés.",
       "rss": "Vérifié à intervalles réguliers. La première vérification ne fait qu’enregistrer l’existant.",
-      "generic_webhook": "Tout système capable d’envoyer une requête signée."
+      "generic_webhook": "Tout système capable d’envoyer une requête signée.",
+      "google_sheets": "Lit les lignes d’une feuille et crée des brouillons à partir des nouvelles. Rien n’est publié automatiquement."
     },
     "fields": {
       "name": "Nom",
@@ -810,7 +814,10 @@
       "admin_api_key": "Clé Admin API",
       "username": "Nom d’utilisateur",
       "app_password": "Mot de passe d’application",
-      "poll_minutes": "Vérifier toutes les (minutes)"
+      "poll_minutes": "Vérifier toutes les (minutes)",
+      "spreadsheet_id": "Adresse ou ID de la feuille",
+      "range": "Onglet ou plage",
+      "service_account": "Clé du compte de service (JSON)"
     },
     "keepSecret": "Laissez vide pour conserver la valeur enregistrée.",
     "created": "Source ajoutée",
@@ -865,7 +872,52 @@
     "article": "Article",
     "openOriginal": "Ouvrir l’original",
     "writePost": "Rédiger une publication",
-    "notLinked": "La nouvelle publication n’est pas liée à cet article ; les changements ultérieurs ne l’affecteront pas."
+    "notLinked": "La nouvelle publication n’est pas liée à cet article ; les changements ultérieurs ne l’affecteront pas.",
+    "fieldHints": {
+      "spreadsheet_id": "Collez l’adresse depuis votre navigateur.",
+      "range": "Laissez vide pour le premier onglet.",
+      "service_account": "Créez-le dans Google Cloud, puis partagez la feuille avec son adresse e-mail."
+    },
+    "keyFile": "Choisir le fichier de clé",
+    "shareWith": "Partagez la feuille (accès en lecture) avec",
+    "draftAccounts": "Créer des brouillons pour ces comptes",
+    "draftAccountsHint": "Sans compte coché, les lignes sont seulement ajoutées aux Articles.",
+    "syncSheet": "Vérifier la feuille maintenant",
+    "sheet": {
+      "turnOn": "Aperçu et activation",
+      "look": "Aperçu",
+      "title": "Aperçu de la feuille Google",
+      "intro": "Regarder ne change rien. Indiquez quelle colonne est laquelle, vérifiez les lignes, puis activez.",
+      "mapping": "Colonnes",
+      "none": "Non utilisée",
+      "fields": {
+        "key": "Identifiant unique",
+        "title": "Titre",
+        "text": "Texte",
+        "url": "Lien",
+        "tags": "Étiquettes",
+        "expires_at": "Date d’expiration",
+        "image_url": "Adresse de l’image"
+      },
+      "check": "Enregistrer les colonnes et afficher l’aperçu",
+      "needKeyTitle": "Choisissez les colonnes de l’identifiant unique et du titre.",
+      "summary": "{total, plural, one {# ligne} other {# lignes}} · nouvelles : {new} · modifiées : {changed} · ignorées : {invalid}",
+      "row": "Ligne",
+      "state": "Ce qui se passe",
+      "states": {
+        "new": "Nouvelle",
+        "changed": "Modifiée",
+        "unchanged": "Déjà importée",
+        "invalid": "Ignorée"
+      },
+      "firstRows": "Les premières lignes sont affichées.",
+      "which": "Quelles lignes doivent devenir des brouillons ?",
+      "later": "Seulement les lignes ajoutées à partir de maintenant",
+      "existing": "Aussi {count, plural, one {la # ligne déjà présente} other {les # lignes déjà présentes}}",
+      "perCheck": "Au plus {count} brouillons sont créés par vérification ; le reste suit.",
+      "activate": "Activer",
+      "activated": "La feuille est activée"
+    }
   },
   "notifications": {
     "title": "Notifications",
@@ -897,7 +949,11 @@
     "noPermission": "Pas d’autorisation",
     "noExpiry": "Aucun jeton avec une date d’expiration",
     "liveWarning": "{count, plural, one {# compte est en mode direct} other {# comptes sont en mode direct}}",
-    "failedCountMore": "Plus de {count, number} publications"
+    "failedCountMore": "Plus de {count, number} publications",
+    "noFigures": "Pas encore de chiffres pour cette période",
+    "engagementCaption": "interactions au cours des 30 derniers jours",
+    "costCaption": "prix public des API des plateformes, 30 derniers jours",
+    "openReport": "Ouvrir le rapport"
   },
   "meta": {
     "appName": "Dream Social",
@@ -955,8 +1011,7 @@
     "showPassword": "Afficher le mot de passe",
     "hidePassword": "Masquer le mot de passe",
     "skipToContent": "Aller au contenu principal",
-    "requiredMark": "obligatoire",
-    "phase": "Phase {phase}"
+    "requiredMark": "obligatoire"
   },
   "states": {
     "errorTitle": "Impossible de charger les données",
@@ -1003,6 +1058,24 @@
       "fetch_failed": "Impossible de lire la page.",
       "no_article": "Aucun article trouvé sur cette page.",
       "sync_not_supported": "Seules les sources RSS actives peuvent être vérifiées.",
+      "sheet_key_invalid": "La clé du compte de service est inutilisable. Collez le fichier de clé JSON complet d’un compte de service Google.",
+      "sheet_access_denied": "Google a refusé l’accès. Partagez la feuille avec l’adresse du compte de service et vérifiez que l’API Sheets est activée.",
+      "sheet_not_found": "La feuille ou la plage est introuvable.",
+      "sheet_unreachable": "Impossible de joindre Google Sheets. Nouvel essai prévu.",
+      "sheet_rate_limited": "Google Sheets limite les requêtes pour le moment. Nouvel essai prévu.",
+      "sheet_too_large": "La plage dépasse 500 lignes ou 2 Mo. Choisissez une plage plus petite.",
+      "sheet_empty": "La feuille n’a pas de ligne d’en-tête.",
+      "sheet_header_changed": "La ligne d’en-tête de la feuille a changé, la source a donc été suspendue. Vérifiez l’aperçu et réactivez-la.",
+      "sheet_column_missing": "Une colonne associée ne figure pas dans la ligne d’en-tête. Corrigez la feuille ou l’association des colonnes.",
+      "sheet_activate_required": "Affichez d’abord l’aperçu de la feuille et activez la source.",
+      "sheet_only": "Ceci ne fonctionne qu’avec une source Google Sheets.",
+      "sheet_row_no_key": "La cellule de la clé est vide ou dépasse 200 caractères.",
+      "sheet_row_duplicate": "Une autre ligne a la même clé ou le même lien.",
+      "sheet_row_no_title": "La cellule du titre est vide.",
+      "sheet_row_bad_url": "Le lien n’est pas une adresse http ou https valide.",
+      "sheet_row_bad_date": "La date doit avoir la forme 2026-12-31 ou 2026-12-31 18:00.",
+      "plan_limit_reached": "Limite de la formule atteinte : {limit_key, select, brands {marques} social_accounts {comptes sociaux} members {membres et invitations} scheduled_posts_per_month {publications programmées ce mois-ci} storage_bytes {stockage} ai_usd_per_month {budget IA de ce mois} api_calls_per_month {requêtes API ce mois-ci} owned_free_workspaces {vos espaces de travail sans formule} other {cette limite}}.",
+      "plan_feature_off": "{feature, select, ai {L’assistant IA n’est pas inclus} automation {L’automatisation n’est pas incluse} integrations {Les sources de contenu ne sont pas incluses} api_access {L’accès à l’API n’est pas inclus} other {Cette fonction n’est pas incluse}} dans votre formule.",
       "no_webhook": "Cette source n’a pas de secret de webhook.",
       "unauthenticated": "Connectez-vous d’abord.",
       "session_expired": "Votre session a expiré. Reconnectez-vous.",
@@ -1116,7 +1189,10 @@
       "invalid_idempotency_key": "Idempotency-Key doit compter de 8 à 255 caractères.",
       "no_content": "La publication n’a pas de contenu.",
       "person_required": "Une personne connectée doit vérifier les données d’admission.",
-      "data_changed": "Les données ont changé depuis que vous les avez ouvertes. Vérifiez-les à nouveau."
+      "data_changed": "Les données ont changé depuis que vous les avez ouvertes. Vérifiez-les à nouveau.",
+      "all_brands_required": "Seule une personne ayant accès à toutes les marques peut s’abonner à toutes.",
+      "webhook_limit": "Un espace de travail peut avoir au plus {max} webhooks d’événements.",
+      "webhook_disabled": "Ce webhook est désactivé. Activez-le d’abord."
     },
     "google": {
       "google_disabled": "La connexion avec Google n’est pas activée.",
@@ -1231,10 +1307,7 @@
     "mainLabel": "Navigation principale",
     "collapse": "Réduire la barre latérale",
     "expand": "Déployer la barre latérale",
-    "phaseBadge": "P{phase}",
-    "phaseTooltip": "Disponible en phase {phase}",
-    "roadmap": "Avancement du développement",
-    "roadmapCurrent": "Actuellement : phase 2 · Publication de base"
+    "roadmap": "Avancement du développement"
   },
   "shell": {
     "workspace": "Espace de travail",
@@ -1267,151 +1340,6 @@
     "timezone": "Fuseau horaire",
     "created": "Espace de travail « {name} » créé"
   },
-  "phase": {
-    "badge": "Phase {phase}",
-    "availableIn": "Disponible en phase {phase}",
-    "plannedTitle": "Ce que fera cette page",
-    "honestNote": "Il n’y a pas encore de données réelles car le système correspondant n’est pas construit ; nous n’affichons donc aucun chiffre fictif.",
-    "roadmapLabel": "Feuille de route en 8 phases",
-    "names": {
-      "p1": "Fondations",
-      "p2": "Publication de base",
-      "p3": "Intégration sociale",
-      "p4": "MCP et CMS",
-      "p5": "IA et automatisation",
-      "p6": "Statistiques",
-      "p7": "Production",
-      "p8": "SaaS"
-    }
-  },
-  "placeholders": {
-    "createPost": {
-      "description": "Rédigez une fois, adaptez par plateforme et vérifiez les limites de chacune avant de programmer.",
-      "features": [
-        "Choisissez plusieurs comptes et personnalisez la légende par plateforme",
-        "Joignez images, vidéo, carrousels et Reels avec texte alternatif",
-        "Brouillons enregistrés automatiquement et historique des versions",
-        "Publiez tout de suite, programmez ou placez au prochain créneau libre"
-      ]
-    },
-    "calendar": {
-      "description": "Voyez tout le plan de contenu par mois, semaine et jour dans votre fuseau.",
-      "features": [
-        "Glisser-déposer pour reprogrammer",
-        "Filtrer par marque, plateforme, état et campagne",
-        "Couleurs par marque",
-        "Programmer ou annuler en lot"
-      ]
-    },
-    "queue": {
-      "description": "Contrôlez la file selon les règles de chaque marque, comme l’intervalle minimal et la limite quotidienne.",
-      "features": [
-        "Voyez ce qui sera publié ensuite",
-        "Pause, reprise et arrêt d’urgence par marque",
-        "Créneaux de publication récurrents",
-        "Détection des doublons avant publication"
-      ]
-    },
-    "drafts": {
-      "description": "Tous les brouillons de l’équipe et des agents IA, prêts à modifier ou envoyer en approbation.",
-      "features": [
-        "Rechercher et filtrer les brouillons par marque",
-        "Dupliquer des publications",
-        "Historique des versions de chaque brouillon",
-        "Envoi dans le circuit d’approbation"
-      ]
-    },
-    "approvals": {
-      "description": "Relisez et approuvez les publications selon la politique de chaque marque avant leur mise en ligne.",
-      "features": [
-        "Approbation à plusieurs niveaux selon la marque",
-        "Demander des modifications avec commentaires",
-        "L’IA ne peut jamais approuver son propre travail",
-        "Historique complet des approbations"
-      ]
-    },
-    "published": {
-      "description": "Publications réussies, avec les liens vers chaque plateforme.",
-      "features": [
-        "Liens vers la publication en ligne",
-        "Indicateurs de base par publication (phase 6)",
-        "Dupliquer pour republier",
-        "Filtrer par marque et par période"
-      ]
-    },
-    "failed": {
-      "description": "Publications en échec, avec la raison donnée par la plateforme et un nouvel essai sûr.",
-      "features": [
-        "Raison de l’échec selon l’API de la plateforme",
-        "Nouvel essai idempotent qui ne publie jamais deux fois",
-        "Alertes à l’expiration d’un jeton",
-        "Chaque tentative de publication est consignée"
-      ]
-    },
-    "media": {
-      "description": "Images et vidéos de toutes les marques, classées en dossiers et prêtes à joindre.",
-      "features": [
-        "Importer des images et des vidéos",
-        "Dossiers et étiquettes",
-        "Contrôle de la taille et du format par plateforme",
-        "Texte alternatif pour l’accessibilité"
-      ]
-    },
-    "campaigns": {
-      "description": "Regroupez des publications en campagnes datées et suivez leurs résultats cumulés.",
-      "features": [
-        "Périodes de campagne",
-        "Une campagne sur plusieurs plateformes",
-        "Générateur d’UTM",
-        "Résultats de campagne (phase 6)"
-      ]
-    },
-    "analytics": {
-      "description": "Rapports d’engagement, de croissance et de performance par marque, à partir des données réelles des plateformes.",
-      "features": [
-        "Engagement et portée par publication et par compte",
-        "Meilleures heures de publication",
-        "Rapports exportables",
-        "Suivi des coûts d’API et d’IA"
-      ]
-    },
-    "ai": {
-      "description": "Un assistant de rédaction qui respecte le ton et les règles définis pour chaque marque.",
-      "features": [
-        "Légendes dans le ton de la marque",
-        "Contrôle des mots interdits et des règles de hashtags",
-        "Budget IA mensuel par marque",
-        "Tout ce qui est généré passe par l’approbation"
-      ]
-    },
-    "automation": {
-      "description": "Automatisations déclencheur, condition, action, comme les rappels d’échéance.",
-      "features": [
-        "Éditeur déclencheur / condition / action",
-        "Appeler des webhooks et mettre à jour Google Sheets",
-        "Historique des exécutions",
-        "Protection contre les boucles et les doubles exécutions"
-      ]
-    },
-    "socialAccounts": {
-      "description": "Connectez des comptes uniquement par les API officielles et surveillez la santé des jetons.",
-      "features": [
-        "Pages Facebook, Instagram, Threads, X, TikTok, YouTube, LINE OA",
-        "Alertes avant l’expiration des jetons",
-        "Montre les fonctions réelles de l’API de chaque plateforme",
-        "Jetons d’accès chiffrés au repos"
-      ]
-    },
-    "integrations": {
-      "description": "Connectez des CMS et services externes pour importer des articles et envoyer des événements.",
-      "features": [
-        "Ghost CMS et WordPress",
-        "Webhooks entrants et sortants",
-        "Google Sheets",
-        "ChatGPT via MCP"
-      ]
-    }
-  },
   "dashboard": {
     "greeting": "Bonjour, {name}",
     "todayIs": "Nous sommes le {date}",
@@ -1441,7 +1369,7 @@
     "setupDone": "Fait",
     "setupProgress": "{done} étapes sur {total} terminées",
     "widgetsTitle": "Publication",
-    "widgetsNote": "Données en direct de la file et du calendrier · les blocs marqués d’une phase arriveront avec elle.",
+    "widgetsNote": "Données en direct de la file, du calendrier et des rapports.",
     "widgets": {
       "todayPosts": "Publications du jour",
       "pendingApproval": "En attente d’approbation",
@@ -1719,7 +1647,7 @@
     "scopesCount": "{count, plural, one {# portée} other {# portées}}",
     "aiBadge": "Agent IA",
     "mcpTitle": "Serveur MCP pour ChatGPT",
-    "mcpBody": "Le serveur MCP arrive en phase 4 pour que ChatGPT crée des brouillons, programme et consulte les états avec une clé API à portée réduite.",
+    "mcpBody": "ChatGPT et d’autres assistants peuvent créer des brouillons, programmer et consulter l’état des publications via le serveur MCP, avec une clé API à portée réduite.",
     "mcpPoints": [
       "Utilise une clé API d’agent IA créée sur cette page",
       "L’IA peut rédiger, mais l’approbation reste humaine",
@@ -1929,7 +1857,46 @@
     "website.update": "A modifié un site",
     "website.delete": "A retiré un site",
     "workspace.create": "A créé l’espace de travail",
-    "workspace.update": "A modifié l’espace de travail"
+    "workspace.update": "A modifié l’espace de travail",
+    "ai_provider.create": "A ajouté un fournisseur d’IA",
+    "ai_provider.update": "A modifié un fournisseur d’IA",
+    "ai_provider.delete": "A supprimé un fournisseur d’IA",
+    "apikey.revoke": "A révoqué une clé API",
+    "article.published": "Un article a été publié",
+    "article.updated": "Un article a été modifié",
+    "article.unpublished": "Un article a été retiré",
+    "article.deleted": "Un article a été supprimé",
+    "article.import": "A importé un article",
+    "auth.register_requested": "A demandé à s’inscrire",
+    "automation.create": "A créé une règle d’automatisation",
+    "automation.update": "A modifié une règle d’automatisation",
+    "automation.delete": "A supprimé une règle d’automatisation",
+    "automation.active": "A repris une règle d’automatisation",
+    "automation.paused": "A suspendu une règle d’automatisation",
+    "automation.run": "Une règle d’automatisation s’est exécutée",
+    "automation.rotate_secret": "A créé un nouveau secret de webhook pour une règle",
+    "automation.update_post": "Une règle a réécrit une publication",
+    "automation.webhook_received": "Une règle a reçu un webhook",
+    "integration.create": "A ajouté une source de contenu",
+    "integration.update": "A modifié une source de contenu",
+    "integration.delete": "A supprimé une source de contenu",
+    "integration.activate": "A activé une source de contenu",
+    "integration.rotate_secret": "A créé un nouveau secret de webhook pour une source",
+    "integration.revoke_secret": "A révoqué l’ancien secret d’une source",
+    "integration.webhook_rejected": "A refusé un webhook",
+    "tcas.created": "A ajouté un programme TCAS",
+    "tcas.updated": "A modifié un programme TCAS",
+    "tcas.cancelled": "Un programme TCAS a été annulé",
+    "tcas.cancel": "A annulé un programme TCAS",
+    "tcas.verify": "A vérifié un programme TCAS",
+    "tcas.reconcile": "A mis à jour les rappels TCAS",
+    "tcas.invalid": "Un enregistrement TCAS n’était pas valide",
+    "user.2fa_recovery_regenerate": "A créé de nouveaux codes de récupération",
+    "user.2fa_reset_by_operator": "Un opérateur a réinitialisé la double authentification",
+    "webhook.create": "A ajouté un webhook sortant",
+    "webhook.delete": "A supprimé un webhook sortant",
+    "mcp.tool": "L’assistant IA a utilisé l’outil {tool}",
+    "mcp.tool_dry_run": "L’assistant IA a essayé l’outil {tool} sans rien modifier"
   },
   "languagePicker": {
     "search": "Rechercher une langue",
@@ -1957,7 +1924,8 @@
     "post": "Publication",
     "brand": "Marque",
     "newBrand": "Nouvelle marque",
-    "connectAccount": "Connecter un compte"
+    "connectAccount": "Connecter un compte",
+    "verifyRegistration": "Terminez la création de votre compte"
   },
   "errorPage": {
     "title": "Un imprévu s’est produit"
@@ -2524,5 +2492,31 @@
     "analyst": "Analyste",
     "viewer": "Lecteur",
     "ai_agent": "Agent IA"
+  },
+  "signUp": {
+    "emailSubtitle": "Saisissez votre adresse e-mail. Nous vous enverrons un lien pour terminer la création du compte.",
+    "send": "M’envoyer le lien",
+    "sending": "Envoi…",
+    "checkTitle": "Consultez vos e-mails",
+    "checkBody": "Si {email} peut servir à s’inscrire, un lien est en route. Il est valable 24 heures.",
+    "verifyTitle": "Terminez la création de votre compte",
+    "verifySubtitle": "Indiquez votre nom, nommez votre espace de travail et choisissez un mot de passe.",
+    "verifyFor": "Compte pour",
+    "missingToken": "Ce lien est incomplet. Rouvrez le lien depuis votre e-mail.",
+    "again": "Demander un nouveau lien",
+    "unverifiedGoogle": "Cette adresse a déjà un compte jamais confirmé. Nous vous avons envoyé un lien pour définir un nouveau mot de passe ; ensuite, vous pourrez utiliser Google.",
+    "unverifiedNotice": "Votre adresse e-mail n’est pas encore confirmée. Réinitialisez votre mot de passe pour la confirmer.",
+    "unverifiedAction": "Réinitialiser le mot de passe",
+    "notYou": "Ce n’est pas votre adresse ? Fermez cette page et rien ne sera créé."
+  },
+  "remainingKeys": {
+    "title": "Ces clés API fonctionnent toujours",
+    "body": "Changer le mot de passe n’arrête pas les clés API. Révoquez celles que vous ne reconnaissez pas.",
+    "meta": "{workspace} · commence par {prefix}",
+    "lastUsed": "Dernière utilisation : {at, datetime}",
+    "neverUsed": "Jamais utilisée",
+    "revoke": "Révoquer la sélection",
+    "revoked": "Révoquées. {count, plural, =0 {Aucune autre clé n’est listée.} one {# clé fonctionne encore.} other {# clés fonctionnent encore.}}",
+    "later": "Cette liste est disponible pendant 30 minutes. Ensuite, gérez les clés sur la page API et MCP après connexion."
   }
 }

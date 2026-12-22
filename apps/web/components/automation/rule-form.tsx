@@ -214,7 +214,7 @@ export function RuleForm({ rule, onDone, onSecret }: { rule: Automation | null; 
                       checked={action.account_ids?.includes(account.id) ?? false}
                       onChange={(event) => setAction(index, { account_ids: event.target.checked ? [...(action.account_ids ?? []), account.id] : (action.account_ids ?? []).filter((id) => id !== account.id) })}
                     />
-                    {account.display_name}
+                    <bdi>{account.display_name}</bdi>
                   </label>
                 ))}
               </fieldset>

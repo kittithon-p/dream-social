@@ -222,6 +222,14 @@ export async function apiData<T>(path: string, schema: ZodType<T>, options: Requ
   return validate(schema, raw.json.data, raw)
 }
 
+/** For an endpoint that answers 204 when it has nothing to say and `{data}` when it does. */
+export async function apiDataOrNothing<T>(path: string, schema: ZodType<T>, options: RequestOptions = {}): Promise<T | null> {
+  const raw = await send(path, options)
+  if (raw.status === 204) return null
+  if (!isRecord(raw.json) || !('data' in raw.json)) throw invalidResponse(raw.status, raw.headers, 'missing data envelope')
+  return validate(schema, raw.json.data, raw)
+}
+
 /** Performs a request whose successful response has no body we need (204, 202). */
 export async function apiVoid(path: string, options: RequestOptions = {}): Promise<void> {
   await send(path, options)

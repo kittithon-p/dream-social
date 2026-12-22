@@ -146,7 +146,17 @@ type permanentError struct{ msg string }
 
 func (e *permanentError) Error() string { return e.msg }
 
-func (s *Service) processImage(ctx context.Context, m store.MediaAsset) (processResult, error) {
+func (s *Service) processImage(ctx context.Context, m store.MediaAsset) (result processResult, failure error) {
+	// One picture at a time in this process, from reading the file to the last variant: see imagemem.go.
+	select {
+	case s.imageSlot <- struct{}{}:
+		defer func() { <-s.imageSlot }()
+	case <-ctx.Done():
+		return processResult{}, ctx.Err()
+	}
+	if s.decoding != nil {
+		defer s.decoding()()
+	}
 	rc, err := s.Store.Get(ctx, m.StorageKey)
 	if err != nil {
 		return processResult{}, err
@@ -165,6 +175,16 @@ func (s *Service) processImage(ctx context.Context, m store.MediaAsset) (process
 	if err != nil || int64(cfg.Width)*int64(cfg.Height) > s.Cfg.MaxImagePixels {
 		return res, &permanentError{"image cannot be decoded or is too large"}
 	}
+	takeBack, err := s.countImageAttempt(ctx, m, &res)
+	if err != nil {
+		return res, err
+	}
+	defer func() {
+		var perm *permanentError
+		if failure != nil && !errors.As(failure, &perm) {
+			takeBack()
+		}
+	}()
 	img, _, err := image.Decode(bytes.NewReader(data))
 	if err != nil {
 		return res, &permanentError{"image cannot be decoded: " + err.Error()}
@@ -174,7 +194,7 @@ func (s *Service) processImage(ctx context.Context, m store.MediaAsset) (process
 	if m.Kind == "gif" {
 		presets = nil // animated GIFs keep their animation; only a still thumbnail is generated
 	}
-	res.variants, err = s.renderVariants(ctx, m.StorageKey, img, presets)
+	res.variants, err = s.renderVariants(ctx, m.StorageKey, shrink(img), presets)
 	return res, err
 }
 

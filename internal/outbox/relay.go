@@ -76,6 +76,8 @@ func QueueFor(topic string) string {
 		return "critical"
 	case TopicMediaTranscode:
 		return QueueMedia
+	case "webhook.deliver", "automation.webhook":
+		return QueueWebhooks
 	default:
 		return "default"
 	}

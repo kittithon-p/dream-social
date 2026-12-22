@@ -2,7 +2,12 @@ import type { Dictionary } from '@/lib/i18n'
 
 /** Human label of an action code, or null when this build does not know it (show the code). */
 export function actionLabel(action: string, labels: Dictionary['audit']): string | null {
-  return Object.hasOwn(labels, action) ? ((labels as Record<string, string>)[action] ?? null) : null
+  const table = labels as Record<string, string>
+  if (Object.hasOwn(table, action)) return table[action] ?? null
+  // One entry per MCP tool would have to follow the server; the tool's name says enough.
+  const tool = /^mcp\.([a-z0-9_]+)(\.dry_run)?$/.exec(action)
+  const template = tool ? table[tool[2] ? 'mcp.tool_dry_run' : 'mcp.tool'] : undefined
+  return tool && template ? template.replace('{tool}', tool[1]!) : null
 }
 
 const NAME_KEYS = ['name', 'title', 'filename', 'client_name', 'email'] as const

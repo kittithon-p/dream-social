@@ -465,7 +465,7 @@ func (r *run) draft(ctx context.Context, offset string, planned time.Time, accou
 		}
 		format := social.FormatFeed
 		switch acct.Provider {
-		case "line":
+		case social.LineOA:
 			format = "broadcast"
 		case "pinterest":
 			format = "pin"

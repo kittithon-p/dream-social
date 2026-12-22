@@ -518,7 +518,9 @@
     "warnings": {
       "transcoder_not_responding": "この動画は変換待ちですが、変換プログラムが動いていません。次のコマンドで起動してください：docker compose --profile video up -d"
     },
-    "needsAttention": "対応が必要"
+    "needsAttention": "対応が必要",
+    "purgeDays": "ファイルは {days, plural, other {# 日}}後に完全に削除されます。",
+    "purgeHours": "ファイルは {hours, plural, other {# 時間}}後に完全に削除されます。"
   },
   "campaigns": {
     "title": "キャンペーン",
@@ -625,7 +627,7 @@
       "body": "プラットフォームの OAuth で接続します。トークンは暗号化して保存し、ブラウザには渡しません。",
       "button": "{platform} を接続",
       "brandFirst": "アカウントを接続する前に、上の絞り込みでブランドを選んでください",
-      "notConfigured": "プラットフォームのアプリ設定待ち（フェーズ 3）",
+      "notConfigured": "プラットフォームのアプリ設定待ち",
       "redirecting": "{platform} に移動しています…"
     },
     "capabilityTitle": "API の対応機能",
@@ -795,14 +797,16 @@
       "wordpress": "WordPress",
       "custom_cms": "独自 CMS",
       "rss": "RSS / Atom フィード",
-      "generic_webhook": "Webhook"
+      "generic_webhook": "Webhook",
+      "google_sheets": "Google Sheets"
     },
     "typeHints": {
       "ghost": "Ghost Admin API と Ghost の webhook を使います。",
       "wordpress": "WordPress REST API で記事を読み取ります。webhook の署名はご自身で設定します。",
       "custom_cms": "お使いの CMS が署名付き webhook を送ります。",
       "rss": "定期的に確認します。初回は既存の記事を記録するだけです。",
-      "generic_webhook": "署名付きリクエストを送れる任意のシステム。"
+      "generic_webhook": "署名付きリクエストを送れる任意のシステム。",
+      "google_sheets": "シートの行を読み取り、新しい行から下書きを作ります。自動で公開されることはありません。"
     },
     "fields": {
       "name": "名前",
@@ -810,7 +814,10 @@
       "admin_api_key": "Admin API キー",
       "username": "ユーザー名",
       "app_password": "アプリケーションパスワード",
-      "poll_minutes": "確認間隔（分）"
+      "poll_minutes": "確認間隔（分）",
+      "spreadsheet_id": "シートのアドレスまたは ID",
+      "range": "タブまたは範囲",
+      "service_account": "サービスアカウントキー（JSON）"
     },
     "keepSecret": "空欄なら保存済みの値を維持します。",
     "created": "ソースを追加しました",
@@ -865,7 +872,52 @@
     "article": "記事",
     "openOriginal": "元の記事を開く",
     "writePost": "投稿を書く",
-    "notLinked": "新しい投稿はこの記事と紐づかないため、記事を後で変更しても影響しません。"
+    "notLinked": "新しい投稿はこの記事と紐づかないため、記事を後で変更しても影響しません。",
+    "fieldHints": {
+      "spreadsheet_id": "ブラウザのアドレスを貼り付けてください。",
+      "range": "空欄なら最初のタブです。",
+      "service_account": "Google Cloud で作成し、そのメールアドレスにシートを共有してください。"
+    },
+    "keyFile": "キーファイルを選択",
+    "shareWith": "シートを次のアドレスに共有（閲覧権限）",
+    "draftAccounts": "下書きを作るアカウント",
+    "draftAccountsHint": "何も選ばない場合、行は「記事」に追加されるだけです。",
+    "syncSheet": "今すぐシートを確認",
+    "sheet": {
+      "turnOn": "プレビューして有効化",
+      "look": "プレビュー",
+      "title": "Google スプレッドシートのプレビュー",
+      "intro": "見るだけでは何も変わりません。列の対応を選び、行を確認してから有効にしてください。",
+      "mapping": "列の対応",
+      "none": "使わない",
+      "fields": {
+        "key": "固有 ID",
+        "title": "タイトル",
+        "text": "本文",
+        "url": "リンク",
+        "tags": "タグ",
+        "expires_at": "有効期限",
+        "image_url": "画像のアドレス"
+      },
+      "check": "列を保存してプレビュー",
+      "needKeyTitle": "固有 ID とタイトルの列を選んでください。",
+      "summary": "{total, plural, other {# 行}} · 新規 {new} · 変更 {changed} · スキップ {invalid}",
+      "row": "行",
+      "state": "処理内容",
+      "states": {
+        "new": "新規",
+        "changed": "変更あり",
+        "unchanged": "取り込み済み",
+        "invalid": "スキップ"
+      },
+      "firstRows": "最初の数行を表示しています。",
+      "which": "どの行を下書きにしますか？",
+      "later": "今後追加される行のみ",
+      "existing": "すでにある {count, plural, other {# 行}}も含める",
+      "perCheck": "1回の確認で作る下書きは最大 {count} 件で、残りは順次作成します。",
+      "activate": "有効にする",
+      "activated": "シートを有効にしました"
+    }
   },
   "notifications": {
     "title": "通知",
@@ -897,7 +949,11 @@
     "noPermission": "権限がありません",
     "noExpiry": "期限のあるトークンはありません",
     "liveWarning": "{count, plural, other {# 件のアカウントが本番公開モード}}",
-    "failedCountMore": "{count, number}+ 件"
+    "failedCountMore": "{count, number}+ 件",
+    "noFigures": "この期間の数値はまだありません",
+    "engagementCaption": "過去30日間の反応数",
+    "costCaption": "プラットフォーム API の定価、過去30日間",
+    "openReport": "レポートを開く"
   },
   "meta": {
     "appName": "Dream Social",
@@ -955,8 +1011,7 @@
     "showPassword": "パスワードを表示",
     "hidePassword": "パスワードを隠す",
     "skipToContent": "本文へ移動",
-    "requiredMark": "必須",
-    "phase": "フェーズ {phase}"
+    "requiredMark": "必須"
   },
   "states": {
     "errorTitle": "データを読み込めませんでした",
@@ -1003,6 +1058,24 @@
       "fetch_failed": "ページを読み取れませんでした。",
       "no_article": "そのページに記事は見つかりませんでした。",
       "sync_not_supported": "確認できるのは有効な RSS ソースのみです。",
+      "sheet_key_invalid": "このサービスアカウントキーは使えません。Google サービスアカウントの JSON キーファイル全体を貼り付けてください。",
+      "sheet_access_denied": "Google がアクセスを拒否しました。サービスアカウントのアドレスにシートを共有し、Sheets API が有効か確認してください。",
+      "sheet_not_found": "シートまたは範囲が見つかりません。",
+      "sheet_unreachable": "Google スプレッドシートに接続できませんでした。後で再試行します。",
+      "sheet_rate_limited": "Google スプレッドシートがリクエストを制限しています。後で再試行します。",
+      "sheet_too_large": "範囲が500行または 2 MB を超えています。小さい範囲を選んでください。",
+      "sheet_empty": "シートに見出し行がありません。",
+      "sheet_header_changed": "シートの見出し行が変わったため、ソースを一時停止しました。プレビューを確認して、もう一度有効にしてください。",
+      "sheet_column_missing": "指定した列が見出し行にありません。シートか列の対応を直してください。",
+      "sheet_activate_required": "先にシートをプレビューして、ソースを有効にしてください。",
+      "sheet_only": "この操作は Google スプレッドシートのソースでのみ使えます。",
+      "sheet_row_no_key": "固有 ID のセルが空か、200文字を超えています。",
+      "sheet_row_duplicate": "同じ ID またはリンクを持つ行があります。",
+      "sheet_row_no_title": "タイトルのセルが空です。",
+      "sheet_row_bad_url": "リンクが正しい http または https のアドレスではありません。",
+      "sheet_row_bad_date": "日付は 2026-12-31 または 2026-12-31 18:00 の形式にしてください。",
+      "plan_limit_reached": "プランの上限に達しました：{limit_key, select, brands {ブランド} social_accounts {SNS アカウント} members {メンバーと招待} scheduled_posts_per_month {今月の予約投稿} storage_bytes {ストレージ} ai_usd_per_month {今月の AI 予算} api_calls_per_month {今月の API リクエスト} owned_free_workspaces {プランのないワークスペース} other {この上限}}。",
+      "plan_feature_off": "{feature, select, ai {AI アシスタント} automation {自動化} integrations {コンテンツソース} api_access {API アクセス} other {この機能}}は、ご利用のプランに含まれていません。",
       "no_webhook": "このソースには webhook シークレットがありません。",
       "unauthenticated": "先にサインインしてください。",
       "session_expired": "セッションが切れました。もう一度サインインしてください。",
@@ -1116,7 +1189,10 @@
       "invalid_idempotency_key": "Idempotency-Key は8〜255文字にしてください。",
       "no_content": "投稿に内容がありません。",
       "person_required": "入試データは、サインインした人が確認する必要があります。",
-      "data_changed": "開いた後にデータが変わりました。もう一度確認してください。"
+      "data_changed": "開いた後にデータが変わりました。もう一度確認してください。",
+      "all_brands_required": "全ブランドを購読できるのは、全ブランドにアクセスできる人だけです。",
+      "webhook_limit": "イベント webhook はワークスペースごとに {max} 件までです。",
+      "webhook_disabled": "この webhook は無効になっています。先に有効にしてください。"
     },
     "google": {
       "google_disabled": "Google サインインは無効です。",
@@ -1231,10 +1307,7 @@
     "mainLabel": "メインメニュー",
     "collapse": "サイドバーを閉じる",
     "expand": "サイドバーを開く",
-    "phaseBadge": "P{phase}",
-    "phaseTooltip": "フェーズ {phase} で利用可能",
-    "roadmap": "開発の進捗",
-    "roadmapCurrent": "現在：フェーズ 2・コア公開機能"
+    "roadmap": "開発の進捗"
   },
   "shell": {
     "workspace": "ワークスペース",
@@ -1267,151 +1340,6 @@
     "timezone": "タイムゾーン",
     "created": "ワークスペース「{name}」を作成しました"
   },
-  "phase": {
-    "badge": "フェーズ {phase}",
-    "availableIn": "フェーズ {phase} で利用可能",
-    "plannedTitle": "このページでできること",
-    "honestNote": "基盤となる仕組みがまだないため実データはなく、仮の数値は表示しません。",
-    "roadmapLabel": "8段階のロードマップ",
-    "names": {
-      "p1": "基盤",
-      "p2": "コア公開機能",
-      "p3": "SNS 連携",
-      "p4": "MCP と CMS",
-      "p5": "AI と自動化",
-      "p6": "分析",
-      "p7": "本番運用",
-      "p8": "SaaS"
-    }
-  },
-  "placeholders": {
-    "createPost": {
-      "description": "投稿を一度書き、プラットフォームごとに調整して、予約前に各制限を確認します。",
-      "features": [
-        "複数の SNS アカウントを選び、プラットフォーム別にキャプションを調整",
-        "画像、動画、カルーセル、代替テキスト付きリールを添付",
-        "下書きの自動保存とバージョン履歴",
-        "今すぐ公開、予約、またはキューの次の空き枠に追加"
-      ]
-    },
-    "calendar": {
-      "description": "コンテンツ計画全体を、月・週・日表示で自分のタイムゾーンで確認します。",
-      "features": [
-        "ドラッグ＆ドロップで日時を変更",
-        "ブランド、プラットフォーム、状態、キャンペーンで絞り込み",
-        "ブランドごとの色分け",
-        "一括予約・一括キャンセル"
-      ]
-    },
-    "queue": {
-      "description": "最小間隔や1日の上限など、ブランドのルールに沿って公開キューを管理します。",
-      "features": [
-        "次に公開されるものを確認",
-        "ブランドごとの一時停止、再開、緊急停止",
-        "繰り返しの投稿枠",
-        "公開前の重複検出"
-      ]
-    },
-    "drafts": {
-      "description": "チームと AI エージェントの全下書き。編集や承認申請ができます。",
-      "features": [
-        "ブランドで下書きを検索・絞り込み",
-        "投稿の複製",
-        "下書きごとのバージョン履歴",
-        "承認フローへの申請"
-      ]
-    },
-    "approvals": {
-      "description": "公開前に、ブランドの方針に沿って投稿を確認・承認します。",
-      "features": [
-        "ブランド方針に応じた多段階承認",
-        "コメント付きの修正依頼",
-        "AI は自分の作成物を承認できない",
-        "承認履歴をすべて保存"
-      ]
-    },
-    "published": {
-      "description": "公開に成功した投稿と、各プラットフォームの投稿へのリンクです。",
-      "features": [
-        "公開中の投稿へのリンク",
-        "投稿ごとの基本指標（フェーズ 6）",
-        "複製して再投稿",
-        "ブランドと期間で絞り込み"
-      ]
-    },
-    "failed": {
-      "description": "公開に失敗した投稿を、プラットフォームの理由と安全な再試行とともに表示します。",
-      "features": [
-        "プラットフォーム API が返した失敗理由",
-        "二重投稿しない冪等な再試行",
-        "トークン期限切れの通知",
-        "すべての公開試行を記録"
-      ]
-    },
-    "media": {
-      "description": "全ブランドの画像と動画を、フォルダで整理してすぐ添付できます。",
-      "features": [
-        "画像と動画のアップロード",
-        "フォルダとタグ",
-        "プラットフォームごとのサイズと縦横比の確認",
-        "アクセシビリティ用の代替テキスト"
-      ]
-    },
-    "campaigns": {
-      "description": "期間を持つキャンペーンに投稿をまとめ、成果を合算して追跡します。",
-      "features": [
-        "キャンペーンの期間",
-        "複数プラットフォームにまたがる1つのキャンペーン",
-        "UTM 作成ツール",
-        "キャンペーンの成果（フェーズ 6）"
-      ]
-    },
-    "analytics": {
-      "description": "プラットフォームの実データに基づく、ブランド別の反応・成長・成果レポート。",
-      "features": [
-        "投稿・アカウントごとの反応とリーチ",
-        "投稿に最適な時間帯",
-        "書き出せるレポート",
-        "API と AI の費用管理"
-      ]
-    },
-    "ai": {
-      "description": "各ブランドのページで設定した声とルールに従う文章作成アシスタントです。",
-      "features": [
-        "ブランドのトーンに合わせたキャプション",
-        "禁止語とハッシュタグルールの確認",
-        "ブランドごとの月間 AI 予算",
-        "すべての出力は承認を経る"
-      ]
-    },
-    "automation": {
-      "description": "締切の通知などの「トリガー／条件／アクション」型の自動化です。",
-      "features": [
-        "トリガー・条件・アクションの作成画面",
-        "webhook の呼び出しと Google Sheets の更新",
-        "実行履歴",
-        "ループと二重実行の防止"
-      ]
-    },
-    "socialAccounts": {
-      "description": "公式 API のみで SNS アカウントを接続し、トークンの状態を監視します。",
-      "features": [
-        "Facebook ページ、Instagram、Threads、X、TikTok、YouTube、LINE OA",
-        "トークン期限切れ前の通知",
-        "各プラットフォームの API で実際にできることを表示",
-        "アクセストークンは暗号化して保存"
-      ]
-    },
-    "integrations": {
-      "description": "CMS や外部サービスを接続し、記事の取り込みやイベントの送信を行います。",
-      "features": [
-        "Ghost CMS と WordPress",
-        "受信・送信の webhook",
-        "Google Sheets",
-        "MCP 経由の ChatGPT"
-      ]
-    }
-  },
   "dashboard": {
     "greeting": "こんにちは、{name} さん",
     "todayIs": "今日は {date} です",
@@ -1441,7 +1369,7 @@
     "setupDone": "完了",
     "setupProgress": "{total} 件中 {done} 件完了",
     "widgetsTitle": "公開状況",
-    "widgetsNote": "キューとカレンダーの最新データ · フェーズ表示のあるものは、そのフェーズで追加されます。",
+    "widgetsNote": "キュー、カレンダー、レポートの最新データです。",
     "widgets": {
       "todayPosts": "今日の投稿",
       "pendingApproval": "承認待ち",
@@ -1719,7 +1647,7 @@
     "scopesCount": "{count, plural, other {スコープ # 件}}",
     "aiBadge": "AI エージェント",
     "mcpTitle": "ChatGPT 向け MCP サーバー",
-    "mcpBody": "MCP サーバーはフェーズ 4 で提供します。範囲を絞った API キーで、ChatGPT が下書き作成、予約、状態確認を行えます。",
+    "mcpBody": "ChatGPT などのアシスタントは、範囲を絞った API キーを使い、MCP サーバー経由で下書き作成、予約、投稿状態の確認ができます。",
     "mcpPoints": [
       "このページで作成した AI エージェント用 API キーを使う",
       "AI は下書きでき、承認は人が行う",
@@ -1929,7 +1857,48 @@
     "website.update": "サイトを更新",
     "website.delete": "サイトを削除",
     "workspace.create": "ワークスペースを作成",
-    "workspace.update": "ワークスペースを更新"
+    "workspace.update": "ワークスペースを更新",
+    "ai_provider.create": "AI プロバイダーを追加",
+    "ai_provider.update": "AI プロバイダーを変更",
+    "ai_provider.delete": "AI プロバイダーを削除",
+    "apikey.revoke": "API キーを取り消し",
+    "article.published": "記事が公開された",
+    "article.updated": "記事が変更された",
+    "article.unpublished": "記事が取り下げられた",
+    "article.deleted": "記事が削除された",
+    "article.import": "記事を取り込み",
+    "auth.register_requested": "登録を申請",
+    "automation.create": "自動化ルールを作成",
+    "automation.update": "自動化ルールを変更",
+    "automation.delete": "自動化ルールを削除",
+    "automation.active": "自動化ルールを再開",
+    "automation.paused": "自動化ルールを一時停止",
+    "automation.run": "自動化ルールを実行",
+    "automation.rotate_secret": "ルールの webhook シークレットを再発行",
+    "automation.update_post": "ルールが投稿を書き換え",
+    "automation.webhook_received": "ルールが webhook を受信",
+    "integration.create": "コンテンツソースを追加",
+    "integration.update": "コンテンツソースを変更",
+    "integration.delete": "コンテンツソースを削除",
+    "integration.activate": "コンテンツソースを有効化",
+    "integration.rotate_secret": "ソースの webhook シークレットを再発行",
+    "integration.revoke_secret": "ソースの古いシークレットを無効化",
+    "integration.webhook_rejected": "webhook を拒否",
+    "tcas.created": "TCAS プログラムを追加",
+    "tcas.updated": "TCAS プログラムを変更",
+    "tcas.cancelled": "TCAS プログラムが中止された",
+    "tcas.cancel": "TCAS プログラムを中止",
+    "tcas.verify": "TCAS プログラムを確認",
+    "tcas.reconcile": "TCAS リマインダーを更新",
+    "tcas.invalid": "無効な TCAS レコードがあった",
+    "user.2fa_recovery_regenerate": "リカバリーコードを再発行",
+    "user.2fa_reset_by_operator": "運用担当者が2段階認証をリセット",
+    "webhook.create": "送信 webhook を追加",
+    "webhook.delete": "送信 webhook を削除",
+    "mcp.tool": "AI アシスタントがツール {tool} を使用",
+    "mcp.tool_dry_run": "AI アシスタントがツール {tool} を試行（変更なし）",
+    "webhook.enable": "送信 webhook を再び有効化",
+    "webhook.rotate_secret": "送信 webhook のシークレットを再発行"
   },
   "languagePicker": {
     "search": "言語を検索",
@@ -1957,7 +1926,8 @@
     "post": "投稿",
     "brand": "ブランド",
     "newBrand": "新しいブランド",
-    "connectAccount": "アカウントを接続"
+    "connectAccount": "アカウントを接続",
+    "verifyRegistration": "アカウント作成の完了"
   },
   "errorPage": {
     "title": "予期しない問題が発生しました"
@@ -2524,5 +2494,31 @@
     "analyst": "アナリスト",
     "viewer": "閲覧者",
     "ai_agent": "AI エージェント"
+  },
+  "signUp": {
+    "emailSubtitle": "メールアドレスを入力してください。アカウント作成を完了するためのリンクをお送りします。",
+    "send": "リンクを送る",
+    "sending": "送信中…",
+    "checkTitle": "メールをご確認ください",
+    "checkBody": "{email} で登録できる場合は、まもなくリンクが届きます。リンクは24時間有効です。",
+    "verifyTitle": "アカウント作成を完了",
+    "verifySubtitle": "お名前とワークスペース名を入力し、パスワードを決めてください。",
+    "verifyFor": "登録するアドレス",
+    "missingToken": "このリンクは不完全です。メールのリンクを開き直してください。",
+    "again": "新しいリンクを申請",
+    "unverifiedGoogle": "このアドレスには、確認されていないアカウントがすでにあります。新しいパスワードを設定するリンクをメールで送りました。設定後は Google でサインインできます。",
+    "unverifiedNotice": "メールアドレスが未確認です。パスワードを再設定して確認してください。",
+    "unverifiedAction": "パスワードを再設定",
+    "notYou": "ご自身のアドレスでない場合は、このページを閉じてください。何も作成されません。"
+  },
+  "remainingKeys": {
+    "title": "以下の API キーはまだ有効です",
+    "body": "パスワードを変更しても API キーは停止しません。心当たりのないキーは取り消してください。",
+    "meta": "{workspace} · 先頭 {prefix}",
+    "lastUsed": "最終使用 {at, datetime}",
+    "neverUsed": "未使用",
+    "revoke": "選択したキーを取り消す",
+    "revoked": "取り消しました。{count, plural, =0 {ほかに表示するキーはありません。} other {# 件のキーがまだ有効です。}}",
+    "later": "この一覧は30分間表示できます。それ以降はサインインして「API と MCP」ページで管理してください。"
   }
 }

@@ -76,10 +76,10 @@ function Campaigns() {
                 <div className="min-w-0 flex-1 basis-64 space-y-1">
                   <p className="flex items-center gap-2 font-medium">
                     <BrandDot color={campaign.color} />
-                    <span className="truncate">{campaign.name}</span>
+                    <span dir="auto" className="truncate">{campaign.name}</span>
                   </p>
                   <p className="flex flex-wrap gap-x-3 text-xs text-muted-foreground">
-                    <span>{brand?.name}</span>
+                    <span dir="auto">{brand?.name}</span>
                     <span className="tabular">{period}</span>
                     {campaign.utm_campaign ? <span className="font-mono">{campaign.utm_campaign}</span> : null}
                   </p>
@@ -134,8 +134,8 @@ function CampaignPosts({ campaign, onClose }: { campaign: Campaign | null; onClo
       <Dialog open={campaign !== null} onOpenChange={(open) => (open ? undefined : onClose())}>
         <DialogContent className="max-h-[80vh] overflow-y-auto sm:max-w-xl">
           <DialogHeader>
-            <DialogTitle>{campaign?.name}</DialogTitle>
-            <DialogDescription className="sr-only">{campaign?.name}</DialogDescription>
+            <DialogTitle dir="auto">{campaign?.name}</DialogTitle>
+            <DialogDescription dir="auto" className="sr-only">{campaign?.name}</DialogDescription>
           </DialogHeader>
           {campaign ? <CampaignPostList key={campaign.id} campaignId={campaign.id} onOpen={setOpenPost} /> : null}
         </DialogContent>

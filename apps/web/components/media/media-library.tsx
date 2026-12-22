@@ -83,7 +83,7 @@ function Library({ brandId }: { brandId: string }) {
               <li key={asset.id}>
                 <button type="button" onClick={() => setOpenId(asset.id)} aria-label={t(dict.mediaPage.preview, { name: asset.original_name })} className="block w-full overflow-hidden rounded-md border border-border bg-card text-start hover:border-primary">
                   <MediaThumb asset={asset} className="aspect-square w-full" />
-                  <span className="block truncate px-2 pt-1.5 text-xs">{asset.original_name}</span>
+                  <span dir="auto" className="block truncate px-2 pt-1.5 text-xs">{asset.original_name}</span>
                   <span className="block px-2 pb-1.5 text-xs text-muted-foreground">{asset.warning ? dict.mediaPage.needsAttention : asset.status === 'ready' ? dict.mediaPage.kinds[asset.kind] : dict.mediaPage.statuses[asset.status]}</span>
                 </button>
               </li>

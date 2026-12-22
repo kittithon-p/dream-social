@@ -117,7 +117,7 @@ export function RunsDialog({ rule, onClose }: { rule: Automation | null; onClose
       <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>{copy.history}</DialogTitle>
-          <DialogDescription>{rule?.name}</DialogDescription>
+          <DialogDescription dir="auto">{rule?.name}</DialogDescription>
         </DialogHeader>
         {rule ? <RunsBody rule={rule} /> : null}
       </DialogContent>

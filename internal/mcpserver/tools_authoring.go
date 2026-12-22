@@ -463,7 +463,7 @@ func (s *Server) generate(ctx context.Context, g *grant, in generateArgs) (Resul
 	}
 	draft := map[string]any{"brand_id": gen.brand.ID, "title": title, "targets": targets, "caption": captions[gen.platforms[0]].Text}
 	if gen.article != nil {
-		draft["link_url"] = gen.article.Url
+		draft["link_url"] = integrations.PublicURL(*gen.article)
 	}
 	out := map[string]any{"captions": captions}
 	saved, err := s.invoke(ctx, g, "POST", "/posts", nil, draft)

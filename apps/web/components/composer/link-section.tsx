@@ -130,7 +130,7 @@ export function LinkPreviewCard({ preview, loading, error, compact = false }: { 
           <Link2 className="size-3" aria-hidden />
           {preview.site_name || host}
         </p>
-        {preview.title ? <p className="line-clamp-2 text-sm font-medium">{preview.title}</p> : null}
+        {preview.title ? <p dir="auto" className="line-clamp-2 text-sm font-medium">{preview.title}</p> : null}
         {preview.description && !compact ? <p className="line-clamp-2 text-xs text-muted-foreground">{preview.description}</p> : null}
         {!compact ? (
           <a href={preview.final_url || preview.url} target="_blank" rel="noopener noreferrer" className="inline-flex items-center gap-1 text-xs text-primary underline-offset-4 hover:underline">

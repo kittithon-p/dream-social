@@ -35,6 +35,10 @@ type Credentials struct {
 	AdminAPIKey string `json:"admin_api_key,omitempty"` // Ghost: "<id>:<hex secret>"
 	Username    string `json:"username,omitempty"`      // WordPress application password
 	AppPassword string `json:"app_password,omitempty"`
+	// ServiceAccount is the Google key file as entered; only the address and private key are kept from it.
+	ServiceAccount string `json:"service_account,omitempty"`
+	ClientEmail    string `json:"client_email,omitempty"`
+	PrivateKey     string `json:"private_key,omitempty"`
 }
 
 func (s *Service) credentials(intg store.Integration) (Credentials, error) {

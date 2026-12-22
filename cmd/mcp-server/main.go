@@ -70,6 +70,7 @@ func run(args []string) error {
 	approvalSvc := approval.New(rt.Pool, content.Notifier, engine)
 	postsSvc := posts.New(rt.Pool, approvalSvc, engine, content.Media)
 	accounts := socialaccounts.New(rt.Pool, rt.Keys, content.Registry, content.Notifier, rt.Cfg.AppURL.String(), rt.Cfg.CookieSecure)
+	accounts.Plans = app.PlanGuard(rt.Cfg)
 	limiter := ratelimit.NewRedis(rt.Redis)
 	// Only token verification and resource metadata are used here: no registration, consent or CIMD fetching.
 	oauth := oauthserver.New(rt.Pool, oauthserver.Config{Issuer: rt.Cfg.AppURL.String()}, limiter, nil)
@@ -80,7 +81,7 @@ func run(args []string) error {
 		}
 	}
 	srv := mcpserver.New(mcpserver.Config{Pool: rt.Pool, OAuth: oauth, Keys: rt.Keys, Limiter: limiter, AllowedOrigins: origins, Version: app.Version,
-		Slots: content.Engine.Scheduling(), AI: content.AI, Integrations: content.Integrations,
+		Plans: app.PlanGuard(rt.Cfg), Slots: content.Engine.Scheduling(), AI: content.AI, Integrations: content.Integrations,
 		Mounts: []mcpserver.Routes{postsSvc.Routes, approvalSvc.Routes, content.Media.Routes, accounts.Routes, (&analytics.Reports{Pool: rt.Pool, YouTubeApproved: rt.Cfg.Analytics.YouTubeApproved}).Routes,
 			content.Automation.Routes, content.Integrations.Routes, content.AI.Routes}})
 

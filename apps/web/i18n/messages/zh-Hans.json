@@ -518,7 +518,9 @@
     "warnings": {
       "transcoder_not_responding": "此视频正在等待转码，但没有转码程序在运行。请用以下命令启动：docker compose --profile video up -d"
     },
-    "needsAttention": "需要处理"
+    "needsAttention": "需要处理",
+    "purgeDays": "文件将在 {days, plural, other {# 天}}后被永久删除。",
+    "purgeHours": "文件将在 {hours, plural, other {# 小时}}后被永久删除。"
   },
   "campaigns": {
     "title": "营销活动",
@@ -625,7 +627,7 @@
       "body": "通过平台的 OAuth 连接。令牌加密保存，绝不会传到浏览器。",
       "button": "连接 {platform}",
       "brandFirst": "请先在上方筛选器中选择品牌，再连接账号",
-      "notConfigured": "等待配置平台应用（第 3 阶段）",
+      "notConfigured": "等待配置平台应用",
       "redirecting": "正在跳转到 {platform}…"
     },
     "capabilityTitle": "API 功能支持情况",
@@ -795,14 +797,16 @@
       "wordpress": "WordPress",
       "custom_cms": "自建 CMS",
       "rss": "RSS / Atom 订阅源",
-      "generic_webhook": "Webhook"
+      "generic_webhook": "Webhook",
+      "google_sheets": "Google Sheets"
     },
     "typeHints": {
       "ghost": "使用 Ghost Admin API 和 Ghost webhook。",
       "wordpress": "通过 WordPress REST API 读取文章；webhook 由您签名。",
       "custom_cms": "由您的 CMS 发送带签名的 webhook。",
       "rss": "按计划检查。第一次检查只记录已有内容。",
-      "generic_webhook": "任何能发送签名请求的系统。"
+      "generic_webhook": "任何能发送签名请求的系统。",
+      "google_sheets": "读取表格中的行，用新行生成草稿。不会自行发布任何内容。"
     },
     "fields": {
       "name": "名称",
@@ -810,7 +814,10 @@
       "admin_api_key": "Admin API 密钥",
       "username": "用户名",
       "app_password": "应用程序密码",
-      "poll_minutes": "检查间隔（分钟）"
+      "poll_minutes": "检查间隔（分钟）",
+      "spreadsheet_id": "表格地址或 ID",
+      "range": "工作表标签或范围",
+      "service_account": "服务账号密钥（JSON）"
     },
     "keepSecret": "留空则保留已保存的值。",
     "created": "来源已添加",
@@ -865,7 +872,52 @@
     "article": "文章",
     "openOriginal": "打开原文",
     "writePost": "撰写帖子",
-    "notLinked": "新帖子不会与这篇文章关联，因此文章以后的修改不会影响它。"
+    "notLinked": "新帖子不会与这篇文章关联，因此文章以后的修改不会影响它。",
+    "fieldHints": {
+      "spreadsheet_id": "粘贴浏览器中的地址。",
+      "range": "留空则读取第一个工作表。",
+      "service_account": "在 Google Cloud 中创建，然后把表格共享给它的邮箱地址。"
+    },
+    "keyFile": "选择密钥文件",
+    "shareWith": "请将表格（查看权限）共享给",
+    "draftAccounts": "为这些账号生成草稿",
+    "draftAccountsHint": "不选账号时，行只会添加到“文章”中。",
+    "syncSheet": "立即检查表格",
+    "sheet": {
+      "turnOn": "预览并启用",
+      "look": "预览",
+      "title": "Google 表格预览",
+      "intro": "查看不会改动任何内容。请指定各列的含义，检查各行，然后启用。",
+      "mapping": "列",
+      "none": "不使用",
+      "fields": {
+        "key": "唯一 ID",
+        "title": "标题",
+        "text": "正文",
+        "url": "链接",
+        "tags": "标签",
+        "expires_at": "过期日期",
+        "image_url": "图片地址"
+      },
+      "check": "保存列设置并预览",
+      "needKeyTitle": "请为唯一 ID 和标题选择列。",
+      "summary": "{total, plural, other {# 行}} · 新增 {new} · 有变化 {changed} · 跳过 {invalid}",
+      "row": "行",
+      "state": "处理方式",
+      "states": {
+        "new": "新增",
+        "changed": "有变化",
+        "unchanged": "已导入",
+        "invalid": "跳过"
+      },
+      "firstRows": "此处显示前几行。",
+      "which": "哪些行要生成草稿？",
+      "later": "仅从现在起新增的行",
+      "existing": "也包括已有的 {count, plural, other {# 行}}",
+      "perCheck": "每次检查最多生成 {count} 篇草稿，其余随后处理。",
+      "activate": "启用",
+      "activated": "表格来源已启用"
+    }
   },
   "notifications": {
     "title": "通知",
@@ -897,7 +949,11 @@
     "noPermission": "没有权限",
     "noExpiry": "没有带到期日的令牌",
     "liveWarning": "{count, plural, other {# 个账号处于正式发布模式}}",
-    "failedCountMore": "{count, number}+ 条帖子"
+    "failedCountMore": "{count, number}+ 条帖子",
+    "noFigures": "此时段还没有数据",
+    "engagementCaption": "近 30 天的互动次数",
+    "costCaption": "平台 API 标价，近 30 天",
+    "openReport": "打开报告"
   },
   "meta": {
     "appName": "Dream Social",
@@ -955,8 +1011,7 @@
     "showPassword": "显示密码",
     "hidePassword": "隐藏密码",
     "skipToContent": "跳到主要内容",
-    "requiredMark": "必填",
-    "phase": "第 {phase} 阶段"
+    "requiredMark": "必填"
   },
   "states": {
     "errorTitle": "无法加载数据",
@@ -1003,6 +1058,24 @@
       "fetch_failed": "无法读取该页面。",
       "no_article": "该页面上没有找到文章。",
       "sync_not_supported": "只能检查启用中的 RSS 来源。",
+      "sheet_key_invalid": "无法使用此服务账号密钥。请粘贴 Google 服务账号的完整 JSON 密钥文件。",
+      "sheet_access_denied": "Google 拒绝访问。请把表格共享给服务账号地址，并确认已启用 Sheets API。",
+      "sheet_not_found": "找不到该表格或范围。",
+      "sheet_unreachable": "无法连接 Google Sheets，稍后会再试。",
+      "sheet_rate_limited": "Google Sheets 目前正在限制请求，稍后会再试。",
+      "sheet_too_large": "该范围超过 500 行或 2 MB。请选择更小的范围。",
+      "sheet_empty": "表格没有标题行。",
+      "sheet_header_changed": "表格的标题行有变化，因此该来源已暂停。请查看预览并重新启用。",
+      "sheet_column_missing": "标题行中缺少某个已指定的列。请修正表格或列设置。",
+      "sheet_activate_required": "请先预览表格并启用该来源。",
+      "sheet_only": "此操作仅适用于 Google Sheets 来源。",
+      "sheet_row_no_key": "唯一 ID 单元格为空或超过 200 个字符。",
+      "sheet_row_duplicate": "另一行使用了相同的 ID 或链接。",
+      "sheet_row_no_title": "标题单元格为空。",
+      "sheet_row_bad_url": "链接不是有效的 http 或 https 地址。",
+      "sheet_row_bad_date": "日期格式应为 2026-12-31 或 2026-12-31 18:00。",
+      "plan_limit_reached": "已达到套餐上限：{limit_key, select, brands {品牌} social_accounts {社交账号} members {成员和邀请} scheduled_posts_per_month {本月定时帖子} storage_bytes {存储空间} ai_usd_per_month {本月 AI 预算} api_calls_per_month {本月 API 请求} owned_free_workspaces {您的无套餐工作区} other {此项限制}}。",
+      "plan_feature_off": "您的套餐不包含{feature, select, ai {AI 助手} automation {自动化} integrations {内容来源} api_access {API 访问} other {此功能}}。",
       "no_webhook": "此来源没有 webhook 密钥。",
       "unauthenticated": "请先登录。",
       "session_expired": "登录已过期，请重新登录。",
@@ -1116,7 +1189,10 @@
       "invalid_idempotency_key": "Idempotency-Key 必须为 8 到 255 个字符。",
       "no_content": "帖子没有内容。",
       "person_required": "招生数据必须由已登录的真人核对。",
-      "data_changed": "您打开后数据发生了变化。请重新核对。"
+      "data_changed": "您打开后数据发生了变化。请重新核对。",
+      "all_brands_required": "只有拥有所有品牌访问权限的人才能订阅全部品牌。",
+      "webhook_limit": "每个工作区最多 {max} 个事件 webhook。",
+      "webhook_disabled": "此 webhook 已停用。请先启用。"
     },
     "google": {
       "google_disabled": "未启用 Google 登录。",
@@ -1231,10 +1307,7 @@
     "mainLabel": "主导航",
     "collapse": "收起侧栏",
     "expand": "展开侧栏",
-    "phaseBadge": "P{phase}",
-    "phaseTooltip": "第 {phase} 阶段提供",
-    "roadmap": "开发进度",
-    "roadmapCurrent": "当前：第 2 阶段 · 核心发布功能"
+    "roadmap": "开发进度"
   },
   "shell": {
     "workspace": "工作区",
@@ -1267,151 +1340,6 @@
     "timezone": "时区",
     "created": "工作区“{name}”已创建"
   },
-  "phase": {
-    "badge": "第 {phase} 阶段",
-    "availableIn": "第 {phase} 阶段提供",
-    "plannedTitle": "此页面将提供的功能",
-    "honestNote": "底层系统尚未建成，这里还没有真实数据，因此我们不显示任何占位数字。",
-    "roadmapLabel": "8 阶段路线图",
-    "names": {
-      "p1": "基础架构",
-      "p2": "核心发布功能",
-      "p3": "社交平台集成",
-      "p4": "MCP 和 CMS",
-      "p5": "AI 和自动化",
-      "p6": "数据分析",
-      "p7": "生产环境",
-      "p8": "SaaS"
-    }
-  },
-  "placeholders": {
-    "createPost": {
-      "description": "帖子写一次，按平台调整，定时前校验各平台的限制。",
-      "features": [
-        "选择多个社交账号，并按平台定制文案",
-        "添加图片、视频、轮播和带替代文本的 Reels",
-        "草稿自动保存并保留版本历史",
-        "立即发布、定时发布，或加入队列的下一个空闲时段"
-      ]
-    },
-    "calendar": {
-      "description": "按您自己的时区，用月、周、日视图查看整个内容计划。",
-      "features": [
-        "拖放改时间",
-        "按品牌、平台、状态和营销活动筛选",
-        "按品牌区分颜色",
-        "批量定时或取消"
-      ]
-    },
-    "queue": {
-      "description": "按各品牌的规则（如最小间隔和每日上限）控制发布队列。",
-      "features": [
-        "查看接下来要发布的内容",
-        "按品牌暂停、恢复和紧急停止",
-        "固定的循环发帖时段",
-        "发布前检测重复内容"
-      ]
-    },
-    "drafts": {
-      "description": "团队和 AI 代理的所有草稿，随时可以编辑或提交审批。",
-      "features": [
-        "按品牌搜索和筛选草稿",
-        "复制帖子",
-        "每篇草稿都有版本历史",
-        "提交进入审批流程"
-      ]
-    },
-    "approvals": {
-      "description": "帖子上线前，按各品牌的政策审核和批准。",
-      "features": [
-        "按品牌政策进行多级审批",
-        "附意见要求修改",
-        "AI 永远不能批准自己的作品",
-        "完整的审批历史"
-      ]
-    },
-    "published": {
-      "description": "发布成功的帖子，附各平台上实际帖子的链接。",
-      "features": [
-        "平台上实际帖子的链接",
-        "每条帖子的基本指标（第 6 阶段）",
-        "复制后再次发布",
-        "按品牌和日期范围筛选"
-      ]
-    },
-    "failed": {
-      "description": "发布失败的帖子，附平台给出的原因和安全的重试方式。",
-      "features": [
-        "平台 API 返回的失败原因",
-        "幂等重试，绝不重复发帖",
-        "令牌过期提醒",
-        "记录每一次发布尝试"
-      ]
-    },
-    "media": {
-      "description": "所有品牌的图片和视频，按文件夹整理，随时可添加到帖子中。",
-      "features": [
-        "上传图片和视频",
-        "文件夹和标签",
-        "按平台检查尺寸和宽高比",
-        "提供无障碍替代文本"
-      ]
-    },
-    "campaigns": {
-      "description": "把帖子归入带日期范围的营销活动，并跟踪整体效果。",
-      "features": [
-        "活动日期范围",
-        "一个活动覆盖多个平台",
-        "UTM 生成器",
-        "活动成效（第 6 阶段）"
-      ]
-    },
-    "analytics": {
-      "description": "基于平台真实数据的各品牌互动、增长和表现报告。",
-      "features": [
-        "每条帖子和每个账号的互动和触达",
-        "最佳发帖时间",
-        "可导出的报告",
-        "API 和 AI 费用跟踪"
-      ]
-    },
-    "ai": {
-      "description": "写作助手，遵循各品牌页面中设置的品牌语气和规则。",
-      "features": [
-        "以品牌语气撰写文案",
-        "检查禁用词和话题标签规则",
-        "每个品牌的每月 AI 预算",
-        "所有生成内容都经过审批"
-      ]
-    },
-    "automation": {
-      "description": "“触发器 / 条件 / 动作”式自动化，例如截止日期提醒。",
-      "features": [
-        "触发器、条件、动作编辑器",
-        "调用 webhook、更新 Google Sheets",
-        "执行记录",
-        "防止循环和重复执行"
-      ]
-    },
-    "socialAccounts": {
-      "description": "仅通过官方 API 连接社交账号，并监控令牌状态。",
-      "features": [
-        "Facebook 主页、Instagram、Threads、X、TikTok、YouTube、LINE OA",
-        "令牌过期前提醒",
-        "显示各平台 API 的实际能力",
-        "访问令牌加密存储"
-      ]
-    },
-    "integrations": {
-      "description": "连接 CMS 和外部服务，拉取文章并向外推送事件。",
-      "features": [
-        "Ghost CMS 和 WordPress",
-        "接收和发送 webhook",
-        "Google Sheets",
-        "通过 MCP 使用 ChatGPT"
-      ]
-    }
-  },
   "dashboard": {
     "greeting": "您好，{name}",
     "todayIs": "今天是 {date}",
@@ -1441,7 +1369,7 @@
     "setupDone": "已完成",
     "setupProgress": "已完成 {done}/{total} 步",
     "widgetsTitle": "发布情况",
-    "widgetsNote": "来自队列和日历的实时数据 · 带阶段标记的小组件将随该阶段推出。",
+    "widgetsNote": "来自队列、日历和报告的实时数据。",
     "widgets": {
       "todayPosts": "今日帖子",
       "pendingApproval": "待审批",
@@ -1719,7 +1647,7 @@
     "scopesCount": "{count, plural, other {# 个权限范围}}",
     "aiBadge": "AI 代理",
     "mcpTitle": "面向 ChatGPT 的 MCP 服务器",
-    "mcpBody": "MCP 服务器将在第 4 阶段推出，让 ChatGPT 通过权限范围很窄的 API 密钥创建草稿、定时发布和查看帖子状态。",
+    "mcpBody": "ChatGPT 等助手可以通过 MCP 服务器，使用权限范围很窄的 API 密钥创建草稿、定时发布和查看帖子状态。",
     "mcpPoints": [
       "使用在本页创建的 AI 代理 API 密钥",
       "AI 可以写草稿，但批准权仍在真人手中",
@@ -1929,7 +1857,48 @@
     "website.update": "更新了网站",
     "website.delete": "移除了网站",
     "workspace.create": "创建了工作区",
-    "workspace.update": "更新了工作区"
+    "workspace.update": "更新了工作区",
+    "ai_provider.create": "添加了 AI 服务商",
+    "ai_provider.update": "更改了 AI 服务商",
+    "ai_provider.delete": "删除了 AI 服务商",
+    "apikey.revoke": "撤销了 API 密钥",
+    "article.published": "文章已发布",
+    "article.updated": "文章有改动",
+    "article.unpublished": "文章已撤下",
+    "article.deleted": "文章已删除",
+    "article.import": "导入了文章",
+    "auth.register_requested": "申请注册",
+    "automation.create": "创建了自动化规则",
+    "automation.update": "更改了自动化规则",
+    "automation.delete": "删除了自动化规则",
+    "automation.active": "恢复了自动化规则",
+    "automation.paused": "暂停了自动化规则",
+    "automation.run": "自动化规则已执行",
+    "automation.rotate_secret": "为规则生成了新的 webhook 密钥",
+    "automation.update_post": "规则改写了帖子",
+    "automation.webhook_received": "规则收到了 webhook",
+    "integration.create": "添加了内容来源",
+    "integration.update": "更改了内容来源",
+    "integration.delete": "删除了内容来源",
+    "integration.activate": "启用了内容来源",
+    "integration.rotate_secret": "为来源生成了新的 webhook 密钥",
+    "integration.revoke_secret": "撤销了来源的旧密钥",
+    "integration.webhook_rejected": "拒绝了一个 webhook",
+    "tcas.created": "添加了 TCAS 招生项目",
+    "tcas.updated": "更改了 TCAS 招生项目",
+    "tcas.cancelled": "TCAS 招生项目已取消",
+    "tcas.cancel": "取消了 TCAS 招生项目",
+    "tcas.verify": "核对了 TCAS 招生项目",
+    "tcas.reconcile": "更新了 TCAS 提醒",
+    "tcas.invalid": "某条 TCAS 记录无效",
+    "user.2fa_recovery_regenerate": "生成了新的恢复代码",
+    "user.2fa_reset_by_operator": "运维人员重置了两步验证",
+    "webhook.create": "添加了发出的 webhook",
+    "webhook.delete": "删除了发出的 webhook",
+    "mcp.tool": "AI 助手使用了工具 {tool}",
+    "mcp.tool_dry_run": "AI 助手试运行了工具 {tool}，未做任何更改",
+    "webhook.enable": "重新启用了发出的 webhook",
+    "webhook.rotate_secret": "为发出的 webhook 生成了新密钥"
   },
   "languagePicker": {
     "search": "搜索语言",
@@ -1957,7 +1926,8 @@
     "post": "帖子",
     "brand": "品牌",
     "newBrand": "新建品牌",
-    "connectAccount": "连接账号"
+    "connectAccount": "连接账号",
+    "verifyRegistration": "完成账号创建"
   },
   "errorPage": {
     "title": "发生了意外情况"
@@ -2524,5 +2494,31 @@
     "analyst": "分析员",
     "viewer": "查看者",
     "ai_agent": "AI 代理"
+  },
+  "signUp": {
+    "emailSubtitle": "请输入您的邮箱地址。我们会发送一个链接，用于完成账号创建。",
+    "send": "发送链接给我",
+    "sending": "正在发送…",
+    "checkTitle": "请查收邮件",
+    "checkBody": "如果 {email} 可以用于注册，链接很快就会送达。链接在 24 小时内有效。",
+    "verifyTitle": "完成账号创建",
+    "verifySubtitle": "请填写您的姓名，为工作区命名，并设置密码。",
+    "verifyFor": "账号邮箱",
+    "missingToken": "此链接不完整。请从邮件中重新打开链接。",
+    "again": "重新申请链接",
+    "unverifiedGoogle": "此邮箱已有一个从未确认过的账号。我们已发送邮件，请通过其中的链接设置新密码；之后即可使用 Google 登录。",
+    "unverifiedNotice": "您的邮箱地址尚未确认。请重置密码以完成确认。",
+    "unverifiedAction": "重置密码",
+    "notYou": "不是您的邮箱？关闭此页面即可，不会创建任何账号。"
+  },
+  "remainingKeys": {
+    "title": "这些 API 密钥仍然有效",
+    "body": "修改密码不会让 API 密钥失效。请撤销您不认识的密钥。",
+    "meta": "{workspace} · 以 {prefix} 开头",
+    "lastUsed": "最近使用 {at, datetime}",
+    "neverUsed": "从未使用",
+    "revoke": "撤销所选",
+    "revoked": "已撤销。{count, plural, =0 {没有列出其他密钥。} other {还有 # 个密钥有效。}}",
+    "later": "此列表在 30 分钟内可用。之后请登录并在“API 和 MCP”页面管理密钥。"
   }
 }
