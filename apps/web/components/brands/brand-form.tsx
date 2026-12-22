@@ -184,7 +184,7 @@ export function BrandForm({ mode, brand, workspaceId, workspaceTimezone, readOnl
           <Field label={dict.brands.fields.name} error={err('name')} required>
             {(props) => <Input {...props} autoComplete="off" {...nameField} />}
           </Field>
-          <Field label={dict.brands.fields.slug} hint={dict.brands.fields.slugHint} error={err('slug')} required>
+          <Field label={dict.brands.fields.slug} hint={dict.brands.fields.slugHint} error={err('slug')} optional={mode === 'create'} required={mode === 'edit'}>
             {(props) => (
               <Input
                 {...props}

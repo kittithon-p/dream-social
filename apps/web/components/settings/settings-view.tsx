@@ -22,10 +22,10 @@ export function SettingsView() {
   const { dict } = useI18n()
   const router = useRouter()
   const requested = useSearchParams().get('tab')
-  const { user } = useApp()
+  const { user, workspaceQuery } = useApp()
   // Plans show only where the server has them switched on (it answers 404 otherwise).
   const plans = usePlan().data?.enabled === true
-  const operator = useOperatorPlans(user.is_super_admin).data !== undefined
+  const operator = useOperatorPlans(user.is_super_admin && workspaceQuery.data?.plans_enabled === true).data !== undefined
   // The setup of the server is for whoever runs it; the API refuses everyone else.
   const tabs = TABS.filter((item) => (item === 'plan' ? plans : item === 'setup' ? user.is_super_admin : item === 'operator' ? operator : true))
   const tab: SettingsTab = tabs.includes(requested as SettingsTab) ? (requested as SettingsTab) : 'profile'

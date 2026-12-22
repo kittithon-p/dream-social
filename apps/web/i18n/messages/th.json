@@ -1450,7 +1450,7 @@
     "fields": {
       "name": "ชื่อแบรนด์",
       "slug": "Slug",
-      "slugHint": "ใช้อ้างอิงใน API และ URL เช่น acme-studio",
+      "slugHint": "ใช้อ้างอิงใน API และ URL เช่น acme-studio เว้นว่างได้ ระบบจะสร้างให้",
       "color": "สีประจำแบรนด์",
       "colorHint": "ใช้แยกแบรนด์ในปฏิทินและรายการโพสต์",
       "description": "คำอธิบาย",

@@ -158,7 +158,8 @@ export const createBrandSchema = (dict: Dictionary) =>
   z
     .object({
       name: requiredText(dict, 120),
-      slug: z.string().trim().min(1, dict.validation.required).max(60, format(dict.validation.maxLength, { max: 60 })).regex(SLUG_PATTERN, dict.validation.slug),
+      // Empty is fine: the server makes one, also for names written in scripts a slug cannot hold.
+      slug: z.string().trim().max(60, format(dict.validation.maxLength, { max: 60 })).refine((value) => value === '' || SLUG_PATTERN.test(value), dict.validation.slug),
       color: z.string().regex(HEX_COLOR_PATTERN, dict.validation.color),
       description: optionalText(dict, 2000),
       timezone: timezone(dict),

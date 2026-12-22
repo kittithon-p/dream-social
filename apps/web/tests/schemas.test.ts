@@ -208,6 +208,10 @@ describe('form helpers', () => {
     expect(parseWordList(' a, b\n\nc ,a ')).toEqual(['a', 'b', 'c'])
   })
 
+  it('lets the server make the slug of a name no slug can hold', () => {
+    expect(createBrandSchema(th).safeParse({ ...defaultBrandValues(), name: 'แบรนด์', slug: '' }).success).toBe(true)
+  })
+
   it('slugifies names', () => {
     expect(slugify('Green 4 Living!')).toBe('green-4-living')
     expect(slugify('ร้านหนังสือ')).toBe('')

@@ -921,6 +921,8 @@ components:
           required: [workspace, access]
           properties:
             workspace: {$ref: '#/components/schemas/Workspace'}
+            plans_enabled: {type: boolean, description: 'Plans and quotas are switched on; only then does GET .../plan answer'}
+            billing_enabled: {type: boolean, description: 'A payment provider is configured; only then does GET .../billing answer'}
             access: {type: object, required: [role_key, role_name, permissions, all_brands, brand_ids], properties: {role_key: {type: string}, role_name: {type: string}, permissions: {type: array, items: {type: string}}, all_brands: {type: boolean}, brand_ids: {type: array, items: {type: string, format: uuid}}}}
     AISettings:
       type: object

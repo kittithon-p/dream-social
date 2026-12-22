@@ -1450,7 +1450,7 @@
     "fields": {
       "name": "Brand name",
       "slug": "Slug",
-      "slugHint": "Used in the API and URLs, e.g. acme-studio",
+      "slugHint": "Used in the API and URLs, e.g. acme-studio. Leave blank and one is made for you.",
       "color": "Brand colour",
       "colorHint": "Distinguishes the brand in calendars and post lists",
       "description": "Description",

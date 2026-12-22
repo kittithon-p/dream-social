@@ -22,6 +22,11 @@ func TestPlansOffChangesNothing(t *testing.T) {
 	c := e.login("owner@example.com", testPassword)
 	base := "/api/v1/workspaces/" + ws.String()
 	c.do("GET", base+"/plan", nil).expectErr(t, 404, "not_found")
+	if data[struct {
+		PlansEnabled bool `json:"plans_enabled"`
+	}](t, c.do("GET", base, nil).expect(t, 200)).PlansEnabled {
+		t.Fatal("plans reported on")
+	}
 	c.do("GET", "/api/v1/operator/plans", nil).expectErr(t, 404, "not_found")
 	// A plan in the database does nothing while the switch is off.
 	q := store.New(e.pool)
@@ -49,6 +54,12 @@ func TestPlanLimits(t *testing.T) {
 	_, ws := e.createUser("owner@example.com", "Owner", "One")
 	c := e.login("owner@example.com", testPassword)
 	base := "/api/v1/workspaces/" + ws.String()
+
+	if !data[struct {
+		PlansEnabled bool `json:"plans_enabled"`
+	}](t, c.do("GET", base, nil).expect(t, 200)).PlansEnabled {
+		t.Fatal("plans not reported")
+	}
 
 	// Parallel creation cannot pass the limit.
 	var wg sync.WaitGroup

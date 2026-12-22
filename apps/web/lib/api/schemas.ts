@@ -126,6 +126,9 @@ export type WorkspaceAccess = z.infer<typeof workspaceAccessSchema>
 export const workspaceDetailSchema = z.object({
   workspace: workspaceSchema,
   access: workspaceAccessSchema,
+  /** Plans are switched on; only then is there a plan to ask about. */
+  plans_enabled: z.boolean().default(false),
+  billing_enabled: z.boolean().default(false),
 })
 export type WorkspaceDetail = z.infer<typeof workspaceDetailSchema>
 

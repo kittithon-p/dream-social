@@ -78,7 +78,7 @@ type Deps struct {
 // New returns the root handler.
 func New(d Deps) http.Handler {
 	authSvc := &auth.Service{Pool: d.Pool, Cfg: d.Cfg, Keys: d.Keys, Limiter: d.Limiter, Google: d.Google, Log: d.Log}
-	wsSvc := &workspace.Service{Pool: d.Pool, Keys: d.Keys, AppURL: d.Cfg.AppURL.String(), Plans: d.Plans}
+	wsSvc := &workspace.Service{Pool: d.Pool, Keys: d.Keys, AppURL: d.Cfg.AppURL.String(), Plans: d.Plans, BillingOn: d.Billing != nil}
 	registry := d.Registry
 	if registry == nil {
 		registry, _ = social.NewRegistry(false)

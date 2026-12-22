@@ -28,6 +28,8 @@ type Service struct {
 	Extra func(r chi.Router)
 	// Plans holds the limits of a hosted installation; nil (the normal case) allows everything.
 	Plans *plans.Guard
+	// BillingOn says a payment provider is configured.
+	BillingOn bool
 }
 
 func (s *Service) q() *store.Queries { return store.New(s.Pool) }

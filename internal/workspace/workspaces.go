@@ -169,7 +169,9 @@ func (s *Service) handleGetWorkspace(w http.ResponseWriter, r *http.Request) err
 	if brands == nil {
 		brands = []uuid.UUID{}
 	}
-	httpx.Data(w, http.StatusOK, map[string]any{"workspace": toWorkspaceDTO(ws), "access": AccessDTO{RoleKey: a.RoleKey, RoleName: a.RoleName, Permissions: a.Permissions(), AllBrands: a.AllBrands, BrandIDs: brands}})
+	httpx.Data(w, http.StatusOK, map[string]any{"workspace": toWorkspaceDTO(ws), "access": AccessDTO{RoleKey: a.RoleKey, RoleName: a.RoleName, Permissions: a.Permissions(), AllBrands: a.AllBrands, BrandIDs: brands},
+		// Lets the client ask about the plan only where there is one, instead of reading a 404 on every load.
+		"plans_enabled": s.Plans != nil, "billing_enabled": s.BillingOn})
 	return nil
 }
 
