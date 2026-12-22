@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import {
+  accessState,
   AI_AGENT_FORBIDDEN_SCOPES,
   canAccessBrand,
   grantablePermissions,
@@ -57,5 +58,16 @@ describe('permission helpers', () => {
   it('knows all 30 backend permission keys', () => {
     expect(PERMISSIONS).toHaveLength(30)
     expect(new Set(PERMISSIONS).size).toBe(30)
+  })
+})
+
+describe('accessState', () => {
+  it('says nothing about access until the server has answered', () => {
+    expect(accessState({ data: undefined, isError: false })).toBe('loading')
+    expect(accessState({ data: undefined, isError: true })).toBe('error')
+  })
+
+  it('keeps what is known when a later refetch fails', () => {
+    expect(accessState({ data: { access: {} }, isError: true })).toBe('ready')
   })
 })

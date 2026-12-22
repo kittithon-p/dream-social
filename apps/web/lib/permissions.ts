@@ -44,6 +44,15 @@ export interface AccessLike {
   brand_ids: readonly string[]
 }
 
+/**
+ * Whether the caller's permissions are known. "No access" may only be shown once they are: an empty permission list
+ * from a request that has not answered (or failed) says nothing about what the person may do.
+ */
+export function accessState(query: { data: unknown; isError: boolean }): 'loading' | 'error' | 'ready' {
+  if (query.data !== undefined) return 'ready'
+  return query.isError ? 'error' : 'loading'
+}
+
 export function hasPermission(access: AccessLike | null | undefined, permission: string): boolean {
   if (!access) return false
   return access.permissions.includes(permission)

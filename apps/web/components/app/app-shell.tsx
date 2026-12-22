@@ -9,7 +9,8 @@ import { useI18n } from '@/components/providers/i18n-provider'
 import { useBrands, useMe, useWorkspaceDetail } from '@/lib/api/hooks'
 import { isApiError } from '@/lib/api/client'
 import { redirectToLogin } from '@/lib/auth-redirect'
-import { hasPermission } from '@/lib/permissions'
+import { queryKeys } from '@/lib/api/query-keys'
+import { accessState, hasPermission } from '@/lib/permissions'
 import {
   resolveBrandSelection,
   resolveWorkspaceId,
@@ -77,6 +78,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 }
 
 function WorkspaceScope({ me, workspaceId, children }: { me: AppContextValue['me']; workspaceId: string; children: React.ReactNode }) {
+  const { dict } = useI18n()
   const queryClient = useQueryClient()
   const setWorkspaceInStore = useWorkspaceStore((state) => state.setWorkspace)
   const setBrandInStore = useWorkspaceStore((state) => state.setBrand)
@@ -123,6 +125,23 @@ function WorkspaceScope({ me, workspaceId, children }: { me: AppContextValue['me
   }, [access, brandSelection, brands, brandsQuery, can, me, setBrand, setWorkspace, workspaceId, workspaceQuery, workspaceSummary])
 
   if (!value) return null
+  // Pages and the menu decide from the permissions, so neither is drawn until the server has answered.
+  const state = accessState(workspaceQuery)
+  if (state === 'loading') return <FullPageStatus label={dict.common.loading} />
+  if (state === 'error') {
+    return (
+      <main className="mx-auto flex min-h-dvh max-w-lg items-center px-6">
+        <ErrorState
+          error={workspaceQuery.error}
+          onRetry={() => {
+            void queryClient.invalidateQueries({ queryKey: queryKeys.me })
+            void workspaceQuery.refetch()
+          }}
+          className="w-full"
+        />
+      </main>
+    )
+  }
   return (
     <AppContext.Provider value={value}>
       <ShellChrome>{children}</ShellChrome>
