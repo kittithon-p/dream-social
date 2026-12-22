@@ -18,6 +18,7 @@ import (
 
 	"github.com/kittithon-p/dream-social/internal/outbox"
 	"github.com/kittithon-p/dream-social/internal/platform/db"
+	"github.com/kittithon-p/dream-social/internal/platform/storage"
 	"github.com/kittithon-p/dream-social/internal/store"
 )
 
@@ -68,6 +69,10 @@ func (s *Service) Clean(ctx context.Context, assetID uuid.UUID) (store.MediaAsse
 		err = s.cleanVideo(ctx, &up)
 	} else {
 		err = s.cleanStoredPicture(ctx, &up)
+	}
+	if errors.Is(err, storage.ErrNotFound) {
+		// For example after restoring a backup that names files removed since: no later try can bring it back.
+		return m, &permanentError{"the file is gone"}
 	}
 	if err != nil {
 		return m, err
@@ -185,28 +190,55 @@ func (s *Service) cleanCopy(ctx context.Context, up *store.MediaSetCleanedParams
 // handleCleanEvent is the outbox handler of TopicClean. One task works through files one after the other, so that
 // cleaning never holds more than one of the worker's slots, however many files wait.
 func (s *Service) handleCleanEvent(ctx context.Context, _ store.OutboxEvent) error {
+	// Files that failed for a reason that may pass, since the last one that worked.
+	var failed []uuid.UUID
+	var last error
+	giveBack := func() error {
+		errs := []error{last}
+		for _, id := range failed {
+			errs = append(errs, s.q().MediaCleanGiveBack(context.WithoutCancel(ctx), id))
+		}
+		return errors.Join(errs...)
+	}
 	for started := time.Now(); time.Since(started) < cleanRun && ctx.Err() == nil; {
 		rows, err := s.q().MediaClaimUncleaned(ctx, 1)
-		if err != nil || len(rows) == 0 {
-			return err
+		if err != nil {
+			last = err
+			return giveBack()
 		}
+		if len(rows) == 0 {
+			break
+		}
+		begun := time.Now()
 		_, err = s.Clean(ctx, rows[0].ID)
 		var bad *permanentError
 		switch {
 		case err == nil, db.IsNotFound(err):
+			failed = nil // storage works: what failed before keeps its attempt
 		case errors.As(err, &bad):
 			// This file cannot be cleaned and stays unpublishable; the others go on.
 			s.Log.ErrorContext(ctx, "media could not be cleaned and will not be published until it is", "asset_id", rows[0].ID, "err", err)
 		default:
-			// Storage or database trouble says nothing about the file: it keeps its attempt and the task is retried later.
-			if gerr := s.q().MediaCleanGiveBack(context.WithoutCancel(ctx), rows[0].ID); gerr != nil {
-				err = errors.Join(err, gerr)
+			s.Log.WarnContext(ctx, "media could not be cleaned yet", "asset_id", rows[0].ID, "err", err)
+			last = err
+			// A file that takes longer than a whole run is its own problem and keeps the attempt.
+			if time.Since(begun) < cleanRun {
+				failed = append(failed, rows[0].ID)
 			}
-			return err
+			// Nothing but failures: storage or the database is in trouble, which says nothing about the files.
+			if len(failed) >= cleanGiveUp {
+				return giveBack()
+			}
 		}
+	}
+	if len(failed) > 0 {
+		return giveBack()
 	}
 	return nil
 }
+
+// cleanGiveUp failures in a row end a cleaning task; it is tried again later.
+const cleanGiveUp = 3
 
 // cleanRun is how long one cleaning task goes on taking new files.
 const cleanRun = 5 * time.Minute

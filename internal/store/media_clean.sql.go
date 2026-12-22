@@ -16,7 +16,7 @@ const mediaClaimUncleaned = `-- name: MediaClaimUncleaned :many
 UPDATE media_assets SET metadata_clean_attempts = metadata_clean_attempts + 1
 WHERE id IN (SELECT a.id FROM media_assets a WHERE a.metadata_cleaned_at IS NULL AND a.deleted_at IS NULL AND a.purged_at IS NULL
     AND (a.status = 'ready' OR (a.status = 'processing' AND a.created_at < now() - interval '15 minutes'))
-    AND a.metadata_clean_attempts < 5 ORDER BY a.metadata_clean_attempts, a.id LIMIT $1 FOR UPDATE SKIP LOCKED)
+    AND a.metadata_clean_attempts < 5 ORDER BY a.metadata_clean_attempts, random() LIMIT $1 FOR UPDATE SKIP LOCKED)
 RETURNING id, workspace_id
 `
 
