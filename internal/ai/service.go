@@ -227,6 +227,7 @@ func (s *Service) Generate(ctx context.Context, req Request) (Result, error) {
 		prompt      Prompt
 		budget      float64
 		settings    workspace.AISettings
+		savedTags   []string
 		reserved    int64
 		reservedTHB *int64
 		denied      error
@@ -261,14 +262,9 @@ func (s *Service) Generate(ctx context.Context, req Request) (Result, error) {
 		if prov, err = s.provider(row); err != nil {
 			return err
 		}
-		if hashtagTasks[req.Task] {
-			sets, err := q.ListHashtagSets(ctx, store.ListHashtagSetsParams{WorkspaceID: req.WorkspaceID, BrandID: req.BrandID})
-			if err != nil {
-				return err
-			}
-			settings.HashtagRules = withSavedSets(settings.HashtagRules, sets)
+		if prompt, savedTags, err = brandPrompt(ctx, q, settings, task, req); err != nil {
+			return err
 		}
-		prompt = buildPrompt(settings, task, req)
 		prompt.Model = model.Name
 		month := monthOf(s.Now(), brand.Timezone)
 		// Upper bound: a token is at least one byte of input, and output is capped by the request.
@@ -333,7 +329,8 @@ func (s *Service) Generate(ctx context.Context, req Request) (Result, error) {
 	}
 	res.Text, res.Provider, res.Model, res.Truncated = strings.TrimSpace(out.Text), row.Provider, model.Name, out.Truncated
 	res.CostUSD, res.CostTHB = money(settle.CostUsdMicros), money(settle.CostThbMicros)
-	sources := slices.Clone(req.Sources)
+	// The hashtags the brand saved are facts of its own: a year or number in one is not invented.
+	sources := append(slices.Clone(req.Sources), savedTags...)
 	if req.TrustInput {
 		sources = append(sources, req.Text, req.Instructions)
 	}

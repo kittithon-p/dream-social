@@ -1,6 +1,7 @@
 package ai
 
 import (
+	"context"
 	"fmt"
 	"regexp"
 	"strings"
@@ -100,4 +101,23 @@ func withSavedSets(rules string, sets []store.HashtagSet) string {
 		b.WriteString("\n" + clip(set.Name, 60) + ": #" + strings.Join(set.Tags, " #"))
 	}
 	return b.String()
+}
+
+// brandPrompt builds the prompt of a task for a brand, saved hashtag sets included, and returns their tags. The
+// estimate and the generation share it, so the price shown is the price reserved.
+func brandPrompt(ctx context.Context, q *store.Queries, s workspace.AISettings, task taskSpec, req Request) (Prompt, []string, error) {
+	var tags []string
+	if hashtagTasks[req.Task] {
+		sets, err := q.ListHashtagSets(ctx, store.ListHashtagSetsParams{WorkspaceID: req.WorkspaceID, BrandID: req.BrandID})
+		if err != nil {
+			return Prompt{}, nil, err
+		}
+		s.HashtagRules = withSavedSets(s.HashtagRules, sets)
+		for _, set := range sets {
+			for _, t := range set.Tags {
+				tags = append(tags, "#"+t)
+			}
+		}
+	}
+	return buildPrompt(s, task, req), tags, nil
 }

@@ -54,7 +54,10 @@ func (s *Service) Estimate(ctx context.Context, req Request) (Estimate, error) {
 		return out, err
 	}
 	out.SpentUSD = float64(spent.SpentUsdMicros) / 1e6
-	prompt := buildPrompt(settings, task, req)
+	prompt, _, err := brandPrompt(ctx, q, settings, task, req)
+	if err != nil {
+		return out, err
+	}
 	if usd, _ := model.cost(len(prompt.System)+len(prompt.User)+200, prompt.MaxOutputTokens); usd != nil {
 		v := math.Round(float64(*usd)) / 1e6
 		out.MaxCostUSD = &v

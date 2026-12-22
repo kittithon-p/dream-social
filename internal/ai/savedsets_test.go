@@ -18,3 +18,12 @@ func TestSavedHashtagSetsReachThePrompt(t *testing.T) {
 		t.Fatal("nothing saved adds nothing")
 	}
 }
+
+func TestNumbersInSavedHashtagsAreNotInvented(t *testing.T) {
+	if got := CheckFacts("Join us #sale2027", []string{"#sale2027"}); len(got) != 0 {
+		t.Fatalf("%+v", got)
+	}
+	if got := CheckFacts("Join us #sale2027", nil); len(got) == 0 {
+		t.Fatal("without the saved set the number is unsupported")
+	}
+}

@@ -16,6 +16,7 @@ const alertClaimLongPauses = `-- name: AlertClaimLongPauses :many
 
 UPDATE queue_pauses SET alerted_at = now()
 WHERE resumed_at IS NULL AND alerted_at IS NULL AND resume_at IS NULL AND paused_at < $1
+  AND NOT (paused_by_type = 'system' AND reason = 'account_health')
 RETURNING id, workspace_id, brand_id, paused_at
 `
 
@@ -27,7 +28,8 @@ type AlertClaimLongPausesRow struct {
 }
 
 // Operational alerts (internal/notify/alerts.go).
-// A pause that ends by itself is not reported.
+// A pause that ends by itself is not reported, nor is the automatic hold of a broken account: its managers were told
+// about the account.
 func (q *Queries) AlertClaimLongPauses(ctx context.Context, pausedBefore time.Time) ([]AlertClaimLongPausesRow, error) {
 	rows, err := q.db.Query(ctx, alertClaimLongPauses, pausedBefore)
 	if err != nil {
