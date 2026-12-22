@@ -1986,7 +1986,7 @@
     "retrying": "ส่งไม่สำเร็จชั่วคราว จะลองใหม่ (ครั้งที่ {attempt}/{max})",
     "retrying_later": "{detail} จะลองใหม่",
     "retries_exhausted": "ลองส่งครบ {max} ครั้งแล้วยังไม่สำเร็จ: {detail}",
-    "attempts_exhausted": "ลองส่งครบ {max} ครั้งแล้วยังไม่สำเร็จ",
+    "attempts_exhausted": "ยังเผยแพร่ไม่ได้หลังลองแล้ว {max} ครั้ง ระบบจะไม่ลองเองอีก ผู้ใช้สั่งส่งใหม่ได้",
     "publish_failed": "{detail}",
     "media_not_ready": "สื่อยังประมวลผลไม่เสร็จ",
     "media_unavailable": "สร้างลิงก์สื่อไม่สำเร็จ",

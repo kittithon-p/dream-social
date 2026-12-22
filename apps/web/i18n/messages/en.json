@@ -1986,7 +1986,7 @@
     "retrying": "Sending failed for now; trying again (attempt {attempt} of {max}).",
     "retrying_later": "{detail} Trying again later.",
     "retries_exhausted": "Still failing after {max, plural, one {# attempt} other {# attempts}}: {detail}",
-    "attempts_exhausted": "Still not published after {max, plural, one {# attempt} other {# attempts}}.",
+    "attempts_exhausted": "It was not published after {max, plural, one {# attempt} other {# attempts}}. A person can send it again.",
     "publish_failed": "{detail}",
     "media_not_ready": "The media is still being processed.",
     "media_unavailable": "The media link could not be created.",

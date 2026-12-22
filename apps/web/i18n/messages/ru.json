@@ -1886,7 +1886,7 @@
     "retrying": "Отправка пока не удалась; повторяем (попытка {attempt} из {max}).",
     "retrying_later": "{detail} Повторим позже.",
     "retries_exhausted": "Ошибка после {max, plural, one {# попытки} few {# попыток} many {# попыток} other {# попытки}}: {detail}",
-    "attempts_exhausted": "Не опубликовано после {max, plural, one {# попытки} few {# попыток} many {# попыток} other {# попытки}}.",
+    "attempts_exhausted": "Пост не опубликован после {max, plural, one {# попытки} few {# попыток} many {# попыток} other {# попытки}}. Отправить снова может человек.",
     "publish_failed": "{detail}",
     "media_not_ready": "Медиа ещё обрабатывается.",
     "media_unavailable": "Не удалось создать ссылку на медиа.",

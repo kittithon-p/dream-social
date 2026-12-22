@@ -406,7 +406,9 @@ func buildFailure(r *run, se *social.Error, retryAt time.Time) finish {
 		f.reason, f.reasonParams = reason, params
 	}
 	if se.Kind == social.Retryable {
+		// "Still being processed" or "trying later" alone would read as if something were still coming.
 		f.jobStatus = JobDead
+		f.reason, f.reasonParams = "retries_exhausted", map[string]any{"max": int(r.job.MaxAttempts), "detail": se.Message}
 	}
 	return f
 }
@@ -447,6 +449,12 @@ func (e *Engine) prepareCredential(ctx context.Context, r *run) (bool, error) {
 			if res.NeedsReconnect {
 				f := failTarget("auth_expired", CodeAuthExpired, msgAuthExpired, "token_refresh")
 				f.data = map[string]any{"refresh_error": res.Failure.Code}
+				return e.applyLocked(ctx, tx, r, f)
+			}
+			if r.job.AttemptCount >= r.job.MaxAttempts {
+				f := failTarget(string(res.Failure.Kind), res.Failure.Code, res.Failure.Message, "token_refresh")
+				f.reason, f.reasonParams = "retries_exhausted", map[string]any{"max": int(r.job.MaxAttempts), "detail": res.Failure.Message}
+				f.jobStatus = JobDead
 				return e.applyLocked(ctx, tx, r, f)
 			}
 			runAt := e.now().Add(e.backoff(int(r.job.AttemptCount)))
@@ -931,7 +939,8 @@ func (e *Engine) reconcile(ctx context.Context, r *run) error {
 	case res.Definitive:
 		if attempts >= maxAttempts {
 			return e.finishTx(ctx, r, finish{targetStatus: StatusFailed, reason: "attempts_exhausted", reasonParams: map[string]any{"max": maxAttempts}, code: CodeNotPublished,
-				message: msgReconcileMissing, jobStatus: JobDead, errKind: "unknown", attemptOutcome: "reconciled_not_found", level: "error", step: "reconcile",
+				// No automatic attempt follows, so nothing may say that one does.
+				message: statusText("attempts_exhausted", map[string]any{"max": maxAttempts}), jobStatus: JobDead, errKind: "unknown", attemptOutcome: "reconciled_not_found", level: "error", step: "reconcile",
 				logMsg: "not published and retries exhausted (dead letter)", notify: true})
 		}
 		return e.finishTx(ctx, r, finish{targetStatus: StatusQueued, reason: msgReconcileMissing, code: CodeNotPublished, message: msgReconcileMissing,

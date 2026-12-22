@@ -1982,7 +1982,7 @@
     "retrying": "Senden vorerst fehlgeschlagen; neuer Versuch (Versuch {attempt} von {max}).",
     "retrying_later": "{detail} Später wird es erneut versucht.",
     "retries_exhausted": "Nach {max, plural, one {# Versuch} other {# Versuchen}} weiterhin fehlgeschlagen: {detail}",
-    "attempts_exhausted": "Nach {max, plural, one {# Versuch} other {# Versuchen}} immer noch nicht veröffentlicht.",
+    "attempts_exhausted": "Nach {max, plural, one {# Versuch} other {# Versuchen}} nicht veröffentlicht. Eine Person kann ihn erneut senden.",
     "publish_failed": "{detail}",
     "media_not_ready": "Die Medien werden noch verarbeitet.",
     "media_unavailable": "Der Medienlink konnte nicht erstellt werden.",

@@ -1982,7 +1982,7 @@
     "retrying": "送信に失敗したため再試行しています（{max} 回中 {attempt} 回目）。",
     "retrying_later": "{detail} 後で再試行します。",
     "retries_exhausted": "{max, plural, other {# 回}}試行しても失敗しました：{detail}",
-    "attempts_exhausted": "{max, plural, other {# 回}}試行しても公開できませんでした。",
+    "attempts_exhausted": "{max, plural, other {# 回}}試しましたが公開できませんでした。担当者が再送信できます。",
     "publish_failed": "{detail}",
     "media_not_ready": "メディアはまだ処理中です。",
     "media_unavailable": "メディアのリンクを作成できませんでした。",

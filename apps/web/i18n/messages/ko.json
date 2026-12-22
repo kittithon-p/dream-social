@@ -1982,7 +1982,7 @@
     "retrying": "전송에 실패해 다시 시도하는 중입니다({max}회 중 {attempt}번째).",
     "retrying_later": "{detail} 나중에 다시 시도합니다.",
     "retries_exhausted": "{max, plural, other {#회}} 시도 후에도 실패했습니다: {detail}",
-    "attempts_exhausted": "{max, plural, other {#회}} 시도 후에도 게시하지 못했습니다.",
+    "attempts_exhausted": "{max, plural, other {#회}} 후에도 게시되지 않았습니다. 사람이 다시 보낼 수 있습니다.",
     "publish_failed": "{detail}",
     "media_not_ready": "미디어를 아직 처리 중입니다.",
     "media_unavailable": "미디어 링크를 만들 수 없습니다.",

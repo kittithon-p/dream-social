@@ -1886,7 +1886,7 @@
     "retrying": "Pengiriman gagal untuk saat ini; mencoba lagi (percobaan {attempt} dari {max}).",
     "retrying_later": "{detail} Akan dicoba lagi nanti.",
     "retries_exhausted": "Masih gagal setelah {max, plural, other {# percobaan}}: {detail}",
-    "attempts_exhausted": "Belum juga terbit setelah {max, plural, other {# percobaan}}.",
+    "attempts_exhausted": "Belum terbit setelah {max, plural, other {# percobaan}}. Seseorang dapat mengirimnya lagi.",
     "publish_failed": "{detail}",
     "media_not_ready": "Media masih diproses.",
     "media_unavailable": "Tautan media tidak bisa dibuat.",

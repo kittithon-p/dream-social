@@ -1886,7 +1886,7 @@
     "retrying": "فشل الإرسال مؤقتًا؛ إعادة المحاولة (المحاولة {attempt} من {max}).",
     "retrying_later": "{detail} ستُعاد المحاولة لاحقًا.",
     "retries_exhausted": "ما زال يفشل بعد {max, plural, zero {بلا محاولات} one {محاولة واحدة} two {محاولتين} few {# محاولات} many {# محاولة} other {# محاولة}}: {detail}",
-    "attempts_exhausted": "لم يُنشر بعد {max, plural, zero {بلا محاولات} one {محاولة واحدة} two {محاولتين} few {# محاولات} many {# محاولة} other {# محاولة}}.",
+    "attempts_exhausted": "لم يُنشر بعد {max, plural, zero {بلا محاولات} one {محاولة واحدة} two {محاولتين} few {# محاولات} many {# محاولة} other {# محاولة}}. يمكن لأحد الأشخاص إرساله من جديد.",
     "publish_failed": "{detail}",
     "media_not_ready": "ما زالت الوسائط قيد المعالجة.",
     "media_unavailable": "تعذر إنشاء رابط الوسائط.",

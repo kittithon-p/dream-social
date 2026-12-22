@@ -1982,7 +1982,7 @@
     "retrying": "Gửi bị lỗi; đang thử lại (lần {attempt}/{max}).",
     "retrying_later": "{detail} Sẽ thử lại sau.",
     "retries_exhausted": "Vẫn thất bại sau {max, plural, other {# lần thử}}: {detail}",
-    "attempts_exhausted": "Không đăng được sau {max, plural, other {# lần thử}}.",
+    "attempts_exhausted": "Vẫn chưa đăng được sau {max, plural, other {# lần thử}}. Người dùng có thể gửi lại.",
     "publish_failed": "{detail}",
     "media_not_ready": "Phương tiện vẫn đang được xử lý.",
     "media_unavailable": "Không tạo được liên kết phương tiện.",

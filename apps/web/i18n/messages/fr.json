@@ -1982,7 +1982,7 @@
     "retrying": "Envoi impossible pour le moment ; nouvel essai (tentative {attempt} sur {max}).",
     "retrying_later": "{detail} Nouvel essai plus tard.",
     "retries_exhausted": "Toujours en échec après {max, plural, one {# tentative} other {# tentatives}} : {detail}",
-    "attempts_exhausted": "Toujours non publiée après {max, plural, one {# tentative} other {# tentatives}}.",
+    "attempts_exhausted": "Non publié après {max, plural, one {# tentative} other {# tentatives}}. Une personne peut l’envoyer à nouveau.",
     "publish_failed": "{detail}",
     "media_not_ready": "Le média est encore en cours de traitement.",
     "media_unavailable": "Impossible de créer le lien du média.",

@@ -1982,7 +1982,7 @@
     "retrying": "这次发送失败；正在重试（第 {attempt} 次，共 {max} 次）。",
     "retrying_later": "{detail} 稍后再试。",
     "retries_exhausted": "尝试 {max, plural, other {# 次}}后仍然失败：{detail}",
-    "attempts_exhausted": "尝试 {max, plural, other {# 次}}后仍未发布。",
+    "attempts_exhausted": "经过 {max, plural, other {# 次}}仍未发布。可由人工重新发送。",
     "publish_failed": "{detail}",
     "media_not_ready": "媒体仍在处理中。",
     "media_unavailable": "无法生成媒体链接。",

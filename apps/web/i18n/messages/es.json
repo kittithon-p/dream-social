@@ -1982,7 +1982,7 @@
     "retrying": "El envío ha fallado por ahora; reintentando (intento {attempt} de {max}).",
     "retrying_later": "{detail} Se volverá a intentar más tarde.",
     "retries_exhausted": "Sigue fallando tras {max, plural, one {# intento} other {# intentos}}: {detail}",
-    "attempts_exhausted": "Sigue sin publicarse tras {max, plural, one {# intento} other {# intentos}}.",
+    "attempts_exhausted": "No se publicó tras {max, plural, one {# intento} other {# intentos}}. Una persona puede volver a enviarlo.",
     "publish_failed": "{detail}",
     "media_not_ready": "El archivo aún se está procesando.",
     "media_unavailable": "No se pudo crear el enlace del archivo.",
