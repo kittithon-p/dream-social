@@ -109,7 +109,7 @@ func (q *Queries) CloseHealthPauses(ctx context.Context, socialAccountID uuid.UU
 const endRecoveredHealthPause = `-- name: EndRecoveredHealthPause :one
 UPDATE queue_pauses p SET resumed_at = now() FROM social_accounts a
 WHERE p.id = $1 AND p.social_account_id = a.id AND p.resumed_at IS NULL AND a.status = 'active' AND a.deleted_at IS NULL
-RETURNING p.id, p.workspace_id, p.brand_id, p.social_account_id, p.content_kind, p.reason, p.is_emergency, p.paused_by_type, p.paused_by_user_id, p.paused_at, p.resume_at, p.resumed_at, p.resumed_by
+RETURNING p.id, p.workspace_id, p.brand_id, p.social_account_id, p.content_kind, p.reason, p.is_emergency, p.paused_by_type, p.paused_by_user_id, p.paused_at, p.resume_at, p.resumed_at, p.resumed_by, p.alerted_at
 `
 
 func (q *Queries) EndRecoveredHealthPause(ctx context.Context, id uuid.UUID) (QueuePause, error) {
@@ -129,6 +129,7 @@ func (q *Queries) EndRecoveredHealthPause(ctx context.Context, id uuid.UUID) (Qu
 		&i.ResumeAt,
 		&i.ResumedAt,
 		&i.ResumedBy,
+		&i.AlertedAt,
 	)
 	return i, err
 }

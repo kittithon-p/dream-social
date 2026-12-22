@@ -1134,6 +1134,7 @@ response GET /api/v1/workspaces/{workspaceID}/social-accounts 200 data[].credent
 response GET /api/v1/workspaces/{workspaceID}/social-accounts 200 data[].credential.refresh_failures integer
 response GET /api/v1/workspaces/{workspaceID}/social-accounts 200 data[].credential.scopes array
 response GET /api/v1/workspaces/{workspaceID}/social-accounts 200 data[].credential.scopes[] string
+response GET /api/v1/workspaces/{workspaceID}/social-accounts 200 data[].daily_check boolean
 response GET /api/v1/workspaces/{workspaceID}/social-accounts 200 data[].display_name string
 response GET /api/v1/workspaces/{workspaceID}/social-accounts 200 data[].external_account_id string
 response GET /api/v1/workspaces/{workspaceID}/social-accounts 200 data[].id string (uuid)
@@ -1177,6 +1178,7 @@ response GET /api/v1/workspaces/{workspaceID}/social-accounts/{accountID} 200 da
 response GET /api/v1/workspaces/{workspaceID}/social-accounts/{accountID} 200 data.credential.refresh_failures integer
 response GET /api/v1/workspaces/{workspaceID}/social-accounts/{accountID} 200 data.credential.scopes array
 response GET /api/v1/workspaces/{workspaceID}/social-accounts/{accountID} 200 data.credential.scopes[] string
+response GET /api/v1/workspaces/{workspaceID}/social-accounts/{accountID} 200 data.daily_check boolean
 response GET /api/v1/workspaces/{workspaceID}/social-accounts/{accountID} 200 data.display_name string
 response GET /api/v1/workspaces/{workspaceID}/social-accounts/{accountID} 200 data.external_account_id string
 response GET /api/v1/workspaces/{workspaceID}/social-accounts/{accountID} 200 data.id string (uuid)
