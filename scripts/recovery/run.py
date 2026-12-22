@@ -103,10 +103,15 @@ def setup():
         call('PATCH', ws + '/social-accounts/' + acct[0]['id'], {'publish_mode': 'live', 'confirm_live': True}, 200)
     log('setup done')
 
+# Every batch gets a name of its own, so that posts of an earlier run on the same stack are never counted with it.
+TAGS, FAILURES = {}, []
+
+def unique(tag): return TAGS.get(tag, tag)
+
 # --- load and verification --------------------------------------------------------------------------------------------
 def make(tag, i, at=None):
     s = state(); ws = '/workspaces/' + s['ws']
-    text = '%s-%03d' % (tag, i)
+    text = '%s-%03d' % (unique(tag), i)
     post = call('POST', ws + '/posts', {'brand_id': s['brand'], 'title': text, 'content_kind': 'text', 'caption': text,
                                         'targets': [{'social_account_id': s['accounts'][i % len(s['accounts'])], 'content_format': 'text'}]}, 201)
     pid = post['id'] if 'id' in post else post['post']['id']
@@ -116,28 +121,31 @@ def make(tag, i, at=None):
     return pid
 
 def batch(tag, now=8, later=8, spread=(30, 100)):
+    TAGS[tag] = '%s.%s%s' % (tag, time.strftime('%H%M%S'), secrets.token_hex(2))
     base = datetime.datetime.now(datetime.timezone.utc)
     for i in range(later):
         make(tag, 100 + i, base + datetime.timedelta(seconds=spread[0] + (spread[1] - spread[0]) * i // max(1, later)))
     for i in range(now): make(tag, i)
 
 def targets(tag):
-    rows = psql("select coalesce(json_agg(json_build_object('t', p.title, 's', t.status, 'r', coalesce(t.status_reason_code, t.status_reason, ''), 'e', coalesce(t.last_error_code,''))), '[]') "
-                "from post_targets t join posts p on p.id = t.post_id where p.title like '%s-%%'" % tag)
+    rows = psql("select coalesce(json_agg(json_build_object('t', p.title, 's', t.status, 'r', coalesce(t.status_reason_code, t.status_reason, ''), 'e', coalesce(t.last_error_code,''), "
+                "'o', exists (select 1 from publishing_jobs j where j.post_target_id = t.id and j.status in ('queued','retry_wait','dispatched','running','reconciling')))), '[]') "
+                "from post_targets t join posts p on p.id = t.post_id where p.title like '%s-%%'" % unique(tag))
     return json.loads(rows)
 
 def verify(tag, limit=420, settle=20):
     start = time.time()
     while True:
         rows = targets(tag)
-        if rows and all(r['s'] in TERMINAL for r in rows): break
+        # An unknown target whose request is still being repeated is not settled yet.
+        if rows and all(r['s'] in TERMINAL and not (r['s'] == 'UNKNOWN' and r['o']) for r in rows): break
         if time.time() - start > limit: break
         time.sleep(5)
     time.sleep(settle)
     rows, got = targets(tag), {}
     for st in stub()['statuses']:
         got[st['content']] = got.get(st['content'], 0) + 1
-    res = {'tag': tag, 'targets': len(rows), 'seconds': int(time.time() - start), 'by_status': {}, 'posted_twice': [], 'published_but_not_there': [],
+    res = {'tag': unique(tag), 'targets': len(rows), 'seconds': int(time.time() - start), 'by_status': {}, 'posted_twice': [], 'published_but_not_there': [],
            'there_but_not_published': [], 'stuck': [], 'no_reason': []}
     for r in rows:
         n = got.get(r['t'], 0)
@@ -145,10 +153,14 @@ def verify(tag, limit=420, settle=20):
         if n > 1: res['posted_twice'].append((r['t'], n))
         if r['s'] == 'PUBLISHED' and n == 0: res['published_but_not_there'].append(r['t'])
         if r['s'] != 'PUBLISHED' and n > 0: res['there_but_not_published'].append((r['t'], r['s'], r['r'] or r['e']))
-        if r['s'] not in TERMINAL: res['stuck'].append((r['t'], r['s'], r['r'] or r['e']))
+        if r['s'] not in TERMINAL or (r['s'] == 'UNKNOWN' and r['o']): res['stuck'].append((r['t'], r['s'], r['r'] or r['e']))
         if r['s'] in ('FAILED', 'UNKNOWN', 'PAUSED') and not (r['r'] or r['e']): res['no_reason'].append(r['t'])
-    res['ok'] = not (res['posted_twice'] or res['published_but_not_there'] or res['stuck'] or res['no_reason']) and bool(rows)
-    for k in ('posted_twice', 'published_but_not_there', 'there_but_not_published', 'stuck', 'no_reason'):
+    # A post that is at the platform and not marked published is only explained while the target says that nobody
+    # knows: unknown, asking for a person to look.
+    res['unexplained'] = [t for t in res['there_but_not_published'] if t[1] != 'UNKNOWN']
+    res['ok'] = bool(rows) and not (res['posted_twice'] or res['published_but_not_there'] or res['unexplained'] or res['stuck'] or res['no_reason'])
+    if not res['ok']: FAILURES.append(res['tag'])
+    for k in ('posted_twice', 'published_but_not_there', 'there_but_not_published', 'unexplained', 'stuck', 'no_reason'):
         res[k] = res[k][:5] + ([len(res[k])] if len(res[k]) > 5 else [])
     log('RESULT', json.dumps(res))
     open(Q + '/results.jsonl', 'a').write(json.dumps(res) + '\n')
@@ -217,6 +229,7 @@ def tmp_disk_full():
         time.sleep(15)
         if not status().startswith('processing'): break
     log('RESULT media after space freed:', status())
+    if '"converted"' not in status(): FAILURES.append('tmpfull: the video was not converted')
     open(Q + '/results.jsonl', 'a').write(json.dumps({'tag': 'tmpfull', 'media': status()}) + '\n')
 
 def clock_jump():
@@ -256,6 +269,7 @@ def backup_restore():
     call('POST', ws + '/queue/resume', {'pause_id': pause}, 200); log('resumed')
     res = verify('pending', limit=600)
     open(Q + '/results.jsonl', 'a').write(json.dumps({'tag': 'restore', 'published_while_paused': posted, 'ok': posted == 0 and res['ok']}) + '\n')
+    if posted: FAILURES.append('restore: published while paused')
 
 def key_rotation():
     env = write_env()
@@ -308,7 +322,7 @@ def run_one(n, f):
     try:
         dc('--profile', 'video', 'up', '-d', 'api', 'worker', 'scheduler', 'transcoder'); wait_ready(); f()
     except Exception as e:
-        log('SCENARIO ERROR', n, repr(e)[:2000]); traceback.print_exc()
+        log('SCENARIO ERROR', n, repr(e)[:2000]); traceback.print_exc(); FAILURES.append(n)
     finally:
         open(Q + '/faketime/rc', 'w').write('+0\n'); wait_ready(); stub('delay=0&mode=ok')
 
@@ -319,3 +333,6 @@ if __name__ == '__main__':
         else:
             if step in SCENARIOS: run_one(step, SCENARIOS[step])
             else: {'build': build, 'up': up, 'setup': setup, 'down': down}[step]()
+    if FAILURES:
+        log('FAILED', ', '.join(FAILURES))
+        sys.exit(1)
