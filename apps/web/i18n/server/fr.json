@@ -119,5 +119,7 @@
   "notify.queue_paused_long.title": "Une file est toujours en pause",
   "notify.queue_paused_long.body": "La publication est en pause depuis {at, datetime}. Reprenez la file quand elle peut publier à nouveau.",
   "notify.ai_budget_80.title": "Budget IA à 80% : {brand}",
-  "notify.ai_budget_80.body": "Plus de 80% du budget IA du mois de {brand} est utilisé. À 100%, les nouvelles demandes sont refusées."
+  "notify.ai_budget_80.body": "Plus de 80% du budget IA du mois de {brand} est utilisé. À 100%, les nouvelles demandes sont refusées.",
+  "notify.posts_overdue.title": "Des publications attendent votre décision",
+  "notify.posts_overdue.body": "{count, plural, one {# publication est} other {# publications sont}} trop en retard pour partir automatiquement. Publiez maintenant, choisissez une autre heure ou annulez."
 }

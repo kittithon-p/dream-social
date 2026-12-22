@@ -330,7 +330,7 @@ func (q *Queries) CreatePost(ctx context.Context, arg CreatePostParams) (Post, e
 const createPostTarget = `-- name: CreatePostTarget :one
 INSERT INTO post_targets (workspace_id, brand_id, post_id, post_version_id, social_account_id, provider, content_format, caption_override, first_comment_override, options, status, scheduled_at)
 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
-RETURNING id, workspace_id, brand_id, post_id, post_version_id, social_account_id, provider, content_format, caption_override, first_comment_override, options, status, status_reason, scheduled_at, external_post_id, external_url, published_at, attempt_count, last_error_code, last_error_message, created_at, updated_at, status_reason_code, status_reason_params
+RETURNING id, workspace_id, brand_id, post_id, post_version_id, social_account_id, provider, content_format, caption_override, first_comment_override, options, status, status_reason, scheduled_at, external_post_id, external_url, published_at, attempt_count, last_error_code, last_error_message, created_at, updated_at, status_reason_code, status_reason_params, overdue_notified_at
 `
 
 type CreatePostTargetParams struct {
@@ -389,6 +389,7 @@ func (q *Queries) CreatePostTarget(ctx context.Context, arg CreatePostTargetPara
 		&i.UpdatedAt,
 		&i.StatusReasonCode,
 		&i.StatusReasonParams,
+		&i.OverdueNotifiedAt,
 	)
 	return i, err
 }
@@ -658,7 +659,7 @@ func (q *Queries) GetPostForUpdate(ctx context.Context, arg GetPostForUpdatePara
 }
 
 const getPostTarget = `-- name: GetPostTarget :one
-SELECT id, workspace_id, brand_id, post_id, post_version_id, social_account_id, provider, content_format, caption_override, first_comment_override, options, status, status_reason, scheduled_at, external_post_id, external_url, published_at, attempt_count, last_error_code, last_error_message, created_at, updated_at, status_reason_code, status_reason_params FROM post_targets WHERE id = $1
+SELECT id, workspace_id, brand_id, post_id, post_version_id, social_account_id, provider, content_format, caption_override, first_comment_override, options, status, status_reason, scheduled_at, external_post_id, external_url, published_at, attempt_count, last_error_code, last_error_message, created_at, updated_at, status_reason_code, status_reason_params, overdue_notified_at FROM post_targets WHERE id = $1
 `
 
 func (q *Queries) GetPostTarget(ctx context.Context, id uuid.UUID) (PostTarget, error) {
@@ -689,12 +690,13 @@ func (q *Queries) GetPostTarget(ctx context.Context, id uuid.UUID) (PostTarget, 
 		&i.UpdatedAt,
 		&i.StatusReasonCode,
 		&i.StatusReasonParams,
+		&i.OverdueNotifiedAt,
 	)
 	return i, err
 }
 
 const getPostTargetForUpdate = `-- name: GetPostTargetForUpdate :one
-SELECT id, workspace_id, brand_id, post_id, post_version_id, social_account_id, provider, content_format, caption_override, first_comment_override, options, status, status_reason, scheduled_at, external_post_id, external_url, published_at, attempt_count, last_error_code, last_error_message, created_at, updated_at, status_reason_code, status_reason_params FROM post_targets WHERE id = $1 FOR UPDATE
+SELECT id, workspace_id, brand_id, post_id, post_version_id, social_account_id, provider, content_format, caption_override, first_comment_override, options, status, status_reason, scheduled_at, external_post_id, external_url, published_at, attempt_count, last_error_code, last_error_message, created_at, updated_at, status_reason_code, status_reason_params, overdue_notified_at FROM post_targets WHERE id = $1 FOR UPDATE
 `
 
 func (q *Queries) GetPostTargetForUpdate(ctx context.Context, id uuid.UUID) (PostTarget, error) {
@@ -725,6 +727,7 @@ func (q *Queries) GetPostTargetForUpdate(ctx context.Context, id uuid.UUID) (Pos
 		&i.UpdatedAt,
 		&i.StatusReasonCode,
 		&i.StatusReasonParams,
+		&i.OverdueNotifiedAt,
 	)
 	return i, err
 }
@@ -1034,7 +1037,7 @@ func (q *Queries) ListPosts(ctx context.Context, arg ListPostsParams) ([]Post, e
 }
 
 const listTargetsForPost = `-- name: ListTargetsForPost :many
-SELECT t.id, t.workspace_id, t.brand_id, t.post_id, t.post_version_id, t.social_account_id, t.provider, t.content_format, t.caption_override, t.first_comment_override, t.options, t.status, t.status_reason, t.scheduled_at, t.external_post_id, t.external_url, t.published_at, t.attempt_count, t.last_error_code, t.last_error_message, t.created_at, t.updated_at, t.status_reason_code, t.status_reason_params, a.display_name AS account_name, a.username AS account_username, a.publish_mode AS account_publish_mode
+SELECT t.id, t.workspace_id, t.brand_id, t.post_id, t.post_version_id, t.social_account_id, t.provider, t.content_format, t.caption_override, t.first_comment_override, t.options, t.status, t.status_reason, t.scheduled_at, t.external_post_id, t.external_url, t.published_at, t.attempt_count, t.last_error_code, t.last_error_message, t.created_at, t.updated_at, t.status_reason_code, t.status_reason_params, t.overdue_notified_at, a.display_name AS account_name, a.username AS account_username, a.publish_mode AS account_publish_mode
 FROM post_targets t JOIN social_accounts a ON a.id = t.social_account_id
 WHERE t.post_id = $1 ORDER BY t.created_at DESC, t.provider
 `
@@ -1064,6 +1067,7 @@ type ListTargetsForPostRow struct {
 	UpdatedAt            time.Time       `json:"updated_at"`
 	StatusReasonCode     *string         `json:"status_reason_code"`
 	StatusReasonParams   json.RawMessage `json:"status_reason_params"`
+	OverdueNotifiedAt    *time.Time      `json:"overdue_notified_at"`
 	AccountName          string          `json:"account_name"`
 	AccountUsername      *string         `json:"account_username"`
 	AccountPublishMode   string          `json:"account_publish_mode"`
@@ -1103,6 +1107,7 @@ func (q *Queries) ListTargetsForPost(ctx context.Context, postID uuid.UUID) ([]L
 			&i.UpdatedAt,
 			&i.StatusReasonCode,
 			&i.StatusReasonParams,
+			&i.OverdueNotifiedAt,
 			&i.AccountName,
 			&i.AccountUsername,
 			&i.AccountPublishMode,
@@ -1118,7 +1123,7 @@ func (q *Queries) ListTargetsForPost(ctx context.Context, postID uuid.UUID) ([]L
 }
 
 const listTargetsForVersion = `-- name: ListTargetsForVersion :many
-SELECT t.id, t.workspace_id, t.brand_id, t.post_id, t.post_version_id, t.social_account_id, t.provider, t.content_format, t.caption_override, t.first_comment_override, t.options, t.status, t.status_reason, t.scheduled_at, t.external_post_id, t.external_url, t.published_at, t.attempt_count, t.last_error_code, t.last_error_message, t.created_at, t.updated_at, t.status_reason_code, t.status_reason_params, a.display_name AS account_name, a.username AS account_username, a.publish_mode AS account_publish_mode
+SELECT t.id, t.workspace_id, t.brand_id, t.post_id, t.post_version_id, t.social_account_id, t.provider, t.content_format, t.caption_override, t.first_comment_override, t.options, t.status, t.status_reason, t.scheduled_at, t.external_post_id, t.external_url, t.published_at, t.attempt_count, t.last_error_code, t.last_error_message, t.created_at, t.updated_at, t.status_reason_code, t.status_reason_params, t.overdue_notified_at, a.display_name AS account_name, a.username AS account_username, a.publish_mode AS account_publish_mode
 FROM post_targets t JOIN social_accounts a ON a.id = t.social_account_id
 WHERE t.post_version_id = $1 ORDER BY t.provider, a.display_name
 `
@@ -1148,6 +1153,7 @@ type ListTargetsForVersionRow struct {
 	UpdatedAt            time.Time       `json:"updated_at"`
 	StatusReasonCode     *string         `json:"status_reason_code"`
 	StatusReasonParams   json.RawMessage `json:"status_reason_params"`
+	OverdueNotifiedAt    *time.Time      `json:"overdue_notified_at"`
 	AccountName          string          `json:"account_name"`
 	AccountUsername      *string         `json:"account_username"`
 	AccountPublishMode   string          `json:"account_publish_mode"`
@@ -1187,6 +1193,7 @@ func (q *Queries) ListTargetsForVersion(ctx context.Context, postVersionID uuid.
 			&i.UpdatedAt,
 			&i.StatusReasonCode,
 			&i.StatusReasonParams,
+			&i.OverdueNotifiedAt,
 			&i.AccountName,
 			&i.AccountUsername,
 			&i.AccountPublishMode,

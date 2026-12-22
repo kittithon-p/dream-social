@@ -129,19 +129,21 @@ type Options struct {
 	LeaseRenew            time.Duration // heartbeat interval, default 30s
 	LeaseBusyDelay        time.Duration // account lease held by another job: retry in, default 5s
 	PauseRecheckDelay     time.Duration // paused target re-check, default 5m
-	RefreshSkew           time.Duration // refresh tokens expiring within, default 5m
-	RefreshTimeout        time.Duration // default 15s
-	ReconcileTimeout      time.Duration // default 1m
-	ReconcileWindow       time.Duration // keep retrying a failing reconcile for, default 24h
-	ReconcileSettle       time.Duration // distrust a list-based "not found" for this long after the attempt, default 15m
-	ReconcileRecheck      time.Duration // re-check interval inside ReconcileSettle, default 2m
-	ReconcileListedLimit  time.Duration // a list-based "not found" later than this after the attempt proves nothing, default 2h
-	Prices                pricing.Table // API call prices for api_usage, default pricing.Default()
-	MediaURLTTL           time.Duration // signed media URL lifetime, default 2h
-	DispatchBatch         int32         // jobs claimed per dispatcher tick, default 100
-	DispatchLease         time.Duration // dispatched-but-not-started lease, default 5m
-	TaskRetries           int           // Asynq retries for infrastructure errors, default 2
-	Now                   func() time.Time
+	// OverdueAfter is how late a post may still go out by itself (PUBLISH_OVERDUE_AFTER).
+	OverdueAfter         time.Duration
+	RefreshSkew          time.Duration // refresh tokens expiring within, default 5m
+	RefreshTimeout       time.Duration // default 15s
+	ReconcileTimeout     time.Duration // default 1m
+	ReconcileWindow      time.Duration // keep retrying a failing reconcile for, default 24h
+	ReconcileSettle      time.Duration // distrust a list-based "not found" for this long after the attempt, default 15m
+	ReconcileRecheck     time.Duration // re-check interval inside ReconcileSettle, default 2m
+	ReconcileListedLimit time.Duration // a list-based "not found" later than this after the attempt proves nothing, default 2h
+	Prices               pricing.Table // API call prices for api_usage, default pricing.Default()
+	MediaURLTTL          time.Duration // signed media URL lifetime, default 2h
+	DispatchBatch        int32         // jobs claimed per dispatcher tick, default 100
+	DispatchLease        time.Duration // dispatched-but-not-started lease, default 5m
+	TaskRetries          int           // Asynq retries for infrastructure errors, default 2
+	Now                  func() time.Time
 }
 
 func (o *Options) defaults() {
@@ -159,6 +161,7 @@ func (o *Options) defaults() {
 	def(&o.LeaseRenew, 30*time.Second)
 	def(&o.LeaseBusyDelay, 5*time.Second)
 	def(&o.PauseRecheckDelay, 5*time.Minute)
+	def(&o.OverdueAfter, 24*time.Hour)
 	def(&o.RefreshSkew, 5*time.Minute)
 	def(&o.RefreshTimeout, 15*time.Second)
 	def(&o.ReconcileTimeout, time.Minute)

@@ -34,10 +34,10 @@ func TestServerCodesHaveTexts(t *testing.T) {
 			"post_published": none, "post_partially_published": none, "post_failed": none, "reconcile_blocked": {"cause"}, "approval_revoked": {"comment"}, "approval_withdrawn": none, "content_edited": none,
 			"content_edited_version": {"version"}, "post_deleted": none, "cancelled_by_user": none, "updated_by_automation": none, "source_changed": none,
 			"source_removed": none, "tcas_cancelled": none, "tcas_changed": none, "preview_image_required": none, "deadline_changed": none,
-			"approved_late": none, "no_allowed_time": none, "account_unhealthy": none},
+			"approved_late": none, "no_allowed_time": none, "account_unhealthy": none, "overdue_needs_decision": {"hours"}},
 	}
 	sample := map[string]any{"reason": "x", "account": "A", "status": "FAILED", "minutes": 5, "date": "2027-01-02", "from": "22:00", "to": "07:00",
-		"zone": "UTC", "comment": "c", "version": 2, "cause": "auth_expired", "limit": 2, "days": 30, "max": 4, "count": 9, "min": 2, "method": "runes", "attempt": 1, "detail": "d", "note": "n"}
+		"zone": "UTC", "comment": "c", "version": 2, "cause": "auth_expired", "limit": 2, "days": 30, "max": 4, "count": 9, "min": 2, "hours": 24, "method": "runes", "attempt": 1, "detail": "d", "note": "n"}
 	for namespace, list := range codes {
 		for code, names := range list {
 			params := map[string]any{}

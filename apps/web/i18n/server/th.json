@@ -119,5 +119,7 @@
   "notify.queue_paused_long.title": "คิวยังถูกหยุดอยู่",
   "notify.queue_paused_long.body": "การเผยแพร่ถูกหยุดตั้งแต่ {at, datetime} ให้เริ่มคิวต่อเมื่อพร้อมเผยแพร่",
   "notify.ai_budget_80.title": "งบ AI ใช้ไปถึง 80%: {brand}",
-  "notify.ai_budget_80.body": "งบ AI เดือนนี้ของ {brand} ใช้ไปเกิน 80% แล้ว เมื่อถึง 100% คำขอ AI ใหม่จะถูกปฏิเสธ"
+  "notify.ai_budget_80.body": "งบ AI เดือนนี้ของ {brand} ใช้ไปเกิน 80% แล้ว เมื่อถึง 100% คำขอ AI ใหม่จะถูกปฏิเสธ",
+  "notify.posts_overdue.title": "มีโพสต์รอคุณตัดสินใจ",
+  "notify.posts_overdue.body": "มี {count} โพสต์ที่เลยเวลานานเกินกว่าจะเผยแพร่อัตโนมัติ เลือกเผยแพร่เลย ตั้งเวลาใหม่ หรือยกเลิก"
 }

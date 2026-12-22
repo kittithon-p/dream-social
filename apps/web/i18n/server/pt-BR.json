@@ -119,5 +119,7 @@
   "notify.queue_paused_long.title": "Uma fila continua pausada",
   "notify.queue_paused_long.body": "A publicação está pausada desde {at, datetime}. Retome a fila quando puder publicar novamente.",
   "notify.ai_budget_80.title": "Orçamento de IA em 80%: {brand}",
-  "notify.ai_budget_80.body": "Mais de 80% do orçamento de IA deste mês de {brand} foi usado. Em 100% novos pedidos são recusados."
+  "notify.ai_budget_80.body": "Mais de 80% do orçamento de IA deste mês de {brand} foi usado. Em 100% novos pedidos são recusados.",
+  "notify.posts_overdue.title": "Há publicações esperando sua decisão",
+  "notify.posts_overdue.body": "{count, plural, one {# publicação está atrasada} other {# publicações estão atrasadas}} demais para sair automaticamente. Publique agora, escolha outro horário ou cancele."
 }

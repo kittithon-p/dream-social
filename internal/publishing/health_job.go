@@ -238,7 +238,7 @@ func (e *Engine) ResumeRecoveredAccounts(ctx context.Context) error {
 				return ignoreNoRows(err)
 			}
 			p.ResumedAt = nil // the scope match below ignores pauses that are already over
-			_, err = e.ApplyResume(ctx, q, p)
+			_, err = e.applyResume(ctx, q, p, true)
 			return err
 		}); err != nil {
 			errs = append(errs, err)

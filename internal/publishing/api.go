@@ -927,6 +927,12 @@ func (e *Engine) ApplyPause(ctx context.Context, q *store.Queries, pause store.Q
 // queue_pauses row, in the same transaction). Targets still covered by another active pause stay PAUSED; targets
 // whose time passed during the pause get the next rule-compliant time; expired content becomes EXPIRED.
 func (e *Engine) ApplyResume(ctx context.Context, q *store.Queries, pause store.QueuePause) (int, error) {
+	return e.applyResume(ctx, q, pause, false)
+}
+
+// applyResume reschedules what a pause held. automatic resumes (a timed pause, a recovered account) do not give a new
+// time to a post that is overdue: that is a person's decision. A person resuming the queue has made it.
+func (e *Engine) applyResume(ctx context.Context, q *store.Queries, pause store.QueuePause, automatic bool) (int, error) {
 	f := pauseFilter(pause)
 	f.Statuses = []string{StatusPaused}
 	rows, err := q.ListTargetsInPauseScope(ctx, f)
@@ -997,6 +1003,13 @@ func (e *Engine) ApplyResume(ctx context.Context, q *store.Queries, pause store.
 			}
 			posts[t.PostID] = true
 			n++
+			continue
+		}
+		if automatic && e.overdue(&at) {
+			if err := e.holdOverdue(ctx, q, t.ID); err != nil {
+				return n, err
+			}
+			posts[t.PostID] = true
 			continue
 		}
 		if !at.After(now) {

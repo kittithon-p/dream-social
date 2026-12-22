@@ -34,6 +34,14 @@ func (n *Notifier) EmergencyStop(ctx context.Context, q *store.Queries, workspac
 	return n.queueAlert(ctx, q, workspaceID, brandID, SeverityCritical, "emergency_stop", map[string]any{"name": by, "detail": note})
 }
 
+// PostsOverdue tells the queue controllers how many posts are too late to go out by themselves.
+func (n *Notifier) PostsOverdue(ctx context.Context, q *store.Queries, workspaceID, brandID uuid.UUID, count int) error {
+	if n == nil {
+		return nil
+	}
+	return n.queueAlert(ctx, q, workspaceID, &brandID, SeverityWarning, "posts_overdue", map[string]any{"count": count})
+}
+
 // LongPauses reports, once each, the pauses that have lasted longer than after. The scheduler calls it.
 func (n *Notifier) LongPauses(ctx context.Context, after time.Duration, now time.Time) error {
 	return db.InTx(ctx, n.Pool, func(q *store.Queries) error {

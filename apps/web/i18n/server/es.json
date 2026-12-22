@@ -119,5 +119,7 @@
   "notify.queue_paused_long.title": "Una cola sigue en pausa",
   "notify.queue_paused_long.body": "La publicación está en pausa desde {at, datetime}. Reanuda la cola cuando pueda volver a publicar.",
   "notify.ai_budget_80.title": "Presupuesto de IA al 80%: {brand}",
-  "notify.ai_budget_80.body": "Se ha usado más del 80% del presupuesto de IA de este mes de {brand}. Al 100% se rechazan las nuevas solicitudes."
+  "notify.ai_budget_80.body": "Se ha usado más del 80% del presupuesto de IA de este mes de {brand}. Al 100% se rechazan las nuevas solicitudes.",
+  "notify.posts_overdue.title": "Hay publicaciones esperando tu decisión",
+  "notify.posts_overdue.body": "{count, plural, one {# publicación lleva} other {# publicaciones llevan}} demasiado retraso para salir automáticamente. Publícalas ahora, elige otra hora o cancélalas."
 }

@@ -171,7 +171,7 @@ func (e *Engine) ResumeExpiredPauses(ctx context.Context) (int, error) {
 			if pause, err = q.ResumeOneExpiredPause(ctx, skip); err != nil {
 				return err
 			}
-			n, err = e.ApplyResume(ctx, q, pause)
+			n, err = e.applyResume(ctx, q, pause, true)
 			return err
 		})
 		if errors.Is(err, pgx.ErrNoRows) {

@@ -2033,7 +2033,8 @@
     "deadline_changed": "Die Frist hat sich geändert, daher wurde nicht geplant.",
     "approved_late": "nach dem geplanten Tag freigegeben",
     "no_allowed_time": "kein Zeitpunkt an diesem Tag erfüllt die Veröffentlichungsregeln",
-    "account_unhealthy": "Dieses Konto kann nicht mehr veröffentlichen. Der Beitrag wartet, bis das Konto neu verbunden ist."
+    "account_unhealthy": "Dieses Konto kann nicht mehr veröffentlichen. Der Beitrag wartet, bis das Konto neu verbunden ist.",
+    "overdue_needs_decision": "Mehr als {hours, plural, one {# Stunde} other {# Stunden}} zu spät. Jetzt veröffentlichen, neu planen oder abbrechen."
   },
   "capabilityReasons": {
     "facebook.token_refresh": "Facebook hat kein Refresh-Token. Es wird ein langlebiges Token eingetauscht; wird es widerrufen (Passwort geändert, Seitenberechtigung entfernt), verbinden Sie das Konto neu.",

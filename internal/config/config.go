@@ -121,7 +121,8 @@ type PublishingConfig struct {
 	VideoTimeout        time.Duration
 	MaxAttempts         int
 	LogRetention        time.Duration
-	PriceOverrides      string // API call prices, see internal/social/pricing
+	OverdueAfter        time.Duration // how late a post may still go out by itself
+	PriceOverrides      string        // API call prices, see internal/social/pricing
 }
 
 // MailConfig configures outgoing e-mail. Driver "smtp" sends real mail, "memory" keeps messages in process (tests only).
@@ -216,6 +217,7 @@ func Load(getenv func(string) string) (*Config, error) {
 		Timeout:             r.duration("PUBLISH_TIMEOUT", 2*time.Minute),
 		VideoTimeout:        r.duration("PUBLISH_VIDEO_TIMEOUT", 10*time.Minute),
 		MaxAttempts:         r.integer("PUBLISH_MAX_ATTEMPTS", 6),
+		OverdueAfter:        r.duration("PUBLISH_OVERDUE_AFTER", 24*time.Hour),
 		LogRetention:        r.duration("PUBLISHING_LOG_RETENTION", 90*24*time.Hour),
 		PriceOverrides:      r.str("API_PRICE_OVERRIDES", ""),
 	}

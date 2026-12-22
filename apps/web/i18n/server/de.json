@@ -119,5 +119,7 @@
   "notify.queue_paused_long.title": "Eine Warteschlange ist noch pausiert",
   "notify.queue_paused_long.body": "Die Veröffentlichung ist seit {at, datetime} pausiert. Setze die Warteschlange fort, wenn wieder veröffentlicht werden darf.",
   "notify.ai_budget_80.title": "KI-Budget bei 80%: {brand}",
-  "notify.ai_budget_80.body": "Mehr als 80% des KI-Budgets dieses Monats von {brand} sind verbraucht. Bei 100% werden neue KI-Anfragen abgelehnt."
+  "notify.ai_budget_80.body": "Mehr als 80% des KI-Budgets dieses Monats von {brand} sind verbraucht. Bei 100% werden neue KI-Anfragen abgelehnt.",
+  "notify.posts_overdue.title": "Beiträge warten auf deine Entscheidung",
+  "notify.posts_overdue.body": "{count, plural, one {# Beitrag ist} other {# Beiträge sind}} zu spät, um automatisch zu erscheinen. Jetzt veröffentlichen, neu planen oder abbrechen."
 }

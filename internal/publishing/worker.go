@@ -370,6 +370,14 @@ func (e *Engine) recheck(ctx context.Context, tx pgx.Tx, r *run) (bool, error) {
 		return true, e.applyFinish(ctx, tx, r, finish{targetStatus: StatusPaused, reason: reason, reasonParams: params, jobStatus: JobQueued, runAt: &runAt,
 			level: "info", step: "recheck", logMsg: "queue paused", data: map[string]any{"pause_id": p.ID, "code": code}})
 	}
+	// (c2) too late to go out by itself. A check of an earlier request (reconcile) sends nothing and is not held.
+	if !r.reconcile && e.overdue(t.ScheduledAt) {
+		if err := e.applyFinish(ctx, tx, r, finish{targetStatus: StatusPaused, reason: reasonOverdue, reasonParams: e.overdueParams(), jobStatus: JobCancelled,
+			level: "warn", step: "recheck", logMsg: "overdue, waits for a person"}); err != nil {
+			return true, err
+		}
+		return true, q.ResetOverdueNotice(ctx, t.ID)
+	}
 	if acct.Status == "needs_reconnect" {
 		return true, e.applyFinish(ctx, tx, r, failTarget("auth_expired", CodeAuthExpired, msgAuthExpired, "recheck"))
 	}

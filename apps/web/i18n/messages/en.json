@@ -2043,7 +2043,8 @@
     "deadline_changed": "The deadline changed, so it was not scheduled.",
     "approved_late": "approved later than the planned day",
     "no_allowed_time": "no time that day follows the posting rules",
-    "account_unhealthy": "This account can no longer post. The post waits until the account is connected again."
+    "account_unhealthy": "This account can no longer post. The post waits until the account is connected again.",
+    "overdue_needs_decision": "More than {hours, plural, one {# hour} other {# hours}} late. Publish it now, give it a new time or cancel it."
   },
   "capabilityReasons": {
     "facebook.token_refresh": "Facebook has no refresh token. A long-lived token is exchanged; if it is revoked (password change, Page permission removed) reconnect the account.",

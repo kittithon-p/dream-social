@@ -2033,7 +2033,8 @@
     "deadline_changed": "L’échéance a changé, elle n’a donc pas été programmée.",
     "approved_late": "approuvée après le jour prévu",
     "no_allowed_time": "aucune heure ce jour-là ne respecte les règles de publication",
-    "account_unhealthy": "Ce compte ne peut plus publier. La publication attend que le compte soit reconnecté."
+    "account_unhealthy": "Ce compte ne peut plus publier. La publication attend que le compte soit reconnecté.",
+    "overdue_needs_decision": "Plus de {hours, plural, one {# heure} other {# heures}} de retard. Publiez-la maintenant, donnez-lui une nouvelle heure ou annulez-la."
   },
   "capabilityReasons": {
     "facebook.token_refresh": "Facebook n’a pas de jeton d’actualisation. Un jeton longue durée est obtenu par échange ; s’il est révoqué (mot de passe changé, autorisation de la Page retirée), reconnectez le compte.",

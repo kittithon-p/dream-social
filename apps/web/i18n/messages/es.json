@@ -2033,7 +2033,8 @@
     "deadline_changed": "La fecha límite cambió, así que no se programó.",
     "approved_late": "aprobada después del día previsto",
     "no_allowed_time": "ninguna hora de ese día cumple las reglas de publicación",
-    "account_unhealthy": "Esta cuenta ya no puede publicar. La publicación espera hasta que se vuelva a conectar."
+    "account_unhealthy": "Esta cuenta ya no puede publicar. La publicación espera hasta que se vuelva a conectar.",
+    "overdue_needs_decision": "Con más de {hours, plural, one {# hora} other {# horas}} de retraso. Publícala ahora, ponle otra hora o cancélala."
   },
   "capabilityReasons": {
     "facebook.token_refresh": "Facebook no tiene token de actualización. Se canjea un token de larga duración; si se revoca (cambio de contraseña, permiso de la página retirado), vuelve a conectar la cuenta.",
