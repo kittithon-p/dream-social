@@ -1,0 +1,207 @@
+'use client'
+
+import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { Loader2, Plus, Save, Trash2 } from 'lucide-react'
+import Link from 'next/link'
+import { useId, useState } from 'react'
+import { toast } from 'sonner'
+
+import { useViewerTimeZone } from '@/components/app/app-context'
+import { FormSection } from '@/components/brands/brand-form'
+import { IconButton } from '@/components/common/icon-button'
+import { ErrorState, LoadingState } from '@/components/common/states'
+import { useI18n } from '@/components/providers/i18n-provider'
+import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
+import { Button } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
+import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select'
+import { useSocialAccounts } from '@/lib/api/content-hooks'
+import { postingScheduleApi, postingScheduleKey, usePostingSchedule, type PostingPeriods, type PostingSchedule, type SlotInput } from '@/lib/api/posting-schedule'
+import { formatDateTime } from '@/lib/datetime'
+import { errorMessage } from '@/lib/errors'
+
+import { PeriodsEditor } from './periods-editor'
+import { useWeekdayNames, WeekdayPicker } from './weekdays'
+
+const KINDS = ['feed', 'reel', 'story', 'poster', 'carousel', 'video', 'text'] as const
+
+/** Posting times, blackout periods and holidays of one brand, on the brand page. */
+export function PostingScheduleSection({ workspaceId, brandId, canManage }: { workspaceId: string; brandId: string; canManage: boolean }) {
+  const { dict, t } = useI18n()
+  const copy = dict.postingSchedule
+  const schedule = usePostingSchedule(workspaceId, brandId)
+  return (
+    <FormSection id="brand-schedule" title={copy.title} hint={copy.hint}>
+      {schedule.isPending ? (
+        <LoadingState rows={3} />
+      ) : schedule.isError ? (
+        <ErrorState error={schedule.error} onRetry={() => void schedule.refetch()} compact />
+      ) : (
+        <>
+          <p className="text-xs text-muted-foreground">{t(copy.zone, { timezone: schedule.data.timezone })}</p>
+          <AffectedPosts data={schedule.data} />
+          <Slots workspaceId={workspaceId} brandId={brandId} data={schedule.data} canManage={canManage} />
+          <Periods key={JSON.stringify(schedule.data.brand)} workspaceId={workspaceId} brandId={brandId} data={schedule.data} canManage={canManage} />
+        </>
+      )}
+    </FormSection>
+  )
+}
+
+/** Scheduled posts that now fall inside a blackout or holiday: they are not moved, so the page says which. */
+function AffectedPosts({ data }: { data: PostingSchedule }) {
+  const { dict, t, locale } = useI18n()
+  const timeZone = useViewerTimeZone()
+  if (data.affected.count === 0) return null
+  return (
+    <Alert role="status">
+      <AlertTitle>{t(dict.postingSchedule.affected, { count: data.affected.count })}</AlertTitle>
+      <AlertDescription>
+        <p>{dict.postingSchedule.affectedHint}</p>
+        <ul className="mt-2 grid gap-1">
+          {data.affected.posts.map((post) => (
+            <li key={`${post.post_id}-${post.social_account_id}`}>
+              <Link href={`/posts/new?post=${encodeURIComponent(post.post_id)}`} className="underline underline-offset-4">
+                <bdi>{post.title || dict.postingSchedule.untitled}</bdi>
+              </Link>{' '}
+              · {formatDateTime(post.scheduled_at, { locale, timeZone })}
+            </li>
+          ))}
+        </ul>
+      </AlertDescription>
+    </Alert>
+  )
+}
+
+function useSaved(workspaceId: string, brandId: string) {
+  const { dict } = useI18n()
+  const queryClient = useQueryClient()
+  return {
+    onSuccess: (next: PostingSchedule) => {
+      queryClient.setQueryData(postingScheduleKey(workspaceId, brandId), next)
+      toast.success(dict.postingSchedule.saved)
+    },
+    onError: (error: unknown) => {
+      toast.error(errorMessage(error, dict))
+    },
+  }
+}
+
+type PartProps = { workspaceId: string; brandId: string; data: PostingSchedule; canManage: boolean }
+
+function Periods({ workspaceId, brandId, data, canManage }: PartProps) {
+  const { dict } = useI18n()
+  const saved = useSaved(workspaceId, brandId)
+  const [value, setValue] = useState<PostingPeriods>({ blackouts: data.brand.blackouts, holidays: data.brand.holidays })
+  const changed = JSON.stringify(value) !== JSON.stringify({ blackouts: data.brand.blackouts, holidays: data.brand.holidays })
+  const save = useMutation({ mutationFn: () => postingScheduleApi.savePeriods(workspaceId, brandId, value), ...saved })
+  return (
+    <>
+      <PeriodsEditor value={value} onChange={setValue} readOnly={!canManage} />
+      {canManage ? (
+        <div>
+          <Button type="button" disabled={!changed || save.isPending} aria-busy={save.isPending} onClick={() => save.mutate()}>
+            {save.isPending ? <Loader2 className="animate-spin" aria-hidden /> : <Save aria-hidden />}
+            {dict.postingSchedule.savePeriods}
+          </Button>
+        </div>
+      ) : null}
+    </>
+  )
+}
+
+function Slots({ workspaceId, brandId, data, canManage }: PartProps) {
+  const { dict, t } = useI18n()
+  const copy = dict.postingSchedule
+  const names = useWeekdayNames()
+  const id = useId()
+  const accounts = useSocialAccounts(workspaceId, brandId)
+  const saved = useSaved(workspaceId, brandId)
+  const [days, setDays] = useState<number[]>([])
+  const [time, setTime] = useState('10:00')
+  const [account, setAccount] = useState('')
+  const [kind, setKind] = useState('')
+  const add = useMutation({
+    mutationFn: (input: SlotInput) => postingScheduleApi.addSlots(workspaceId, brandId, input),
+    ...saved,
+  })
+  const remove = useMutation({ mutationFn: (slotId: string) => postingScheduleApi.removeSlot(workspaceId, brandId, slotId), ...saved })
+  const accountName = (accountId: string) => accounts.data?.find((a) => a.id === accountId)?.display_name ?? copy.oneAccount
+  const kinds = dict.contentKinds as Record<string, string>
+
+  return (
+    <div className="grid gap-3">
+      <div>
+        <h3 className="text-sm font-semibold">{copy.slots}</h3>
+        <p className="text-xs text-muted-foreground">{copy.slotsHint}</p>
+      </div>
+      {data.slots.length === 0 ? (
+        <p className="text-sm text-muted-foreground">{copy.noSlots}</p>
+      ) : (
+        <ul className="divide-y divide-border rounded-md border border-border bg-card">
+          {data.slots.map((slot) => {
+            const label = `${names[slot.weekday]} ${slot.time}`
+            return (
+              <li key={slot.id} className="flex items-center gap-3 px-3 py-1.5 text-sm">
+                <span className="flex-1">
+                  <span className="font-medium">{label}</span>
+                  <span className="text-muted-foreground">
+                    {' · '}
+                    <bdi>{slot.social_account_id ? accountName(slot.social_account_id) : copy.allAccounts}</bdi>
+                    {slot.content_kind ? ` · ${kinds[slot.content_kind] ?? slot.content_kind}` : ''}
+                  </span>
+                </span>
+                {canManage ? <IconButton label={t(copy.removeItem, { item: label })} icon={Trash2} destructive pending={remove.isPending && remove.variables === slot.id} onClick={() => remove.mutate(slot.id)} /> : null}
+              </li>
+            )
+          })}
+        </ul>
+      )}
+      {canManage ? (
+        <form
+          className="grid gap-3 rounded-md border border-border p-3"
+          onSubmit={(event) => {
+            event.preventDefault()
+            if (days.length === 0 || !time) return
+            add.mutate({ weekdays: days, time, social_account_id: account || undefined, content_kind: kind || undefined }, { onSuccess: () => setDays([]) })
+          }}
+        >
+          <WeekdayPicker label={copy.days} value={days} onChange={setDays} />
+          <div className="flex flex-wrap items-end gap-3">
+            <div className="grid gap-1.5">
+              <Label htmlFor={`${id}-time`}>{copy.time}</Label>
+              <Input id={`${id}-time`} type="time" value={time} onChange={(event) => setTime(event.target.value)} required />
+            </div>
+            <div className="grid gap-1.5">
+              <Label htmlFor={`${id}-account`}>{copy.account}</Label>
+              <NativeSelect id={`${id}-account`} value={account} onChange={(event) => setAccount(event.target.value)}>
+                <NativeSelectOption value="">{copy.allAccounts}</NativeSelectOption>
+                {(accounts.data ?? []).map((a) => (
+                  <NativeSelectOption key={a.id} value={a.id}>
+                    {a.display_name}
+                  </NativeSelectOption>
+                ))}
+              </NativeSelect>
+            </div>
+            <div className="grid gap-1.5">
+              <Label htmlFor={`${id}-kind`}>{copy.contentKind}</Label>
+              <NativeSelect id={`${id}-kind`} value={kind} onChange={(event) => setKind(event.target.value)}>
+                <NativeSelectOption value="">{copy.anyKind}</NativeSelectOption>
+                {KINDS.map((k) => (
+                  <NativeSelectOption key={k} value={k}>
+                    {kinds[k] ?? k}
+                  </NativeSelectOption>
+                ))}
+              </NativeSelect>
+            </div>
+            <Button type="submit" variant="outline" size="sm" disabled={days.length === 0 || add.isPending}>
+              {add.isPending ? <Loader2 className="animate-spin" aria-hidden /> : <Plus aria-hidden />}
+              {copy.addSlot}
+            </Button>
+          </div>
+        </form>
+      ) : null}
+    </div>
+  )
+}

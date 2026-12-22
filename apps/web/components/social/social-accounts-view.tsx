@@ -1,7 +1,7 @@
 'use client'
 
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { Loader2, Radio, Share2 as Share2Icon, ShieldCheck, Unplug } from 'lucide-react'
+import { CalendarClock, Loader2, Radio, Share2 as Share2Icon, ShieldCheck, Unplug } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from 'sonner'
 
@@ -15,6 +15,7 @@ import { PageHeader } from '@/components/common/page-header'
 import { EmptyState, ErrorState, ForbiddenState, LoadingState } from '@/components/common/states'
 import { Time } from '@/components/common/time'
 import { BrandDot, ProviderMark, ToneBadge } from '@/components/posts/status-badge'
+import { AccountRulesDialog } from '@/components/schedule/account-rules-dialog'
 import { useI18n } from '@/components/providers/i18n-provider'
 import { Button } from '@/components/ui/button'
 import { contentApi } from '@/lib/api/content-endpoints'
@@ -85,10 +86,10 @@ const HEALTH_TONE: Record<AccountStatus, 'success' | 'warning' | 'danger' | 'mut
 
 function AccountRow({ account, canManage }: { account: SocialAccount; canManage: boolean }) {
   const { dict, t } = useI18n()
-  const { workspaceId, brands } = useApp()
+  const { workspaceId, brands, can } = useApp()
   const queryClient = useQueryClient()
   const brand = brands.find((entry) => entry.id === account.brand_id)
-  const [dialog, setDialog] = useState<'live' | 'disconnect' | null>(null)
+  const [dialog, setDialog] = useState<'live' | 'disconnect' | 'rules' | null>(null)
   const copy = dict.socialAccounts
   const refresh = () => queryClient.invalidateQueries({ queryKey: contentKeys.socialAccountsRoot(workspaceId) })
   const onError = (error: unknown) => toast.error(errorMessage(error, dict))
@@ -173,9 +174,11 @@ function AccountRow({ account, canManage }: { account: SocialAccount; canManage:
               {copy.goLive}
             </Button>
           )}
+          {can('brands.manage') ? <IconButton label={dict.postingSchedule.accountAction} icon={CalendarClock} onClick={() => setDialog('rules')} /> : null}
           <IconButton label={copy.disconnect} icon={Unplug} destructive onClick={() => setDialog('disconnect')} />
         </div>
       ) : null}
+      <AccountRulesDialog open={dialog === 'rules'} onOpenChange={(open) => setDialog(open ? 'rules' : null)} workspaceId={workspaceId} brandId={account.brand_id} accountId={account.id} accountName={account.display_name} />
       <GoLiveDialog name={account.display_name} open={dialog === 'live'} onOpenChange={(open) => setDialog(open ? 'live' : null)} pending={setMode.isPending} onConfirm={() => setMode.mutate('live')} />
       <ConfirmDialog
         open={dialog === 'disconnect'}

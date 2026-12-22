@@ -9,6 +9,7 @@ import { useApp, useViewerTimeZone } from '@/components/app/app-context'
 import { DateEraHint } from '@/components/common/date-era-hint'
 import { FormError } from '@/components/common/field'
 import { useI18n } from '@/components/providers/i18n-provider'
+import { NextSlotPreview } from '@/components/schedule/next-slot-preview'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
@@ -140,6 +141,7 @@ function ScheduleForm({ postId, accountNames, initialAt, onOpenChange, onSchedul
           <DateEraHint value={date} className="text-xs text-muted-foreground sm:col-span-2" />
         </div>
       ) : null}
+      {mode === 'next_slot' ? <NextSlotPreview workspaceId={workspaceId} postId={postId} timeZone={timeZone} accountNames={accountNames} /> : null}
       <FormError message={inputError} />
       <RuleViolationList violations={violations} accountNames={accountNames} />
       {serverError && violations.length === 0 ? <FormError message={serverError.message} /> : null}

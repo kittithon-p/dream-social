@@ -90,6 +90,46 @@ func TestSlotsDriveTheNextFreeTime(t *testing.T) {
 	}
 }
 
+func TestNewPeriodsLeaveScheduledPostsAloneAndSayWhich(t *testing.T) {
+	e, o := newEnv(t)
+	acct := account(t, e, o.WS, o.BrandA)
+	ctx := context.Background()
+	at := time.Now().Add(72 * time.Hour).UTC().Truncate(time.Hour)
+	var postID, versionID uuid.UUID
+	err := e.Pool.QueryRow(ctx, "INSERT INTO posts (workspace_id, brand_id, title, status, content_kind, created_by_type) VALUES ($1, $2, 'Sale', 'SCHEDULED', 'feed', 'user') RETURNING id", o.WS, o.BrandA).Scan(&postID)
+	if err == nil {
+		err = e.Pool.QueryRow(ctx, "INSERT INTO post_versions (workspace_id, brand_id, post_id, version_no, content_hash, created_by_type) VALUES ($1, $2, $3, 1, '\\x00', 'user') RETURNING id", o.WS, o.BrandA, postID).Scan(&versionID)
+	}
+	if err == nil {
+		_, err = e.Pool.Exec(ctx, "UPDATE posts SET current_version_id = $1 WHERE id = $2", versionID, postID)
+	}
+	if err == nil {
+		_, err = e.Pool.Exec(ctx, "INSERT INTO post_targets (workspace_id, brand_id, post_id, post_version_id, social_account_id, provider, content_format, status, scheduled_at) VALUES ($1, $2, $3, $4, $5, 'mock', 'feed', 'SCHEDULED', $6)", o.WS, o.BrandA, postID, versionID, acct, at)
+	}
+	if err != nil {
+		t.Fatal(err)
+	}
+	url := apitest.WS(o.WS, "/brands/"+o.BrandA.String()+"/posting-schedule")
+	zone := apitest.Data[httpapi.Schedule](o.C.Do("GET", url, nil).Expect(200)).Timezone
+	loc, err := time.LoadLocation(zone)
+	if err != nil {
+		t.Fatal(err)
+	}
+	got := apitest.Data[httpapi.Schedule](o.C.Do("PUT", url, map[string]any{"holidays": []string{at.In(loc).Format(time.DateOnly)}}).Expect(200))
+	if got.Affected.Count != 1 || len(got.Affected.Posts) != 1 || got.Affected.Posts[0].PostID != postID {
+		t.Fatalf("%+v", got.Affected)
+	}
+	var status string
+	var still time.Time
+	if err := e.Pool.QueryRow(ctx, "SELECT status, scheduled_at FROM post_targets WHERE post_id = $1", postID).Scan(&status, &still); err != nil || status != "SCHEDULED" || !still.Equal(at) {
+		t.Fatalf("the scheduled post changed: %s %s %v", status, still, err)
+	}
+	var logged int
+	if err := e.Pool.QueryRow(ctx, "SELECT count(*) FROM audit_logs WHERE action = 'brand.posting_schedule_update'").Scan(&logged); err != nil || logged != 1 {
+		t.Fatalf("audit %d %v", logged, err)
+	}
+}
+
 func TestScheduleValidationAndAccess(t *testing.T) {
 	e, o := newEnv(t)
 	acctB := account(t, e, o.WS, o.BrandB)

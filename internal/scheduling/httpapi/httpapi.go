@@ -32,6 +32,7 @@ const (
 	maxBlackouts = 50
 	maxHolidays  = 366
 	maxNextSlots = 10
+	maxAffected  = 20
 )
 
 var contentKinds = []string{"feed", "reel", "story", "poster", "carousel", "video", "text"}
@@ -90,6 +91,22 @@ type Schedule struct {
 	Brand    Rules          `json:"brand"`
 	Accounts []AccountRules `json:"accounts"`
 	Slots    []Slot         `json:"slots"`
+	Affected Affected       `json:"affected"`
+}
+
+// Affected are the scheduled posts inside a blackout period or on a holiday. Changing the periods neither moves nor
+// cancels them: they go out at their time unless a person moves them.
+type Affected struct {
+	Count int            `json:"count"`
+	Posts []AffectedPost `json:"posts"` // the first few; empty without permission to read posts
+}
+
+// AffectedPost is one post on one account.
+type AffectedPost struct {
+	PostID          uuid.UUID `json:"post_id"`
+	SocialAccountID uuid.UUID `json:"social_account_id"`
+	Title           string    `json:"title"`
+	ScheduledAt     time.Time `json:"scheduled_at"`
 }
 
 func brandFor(r *http.Request, q *store.Queries) (store.Brand, error) {
@@ -165,9 +182,12 @@ func brandRow(ctx context.Context, q *store.Queries, b store.Brand) (store.Posti
 		ReelsMinLeadMinutes: int32(d.ReelsLead / time.Minute), DuplicateWindowDays: int32(d.DuplicateWindow / (24 * time.Hour)), BlockExpiredContent: d.BlockExpired}, nil //nolint:gosec // G115: small constants
 }
 
-func load(ctx context.Context, q *store.Queries, access *rbac.Access, b store.Brand) (Schedule, error) {
+func (a *API) load(ctx context.Context, q *store.Queries, access *rbac.Access, b store.Brand) (Schedule, error) {
 	out := Schedule{Accounts: []AccountRules{}, Slots: []Slot{}}
 	var err error
+	if out.Affected, err = a.affected(ctx, q, access, b); err != nil {
+		return out, err
+	}
 	if out.Timezone, err = zoneOf(ctx, q, b.ID); err != nil {
 		return out, err
 	}
@@ -207,13 +227,40 @@ func load(ctx context.Context, q *store.Queries, access *rbac.Access, b store.Br
 	return out, nil
 }
 
+// affected finds the scheduled posts that the blackouts and holidays in force now cover.
+func (a *API) affected(ctx context.Context, q *store.Queries, access *rbac.Access, b store.Brand) (Affected, error) {
+	out := Affected{Posts: []AffectedPost{}}
+	rows, err := q.ListBrandScheduledTargets(ctx, store.ListBrandScheduledTargetsParams{WorkspaceID: access.WorkspaceID, BrandID: b.ID})
+	if err != nil {
+		return out, err
+	}
+	rules := map[uuid.UUID]scheduling.Rules{}
+	for _, t := range rows {
+		r, ok := rules[t.SocialAccountID]
+		if !ok {
+			if r, err = a.Engine.Rules(ctx, q, b.ID, t.SocialAccountID); err != nil {
+				return out, err
+			}
+			rules[t.SocialAccountID] = r
+		}
+		if t.ScheduledAt == nil || !r.Closed(*t.ScheduledAt) {
+			continue
+		}
+		out.Count++
+		if len(out.Posts) < maxAffected && access.Has(rbac.PermPostsRead) {
+			out.Posts = append(out.Posts, AffectedPost{PostID: t.PostID, SocialAccountID: t.SocialAccountID, Title: t.Title, ScheduledAt: *t.ScheduledAt})
+		}
+	}
+	return out, nil
+}
+
 func (a *API) handleGet(w http.ResponseWriter, r *http.Request) error {
 	q := store.New(a.Pool)
 	b, err := brandFor(r, q)
 	if err != nil {
 		return err
 	}
-	out, err := load(r.Context(), q, identity.AccessFrom(r.Context()), b)
+	out, err := a.load(r.Context(), q, identity.AccessFrom(r.Context()), b)
 	if err != nil {
 		return err
 	}
@@ -238,7 +285,7 @@ func (a *API) change(w http.ResponseWriter, r *http.Request, action string, meta
 			TargetType: "brand", TargetID: b.ID.String(), Metadata: meta}); err != nil {
 			return err
 		}
-		out, err = load(ctx, q, access, b)
+		out, err = a.load(ctx, q, access, b)
 		return err
 	})
 	if err != nil {

@@ -12,6 +12,7 @@ import { ConfirmDialog } from '@/components/common/confirm-dialog'
 import { PageHeader } from '@/components/common/page-header'
 import { EmptyState, ErrorState, ForbiddenState, LoadingState } from '@/components/common/states'
 import { useI18n } from '@/components/providers/i18n-provider'
+import { PostingScheduleSection } from '@/components/schedule/posting-schedule-section'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Badge } from '@/components/ui/badge'
 import { Button, buttonVariants } from '@/components/ui/button'
@@ -121,6 +122,7 @@ export function BrandDetail({ brandId }: { brandId: string }) {
         workspaceTimezone={workspaceSummary.timezone || DEFAULT_TIMEZONE}
         readOnly={!canManage}
       />
+      <PostingScheduleSection workspaceId={workspaceId} brandId={brandId} canManage={canManage} />
       <WebsitesSection workspaceId={workspaceId} brandId={brandId} canManage={can('websites.manage')} />
       {canManage ? (
         <FormSection id="brand-danger" title={dict.brands.sections.danger} hint={dict.brands.deleteBody}>

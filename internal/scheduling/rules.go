@@ -198,6 +198,21 @@ func RulesFromRow(row store.PostingRule) (Rules, error) {
 	return r, nil
 }
 
+// Closed reports whether nothing may be published at this instant: inside a blackout period or on a holiday.
+func (r Rules) Closed(at time.Time) bool {
+	loc := r.Location
+	if loc == nil {
+		loc = time.UTC
+	}
+	local := at.In(loc)
+	for _, b := range r.Blackouts {
+		if b.contains(local) {
+			return true
+		}
+	}
+	return r.Holidays[local.Format(time.DateOnly)]
+}
+
 // IsShortVideo reports whether a target is a Reel/Short (subject to the lead-time rule).
 func IsShortVideo(format, contentKind string) bool {
 	return format == "reel" || format == "short" || contentKind == "reel"

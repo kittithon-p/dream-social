@@ -20,3 +20,11 @@ UPDATE posting_rules SET timezone = @timezone WHERE brand_id = @brand_id AND soc
 
 -- name: SetPostingSlotZone :exec
 UPDATE posting_slots SET timezone = @timezone WHERE brand_id = @brand_id AND timezone <> @timezone;
+
+-- Posts waiting to go out, to show which of them a new blackout period or holiday covers.
+-- name: ListBrandScheduledTargets :many
+SELECT t.id, t.post_id, t.social_account_id, t.scheduled_at, p.title
+FROM post_targets t JOIN posts p ON p.id = t.post_id
+WHERE p.workspace_id = @workspace_id AND p.brand_id = @brand_id AND p.deleted_at IS NULL AND p.current_version_id = t.post_version_id
+  AND t.status IN ('SCHEDULED', 'QUEUED', 'PAUSED') AND t.scheduled_at > now()
+ORDER BY t.scheduled_at, t.id LIMIT 2000;
