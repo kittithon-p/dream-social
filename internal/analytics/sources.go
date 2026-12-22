@@ -53,7 +53,8 @@ var (
 
 // SourceConfig configures the platform sources. The zero value uses the real hosts.
 type SourceConfig struct {
-	// Client must block private addresses (social.NewHTTPClient does): Mastodon and Bluesky hosts come from accounts.
+	// Client calls the platforms' own fixed hosts. Mastodon and Bluesky hosts come from accounts, so those two are
+	// reached through the SSRF-safe client unless Hosts overrides them.
 	Client *http.Client
 	// Hosts overrides a platform's base URL (tests).
 	Hosts map[string]string
@@ -74,7 +75,8 @@ func Sources(c SourceConfig) map[string]Source {
 	return map[string]Source{
 		social.Facebook: facebookSource{c}, social.Instagram: instagramSource{c}, social.Threads: threadsSource{c},
 		social.X: xSource{c}, social.TikTok: tiktokSource{c}, social.YouTube: youtubeSource{c}, social.LinkedIn: linkedinSource{c},
-		social.Pinterest: pinterestSource{c}, social.LineOA: lineSource{c}, social.Bluesky: blueskySource{c}, social.Mastodon: mastodonSource{c},
+		social.Pinterest: pinterestSource{c}, social.LineOA: lineSource{c},
+		social.Bluesky: blueskySource{c.userHost(social.Bluesky)}, social.Mastodon: mastodonSource{c.userHost(social.Mastodon)},
 	}
 }
 
@@ -87,6 +89,14 @@ func (c SourceConfig) host(provider, def string) string {
 
 func (c SourceConfig) bearer(cred social.Credential) adapterkit.HTTP {
 	return adapterkit.HTTP{Client: c.Client, Secrets: []string{cred.AccessToken}, Header: adapterkit.Bearer(cred.AccessToken)}
+}
+
+// userHost is the configuration for a platform whose server address the user supplies.
+func (c SourceConfig) userHost(provider string) SourceConfig {
+	if c.Hosts[provider] == "" {
+		c.Client = adapterkit.SafeClient(15 * time.Second)
+	}
+	return c
 }
 
 // count reads a JSON number or numeric string; anything else is "not reported".
