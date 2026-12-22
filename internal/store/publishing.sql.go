@@ -704,6 +704,99 @@ func (q *Queries) ListPublishingLogsForTarget(ctx context.Context, postTargetID 
 	return items, nil
 }
 
+const listTargetsInPauseScope = `-- name: ListTargetsInPauseScope :many
+SELECT t.id, t.workspace_id, t.brand_id, t.post_id, t.post_version_id, t.social_account_id, t.provider, t.content_format, t.caption_override, t.first_comment_override, t.options, t.status, t.status_reason, t.scheduled_at, t.external_post_id, t.external_url, t.published_at, t.attempt_count, t.last_error_code, t.last_error_message, t.created_at, t.updated_at, p.content_kind AS post_content_kind FROM post_targets t JOIN posts p ON p.id = t.post_id
+WHERE t.workspace_id = $1 AND p.deleted_at IS NULL AND p.current_version_id = t.post_version_id
+  AND ($2::uuid IS NULL OR t.brand_id = $2::uuid)
+  AND ($3::uuid IS NULL OR t.social_account_id = $3::uuid)
+  AND t.status = ANY($4::text[])
+ORDER BY t.scheduled_at NULLS LAST LIMIT 5000
+`
+
+type ListTargetsInPauseScopeParams struct {
+	WorkspaceID     uuid.UUID  `json:"workspace_id"`
+	BrandID         *uuid.UUID `json:"brand_id"`
+	SocialAccountID *uuid.UUID `json:"social_account_id"`
+	Statuses        []string   `json:"statuses"`
+}
+
+type ListTargetsInPauseScopeRow struct {
+	ID                   uuid.UUID       `json:"id"`
+	WorkspaceID          uuid.UUID       `json:"workspace_id"`
+	BrandID              uuid.UUID       `json:"brand_id"`
+	PostID               uuid.UUID       `json:"post_id"`
+	PostVersionID        uuid.UUID       `json:"post_version_id"`
+	SocialAccountID      uuid.UUID       `json:"social_account_id"`
+	Provider             string          `json:"provider"`
+	ContentFormat        string          `json:"content_format"`
+	CaptionOverride      *string         `json:"caption_override"`
+	FirstCommentOverride *string         `json:"first_comment_override"`
+	Options              json.RawMessage `json:"options"`
+	Status               string          `json:"status"`
+	StatusReason         *string         `json:"status_reason"`
+	ScheduledAt          *time.Time      `json:"scheduled_at"`
+	ExternalPostID       *string         `json:"external_post_id"`
+	ExternalUrl          *string         `json:"external_url"`
+	PublishedAt          *time.Time      `json:"published_at"`
+	AttemptCount         int32           `json:"attempt_count"`
+	LastErrorCode        *string         `json:"last_error_code"`
+	LastErrorMessage     *string         `json:"last_error_message"`
+	CreatedAt            time.Time       `json:"created_at"`
+	UpdatedAt            time.Time       `json:"updated_at"`
+	PostContentKind      string          `json:"post_content_kind"`
+}
+
+// ListTargetsInPauseScope lists current-version targets of a workspace (optionally one brand/account) in the given
+// statuses; the engine moves them to PAUSED on pause and back on resume.
+func (q *Queries) ListTargetsInPauseScope(ctx context.Context, arg ListTargetsInPauseScopeParams) ([]ListTargetsInPauseScopeRow, error) {
+	rows, err := q.db.Query(ctx, listTargetsInPauseScope,
+		arg.WorkspaceID,
+		arg.BrandID,
+		arg.SocialAccountID,
+		arg.Statuses,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListTargetsInPauseScopeRow{}
+	for rows.Next() {
+		var i ListTargetsInPauseScopeRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.WorkspaceID,
+			&i.BrandID,
+			&i.PostID,
+			&i.PostVersionID,
+			&i.SocialAccountID,
+			&i.Provider,
+			&i.ContentFormat,
+			&i.CaptionOverride,
+			&i.FirstCommentOverride,
+			&i.Options,
+			&i.Status,
+			&i.StatusReason,
+			&i.ScheduledAt,
+			&i.ExternalPostID,
+			&i.ExternalUrl,
+			&i.PublishedAt,
+			&i.AttemptCount,
+			&i.LastErrorCode,
+			&i.LastErrorMessage,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+			&i.PostContentKind,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const recoverStaleJobs = `-- name: RecoverStaleJobs :many
 UPDATE publishing_jobs SET status = CASE WHEN status = 'running' THEN 'reconciling' ELSE 'queued' END, locked_by = NULL, locked_until = NULL, run_at = now()
 WHERE status IN ('dispatched', 'running', 'reconciling') AND locked_until < now()
@@ -735,6 +828,52 @@ func (q *Queries) RecoverStaleJobs(ctx context.Context) ([]RecoverStaleJobsRow, 
 		return nil, err
 	}
 	return items, nil
+}
+
+const reopenJob = `-- name: ReopenJob :one
+UPDATE publishing_jobs SET status = 'queued', run_at = $1, attempt_count = 0, finished_at = NULL, started_at = NULL, dispatched_at = NULL,
+  locked_by = NULL, locked_until = NULL, last_error_kind = NULL, last_error_code = NULL, last_error_message = NULL
+WHERE id = $2 AND status IN ('succeeded', 'failed', 'dead', 'cancelled') RETURNING id, workspace_id, brand_id, post_target_id, social_account_id, kind, status, run_at, priority, attempt_count, max_attempts, provider_idempotency_key, locked_by, locked_until, fencing_token, dispatched_at, started_at, finished_at, last_error_kind, last_error_code, last_error_message, created_by_type, created_by_user_id, created_at, updated_at
+`
+
+type ReopenJobParams struct {
+	RunAt time.Time `json:"run_at"`
+	ID    uuid.UUID `json:"id"`
+}
+
+// ReopenJob puts a finished job of a target back in the queue (manual retry / reschedule after cancel). It keeps the
+// provider idempotency key (unique per account), so providers that dedupe never see a second post. The attempt budget restarts.
+func (q *Queries) ReopenJob(ctx context.Context, arg ReopenJobParams) (PublishingJob, error) {
+	row := q.db.QueryRow(ctx, reopenJob, arg.RunAt, arg.ID)
+	var i PublishingJob
+	err := row.Scan(
+		&i.ID,
+		&i.WorkspaceID,
+		&i.BrandID,
+		&i.PostTargetID,
+		&i.SocialAccountID,
+		&i.Kind,
+		&i.Status,
+		&i.RunAt,
+		&i.Priority,
+		&i.AttemptCount,
+		&i.MaxAttempts,
+		&i.ProviderIdempotencyKey,
+		&i.LockedBy,
+		&i.LockedUntil,
+		&i.FencingToken,
+		&i.DispatchedAt,
+		&i.StartedAt,
+		&i.FinishedAt,
+		&i.LastErrorKind,
+		&i.LastErrorCode,
+		&i.LastErrorMessage,
+		&i.CreatedByType,
+		&i.CreatedByUserID,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+	)
+	return i, err
 }
 
 const requeueJob = `-- name: RequeueJob :exec

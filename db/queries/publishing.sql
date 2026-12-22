@@ -86,3 +86,20 @@ SELECT l.* FROM publishing_logs l JOIN publishing_jobs j ON j.id = l.publishing_
 
 -- name: DeletePublishingLogsBefore :execrows
 DELETE FROM publishing_logs WHERE created_at < $1;
+
+-- ReopenJob puts a finished job of a target back in the queue (manual retry / reschedule after cancel). It keeps the
+-- provider idempotency key (unique per account), so providers that dedupe never see a second post. The attempt budget restarts.
+-- name: ReopenJob :one
+UPDATE publishing_jobs SET status = 'queued', run_at = @run_at, attempt_count = 0, finished_at = NULL, started_at = NULL, dispatched_at = NULL,
+  locked_by = NULL, locked_until = NULL, last_error_kind = NULL, last_error_code = NULL, last_error_message = NULL
+WHERE id = @id AND status IN ('succeeded', 'failed', 'dead', 'cancelled') RETURNING *;
+
+-- ListTargetsInPauseScope lists current-version targets of a workspace (optionally one brand/account) in the given
+-- statuses; the engine moves them to PAUSED on pause and back on resume.
+-- name: ListTargetsInPauseScope :many
+SELECT t.*, p.content_kind AS post_content_kind FROM post_targets t JOIN posts p ON p.id = t.post_id
+WHERE t.workspace_id = @workspace_id AND p.deleted_at IS NULL AND p.current_version_id = t.post_version_id
+  AND (sqlc.narg(brand_id)::uuid IS NULL OR t.brand_id = sqlc.narg(brand_id)::uuid)
+  AND (sqlc.narg(social_account_id)::uuid IS NULL OR t.social_account_id = sqlc.narg(social_account_id)::uuid)
+  AND t.status = ANY(@statuses::text[])
+ORDER BY t.scheduled_at NULLS LAST LIMIT 5000;

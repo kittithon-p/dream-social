@@ -76,6 +76,7 @@ type PublishingConfig struct {
 	Timeout             time.Duration
 	VideoTimeout        time.Duration
 	MaxAttempts         int
+	LogRetention        time.Duration
 }
 
 // MailConfig configures outgoing e-mail. Driver "smtp" sends real mail, "memory" keeps messages in process (tests only).
@@ -157,6 +158,7 @@ func Load(getenv func(string) string) (*Config, error) {
 		Timeout:             r.duration("PUBLISH_TIMEOUT", 2*time.Minute),
 		VideoTimeout:        r.duration("PUBLISH_VIDEO_TIMEOUT", 10*time.Minute),
 		MaxAttempts:         r.integer("PUBLISH_MAX_ATTEMPTS", 6),
+		LogRetention:        r.duration("PUBLISHING_LOG_RETENTION", 90*24*time.Hour),
 	}
 	c.Providers = map[string]string{}
 	for _, k := range providerEnvKeys {
