@@ -1,6 +1,6 @@
 # Requirements status
 
-Audit of `docs/FUNCTIONAL_REQUIREMENTS.md` (every FR number) and `docs/requirements/MASTER_PROMPT.md` sections 5 to 16 against the code, first audited 2026-12-22 and updated 2026-12-23 to `main` at 41878c0.
+Audit of `docs/FUNCTIONAL_REQUIREMENTS.md` (every FR number) and `docs/requirements/MASTER_PROMPT.md` sections 5 to 16 against the code, first audited 2026-12-22 and updated 2026-12-23 to `main` at 0049fd4.
 
 States: **done** · **done with stubs** (works, but the outside service was only ever a stub or a mock: no real platform, AI provider, Stripe or Google call) · **partly** · **missing** · **left out** (on purpose).
 
@@ -10,10 +10,10 @@ States: **done** · **done with stubs** (works, but the outside service was only
 
 | State | Count |
 |---|---|
-| done | 323 |
+| done | 326 |
 | done with stubs | 72 |
 | partly | 25 |
-| missing | 21 |
+| missing | 18 |
 | left out | 1 |
 | all | 442 |
 
@@ -21,14 +21,12 @@ States: **done** · **done with stubs** (works, but the outside service was only
 
 ## Partly done or missing
 
-Size: **S** one package or screen, **M** API and screen, **L** several of them or a new subsystem. The release is under feature freeze: except the row marked in work, everything below waits until after it.
+Size: **S** one package or screen, **M** API and screen, **L** several of them or a new subsystem. The release is under feature freeze: everything below waits until after it.
 
 | Priority | Requirements | Work | Size |
 |---|---|---|---|
-| In work | FR-CMP-033, SCH-009 | Recurring posts (being built now, not on main yet) | L |
 | High | FR-SOC-031 | On Facebook, Instagram and Threads a post already deleted by hand may answer delete_failed; add a way to mark it removed by hand | S |
 | Medium | FR-CMP-021 | Version diff and restore in the web app | M |
-| Medium | FR-CMP-034 | Several dates per post | M |
 | Medium | FR-SOC-036, SET-003 | Platform app credentials per workspace, stored encrypted | L |
 | Medium | FR-NOTI-001, NOTI-006, NOTI-007 | Notification page, preferences, daily digest | L |
 | Medium | FR-ANL-023, ANL-020 | Date presets; performance by content type | S |
@@ -45,7 +43,7 @@ Size: **S** one package or screen, **M** API and screen, **L** several of them o
 | Low | FR-CMP-007, WS-009 | Mention warnings and Bluesky mentions; brand kit | M |
 | Low | FR-AUTH-015, SET-004, SET-005 | Instance admin page, per-workspace flags, instance settings | M |
 
-Known limits of what is done: a picture too large to turn in memory keeps an orientation tag only; turning a still WebP stores it as JPEG or PNG.
+Known limits of what is done: a picture too large to turn in memory keeps an orientation tag only; turning a still WebP stores it as JPEG or PNG. Smaller defects and limits found in review are listed in TASKS.md, section "หลัง release: รายการจากการ review".
 
 | Id | State | What is not there |
 |---|---|---|
@@ -59,12 +57,9 @@ Known limits of what is done: a picture too large to turn in memory keeps an ori
 | FR-CMP-007 | partly | No Bluesky mention facets and no warning where a mention will not link |
 | FR-CMP-011 | partly | No resumable or multipart upload |
 | FR-CMP-021 | partly | No diff or restore in the web app |
-| FR-CMP-033 | missing | Recurring posts are being built now and are not on main |
-| FR-CMP-034 | missing | One publishing time per post |
 | FR-CAL-015 | partly | No switch between colour-by-brand and colour-by-status |
 | FR-SCH-003 | partly | Does not use best-time data or priority, and gives no reason for the choice |
 | FR-SCH-008 | partly | No API field or control sets a priority |
-| FR-SCH-009 | missing | Being built with recurring posts; not on main |
 | FR-SCH-010 | missing | Campaign dates do not limit or pace scheduling |
 | FR-SCH-012 | missing | No queue shuffle |
 | FR-MED-011 | partly | No compression to fit a destination's size limit |
@@ -225,8 +220,8 @@ Known limits of what is done: a picture too large to turn in memory keeps an ori
 | FR-CMP-030 | Add to next available slot | done | publishing ModeNextSlot; scheduling TestNextAvailableSlot* |
 | FR-CMP-031 | Save draft action | done | composer save draft |
 | FR-CMP-032 | Submit for approval | done | approval submit; posts TestApprovalReapprovalAfterEdit |
-| FR-CMP-033 | Recurring post | missing | schema columns only (post_schedules.recurrence_rule) |
-| FR-CMP-034 | Schedule multiple dates | missing | — |
+| FR-CMP-033 | Recurring post | done | weekly, daily or monthly series with an end (internal/series; components/series); TestWeeklySeriesIsCreatedAheadAndNeverTwice, TestSeriesWaitsForApprovalAndKeepsOthersWhenOneTimeIsRefused |
+| FR-CMP-034 | Schedule multiple dates | done | chosen dates for one post (series kind dates); internal/series TestRuleTimes |
 | FR-CMP-035 | Pre-schedule validation against platform limits | done | posts TestCapabilityValidationBlocksSubmit |
 
 ### Calendar
@@ -264,7 +259,7 @@ Known limits of what is done: a picture too large to turn in memory keeps an ori
 | FR-SCH-006 | Blackout periods | done | blackout periods on the brand page; scheduling/httpapi, TestBlackoutJSON |
 | FR-SCH-007 | Holiday settings | done | holidays on the brand page; scheduling/httpapi |
 | FR-SCH-008 | Priority queue | partly | publishing_jobs.priority |
-| FR-SCH-009 | Recurring schedule | missing | schema columns only |
+| FR-SCH-009 | Recurring schedule | done | recurring series: copies are created a few weeks ahead and ask for approval like any post; internal/series |
 | FR-SCH-010 | Campaign schedule | missing | campaigns have dates only |
 | FR-SCH-011 | Deadline-based schedule | done | tcas TestPlanOffsets; automation TestReminderBeforeDeadline |
 | FR-SCH-012 | Queue shuffle | missing | — |
@@ -644,9 +639,9 @@ Sections 6 to 11 repeat the functional requirements, so they are listed per subs
 | 6.1 | Authentication, roles, custom roles | partly | FR-AUTH: all done except the instance page of AUTH-015 |
 | 6.2 | Workspaces, brands, settings, isolation | partly | FR-WS: brand kit (WS-009) is tags only |
 | 6.3 | Platform adapters and capability matrix | partly | FR-SOC-012, 032, 033, 035, 036 |
-| 6.4 | Post composer | partly | FR-CMP-007, 011, 021, 033, 034 |
+| 6.4 | Post composer | partly | FR-CMP-007, 011, 021 |
 | 6.5 | Content calendar | partly | FR-CAL-015 |
-| 6.6 | Smart scheduling | partly | FR-SCH-003, 008-010, 012; recurring (009) is being built |
+| 6.6 | Smart scheduling | partly | FR-SCH-003, 008, 010, 012 |
 | 6.7 | Publishing engine | done | FR-PUB-001 to 031 |
 | 6.8 | Media library | partly | FR-MED-011, 012, 015, 023 |
 | 6.9 | Approval workflow | partly | FR-APR-006 |
