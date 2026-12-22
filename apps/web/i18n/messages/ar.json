@@ -1848,7 +1848,7 @@
     "no_targets": "اختر حسابًا واحدًا على الأقل.",
     "content_expired": "انتهت صلاحية المحتوى ولا يمكن نشره.",
     "media_not_ready": "ملف وسائط غير جاهز أو لا يمكن استخدامه.",
-    "video_not_converted": "لم يُحوَّل هذا الفيديو ({reason, select, transcoding_disabled {تحويل الفيديو معطّل} ffmpeg_missing {ffmpeg غير مثبت} converter_limited {لا يستطيع هذا الخادم تحويل فيديو HDR} too_large {كبير أو طويل جدًا للتحويل} conversion_failed {فشل التحويل} other {{reason}}}). قد ترفضه بعض المنصات.",
+    "video_not_converted": "لم يُحوَّل هذا الفيديو ({reason, select, transcoding_disabled {تحويل الفيديو معطّل} ffmpeg_missing {ffmpeg غير مثبت} converter_limited {لا يستطيع هذا الخادم تحويل فيديو HDR} too_large {كبير أو طويل جدًا للتحويل} no_disk_space {نفدت مساحة القرص في الخادم} conversion_failed {فشل التحويل} other {{reason}}}). قد ترفضه بعض المنصات.",
     "video_required": "يحتاج Reels وShorts إلى فيديو واحد بالضبط.",
     "too_many_media": "تقبل هذه المنصة في المنشور الواحد {max, plural, zero {صفر ملفات} one {ملف واحد} two {ملفان} few {# ملفات} many {# ملفًا} other {# ملف}} كحد أقصى (الموجود {count}).",
     "too_few_media": "يحتاج المنشور الدائري إلى {min} ملفات على الأقل.",

@@ -1944,7 +1944,7 @@
     "no_targets": "계정을 하나 이상 선택하세요.",
     "content_expired": "콘텐츠가 만료되어 게시할 수 없습니다.",
     "media_not_ready": "미디어 파일이 아직 준비되지 않았거나 사용할 수 없습니다.",
-    "video_not_converted": "이 동영상은 변환되지 않았습니다({reason, select, transcoding_disabled {동영상 변환이 꺼져 있음} ffmpeg_missing {ffmpeg가 설치되지 않음} converter_limited {이 서버는 HDR 동영상을 변환할 수 없음} too_large {너무 크거나 길어 변환할 수 없음} conversion_failed {변환에 실패함} other {{reason}}}). 일부 플랫폼에서 거부할 수 있습니다.",
+    "video_not_converted": "이 동영상은 변환되지 않았습니다({reason, select, transcoding_disabled {동영상 변환이 꺼져 있음} ffmpeg_missing {ffmpeg가 설치되지 않음} converter_limited {이 서버는 HDR 동영상을 변환할 수 없음} too_large {너무 크거나 길어 변환할 수 없음} no_disk_space {서버의 디스크 공간이 부족했습니다} conversion_failed {변환에 실패함} other {{reason}}}). 일부 플랫폼에서 거부할 수 있습니다.",
     "video_required": "릴스와 쇼츠에는 동영상이 정확히 하나 필요합니다.",
     "too_many_media": "이 플랫폼은 게시물당 최대 {max, plural, other {파일 #개}}까지 허용합니다(현재 {count}개).",
     "too_few_media": "캐러셀에는 파일이 {min}개 이상 필요합니다.",

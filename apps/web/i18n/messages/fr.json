@@ -1951,7 +1951,7 @@
     "no_targets": "Choisissez au moins un compte.",
     "content_expired": "Le contenu a expiré et ne peut pas être publié.",
     "media_not_ready": "Un fichier média n’est pas encore prêt ou ne peut pas être utilisé.",
-    "video_not_converted": "Cette vidéo n’a pas été convertie ({reason, select, transcoding_disabled {la conversion vidéo est désactivée} ffmpeg_missing {ffmpeg n’est pas installé} converter_limited {ce serveur ne peut pas convertir la vidéo HDR} too_large {elle est trop lourde ou trop longue pour être convertie} conversion_failed {la conversion a échoué} other {{reason}}}). Certaines plateformes peuvent la refuser.",
+    "video_not_converted": "Cette vidéo n’a pas été convertie ({reason, select, transcoding_disabled {la conversion vidéo est désactivée} ffmpeg_missing {ffmpeg n’est pas installé} converter_limited {ce serveur ne peut pas convertir la vidéo HDR} too_large {elle est trop lourde ou trop longue pour être convertie} no_disk_space {le serveur manquait d’espace disque} conversion_failed {la conversion a échoué} other {{reason}}}). Certaines plateformes peuvent la refuser.",
     "video_required": "Les Reels et Shorts exigent exactement une vidéo.",
     "too_many_media": "Cette plateforme accepte au plus {max, plural, one {# fichier} other {# fichiers}} par publication (il y en a {count}).",
     "too_few_media": "Un carrousel exige au moins {min} fichiers.",

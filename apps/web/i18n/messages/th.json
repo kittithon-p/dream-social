@@ -1957,7 +1957,7 @@
     "no_targets": "ต้องเลือกบัญชีปลายทางอย่างน้อย 1 บัญชี",
     "content_expired": "เนื้อหานี้หมดอายุแล้ว จึงเผยแพร่ไม่ได้",
     "media_not_ready": "ไฟล์สื่อยังประมวลผลไม่เสร็จหรือใช้ไม่ได้",
-    "video_not_converted": "วิดีโอนี้ไม่ได้ถูกแปลงไฟล์ ({reason, select, transcoding_disabled {ปิดการแปลงวิดีโออยู่} ffmpeg_missing {ยังไม่ได้ติดตั้ง ffmpeg} converter_limited {เซิร์ฟเวอร์นี้แปลงวิดีโอ HDR ไม่ได้} too_large {ไฟล์ใหญ่หรือยาวเกินกว่าจะแปลง} conversion_failed {แปลงไฟล์ไม่สำเร็จ} other {{reason}}}) บางแพลตฟอร์มอาจไม่รับไฟล์นี้",
+    "video_not_converted": "วิดีโอนี้ไม่ได้ถูกแปลงไฟล์ ({reason, select, transcoding_disabled {ปิดการแปลงวิดีโออยู่} ffmpeg_missing {ยังไม่ได้ติดตั้ง ffmpeg} converter_limited {เซิร์ฟเวอร์นี้แปลงวิดีโอ HDR ไม่ได้} too_large {ไฟล์ใหญ่หรือยาวเกินกว่าจะแปลง} no_disk_space {พื้นที่ดิสก์ของเซิร์ฟเวอร์เต็ม} conversion_failed {แปลงไฟล์ไม่สำเร็จ} other {{reason}}}) บางแพลตฟอร์มอาจไม่รับไฟล์นี้",
     "video_required": "Reels/Shorts ต้องมีวิดีโอ 1 ไฟล์เท่านั้น",
     "too_many_media": "แพลตฟอร์มนี้แนบสื่อได้สูงสุด {max} ไฟล์ต่อโพสต์ (มี {count})",
     "too_few_media": "Carousel ต้องมีสื่ออย่างน้อย {min} ไฟล์",

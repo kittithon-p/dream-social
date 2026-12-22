@@ -1944,7 +1944,7 @@
     "no_targets": "Chọn ít nhất một tài khoản.",
     "content_expired": "Nội dung đã hết hạn và không thể đăng.",
     "media_not_ready": "Một tệp phương tiện chưa sẵn sàng hoặc không dùng được.",
-    "video_not_converted": "Video này chưa được chuyển đổi ({reason, select, transcoding_disabled {chức năng chuyển đổi video đang tắt} ffmpeg_missing {chưa cài ffmpeg} converter_limited {máy chủ này không chuyển đổi được video HDR} too_large {video quá lớn hoặc quá dài} conversion_failed {chuyển đổi thất bại} other {{reason}}}). Một số nền tảng có thể từ chối.",
+    "video_not_converted": "Video này chưa được chuyển đổi ({reason, select, transcoding_disabled {chức năng chuyển đổi video đang tắt} ffmpeg_missing {chưa cài ffmpeg} converter_limited {máy chủ này không chuyển đổi được video HDR} too_large {video quá lớn hoặc quá dài} no_disk_space {máy chủ hết dung lượng đĩa} conversion_failed {chuyển đổi thất bại} other {{reason}}}). Một số nền tảng có thể từ chối.",
     "video_required": "Reel và Short cần đúng một video.",
     "too_many_media": "Nền tảng này nhận tối đa {max, plural, other {# tệp}} mỗi bài (hiện có {count}).",
     "too_few_media": "Ảnh cuộn cần ít nhất {min} tệp.",

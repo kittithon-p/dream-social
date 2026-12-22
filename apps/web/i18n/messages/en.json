@@ -1957,7 +1957,7 @@
     "no_targets": "Choose at least one account.",
     "content_expired": "The content has expired and cannot be published.",
     "media_not_ready": "A media file is not ready yet or cannot be used.",
-    "video_not_converted": "This video was not converted ({reason, select, transcoding_disabled {video conversion is turned off} ffmpeg_missing {ffmpeg is not installed} converter_limited {this server cannot convert HDR video} too_large {it is too large or too long to convert} conversion_failed {the conversion failed} other {{reason}}}). Some platforms may refuse it.",
+    "video_not_converted": "This video was not converted ({reason, select, transcoding_disabled {video conversion is turned off} ffmpeg_missing {ffmpeg is not installed} converter_limited {this server cannot convert HDR video} too_large {it is too large or too long to convert} no_disk_space {the server ran out of disk space} conversion_failed {the conversion failed} other {{reason}}}). Some platforms may refuse it.",
     "video_required": "Reels and Shorts need exactly one video.",
     "too_many_media": "This platform takes at most {max, plural, one {# file} other {# files}} per post (there are {count}).",
     "too_few_media": "A carousel needs at least {min} files.",

@@ -1848,7 +1848,7 @@
     "no_targets": "कम से कम एक खाता चुनें।",
     "content_expired": "सामग्री की समय-सीमा समाप्त है, प्रकाशित नहीं हो सकती।",
     "media_not_ready": "कोई मीडिया फ़ाइल अभी तैयार नहीं या इस्तेमाल नहीं हो सकती।",
-    "video_not_converted": "यह वीडियो कन्वर्ट नहीं हुआ ({reason, select, transcoding_disabled {वीडियो कन्वर्ज़न बंद है} ffmpeg_missing {ffmpeg इंस्टॉल नहीं} converter_limited {यह सर्वर HDR वीडियो कन्वर्ट नहीं कर सकता} too_large {कन्वर्ट करने के लिए बहुत बड़ा या लंबा है} conversion_failed {कन्वर्ज़न विफल} other {{reason}}})। कुछ प्लेटफ़ॉर्म इसे मना कर सकते हैं।",
+    "video_not_converted": "यह वीडियो कन्वर्ट नहीं हुआ ({reason, select, transcoding_disabled {वीडियो कन्वर्ज़न बंद है} ffmpeg_missing {ffmpeg इंस्टॉल नहीं} converter_limited {यह सर्वर HDR वीडियो कन्वर्ट नहीं कर सकता} too_large {कन्वर्ट करने के लिए बहुत बड़ा या लंबा है} no_disk_space {सर्वर की डिस्क में जगह नहीं बची} conversion_failed {कन्वर्ज़न विफल} other {{reason}}})। कुछ प्लेटफ़ॉर्म इसे मना कर सकते हैं।",
     "video_required": "Reels और Shorts के लिए ठीक एक वीडियो चाहिए।",
     "too_many_media": "यह प्लेटफ़ॉर्म एक पोस्ट में अधिकतम {max, plural, one {# फ़ाइल} other {# फ़ाइलें}} लेता है ({count} हैं)।",
     "too_few_media": "कैरोसेल के लिए कम से कम {min} फ़ाइलें चाहिए।",

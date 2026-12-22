@@ -1951,7 +1951,7 @@
     "no_targets": "Elige al menos una cuenta.",
     "content_expired": "El contenido ha caducado y no se puede publicar.",
     "media_not_ready": "Un archivo aún no está listo o no se puede usar.",
-    "video_not_converted": "Este vídeo no se ha convertido ({reason, select, transcoding_disabled {la conversión de vídeo está desactivada} ffmpeg_missing {ffmpeg no está instalado} converter_limited {este servidor no puede convertir vídeo HDR} too_large {es demasiado grande o largo para convertirlo} conversion_failed {falló la conversión} other {{reason}}}). Algunas plataformas pueden rechazarlo.",
+    "video_not_converted": "Este vídeo no se ha convertido ({reason, select, transcoding_disabled {la conversión de vídeo está desactivada} ffmpeg_missing {ffmpeg no está instalado} converter_limited {este servidor no puede convertir vídeo HDR} too_large {es demasiado grande o largo para convertirlo} no_disk_space {el servidor se quedó sin espacio en disco} conversion_failed {falló la conversión} other {{reason}}}). Algunas plataformas pueden rechazarlo.",
     "video_required": "Los Reels y Shorts necesitan exactamente un vídeo.",
     "too_many_media": "Esta plataforma admite como máximo {max, plural, one {# archivo} other {# archivos}} por publicación (hay {count}).",
     "too_few_media": "Un carrusel necesita al menos {min} archivos.",

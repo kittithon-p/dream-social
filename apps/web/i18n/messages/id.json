@@ -1848,7 +1848,7 @@
     "no_targets": "Pilih minimal satu akun.",
     "content_expired": "Konten sudah kedaluwarsa dan tidak bisa diterbitkan.",
     "media_not_ready": "Ada file media yang belum siap atau tidak bisa dipakai.",
-    "video_not_converted": "Video ini tidak dikonversi ({reason, select, transcoding_disabled {konversi video dimatikan} ffmpeg_missing {ffmpeg belum terpasang} converter_limited {server ini tidak bisa mengonversi video HDR} too_large {terlalu besar atau terlalu panjang untuk dikonversi} conversion_failed {konversi gagal} other {{reason}}}). Sebagian platform mungkin menolaknya.",
+    "video_not_converted": "Video ini tidak dikonversi ({reason, select, transcoding_disabled {konversi video dimatikan} ffmpeg_missing {ffmpeg belum terpasang} converter_limited {server ini tidak bisa mengonversi video HDR} too_large {terlalu besar atau terlalu panjang untuk dikonversi} no_disk_space {ruang disk server habis} conversion_failed {konversi gagal} other {{reason}}}). Sebagian platform mungkin menolaknya.",
     "video_required": "Reels dan Shorts memerlukan tepat satu video.",
     "too_many_media": "Platform ini menerima paling banyak {max, plural, other {# file}} per postingan (ada {count}).",
     "too_few_media": "Carousel memerlukan minimal {min} file.",

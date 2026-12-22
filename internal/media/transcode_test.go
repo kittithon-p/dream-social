@@ -277,3 +277,34 @@ func TestWarnsWhenNoTranscoderPicksUpWork(t *testing.T) {
 		t.Fatalf("still warns after conversion: %q", a.Warning)
 	}
 }
+
+// A full temporary disk is not the file's fault: it must not use up the conversion attempts, and a shortage that lasts
+// ends with a reason that says so.
+func TestFullDiskDoesNotUseUpConversionAttempts(t *testing.T) {
+	v := &fakeVideo{in: hevc, out: converted()}
+	e := newVideoEnv(t, true, v)
+	e.process()
+	resize := func(size int64) {
+		if _, err := e.Pool.Exec(context.Background(), "UPDATE media_assets SET size_bytes = $2 WHERE id = $1", e.asset.ID, size); err != nil {
+			t.Fatal(err)
+		}
+	}
+	start := time.Now()
+	e.svc.SetClock(func() time.Time { return start })
+	resize(1 << 55) // more than any disk has free
+	for range 6 {
+		if err := e.run(); err == nil {
+			t.Fatal("must be retried")
+		}
+		if a, got := e.get(); a.Status != "processing" || got["attempts"] != nil {
+			t.Fatalf("after a full disk: %s %v", a.Status, got)
+		}
+	}
+	e.svc.SetClock(func() time.Time { return start.Add(16 * time.Minute) })
+	if err := e.run(); err != nil {
+		t.Fatal(err)
+	}
+	if a, got := e.get(); a.Status != "ready" || got["reason"] != "no_disk_space" || v.converted != 0 {
+		t.Fatalf("given up = %s %v", a.Status, got)
+	}
+}

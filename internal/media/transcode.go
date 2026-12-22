@@ -48,6 +48,7 @@ var videoMessages = map[string]string{
 	"ffmpeg_missing":       "ffmpeg is not installed, so this video was not checked or converted. Some platforms may refuse it.",
 	"converter_limited":    "This server cannot convert HDR video. The file is kept as uploaded and some platforms may refuse it.",
 	"too_large":            "This video is too large or too long to convert. The file is kept as uploaded and some platforms may refuse it.",
+	"no_disk_space":        "The server ran out of disk space, so the video was not converted. Free up space, then upload it again.",
 	"conversion_failed":    "The video could not be converted. The file is kept as uploaded and some platforms may refuse it.",
 	"unreadable":           "The video cannot be read. It may be damaged.",
 }
@@ -60,6 +61,8 @@ type VideoState struct {
 	Plan    *Plan  `json:"plan,omitempty"`
 	// Attempts counts conversions started.
 	Attempts int `json:"attempts,omitempty"`
+	// DiskSince is when a conversion first found the disk full.
+	DiskSince *time.Time `json:"disk_since,omitempty"`
 }
 
 func state(status, reason string, p *Plan) VideoState {
@@ -136,7 +139,13 @@ func (s *Service) HandleTranscodeEvent(ctx context.Context, ev store.OutboxEvent
 	// Attempts are counted on the asset: the outbox counts dispatches, not the retries of one dispatch, and a crash
 	// never reaches the code after the conversion.
 	attempt := 1
+	var shortSince *time.Time // when conversion first found the disk full
 	if v, ok := meta["video"].(map[string]any); ok {
+		if at, ok := v["disk_since"].(string); ok {
+			if t, err := time.Parse(time.RFC3339, at); err == nil {
+				shortSince = &t
+			}
+		}
 		if n, ok := v["attempts"].(float64); ok {
 			attempt = int(n) + 1
 		}
@@ -148,7 +157,7 @@ func (s *Service) HandleTranscodeEvent(ctx context.Context, ev store.OutboxEvent
 		s.Log.ErrorContext(ctx, "video conversion given up", "asset_id", m.ID, "attempts", attempt-1)
 		return giveUp()
 	}
-	meta["video"] = VideoState{Status: videoQueued, Attempts: attempt}
+	meta["video"] = VideoState{Status: videoQueued, Attempts: attempt, DiskSince: shortSince}
 	raw, err := json.Marshal(meta)
 	if err != nil {
 		return err
@@ -157,12 +166,43 @@ func (s *Service) HandleTranscodeEvent(ctx context.Context, ev store.OutboxEvent
 		return err
 	}
 	err = s.transcode(ctx, m, meta)
+	if errors.Is(err, errNoDiskSpace) {
+		return s.waitForDisk(ctx, m, meta, attempt-1, shortSince, err)
+	}
 	if err != nil && attempt >= maxAttempts {
 		// Stop retrying: an asset must not stay "processing" for ever.
 		s.Log.ErrorContext(ctx, "video conversion given up", "asset_id", m.ID, "err", err)
 		return giveUp()
 	}
 	return err
+}
+
+// diskPatience is how long conversions wait for disk space. The retries of the queue span longer than this, so an
+// asset does not stay "processing" for ever.
+const diskPatience = 15 * time.Minute
+
+var errNoDiskSpace = errors.New("media: not enough disk space to convert")
+
+// waitForDisk handles a full temporary disk. That is not the file's fault, so it does not use up one of its conversion
+// attempts; only a shortage that lasts ends with the file kept as uploaded and a reason that says what happened.
+func (s *Service) waitForDisk(ctx context.Context, m store.MediaAsset, meta map[string]any, attempts int, since *time.Time, cause error) error {
+	now := s.now().UTC()
+	if since == nil {
+		since = &now
+	}
+	if now.Sub(*since) >= diskPatience {
+		s.Log.ErrorContext(ctx, "video conversion given up: free disk space on the transcoder, then upload the video again", "asset_id", m.ID, "err", cause)
+		return s.settleVideo(context.WithoutCancel(ctx), m, meta, &processResult{}, state(videoUnconverted, "no_disk_space", nil))
+	}
+	meta["video"] = VideoState{Status: videoQueued, Attempts: attempts, DiskSince: since}
+	raw, err := json.Marshal(meta)
+	if err != nil {
+		return err
+	}
+	if _, err := s.q().MediaRecordAttempt(context.WithoutCancel(ctx), store.MediaRecordAttemptParams{Metadata: raw, ID: m.ID}); err != nil {
+		return err
+	}
+	return cause
 }
 
 // settleVideo ends the processing of an asset without a rendition, keeping what was learned in res.
@@ -204,10 +244,13 @@ func (s *Service) transcode(ctx context.Context, m store.MediaAsset, meta map[st
 	defer func() { _ = os.RemoveAll(dir) }()
 	need := uint64(max(m.SizeBytes, 0))*3 + 100<<20
 	if free, err := freeBytes(dir); err == nil && free < need {
-		return fmt.Errorf("media: not enough disk space to convert (%d MB free, %d MB needed)", free>>20, need>>20)
+		return fmt.Errorf("%w (%d MB free, %d MB needed)", errNoDiskSpace, free>>20, need>>20)
 	}
 	in, out := filepath.Join(dir, "in.mp4"), filepath.Join(dir, "out.mp4")
 	if err := s.download(ctx, m.StorageKey, in); err != nil {
+		if errors.Is(err, syscall.ENOSPC) {
+			return fmt.Errorf("%w: %w", errNoDiskSpace, err)
+		}
 		return err
 	}
 	res := processResult{meta: map[string]any{"video_processor": s.Video.Name()}}
@@ -233,6 +276,10 @@ func (s *Service) transcode(ctx context.Context, m store.MediaAsset, meta map[st
 	if err := s.Video.Convert(cctx, in, out, *plan); err != nil {
 		if errors.Is(err, errInterrupted) || cctx.Err() != nil {
 			return err
+		}
+		// ffmpeg only reports that it failed; a disk that is full now explains it.
+		if free, ferr := freeBytes(dir); ferr == nil && free < 1<<20 {
+			return fmt.Errorf("%w: %w", errNoDiskSpace, err)
 		}
 		s.Log.WarnContext(ctx, "video conversion failed", "asset_id", m.ID, "err", err)
 		return s.settleVideo(ctx, m, meta, &res, state(videoUnconverted, "conversion_failed", plan))

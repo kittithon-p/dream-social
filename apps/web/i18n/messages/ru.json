@@ -1848,7 +1848,7 @@
     "no_targets": "Выберите хотя бы один аккаунт.",
     "content_expired": "Срок действия контента истёк, опубликовать нельзя.",
     "media_not_ready": "Файл медиа ещё не готов или не может быть использован.",
-    "video_not_converted": "Это видео не конвертировано ({reason, select, transcoding_disabled {конвертация видео выключена} ffmpeg_missing {ffmpeg не установлен} converter_limited {сервер не умеет конвертировать HDR-видео} too_large {слишком большое или длинное для конвертации} conversion_failed {конвертация не удалась} other {{reason}}}). Некоторые платформы могут его не принять.",
+    "video_not_converted": "Это видео не конвертировано ({reason, select, transcoding_disabled {конвертация видео выключена} ffmpeg_missing {ffmpeg не установлен} converter_limited {сервер не умеет конвертировать HDR-видео} too_large {слишком большое или длинное для конвертации} no_disk_space {на сервере закончилось место на диске} conversion_failed {конвертация не удалась} other {{reason}}}). Некоторые платформы могут его не принять.",
     "video_required": "Для Reels и Shorts нужно ровно одно видео.",
     "too_many_media": "Эта платформа принимает в одном посте не больше {max, plural, one {# файла} few {# файлов} many {# файлов} other {# файла}} (сейчас {count}).",
     "too_few_media": "Для карусели нужно минимум файлов: {min}.",

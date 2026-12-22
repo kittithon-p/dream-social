@@ -1944,7 +1944,7 @@
     "no_targets": "アカウントを1つ以上選んでください。",
     "content_expired": "内容の有効期限が切れているため、公開できません。",
     "media_not_ready": "メディアファイルの準備ができていないか、使用できません。",
-    "video_not_converted": "この動画は変換されていません（{reason, select, transcoding_disabled {動画変換はオフです} ffmpeg_missing {ffmpeg がインストールされていません} converter_limited {このサーバーは HDR 動画を変換できません} too_large {大きすぎるか長すぎて変換できません} conversion_failed {変換に失敗しました} other {{reason}}}）。一部のプラットフォームでは受け付けられない可能性があります。",
+    "video_not_converted": "この動画は変換されていません（{reason, select, transcoding_disabled {動画変換はオフです} ffmpeg_missing {ffmpeg がインストールされていません} converter_limited {このサーバーは HDR 動画を変換できません} too_large {大きすぎるか長すぎて変換できません} no_disk_space {サーバーのディスク容量が不足しました} conversion_failed {変換に失敗しました} other {{reason}}}）。一部のプラットフォームでは受け付けられない可能性があります。",
     "video_required": "リールとショートには動画がちょうど1本必要です。",
     "too_many_media": "このプラットフォームは1投稿につき {max, plural, other {# ファイル}}までです（現在 {count}）。",
     "too_few_media": "カルーセルには {min} ファイル以上必要です。",

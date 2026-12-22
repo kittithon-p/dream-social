@@ -1944,7 +1944,7 @@
     "no_targets": "请至少选择一个账号。",
     "content_expired": "内容已过期，无法发布。",
     "media_not_ready": "某个媒体文件尚未就绪或无法使用。",
-    "video_not_converted": "此视频未经转码（{reason, select, transcoding_disabled {视频转码已关闭} ffmpeg_missing {未安装 ffmpeg} converter_limited {此服务器无法转换 HDR 视频} too_large {视频太大或太长，无法转换} conversion_failed {转换失败} other {{reason}}}）。有些平台可能会拒收。",
+    "video_not_converted": "此视频未经转码（{reason, select, transcoding_disabled {视频转码已关闭} ffmpeg_missing {未安装 ffmpeg} converter_limited {此服务器无法转换 HDR 视频} too_large {视频太大或太长，无法转换} no_disk_space {服务器磁盘空间不足} conversion_failed {转换失败} other {{reason}}}）。有些平台可能会拒收。",
     "video_required": "Reels 和短视频需要且只能有一个视频。",
     "too_many_media": "此平台每条帖子最多 {max, plural, other {# 个文件}}（当前 {count} 个）。",
     "too_few_media": "轮播至少需要 {min} 个文件。",
