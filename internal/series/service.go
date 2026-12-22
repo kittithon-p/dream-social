@@ -272,6 +272,8 @@ func (s *Service) settle(ctx context.Context, w store.WaitingOccurrencesRow) err
 			return err
 		}
 		switch {
+		case post.DeletedAt != nil:
+			return set(stateCancelled, "post_removed")
 		case post.Status == "SCHEDULED" || post.Status == "QUEUED" || post.Status == "PUBLISHED":
 			return set(stateScheduled, "")
 		case post.Status == "REJECTED":

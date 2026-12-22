@@ -214,3 +214,19 @@ func TestAnAIClientCannotSlipTextPastApprovalThroughASeries(t *testing.T) {
 		t.Fatal("the AI's content was approved by itself")
 	}
 }
+
+// A waiting copy that a person deleted is cancelled, not reported as missed.
+func TestADeletedWaitingCopyIsCancelled(t *testing.T) {
+	e := newEnv(t)
+	o := e.NewOwner("owner@example.com", map[string]any{"mode": "manual", "levels": 1})
+	post := e.source(o)
+	d := time.Now().UTC().AddDate(0, 0, 3).Format(time.DateOnly)
+	apitest.Data[series.DTO](o.C.Do("POST", apitest.WS(o.WS, "/posts/"+post.String()+"/series"), map[string]any{"kind": "dates", "dates": []string{d + " 10:00"}}).Expect(201))
+	e.Pool.Exec(context.Background(), "UPDATE posts SET deleted_at = now() WHERE source = 'recurring'") //nolint:errcheck
+	if err := e.svc.Tick(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	if e.count("SELECT count(*) FROM post_occurrences WHERE state = 'cancelled' AND reason_code = 'post_removed'") != 1 {
+		t.Fatal("not cancelled")
+	}
+}
