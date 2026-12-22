@@ -325,7 +325,8 @@
         "all": "Semua",
         "DRAFT": "Draf",
         "REJECTED": "Ditolak",
-        "PENDING_REVIEW": "Menunggu peninjauan"
+        "PENDING_REVIEW": "Menunggu peninjauan",
+        "APPROVED": "Disetujui"
       }
     },
     "published": {
@@ -449,7 +450,8 @@
     "cannotApprove": "Anda tidak punya izin menyetujui (posts.approve).",
     "added": "Ditambahkan",
     "removed": "Dihapus",
-    "renderedPreview": "Teks yang akan terbit per tujuan"
+    "renderedPreview": "Teks yang akan terbit per tujuan",
+    "openPost": "Buka postingan"
   },
   "mediaPage": {
     "title": "Pustaka media",
@@ -617,7 +619,7 @@
     "liveConfirm": "Nyalakan penerbitan live",
     "modeChanged": "Mode diubah ke {mode}",
     "mock": {
-      "title": "Akun simulasi (pengembangan)",
+      "title": "Akun uji (coba tanpa memposting ke mana pun)",
       "body": "Akun simulasi tidak pernah menghubungi platform sungguhan. Pakai untuk menguji penjadwalan, persetujuan, dan kegagalan (tulis #mock:fail atau #mock:retry=2 di keterangan).",
       "create": "Buat akun simulasi",
       "brand": "Merek",
@@ -653,7 +655,10 @@
       "first_comment": "Komentar pertama"
     },
     "testAccount": "Akun uji",
-    "testAccountNote": "Akun uji hanya menerbitkan di dalam {app}. Tidak ada yang sampai ke platform asli."
+    "testAccountNote": "Akun uji hanya menerbitkan di dalam {app}. Tidak ada yang sampai ke platform asli.",
+    "healthPause": "Pemeriksaan harian menemukan akun ini tidak bisa memposting lagi. Postingan terjadwalnya menunggu sampai akun berfungsi kembali.",
+    "broken": "Akun ini tidak bisa memposting lagi. Hubungkan ulang, atau pakai Periksa sekarang setelah masalah di platform diperbaiki.",
+    "noDailyCheck": "Tanpa pemeriksaan harian: membaca platform ini berbayar. Pakai Periksa sekarang bila ingin memastikan."
   },
   "oauthCallback": {
     "title": "Hubungkan akun {platform}",
@@ -774,7 +779,9 @@
       "publish": {
         "title": "Terbitkan postingan pertama Anda",
         "body": "Buka postingan dan terbitkan ke akun uji untuk melihat seluruh alurnya. Jika merek mewajibkan persetujuan, ajukan dan setujui dulu.",
-        "action": "Buka draf saya"
+        "action": "Buka draf saya",
+        "approve": "Tinjau",
+        "open": "Buka postingan"
       }
     }
   },
@@ -1457,7 +1464,7 @@
     "fields": {
       "name": "Nama merek",
       "slug": "Slug",
-      "slugHint": "Dipakai di API dan URL, mis. acme-studio",
+      "slugHint": "Dipakai di API dan URL, mis. acme-studio. Kosongkan dan akan dibuatkan.",
       "color": "Warna merek",
       "colorHint": "Membedakan merek di kalender dan daftar postingan",
       "description": "Deskripsi",
@@ -1933,7 +1940,11 @@
     "webhook.rotate_secret": "Membuat rahasia baru untuk webhook keluar",
     "brand.posting_schedule_update": "Mengubah jadwal posting",
     "brand.posting_slot_create": "Menambah jam posting",
-    "brand.posting_slot_delete": "Menghapus jam posting"
+    "brand.posting_slot_delete": "Menghapus jam posting",
+    "social_account.health": "Pemeriksaan akun mengubah status",
+    "brand.hashtag_set_create": "Menyimpan set tagar",
+    "brand.hashtag_set_update": "Mengubah set tagar",
+    "brand.hashtag_set_delete": "Menghapus set tagar"
   },
   "languagePicker": {
     "search": "Cari bahasa",
@@ -2042,7 +2053,8 @@
     "preview_image_required": "LINE memerlukan gambar pratinjau untuk video atau gambar lebih dari 1 MB, dan file ini tidak punya.",
     "deadline_changed": "Tenggat berubah, jadi tidak dijadwalkan.",
     "approved_late": "disetujui setelah hari yang direncanakan",
-    "no_allowed_time": "tidak ada jam pada hari itu yang memenuhi aturan posting"
+    "no_allowed_time": "tidak ada jam pada hari itu yang memenuhi aturan posting",
+    "account_unhealthy": "Akun ini tidak bisa memposting lagi. Postingan menunggu sampai akun dihubungkan kembali."
   },
   "capabilityReasons": {
     "facebook.token_refresh": "Facebook tidak punya refresh token. Token berumur panjang ditukar; jika dicabut (ganti kata sandi, izin Halaman dihapus), hubungkan ulang akun.",
@@ -2487,7 +2499,9 @@
       "skipped": "Dilewati",
       "waiting": "Menunggu",
       "planned": "Akan dilakukan"
-    }
+    },
+    "attachPicture": "Lampirkan gambar artikel",
+    "attachPictureHint": "Gambar itu mungkin milik orang lain."
   },
   "permissions": {
     "workspace.read": "Melihat ruang kerja",
@@ -2806,6 +2820,21 @@
       "search": "Cari ruang kerja",
       "override": "Paket yang Anda tetapkan",
       "noOverride": "Tanpa penetapan"
-    }
+    },
+    "featureOff": "Paket Anda tidak mencakup ini: {name}."
+  },
+  "hashtagSets": {
+    "title": "Set tagar",
+    "hint": "Kelompok tagar tersimpan untuk disisipkan ke postingan dengan satu klik.",
+    "empty": "Belum ada set tersimpan.",
+    "add": "Tambah set",
+    "name": "Nama",
+    "edit": "Ubah {name}",
+    "remove": "Hapus {name}",
+    "deleteTitle": "Hapus “{name}”?",
+    "deleteBody": "Postingan yang sudah memakai tagar ini tetap memilikinya.",
+    "deleted": "Set dihapus",
+    "saved": "Set disimpan",
+    "insert": "Sisipkan set {name}"
   }
 }
