@@ -302,15 +302,21 @@ func (s *Service) Import(ctx context.Context, userAgent string, wsID, brandID uu
 		}
 		var id uuid.UUID
 		var result string
-		err = db.InTx(ctx, s.Pool, func(q *store.Queries) (err error) {
-			if id, result, err = upsert(ctx, q, wsID, brandID, p); err != nil {
-				return err
-			}
-			if result == "unchanged" || result == "outdated" {
-				return nil
-			}
-			return audit.Record(ctx, q, userAgent, audit.Entry{WorkspaceID: &wsID, BrandID: &brandID, Action: "tcas." + result, TargetType: "tcas_program", TargetID: id.String()})
-		})
+		save := func() error {
+			return db.InTx(ctx, s.Pool, func(q *store.Queries) (err error) {
+				if id, result, err = upsert(ctx, q, wsID, brandID, p); err != nil {
+					return err
+				}
+				if result == "unchanged" || result == "outdated" {
+					return nil
+				}
+				return audit.Record(ctx, q, userAgent, audit.Entry{WorkspaceID: &wsID, BrandID: &brandID, Action: "tcas." + result, TargetType: "tcas_program", TargetID: id.String()})
+			})
+		}
+		// Two imports of the same new programme at once: the second finds it there when it tries again.
+		if err = save(); db.IsUniqueViolation(err, "tcas_programs_identity_key") {
+			err = save()
+		}
 		if err != nil {
 			return out, err
 		}

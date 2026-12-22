@@ -218,6 +218,10 @@ func (s *Service) save(w http.ResponseWriter, r *http.Request, create bool) erro
 			return err
 		}
 		if p.IsDefault {
+			// Two requests making a default at once would both clear the old one and then collide.
+			if err := q.PlanLock(ctx, "ai_default:"+ws.String()); err != nil {
+				return err
+			}
 			if err := q.AIClearDefaultProvider(ctx, store.AIClearDefaultProviderParams{WorkspaceID: ws, KeepID: p.ID}); err != nil {
 				return err
 			}
