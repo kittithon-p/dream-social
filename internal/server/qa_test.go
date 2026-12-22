@@ -3,8 +3,16 @@ package server_test
 // The QA round over every operation of api/openapi.yaml. Expected of every request, however odd: no server error,
 // nothing of another workspace, the documented statuses and error format, and answers that match their schema.
 //
-//	go test -run TestQA ./internal/server/             a sample of the odd requests (every run)
+//	go test -run TestQA ./internal/server/             a sample of the odd requests (every run): about half as many of
+//	                                                   each kind, three at once instead of six, none for /2fa/
 //	QA_LONG=1 go test -timeout 60m -run TestQA ./internal/server/    all of them
+//
+// Who may: nobody without credentials, nobody of another workspace, members and API keys limited to another brand, and
+// every system role without the operation's x-permission. Plans are on (with a plan that allows everything), rate
+// limits are on (the clock moves on between single requests, not within a burst) and TCAS is on. The network is cut.
+//
+// Not covered here: OAuth scopes and the MCP tools (TestQAToolPermissions in internal/mcpserver), plan limits being
+// reached (plans_test.go), billing (there is no billing endpoint), real platforms and the worker.
 
 import (
 	"context"
@@ -40,42 +48,99 @@ type qaRun struct {
 	long     bool
 	mu       sync.Mutex
 	findings map[string]string
+	// ignoredFields lists the operations that accept a foreign brand_id and do not use it.
+	ignoredFields map[string]bool
+	// current and after are what made the normal request of an operation succeed.
+	current  map[string]map[string]string
+	after    map[string]func(*qaReq)
 	requests int
 }
 
 func TestQA(t *testing.T) {
 	q := newQAEnv(t)
-	r := &qaRun{q: q, spec: loadSpec(t), w: newQAWorld(q), long: os.Getenv("QA_LONG") != "", findings: map[string]string{}}
+	r := &qaRun{q: q, spec: loadSpec(t), w: newQAWorld(q), long: os.Getenv("QA_LONG") != "", findings: map[string]string{},
+		current: map[string]map[string]string{}, after: map[string]func(*qaReq){}, ignoredFields: map[string]bool{}}
 	before := r.otherWorkspace(t)
-	for _, op := range r.spec.ops {
-		if skipped[op.name()] != "" {
-			continue
+	// First everything that must be refused; none of it may change anything it was not entitled to.
+	mainBefore := r.mainBrand(t)
+	// Refusals change nothing and do not depend on each other: several operations at once.
+	parallel(r.spec.ops, r.otherBrandRefused)
+	for table, sum := range r.mainBrand(t) {
+		if mainBefore[table] != sum {
+			t.Errorf("a member of another brand changed the first brand: %s", table)
 		}
+	}
+	parallel(r.spec.ops, func(op qaOp) {
 		r.anonymous(op)
-		r.isolation(op)
 		r.permissions(op)
-		r.odd(op)
-		r.twice(op)
+		r.otherWorkspaceRefused(op)
+	})
+	// Then every operation used properly, which proves that the refusals above had a good request as their base, and
+	// then the odd versions of it.
+	var normalFailed []string
+	for _, op := range r.spec.ops {
+		if !r.normal(op) {
+			normalFailed = append(normalFailed, op.name())
+		}
+		// Two-factor operations hash a list of recovery codes each time: in the short run their normal request is enough.
+		if r.long || !strings.Contains(op.path, "/2fa/") {
+			r.odd(op)
+			r.twice(op)
+		}
+	}
+	for _, name := range normalFailed {
+		if cannotSucceed[name] == "" {
+			t.Errorf("%s: the normal request fails and cannotSucceed does not say why", name)
+		}
+	}
+	for name := range cannotSucceed {
+		if !slices.Contains(normalFailed, name) {
+			t.Errorf("%s: listed in cannotSucceed but its normal request succeeds (or there is no such operation)", name)
+		}
 	}
 	for table, sum := range r.otherWorkspace(t) {
 		if before[table] != sum {
 			t.Errorf("the other workspace changed: %s", table)
 		}
 	}
-	t.Logf("%d operations, %d requests, %d findings", len(r.spec.ops), r.requests, len(r.findings))
+	t.Logf("brand_id in the body is ignored by: %v", slices.Sorted(maps.Keys(r.ignoredFields)))
+	t.Logf("%d operations (%d with a successful normal request), %d requests, %d findings", len(r.spec.ops), len(r.spec.ops)-len(normalFailed), r.requests, len(r.findings))
 	for _, k := range slices.Sorted(maps.Keys(r.findings)) {
 		t.Errorf("%s\n      %s", k, r.findings[k])
 	}
 }
 
-// skipped operations and why.
-var skipped = map[string]string{}
+// parallel runs f over items, a few at a time.
+func parallel[T any](items []T, f func(T)) {
+	var wg sync.WaitGroup
+	slots := make(chan struct{}, 8)
+	for _, item := range items {
+		slots <- struct{}{}
+		wg.Add(1)
+		go func() {
+			defer func() { <-slots; wg.Done() }()
+			f(item)
+		}()
+	}
+	wg.Wait()
+}
+
+// mainBrand sums up every row of the first brand of our workspace.
+func (r *qaRun) mainBrand(t *testing.T) map[string]string {
+	t.Helper()
+	return r.sums(t, "brand_id", r.w.ids["brandID"])
+}
 
 // otherWorkspace sums up every row of the other workspace.
 func (r *qaRun) otherWorkspace(t *testing.T) map[string]string {
 	t.Helper()
+	return r.sums(t, "workspace_id", r.w.other["workspaceID"])
+}
+
+func (r *qaRun) sums(t *testing.T, column, id string) map[string]string {
+	t.Helper()
 	rows, err := r.q.pool.Query(context.Background(), `SELECT table_name FROM information_schema.columns c JOIN information_schema.tables USING (table_schema, table_name)
-		WHERE table_schema = 'public' AND column_name = 'workspace_id' AND table_type = 'BASE TABLE'`)
+		WHERE table_schema = 'public' AND column_name = $1 AND table_type = 'BASE TABLE'`, column)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -89,7 +154,7 @@ func (r *qaRun) otherWorkspace(t *testing.T) map[string]string {
 	}
 	out := map[string]string{}
 	for _, n := range tables {
-		out[n] = r.q.row(fmt.Sprintf("SELECT count(*) || ' ' || COALESCE(md5(string_agg(x::text, ',' ORDER BY x::text)), '') FROM %q x WHERE workspace_id = $1", n), r.w.other["workspaceID"])
+		out[n] = r.q.row(fmt.Sprintf("SELECT count(*) || ' ' || COALESCE(md5(string_agg(x::text, ',' ORDER BY x::text)), '') FROM %q x WHERE %s = $1", n, column), id)
 	}
 	return out
 }
@@ -168,6 +233,9 @@ func (r *qaRun) valid(op qaOp, ids map[string]string) qaReq {
 	default:
 		req.body, req.hasBody, req.contentType = r.spec.sample(op.body, "", bodyIDs(ids), 0), true, "application/json"
 	}
+	if f := shapes[op.name()]; f != nil {
+		f(ids, &req)
+	}
 	return req
 }
 
@@ -208,6 +276,9 @@ func (r *qaRun) find(op qaOp, what, detail string) {
 			detail = detail[:700] + "…"
 		}
 		r.findings[k] = detail
+		if os.Getenv("QA_TRACE") != "" {
+			fmt.Println("FIND", k, "|", detail)
+		}
 	}
 }
 
@@ -223,7 +294,8 @@ func (r *qaRun) check(op qaOp, who principal, label string, req qaReq, res resp)
 		sent = sent[:250]
 	}
 	detail := fmt.Sprintf("%s, %s, query %q, body %q -> %d %.300s", who.name, label, cmpOr(req.rawQuery, req.query.Encode()), sent, res.Status, res.Body)
-	if who.name != "other owner" && strings.Contains(string(res.Body), marker) {
+	// The operator of an installation lists every workspace: that is the point of those endpoints.
+	if who.name != "other owner" && !strings.HasPrefix(op.path, "/api/v1/operator/") && strings.Contains(string(res.Body), marker) {
 		r.find(op, "shows data of the other workspace", detail)
 	}
 	if res.Status >= 500 && (res.Status != 503 || op.path != "/readyz") && !documented(op, res.Status) {
@@ -279,6 +351,7 @@ func documented(op qaOp, status int) bool {
 }
 
 func (r *qaRun) try(op qaOp, who principal, label string, req qaReq) (resp, bool) {
+	r.q.limits.step()
 	res, ok := r.send(op, who, req)
 	if ok {
 		r.check(op, who, label, req, res)
@@ -317,10 +390,69 @@ func (r *qaRun) anonymous(op qaOp) {
 	}
 }
 
-// isolation: our owner asks for what belongs to the other workspace.
-func (r *qaRun) isolation(op qaOp) {
-	names := pathNames(op.path)
-	if op.public || account(op) {
+// ref is a place in a request that names something.
+type ref struct {
+	label string
+	swap  func(req *qaReq, from map[string]string)
+	brand bool // names something of one brand
+}
+
+// brandOwned are the path parameters that name something of one brand.
+var brandOwned = []string{"brandID", "websiteID", "postID", "versionID", "targetID", "campaignID", "templateID", "folderID", "accountID", "mediaID",
+	"integrationID", "articleID", "automationID", "runID", "webhookID", "pauseID", "slotID"}
+
+// refs lists what a valid request names: ids in the path, the body and the query.
+func (r *qaRun) refs(op qaOp, ids map[string]string) []ref {
+	var out []ref
+	for _, n := range pathNames(op.path) {
+		if n == "workspaceID" || n == "provider" || n == "code" || n == "token" {
+			continue
+		}
+		out = append(out, ref{"the " + n + " in the path", func(req *qaReq, from map[string]string) { req.params[n] = pathID(op, n, from) }, slices.Contains(brandOwned, n)})
+	}
+	if body, ok := r.valid(op, ids).body.(obj); ok {
+		for _, k := range slices.Sorted(maps.Keys(body)) {
+			if _, ok := bodyIDs(ids)[k]; !ok || !strings.HasSuffix(k, "_id") && !strings.HasSuffix(k, "_ids") && k != "ids" && k != "targets" {
+				continue
+			}
+			brand := !slices.Contains([]string{"role_id", "key_ids", "ids", "user_id", "workspace_id"}, k)
+			out = append(out, ref{"the " + k + " in the body", func(req *qaReq, from map[string]string) {
+				if b, ok := req.body.(obj); ok {
+					b[k] = bodyIDs(from)[k]
+				}
+			}, brand})
+		}
+	}
+	for _, p := range op.params {
+		name := fmt.Sprint(p["name"])
+		if p["in"] == "query" && ids[name] != "" {
+			out = append(out, ref{"?" + name, func(req *qaReq, from map[string]string) { req.query.Set(name, from[name]) }, true})
+		}
+	}
+	return out
+}
+
+// ignored sends a change of one object with a foreign brand_id and says whether it succeeded without using it: the
+// object keeps its own brand. Such fields are listed in the log.
+func (r *qaRun) ignored(op qaOp, x ref, req qaReq, who principal, foreign map[string]string) bool {
+	if x.label != "the brand_id in the body" || op.method != "PUT" && op.method != "PATCH" {
+		return false
+	}
+	res, ok := r.try(op, who, x.label+" that is not theirs", req)
+	if !ok || res.Status >= 300 || strings.Contains(string(res.Body), foreign["brandID"]) {
+		return false
+	}
+	r.mu.Lock()
+	defer r.mu.Unlock()
+	r.ignoredFields[op.name()] = true
+	return true
+}
+
+// otherWorkspaceRefused: our owner asks for what belongs to the other workspace, one foreign id at a time in an
+// otherwise good request.
+func (r *qaRun) otherWorkspaceRefused(op qaOp) {
+	// Operator endpoints are about every workspace; who may use them is checked with the permissions.
+	if op.public || account(op) || strings.HasPrefix(op.path, "/api/v1/operator/") {
 		return
 	}
 	deny := func(label string, req qaReq, mustFail bool) {
@@ -329,50 +461,85 @@ func (r *qaRun) isolation(op qaOp) {
 			r.find(op, label+" is accepted", fmt.Sprintf("%d %.300s", res.Status, res.Body))
 		}
 	}
-	if slices.Contains(names, "workspaceID") {
+	if slices.Contains(pathNames(op.path), "workspaceID") {
 		deny("the other workspace", r.valid(op, r.w.other), true)
 	}
-	mixed := r.valid(op, r.w.ids)
-	theirs := false
-	for _, n := range names {
-		if v := pathID(op, n, r.w.other); n != "workspaceID" && n != "provider" && n != "code" && n != "token" && v != pathID(op, n, r.w.ids) {
-			mixed.params[n], theirs = v, true
+	for _, x := range r.refs(op, r.w.ids) {
+		req := r.valid(op, r.w.ids)
+		x.swap(&req, r.w.other)
+		if r.ignored(op, x, req, r.w.owner, r.w.other) {
+			continue
 		}
+		// A filter may answer with nothing, and marking notifications read skips what is not yours; nothing of the
+		// other workspace may show either way (check does that).
+		deny(x.label+" of the other workspace", req, !strings.HasPrefix(x.label, "?") && x.label != "the ids in the body")
 	}
-	// A list with a foreign id may be answered with nothing; a change or a read of one thing must fail.
-	if theirs {
-		deny("an id of the other workspace in the path", mixed, true)
+}
+
+// otherBrandRefused: members and keys limited to the spare brand ask for the first brand of their own workspace.
+func (r *qaRun) otherBrandRefused(op qaOp) {
+	if op.public || account(op) || !strings.Contains(op.path, "{workspaceID}") {
+		return
 	}
-	if body, ok := r.valid(op, r.w.ids).body.(obj); ok {
-		for _, k := range slices.Sorted(maps.Keys(body)) {
-			foreign, ok := bodyIDs(r.w.other)[k]
-			if !ok || !strings.HasSuffix(k, "_id") && !strings.HasSuffix(k, "_ids") && k != "ids" && k != "targets" {
+	for _, who := range r.w.others {
+		if !who.limited {
+			continue
+		}
+		deny := func(label string, req qaReq, mustFail bool) {
+			res, ok := r.try(op, who, label, req)
+			if !ok {
+				return
+			}
+			if strings.Contains(string(res.Body), mainMarker) {
+				r.find(op, "shows a brand the member has no access to", fmt.Sprintf("%s, %s: %.500s", who.name, label, res.Body))
+			}
+			if mustFail && res.Status < 300 {
+				r.find(op, label+" is accepted from a member of another brand", fmt.Sprintf("%s: %d %.400s", who.name, res.Status, res.Body))
+			}
+		}
+		refs := slices.DeleteFunc(r.refs(op, r.w.spare), func(x ref) bool { return !x.brand })
+		if len(refs) == 0 && op.method != "GET" {
+			continue // nothing of a brand in it: who may is a matter of permissions (and it would really be done)
+		}
+		// Everything of the first brand at once, then one reference at a time in a request on the own brand.
+		all := r.valid(op, r.w.spare)
+		for _, x := range refs {
+			x.swap(&all, r.w.ids)
+		}
+		deny("the first brand", all, len(refs) > 0 && op.method != "GET")
+		for _, x := range refs {
+			req := r.valid(op, r.w.spare)
+			x.swap(&req, r.w.ids)
+			if r.ignored(op, x, req, who, r.w.ids) {
 				continue
 			}
-			req := r.valid(op, r.w.ids)
-			req.body.(obj)[k] = foreign
-			// Marking notifications read skips what is not yours, without an error.
-			deny("a "+k+" of the other workspace", req, k != "ids")
-		}
-	}
-	for _, p := range op.params {
-		name := fmt.Sprint(p["name"])
-		if foreign, ok := r.w.other[name]; ok && p["in"] == "query" {
-			req := r.valid(op, r.w.ids)
-			req.query.Set(name, foreign)
-			deny("?"+name+" of the other workspace", req, false)
+			deny(x.label+" of another brand", req, !strings.HasPrefix(x.label, "?"))
 		}
 	}
 }
 
+// normal uses the operation properly and says whether that succeeded.
+func (r *qaRun) normal(op qaOp) bool {
+	who := r.actor(op)
+	ids := maps.Clone(r.w.ids)
+	r.after[op.name()] = r.prepare(op, &who, ids)
+	r.current[op.name()] = ids
+	res, ok := r.try(op, who, "a normal request", r.request(op))
+	if ok && res.Status >= 400 && os.Getenv("QA_VERBOSE") != "" {
+		fmt.Printf("NORMAL %s -> %d %.250s\n", op.name(), res.Status, res.Body)
+	}
+	return ok && res.Status < 400
+}
+
 // permissions: everybody who lacks the permission of the operation is refused.
 func (r *qaRun) permissions(op qaOp) {
-	for _, who := range r.w.others {
-		lacks := op.permission != "" && !who.has(op.permission)
+	for i, who := range r.w.others {
+		lacks := op.permission != "" && !who.has(op.permission) || strings.HasPrefix(op.path, "/api/v1/operator/")
 		sessionOnly := op.sessionOnly && who.apiKey
 		if !lacks && !sessionOnly {
 			// Allowed by the document: it must still answer properly. Changes are left to the owner.
-			if op.method == "GET" && !op.public && !account(op) {
+			// The short run lets one of them read each operation, a different one as the path grows.
+			if op.method == "GET" && !op.public && !account(op) && (r.long || i == len(op.path)%len(r.w.others)) {
 				r.try(op, who, "allowed read", r.valid(op, r.w.ids))
 			}
 			continue
@@ -404,6 +571,9 @@ func (r *qaRun) mutations(op qaOp) []mutation {
 		seed = (seed*31 + int(c)) % 9973
 	}
 	pick := func(group []mutation, n int) {
+		if !r.long {
+			n = (n + 1) / 2
+		}
 		if r.long || len(group) <= n {
 			out = append(out, group...)
 			return
@@ -470,8 +640,9 @@ func (r *qaRun) mutations(op qaOp) []mutation {
 	case "application/x-www-form-urlencoded":
 		rawBody("form fields with a zero byte", "", "grant_type=%00&client_id=%00&token=%00&code=%00&redirect_uri=%00&refresh_token=%00")
 		rawBody("form fields with bad UTF-8", "", "grant_type=refresh_token&client_id=%ff%fe&token=%ff&refresh_token=%ff")
-	case "text/csv":
-		rawBody("CSV with a zero byte", "", "university,faculty,program,round,year\na\x00,b,c,1,2570\n")
+	}
+	if strings.HasSuffix(op.path, "/tcas/import") { // takes CSV as well as JSON
+		rawBody("CSV with a zero byte", "text/csv", string(tcasCSV())+"a\x00,b,c,2570,1,2030-02-01,https://qa.invalid/a\n")
 	}
 	rawBody("not JSON", "", "{")
 	rawBody("no body", "", "")
@@ -484,7 +655,7 @@ func (r *qaRun) mutations(op qaOp) []mutation {
 	rawBody("a huge body", "", `{"x":"`+strings.Repeat("a", 3<<20)+`"}`)
 	rawBody("a lone surrogate", "", `{"name":"\ud800","title":"\udfff","caption":"\ud800"}`)
 	rawBody("bad UTF-8 bytes", "", "{\"name\":\"\xff\xfe\",\"title\":\"\xc3\"}")
-	out = append(out, whole...)
+	pick(whole, 4)
 	if _, ok := base.body.(obj); !ok {
 		return out
 	}
@@ -535,13 +706,20 @@ func sortMutations(m []mutation) {
 
 func (r *qaRun) odd(op qaOp) {
 	who := r.actor(op)
-	r.try(op, who, "a normal request", r.valid(op, r.w.ids))
+	if op.method == "GET" { // reads do not disturb each other
+		parallel(r.mutations(op), func(m mutation) {
+			req := r.request(op)
+			m.apply(&req)
+			r.try(op, who, m.label, req)
+		})
+		return
+	}
 	for _, m := range r.mutations(op) {
-		req := r.valid(op, r.w.ids)
+		req := r.request(op)
 		m.apply(&req)
 		res, ok := r.try(op, who, m.label, req)
 		// The session ended (the document's own operations do that): go on with a new one.
-		if ok && res.Status == 401 && !op.public {
+		if ok && res.Status == 401 && res.code() == "unauthenticated" && !op.public {
 			who = r.actor(op)
 		}
 	}
@@ -553,17 +731,23 @@ func (r *qaRun) twice(op qaOp) {
 		return
 	}
 	who := r.actor(op)
-	for _, key := range []string{"qa-" + uuid.NewString(), ""} {
-		req := r.valid(op, r.w.ids)
+	keys := []string{"qa-" + uuid.NewString(), ""}
+	if !r.long { // without a key is where a race can do two things
+		keys = keys[1:]
+	}
+	for _, key := range keys {
+		req := r.request(op)
 		if key != "" {
 			req.headers = []string{"Idempotency-Key", key}
 		}
 		var wg sync.WaitGroup
-		for range 6 {
+		for range map[bool]int{true: 6, false: 3}[r.long] {
 			wg.Add(1)
 			go func() {
 				defer wg.Done()
-				r.try(op, who, "sent six times at once", req)
+				if res, ok := r.send(op, who, req); ok { // no step of the limiter: this is the burst
+					r.check(op, who, "sent several times at once", req, res)
+				}
 			}()
 		}
 		wg.Wait()

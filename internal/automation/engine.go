@@ -24,6 +24,7 @@ import (
 	"github.com/kittithon-p/dream-social/internal/notify"
 	"github.com/kittithon-p/dream-social/internal/plans"
 	"github.com/kittithon-p/dream-social/internal/platform/db"
+	"github.com/kittithon-p/dream-social/internal/platform/ratelimit"
 	"github.com/kittithon-p/dream-social/internal/platform/safehttp"
 	"github.com/kittithon-p/dream-social/internal/platform/security"
 	"github.com/kittithon-p/dream-social/internal/posts"
@@ -68,6 +69,8 @@ type Service struct {
 
 	senderOnce sync.Once
 	events     *events.Service
+	// Limiter is shared by all API instances for what a person sends by hand; nil limits per process. Set it before Routes.
+	Limiter ratelimit.Limiter
 }
 
 // New builds the service.

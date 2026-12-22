@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"log/slog"
 	"net"
 	"net/http"
 	"net/netip"
@@ -173,7 +174,12 @@ func (s *Service) handleRegister(w http.ResponseWriter, r *http.Request) {
 		return audit.Record(ctx, q, r.UserAgent(), audit.Entry{Action: "oauth.client_registered", TargetType: "oauth_client", TargetID: c.ClientID,
 			Metadata: map[string]any{"client_name": name, "created_via": "dcr", "redirect_uris": req.RedirectURIs}})
 	})
+	if httpx.Unstorable(err) {
+		writeOAuthError(w, http.StatusBadRequest, "invalid_client_metadata", "the metadata contains characters that are not allowed")
+		return
+	}
 	if err != nil {
+		slog.ErrorContext(ctx, "oauth client registration failed", "error", err)
 		writeOAuthError(w, http.StatusInternalServerError, "server_error", "registration failed")
 		return
 	}

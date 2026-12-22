@@ -4,6 +4,7 @@ package server_test
 
 import (
 	"fmt"
+	"maps"
 	"math"
 	"regexp"
 	"slices"
@@ -54,7 +55,14 @@ func loadSpec(t *testing.T) *qaSpec {
 				o.params = append(o.params, s.deref(p.(obj)))
 			}
 			if rb, ok := o.raw["requestBody"].(obj); ok {
-				for ct, c := range s.deref(rb)["content"].(obj) {
+				content := s.deref(rb)["content"].(obj)
+				// One content type per operation, always the same: JSON where there is a choice.
+				types := slices.Sorted(maps.Keys(content))
+				if slices.Contains(types, "application/json") {
+					types = []string{"application/json"}
+				}
+				for _, ct := range types[:1] {
+					c := content[ct]
 					o.bodyType = ct
 					o.body, _ = c.(obj)["schema"].(obj)
 					if o.body != nil {
@@ -75,6 +83,11 @@ func loadSpec(t *testing.T) *qaSpec {
 	slices.SortFunc(s.ops, func(a, b qaOp) int {
 		if d := rank[a.method] - rank[b.method]; d != 0 {
 			return d
+		}
+		if a.method == "DELETE" { // what hangs under something goes before it
+			if d := strings.Count(b.path, "/") - strings.Count(a.path, "/"); d != 0 {
+				return d
+			}
 		}
 		return strings.Compare(a.path, b.path)
 	})

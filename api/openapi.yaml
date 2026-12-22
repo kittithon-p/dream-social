@@ -469,7 +469,7 @@ paths:
     delete: {tags: [media], operationId: deleteMediaFolder, x-permission: media.manage, summary: 'Soft-delete the folder subtree; assets move to the brand root', responses: {'204': {description: Deleted}, '404': {$ref: '#/components/responses/NotFound'}}}
   /api/v1/media-files/{token}:
     parameters: [{name: token, in: path, required: true, schema: {type: string}}]
-    get: {tags: [media], operationId: getMediaFile, security: [], summary: 'Local driver only: HMAC-signed GET (no session)', responses: {'200': {description: File bytes, content: {application/octet-stream: {schema: {type: string, format: binary}}}}, '403': {description: invalid_signature}, '404': {description: not_found}}}
+    get: {tags: [media], operationId: getMediaFile, security: [], summary: 'Local driver only: HMAC-signed GET (no session)', responses: {'200': {description: File bytes, content: {application/octet-stream: {schema: {type: string, format: binary}}}}, '403': {description: invalid_signature}, '404': {description: not_found}, '412': {description: A conditional request (If-Match, If-Unmodified-Since) does not match}}}
     put: {tags: [media], operationId: putMediaFile, security: [], summary: 'Local driver only: HMAC-signed upload of the declared size/content type', requestBody: {required: true, content: {application/octet-stream: {schema: {type: string, format: binary}}}}, responses: {'200': {description: Stored}, '400': {description: content_type_mismatch | size_mismatch | upload_failed}, '403': {description: invalid_signature}}}
   /api/v1/workspaces/{workspaceID}/capabilities:
     parameters: [{$ref: '#/components/parameters/WorkspaceID'}]

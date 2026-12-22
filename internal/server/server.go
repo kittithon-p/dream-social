@@ -117,6 +117,7 @@ func New(d Deps) http.Handler {
 			d.AI.Routes(r)
 		}
 		if d.Automation != nil {
+			d.Automation.Limiter = d.Limiter
 			d.Automation.Routes(r)
 		}
 		if d.TCAS != nil {

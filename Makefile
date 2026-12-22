@@ -22,10 +22,10 @@ test-db: ## start a throw-away PostgreSQL 18 for integration tests on 127.0.0.1:
 	@until docker exec ds-test-pg pg_isready -U test >/dev/null 2>&1; do sleep 0.5; done; echo test database ready
 
 test: test-db ## run every Go test (unit + PostgreSQL integration) with the race detector
-	TEST_DATABASE_URL='$(TEST_DATABASE_URL)' go test -race -count=1 $(GO_PKGS)
+	TEST_DATABASE_URL='$(TEST_DATABASE_URL)' go test -race -count=1 -timeout 30m $(GO_PKGS)
 
 test-unit: ## run Go tests that need no database
-	go test -race -count=1 $(GO_PKGS)
+	go test -race -count=1 -timeout 30m $(GO_PKGS)
 
 fmt: ## format Go code
 	gofmt -w cmd internal api db

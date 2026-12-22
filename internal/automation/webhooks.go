@@ -80,7 +80,11 @@ func (s *Service) deliver(ctx context.Context, ev store.OutboxEvent) error {
 // sender is created once, so that its limit on running deliveries holds across calls.
 func (s *Service) sender() *events.Service {
 	s.senderOnce.Do(func() {
-		s.events = events.New(s.Pool, s.Keys, s.Notifier, ratelimit.NewMemory(), slog.Default())
+		limiter := s.Limiter
+		if limiter == nil {
+			limiter = ratelimit.NewMemory()
+		}
+		s.events = events.New(s.Pool, s.Keys, s.Notifier, limiter, slog.Default())
 		s.events.Client = doer(func(r *http.Request) (*http.Response, error) { return s.Webhooks.Do(r) })
 		s.events.Now = func() time.Time { return s.Now() }
 	})
