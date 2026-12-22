@@ -1018,7 +1018,7 @@
     "errorBody": "Un problème est survenu en contactant le serveur.",
     "requestId": "Référence : {id}",
     "forbiddenTitle": "Vous n’avez pas accès à cette section",
-    "forbiddenBody": "L’autorisation {permission} est nécessaire. Demandez-la à un propriétaire ou administrateur de l’espace de travail.",
+    "forbiddenBody": "Votre rôle ne comprend pas « {permission} ». Un propriétaire ou un administrateur de l’espace de travail peut vous l’accorder.",
     "notFoundTitle": "Page introuvable",
     "notFoundBody": "Le lien est peut-être erroné, ou l’élément a été supprimé.",
     "goDashboard": "Retour au tableau de bord",
@@ -1903,7 +1903,9 @@
     "webhook.create": "A ajouté un webhook sortant",
     "webhook.delete": "A supprimé un webhook sortant",
     "mcp.tool": "L’assistant IA a utilisé l’outil {tool}",
-    "mcp.tool_dry_run": "L’assistant IA a essayé l’outil {tool} sans rien modifier"
+    "mcp.tool_dry_run": "L’assistant IA a essayé l’outil {tool} sans rien modifier",
+    "webhook.enable": "A réactivé un webhook",
+    "webhook.rotate_secret": "A créé un nouveau secret de webhook"
   },
   "languagePicker": {
     "search": "Rechercher une langue",

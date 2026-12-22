@@ -1018,7 +1018,7 @@
     "errorBody": "Algo deu errado ao contatar o servidor.",
     "requestId": "Referência: {id}",
     "forbiddenTitle": "Você não tem acesso a esta seção",
-    "forbiddenBody": "É necessária a permissão {permission}. Peça a um proprietário ou administrador do espaço de trabalho.",
+    "forbiddenBody": "Sua função não inclui “{permission}”. Um proprietário ou administrador do espaço de trabalho pode concedê-la.",
     "notFoundTitle": "Página não encontrada",
     "notFoundBody": "O link pode estar errado ou o item foi excluído.",
     "goDashboard": "Voltar ao painel",
@@ -1903,7 +1903,9 @@
     "webhook.create": "Adicionou um webhook de saída",
     "webhook.delete": "Excluiu um webhook de saída",
     "mcp.tool": "O assistente de IA usou a ferramenta {tool}",
-    "mcp.tool_dry_run": "O assistente de IA testou a ferramenta {tool} sem mudar nada"
+    "mcp.tool_dry_run": "O assistente de IA testou a ferramenta {tool} sem mudar nada",
+    "webhook.enable": "Reativou um webhook",
+    "webhook.rotate_secret": "Criou um novo segredo de webhook"
   },
   "languagePicker": {
     "search": "Buscar idiomas",

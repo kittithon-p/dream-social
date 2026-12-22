@@ -1018,7 +1018,7 @@
     "errorBody": "Algo falló al contactar con el servidor.",
     "requestId": "Referencia: {id}",
     "forbiddenTitle": "No tienes acceso a esta sección",
-    "forbiddenBody": "Se necesita el permiso {permission}. Pídeselo a un propietario o administrador del espacio de trabajo.",
+    "forbiddenBody": "Tu rol no incluye «{permission}». Un propietario o administrador del espacio de trabajo puede dártelo.",
     "notFoundTitle": "Página no encontrada",
     "notFoundBody": "Puede que el enlace sea incorrecto o que el elemento se haya eliminado.",
     "goDashboard": "Volver al panel",
@@ -1903,7 +1903,9 @@
     "webhook.create": "Añadió un webhook saliente",
     "webhook.delete": "Eliminó un webhook saliente",
     "mcp.tool": "El asistente de IA usó la herramienta {tool}",
-    "mcp.tool_dry_run": "El asistente de IA probó la herramienta {tool} sin cambiar nada"
+    "mcp.tool_dry_run": "El asistente de IA probó la herramienta {tool} sin cambiar nada",
+    "webhook.enable": "Activó de nuevo un webhook",
+    "webhook.rotate_secret": "Creó un nuevo secreto de webhook"
   },
   "languagePicker": {
     "search": "Buscar idiomas",

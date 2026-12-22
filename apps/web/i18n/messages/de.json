@@ -1018,7 +1018,7 @@
     "errorBody": "Beim Kontakt mit dem Server ist etwas schiefgegangen.",
     "requestId": "Referenz: {id}",
     "forbiddenTitle": "Sie haben keinen Zugriff auf diesen Bereich",
-    "forbiddenBody": "Dafür ist die Berechtigung {permission} nötig. Bitten Sie einen Eigentümer oder Administrator des Arbeitsbereichs darum.",
+    "forbiddenBody": "Ihre Rolle umfasst „{permission}“ nicht. Ein Eigentümer oder Administrator des Arbeitsbereichs kann Ihnen die Berechtigung geben.",
     "notFoundTitle": "Seite nicht gefunden",
     "notFoundBody": "Der Link ist vielleicht falsch oder der Eintrag wurde gelöscht.",
     "goDashboard": "Zurück zur Übersicht",
@@ -1903,7 +1903,9 @@
     "webhook.create": "Hat einen ausgehenden Webhook hinzugefügt",
     "webhook.delete": "Hat einen ausgehenden Webhook gelöscht",
     "mcp.tool": "Der KI-Assistent hat das Werkzeug {tool} verwendet",
-    "mcp.tool_dry_run": "Der KI-Assistent hat das Werkzeug {tool} ausprobiert, ohne etwas zu ändern"
+    "mcp.tool_dry_run": "Der KI-Assistent hat das Werkzeug {tool} ausprobiert, ohne etwas zu ändern",
+    "webhook.enable": "Hat einen Webhook wieder eingeschaltet",
+    "webhook.rotate_secret": "Hat ein neues Webhook-Secret erzeugt"
   },
   "languagePicker": {
     "search": "Sprachen suchen",
