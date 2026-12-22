@@ -13,6 +13,7 @@ import (
 	"github.com/kittithon-p/dream-social/internal/auth"
 	"github.com/kittithon-p/dream-social/internal/platform/security"
 	"github.com/kittithon-p/dream-social/internal/rbac"
+	"github.com/kittithon-p/dream-social/internal/store"
 )
 
 func TestHealthAndOpenAPI(t *testing.T) {
@@ -507,6 +508,91 @@ func TestSuspendedMemberLosesAccess(t *testing.T) {
 		}
 	}
 	editor.do("GET", wsPath(ws, "/brands"), nil).expectErr(t, 404, "not_found")
+}
+
+// Apps connected through OAuth (ChatGPT, Claude) must lose access when the account or membership is secured or removed.
+func TestAccountChangesRevokeOAuthGrants(t *testing.T) {
+	e := newEnv(t)
+	ownerUser, ws := e.createUser("owner@example.com", "Owner", "WS")
+	_, otherWS := e.createUser("other@example.com", "Other", "Other WS")
+	owner := e.login("owner@example.com", testPassword)
+	editor := e.invite(owner, ws, "editor@example.com", rbac.RoleEditor, nil)
+	q := store.New(e.pool)
+	ctx := context.Background()
+	if _, err := q.CreateOAuthClient(ctx, store.CreateOAuthClientParams{ClientID: "test-client", ClientName: "Test", RedirectUris: []string{"https://app.example.com/cb"},
+		CreatedVia: "static", Metadata: []byte("{}")}); err != nil {
+		t.Fatal(err)
+	}
+	grant := func(user, workspace uuid.UUID) uuid.UUID {
+		t.Helper()
+		access, refresh := uuid.New(), uuid.New()
+		exp := time.Now().Add(time.Hour)
+		tok, err := q.CreateOAuthToken(ctx, store.CreateOAuthTokenParams{FamilyID: uuid.New(), ClientID: "test-client", UserID: user, WorkspaceID: workspace,
+			Scopes: []string{"social:read"}, Resource: "https://app.example.com/mcp", AccessHash: security.HashToken(access.String()), RefreshHash: security.HashToken(refresh.String()),
+			AccessExpiresAt: exp, RefreshExpiresAt: &exp, GrantScopes: []string{"social:read"}, GrantExpiresAt: exp})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return tok.ID
+	}
+	revoked := func(id uuid.UUID) bool {
+		t.Helper()
+		var r bool
+		if err := e.pool.QueryRow(ctx, "SELECT revoked_at IS NOT NULL FROM oauth_tokens WHERE id = $1", id).Scan(&r); err != nil {
+			t.Fatal(err)
+		}
+		return r
+	}
+	var member struct{ id, user uuid.UUID }
+	if err := e.pool.QueryRow(ctx, "SELECT m.id, m.user_id FROM workspace_members m JOIN users u ON u.id = m.user_id WHERE m.workspace_id = $1 AND u.email = 'editor@example.com'", ws).Scan(&member.id, &member.user); err != nil {
+		t.Fatal(err)
+	}
+
+	bystander, elsewhere := grant(ownerUser.ID, ws), grant(member.user, otherWS)
+	id := grant(member.user, ws)
+	owner.do("PATCH", wsPath(ws, "/members/"+member.id.String()), map[string]string{"status": "suspended"}).expect(t, 204)
+	if !revoked(id) {
+		t.Fatal("suspending a member must revoke their grants")
+	}
+	owner.do("PATCH", wsPath(ws, "/members/"+member.id.String()), map[string]string{"status": "active"}).expect(t, 204)
+	id = grant(member.user, ws)
+	owner.do("DELETE", wsPath(ws, "/members/"+member.id.String()), nil).expect(t, 204)
+	if !revoked(id) {
+		t.Fatal("removing a member must revoke their grants")
+	}
+	if revoked(bystander) || revoked(elsewhere) {
+		t.Fatal("grants of other users or workspaces must survive")
+	}
+	// Coming back does not bring old credentials back.
+	removed := id
+	owner.do("POST", wsPath(ws, "/invitations"), map[string]any{"email": "editor@example.com", "role_id": roleID(t, owner, ws, rbac.RoleEditor), "all_brands": true}).expect(t, 201)
+	editor.do("POST", "/api/v1/invitations/accept", map[string]string{"token": tokenFrom(t, e.lastEmail("editor@example.com"))}).expect(t, 200)
+	if !revoked(removed) {
+		t.Fatal("re-inviting a removed member must not restore their grants")
+	}
+
+	// Disabling 2FA revokes the user's grants.
+	secret := data[map[string]string](t, owner.do("POST", "/api/v1/me/2fa/setup", nil).expect(t, 200))["secret"]
+	step := security.TOTPStep(time.Now())
+	enableCode, _ := security.TOTPCode(secret, step-1)
+	owner.do("POST", "/api/v1/me/2fa/enable", map[string]string{"code": enableCode}).expect(t, 200)
+	twoFA := grant(ownerUser.ID, ws)
+	disableCode, _ := security.TOTPCode(secret, step+1)
+	owner.do("POST", "/api/v1/me/2fa/disable", map[string]string{"password": testPassword, "code": disableCode}).expect(t, 204)
+	if !revoked(twoFA) {
+		t.Fatal("disabling 2FA must revoke the user's grants")
+	}
+	owner.do("POST", "/api/v1/me/password", map[string]string{"current_password": testPassword, "new_password": "an even longer passphrase"}).expect(t, 204)
+	if !revoked(bystander) {
+		t.Fatal("a password change must revoke the user's grants")
+	}
+	id = grant(ownerUser.ID, ws)
+	anon := e.client()
+	anon.do("POST", "/api/v1/auth/password/forgot", map[string]string{"email": "owner@example.com"}).expect(t, 202)
+	anon.do("POST", "/api/v1/auth/password/reset", map[string]string{"token": tokenFrom(t, e.lastEmail("owner@example.com")), "password": "a brand new long passphrase"}).expect(t, 204)
+	if !revoked(id) {
+		t.Fatal("a password reset must revoke the user's grants")
+	}
 }
 
 func contains(list []string, s string) bool {

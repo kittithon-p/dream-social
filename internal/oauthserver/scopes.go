@@ -108,6 +108,18 @@ func RestrictBrands(a *rbac.Access, grantBrands []uuid.UUID) {
 	a.AllBrands, a.BrandIDs = false, brands
 }
 
+// RestrictScopes returns a copy of a holding only the permissions the scopes can unlock, marked as an AI agent. A scope
+// is a ceiling: it never adds a permission the user's role lacks.
+func RestrictScopes(a *rbac.Access, scopes []string) *rbac.Access {
+	var unlocked []string
+	for _, sc := range scopes {
+		unlocked = append(unlocked, ScopePermissions[sc]...)
+	}
+	out := rbac.NewAccess(a.WorkspaceID, a.RoleKey, a.RoleName, a.Intersect(unlocked), a.AllBrands, a.BrandIDs)
+	out.IsAIAgent = true
+	return out
+}
+
 func uniqueStrings(in []string) []string {
 	out := make([]string, 0, len(in))
 	for _, s := range in {

@@ -10,6 +10,7 @@ import (
 
 	"github.com/kittithon-p/dream-social/internal/audit"
 	"github.com/kittithon-p/dream-social/internal/identity"
+	"github.com/kittithon-p/dream-social/internal/oauthserver"
 	"github.com/kittithon-p/dream-social/internal/platform/db"
 	"github.com/kittithon-p/dream-social/internal/platform/httpx"
 	"github.com/kittithon-p/dream-social/internal/platform/idempotency"
@@ -157,6 +158,9 @@ func (s *Service) handleChangePassword(w http.ResponseWriter, r *http.Request) e
 			return err
 		}
 		if _, err := q.RevokeUserSessions(ctx, store.RevokeUserSessionsParams{UserID: u.ID, Reason: ptr("password_changed"), ExceptID: &p.SessionID}); err != nil {
+			return err
+		}
+		if _, err := oauthserver.RevokeAllForUser(ctx, q, u.ID, "password_changed"); err != nil {
 			return err
 		}
 		if err := s.securityNotice(ctx, q, u, "เปลี่ยนรหัสผ่าน", "Your password was changed"); err != nil {
@@ -375,6 +379,9 @@ func (s *Service) handleTOTPDisable(w http.ResponseWriter, r *http.Request) erro
 			return err
 		}
 		if err := q.DeleteRecoveryCodes(ctx, u.ID); err != nil {
+			return err
+		}
+		if _, err := oauthserver.RevokeAllForUser(ctx, q, u.ID, "2fa_disabled"); err != nil {
 			return err
 		}
 		if err := s.securityNotice(ctx, q, u, "ปิดการยืนยันตัวตนสองขั้นตอน", "Two-factor authentication was disabled"); err != nil {

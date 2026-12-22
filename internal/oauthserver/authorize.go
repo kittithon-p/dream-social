@@ -392,8 +392,22 @@ func (s *Service) handleDecision(w http.ResponseWriter, r *http.Request) error {
 		}
 		brands = ids
 	}
-	code := "dsac_" + security.RandomToken(32)
+	code := authCodePrefix + security.RandomToken(32)
 	err = db.InTx(ctx, s.Pool, func(q *store.Queries) error {
+		// Serialise with revocations, then check access again: it may have been removed since it was loaded.
+		if err := q.LockOAuthUser(ctx, p.UserID); err != nil {
+			return err
+		}
+		if ok, err := q.IsSessionActive(ctx, store.IsSessionActiveParams{ID: p.SessionID, UserID: p.UserID}); err != nil {
+			return err
+		} else if !ok {
+			return httpx.Unauthorized("unauthenticated", "sign in again")
+		}
+		if _, err := LoadAccess(ctx, q, a.WorkspaceID, p.UserID); errors.Is(err, ErrNoAccess) {
+			return httpx.NotFound("workspace not found")
+		} else if err != nil {
+			return err
+		}
 		if _, err := q.CreateOAuthCode(ctx, store.CreateOAuthCodeParams{CodeHash: security.HashToken(code), ClientID: v.Client.ClientID, UserID: p.UserID,
 			WorkspaceID: a.WorkspaceID, BrandIds: brands, Scopes: scopes, Resource: v.Resource, RedirectUri: v.RedirectURI,
 			CodeChallenge: req.CodeChallenge, ExpiresAt: s.now().Add(s.Cfg.CodeTTL)}); err != nil {
@@ -453,6 +467,9 @@ func (s *Service) handleRevokeGrant(w http.ResponseWriter, r *http.Request) erro
 		return httpx.NotFound("grant not found")
 	}
 	err = db.InTx(ctx, s.Pool, func(q *store.Queries) error {
+		if err := q.LockOAuthUser(ctx, p.UserID); err != nil {
+			return err
+		}
 		n, err := q.RevokeOAuthGrantForUser(ctx, store.RevokeOAuthGrantForUserParams{UserID: p.UserID, FamilyID: fid})
 		if err != nil {
 			return err

@@ -12,6 +12,7 @@ import (
 	"github.com/kittithon-p/dream-social/internal/audit"
 	"github.com/kittithon-p/dream-social/internal/auth"
 	"github.com/kittithon-p/dream-social/internal/identity"
+	"github.com/kittithon-p/dream-social/internal/oauthserver"
 	"github.com/kittithon-p/dream-social/internal/outbox"
 	"github.com/kittithon-p/dream-social/internal/platform/db"
 	"github.com/kittithon-p/dream-social/internal/platform/httpx"
@@ -155,6 +156,11 @@ func (s *Service) handleUpdateMember(w http.ResponseWriter, r *http.Request) err
 		if err != nil {
 			return err
 		}
+		if arg.Status == "suspended" && m.Status != "suspended" {
+			if _, err := oauthserver.RevokeForMembership(ctx, q, a.WorkspaceID, m.UserID, "member_suspended"); err != nil {
+				return err
+			}
+		}
 		if owners, err := q.CountOwners(ctx, a.WorkspaceID); err != nil {
 			return err
 		} else if owners == 0 {
@@ -216,6 +222,9 @@ func (s *Service) handleRemoveMember(w http.ResponseWriter, r *http.Request) err
 			return httpx.Forbidden("role_escalation", "you cannot remove a member who has permissions you do not have")
 		}
 		if _, err := q.RemoveMember(ctx, store.RemoveMemberParams{WorkspaceID: a.WorkspaceID, ID: m.ID}); err != nil {
+			return err
+		}
+		if _, err := oauthserver.RevokeForMembership(ctx, q, a.WorkspaceID, m.UserID, "member_removed"); err != nil {
 			return err
 		}
 		if owners, err := q.CountOwners(ctx, a.WorkspaceID); err != nil {

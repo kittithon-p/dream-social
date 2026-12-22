@@ -27,17 +27,33 @@ SELECT * FROM oauth_authorization_codes WHERE code_hash = $1 FOR UPDATE;
 -- name: RedeemOAuthCode :exec
 UPDATE oauth_authorization_codes SET used_at = now(), token_family_id = @token_family_id WHERE id = @id;
 
--- name: DeleteExpiredOAuthCodes :execrows
-DELETE FROM oauth_authorization_codes WHERE expires_at < $1;
-
 -- name: CreateOAuthToken :one
-INSERT INTO oauth_tokens (family_id, client_id, user_id, workspace_id, brand_ids, scopes, resource, access_hash, refresh_hash, access_expires_at, refresh_expires_at)
-VALUES (@family_id, @client_id, @user_id, @workspace_id, sqlc.narg(brand_ids), @scopes, @resource, @access_hash, @refresh_hash, @access_expires_at, sqlc.narg(refresh_expires_at))
+INSERT INTO oauth_tokens (family_id, client_id, user_id, workspace_id, brand_ids, scopes, resource, access_hash, refresh_hash, access_expires_at, refresh_expires_at, grant_scopes, grant_expires_at)
+VALUES (@family_id, @client_id, @user_id, @workspace_id, sqlc.narg(brand_ids), @scopes, @resource, @access_hash, @refresh_hash, @access_expires_at, sqlc.narg(refresh_expires_at), @grant_scopes, @grant_expires_at)
 RETURNING *;
 
 -- name: GetOAuthTokenByAccessHash :one
 SELECT t.*, c.client_name, c.created_via AS client_created_via FROM oauth_tokens t JOIN oauth_clients c ON c.client_id = t.client_id
 WHERE t.access_hash = $1 AND c.disabled_at IS NULL;
+
+-- name: LockOAuthUser :exec
+-- Every issue, rotation and revocation of one user's credentials holds this lock. Without it a revocation running
+-- beside a rotation would not see the freshly inserted row. Take it before any oauth_* row lock.
+SELECT pg_advisory_xact_lock(hashtextextended('oauth-user:' || sqlc.arg(user_id)::uuid::text, 0));
+
+-- name: GetOAuthCode :one
+SELECT * FROM oauth_authorization_codes WHERE code_hash = $1;
+
+-- name: RevokeOAuthTokensForUser :execrows
+UPDATE oauth_tokens SET revoked_at = now(), revoked_reason = @reason WHERE user_id = @user_id AND revoked_at IS NULL
+  AND (sqlc.narg(workspace_id)::uuid IS NULL OR workspace_id = sqlc.narg(workspace_id)::uuid);
+
+-- name: DeletePendingOAuthCodesForUser :execrows
+DELETE FROM oauth_authorization_codes WHERE user_id = @user_id AND used_at IS NULL
+  AND (sqlc.narg(workspace_id)::uuid IS NULL OR workspace_id = sqlc.narg(workspace_id)::uuid);
+
+-- name: GetOAuthTokenByRefreshHash :one
+SELECT * FROM oauth_tokens WHERE refresh_hash = $1;
 
 -- name: GetOAuthTokenByRefreshHashForUpdate :one
 SELECT * FROM oauth_tokens WHERE refresh_hash = $1 FOR UPDATE;
@@ -60,9 +76,6 @@ ORDER BY t.family_id, t.created_at DESC;
 -- name: RevokeOAuthGrantForUser :execrows
 UPDATE oauth_tokens SET revoked_at = now(), revoked_reason = 'user_revoked' WHERE user_id = @user_id AND family_id = @family_id AND revoked_at IS NULL;
 
--- name: DeleteExpiredOAuthTokens :execrows
-DELETE FROM oauth_tokens WHERE COALESCE(refresh_expires_at, access_expires_at) < $1;
-
 -- name: InsertMCPPostOrigin :exec
 INSERT INTO mcp_post_origins (post_id, workspace_id, oauth_client_id, user_id, tool) VALUES (@post_id, @workspace_id, @oauth_client_id, sqlc.narg(user_id), @tool)
 ON CONFLICT (post_id) DO NOTHING;
@@ -72,3 +85,15 @@ SELECT * FROM mcp_post_origins WHERE workspace_id = $1 AND post_id = $2;
 
 -- name: CompleteIdempotencyKeyForScope :exec
 UPDATE idempotency_keys SET state = 'completed', status_code = @status_code, response_body = @response_body WHERE scope = @scope AND key = @key;
+
+-- name: IsSessionActive :one
+SELECT EXISTS (SELECT 1 FROM sessions WHERE id = @id AND user_id = @user_id AND revoked_at IS NULL AND expires_at > now() AND NOT mfa_pending);
+
+-- name: DeleteExpiredOAuthCodes :execrows
+DELETE FROM oauth_authorization_codes WHERE expires_at < sqlc.arg(cutoff);
+
+-- name: DeleteDeadOAuthTokenFamilies :execrows
+-- Deletes whole families only: rotated rows of a live family are what reuse detection matches against.
+DELETE FROM oauth_tokens t WHERE NOT EXISTS (
+  SELECT 1 FROM oauth_tokens l WHERE l.family_id = t.family_id
+    AND COALESCE(l.revoked_at, l.refresh_expires_at, l.access_expires_at) >= sqlc.arg(cutoff)::timestamptz);

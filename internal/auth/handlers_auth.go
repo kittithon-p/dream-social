@@ -11,6 +11,7 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/kittithon-p/dream-social/internal/audit"
+	"github.com/kittithon-p/dream-social/internal/oauthserver"
 	"github.com/kittithon-p/dream-social/internal/outbox"
 	"github.com/kittithon-p/dream-social/internal/platform/db"
 	"github.com/kittithon-p/dream-social/internal/platform/httpx"
@@ -402,6 +403,9 @@ func (s *Service) handleResetPassword(w http.ResponseWriter, r *http.Request) er
 			return err
 		}
 		if _, err := q.RevokeUserSessions(ctx, store.RevokeUserSessionsParams{UserID: u.ID, Reason: ptr("password_reset")}); err != nil {
+			return err
+		}
+		if _, err := oauthserver.RevokeAllForUser(ctx, q, u.ID, "password_reset"); err != nil {
 			return err
 		}
 		if err := q.InvalidateUserResetTokens(ctx, u.ID); err != nil {

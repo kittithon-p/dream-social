@@ -21,6 +21,8 @@ const (
 	DefaultAccessTTL  = time.Hour
 	DefaultRefreshTTL = 30 * 24 * time.Hour
 	DefaultCodeTTL    = 60 * time.Second
+	// DefaultMaxGrantLifetime is how long one consent lasts, however often the client refreshes.
+	DefaultMaxGrantLifetime = 180 * 24 * time.Hour
 	// MCPPath is the path of the protected resource on the issuer origin.
 	MCPPath = "/mcp"
 )
@@ -30,6 +32,7 @@ var (
 	ruleToken     = ratelimit.Rule{Name: "oauth_token", Max: 30, Window: time.Minute}
 	ruleAuthorize = ratelimit.Rule{Name: "oauth_authorize", Max: 20, Window: time.Minute}
 	ruleRegister  = ratelimit.Rule{Name: "oauth_register", Max: 10, Window: time.Hour}
+	ruleRevoke    = ratelimit.Rule{Name: "oauth_revoke", Max: 30, Window: time.Minute}
 )
 
 // Config configures the authorization server.
@@ -41,6 +44,8 @@ type Config struct {
 	AccessTTL   time.Duration
 	RefreshTTL  time.Duration
 	CodeTTL     time.Duration
+
+	MaxGrantLifetime time.Duration
 }
 
 func (c *Config) defaults() {
@@ -56,6 +61,9 @@ func (c *Config) defaults() {
 	}
 	if c.CodeTTL <= 0 {
 		c.CodeTTL = DefaultCodeTTL
+	}
+	if c.MaxGrantLifetime <= 0 {
+		c.MaxGrantLifetime = DefaultMaxGrantLifetime
 	}
 }
 
@@ -183,19 +191,6 @@ func (s *Service) ProtectedResourceMetadata() map[string]any {
 		"bearer_methods_supported": []string{"header"},
 		"resource_name":            "Dream Social",
 	}
-}
-
-// handleToken and handleRevoke are placeholders until token.go is written (handover: see internal/oauthserver/HANDOVER
-// notes in the lead's message). They answer 501 so nothing pretends to issue tokens. Delete both when token.go lands.
-func (s *Service) handleToken(w http.ResponseWriter, r *http.Request) {
-	if s.limited(w, r, ruleToken, r.FormValue("client_id")+"|"+clientIP(r)) {
-		return
-	}
-	writeOAuthError(w, http.StatusNotImplemented, "temporarily_unavailable", "token endpoint not implemented yet")
-}
-
-func (s *Service) handleRevoke(w http.ResponseWriter, _ *http.Request) {
-	writeOAuthError(w, http.StatusNotImplemented, "temporarily_unavailable", "revocation endpoint not implemented yet")
 }
 
 // HandleProtectedResourceMetadata serves GET /.well-known/oauth-protected-resource[/mcp]; the MCP server mounts it too.

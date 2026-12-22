@@ -141,9 +141,9 @@ func (q *Queries) CreateOAuthCode(ctx context.Context, arg CreateOAuthCodeParams
 }
 
 const createOAuthToken = `-- name: CreateOAuthToken :one
-INSERT INTO oauth_tokens (family_id, client_id, user_id, workspace_id, brand_ids, scopes, resource, access_hash, refresh_hash, access_expires_at, refresh_expires_at)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11)
-RETURNING id, family_id, client_id, user_id, workspace_id, brand_ids, scopes, resource, access_hash, refresh_hash, access_expires_at, refresh_expires_at, rotated_at, revoked_at, revoked_reason, last_used_at, created_at
+INSERT INTO oauth_tokens (family_id, client_id, user_id, workspace_id, brand_ids, scopes, resource, access_hash, refresh_hash, access_expires_at, refresh_expires_at, grant_scopes, grant_expires_at)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)
+RETURNING id, family_id, client_id, user_id, workspace_id, brand_ids, scopes, resource, access_hash, refresh_hash, access_expires_at, refresh_expires_at, rotated_at, revoked_at, revoked_reason, last_used_at, created_at, grant_scopes, grant_expires_at
 `
 
 type CreateOAuthTokenParams struct {
@@ -158,6 +158,8 @@ type CreateOAuthTokenParams struct {
 	RefreshHash      []byte      `json:"refresh_hash"`
 	AccessExpiresAt  time.Time   `json:"access_expires_at"`
 	RefreshExpiresAt *time.Time  `json:"refresh_expires_at"`
+	GrantScopes      []string    `json:"grant_scopes"`
+	GrantExpiresAt   time.Time   `json:"grant_expires_at"`
 }
 
 func (q *Queries) CreateOAuthToken(ctx context.Context, arg CreateOAuthTokenParams) (OauthToken, error) {
@@ -173,6 +175,8 @@ func (q *Queries) CreateOAuthToken(ctx context.Context, arg CreateOAuthTokenPara
 		arg.RefreshHash,
 		arg.AccessExpiresAt,
 		arg.RefreshExpiresAt,
+		arg.GrantScopes,
+		arg.GrantExpiresAt,
 	)
 	var i OauthToken
 	err := row.Scan(
@@ -193,28 +197,51 @@ func (q *Queries) CreateOAuthToken(ctx context.Context, arg CreateOAuthTokenPara
 		&i.RevokedReason,
 		&i.LastUsedAt,
 		&i.CreatedAt,
+		&i.GrantScopes,
+		&i.GrantExpiresAt,
 	)
 	return i, err
 }
 
-const deleteExpiredOAuthCodes = `-- name: DeleteExpiredOAuthCodes :execrows
-DELETE FROM oauth_authorization_codes WHERE expires_at < $1
+const deleteDeadOAuthTokenFamilies = `-- name: DeleteDeadOAuthTokenFamilies :execrows
+DELETE FROM oauth_tokens t WHERE NOT EXISTS (
+  SELECT 1 FROM oauth_tokens l WHERE l.family_id = t.family_id
+    AND COALESCE(l.revoked_at, l.refresh_expires_at, l.access_expires_at) >= $1::timestamptz)
 `
 
-func (q *Queries) DeleteExpiredOAuthCodes(ctx context.Context, expiresAt time.Time) (int64, error) {
-	result, err := q.db.Exec(ctx, deleteExpiredOAuthCodes, expiresAt)
+// Deletes whole families only: rotated rows of a live family are what reuse detection matches against.
+func (q *Queries) DeleteDeadOAuthTokenFamilies(ctx context.Context, cutoff time.Time) (int64, error) {
+	result, err := q.db.Exec(ctx, deleteDeadOAuthTokenFamilies, cutoff)
 	if err != nil {
 		return 0, err
 	}
 	return result.RowsAffected(), nil
 }
 
-const deleteExpiredOAuthTokens = `-- name: DeleteExpiredOAuthTokens :execrows
-DELETE FROM oauth_tokens WHERE COALESCE(refresh_expires_at, access_expires_at) < $1
+const deleteExpiredOAuthCodes = `-- name: DeleteExpiredOAuthCodes :execrows
+DELETE FROM oauth_authorization_codes WHERE expires_at < $1
 `
 
-func (q *Queries) DeleteExpiredOAuthTokens(ctx context.Context, refreshExpiresAt *time.Time) (int64, error) {
-	result, err := q.db.Exec(ctx, deleteExpiredOAuthTokens, refreshExpiresAt)
+func (q *Queries) DeleteExpiredOAuthCodes(ctx context.Context, cutoff time.Time) (int64, error) {
+	result, err := q.db.Exec(ctx, deleteExpiredOAuthCodes, cutoff)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const deletePendingOAuthCodesForUser = `-- name: DeletePendingOAuthCodesForUser :execrows
+DELETE FROM oauth_authorization_codes WHERE user_id = $1 AND used_at IS NULL
+  AND ($2::uuid IS NULL OR workspace_id = $2::uuid)
+`
+
+type DeletePendingOAuthCodesForUserParams struct {
+	UserID      uuid.UUID  `json:"user_id"`
+	WorkspaceID *uuid.UUID `json:"workspace_id"`
+}
+
+func (q *Queries) DeletePendingOAuthCodesForUser(ctx context.Context, arg DeletePendingOAuthCodesForUserParams) (int64, error) {
+	result, err := q.db.Exec(ctx, deletePendingOAuthCodesForUser, arg.UserID, arg.WorkspaceID)
 	if err != nil {
 		return 0, err
 	}
@@ -272,6 +299,33 @@ func (q *Queries) GetOAuthClient(ctx context.Context, clientID string) (OauthCli
 	return i, err
 }
 
+const getOAuthCode = `-- name: GetOAuthCode :one
+SELECT id, code_hash, client_id, user_id, workspace_id, brand_ids, scopes, resource, redirect_uri, code_challenge, code_challenge_method, token_family_id, expires_at, used_at, created_at FROM oauth_authorization_codes WHERE code_hash = $1
+`
+
+func (q *Queries) GetOAuthCode(ctx context.Context, codeHash []byte) (OauthAuthorizationCode, error) {
+	row := q.db.QueryRow(ctx, getOAuthCode, codeHash)
+	var i OauthAuthorizationCode
+	err := row.Scan(
+		&i.ID,
+		&i.CodeHash,
+		&i.ClientID,
+		&i.UserID,
+		&i.WorkspaceID,
+		&i.BrandIds,
+		&i.Scopes,
+		&i.Resource,
+		&i.RedirectUri,
+		&i.CodeChallenge,
+		&i.CodeChallengeMethod,
+		&i.TokenFamilyID,
+		&i.ExpiresAt,
+		&i.UsedAt,
+		&i.CreatedAt,
+	)
+	return i, err
+}
+
 const getOAuthCodeForUpdate = `-- name: GetOAuthCodeForUpdate :one
 SELECT id, code_hash, client_id, user_id, workspace_id, brand_ids, scopes, resource, redirect_uri, code_challenge, code_challenge_method, token_family_id, expires_at, used_at, created_at FROM oauth_authorization_codes WHERE code_hash = $1 FOR UPDATE
 `
@@ -300,7 +354,7 @@ func (q *Queries) GetOAuthCodeForUpdate(ctx context.Context, codeHash []byte) (O
 }
 
 const getOAuthTokenByAccessHash = `-- name: GetOAuthTokenByAccessHash :one
-SELECT t.id, t.family_id, t.client_id, t.user_id, t.workspace_id, t.brand_ids, t.scopes, t.resource, t.access_hash, t.refresh_hash, t.access_expires_at, t.refresh_expires_at, t.rotated_at, t.revoked_at, t.revoked_reason, t.last_used_at, t.created_at, c.client_name, c.created_via AS client_created_via FROM oauth_tokens t JOIN oauth_clients c ON c.client_id = t.client_id
+SELECT t.id, t.family_id, t.client_id, t.user_id, t.workspace_id, t.brand_ids, t.scopes, t.resource, t.access_hash, t.refresh_hash, t.access_expires_at, t.refresh_expires_at, t.rotated_at, t.revoked_at, t.revoked_reason, t.last_used_at, t.created_at, t.grant_scopes, t.grant_expires_at, c.client_name, c.created_via AS client_created_via FROM oauth_tokens t JOIN oauth_clients c ON c.client_id = t.client_id
 WHERE t.access_hash = $1 AND c.disabled_at IS NULL
 `
 
@@ -322,6 +376,8 @@ type GetOAuthTokenByAccessHashRow struct {
 	RevokedReason    *string     `json:"revoked_reason"`
 	LastUsedAt       *time.Time  `json:"last_used_at"`
 	CreatedAt        time.Time   `json:"created_at"`
+	GrantScopes      []string    `json:"grant_scopes"`
+	GrantExpiresAt   time.Time   `json:"grant_expires_at"`
 	ClientName       string      `json:"client_name"`
 	ClientCreatedVia string      `json:"client_created_via"`
 }
@@ -347,14 +403,47 @@ func (q *Queries) GetOAuthTokenByAccessHash(ctx context.Context, accessHash []by
 		&i.RevokedReason,
 		&i.LastUsedAt,
 		&i.CreatedAt,
+		&i.GrantScopes,
+		&i.GrantExpiresAt,
 		&i.ClientName,
 		&i.ClientCreatedVia,
 	)
 	return i, err
 }
 
+const getOAuthTokenByRefreshHash = `-- name: GetOAuthTokenByRefreshHash :one
+SELECT id, family_id, client_id, user_id, workspace_id, brand_ids, scopes, resource, access_hash, refresh_hash, access_expires_at, refresh_expires_at, rotated_at, revoked_at, revoked_reason, last_used_at, created_at, grant_scopes, grant_expires_at FROM oauth_tokens WHERE refresh_hash = $1
+`
+
+func (q *Queries) GetOAuthTokenByRefreshHash(ctx context.Context, refreshHash []byte) (OauthToken, error) {
+	row := q.db.QueryRow(ctx, getOAuthTokenByRefreshHash, refreshHash)
+	var i OauthToken
+	err := row.Scan(
+		&i.ID,
+		&i.FamilyID,
+		&i.ClientID,
+		&i.UserID,
+		&i.WorkspaceID,
+		&i.BrandIds,
+		&i.Scopes,
+		&i.Resource,
+		&i.AccessHash,
+		&i.RefreshHash,
+		&i.AccessExpiresAt,
+		&i.RefreshExpiresAt,
+		&i.RotatedAt,
+		&i.RevokedAt,
+		&i.RevokedReason,
+		&i.LastUsedAt,
+		&i.CreatedAt,
+		&i.GrantScopes,
+		&i.GrantExpiresAt,
+	)
+	return i, err
+}
+
 const getOAuthTokenByRefreshHashForUpdate = `-- name: GetOAuthTokenByRefreshHashForUpdate :one
-SELECT id, family_id, client_id, user_id, workspace_id, brand_ids, scopes, resource, access_hash, refresh_hash, access_expires_at, refresh_expires_at, rotated_at, revoked_at, revoked_reason, last_used_at, created_at FROM oauth_tokens WHERE refresh_hash = $1 FOR UPDATE
+SELECT id, family_id, client_id, user_id, workspace_id, brand_ids, scopes, resource, access_hash, refresh_hash, access_expires_at, refresh_expires_at, rotated_at, revoked_at, revoked_reason, last_used_at, created_at, grant_scopes, grant_expires_at FROM oauth_tokens WHERE refresh_hash = $1 FOR UPDATE
 `
 
 func (q *Queries) GetOAuthTokenByRefreshHashForUpdate(ctx context.Context, refreshHash []byte) (OauthToken, error) {
@@ -378,6 +467,8 @@ func (q *Queries) GetOAuthTokenByRefreshHashForUpdate(ctx context.Context, refre
 		&i.RevokedReason,
 		&i.LastUsedAt,
 		&i.CreatedAt,
+		&i.GrantScopes,
+		&i.GrantExpiresAt,
 	)
 	return i, err
 }
@@ -404,6 +495,22 @@ func (q *Queries) InsertMCPPostOrigin(ctx context.Context, arg InsertMCPPostOrig
 		arg.Tool,
 	)
 	return err
+}
+
+const isSessionActive = `-- name: IsSessionActive :one
+SELECT EXISTS (SELECT 1 FROM sessions WHERE id = $1 AND user_id = $2 AND revoked_at IS NULL AND expires_at > now() AND NOT mfa_pending)
+`
+
+type IsSessionActiveParams struct {
+	ID     uuid.UUID `json:"id"`
+	UserID uuid.UUID `json:"user_id"`
+}
+
+func (q *Queries) IsSessionActive(ctx context.Context, arg IsSessionActiveParams) (bool, error) {
+	row := q.db.QueryRow(ctx, isSessionActive, arg.ID, arg.UserID)
+	var exists bool
+	err := row.Scan(&exists)
+	return exists, err
 }
 
 const listActiveOAuthGrants = `-- name: ListActiveOAuthGrants :many
@@ -453,6 +560,17 @@ func (q *Queries) ListActiveOAuthGrants(ctx context.Context, userID uuid.UUID) (
 		return nil, err
 	}
 	return items, nil
+}
+
+const lockOAuthUser = `-- name: LockOAuthUser :exec
+SELECT pg_advisory_xact_lock(hashtextextended('oauth-user:' || $1::uuid::text, 0))
+`
+
+// Every issue, rotation and revocation of one user's credentials holds this lock. Without it a revocation running
+// beside a rotation would not see the freshly inserted row. Take it before any oauth_* row lock.
+func (q *Queries) LockOAuthUser(ctx context.Context, userID uuid.UUID) error {
+	_, err := q.db.Exec(ctx, lockOAuthUser, userID)
+	return err
 }
 
 const markOAuthTokenRotated = `-- name: MarkOAuthTokenRotated :execrows
@@ -509,6 +627,25 @@ type RevokeOAuthTokenFamilyParams struct {
 
 func (q *Queries) RevokeOAuthTokenFamily(ctx context.Context, arg RevokeOAuthTokenFamilyParams) (int64, error) {
 	result, err := q.db.Exec(ctx, revokeOAuthTokenFamily, arg.Reason, arg.FamilyID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const revokeOAuthTokensForUser = `-- name: RevokeOAuthTokensForUser :execrows
+UPDATE oauth_tokens SET revoked_at = now(), revoked_reason = $1 WHERE user_id = $2 AND revoked_at IS NULL
+  AND ($3::uuid IS NULL OR workspace_id = $3::uuid)
+`
+
+type RevokeOAuthTokensForUserParams struct {
+	Reason      *string    `json:"reason"`
+	UserID      uuid.UUID  `json:"user_id"`
+	WorkspaceID *uuid.UUID `json:"workspace_id"`
+}
+
+func (q *Queries) RevokeOAuthTokensForUser(ctx context.Context, arg RevokeOAuthTokensForUserParams) (int64, error) {
+	result, err := q.db.Exec(ctx, revokeOAuthTokensForUser, arg.Reason, arg.UserID, arg.WorkspaceID)
 	if err != nil {
 		return 0, err
 	}

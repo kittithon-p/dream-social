@@ -469,6 +469,8 @@ type OauthToken struct {
 	RevokedReason    *string     `json:"revoked_reason"`
 	LastUsedAt       *time.Time  `json:"last_used_at"`
 	CreatedAt        time.Time   `json:"created_at"`
+	GrantScopes      []string    `json:"grant_scopes"`
+	GrantExpiresAt   time.Time   `json:"grant_expires_at"`
 }
 
 type OutboxEvent struct {
