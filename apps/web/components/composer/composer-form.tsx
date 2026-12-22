@@ -34,7 +34,7 @@ import { contentApi } from '@/lib/api/content-endpoints'
 import { useCampaigns, useCapabilities, usePost, useSocialAccounts } from '@/lib/api/content-hooks'
 import { CONTENT_KINDS, type ContentKind, type Post, type PostDetail, type PostVersion } from '@/lib/api/content-schemas'
 import { contentIssues, isEngineUnavailable, isVersionConflict, ruleViolations, validationDetails } from '@/lib/composer/errors'
-import { buildContentInput, composerSignature, emptyComposerState, hasContent, stateFromDetail, withBrand, type ComposerMedia, type ComposerState } from '@/lib/composer/payload'
+import { buildContentInput, composerSignature, emptyComposerState, hasContent, stateFromDetail, withBrand, dropUnusableBrand, type ComposerMedia, type ComposerState } from '@/lib/composer/payload'
 import { normalizeHashtags } from '@/lib/composer/render'
 import { formatDateTime, isBuddhistEraInput } from '@/lib/datetime'
 import { errorMessage } from '@/lib/errors'
@@ -107,7 +107,7 @@ interface SaveVars {
 
 function ComposerForm({ initialDetail, onCreated }: { initialDetail: PostDetail | null; onCreated: (id: string) => void }) {
   const { dict, t, locale } = useI18n()
-  const { workspaceId, brands, selectedBrand, can } = useApp()
+  const { workspaceId, brands, brandsQuery, selectedBrand, can } = useApp()
   const timeZone = useViewerTimeZone()
   const router = useRouter()
   const invalidate = useInvalidateContent()
@@ -133,7 +133,9 @@ function ComposerForm({ initialDetail, onCreated }: { initialDetail: PostDetail 
   const [confirm, setConfirm] = useState<'publish' | 'save-reset' | null>(null)
 
   const fallbackBrand = selectedBrand?.id ?? (activeBrands.length === 1 ? (activeBrands[0]?.id ?? '') : '')
-  const view = useMemo<ComposerState>(() => withBrand(state, saved?.post.brand_id, fallbackBrand), [state, saved, fallbackBrand])
+  const usableBrands = useMemo(() => (brandsQuery.isSuccess ? brands.filter((brand) => brand.status === 'active').map((brand) => brand.id) : null), [brandsQuery.isSuccess, brands])
+  // A saved post keeps its brand; a new one only takes a brand that can still be written for.
+  const view = useMemo<ComposerState>(() => withBrand(saved ? state : dropUnusableBrand(state, usableBrands), saved?.post.brand_id, fallbackBrand), [state, saved, fallbackBrand, usableBrands])
   const patch = useCallback((value: Partial<ComposerState>) => setState((current) => ({ ...current, ...value })), [])
   const setMedia = useCallback((updater: (current: ComposerMedia[]) => ComposerMedia[]) => setState((current) => ({ ...current, media: updater(current.media) })), [])
 
@@ -152,7 +154,8 @@ function ComposerForm({ initialDetail, onCreated }: { initialDetail: PostDetail 
   const readOnly = !can('posts.draft') || (saved !== null && !EDITABLE_STATUSES.has(status))
   const resetOnEdit = saved !== null && RESET_ON_EDIT_STATUSES.has(status)
   const eraError = isBuddhistEraInput(view.expiresAt)
-  const autosaveAllowed = !readOnly && !eraError && (!saved || AUTOSAVE_STATUSES.has(status)) && Boolean(view.brandId)
+  // Nothing is saved before it is known that the brand can be written for.
+  const autosaveAllowed = !readOnly && !eraError && !brandsQuery.isLoading && (!saved || AUTOSAVE_STATUSES.has(status)) && Boolean(view.brandId)
   const signature = composerSignature(view)
   const dirty = saved ? signature !== saved.signature : hasContent(view)
 

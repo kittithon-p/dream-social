@@ -161,8 +161,18 @@ export function stateFromDetail(detail: PostDetail, timeZone: string): ComposerS
  * be filled in before the first save and after it: otherwise the saved post looks edited for ever and cannot be sent.
  */
 export function withBrand(state: ComposerState, savedBrandId: string | undefined, fallbackBrandId: string): ComposerState {
-  if (state.brandId) return state
-  return { ...state, brandId: savedBrandId ?? fallbackBrandId }
+  // A saved post keeps the brand it was saved for, whatever the form was first handed.
+  const brandId = savedBrandId ?? (state.brandId || fallbackBrandId)
+  return brandId === state.brandId ? state : { ...state, brandId }
+}
+
+/**
+ * Text handed over from elsewhere names a brand. If that brand cannot be written for any more (archived, deleted or
+ * not the person's), it is forgotten so that another can be chosen. `usable` is null while the brands are unknown.
+ */
+export function dropUnusableBrand(state: ComposerState, usable: readonly string[] | null): ComposerState {
+  if (!state.brandId || usable === null || usable.includes(state.brandId)) return state
+  return { ...state, brandId: '' }
 }
 
 /** Stable string of everything that is saved (used for dirty detection / autosave). */
