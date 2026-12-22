@@ -778,6 +778,47 @@ func (s *Service) StopVersion(ctx context.Context, q *store.Queries, workspaceID
 		FromStatuses: []string{"SCHEDULED", "QUEUED", "PAUSED"}})
 }
 
+// ReturnToDraft takes a post off the schedule and back to a draft that has to be approved again. A post with published
+// or running destinations keeps its state; only what is still held is cancelled. The caller holds the post lock.
+func (s *Service) ReturnToDraft(ctx context.Context, q *store.Queries, p store.Post, reason string, actor Actor) error {
+	if p.CurrentVersionID == nil {
+		return nil
+	}
+	targets, err := q.ListTargetsForVersion(ctx, *p.CurrentVersionID)
+	if err != nil {
+		return err
+	}
+	for _, t := range targets {
+		switch t.Status {
+		case "PUBLISHED", "PROCESSING", "UNKNOWN":
+			return s.StopScheduled(ctx, q, p, reason)
+		}
+	}
+	if p.ApprovedVersionID != nil {
+		req, err := q.LatestApprovedRequestForVersion(ctx, store.LatestApprovedRequestForVersionParams{PostID: p.ID, PostVersionID: *p.ApprovedVersionID})
+		if err != nil && !db.IsNotFound(err) {
+			return err
+		}
+		if err == nil {
+			if err := s.history(ctx, q, req, clampLevel(int(req.LevelsApproved)), "revoked", locales.ReasonText(reason), actor); err != nil {
+				return err
+			}
+			if err := q.UpdateApprovalRequest(ctx, store.UpdateApprovalRequestParams{Status: "revoked", LevelsApproved: req.LevelsApproved, ID: req.ID}); err != nil {
+				return err
+			}
+		}
+	}
+	if err := s.StopScheduled(ctx, q, p, reason); err != nil {
+		return err
+	}
+	if err := q.SetVersionTargetsStatus(ctx, store.SetVersionTargetsStatusParams{Status: "DRAFT", PostVersionID: *p.CurrentVersionID,
+		FromStatuses: []string{"APPROVED", "SCHEDULED", "QUEUED", "PAUSED", "CANCELLED"}}); err != nil {
+		return err
+	}
+	text, code, raw := locales.Reason(reason, nil)
+	return q.SetPostStatus(ctx, store.SetPostStatusParams{Status: "DRAFT", StatusReason: text, StatusReasonCode: code, StatusReasonParams: raw, ClearApproval: true, ID: p.ID})
+}
+
 func (s *Service) handleComment(w http.ResponseWriter, r *http.Request) error {
 	body, err := decodeAction(w, r)
 	if err != nil {

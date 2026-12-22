@@ -70,6 +70,13 @@ type (
 		confirmArgs
 		PostID string `json:"post_id"`
 	}
+	articleCancelArgs struct {
+		wsArgs
+		idemArgs
+		confirmArgs
+		ArticleID string `json:"article_id"`
+		Reason    string `json:"reason,omitempty"`
+	}
 	cancelArgs struct {
 		wsArgs
 		idemArgs
@@ -278,6 +285,32 @@ func (s *Server) registerPostTools() {
 				return Result{}, err
 			}
 			return s.post(ctx, g, path, map[string]string{"reason": in.Reason})
+		},
+	})
+
+	register(s, tool[articleCancelArgs]{
+		spec: spec{name: "cancel_article_posts", title: "Cancel the posts of an article", scope: oauthserver.ScopeDelete, also: []string{oauthserver.ScopeSchedule, oauthserver.ScopeRead},
+			perm: rbac.PermPostsDelete, destructive: true, idempotent: true,
+			desc: "Cancel every scheduled or queued post made from one article, for example when its news was withdrawn. Use dry_run first: it lists the posts. Published posts are not deleted." + noHuman},
+		needsToken: always[articleCancelArgs],
+		preview: func(ctx context.Context, g *grant, in articleCancelArgs) (previewed, error) {
+			id, err := parseID("article_id", in.ArticleID)
+			if err != nil {
+				return previewed{}, err
+			}
+			res, err := s.invoke(ctx, g, "GET", "/articles/"+id.String()+"/scheduled-posts", nil, nil)
+			if err != nil {
+				return previewed{}, err
+			}
+			// The token is bound to the list: a post added meanwhile needs a new look.
+			return previewed{Data: map[string]any{"action": "cancel_article_posts", "would_cancel": res.Data}, State: string(res.Data)}, nil
+		},
+		run: func(ctx context.Context, g *grant, in articleCancelArgs) (Result, error) {
+			id, err := parseID("article_id", in.ArticleID)
+			if err != nil {
+				return Result{}, err
+			}
+			return s.post(ctx, g, "/articles/"+id.String()+"/cancel-posts", map[string]string{"reason": in.Reason})
 		},
 	})
 

@@ -1,0 +1,81 @@
+package publishing
+
+// Deleting a published post on the platform, where its API allows that.
+
+import (
+	"context"
+	"encoding/json"
+	"errors"
+	"net/http"
+
+	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
+
+	"github.com/kittithon-p/dream-social/internal/platform/httpx"
+	"github.com/kittithon-p/dream-social/internal/social"
+	"github.com/kittithon-p/dream-social/internal/store"
+)
+
+// CanDelete reports whether posts published on a platform can be deleted through its API.
+func (e *Engine) CanDelete(provider string) bool {
+	p, ok := e.reg.Get(provider)
+	if ok {
+		_, ok = p.(social.Deleter)
+	}
+	return ok
+}
+
+// DeletePublished removes one published destination from its platform. The same guard as publishing applies: nothing
+// reaches a real platform unless the server and the account are set to publish for real.
+func (e *Engine) DeletePublished(ctx context.Context, workspaceID, targetID uuid.UUID) error {
+	q := store.New(e.pool)
+	t, err := q.GetPostTarget(ctx, targetID)
+	if errors.Is(err, pgx.ErrNoRows) || (err == nil && t.WorkspaceID != workspaceID) {
+		return httpx.NotFound("target not found")
+	}
+	if err != nil {
+		return err
+	}
+	if t.Status != StatusPublished || t.RemovedAt != nil || t.ExternalPostID == nil || *t.ExternalPostID == "" {
+		return httpx.Coded(http.StatusConflict, "delete_not_published", nil)
+	}
+	account, err := q.GetSocialAccount(ctx, store.GetSocialAccountParams{WorkspaceID: workspaceID, ID: t.SocialAccountID})
+	if errors.Is(err, pgx.ErrNoRows) {
+		return httpx.Coded(http.StatusConflict, "delete_account_gone", nil)
+	}
+	if err != nil {
+		return err
+	}
+	p, found := e.reg.Get(account.Provider)
+	if !found {
+		return httpx.Coded(http.StatusConflict, "delete_unsupported", nil)
+	}
+	deleter, ok := p.(social.Deleter)
+	if !ok {
+		return httpx.Coded(http.StatusConflict, "delete_unsupported", nil)
+	}
+	if p.Key() != social.Mock && (!e.opt.RealPublishingEnabled || account.PublishMode != "live") {
+		return httpx.Coded(http.StatusConflict, "delete_real_disabled", nil)
+	}
+	var cred social.Credential
+	if e.creds != nil {
+		res, err := e.tokens.Fresh(ctx, p, account.ID, e.opt.RefreshSkew, nil)
+		if err != nil {
+			return err
+		}
+		if res.Failure != nil || (res.Missing && p.Key() != social.Mock) {
+			return httpx.Coded(http.StatusConflict, "delete_reconnect", nil)
+		}
+		cred = res.Credential
+	}
+	flags := map[string]bool{}
+	_ = json.Unmarshal(account.CapabilityFlags, &flags)
+	cctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), e.opt.Timeout)
+	defer cancel()
+	if err := deleter.Delete(cctx, cred, social.Account{ID: account.ID.String(), ExternalAccountID: account.ExternalAccountID, Flags: flags}, *t.ExternalPostID); err != nil {
+		e.log.WarnContext(ctx, "a published post could not be deleted", "target_id", t.ID, "provider", p.Key(), "err", err)
+		return httpx.Coded(http.StatusBadGateway, "delete_failed", map[string]any{"detail": social.AsError(err).Message})
+	}
+	_, err = store.New(e.pool).TargetMarkRemoved(context.WithoutCancel(ctx), t.ID)
+	return err
+}

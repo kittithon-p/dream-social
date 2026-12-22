@@ -469,9 +469,12 @@ type TargetDTO struct {
 	ExternalURL        *string         `json:"external_url"`
 	PublishedAt        *time.Time      `json:"published_at"`
 	AttemptCount       int32           `json:"attempt_count"`
-	LastErrorCode      *string         `json:"last_error_code"`
-	LastErrorMessage   *string         `json:"last_error_message"`
-	LastAttempt        *AttemptDTO     `json:"last_attempt,omitempty"`
+	// RemovedAt is set once a published destination was deleted on its platform; CanDelete says whether that is possible.
+	RemovedAt        *time.Time  `json:"removed_at,omitempty"`
+	CanDelete        bool        `json:"can_delete"`
+	LastErrorCode    *string     `json:"last_error_code"`
+	LastErrorMessage *string     `json:"last_error_message"`
+	LastAttempt      *AttemptDTO `json:"last_attempt,omitempty"`
 }
 
 // AttemptDTO summarizes the latest provider call of a target.
@@ -512,7 +515,8 @@ func (s *Service) versionDetail(ctx context.Context, q *store.Queries, v store.P
 		td := TargetDTO{ID: t.ID, PostVersionID: t.PostVersionID, SocialAccountID: t.SocialAccountID, AccountName: t.AccountName, AccountUsername: t.AccountUsername,
 			PublishMode: t.AccountPublishMode, Provider: t.Provider, ContentFormat: t.ContentFormat, Caption: t.CaptionOverride, FirstComment: t.FirstCommentOverride,
 			Options: t.Options, Status: t.Status, StatusReason: t.StatusReason, StatusReasonCode: t.StatusReasonCode, StatusReasonParams: t.StatusReasonParams, ScheduledAt: t.ScheduledAt, ExternalPostID: t.ExternalPostID, ExternalURL: t.ExternalUrl,
-			PublishedAt: t.PublishedAt, AttemptCount: t.AttemptCount, LastErrorCode: t.LastErrorCode, LastErrorMessage: t.LastErrorMessage}
+			PublishedAt: t.PublishedAt, AttemptCount: t.AttemptCount, LastErrorCode: t.LastErrorCode, LastErrorMessage: t.LastErrorMessage,
+			RemovedAt: t.RemovedAt, CanDelete: t.Status == "PUBLISHED" && t.RemovedAt == nil && t.ExternalPostID != nil && s.Engine != nil && s.Engine.CanDelete(t.Provider)}
 		if withAttempts && t.AttemptCount > 0 {
 			if atts, err := q.ListAttemptsForTarget(ctx, t.ID); err == nil && len(atts) > 0 {
 				a := atts[0]

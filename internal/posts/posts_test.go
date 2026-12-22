@@ -115,7 +115,11 @@ func (f *fakeEngine) ApplyPause(_ context.Context, _ *store.Queries, p store.Que
 	return 0, nil
 }
 
-func (f *fakeEngine) ApplyResume(_ context.Context, _ *store.Queries, p store.QueuePause) (int, error) {
+func (f *fakeEngine) CanDelete(string) bool { return false }
+
+func (f *fakeEngine) DeletePublished(context.Context, uuid.UUID, uuid.UUID) error { return nil }
+
+func (f *fakeEngine) ApplyResume(_ context.Context, _ *store.Queries, p store.QueuePause, _ ...bool) (int, error) {
 	f.log("resume")
 	return 0, nil
 }

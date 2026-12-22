@@ -926,13 +926,7 @@ func (e *Engine) ApplyPause(ctx context.Context, q *store.Queries, pause store.Q
 // ApplyResume returns PAUSED targets covered by a resumed pause to the schedule (call after resuming the
 // queue_pauses row, in the same transaction). Targets still covered by another active pause stay PAUSED; targets
 // whose time passed during the pause get the next rule-compliant time; expired content becomes EXPIRED.
-func (e *Engine) ApplyResume(ctx context.Context, q *store.Queries, pause store.QueuePause) (int, error) {
-	return e.applyResume(ctx, q, pause, false)
-}
-
-// applyResume reschedules what a pause held. automatic resumes (a timed pause, a recovered account) do not give a new
-// time to a post that is overdue: that is a person's decision. A person resuming the queue has made it.
-func (e *Engine) applyResume(ctx context.Context, q *store.Queries, pause store.QueuePause, automatic bool) (int, error) {
+func (e *Engine) ApplyResume(ctx context.Context, q *store.Queries, pause store.QueuePause, publishNow ...bool) (int, error) {
 	f := pauseFilter(pause)
 	f.Statuses = []string{StatusPaused}
 	rows, err := q.ListTargetsInPauseScope(ctx, f)
@@ -1021,8 +1015,21 @@ func (e *Engine) applyResume(ctx context.Context, q *store.Queries, pause store.
 			if err != nil {
 				return n, err
 			}
-			at, err = e.sched.NextCompliantTime(ctx, q, scheduling.Target{WorkspaceID: t.WorkspaceID, BrandID: t.BrandID, AccountID: t.SocialAccountID,
-				PostID: t.PostID, Format: t.ContentFormat, ContentKind: post.ContentKind, ContentHash: version.ContentHash, ExpiresAt: post.ExpiresAt, StrictExpiry: post.StrictExpiry}, now)
+			st := scheduling.Target{WorkspaceID: t.WorkspaceID, BrandID: t.BrandID, AccountID: t.SocialAccountID,
+				PostID: t.PostID, Format: t.ContentFormat, ContentKind: post.ContentKind, ContentHash: version.ContentHash, ExpiresAt: post.ExpiresAt, StrictExpiry: post.StrictExpiry}
+			at = now
+			// "Now" keeps the posting rules: what they do not allow at once takes the next time they do.
+			direct := len(publishNow) > 0 && publishNow[0]
+			if direct {
+				vs, verr := e.sched.ValidateNow(ctx, q, st)
+				if verr != nil {
+					return n, verr
+				}
+				direct = !slices.ContainsFunc(vs, func(v scheduling.Violation) bool { return !isPauseCode(v.Code) })
+			}
+			if !direct {
+				at, err = e.sched.NextCompliantTime(ctx, q, st, now)
+			}
 			if errors.Is(err, scheduling.ErrContentWouldExpire) {
 				if err := e.expireTarget(ctx, q, t.ID); err != nil {
 					return n, err

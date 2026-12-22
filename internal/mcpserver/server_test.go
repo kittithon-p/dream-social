@@ -108,7 +108,11 @@ func (e *stubEngine) ApplyPause(context.Context, *store.Queries, store.QueuePaus
 	return 0, nil
 }
 
-func (e *stubEngine) ApplyResume(context.Context, *store.Queries, store.QueuePause) (int, error) {
+func (e *stubEngine) CanDelete(string) bool { return true }
+
+func (e *stubEngine) DeletePublished(context.Context, uuid.UUID, uuid.UUID) error { return nil }
+
+func (e *stubEngine) ApplyResume(context.Context, *store.Queries, store.QueuePause, ...bool) (int, error) {
 	return 0, nil
 }
 
@@ -351,7 +355,7 @@ func TestToolsList(t *testing.T) {
 				t.Errorf("%s: incomplete definition", tool.Name)
 			}
 		}
-		if len(names) != 44 {
+		if len(names) != 45 {
 			t.Fatalf("protocol %q: %d tools: %v", protocol, len(names), names)
 		}
 		for _, want := range []string{"publish_post", "create_draft", "get_api_costs", "generate_social_posts", "get_best_posting_times"} {

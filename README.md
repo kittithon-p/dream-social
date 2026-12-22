@@ -15,7 +15,7 @@ Dream Social is a social media manager you host yourself. Write a post once, ada
 | Teams | Workspaces, unlimited brands, 9 built-in roles plus custom ones, several approval levels, activity log | Works |
 | Security | Two-factor sign-in, encrypted credentials, API keys with limited scopes, isolation between brands and workspaces | Works |
 | Platforms | Facebook, Instagram, Threads, X, TikTok, YouTube, LinkedIn Pages, Pinterest, LINE Official Account, Google Business, Bluesky, Mastodon | Written, not yet used with real accounts |
-| AI assistants | MCP server with OAuth for ChatGPT, Claude and others: 44 tools | Works locally, not yet tried with the real assistants |
+| AI assistants | MCP server with OAuth for ChatGPT, Claude and others: 45 tools | Works locally, not yet tried with the real assistants |
 | Websites and sheets | Posts follow articles from Ghost, WordPress or RSS; drafts from Google Sheets | Tested with simulated services only |
 | AI writing | Captions and more from your own AI provider, with a fact check and a budget per brand | Tested with simulated providers only |
 | Automation | Rules that react to articles, dates, webhooks and results | Works with mock accounts |

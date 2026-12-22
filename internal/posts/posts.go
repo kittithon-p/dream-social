@@ -53,7 +53,11 @@ type Engine interface {
 	RetryFailedTargets(ctx context.Context, q *store.Queries, workspaceID, postID uuid.UUID) (retried, checking int, err error)
 	ResolveTarget(ctx context.Context, q *store.Queries, workspaceID, targetID uuid.UUID, published bool, externalURL string) error
 	ApplyPause(ctx context.Context, q *store.Queries, pause store.QueuePause) (int, error)
-	ApplyResume(ctx context.Context, q *store.Queries, pause store.QueuePause) (int, error)
+	// ApplyResume moves held destinations on; with now, what is overdue goes out at once where the rules allow.
+	ApplyResume(ctx context.Context, q *store.Queries, p store.QueuePause, now ...bool) (int, error)
+	DeletePublished(ctx context.Context, workspaceID, targetID uuid.UUID) error
+	// CanDelete reports whether the platform's API can delete a published post.
+	CanDelete(provider string) bool
 }
 
 // MediaSigner signs media URLs for post detail views (media.Service implements it).
@@ -98,6 +102,12 @@ func (s *Service) Routes(r chi.Router) {
 	r.With(sched).Post("/posts/{postID}/schedule", httpx.Handle(s.handleSchedule))
 	r.With(publish).Post("/posts/{postID}/publish-now", httpx.Handle(s.handlePublishNow))
 	r.With(sched).Post("/posts/{postID}/cancel", httpx.Handle(s.handleCancel))
+	r.With(sched, workspace.Require(rbac.PermPostsDelete)).Post("/posts/bulk/cancel", httpx.Handle(s.handleBulkCancel))
+	r.With(sched).Post("/posts/bulk/schedule", httpx.Handle(s.handleBulkSchedule))
+	r.With(read).Get("/articles/{articleID}/scheduled-posts", httpx.Handle(s.handleArticlePosts))
+	r.With(sched, workspace.Require(rbac.PermPostsDelete)).Post("/articles/{articleID}/cancel-posts", httpx.Handle(s.handleCancelArticlePosts))
+	// Deleting a public post cannot be undone: a signed-in person only.
+	r.With(workspace.RequireSession, publish, workspace.Require(rbac.PermPostsDelete)).Post("/posts/{postID}/targets/{targetID}/delete-published", httpx.Handle(s.handleDeletePublished))
 	r.With(publish).Post("/posts/{postID}/retry-failed", httpx.Handle(s.handleRetryFailed))
 	r.With(publish).Post("/posts/{postID}/targets/{targetID}/retry", httpx.Handle(s.handleRetryTarget))
 	r.With(publish).Post("/posts/{postID}/targets/{targetID}/resolve", httpx.Handle(s.handleResolveTarget))

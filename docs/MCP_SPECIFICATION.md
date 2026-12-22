@@ -2201,3 +2201,5 @@ outputSchema:
 | D2 | ChatGPT ขอ scope OIDC (`openid email profile`) อัตโนมัติถ้า AS ประกาศ | ไม่ประกาศ OIDC scopes ใน Phase 4 เว้นแต่ต้องการ workspace domain restriction | ตัดสินใจตอนทำ |
 | D3 | ต้องเพิ่ม `mcp_oauth` ใน CHECK ของ `audit_logs.actor_type` และพิจารณาคอลัมน์ `actor_oauth_client_id` | migration ใหม่ใน `00011_oauth_mcp` | ตอนทำ Phase 4 |
 | D4 | tool `search`/`fetch` สำหรับ ChatGPT company knowledge / deep research | ไม่อยู่ใน 44 tool ของ §10 พิจารณาเพิ่มเป็น read-only ภายหลัง | หลัง Phase 4 |
+
+- `cancel_article_posts` (`social:delete` + `social:schedule`): ยกเลิกโพสต์ที่ตั้งเวลาไว้ทั้งหมดของบทความเดียว · `dry_run` แสดงรายการก่อน และ confirmation token ผูกกับรายการนั้น · ไม่ลบโพสต์ที่เผยแพร่แล้ว

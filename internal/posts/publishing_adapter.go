@@ -57,6 +57,12 @@ func (a publishingAdapter) ApplyPause(ctx context.Context, q *store.Queries, p s
 	return a.e.ApplyPause(ctx, q, p)
 }
 
-func (a publishingAdapter) ApplyResume(ctx context.Context, q *store.Queries, p store.QueuePause) (int, error) {
-	return a.e.ApplyResume(ctx, q, p)
+func (a publishingAdapter) ApplyResume(ctx context.Context, q *store.Queries, p store.QueuePause, now ...bool) (int, error) {
+	return a.e.ApplyResume(ctx, q, p, now...)
 }
+
+func (a publishingAdapter) DeletePublished(ctx context.Context, workspaceID, targetID uuid.UUID) error {
+	return a.e.DeletePublished(ctx, workspaceID, targetID)
+}
+
+func (a publishingAdapter) CanDelete(provider string) bool { return a.e.CanDelete(provider) }

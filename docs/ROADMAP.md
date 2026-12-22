@@ -25,7 +25,7 @@ Repository, Docker Compose, PostgreSQL, Redis, Authentication (password, Google,
 
 ## Phase 4 — MCP & CMS Integration 🧪
 
-MCP server (44 tools) และ OAuth 2.1, Ghost/WordPress/RSS/Google Sheets — ยังไม่ได้ลองกับผู้ช่วย AI หรือ CMS จริง
+MCP server (45 tools) และ OAuth 2.1, Ghost/WordPress/RSS/Google Sheets — ยังไม่ได้ลองกับผู้ช่วย AI หรือ CMS จริง
 
 ## Phase 5 — AI & Automation 🧪
 

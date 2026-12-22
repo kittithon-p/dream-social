@@ -687,6 +687,9 @@ func (s *Service) handlePause(w http.ResponseWriter, r *http.Request) error {
 
 type resumeRequest struct {
 	PauseID uuid.UUID `json:"pause_id"`
+	// Overdue says what happens to posts whose time passed during the pause: spread (the default: the next times the
+	// rules allow), publish_now, or draft (back to drafts, to be checked and approved again).
+	Overdue string `json:"overdue"`
 }
 
 func (s *Service) handleResume(w http.ResponseWriter, r *http.Request) error {
@@ -696,6 +699,15 @@ func (s *Service) handleResume(w http.ResponseWriter, r *http.Request) error {
 	}
 	ctx := r.Context()
 	a := identity.AccessFrom(ctx)
+	switch req.Overdue {
+	case "", "spread", "draft":
+	case "publish_now":
+		if !a.Has(rbac.PermPostsPublish) {
+			return httpx.Forbidden("forbidden", "you do not have permission for this action")
+		}
+	default:
+		return httpx.Validation{"overdue": "must be spread, publish_now or draft"}.Err()
+	}
 	var out map[string]any
 	err := db.InTx(ctx, s.Pool, func(q *store.Queries) error {
 		pause, err := q.GetQueuePause(ctx, store.GetQueuePauseParams{WorkspaceID: a.WorkspaceID, ID: req.PauseID})
@@ -718,13 +730,18 @@ func (s *Service) handleResume(w http.ResponseWriter, r *http.Request) error {
 		if pause, err = q.GetQueuePause(ctx, store.GetQueuePauseParams{WorkspaceID: a.WorkspaceID, ID: pause.ID}); err != nil {
 			return err
 		}
-		affected := 0
+		affected, returned := 0, 0
 		if s.Engine != nil {
-			if affected, err = s.Engine.ApplyResume(ctx, q, pause); err != nil {
+			if req.Overdue == "draft" {
+				if returned, err = s.returnOverdue(ctx, q, r.UserAgent(), pause); err != nil {
+					return err
+				}
+			}
+			if affected, err = s.Engine.ApplyResume(ctx, q, pause, req.Overdue == "publish_now"); err != nil {
 				return err
 			}
 		}
-		out = map[string]any{"pause": toPauseDTO(pause), "affected_targets": affected}
+		out = map[string]any{"pause": toPauseDTO(pause), "affected_targets": affected, "returned_to_draft": returned}
 		return audit.Record(ctx, q, r.UserAgent(), audit.Entry{WorkspaceID: &a.WorkspaceID, BrandID: pause.BrandID, Action: "queue.resume", TargetType: "queue_pause",
 			TargetID: pause.ID.String(), Metadata: map[string]any{"affected": affected}})
 	})
