@@ -1,0 +1,11 @@
+[Unit]
+Description=Daily Dream Social backup
+
+[Timer]
+OnCalendar=*-*-* 02:15
+RandomizedDelaySec=15m
+# Runs at the next start when the machine was off at the time.
+Persistent=true
+
+[Install]
+WantedBy=timers.target

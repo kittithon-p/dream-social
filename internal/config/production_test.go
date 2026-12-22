@@ -3,6 +3,7 @@ package config
 import (
 	"os"
 	"path/filepath"
+	"regexp"
 	"strings"
 	"testing"
 )
@@ -30,6 +31,41 @@ func TestProductionRefusesPlaceholderSecrets(t *testing.T) {
 	values["APP_ENV"] = "development"
 	if _, err := Load(env(values)); err != nil {
 		t.Fatalf("development: %v", err)
+	}
+}
+
+// A stranger whose usual ports are taken (or who runs a second copy) must be able to move every published port.
+func TestComposePortsCanBeChanged(t *testing.T) {
+	fixed := regexp.MustCompile(`"(127\.0\.0\.1:)?\d+:\d+"`)
+	for _, name := range []string{"docker-compose.yml", "docker-compose.dev.yml", "infrastructure/deployment/compose.local.yml"} {
+		if m := fixed.FindString(readRepoFile(t, name)); m != "" {
+			t.Errorf("%s publishes the fixed port %s: use ${NAME:-default}", name, m)
+		}
+	}
+}
+
+// With other ports the development seed must not talk to whatever runs on the usual ones.
+func TestDevSeedFollowsConfiguredPorts(t *testing.T) {
+	script := readRepoFile(t, "scripts/dev/seed-test-users.mjs")
+	for _, want := range []string{"process.env.HTTP_ADDR", "process.env.DEV_MAIL_UI_PORT"} {
+		if !strings.Contains(script, want) {
+			t.Errorf("seed-test-users.mjs ignores %s", want)
+		}
+	}
+}
+
+// Backups happen only if somebody schedules them: the files to copy must run the scripts that exist, and check the result.
+func TestBackupScheduleIsShipped(t *testing.T) {
+	for _, name := range []string{"infrastructure/deployment/backup/dream-social.cron", "infrastructure/deployment/backup/dream-social-backup.service"} {
+		content := readRepoFile(t, name)
+		for _, script := range []string{"scripts/ops/backup.sh", "scripts/ops/check-backup.sh"} {
+			if !strings.Contains(content, script) {
+				t.Errorf("%s does not run %s", name, script)
+			}
+			if info, err := os.Stat(filepath.Join("..", "..", script)); err != nil || info.Mode()&0o111 == 0 {
+				t.Errorf("%s is missing or not executable", script)
+			}
+		}
 	}
 }
 

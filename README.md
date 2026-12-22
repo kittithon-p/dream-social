@@ -43,11 +43,24 @@ make run-scheduler          # terminal 3
 cd apps/web && npm install && npm run dev    # terminal 4, http://localhost:3000
 ```
 
+**A port is taken, or you run a second copy?** Change it in `.env` before `make dev-up`:
+
+| Service | Settings (usual port) |
+|---|---|
+| PostgreSQL | `DEV_POSTGRES_PORT` (5432), and the port in `DATABASE_URL` |
+| Redis | `DEV_REDIS_PORT` (6379), and the port in `REDIS_URL` |
+| Mailpit | `DEV_SMTP_PORT` (1025) and `SMTP_PORT`; `DEV_MAIL_UI_PORT` (8025) |
+| API | `HTTP_ADDR=:8080` |
+| Worker, scheduler, MCP | `WORKER_HTTP_ADDR` (8081), `SCHEDULER_HTTP_ADDR` (8082), `MCP_ADDR` (8083) |
+| Web | `API_ORIGIN=http://localhost:<API port> npm run dev -- -p <port>`, and `APP_URL=http://localhost:<port>` |
+
+A second copy on the same machine also needs its own name, or it takes over the first one's containers and data: add `COMPOSE_PROJECT_NAME=dream-social-2` to `.env`.
+
 Sign in, create a brand, then add a **mock account** under Social Accounts to try the whole flow without posting anywhere. `make seed-test-users` adds test users for each role, on localhost only; one editor is limited to your first brand (a test brand is created if the workspace has none).
 
 ## Run it on a server
 
-[docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) describes a setup with Docker Compose and automatic HTTPS on one server (in Thai). Images and videos need S3-compatible storage there. The complete stack has been started in production mode on one computer, but not yet on a real server.
+[docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) describes a setup with Docker Compose and automatic HTTPS on one server, and how to try it on your own computer; [docs/OPERATOR_SECURITY.md](docs/OPERATOR_SECURITY.md) covers keys, backups, restore and reporting. Images and videos need S3-compatible storage there. The complete stack has been started in production mode on one computer, but not yet on a real server.
 
 To publish for real you need your own developer app or credentials on each platform. Some, such as Meta and TikTok, review the app first. [docs/SOCIAL_API_MATRIX.md](docs/SOCIAL_API_MATRIX.md) lists what each platform allows and requires. Posting also has to be allowed twice: `ALLOW_REAL_PUBLISHING=true` for the server, and live mode for each account.
 

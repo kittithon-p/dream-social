@@ -1,0 +1,28 @@
+# Trying the production setup on one computer (docs/DEPLOYMENT.md, "Try it on one computer"): stand-ins for the S3
+# storage and the mail server. Never for a real server. Enable it with this line in .env:
+#   COMPOSE_FILE=docker-compose.yml:infrastructure/deployment/compose.local.yml
+services:
+  # S3-compatible storage (SeaweedFS, Apache-2.0). The browser uploads to it directly, so it needs one address that
+  # works from the browser and from the containers: s3.localhost (browsers resolve *.localhost to this computer) with
+  # the same port inside and outside.
+  s3:
+    image: chrislusf/seaweedfs:4.59
+    command: ["server", "-s3", "-s3.port=${LOCAL_S3_PORT:-9000}", "-dir=/data"]
+    environment:
+      AWS_ACCESS_KEY_ID: ${S3_ACCESS_KEY_ID:?set S3_ACCESS_KEY_ID in .env}
+      AWS_SECRET_ACCESS_KEY: ${S3_SECRET_ACCESS_KEY:?set S3_SECRET_ACCESS_KEY in .env}
+    ports: ["127.0.0.1:${LOCAL_S3_PORT:-9000}:${LOCAL_S3_PORT:-9000}"]
+    volumes:
+      - s3data:/data
+    networks:
+      backend:
+        aliases: [s3.localhost]
+
+  # Catches all e-mail; read it at http://localhost:8025.
+  mailpit:
+    image: axllent/mailpit:v1.35.1
+    ports: ["127.0.0.1:${LOCAL_MAIL_UI_PORT:-8025}:8025"]
+    networks: [backend, edge]
+
+volumes:
+  s3data:

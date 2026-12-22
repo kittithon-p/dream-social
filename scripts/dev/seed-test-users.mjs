@@ -10,8 +10,9 @@
 import { createHmac } from 'node:crypto'
 import { mkdirSync, writeFileSync } from 'node:fs'
 
-const API = process.env.API_URL ?? 'http://localhost:8080'
-const MAILPIT = process.env.MAILPIT_URL ?? 'http://localhost:8025'
+// The ports of .env (make loads it), so that another installation on the usual ports is never touched.
+const API = process.env.API_URL ?? `http://localhost:${(process.env.HTTP_ADDR ?? ':8080').split(':').pop()}`
+const MAILPIT = process.env.MAILPIT_URL ?? `http://localhost:${process.env.DEV_MAIL_UI_PORT ?? 8025}`
 const OWNER_EMAIL = process.env.OWNER_EMAIL ?? process.env.BOOTSTRAP_EMAIL
 const OWNER_PASSWORD = process.env.OWNER_PASSWORD ?? process.env.BOOTSTRAP_PASSWORD
 const TEST_PASSWORD = process.env.TEST_PASSWORD ?? 'Test-Password-2026'

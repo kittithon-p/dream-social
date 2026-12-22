@@ -1,0 +1,10 @@
+# Daily backup and check for Dream Social installed in /opt/dream-social. Copy to /etc/cron.d/dream-social.
+# cron mails the output of a failed job to MAILTO when the server can send mail; without that, use the systemd timer or
+# an external "dead man's switch" (see docs/DEPLOYMENT.md).
+PATH=/usr/local/bin:/usr/bin:/bin
+MAILTO=you@example.com
+# Where the off-site copy goes (needs the aws CLI and credentials of their own for root).
+BACKUP_S3_URI=s3://my-backups/dream-social
+
+15 2 * * * root cd /opt/dream-social && scripts/ops/backup.sh >> /var/log/dream-social-backup.log
+0 9 * * *  root cd /opt/dream-social && REQUIRE_OFFSITE=1 scripts/ops/check-backup.sh >> /var/log/dream-social-backup.log

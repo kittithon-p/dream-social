@@ -43,11 +43,24 @@ make run-scheduler          # terminal 3
 cd apps/web && npm install && npm run dev    # terminal 4, http://localhost:3000
 ```
 
+**พอร์ตถูกใช้อยู่ หรือจะรันชุดที่สองในเครื่องเดียวกัน?** เปลี่ยนใน `.env` ก่อนสั่ง `make dev-up`:
+
+| บริการ | ค่าที่ตั้ง (พอร์ตปกติ) |
+|---|---|
+| PostgreSQL | `DEV_POSTGRES_PORT` (5432) และพอร์ตใน `DATABASE_URL` |
+| Redis | `DEV_REDIS_PORT` (6379) และพอร์ตใน `REDIS_URL` |
+| Mailpit | `DEV_SMTP_PORT` (1025) กับ `SMTP_PORT`; `DEV_MAIL_UI_PORT` (8025) |
+| API | `HTTP_ADDR=:8080` |
+| Worker, scheduler, MCP | `WORKER_HTTP_ADDR` (8081), `SCHEDULER_HTTP_ADDR` (8082), `MCP_ADDR` (8083) |
+| เว็บ | `API_ORIGIN=http://localhost:<พอร์ต API> npm run dev -- -p <พอร์ต>` และ `APP_URL=http://localhost:<พอร์ต>` |
+
+ชุดที่สองในเครื่องเดียวกันต้องตั้งชื่อของตัวเองด้วย ไม่เช่นนั้นจะเข้าไปใช้ container และข้อมูลของชุดแรก: เพิ่ม `COMPOSE_PROJECT_NAME=dream-social-2` ใน `.env`
+
 เข้าสู่ระบบ สร้างแบรนด์ แล้วเพิ่ม**บัญชีจำลอง**ในหน้าบัญชีโซเชียล เพื่อลองครบทุกขั้นตอนโดยไม่โพสต์ออกไปที่ไหน คำสั่ง `make seed-test-users` เพิ่มผู้ใช้ทดสอบครบทุกบทบาท (เฉพาะ localhost) โดยมี editor หนึ่งคนที่เห็นเฉพาะแบรนด์แรก (ถ้ายังไม่มีแบรนด์ สคริปต์จะสร้างแบรนด์ทดสอบให้)
 
 ## ติดตั้งบนเซิร์ฟเวอร์
 
-[docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) อธิบายการติดตั้งด้วย Docker Compose พร้อม HTTPS อัตโนมัติบนเซิร์ฟเวอร์เครื่องเดียว โดยรูปและวิดีโอต้องเก็บใน storage ที่ใช้ร่วมกับ S3 ได้ เคยเปิดทั้งระบบในโหมดใช้งานจริงบนคอมพิวเตอร์เครื่องเดียวแล้ว แต่ยังไม่เคยติดตั้งบนเซิร์ฟเวอร์จริง
+[docs/DEPLOYMENT.th.md](docs/DEPLOYMENT.th.md) อธิบายการติดตั้งด้วย Docker Compose พร้อม HTTPS อัตโนมัติบนเซิร์ฟเวอร์เครื่องเดียว (ส่วนกุญแจ การสำรอง การกู้คืน และการแจ้งช่องโหว่อยู่ใน [docs/OPERATOR_SECURITY.md](docs/OPERATOR_SECURITY.md) ภาษาอังกฤษ) โดยรูปและวิดีโอต้องเก็บใน storage ที่ใช้ร่วมกับ S3 ได้ เคยเปิดทั้งระบบในโหมดใช้งานจริงบนคอมพิวเตอร์เครื่องเดียวแล้ว แต่ยังไม่เคยติดตั้งบนเซิร์ฟเวอร์จริง
 
 ถ้าจะโพสต์จริง ต้องมีแอปนักพัฒนาหรือสิทธิ์ของตัวเองในแต่ละแพลตฟอร์ม บางแห่ง เช่น Meta และ TikTok ต้องรอตรวจแอปก่อน ดูสิ่งที่แต่ละแพลตฟอร์มอนุญาตและต้องใช้ใน [docs/SOCIAL_API_MATRIX.md](docs/SOCIAL_API_MATRIX.md) และต้องเปิดการโพสต์สองชั้น คือ `ALLOW_REAL_PUBLISHING=true` ของเซิร์ฟเวอร์ และโหมดใช้งานจริงของแต่ละบัญชี
 

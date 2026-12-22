@@ -1,0 +1,16 @@
+# Copy this file and dream-social-backup.timer to /etc/systemd/system/, then:
+#   systemctl daemon-reload && systemctl enable --now dream-social-backup.timer
+#   systemctl start dream-social-backup.service && journalctl -u dream-social-backup.service
+[Unit]
+Description=Back up the Dream Social database and copy it off the machine
+Wants=network-online.target
+After=network-online.target docker.service
+
+[Service]
+Type=oneshot
+WorkingDirectory=/opt/dream-social
+# BACKUP_S3_URI=s3://my-backups/dream-social, one line, root only (chmod 600). Without it the copy stays on the machine.
+EnvironmentFile=-/etc/dream-social/backup.env
+ExecStart=/opt/dream-social/scripts/ops/backup.sh
+# Fails the unit (systemctl --failed) when the backup was not recorded or stayed here.
+ExecStart=/usr/bin/env REQUIRE_OFFSITE=1 /opt/dream-social/scripts/ops/check-backup.sh

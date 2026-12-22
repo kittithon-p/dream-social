@@ -1,153 +1,194 @@
-# DEPLOYMENT — การติดตั้ง Dream Social บน VPS
+# Running Dream Social on a server
 
-> ⚠️ ห้าม Deploy Production โดยไม่ได้รับอนุญาตจากเจ้าของ (กฎข้อ 17) เอกสารนี้คือขั้นตอนที่เตรียมไว้ — ยังไม่ได้ deploy จริง
+[ภาษาไทย](DEPLOYMENT.th.md) · [Keys, backups and reporting](OPERATOR_SECURITY.md)
 
-## สถาปัตยกรรมการติดตั้ง
+One server, Docker Compose, automatic HTTPS. The stack has been started in production mode on one computer, but **not yet on a real server**, and publishing to real platforms is switched off unless you turn it on.
+
+## What runs
 
 ```mermaid
 flowchart LR
-  U[ผู้ใช้ / ChatGPT] -->|HTTPS| CF[Cloudflare DNS + Proxy<br/>SSL Full strict]
-  CF --> CADDY[Caddy :443<br/>TLS + routing]
-  CADDY -->|/api/*| API[api :8080]
-  CADDY -->|อื่น ๆ| WEB[web Next.js :3000]
-  API --> PG[(PostgreSQL 18)]
-  API --> RD[(Redis 8 AOF)]
+  U[People and AI clients] -->|HTTPS| CADDY[caddy]
+  CADDY -->|/api, /oauth, /webhooks| API[api]
+  CADDY -->|/mcp| MCP[mcp]
+  CADDY -->|everything else| WEB[web]
+  API --> PG[(postgres)]
+  API --> RD[(redis)]
   SCH[scheduler] --> PG
-  SCH --> RD
-  WK[worker] --> RD
-  WK --> PG
-  WK --> SMTP[SMTP / Amazon SES]
-  WK -. Phase 3 .-> SOC[Social APIs]
-  WK -. Phase 2 .-> S3[(S3 dream-social-media)]
+  WK[worker] --> PG
+  WK --> RD
+  WK --> SMTP[your mail server]
+  U -->|uploads and pictures| S3[(your S3 storage)]
 ```
 
-ทุก service อยู่ใน `docker-compose.yml` ไฟล์เดียว: `postgres`, `redis`, `migrate` (รันครั้งเดียวก่อน api), `api`, `worker`, `scheduler`, `web`, `caddy` — image Go ตัวเดียว (distroless, non-root, ~80 MB) มี 4 binary
+All of it is in `docker-compose.yml`. `migrate` runs once before `api` and exits.
 
-## ข้อกำหนด VPS
+## You need
 
-| รายการ | ขั้นต่ำ | แนะนำ |
+| | Minimum | Better |
 |---|---|---|
-| CPU / RAM | 2 vCPU / 4 GB | 4 vCPU / 8 GB (FFmpeg ใน Phase 2) |
-| Disk | 40 GB SSD | 80 GB SSD (media เก็บที่ S3) |
-| OS | Ubuntu 24.04 LTS / Debian 12 | + unattended-upgrades |
-| Software | Docker Engine + Compose plugin | |
-| Firewall | เปิด 22 (จำกัด IP), 80, 443 เท่านั้น | Cloudflare-only สำหรับ 80/443 |
+| CPU and memory | 2 vCPU, 4 GB | 4 vCPU, 8 GB |
+| Disk | 40 GB SSD | 80 GB (media is not kept on the server) |
+| System | Ubuntu 24.04 or Debian 12 with Docker Engine and the Compose plugin | plus unattended upgrades |
+| Network | ports 80 and 443 open; 22 limited to your addresses | |
+| Elsewhere | a domain, S3-compatible storage, an SMTP server | a second S3 bucket for backups |
 
-## ขั้นตอนติดตั้งครั้งแรก
+## First installation
 
-1. DNS: สร้าง `A social.example.com → <VPS IP>` ใน Cloudflare (Proxied) และตั้ง SSL/TLS = **Full (strict)**
-2. บน VPS:
+1. **DNS:** point an `A` record, for example `social.example.com`, at the server. Caddy then gets a certificate by itself. Cloudflare is not needed; if you use its proxy, set SSL/TLS to *Full (strict)*.
+2. **Get the code:**
    ```bash
-   git clone <repo> /opt/dream-social && cd /opt/dream-social
+   git clone https://github.com/kittithon-p/dream-social.git /opt/dream-social && cd /opt/dream-social
    cp .env.example .env && chmod 600 .env
    ```
-3. แก้ `.env` อย่างน้อย (ค่าตัวอย่างอย่าง `change-me` จะทำให้ระบบไม่ start):
-   - `APP_URL=https://social.example.com`, `DS_DOMAIN=social.example.com`, `ACME_EMAIL=you@example.com`
-   - `POSTGRES_PASSWORD`, `REDIS_PASSWORD` (สุ่ม 32+ ตัวอักษร) และ `DATABASE_URL=postgres://dream_social:<pw>@postgres:5432/dream_social?sslmode=disable`, `REDIS_URL=redis://:<pw>@redis:6379/0`
-   - `ENCRYPTION_KEYS=v1:$(openssl rand -base64 32)` — **สำรองค่านี้ไว้นอกเซิร์ฟเวอร์** (ถ้าหาย ข้อมูลที่เข้ารหัสอ่านไม่ได้)
-   - **ที่เก็บไฟล์แบบ S3 (จำเป็น)** — ดูหัวข้อ "ที่เก็บไฟล์" ด้านล่าง
-   - **SMTP (จำเป็น)** เช่น `SMTP_TLS=starttls` พอร์ต 587 — คำเชิญ การรีเซ็ตรหัสผ่าน และการสมัครสมาชิกส่งทางอีเมลเท่านั้น (บริการเสียเงินต้องได้รับอนุญาตก่อนเปิดใช้)
-   - `METRICS_TOKEN` (สุ่ม)
+3. **Edit `.env`.** Values left as the examples stop the start-up.
 
-   `docker-compose.yml` กำหนดค่าเหล่านี้เองและ `.env` เปลี่ยนไม่ได้: `APP_ENV=production`, `COOKIE_SECURE=true`, `ALLOW_MOCK_PROVIDER=false`, `MEDIA_DRIVER=s3`
-   ส่วน `TRUSTED_PROXIES` ปล่อยว่างได้ (ใช้ subnet ของเครือข่าย edge คือ `DS_EDGE_SUBNET` ค่าเริ่มต้น `172.30.89.0/24`; เปลี่ยนถ้าชนกับเครือข่ายของเครื่อง)
-   ปรับหน่วยความจำได้ด้วย `POSTGRES_MEMORY`, `REDIS_MEMORY`, `APP_MEMORY` (คู่กับ `APP_GOMEMLIMIT`), `WORKER_MEMORY` (คู่กับ `WORKER_GOMEMLIMIT`), `WEB_MEMORY`, `CADDY_MEMORY`
-4. Build และเริ่ม:
+   | Setting | Value |
+   |---|---|
+   | `DS_DOMAIN`, `APP_URL`, `ACME_EMAIL` | `social.example.com`, `https://social.example.com`, your address |
+   | `POSTGRES_PASSWORD`, `REDIS_PASSWORD` | two different outputs of `openssl rand -hex 24` (hex, because they also go into addresses) |
+   | `DATABASE_URL` | `postgres://dream_social:<postgres password>@postgres:5432/dream_social?sslmode=disable` (host `postgres`, not `localhost`) |
+   | `REDIS_URL` | `redis://:<redis password>@redis:6379/0` (host `redis`) |
+   | `ENCRYPTION_KEYS` | `v1:` followed by the output of `openssl rand -base64 32`. **Store a copy away from the server and away from the backups** |
+   | `SMTP_HOST`, `SMTP_PORT`, `SMTP_USERNAME`, `SMTP_PASSWORD`, `SMTP_TLS`, `MAIL_FROM` | your mail server, usually port 587 with `starttls`. Invitations and password resets are only sent by e-mail |
+   | `S3_*` | see [File storage](#file-storage) |
+   | `METRICS_TOKEN` | `openssl rand -hex 24` |
+
+   `docker-compose.yml` sets these itself, whatever `.env` says: `APP_ENV=production`, `COOKIE_SECURE=true`, `ALLOW_MOCK_PROVIDER=false`, `MEDIA_DRIVER=s3`.
+4. **Build and start** (the first build takes 10 to 20 minutes on a small server):
    ```bash
    docker compose build
    docker compose up -d
-   docker compose ps          # ทุก service ต้อง healthy, migrate = exited (0)
+   docker compose ps -a       # everything healthy, migrate "Exited (0)"
    ```
-5. สร้างเจ้าของระบบ (ครั้งเดียว):
+5. **Create the owner**, once. The password needs at least 12 characters; it stays in your shell history unless you start the line with a space or change it after signing in.
    ```bash
-   docker compose run --rm -e BOOTSTRAP_EMAIL=owner@example.com -e BOOTSTRAP_PASSWORD='<passphrase>' api bootstrap
+   docker compose run --rm -e BOOTSTRAP_EMAIL=you@example.com -e BOOTSTRAP_PASSWORD='a long passphrase' api bootstrap
    ```
-6. เข้า `https://social.example.com` → เปิด 2FA ทันทีที่ Settings → Security
+6. **Sign in** at `https://social.example.com`, turn on two-factor sign-in (Settings, Security) and open **Settings, Server setup**: it lists what is still missing.
+7. **Schedule backups** now, see [Backup & Restore](#backup--restore).
 
-## อัปเดตเวอร์ชัน
+## Try it on one computer
+
+The same production containers, with stand-ins for the storage and the mail server. Not for a real server.
 
 ```bash
-scripts/ops/backup.sh                                       # สำรองก่อนทุกครั้ง
-git pull && docker compose build && docker compose up -d    # migrate รันก่อน api อัตโนมัติ
+cp .env.example .env
 ```
 
-ถ้าเวอร์ชันใหม่เปลี่ยนเครือข่าย (เช่น การอัปเดตครั้งแรกหลังเพิ่ม subnet ของ edge) Compose จะสร้างเครือข่ายเดิมใหม่ไม่ได้ ให้รัน `docker compose down` แล้ว `docker compose up -d`
-**ห้ามใส่ `-v`**: `down -v` ลบ volume ของฐานข้อมูล คิว และใบรับรอง HTTPS
+Set in `.env`, besides the passwords, database and Redis addresses and `ENCRYPTION_KEYS` of step 3:
 
-Migration ต้อง backward compatible กับโค้ดเวอร์ชันก่อนหน้าอย่างน้อย 1 รุ่น (expand → migrate → contract) เพื่อให้ rollback ได้
+```bash
+COMPOSE_FILE=docker-compose.yml:infrastructure/deployment/compose.local.yml
+DS_DOMAIN=localhost
+APP_URL=https://localhost
+ACME_EMAIL=you@example.com
+SMTP_HOST=mailpit
+SMTP_PORT=1025
+SMTP_TLS=none
+S3_ENDPOINT=http://s3.localhost:9000
+S3_ACCESS_KEY_ID=localtrial
+S3_SECRET_ACCESS_KEY=any-long-random-string
+S3_FORCE_PATH_STYLE=true
+CSP_MEDIA_ORIGINS=http://s3.localhost:9000
+```
 
-## ที่เก็บไฟล์ (S3-compatible)
+Then steps 4 and 5. Your browser warns about the certificate (Caddy makes its own for `localhost`); mail arrives at <http://localhost:8025>.
 
-Container เป็น read-only จึงต้องใช้ S3 หรือบริการที่เข้ากันได้ (AWS S3, Cloudflare R2 ฯลฯ): `S3_BUCKET`, `S3_REGION`, `S3_ENDPOINT`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`, `S3_FORCE_PATH_STYLE`
+**Ports taken?** Set `DS_HTTP_PORT` and `DS_HTTPS_PORT` (then `APP_URL=https://localhost:<https port>`), `LOCAL_S3_PORT` (also in `S3_ENDPOINT` and `CSP_MEDIA_ORIGINS`) and `LOCAL_MAIL_UI_PORT`. **A second stack on the same computer** also needs `COMPOSE_PROJECT_NAME`, `DS_IMAGE`, `DS_WEB_IMAGE` and `DS_EDGE_SUBNET` of its own, or it replaces the first one's containers. `docker compose down -v` removes the trial with its data.
 
-- Bucket เป็น private; สิทธิ์ที่ต้องมี: `s3:GetObject`, `s3:PutObject` (รวม server-side copy), `s3:DeleteObject` และ `s3:ListBucket` (prefix `incoming/`)
-- CORS ของ bucket: origin = `APP_URL`, method `GET`, `HEAD`, `PUT`, header `Content-Type` และ `Range`
-- Lifecycle: ลบ object ใต้ `incoming/` ที่เก่ากว่า 1 วัน (ไฟล์อัปโหลดที่ค้างหรือถูกปฏิเสธ; scheduler ลบให้ด้วย)
-- ไฟล์อัปโหลดเข้า `incoming/` แล้วถูกคัดลอกเป็น key ใหม่ก่อนตรวจ — server-side copy รองรับไฟล์ไม่เกิน 5 GB
-- ไฟล์ของสื่อที่ถูกลบจะถูกลบจริงหลัง `MEDIA_DELETED_RETENTION` (ค่าเริ่มต้น `168h`, ต่ำสุด `1h`); ไฟล์ที่โพสต์ซึ่งยังรอเผยแพร่ใช้อยู่จะยังไม่ถูกลบ
-- ถ้า storage เป็น `http://` (ทดสอบ) ต้องเพิ่ม origin ใน `CSP_MEDIA_ORIGINS`
+## Update
 
-## งานของผู้ดูแลระบบ
+```bash
+cd /opt/dream-social
+scripts/ops/backup.sh                  # always first
+git pull
+docker compose build
+docker compose up -d                   # migrations run before the api starts
+docker compose ps -a
+```
 
-**เปลี่ยนกุญแจเข้ารหัส** (ลำดับสำคัญ):
-
-1. เพิ่มกุญแจใหม่ `ENCRYPTION_KEYS=v1:...,v2:$(openssl rand -base64 32)` และตั้ง `ENCRYPTION_ACTIVE_KEY=v2`
-2. `docker compose up -d` ให้ทุก service ใช้กุญแจใหม่
-3. `docker compose run --rm api keys rotate` — เข้ารหัสความลับที่เก็บไว้ใหม่ รันซ้ำได้; ต้องรายงาน `left 0` ทุกแถว
-4. เอา `v1` ออกเมื่อไม่มี backup ที่ยังต้องใช้แล้ว (backup เก่าอ่านได้ด้วยกุญแจเก่าเท่านั้น)
-
-**ผู้ใช้หลุดจาก 2FA** (ทำโทรศัพท์และ recovery code หาย): ยืนยันตัวตนของผู้ขอก่อน แล้วรัน
-`docker compose run --rm api users reset-2fa <email>` — ปิด 2FA, ออกจากระบบทุกอุปกรณ์, ส่งอีเมลแจ้งเจ้าของบัญชี และบันทึก audit
+Compare `.env.example` with your `.env` for new settings (`git diff HEAD@{1} -- .env.example`). If Compose cannot recreate a network, run `docker compose down` and `docker compose up -d`. **Never add `-v`**: it deletes the database, the queue and the certificates.
 
 ## Rollback
 
-1. `git checkout <tag ก่อนหน้า> && docker compose build && docker compose up -d`
-2. ถ้า migration ใหม่ไม่ compatible: `docker compose run --rm api migrate down` (ทีละ 1 version) **หลัง** backup
+1. `git checkout <previous commit> && docker compose build && docker compose up -d`
+2. Only if the newer database does not work with the older code: restore the backup made before the update (below). `docker compose run --rm api migrate down` undoes one migration at a time and can lose what the newer version stored.
+
+## File storage
+
+The containers are read-only, so pictures and videos need S3-compatible storage (AWS S3, Cloudflare R2 and others): `S3_BUCKET`, `S3_REGION`, `S3_ENDPOINT`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`, `S3_FORCE_PATH_STYLE`.
+
+- The bucket is private. Rights needed: `s3:GetObject`, `s3:PutObject` (server-side copy included), `s3:DeleteObject`, `s3:ListBucket` on `incoming/`.
+- **CORS**, or uploads from the browser fail: allowed origin `APP_URL`, methods `GET`, `HEAD`, `PUT`, headers `Content-Type` and `Range`.
+- A lifecycle rule that deletes objects under `incoming/` after a day.
+- Files of deleted media are removed after `MEDIA_DELETED_RETENTION` (7 days).
+- Storage reached over `http://` must be listed in `CSP_MEDIA_ORIGINS`.
 
 ## Backup & Restore
 
-| ข้อมูล | วิธี | ความถี่ | เก็บ |
-|---|---|---|---|
-| PostgreSQL | `docker compose exec -T postgres pg_dump -U dream_social -Fc dream_social > backup.dump` แล้วอัปโหลดขึ้น S3 (bucket แยก, SSE, lifecycle) | ทุกวัน + ก่อน deploy | 30 วัน |
-| `.env` + `ENCRYPTION_KEYS` | password manager / secret store แยกจาก backup DB | ทุกครั้งที่เปลี่ยน | ตลอด |
-| Redis | ไม่ต้อง backup (เป็นแค่ transport; outbox ใน PostgreSQL กู้คืนงานได้) | — | — |
-| Media | อยู่บน S3 อยู่แล้ว (เปิด versioning) | — | ตาม lifecycle |
+| What | How | Keep it |
+|---|---|---|
+| Database | `scripts/ops/backup.sh`, daily and before every update | off the server, 30 days |
+| `.env` with `ENCRYPTION_KEYS` | password manager, after every change | **apart from the database backups**: a backup without the key cannot give back encrypted secrets, and whoever gets both gets everything |
+| Media | versioning on the S3 bucket | |
+| Redis | not needed | |
+
+**Nothing is backed up until you schedule it.** `backup.sh` writes `var/backups/` (newest 14 kept) and, with `BACKUP_S3_URI` set and the `aws` CLI installed, copies the file to another bucket. A copy that stays on the server is lost with the server. Without S3, copy `var/backups/` elsewhere with `rsync` or `rclone`.
+
+Pick one schedule:
+
+- **systemd** (recommended: failures show in `systemctl --failed`):
+  ```bash
+  mkdir -p /etc/dream-social && echo 'BACKUP_S3_URI=s3://my-backups/dream-social' > /etc/dream-social/backup.env && chmod 600 /etc/dream-social/backup.env
+  cp infrastructure/deployment/backup/dream-social-backup.{service,timer} /etc/systemd/system/
+  systemctl daemon-reload && systemctl enable --now dream-social-backup.timer
+  systemctl start dream-social-backup.service      # try it once now
+  ```
+- **cron:** edit and copy `infrastructure/deployment/backup/dream-social.cron` to `/etc/cron.d/dream-social`.
+
+**Notice when it stops.** A schedule that stops is silent. Use at least one of these:
+
+- **Settings, Server setup** in the app warns when no backup was recorded for 48 hours.
+- `scripts/ops/check-backup.sh` exits with an error when the last backup is older than 26 hours (`REQUIRE_OFFSITE=1`: or stayed on the server). Both schedules above run it.
+- Both stop with the machine. For that case use an outside "dead man's switch" (healthchecks.io, Uptime Kuma push and similar): `scripts/ops/check-backup.sh && curl -fsS <your ping address>`; the service alerts you when the ping does not come.
 
 ### Restore
 
-ใช้สคริปต์เท่านั้น ห้ามรัน `pg_restore` เอง: สคริปต์หยุดการเผยแพร่ทั้งหมดและยกเลิก session ที่ฟื้นกลับมาจาก backup
+Only with the script, never with `pg_restore` by hand: the script stops all publishing and ends the sessions the backup brings back.
 
 ```bash
-docker compose stop api worker scheduler mcp                      # และ transcoder ถ้าใช้
-RESTORE_CONFIRM=dream_social scripts/ops/restore.sh var/backups/<ไฟล์>.dump dream_social
+docker compose stop api worker scheduler mcp                   # and transcoder, if used
+RESTORE_CONFIRM=dream_social scripts/ops/restore.sh var/backups/<file>.dump dream_social
 docker compose up -d
 ```
 
-หลัง restore (สคริปต์พิมพ์ขั้นตอนนี้ด้วย):
+A file from S3 comes back with `aws s3 cp s3://.../<file>.dump var/backups/` (and its `.sha256`). On a new server first start the stack with the **same `ENCRYPTION_KEYS`**.
 
-1. ทุก workspace ถูกพักการเผยแพร่แบบฉุกเฉิน; session, แอปที่เชื่อมต่อ, คำเชิญที่ค้าง และลิงก์รีเซ็ตรหัสผ่านถูกยกเลิก
-2. ตรวจ API key และสมาชิกทีม — สิ่งที่เพิกถอนหลังวันที่ backup จะกลับมา
-3. เทียบคิวกับโพสต์ที่ออนไลน์แล้ว ยกเลิกรายการที่เผยแพร่ไปหลังวันที่ backup
-4. กด Resume ที่หน้า Queue ของแต่ละ workspace
+Afterwards:
 
-ซ้อมโดยไม่แตะฐานข้อมูลจริงด้วย `scripts/ops/restore-drill.sh` อย่างน้อยเดือนละครั้ง
+1. Every workspace's publishing is paused; sessions, connected apps, open invitations and reset links are ended.
+2. Check API keys and team members: what you revoked after the backup is back.
+3. Compare the queue with what is already online and cancel what was published since the backup.
+4. Press Resume on the Queue page of each workspace.
 
-## Monitoring
+Rehearse monthly with `scripts/ops/restore-drill.sh`; it restores into a scratch database and does not touch the live one.
 
-- `/readyz` ของ api (ผ่าน Caddy ถูกปิดไว้ — ตรวจจากภายใน `docker compose exec api /app/api healthcheck http://127.0.0.1:8080/readyz`)
-- `/metrics` ของ api/worker/scheduler (port 8080/8081/8082 ภายใน network) สำหรับ Prometheus + Grafana (`infrastructure/monitoring` และ `docker-compose.monitoring.yml`)
-- Log เป็น JSON ทาง stdout → `docker compose logs -f api worker scheduler`; ทุก request มี `request_id`
-- สัญญาณที่ต้อง alert: `/readyz` 503, outbox `pending` ค้างนาน, จำนวน `dead`, 5xx rate, การ login ล้มเหลวพุ่ง
+## Administration
 
-## Security checklist ก่อนเปิดใช้งาน
+- **Locked out of two-factor sign-in:** check who is asking, then `docker compose run --rm api users reset-2fa <email>`.
+- **New encryption key:** [OPERATOR_SECURITY.md](OPERATOR_SECURITY.md#changing-the-encryption-key).
+- **Logs:** `docker compose logs -f api worker scheduler`; every request has a `request_id`.
+- **Monitoring:** `/metrics` of api, worker and scheduler on ports 8080 to 8082 inside the network, see `docker-compose.monitoring.yml` and [OBSERVABILITY.md](OBSERVABILITY.md). Caddy does not publish `/metrics` or `/readyz`; ask with `docker compose exec api /app/api healthcheck http://127.0.0.1:8080/readyz`.
+- **Video conversion:** `VIDEO_TRANSCODING=true` in `.env` and `docker compose --profile video up -d`.
+- **Memory:** `POSTGRES_MEMORY`, `REDIS_MEMORY`, `APP_MEMORY` (with `APP_GOMEMLIMIT`), `WORKER_MEMORY` (with `WORKER_GOMEMLIMIT`), `WEB_MEMORY`, `CADDY_MEMORY`.
+- **Network clash:** the edge network is `172.30.89.0/24`; change `DS_EDGE_SUBNET`.
 
-- [ ] `APP_URL` เป็น https และไม่มีค่าตัวอย่างเหลือใน `.env` (ระบบจะไม่ start)
-- [ ] `.env` permission 600, ไม่อยู่ใน git
-- [ ] Firewall เปิดเฉพาะ 80/443 (+22 จำกัด IP), Postgres/Redis ไม่ publish port
-- [ ] เปิด 2FA ให้ Owner/Admin ทุกคน
-- [ ] ตั้ง backup อัตโนมัติ + ทดสอบ restore
-- [ ] `ALLOW_SIGNUP=false` (invite-only)
+## Before you open it to others
 
-## Local development
-
-ดู [README.md](../README.md): `make dev-up` ใช้ `docker-compose.dev.yml` เปิด Postgres/Redis บน 127.0.0.1 และ Mailpit (`http://localhost:8025`) สำหรับดูอีเมล และ S3 ในเครื่อง (SeaweedFS) ที่ `127.0.0.1:9000`: `docker compose -f docker-compose.yml -f docker-compose.dev.yml up -d s3` แล้วทดสอบด้วย `TEST_S3_ENDPOINT=http://127.0.0.1:9000 go test ./internal/platform/storage ./internal/media -run LiveS3`
+- [ ] `APP_URL` is https; `.env` has mode 600 and is not in git
+- [ ] only ports 80 and 443 (and limited 22) are reachable
+- [ ] two-factor sign-in for every owner and administrator
+- [ ] backups scheduled, the off-site copy checked, one restore rehearsed
+- [ ] `ENCRYPTION_KEYS` stored apart from the backups
+- [ ] `ALLOW_SIGNUP=false` unless you mean to host for strangers
