@@ -38,6 +38,7 @@ import (
 	"github.com/kittithon-p/dream-social/internal/posts"
 	"github.com/kittithon-p/dream-social/internal/rbac"
 	schedulingapi "github.com/kittithon-p/dream-social/internal/scheduling/httpapi"
+	"github.com/kittithon-p/dream-social/internal/setup"
 	"github.com/kittithon-p/dream-social/internal/social"
 	"github.com/kittithon-p/dream-social/internal/socialaccounts"
 	"github.com/kittithon-p/dream-social/internal/tcas"
@@ -94,6 +95,10 @@ func New(d Deps) http.Handler {
 	accountsSvc.Limiter = d.Limiter
 	integrationsSvc := integrations.New(d.Pool, d.Keys, nil, d.Engine, approvalSvc, notifier)
 	planAPI := &plans.API{Pool: d.Pool, Guard: d.Plans}
+	setupAPI := &setup.API{Cfg: d.Cfg, Pool: d.Pool, Registry: registry}
+	if d.Redis != nil {
+		setupAPI.Workers = setup.AsynqWorkers(d.Redis)
+	}
 	wsSvc.Extra = func(r chi.Router) {
 		r.With(workspace.Require(rbac.PermWorkspaceRead)).Group(planAPI.WorkspaceRoutes)
 		r.With(workspace.RequireSession, workspace.Require(rbac.PermBillingManage)).Group(d.Billing.WorkspaceRoutes)
@@ -176,6 +181,7 @@ func New(d Deps) http.Handler {
 			oauthSvc.SessionRoutes(r)
 			wsSvc.Routes(r)
 			planAPI.OperatorRoutes(r)
+			setupAPI.OperatorRoutes(r)
 		})
 	})
 	r.NotFound(func(w http.ResponseWriter, r *http.Request) {
