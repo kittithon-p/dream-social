@@ -505,6 +505,8 @@ response GET /api/v1/workspaces/{workspaceID} 200 data.access.permissions array
 response GET /api/v1/workspaces/{workspaceID} 200 data.access.permissions[] string
 response GET /api/v1/workspaces/{workspaceID} 200 data.access.role_key string
 response GET /api/v1/workspaces/{workspaceID} 200 data.access.role_name string
+response GET /api/v1/workspaces/{workspaceID} 200 data.billing_enabled boolean
+response GET /api/v1/workspaces/{workspaceID} 200 data.plans_enabled boolean
 response GET /api/v1/workspaces/{workspaceID} 200 data.workspace object
 response GET /api/v1/workspaces/{workspaceID} 200 data.workspace.created_at string (date-time)
 response GET /api/v1/workspaces/{workspaceID} 200 data.workspace.currency string
