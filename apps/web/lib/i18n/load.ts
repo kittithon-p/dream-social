@@ -1,3 +1,4 @@
+import { DEFAULT_BRANDING } from '@/lib/branding'
 import type { Dictionary } from '@/lib/i18n'
 
 import { PSEUDO_LOCALES, SOURCE_LOCALE } from './registry'
@@ -40,7 +41,7 @@ function mapStrings(value: unknown, fn: (text: string) => string): unknown {
 }
 
 /** Loads only the English source and the requested language. */
-export async function loadDictionary(code: string): Promise<Dictionary> {
+export async function loadDictionary(code: string, appName: string = DEFAULT_BRANDING.name): Promise<Dictionary> {
   const source = (await import('@/i18n/messages/en.json')).default
   let messages: unknown = source
   if (PSEUDO_LOCALES.some((entry) => entry.code === code)) messages = mapStrings(source, pseudoText)
@@ -48,6 +49,7 @@ export async function loadDictionary(code: string): Promise<Dictionary> {
     const own = await import(`@/i18n/messages/${code}.json`).then((module: { default: unknown }) => module.default, () => ({}))
     messages = mergeMessages(source, own)
   }
-  const dict = messages as Dictionary
+  // Texts name the product as {app}.
+  const dict = mapStrings(messages, (text) => text.replaceAll('{app}', () => appName)) as Dictionary
   return { ...dict, meta: { ...dict.meta, code } }
 }

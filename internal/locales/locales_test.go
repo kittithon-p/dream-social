@@ -85,7 +85,7 @@ func TestBrokenTranslationsFallBackToEnglish(t *testing.T) {
 	t.Cleanup(func() { catalogues.Store("th", real) })
 	for _, broken := range []string{"", "รีเซ็ต {name", "{n, plural, one {x}}"} {
 		catalogues.Store("th", map[string]string{key: broken})
-		if got, ok := T("th", key, map[string]any{"n": 5}, ""); !ok || got != catalogue(Default)[key] {
+		if got, ok := T("th", key, map[string]any{"n": 5}, ""); !ok || got != strings.ReplaceAll(catalogue(Default)[key], "{app}", "Dream Social") {
 			t.Errorf("%q rendered %q %v", broken, got, ok)
 		}
 	}

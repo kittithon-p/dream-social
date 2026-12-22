@@ -12,6 +12,8 @@ import { loadDictionary } from '@/lib/i18n/load'
 import type { MessageValues } from '@/lib/i18n/message'
 import { LOCALE_COOKIE } from '@/lib/locale'
 
+import { useBranding } from './branding-provider'
+
 interface I18nContextValue {
   locale: AppLocale
   dir: 'ltr' | 'rtl'
@@ -35,6 +37,7 @@ function remember(locale: AppLocale): void {
 export function I18nProvider({ children, initialLocale, initialDict }: { children: React.ReactNode; initialLocale: AppLocale; initialDict: Dictionary }) {
   const { data: me } = useQuery({ queryKey: queryKeys.me, queryFn: api.me.get, enabled: false })
   const router = useRouter()
+  const { name: appName } = useBranding()
   const [guest, setGuest] = useState<AppLocale | null>(null)
   const [loaded, setLoaded] = useState({ locale: initialLocale, dict: initialDict })
   const preferred = me?.user.locale
@@ -48,7 +51,7 @@ export function I18nProvider({ children, initialLocale, initialDict }: { childre
   useEffect(() => {
     if (wanted === loaded.locale) return
     let cancelled = false
-    void loadDictionary(wanted).then((dict) => {
+    void loadDictionary(wanted, appName).then((dict) => {
       if (cancelled) return
       setLoaded({ locale: wanted, dict })
       remember(wanted)
@@ -57,7 +60,7 @@ export function I18nProvider({ children, initialLocale, initialDict }: { childre
     return () => {
       cancelled = true
     }
-  }, [wanted, loaded.locale, router])
+  }, [wanted, loaded.locale, router, appName])
 
   const { locale, dict } = loaded
   const dir = localeInfo(locale).dir

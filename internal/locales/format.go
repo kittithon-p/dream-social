@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"log/slog"
+	"maps"
 	"math"
 	"strconv"
 	"strings"
@@ -15,6 +16,7 @@ import (
 	"golang.org/x/text/message"
 
 	i18nfiles "github.com/kittithon-p/dream-social/apps/web/i18n"
+	"github.com/kittithon-p/dream-social/internal/branding"
 )
 
 // catalogues holds the server messages per locale code ("" map when a language has no file).
@@ -55,6 +57,14 @@ func T(locale, key string, params map[string]any, zone string) (string, bool) {
 // Format fills an ICU-style message: {name}, {n, plural, =0 {..} one {..} other {# ..}}, {x, select, a {..}
 // other {..}}, {n, number}, {at, datetime} and {d, date}. Apostrophes have no special meaning.
 func Format(locale, msg string, params map[string]any, zone string) (string, bool) {
+	// Every text may name the product as {app}.
+	if _, ok := params["app"]; !ok && strings.Contains(msg, "{app}") {
+		params = maps.Clone(params)
+		if params == nil {
+			params = map[string]any{}
+		}
+		params["app"] = branding.Name()
+	}
 	f := formatter{locale: locale, zone: zone, params: params}
 	out, ok := f.format(msg, "")
 	return out, ok

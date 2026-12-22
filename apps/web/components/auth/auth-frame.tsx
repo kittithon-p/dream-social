@@ -2,18 +2,20 @@
 
 import { BrandMark } from '@/components/app/brand-mark'
 import { LanguageSwitch } from '@/components/common/language-switch'
+import { useBranding } from '@/components/providers/branding-provider'
 import { useI18n } from '@/components/providers/i18n-provider'
 
 /** Split auth layout: form column + navy brand panel (lg and up). */
 export function AuthFrame({ children }: { children: React.ReactNode }) {
   const { dict } = useI18n()
+  const branding = useBranding()
   return (
     <div className="grid min-h-dvh lg:grid-cols-[minmax(0,1fr)_minmax(0,0.9fr)]">
       <div className="flex flex-col px-6 py-8 sm:px-10">
         <div className="flex items-center justify-between gap-4">
           <div className="flex items-center gap-2.5">
             <BrandMark />
-            <span className="font-semibold tracking-tight">Dream Social</span>
+            <span className="font-semibold tracking-tight">{branding.name}</span>
           </div>
           <LanguageSwitch />
         </div>
@@ -21,6 +23,13 @@ export function AuthFrame({ children }: { children: React.ReactNode }) {
           <div className="w-full max-w-sm">{children}</div>
         </main>
         <p className="text-xs text-muted-foreground">{dict.auth.trustLine}</p>
+        <nav className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
+          {branding.terms_url ? <FooterLink href={branding.terms_url}>{dict.auth.terms}</FooterLink> : null}
+          {branding.privacy_url ? <FooterLink href={branding.privacy_url}>{dict.auth.privacy}</FooterLink> : null}
+          {/* The licence and the source stay reachable whatever the brand. */}
+          <FooterLink href={branding.license_url}>{branding.license_name}</FooterLink>
+          <FooterLink href={branding.source_url}>{dict.auth.sourceCode}</FooterLink>
+        </nav>
       </div>
       <aside className="relative hidden overflow-hidden bg-sidebar text-sidebar-foreground lg:flex lg:flex-col lg:justify-end lg:p-12">
         <AuthPanelGraphic />
@@ -30,6 +39,14 @@ export function AuthFrame({ children }: { children: React.ReactNode }) {
         </div>
       </aside>
     </div>
+  )
+}
+
+function FooterLink({ href, children }: { href: string; children: React.ReactNode }) {
+  return (
+    <a href={href} target="_blank" rel="noreferrer noopener" className="underline underline-offset-2 hover:text-foreground">
+      {children}
+    </a>
   )
 }
 

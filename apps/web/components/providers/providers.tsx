@@ -8,8 +8,10 @@ import { Toaster } from '@/components/ui/sonner'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { isApiError } from '@/lib/api/client'
 import { redirectToLogin, SESSION_LOST_CODES } from '@/lib/auth-redirect'
+import { type Branding, DEFAULT_BRANDING } from '@/lib/branding'
 import type { AppLocale, Dictionary } from '@/lib/i18n'
 
+import { BrandingProvider } from './branding-provider'
 import { I18nProvider } from './i18n-provider'
 
 declare module '@tanstack/react-query' {
@@ -50,17 +52,19 @@ function makeQueryClient(): QueryClient {
   })
 }
 
-export function Providers({ children, initialLocale, initialDict, nonce }: { children: React.ReactNode; initialLocale: AppLocale; initialDict: Dictionary; nonce?: string }) {
+export function Providers({ children, initialLocale, initialDict, nonce, branding }: { children: React.ReactNode; initialLocale: AppLocale; initialDict: Dictionary; nonce?: string; branding?: Branding }) {
   const [queryClient] = useState(makeQueryClient)
   return (
     <ThemeProvider nonce={nonce} attribute="class" defaultTheme="system" enableSystem disableTransitionOnChange>
       <QueryClientProvider client={queryClient}>
-        <I18nProvider initialLocale={initialLocale} initialDict={initialDict}>
-          <TooltipProvider delayDuration={300}>
-            {children}
-            <Toaster />
-          </TooltipProvider>
-        </I18nProvider>
+        <BrandingProvider value={branding ?? DEFAULT_BRANDING}>
+          <I18nProvider initialLocale={initialLocale} initialDict={initialDict}>
+            <TooltipProvider delayDuration={300}>
+              {children}
+              <Toaster />
+            </TooltipProvider>
+          </I18nProvider>
+        </BrandingProvider>
       </QueryClientProvider>
     </ThemeProvider>
   )

@@ -19,6 +19,7 @@ import (
 	"github.com/kittithon-p/dream-social/internal/auth"
 	"github.com/kittithon-p/dream-social/internal/automation"
 	"github.com/kittithon-p/dream-social/internal/billing"
+	"github.com/kittithon-p/dream-social/internal/branding"
 	"github.com/kittithon-p/dream-social/internal/config"
 	"github.com/kittithon-p/dream-social/internal/integrations"
 	"github.com/kittithon-p/dream-social/internal/media"
@@ -139,6 +140,10 @@ func New(d Deps) http.Handler {
 	}
 	r.Get("/api/openapi.yaml", serveOpenAPI)
 	r.Get("/api/docs", apidocs.Page)
+	// The name and look of this installation, shown before anyone signs in.
+	r.Get("/api/v1/branding", branding.Info)
+	r.Get("/api/v1/branding/logo", branding.Logo)
+	r.Get("/api/v1/branding/icon", branding.Icon)
 	r.Get("/api/docs/style.css", apidocs.Style)
 	// Signed local-storage URLs (HMAC token, no session/CSRF); answers 404 when the S3 driver is used.
 	mediaSvc.FileRoutes(r)

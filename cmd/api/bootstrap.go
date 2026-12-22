@@ -10,6 +10,7 @@ import (
 
 	"github.com/kittithon-p/dream-social/internal/app"
 	"github.com/kittithon-p/dream-social/internal/auth"
+	"github.com/kittithon-p/dream-social/internal/branding"
 	"github.com/kittithon-p/dream-social/internal/locales"
 	"github.com/kittithon-p/dream-social/internal/platform/db"
 	"github.com/kittithon-p/dream-social/internal/platform/security"
@@ -35,7 +36,7 @@ func bootstrap(ctx context.Context, rt *app.Runtime, getenv func(string) string)
 		name = "Owner"
 	}
 	if wsName == "" {
-		wsName = "Dream Social"
+		wsName = branding.Name()
 	}
 	tz, locale := strings.TrimSpace(getenv("BOOTSTRAP_TIMEZONE")), strings.TrimSpace(getenv("BOOTSTRAP_LOCALE"))
 	if tz == "" {

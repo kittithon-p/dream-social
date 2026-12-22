@@ -9,6 +9,7 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/kittithon-p/dream-social/internal/audit"
+	"github.com/kittithon-p/dream-social/internal/branding"
 	"github.com/kittithon-p/dream-social/internal/identity"
 	"github.com/kittithon-p/dream-social/internal/locales"
 	"github.com/kittithon-p/dream-social/internal/oauthserver"
@@ -281,7 +282,7 @@ func (s *Service) handleTOTPSetup(w http.ResponseWriter, r *http.Request) error 
 		return err
 	}
 	idempotency.MarkSensitive(w)
-	httpx.Data(w, http.StatusOK, map[string]string{"secret": secret, "otpauth_url": security.TOTPURL("Dream Social", u.Email, secret)})
+	httpx.Data(w, http.StatusOK, map[string]string{"secret": secret, "otpauth_url": security.TOTPURL(branding.Name(), u.Email, secret)})
 	return nil
 }
 

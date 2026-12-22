@@ -31,6 +31,7 @@ type Sender interface {
 // SMTPConfig configures an SMTP relay.
 type SMTPConfig struct {
 	From, Host, Username, Password, TLSMode string
+	Footer                                  string // the operator's own line under every message
 	Port                                    int
 }
 
@@ -98,7 +99,7 @@ func (s *SMTP) Send(ctx context.Context, m Message) error {
 	if err != nil {
 		return err
 	}
-	if _, err := w.Write(Render(s.cfg.From, to.String(), m.Subject, m.Body, time.Now())); err != nil {
+	if _, err := w.Write(Render(s.cfg.From, to.String(), m.Subject, withFooter(m.Body, s.cfg.Footer), time.Now())); err != nil {
 		return err
 	}
 	if err := w.Close(); err != nil {
@@ -138,4 +139,11 @@ func (m *Memory) Sent() []Message {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	return append([]Message(nil), m.sent...)
+}
+
+func withFooter(body, footer string) string {
+	if footer == "" {
+		return body
+	}
+	return strings.TrimRight(body, "\n") + "\n\n" + footer
 }

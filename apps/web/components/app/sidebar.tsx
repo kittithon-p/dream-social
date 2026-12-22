@@ -4,6 +4,7 @@ import { PanelLeftClose, PanelLeftOpen } from 'lucide-react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 
+import { useBranding } from '@/components/providers/branding-provider'
 import { useI18n } from '@/components/providers/i18n-provider'
 import { Sheet, SheetContent, SheetDescription, SheetTitle } from '@/components/ui/sheet'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
@@ -19,6 +20,7 @@ import { WorkspaceSwitcher } from './workspace-switcher'
 /** Desktop: persistent navy rail (collapsible). Tablet/mobile: the same nav in a left drawer. */
 export function Sidebar() {
   const { dict } = useI18n()
+  const { name: appName } = useBranding()
   const isDesktop = useMediaQuery('(min-width: 1024px)', true)
   const collapsedPreference = useUiStore((state) => state.sidebarCollapsed)
   const toggleSidebar = useUiStore((state) => state.toggleSidebar)
@@ -36,7 +38,7 @@ export function Sidebar() {
       >
         <div className={cn('flex h-16 items-center gap-2.5 px-4', collapsed && 'justify-center px-0')}>
           <BrandMark className="size-8 shrink-0" />
-          {collapsed ? null : <span className="text-[0.95rem] font-semibold tracking-tight text-sidebar-accent-foreground">Dream Social</span>}
+          {collapsed ? null : <span className="text-[0.95rem] font-semibold tracking-tight text-sidebar-accent-foreground">{appName}</span>}
         </div>
         <div className={cn('px-3 pb-3', collapsed && 'px-2')}>
           <WorkspaceSwitcher collapsed={collapsed} />
@@ -62,10 +64,10 @@ export function Sidebar() {
       <Sheet open={!isDesktop && mobileOpen} onOpenChange={setMobileOpen}>
         <SheetContent side="left" className="w-72 max-w-[85vw] gap-0 border-sidebar-border bg-sidebar p-0 text-sidebar-foreground [&>button]:text-sidebar-foreground">
           <SheetTitle className="sr-only">{dict.nav.mainLabel}</SheetTitle>
-          <SheetDescription className="sr-only">Dream Social</SheetDescription>
+          <SheetDescription className="sr-only">{appName}</SheetDescription>
           <div className="flex h-16 items-center gap-2.5 px-4">
             <BrandMark className="size-8" />
-            <span className="text-[0.95rem] font-semibold tracking-tight text-sidebar-accent-foreground">Dream Social</span>
+            <span className="text-[0.95rem] font-semibold tracking-tight text-sidebar-accent-foreground">{appName}</span>
           </div>
           <div className="px-3 pb-3">
             <WorkspaceSwitcher collapsed={false} />

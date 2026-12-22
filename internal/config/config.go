@@ -171,7 +171,7 @@ func Load(getenv func(string) string) (*Config, error) {
 		WorkerConcurrency: r.integer("WORKER_CONCURRENCY", 10),
 		Mail: MailConfig{
 			Driver:   r.str("MAIL_DRIVER", "smtp"),
-			From:     r.str("MAIL_FROM", "Dream Social <no-reply@example.com>"),
+			From:     r.str("MAIL_FROM", "no-reply@example.com"),
 			Host:     r.str("SMTP_HOST", "localhost"),
 			Port:     r.integer("SMTP_PORT", 1025),
 			Username: r.str("SMTP_USERNAME", ""),

@@ -18,6 +18,7 @@ import (
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/kittithon-p/dream-social/internal/branding"
 	"github.com/kittithon-p/dream-social/internal/identity"
 	"github.com/kittithon-p/dream-social/internal/locales"
 	"github.com/kittithon-p/dream-social/internal/outbox"
@@ -141,7 +142,7 @@ func (n *Notifier) email(ctx context.Context, q *store.Queries, row store.Notifi
 		body += "\n\n" + n.AppURL + m.LinkPath
 	}
 	ws := m.WorkspaceID
-	if err := outbox.EnqueueEmail(ctx, q, n.Keys, &ws, mail.Message{To: u.Email, Subject: "[Dream Social] " + subject, Body: body}); err != nil {
+	if err := outbox.EnqueueEmail(ctx, q, n.Keys, &ws, mail.Message{To: u.Email, Subject: "[" + branding.Name() + "] " + subject, Body: body}); err != nil {
 		return err
 	}
 	return q.MarkNotificationEmailed(ctx, row.ID)

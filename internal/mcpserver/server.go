@@ -19,6 +19,7 @@ import (
 	"github.com/modelcontextprotocol/go-sdk/mcp"
 
 	"github.com/kittithon-p/dream-social/internal/ai"
+	"github.com/kittithon-p/dream-social/internal/branding"
 	"github.com/kittithon-p/dream-social/internal/integrations"
 	"github.com/kittithon-p/dream-social/internal/oauthserver"
 	"github.com/kittithon-p/dream-social/internal/plans"
@@ -31,7 +32,7 @@ const (
 	grantKey       = "grant"
 	maxRequestBody = 1 << 20
 
-	instructions = "Dream Social manages scheduled social posts per brand. A local time without a timezone is in the brand's time zone. " +
+	instructions = "{app} manages scheduled social posts per brand. A local time without a timezone is in the brand's time zone. " +
 		"Always pass workspace_id and brand_id, use a new idempotency_key per intent, call dry_run before publish, cancel, pause " +
 		"or approve, and never invent facts such as dates, quotas or fees. A confirmation_token only proves that the action was " +
 		"previewed, not that a person agreed: show the preview to the user and wait for their answer."
@@ -72,8 +73,8 @@ type Server struct {
 // New builds the server and registers every tool.
 func New(cfg Config) *Server {
 	s := &Server{cfg: cfg, bridge: newBridge(cfg.Mounts), scopes: map[string][]string{}}
-	s.mcp = mcp.NewServer(&mcp.Implementation{Name: "dream-social", Title: "Dream Social", Version: cfg.Version},
-		&mcp.ServerOptions{Instructions: instructions})
+	s.mcp = mcp.NewServer(&mcp.Implementation{Name: "dream-social", Title: branding.Name(), Version: cfg.Version},
+		&mcp.ServerOptions{Instructions: strings.ReplaceAll(instructions, "{app}", branding.Name())})
 	s.registerTools()
 	return s
 }

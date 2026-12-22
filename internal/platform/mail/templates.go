@@ -5,6 +5,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/kittithon-p/dream-social/internal/branding"
 	"github.com/kittithon-p/dream-social/internal/locales"
 )
 
@@ -21,7 +22,7 @@ func render(locale, subjectKey, bodyKey string, params map[string]any, zone stri
 	subject, ok := locales.T(locale, subjectKey, clean, zone)
 	if !ok || subject == "" {
 		slog.Error("mail: subject does not render", "key", subjectKey)
-		subject = "Dream Social"
+		subject = branding.Name()
 	}
 	// Links and names are kept as they are in the body.
 	body, ok = locales.T(locale, bodyKey, params, zone)

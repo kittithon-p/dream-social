@@ -1,7 +1,14 @@
+'use client'
+
+import { useBranding } from '@/components/providers/branding-provider'
 import { cn } from '@/lib/utils'
 
-/** Dream Social mark: a crescent over a stacked post card, drawn on a 24px grid with 1.75px strokes. */
+/** The product mark: a crescent over a stacked post card, drawn on a 24px grid with 1.75px strokes. */
 export function BrandMark({ className }: { className?: string }) {
+  const { logo_url: logo } = useBranding()
+  // The operator's logo is served by our own API, which accepts PNG and WebP only.
+  // eslint-disable-next-line @next/next/no-img-element
+  if (logo) return <img src={logo} alt="" aria-hidden className={cn('size-8 object-contain', className)} />
   return (
     <svg viewBox="0 0 32 32" aria-hidden className={cn('size-8', className)}>
       <rect width="32" height="32" rx="8" fill="#354FCC" />

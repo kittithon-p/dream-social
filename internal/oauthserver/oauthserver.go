@@ -11,6 +11,7 @@ import (
 	"github.com/go-chi/chi/v5"
 	"github.com/jackc/pgx/v5/pgxpool"
 
+	"github.com/kittithon-p/dream-social/internal/branding"
 	"github.com/kittithon-p/dream-social/internal/platform/httpx"
 	"github.com/kittithon-p/dream-social/internal/platform/ratelimit"
 	"github.com/kittithon-p/dream-social/internal/platform/safehttp"
@@ -189,7 +190,7 @@ func (s *Service) ProtectedResourceMetadata() map[string]any {
 		"authorization_servers":    []string{s.Cfg.Issuer},
 		"scopes_supported":         Scopes,
 		"bearer_methods_supported": []string{"header"},
-		"resource_name":            "Dream Social",
+		"resource_name":            branding.Name(),
 	}
 }
 
