@@ -7,6 +7,7 @@ import { useState } from 'react'
 import { Controller, useForm, useWatch } from 'react-hook-form'
 import { toast } from 'sonner'
 
+import { roleName } from '@/lib/pages/roles'
 import { useApp } from '@/components/app/app-context'
 import { ConfirmDialog } from '@/components/common/confirm-dialog'
 import { Field, FormError } from '@/components/common/field'
@@ -47,7 +48,7 @@ export function InvitationsPanel() {
     onError: (error) => toast.error(errorMessage(error, dict)),
   })
 
-  const roleName = (invitation: Invitation) => invitation.role_name || roles.data?.find((role) => role.id === invitation.role_id)?.name || '—'
+  const invitationRole = (invitation: Invitation) => invitation.role_name || roles.data?.find((role) => role.id === invitation.role_id)?.name || '—'
 
   return (
     <div className="space-y-4">
@@ -81,7 +82,7 @@ export function InvitationsPanel() {
               {invitations.data.map((invitation) => (
                 <TableRow key={invitation.id}>
                   <TableCell className="ps-5 font-medium">{invitation.email}</TableCell>
-                  <TableCell>{roleName(invitation)}</TableCell>
+                  <TableCell>{roleName({ name: invitationRole(invitation) ?? '' }, dict.roleNames)}</TableCell>
                   <TableCell className="hidden max-w-56 truncate text-muted-foreground md:table-cell">
                     {brandScopeLabel(invitation.all_brands, invitation.brand_ids, brands, dict.common.allBrands)}
                   </TableCell>
@@ -177,7 +178,7 @@ function InviteForm({ onDone }: { onDone: () => void }) {
             <NativeSelect {...props} className="w-full" {...form.register('role_id')}>
               {assignable.map((role) => (
                 <NativeSelectOption key={role.id} value={role.id}>
-                  {role.name}
+                  {roleName(role, dict.roleNames)}
                 </NativeSelectOption>
               ))}
             </NativeSelect>

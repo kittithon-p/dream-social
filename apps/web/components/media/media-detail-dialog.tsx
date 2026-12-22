@@ -100,6 +100,11 @@ function DetailForm({ asset, folders, onClose }: { asset: MediaAsset; folders: M
           <p className="p-6 text-muted-foreground">{dict.mediaPage.statuses[asset.status]}</p>
         )}
       </div>
+      {asset.warning ? (
+        <p role="status" className="rounded-md border border-warning/30 bg-warning-subtle px-3 py-2 text-warning-subtle-foreground">
+          {(dict.mediaPage.warnings as Record<string, string>)[asset.warning] ?? asset.warning}
+        </p>
+      ) : null}
       {asset.processing_error ? <FormError message={`${dict.mediaPage.processingError}: ${asset.processing_error}`} /> : null}
       <dl className="grid grid-cols-[8rem_1fr] gap-x-3 gap-y-1">
         <dt className="text-muted-foreground">{dict.mediaPage.type}</dt>

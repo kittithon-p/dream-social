@@ -896,7 +896,8 @@
     "postsOnDay": "{count} โพสต์",
     "noPermission": "ไม่มีสิทธิ์ดู",
     "noExpiry": "ไม่มีโทเคนที่มีวันหมดอายุ",
-    "liveWarning": "{count} บัญชีอยู่ในโหมดเผยแพร่จริง"
+    "liveWarning": "{count} บัญชีอยู่ในโหมดเผยแพร่จริง",
+    "failedCountMore": "{count, number}+ โพสต์"
   },
   "meta": {
     "appName": "Dream Social",
@@ -2512,5 +2513,16 @@
     "audit.read": "ดู Activity Logs",
     "settings.manage": "จัดการการตั้งค่าระบบของ Workspace",
     "billing.manage": "จัดการแพ็กเกจและการชำระเงิน (อนาคต)"
+  },
+  "roleNames": {
+    "owner": "เจ้าของ",
+    "admin": "ผู้ดูแลระบบ",
+    "manager": "ผู้จัดการ",
+    "editor": "บรรณาธิการ",
+    "content_creator": "ผู้สร้างคอนเทนต์",
+    "reviewer": "ผู้ตรวจ",
+    "analyst": "นักวิเคราะห์",
+    "viewer": "ผู้ชม",
+    "ai_agent": "AI Agent"
   }
 }

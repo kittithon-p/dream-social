@@ -26,3 +26,16 @@
 .ds-calendar .ds-status-unknown {
   outline: 2px solid var(--destructive);
 }
+
+/* List view: long titles wrap instead of being cut off, and the time takes only the room it needs. */
+.ds-calendar .ds-list-title {
+  min-width: 0;
+  flex: 1 1 0 !important;
+  white-space: normal !important;
+  overflow-wrap: anywhere;
+}
+.ds-calendar .ds-list-time {
+  flex: 0 0 auto !important;
+  width: auto !important;
+  min-width: 3.25rem;
+}

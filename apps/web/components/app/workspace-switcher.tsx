@@ -3,6 +3,7 @@
 import { Check, ChevronsUpDown, Plus } from 'lucide-react'
 import { useState } from 'react'
 
+import { roleName } from '@/lib/pages/roles'
 import { useI18n } from '@/components/providers/i18n-provider'
 import {
   DropdownMenu,
@@ -45,7 +46,7 @@ export function WorkspaceSwitcher({ collapsed }: { collapsed: boolean }) {
             <>
               <span className="min-w-0 flex-1 leading-tight">
                 <span className="block truncate text-sm font-medium text-sidebar-accent-foreground">{workspaceSummary.name}</span>
-                <span className="block truncate text-xs text-sidebar-muted">{t(dict.shell.roleLabel, { role: workspaceSummary.role_name })}</span>
+                <span className="block truncate text-xs text-sidebar-muted">{t(dict.shell.roleLabel, { role: roleName({ name: workspaceSummary.role_name }, dict.roleNames) })}</span>
               </span>
               <ChevronsUpDown className="size-4 shrink-0 text-sidebar-muted" aria-hidden />
             </>
@@ -61,7 +62,7 @@ export function WorkspaceSwitcher({ collapsed }: { collapsed: boolean }) {
                 </span>
                 <span className="min-w-0 flex-1">
                   <span className="block truncate">{workspace.name}</span>
-                  <span className="block truncate text-xs text-muted-foreground">{workspace.role_name}</span>
+                  <span className="block truncate text-xs text-muted-foreground">{roleName({ name: workspace.role_name }, dict.roleNames)}</span>
                 </span>
                 {workspace.id === workspaceSummary.id ? <Check className="size-4 text-primary" aria-label="✓" /> : null}
               </DropdownMenuItem>

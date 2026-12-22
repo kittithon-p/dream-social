@@ -885,7 +885,7 @@
     "todayPublished": "{count} published",
     "pendingCount": "{count, plural, one {# post} other {# posts}}",
     "scheduledCount": "{count, plural, one {# destination queued} other {# destinations queued}}",
-    "failedCount": "{count} posts",
+    "failedCount": "{count, plural, one {# post} other {# posts}}",
     "nextPostNone": "Nothing scheduled yet",
     "nextPostAt": "{time}",
     "viewAll": "View all",
@@ -896,7 +896,8 @@
     "postsOnDay": "{count, plural, one {# post} other {# posts}}",
     "noPermission": "No permission",
     "noExpiry": "No tokens with an expiry date",
-    "liveWarning": "{count, plural, one {# account is in live mode} other {# accounts are in live mode}}"
+    "liveWarning": "{count, plural, one {# account is in live mode} other {# accounts are in live mode}}",
+    "failedCountMore": "{count, number}+ posts"
   },
   "meta": {
     "appName": "Dream Social",
@@ -2512,5 +2513,16 @@
     "audit.read": "View activity logs",
     "settings.manage": "Manage workspace system settings",
     "billing.manage": "Manage plan and billing (future)"
+  },
+  "roleNames": {
+    "owner": "Owner",
+    "admin": "Admin",
+    "manager": "Manager",
+    "editor": "Editor",
+    "content_creator": "Content Creator",
+    "reviewer": "Reviewer",
+    "analyst": "Analyst",
+    "viewer": "Viewer",
+    "ai_agent": "AI Agent"
   }
 }

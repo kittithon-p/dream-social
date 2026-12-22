@@ -64,6 +64,7 @@ function CalendarBoard() {
   const invalidate = useInvalidateContent()
   const wide = useMediaQuery('(min-width: 768px)')
   const [range, setRange] = useState<Range | null>(null)
+  const [timeGrid, setTimeGrid] = useState(false)
   const [filters, setFilters] = useState<CalendarFilters>(EMPTY_FILTERS)
   const [openPost, setOpenPost] = useState<string | null>(null)
   const [violations, setViolations] = useState<RuleViolation[]>([])
@@ -104,7 +105,8 @@ function CalendarBoard() {
     },
   })
 
-  const onDatesSet = useCallback((info: { start: Date; end: Date }) => {
+  const onDatesSet = useCallback((info: { start: Date; end: Date; view: { type: string } }) => {
+    setTimeGrid(info.view.type.startsWith('timeGrid'))
     const next = clampRange(info.start, info.end)
     setRange((previous) => (previous && previous.from === next.from && previous.to === next.to ? previous : next))
   }, [])
@@ -189,7 +191,15 @@ function CalendarBoard() {
           moreLinkText={(count: number) => `+${count}`}
           timeZone={timeZone}
           firstDay={firstDayOfWeek(locale)}
-          height="auto"
+          // The time grids scroll inside a fixed height; month and list grow with their content.
+          height={timeGrid ? 720 : 'auto'}
+          eventTimeFormat={{ hour: '2-digit', minute: '2-digit' }}
+          views={{
+            // A day with many posts: scroll inside the grid, start at the working day, show posts side by side.
+            timeGridWeek: { scrollTime: '07:00:00', slotEventOverlap: false, eventMaxStack: 3 },
+            timeGridDay: { scrollTime: '07:00:00', slotEventOverlap: false },
+            listWeek: { eventTitleClass: 'ds-list-title', eventTimeClass: 'ds-list-time' },
+          }}
           dayMaxEvents={4}
           nowIndicator
           allDaySlot={false}

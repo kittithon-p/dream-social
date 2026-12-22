@@ -96,7 +96,7 @@ export function PublishingWidgets() {
         <Body allowed={readPosts} query={failed}>
           {() => {
             const count = failed.data?.pages.reduce((sum, page) => sum + page.data.length, 0) ?? 0
-            return <Big>{t(copy.failedCount, { count: failed.hasNextPage ? `${count}+` : count })}</Big>
+            return <Big>{t(failed.hasNextPage ? copy.failedCountMore : copy.failedCount, { count })}</Big>
           }}
         </Body>
       </Widget>

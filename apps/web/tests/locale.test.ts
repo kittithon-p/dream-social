@@ -12,9 +12,9 @@ describe('pickLocale', () => {
 
   it('follows the most preferred supported browser language', () => {
     expect(pickLocale(undefined, 'th-TH,th;q=0.9,en;q=0.8')).toBe('th')
-    expect(pickLocale(undefined, 'ja,en-US;q=0.7,th;q=0.9')).toBe('th')
+    expect(pickLocale(undefined, 'sv,en-US;q=0.7,th;q=0.9')).toBe('th')
     expect(pickLocale(undefined, 'en-GB,en;q=0.9')).toBe('en')
-    expect(pickLocale('xx', 'de-DE,de;q=0.9')).toBe('en')
+    expect(pickLocale('xx', 'sv-SE,sv;q=0.9')).toBe('en')
   })
 
   it('uses the product default without any hint', () => {

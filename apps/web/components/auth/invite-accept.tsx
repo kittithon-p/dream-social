@@ -8,6 +8,7 @@ import { useRouter, useSearchParams } from 'next/navigation'
 import { useState } from 'react'
 import { useForm } from 'react-hook-form'
 
+import { roleName } from '@/lib/pages/roles'
 import { Field, FormError } from '@/components/common/field'
 import { PasswordInput } from '@/components/common/password-input'
 import { ErrorState } from '@/components/common/states'
@@ -113,7 +114,7 @@ function InviteBody({ token, invitation, signedInEmail }: { token: string; invit
     <div>
       <AuthHeading
         title={dict.auth.inviteTitle}
-        description={t(dict.auth.inviteSummary, { workspace: invitation.workspace_name, role: invitation.role_name })}
+        description={t(dict.auth.inviteSummary, { workspace: invitation.workspace_name, role: roleName({ name: invitation.role_name }, dict.roleNames) })}
       />
       <dl className="mb-6 grid gap-1 rounded-md border border-border bg-card px-4 py-3 text-sm">
         <div className="flex justify-between gap-4">

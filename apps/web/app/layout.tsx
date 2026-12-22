@@ -1,4 +1,5 @@
 import type { Metadata, Viewport } from 'next'
+import { headers } from 'next/headers'
 
 import { Providers } from '@/components/providers/providers'
 import { localeInfo } from '@/lib/i18n'
@@ -27,10 +28,14 @@ export const viewport: Viewport = {
 export default async function RootLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   const locale = await requestLocale()
   const dict = await loadDictionary(locale)
+  // Set by proxy.ts; inline scripts without it are refused by the Content-Security-Policy.
+  const nonce = (await headers()).get('x-nonce') ?? undefined
   return (
     <html lang={locale} dir={localeInfo(locale).dir} suppressHydrationWarning className={`${plexThai.variable} ${plexSans.variable} ${plexMono.variable}`}>
       <body>
-        <Providers initialLocale={locale} initialDict={dict}>{children}</Providers>
+        <Providers initialLocale={locale} initialDict={dict} nonce={nonce}>
+          {children}
+        </Providers>
       </body>
     </html>
   )

@@ -50,10 +50,10 @@ function makeQueryClient(): QueryClient {
   })
 }
 
-export function Providers({ children, initialLocale, initialDict }: { children: React.ReactNode; initialLocale: AppLocale; initialDict: Dictionary }) {
+export function Providers({ children, initialLocale, initialDict, nonce }: { children: React.ReactNode; initialLocale: AppLocale; initialDict: Dictionary; nonce?: string }) {
   const [queryClient] = useState(makeQueryClient)
   return (
-    <ThemeProvider attribute="class" defaultTheme="system" enableSystem disableTransitionOnChange>
+    <ThemeProvider nonce={nonce} attribute="class" defaultTheme="system" enableSystem disableTransitionOnChange>
       <QueryClientProvider client={queryClient}>
         <I18nProvider initialLocale={initialLocale} initialDict={initialDict}>
           <TooltipProvider delayDuration={300}>

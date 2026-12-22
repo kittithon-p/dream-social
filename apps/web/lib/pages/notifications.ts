@@ -1,5 +1,6 @@
-/** Notification links are only followed inside the app: a single leading slash, no scheme or host. */
+import { safePath } from '@/lib/safe-path'
+
+/** Notification links are only followed inside the app. */
 export function internalPath(value: string | null | undefined): string | null {
-  if (!value || !value.startsWith('/') || value.startsWith('//') || value.includes('\\')) return null
-  return value
+  return safePath(value)
 }

@@ -5,6 +5,7 @@ import { Loader2, MoreHorizontal, ShieldCheck, ShieldOff, Tags, UserMinus, UserR
 import { useState } from 'react'
 import { toast } from 'sonner'
 
+import { roleName } from '@/lib/pages/roles'
 import { useApp } from '@/components/app/app-context'
 import { ConfirmDialog } from '@/components/common/confirm-dialog'
 import { EmptyState, ErrorState, LoadingState } from '@/components/common/states'
@@ -118,19 +119,19 @@ export function MembersPanel() {
                         >
                           {assignableRoles.some((role) => role.id === member.role_id) ? null : (
                             <NativeSelectOption value={member.role_id} disabled>
-                              {member.role_name}
+                              {roleName({ key: member.role_key, name: member.role_name }, dict.roleNames)}
                             </NativeSelectOption>
                           )}
                           {assignableRoles.map((role) => (
                             <NativeSelectOption key={role.id} value={role.id}>
-                              {role.name}
+                              {roleName(role, dict.roleNames)}
                             </NativeSelectOption>
                           ))}
                         </NativeSelect>
                         {rowPending ? <Loader2 className="size-4 animate-spin text-muted-foreground" aria-label={dict.common.saving} /> : null}
                       </div>
                     ) : (
-                      <span>{member.role_name}</span>
+                      <span>{roleName({ key: member.role_key, name: member.role_name }, dict.roleNames)}</span>
                     )}
                   </TableCell>
                   <TableCell className="hidden max-w-56 truncate text-muted-foreground md:table-cell">

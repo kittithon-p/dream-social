@@ -123,7 +123,8 @@ func TestCataloguesAgreeAndRender(t *testing.T) {
 	en := catalogue(Default)
 	sample := map[string]any{"title": "T", "name": "N", "link": "https://example.com/x", "minutes": 30, "days": 7, "inviter": "I", "workspace": "W",
 		"role": "R", "event": "E", "at": "2026-12-31T20:00:00Z", "account": "A", "provider": "p", "detail": "d", "comment": "c",
-		"brand": "B", "task": "t", "university": "U", "notes": "n"}
+		"brand": "B", "task": "t", "university": "U", "notes": "n",
+		"hours": 24, "reset": "https://example.com/reset"}
 	files, err := i18nfiles.FS.ReadDir("server")
 	if err != nil {
 		t.Fatal(err)
@@ -166,7 +167,7 @@ func TestCataloguesAgreeAndRender(t *testing.T) {
 		!regexp.MustCompile(`01/01/2570 03:00`).MatchString(got) {
 		t.Errorf("thai = %q %v", got, ok)
 	}
-	if got, ok := T("de", "notify.token_expiring.body", map[string]any{"account": "A", "provider": "x", "at": at.Format(time.RFC3339)}, ""); !ok ||
+	if got, ok := T("sw", "notify.token_expiring.body", map[string]any{"account": "A", "provider": "x", "at": at.Format(time.RFC3339)}, ""); !ok ||
 		got != "Access to A (x) expires on 2026-12-31 20:00 (UTC). Please reconnect the account." {
 		t.Errorf("fallback = %q %v", got, ok)
 	}

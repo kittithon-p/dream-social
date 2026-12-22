@@ -3,11 +3,10 @@ import { describe, expect, it } from 'vitest'
 
 import en from '@/i18n/messages/en.json'
 import vectors from '@/i18n/format-vectors.json'
-import { format, intlLocale, isLocaleCode, LOCALES, matchLocale, pickerLocales, resolveLocale } from '@/lib/i18n'
+import { format, intlLocale, LOCALES, matchLocale, resolveLocale } from '@/lib/i18n'
 import { loadDictionary, mergeMessages, pseudoText } from '@/lib/i18n/load'
 import { formatMessage, parseMessage, type MessageNode } from '@/lib/i18n/message'
 import { searchLocales } from '@/lib/i18n/search'
-import { pickLocale } from '@/lib/locale'
 
 import { enDict, thDict } from './dicts'
 
@@ -109,17 +108,6 @@ describe('locales', () => {
     expect(resolveLocale('xx')).toBe('en')
   })
 
-  it('never offers or accepts a language that is not enabled', () => {
-    const disabled = registry.filter((entry) => !entry.enabled)
-    expect(disabled.length).toBeGreaterThan(0)
-    for (const entry of disabled) {
-      expect(isLocaleCode(entry.code), entry.code).toBe(false)
-      expect(matchLocale(entry.code), entry.code).toBeNull()
-      expect(pickLocale(entry.code, `${entry.code},th;q=0.5`), entry.code).toBe('th')
-      expect(pickerLocales().map((item) => item.code)).not.toContain(entry.code)
-    }
-  })
-
   it('keeps the Buddhist year for Thai only', () => {
     for (const entry of registry) {
       const calendar = new Intl.DateTimeFormat(entry.intl).resolvedOptions().calendar
@@ -130,7 +118,8 @@ describe('locales', () => {
   it('loads a language over English and treats empty text as missing', async () => {
     expect(mergeMessages({ a: 'A', b: 'B', c: ['x'] }, { a: '', b: 'ข', d: 'extra', c: [] })).toEqual({ a: 'A', b: 'ข', c: ['x'] })
     expect((await loadDictionary('th')).meta.code).toBe('th')
-    expect((await loadDictionary('fr')).common.save).toBe(enDict.common.save)
+    // A language without a file (yet) reads as English.
+    expect((await loadDictionary('xx')).common.save).toBe(enDict.common.save)
     expect((await loadDictionary('en-XA')).common.save).toMatch(/^\[.*~\]$/)
     expect(pseudoText('Hi {name}')).toBe('[Hí {name}~]')
     expect(thDict.common.save).not.toBe(enDict.common.save)

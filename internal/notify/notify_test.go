@@ -17,7 +17,7 @@ func TestLocalizedReadsTheReadersLanguageAndKeepsStoredText(t *testing.T) {
 	if title != "ผลการอนุมัติ: ถูกปฏิเสธ" || body != "โพสต์ \"(ไม่มีชื่อ)\" ถูกปฏิเสธ\nความเห็น: too long" {
 		t.Fatalf("th = %s / %s", title, body)
 	}
-	if _, body := localized(row, "de", "UTC"); body != "\"(untitled)\" was rejected.\nComment: too long" {
+	if _, body := localized(row, "sw", "UTC"); body != "\"(untitled)\" was rejected.\nComment: too long" {
 		t.Fatalf("a language without a catalogue falls back to English: %s", body)
 	}
 	row.Data = json.RawMessage(`{"code":"from_a_newer_version","params":{}}`)

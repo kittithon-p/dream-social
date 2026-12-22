@@ -3,6 +3,7 @@
 import { ArrowRight, CalendarDays, Check, ShieldAlert, ShieldCheck } from 'lucide-react'
 import Link from 'next/link'
 
+import { roleName } from '@/lib/pages/roles'
 import { useApp } from '@/components/app/app-context'
 import { ErrorState } from '@/components/common/states'
 import { GettingStarted } from '@/components/onboarding/getting-started'
@@ -38,7 +39,7 @@ export function DashboardView() {
         <p className="text-sm text-muted-foreground">{t(dict.dashboard.todayIs, { date: today })}</p>
         <h1 className="text-2xl font-semibold tracking-tight">{t(dict.dashboard.greeting, { name: user.display_name || user.email })}</h1>
         <p className="text-sm text-muted-foreground">
-          {workspaceSummary.name} · {t(dict.shell.roleLabel, { role: workspaceSummary.role_name })}
+          {workspaceSummary.name} · {t(dict.shell.roleLabel, { role: roleName({ name: workspaceSummary.role_name }, dict.roleNames) })}
         </p>
       </header>
 
@@ -170,7 +171,7 @@ function OverviewStats() {
       </StatTile>
 
       <StatTile label={dict.dashboard.yourRole}>
-        <p className="text-lg font-semibold">{workspaceSummary.role_name}</p>
+        <p className="text-lg font-semibold">{roleName({ name: workspaceSummary.role_name }, dict.roleNames)}</p>
         <p className="font-mono text-xs text-muted-foreground">{workspaceSummary.role_key}</p>
       </StatTile>
     </div>

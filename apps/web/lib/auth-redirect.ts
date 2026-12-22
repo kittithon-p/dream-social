@@ -1,3 +1,5 @@
+import { safePath } from '@/lib/safe-path'
+
 export const AUTH_ROUTES = ['/login', '/forgot-password', '/reset-password', '/invite', '/register'] as const
 
 export function isAuthRoute(pathname: string): boolean {
@@ -6,10 +8,9 @@ export function isAuthRoute(pathname: string): boolean {
 
 /** Accepts only same-site absolute paths, so `next` can never redirect off-site. */
 export function safeNextPath(value: string | null | undefined, fallback = '/dashboard'): string {
-  if (!value) return fallback
-  if (!value.startsWith('/') || value.startsWith('//') || value.startsWith('/\\')) return fallback
-  if (isAuthRoute(value.split('?')[0] ?? '')) return fallback
-  return value
+  const path = safePath(value)
+  if (!path || isAuthRoute(path.split(/[?#]/)[0] ?? '')) return fallback
+  return path
 }
 
 export function loginUrl(next: string, reason?: 'expired'): string {

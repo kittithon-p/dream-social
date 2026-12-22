@@ -188,6 +188,8 @@ export const mediaAssetSchema = z.object({
   tags: list(z.string()),
   metadata: jsonObject,
   variants: z.record(z.string(), mediaVariantSchema).nullish().transform((value) => value ?? {}),
+  /** Code of something that needs the operator's attention (mediaPage.warnings). */
+  warning: nullableString,
   processing_error: nullableString,
   url: nullableString,
   thumbnail_url: nullableString,

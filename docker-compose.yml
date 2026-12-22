@@ -174,6 +174,7 @@ services:
     environment:
       API_ORIGIN: http://api:8080
       NODE_ENV: production
+      CSP_MEDIA_ORIGINS: ${CSP_MEDIA_ORIGINS:-}
     depends_on: [api]
     expose: ["3000"]
     networks: [backend, edge]

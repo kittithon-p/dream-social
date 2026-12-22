@@ -5,6 +5,7 @@ import { Loader2, ShieldAlert } from 'lucide-react'
 import { useSearchParams } from 'next/navigation'
 import { useEffect, useMemo, useState } from 'react'
 
+import { roleName } from '@/lib/pages/roles'
 import { Field, FormError } from '@/components/common/field'
 import { ErrorState, LoadingState } from '@/components/common/states'
 import { useI18n } from '@/components/providers/i18n-provider'
@@ -85,7 +86,7 @@ function ConsentForm({ data }: { data: ConsentData }) {
           <NativeSelect {...control} className="w-full" value={workspaceId} disabled={busy} onChange={(event) => setWorkspaceId(event.target.value)}>
             {data.workspaces.map((entry) => (
               <NativeSelectOption key={entry.id} value={entry.id}>
-                {entry.name} · {entry.role_name}
+                {entry.name} · {roleName({ name: entry.role_name }, dict.roleNames)}
               </NativeSelectOption>
             ))}
           </NativeSelect>

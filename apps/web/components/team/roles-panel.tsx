@@ -19,7 +19,7 @@ import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigge
 import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
 import { usePermissionCatalog, useRoles } from '@/lib/api/hooks'
-import { roleDescription } from '@/lib/pages/roles'
+import { roleDescription, roleName } from '@/lib/pages/roles'
 import { api, type RoleInput } from '@/lib/api/endpoints'
 import { queryKeys } from '@/lib/api/query-keys'
 import type { Role } from '@/lib/api/schemas'
@@ -78,11 +78,11 @@ export function RolesPanel() {
             </h2>
             <ul className="grid gap-3 md:grid-cols-2">
               {section.list.map((role) => (
-                <li key={role.id} className="flex items-start gap-3 rounded-lg border border-border bg-card p-4">
+                <li key={role.id} className="flex flex-wrap items-start gap-3 rounded-lg border border-border bg-card p-4">
                   <ShieldCheck className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden />
-                  <div className="min-w-0 flex-1 space-y-1">
+                  <div className="min-w-0 flex-1 basis-40 space-y-1">
                     <p className="flex flex-wrap items-center gap-2 font-medium">
-                      {role.name}
+                      {roleName(role, dict.roleNames)}
                       <code className="font-mono text-xs font-normal text-muted-foreground">{role.key}</code>
                     </p>
                     {role.description ? <p className="text-sm text-muted-foreground">{roleDescription(role, dict.systemRoles)}</p> : null}
@@ -91,14 +91,14 @@ export function RolesPanel() {
                     </Badge>
                   </div>
                   {role.is_system || !canManage ? (
-                    <Button type="button" variant="ghost" size="sm" onClick={() => setDialog({ mode: 'view', role })}>
+                    <Button type="button" variant="ghost" size="sm" className="h-auto min-h-8 ms-auto whitespace-normal" onClick={() => setDialog({ mode: 'view', role })}>
                       <Eye aria-hidden />
                       {dict.team.roles.view}
                     </Button>
                   ) : (
                     <DropdownMenu>
                       <DropdownMenuTrigger asChild>
-                        <Button type="button" variant="ghost" size="icon-sm" aria-label={`${dict.common.moreActions}: ${role.name}`}>
+                        <Button type="button" variant="ghost" size="icon-sm" aria-label={`${dict.common.moreActions}: ${roleName(role, dict.roleNames)}`}>
                           <MoreHorizontal aria-hidden />
                         </Button>
                       </DropdownMenuTrigger>
@@ -169,7 +169,7 @@ function RoleEditor({ state, onDone }: { state: NonNullable<DialogState>; onDone
   const { errors } = form.formState
   const grantable = grantablePermissions(access, (catalog.data ?? []).map((permission) => permission.key))
   const title =
-    state.mode === 'create' ? dict.team.roles.createTitle : state.mode === 'edit' ? t(dict.team.roles.editTitle, { name: state.role.name }) : t(dict.team.roles.viewTitle, { name: state.role.name })
+    state.mode === 'create' ? dict.team.roles.createTitle : state.mode === 'edit' ? t(dict.team.roles.editTitle, { name: state.role.name }) : t(dict.team.roles.viewTitle, { name: roleName(state.role, dict.roleNames) })
 
   return (
     <form
