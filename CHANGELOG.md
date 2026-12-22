@@ -2,6 +2,11 @@
 
 รูปแบบตาม [Keep a Changelog](https://keepachangelog.com/) · เวอร์ชันตาม SemVer (ยังไม่ออก release)
 
+## Install check (unreleased)
+
+- Fixed: every published port of the compose files can be changed; the development seed follows the configured ports; a failed off-site upload no longer loses the record of the local backup.
+- Added: a local trial of the production setup, a daily backup schedule (systemd and cron) with a check, `docs/OPERATOR_SECURITY.md`; `docs/DEPLOYMENT.md` is now English (Thai in `DEPLOYMENT.th.md`).
+
 ## [Unreleased]
 
 ### Added — ก่อน release (2026-12-23)

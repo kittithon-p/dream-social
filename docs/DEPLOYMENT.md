@@ -55,7 +55,7 @@ All of it is in `docker-compose.yml`. `migrate` runs once before `api` and exits
    | `METRICS_TOKEN` | `openssl rand -hex 24` |
 
    `docker-compose.yml` sets these itself, whatever `.env` says: `APP_ENV=production`, `COOKIE_SECURE=true`, `ALLOW_MOCK_PROVIDER=false`, `MEDIA_DRIVER=s3`.
-4. **Build and start** (the first build takes 10 to 20 minutes on a small server):
+4. **Build and start** (the first build takes 10 to 40 minutes, longer with little memory):
    ```bash
    docker compose build
    docker compose up -d
@@ -95,6 +95,8 @@ CSP_MEDIA_ORIGINS=http://s3.localhost:9000
 
 Then steps 4 and 5. Your browser warns about the certificate (Caddy makes its own for `localhost`); mail arrives at <http://localhost:8025>.
 
+The local storage creates its bucket at the first upload; until then the scheduler logs `NoSuchBucket`, which is harmless here.
+
 **Ports taken?** Set `DS_HTTP_PORT` and `DS_HTTPS_PORT` (then `APP_URL=https://localhost:<https port>`), `LOCAL_S3_PORT` (also in `S3_ENDPOINT` and `CSP_MEDIA_ORIGINS`) and `LOCAL_MAIL_UI_PORT`. **A second stack on the same computer** also needs `COMPOSE_PROJECT_NAME`, `DS_IMAGE`, `DS_WEB_IMAGE` and `DS_EDGE_SUBNET` of its own, or it replaces the first one's containers. `docker compose down -v` removes the trial with its data.
 
 ## Update
@@ -119,7 +121,7 @@ Compare `.env.example` with your `.env` for new settings (`git diff HEAD@{1} -- 
 
 The containers are read-only, so pictures and videos need S3-compatible storage (AWS S3, Cloudflare R2 and others): `S3_BUCKET`, `S3_REGION`, `S3_ENDPOINT`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`, `S3_FORCE_PATH_STYLE`.
 
-- The bucket is private. Rights needed: `s3:GetObject`, `s3:PutObject` (server-side copy included), `s3:DeleteObject`, `s3:ListBucket` on `incoming/`.
+- **Create the bucket first**; the app does not (the scheduler logs `NoSuchBucket` otherwise). It is private. Rights needed: `s3:GetObject`, `s3:PutObject` (server-side copy included), `s3:DeleteObject`, `s3:ListBucket` on `incoming/`.
 - **CORS**, or uploads from the browser fail: allowed origin `APP_URL`, methods `GET`, `HEAD`, `PUT`, headers `Content-Type` and `Range`.
 - A lifecycle rule that deletes objects under `incoming/` after a day.
 - Files of deleted media are removed after `MEDIA_DELETED_RETENTION` (7 days).
@@ -134,7 +136,7 @@ The containers are read-only, so pictures and videos need S3-compatible storage 
 | Media | versioning on the S3 bucket | |
 | Redis | not needed | |
 
-**Nothing is backed up until you schedule it.** `backup.sh` writes `var/backups/` (newest 14 kept) and, with `BACKUP_S3_URI` set and the `aws` CLI installed, copies the file to another bucket. A copy that stays on the server is lost with the server. Without S3, copy `var/backups/` elsewhere with `rsync` or `rclone`.
+**Nothing is backed up until you schedule it.** `backup.sh` writes `var/backups/` (newest 14 kept) and, with `BACKUP_S3_URI` set and the `aws` CLI installed, copies the file to another bucket. A copy that stays on the server is lost with the server. The upload asks for server-side encryption (`--sse AES256`), which the backup storage must accept; if the upload fails the script says so and exits with an error, and the local file is kept. Without S3, copy `var/backups/` elsewhere with `rsync` or `rclone`.
 
 Pick one schedule:
 

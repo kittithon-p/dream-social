@@ -87,6 +87,8 @@ CSP_MEDIA_ORIGINS=http://s3.localhost:9000
 
 แล้วทำข้อ 4 และ 5 เบราว์เซอร์จะเตือนเรื่องใบรับรอง (Caddy ออกให้ `localhost` เอง) อีเมลดูได้ที่ <http://localhost:8025>
 
+storage ในเครื่องจะสร้าง bucket เมื่ออัปโหลดครั้งแรก ก่อนหน้านั้น scheduler จะ log `NoSuchBucket` ซึ่งไม่เป็นปัญหาในชุดทดลอง
+
 **พอร์ตถูกใช้อยู่:** ตั้ง `DS_HTTP_PORT`, `DS_HTTPS_PORT` (แล้วใช้ `APP_URL=https://localhost:<พอร์ต https>`), `LOCAL_S3_PORT` (แก้ใน `S3_ENDPOINT` และ `CSP_MEDIA_ORIGINS` ด้วย) และ `LOCAL_MAIL_UI_PORT` **ชุดที่สองในเครื่องเดียวกัน**ต้องมี `COMPOSE_PROJECT_NAME`, `DS_IMAGE`, `DS_WEB_IMAGE` และ `DS_EDGE_SUBNET` ของตัวเอง ไม่เช่นนั้นจะแทนที่ container ของชุดแรก ลบชุดทดลองพร้อมข้อมูลด้วย `docker compose down -v`
 
 ## อัปเดตเวอร์ชัน
@@ -105,7 +107,7 @@ Migration ต้อง backward compatible กับโค้ดเวอร์�
 
 Container เป็น read-only จึงต้องใช้ S3 หรือบริการที่เข้ากันได้ (AWS S3, Cloudflare R2 ฯลฯ): `S3_BUCKET`, `S3_REGION`, `S3_ENDPOINT`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`, `S3_FORCE_PATH_STYLE`
 
-- Bucket เป็น private; สิทธิ์ที่ต้องมี: `s3:GetObject`, `s3:PutObject` (รวม server-side copy), `s3:DeleteObject` และ `s3:ListBucket` (prefix `incoming/`)
+- **ต้องสร้าง bucket ก่อน** ระบบไม่สร้างให้ (ไม่งั้น scheduler จะ log `NoSuchBucket`); bucket เป็น private; สิทธิ์ที่ต้องมี: `s3:GetObject`, `s3:PutObject` (รวม server-side copy), `s3:DeleteObject` และ `s3:ListBucket` (prefix `incoming/`)
 - CORS ของ bucket: origin = `APP_URL`, method `GET`, `HEAD`, `PUT`, header `Content-Type` และ `Range`
 - Lifecycle: ลบ object ใต้ `incoming/` ที่เก่ากว่า 1 วัน (ไฟล์อัปโหลดที่ค้างหรือถูกปฏิเสธ; scheduler ลบให้ด้วย)
 - ไฟล์อัปโหลดเข้า `incoming/` แล้วถูกคัดลอกเป็น key ใหม่ก่อนตรวจ — server-side copy รองรับไฟล์ไม่เกิน 5 GB
@@ -140,7 +142,7 @@ Container เป็น read-only จึงต้องใช้ S3 หรือ�
 
 ### ตั้งเวลาสำรองและรู้ตัวเมื่อหยุดทำงาน
 
-**ระบบไม่สำรองเองจนกว่าจะตั้งเวลา** `backup.sh` เขียนไฟล์ไว้ที่ `var/backups/` (เก็บ 14 ไฟล์ล่าสุด) และถ้าตั้ง `BACKUP_S3_URI` พร้อมติดตั้ง `aws` CLI จะคัดลอกไป bucket อื่น สำเนาที่อยู่บนเซิร์ฟเวอร์อย่างเดียวจะหายไปพร้อมเซิร์ฟเวอร์
+**ระบบไม่สำรองเองจนกว่าจะตั้งเวลา** `backup.sh` เขียนไฟล์ไว้ที่ `var/backups/` (เก็บ 14 ไฟล์ล่าสุด) และถ้าตั้ง `BACKUP_S3_URI` พร้อมติดตั้ง `aws` CLI จะคัดลอกไป bucket อื่น สำเนาที่อยู่บนเซิร์ฟเวอร์อย่างเดียวจะหายไปพร้อมเซิร์ฟเวอร์ การอัปโหลดขอ server-side encryption (`--sse AES256`) ซึ่ง storage ปลายทางต้องรองรับ ถ้าอัปโหลดไม่สำเร็จ สคริปต์จะแจ้ง จบด้วย error และยังเก็บไฟล์ในเครื่องไว้
 
 - **systemd** (แนะนำ: ถ้าล้มเหลวจะเห็นใน `systemctl --failed`):
   ```bash
