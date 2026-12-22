@@ -7,6 +7,7 @@ import (
 	"net/url"
 	"strings"
 	"testing"
+	"time"
 
 	"github.com/kittithon-p/dream-social/internal/identity"
 	"github.com/kittithon-p/dream-social/internal/notify"
@@ -207,5 +208,40 @@ func TestPinterestBoards(t *testing.T) {
 	other := env.NewOwner("other@example.com", nil)
 	if r := other.C.Do("GET", path, nil); r.Status != http.StatusForbidden && r.Status != http.StatusNotFound {
 		t.Fatalf("another workspace: %d", r.Status)
+	}
+}
+
+func TestExpiredTokensAreRenewedBeforeUse(t *testing.T) {
+	env, stub := newConnectEnv(t)
+	o := env.NewOwner("owner@example.com", nil)
+	ctx := context.Background()
+	a, err := env.Q().CreateSocialAccount(ctx, store.CreateSocialAccountParams{WorkspaceID: o.WS, BrandID: o.BrandA, Provider: social.Pinterest,
+		ExternalAccountID: "u1", DisplayName: "P", PublishMode: "validate_only", CapabilityFlags: []byte("{}")})
+	if err != nil {
+		t.Fatal(err)
+	}
+	past := time.Now().Add(-time.Hour)
+	expired := social.Credential{AccessToken: "old-SECRET", RefreshToken: "refresh-SECRET", ExpiresAt: &past}
+	if err := socialaccounts.SaveCredential(ctx, env.Q(), env.Keys, o.WS, a.ID, socialaccounts.AuthOAuth2, expired); err != nil {
+		t.Fatal(err)
+	}
+	stub.On("POST", "/v5/oauth/token", pt.Seq(pt.Reply(200, map[string]any{"access_token": "new-SECRET", "expires_in": 2592000}),
+		pt.Reply(400, map[string]any{"error": "invalid_grant"})))
+	stub.On("GET", "/v5/boards", pt.Reply(200, map[string]any{"items": []any{}}))
+	base := apitest.WS(o.WS, "/social-accounts/"+a.ID.String())
+	o.C.Do("GET", base+"/pinterest-boards", nil).Expect(200)
+	if got := stub.Last("GET", "/v5/boards").Header.Get("Authorization"); got != "Bearer new-SECRET" {
+		t.Fatalf("boards used %q", got)
+	}
+
+	// A refused renewal is the validation result and flags the account; the platform is not asked with a dead token.
+	if err := socialaccounts.SaveCredential(ctx, env.Q(), env.Keys, o.WS, a.ID, socialaccounts.AuthOAuth2, expired); err != nil {
+		t.Fatal(err)
+	}
+	res := o.C.Do("POST", base+"/validate", nil).Expect(200)
+	noSecrets(t, env, res)
+	v := apitest.Data[socialaccounts.ValidationResult](res)
+	if v.Valid || v.Account.Status != "needs_reconnect" || stub.Count("GET", "/v5/user_account") != 0 {
+		t.Fatalf("validate = %+v", v)
 	}
 }

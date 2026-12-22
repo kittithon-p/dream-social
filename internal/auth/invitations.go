@@ -114,7 +114,12 @@ func (s *Service) handleInvitationAccept(w http.ResponseWriter, r *http.Request)
 				return err
 			}
 			// Following an e-mailed link proves control of the address.
-			user, err = q.CreateUser(ctx, store.CreateUserParams{Email: inv.Email, PasswordHash: &hash, DisplayName: name, Locale: "th", Timezone: "Asia/Bangkok", EmailVerifiedAt: ptr(s.now()), PasswordChangedAt: ptr(s.now())})
+			ws, err := q.GetWorkspace(ctx, inv.WorkspaceID)
+			if err != nil {
+				return err
+			}
+			tz, locale := clientPreferences(r, ws.Timezone, ws.Locale)
+			user, err = q.CreateUser(ctx, store.CreateUserParams{Email: inv.Email, PasswordHash: &hash, DisplayName: name, Locale: locale, Timezone: tz, EmailVerifiedAt: ptr(s.now()), PasswordChangedAt: ptr(s.now())})
 			if err != nil {
 				return err
 			}

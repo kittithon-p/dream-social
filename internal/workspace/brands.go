@@ -1,6 +1,7 @@
 package workspace
 
 import (
+	"context"
 	"encoding/json"
 	"net/http"
 	"net/url"
@@ -15,6 +16,7 @@ import (
 	"github.com/kittithon-p/dream-social/internal/identity"
 	"github.com/kittithon-p/dream-social/internal/platform/db"
 	"github.com/kittithon-p/dream-social/internal/platform/httpx"
+	"github.com/kittithon-p/dream-social/internal/scheduling"
 	"github.com/kittithon-p/dream-social/internal/store"
 	"github.com/kittithon-p/dream-social/internal/workspace/slug"
 )
@@ -182,6 +184,12 @@ func (dto BrandDTO) jsonFields() (ai, rules, policy json.RawMessage) {
 	return
 }
 
+// saveRules copies the brand's scheduling settings to the posting rules the scheduler and publisher read.
+func saveRules(ctx context.Context, q *store.Queries, b store.Brand, r PublishingRules) error {
+	return scheduling.SaveBrandRules(ctx, q, b.WorkspaceID, b.ID, scheduling.BrandRules{Timezone: b.Timezone, MinIntervalMinutes: r.MinIntervalMinutes,
+		DailyPostLimit: r.DailyPostLimit, ReelsMinLeadMinutes: r.ReelsMinLeadMinutes, DuplicateCheck: r.DuplicateCheck, BlockExpiredContent: r.BlockExpiredContent})
+}
+
 func (s *Service) handleListBrands(w http.ResponseWriter, r *http.Request) error {
 	ctx := r.Context()
 	a := identity.AccessFrom(ctx)
@@ -251,6 +259,9 @@ func (s *Service) handleCreateBrand(w http.ResponseWriter, r *http.Request) erro
 		if err != nil {
 			return err
 		}
+		if err := saveRules(ctx, q, b, dto.PublishingRules); err != nil {
+			return err
+		}
 		return audit.Record(ctx, q, r.UserAgent(), audit.Entry{WorkspaceID: &a.WorkspaceID, BrandID: &b.ID, Action: "brand.create", TargetType: "brand", TargetID: b.ID.String(), Metadata: map[string]any{"name": b.Name}})
 	})
 	if err != nil {
@@ -284,6 +295,9 @@ func (s *Service) handleUpdateBrand(w http.ResponseWriter, r *http.Request) erro
 			return httpx.Validation{"slug": "already used by another brand in this workspace"}.Err()
 		}
 		if err != nil {
+			return err
+		}
+		if err := saveRules(ctx, q, out, dto.PublishingRules); err != nil {
 			return err
 		}
 		return audit.Record(ctx, q, r.UserAgent(), audit.Entry{WorkspaceID: &a.WorkspaceID, BrandID: &cur.ID, Action: "brand.update", TargetType: "brand", TargetID: cur.ID.String(), Metadata: map[string]any{"fields": changedFields(req)}})

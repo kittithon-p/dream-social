@@ -68,6 +68,18 @@ func (q *Queries) AccountTargetTimes(ctx context.Context, arg AccountTargetTimes
 	return items, nil
 }
 
+const brandZone = `-- name: BrandZone :one
+SELECT COALESCE(NULLIF(b.timezone, ''), NULLIF(w.timezone, ''), 'UTC')::text FROM brands b JOIN workspaces w ON w.id = b.workspace_id WHERE b.id = $1
+`
+
+// The time zone that applies to a brand: its own, else its workspace's.
+func (q *Queries) BrandZone(ctx context.Context, brandID uuid.UUID) (string, error) {
+	row := q.db.QueryRow(ctx, brandZone, brandID)
+	var column_1 string
+	err := row.Scan(&column_1)
+	return column_1, err
+}
+
 const createPostingSlot = `-- name: CreatePostingSlot :one
 INSERT INTO posting_slots (workspace_id, brand_id, social_account_id, weekday, local_time, timezone, content_kind, source, enabled)
 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, true) RETURNING id, workspace_id, brand_id, social_account_id, weekday, local_time, timezone, content_kind, source, enabled, created_at, updated_at

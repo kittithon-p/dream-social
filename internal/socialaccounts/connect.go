@@ -15,6 +15,7 @@ import (
 	"github.com/kittithon-p/dream-social/internal/platform/db"
 	"github.com/kittithon-p/dream-social/internal/platform/httpx"
 	"github.com/kittithon-p/dream-social/internal/platform/ratelimit"
+	"github.com/kittithon-p/dream-social/internal/publishing"
 	"github.com/kittithon-p/dream-social/internal/social"
 	"github.com/kittithon-p/dream-social/internal/social/mastodon"
 	"github.com/kittithon-p/dream-social/internal/social/pinterest"
@@ -247,6 +248,11 @@ func (s *Service) handleInstanceStart(w http.ResponseWriter, r *http.Request) er
 	return nil
 }
 
+// freshToken returns the account's credential, renewing an expired token through the one shared refresher first.
+func (s *Service) freshToken(ctx context.Context, p social.Provider, accountID uuid.UUID) (publishing.FreshToken, error) {
+	return publishing.NewTokenRefresher(s.Pool, publishing.KeyringCredentials{Keys: s.Keys}, 0).Fresh(ctx, p, accountID, 5*time.Minute, nil)
+}
+
 // handlePinterestBoards lists the boards a Pinterest account can pin to.
 func (s *Service) handlePinterestBoards(w http.ResponseWriter, r *http.Request) error {
 	ctx := r.Context()
@@ -266,21 +272,26 @@ func (s *Service) handlePinterestBoards(w http.ResponseWriter, r *http.Request) 
 	if !ok {
 		return httpx.Unprocessable("provider_unavailable", "ยังไม่ได้เปิดใช้งานการเชื่อมต่อกับแพลตฟอร์มนี้ในระบบ")
 	}
-	cred, err := LoadCredential(ctx, q, s.Keys, acct.ID)
-	if db.IsNotFound(err) {
-		return httpx.Unprocessable("credential_missing", "ไม่พบข้อมูลการเชื่อมต่อบัญชี กรุณาเชื่อมต่อบัญชีใหม่")
-	}
+	res, err := s.freshToken(ctx, p, acct.ID)
 	if err != nil {
 		return err
 	}
-	bctx, cancel := context.WithTimeout(ctx, 20*time.Second)
-	boards, err := lister.Boards(bctx, cred)
-	cancel()
-	if err != nil {
-		pe := social.AsError(err)
+	if res.Missing {
+		return httpx.Unprocessable("credential_missing", "ไม่พบข้อมูลการเชื่อมต่อบัญชี กรุณาเชื่อมต่อบัญชีใหม่")
+	}
+	unavailable := func(pe *social.Error) error {
 		e := httpx.Unprocessable("boards_unavailable", reasonTH(pe.Kind))
 		e.Details = map[string]string{"code": pe.Code, "kind": string(pe.Kind)}
 		return e
+	}
+	if res.Failure != nil {
+		return unavailable(res.Failure)
+	}
+	bctx, cancel := context.WithTimeout(ctx, 20*time.Second)
+	boards, err := lister.Boards(bctx, res.Credential)
+	cancel()
+	if err != nil {
+		return unavailable(social.AsError(err))
 	}
 	if boards == nil {
 		boards = []pinterest.Board{}

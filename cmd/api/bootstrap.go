@@ -12,6 +12,7 @@ import (
 	"github.com/kittithon-p/dream-social/internal/auth"
 	"github.com/kittithon-p/dream-social/internal/platform/db"
 	"github.com/kittithon-p/dream-social/internal/platform/security"
+	"github.com/kittithon-p/dream-social/internal/scheduling"
 	"github.com/kittithon-p/dream-social/internal/store"
 	"github.com/kittithon-p/dream-social/internal/workspace"
 	"github.com/kittithon-p/dream-social/internal/workspace/slug"
@@ -69,7 +70,7 @@ func bootstrap(ctx context.Context, rt *app.Runtime, getenv func(string) string)
 		if err != nil {
 			return err
 		}
-		ws, err := auth.CreateWorkspaceWithOwner(ctx, q, wsName, slug.Make(wsName), tz, u.ID)
+		ws, err := auth.CreateWorkspaceWithOwner(ctx, q, wsName, slug.Make(wsName), tz, locale, u.ID)
 		if err != nil {
 			return err
 		}
@@ -80,9 +81,15 @@ func bootstrap(ctx context.Context, rt *app.Runtime, getenv func(string) string)
 			if b == "" {
 				continue
 			}
-			if _, err := q.CreateBrand(ctx, store.CreateBrandParams{WorkspaceID: ws.ID, Name: b, Slug: slug.Make(b), Color: brandColors[i%len(brandColors)], Timezone: tz, DefaultLanguage: locale,
-				AiSettings: json.RawMessage(`{"forbidden_words":[]}`), PublishingRules: rules, ApprovalPolicy: policy}); err != nil {
+			created, err := q.CreateBrand(ctx, store.CreateBrandParams{WorkspaceID: ws.ID, Name: b, Slug: slug.Make(b), Color: brandColors[i%len(brandColors)], Timezone: tz, DefaultLanguage: locale,
+				AiSettings: json.RawMessage(`{"forbidden_words":[]}`), PublishingRules: rules, ApprovalPolicy: policy})
+			if err != nil {
 				return fmt.Errorf("create brand %s: %w", b, err)
+			}
+			d := workspace.DefaultPublishingRules()
+			if err := scheduling.SaveBrandRules(ctx, q, ws.ID, created.ID, scheduling.BrandRules{Timezone: created.Timezone, MinIntervalMinutes: d.MinIntervalMinutes,
+				DailyPostLimit: d.DailyPostLimit, ReelsMinLeadMinutes: d.ReelsMinLeadMinutes, DuplicateCheck: d.DuplicateCheck, BlockExpiredContent: d.BlockExpiredContent}); err != nil {
+				return fmt.Errorf("posting rules of %s: %w", b, err)
 			}
 		}
 		fmt.Printf("created owner %s and workspace %q (%s)\n", u.Email, ws.Name, ws.ID)

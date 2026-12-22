@@ -117,7 +117,7 @@ func (e *Env) User(email, name string) uuid.UUID {
 // Workspace creates a workspace owned by owner.
 func (e *Env) Workspace(owner uuid.UUID, name string) uuid.UUID {
 	e.T.Helper()
-	ws, err := auth.CreateWorkspaceWithOwner(context.Background(), e.Q(), name, slug.Make(name), "Asia/Bangkok", owner)
+	ws, err := auth.CreateWorkspaceWithOwner(context.Background(), e.Q(), name, slug.Make(name), "Asia/Bangkok", "th", owner)
 	if err != nil {
 		e.T.Fatal(err)
 	}

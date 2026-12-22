@@ -389,8 +389,8 @@ func (s *Service) handleValidate(w http.ResponseWriter, r *http.Request) error {
 		e.Details = map[string]string{"provider": acct.Provider}
 		return e
 	}
-	cred, err := LoadCredential(ctx, q, s.Keys, acct.ID)
-	if err != nil && !db.IsNotFound(err) {
+	token, err := s.freshToken(ctx, p, acct.ID)
+	if err != nil {
 		return err
 	}
 	flags := map[string]bool{}
@@ -403,7 +403,13 @@ func (s *Service) handleValidate(w http.ResponseWriter, r *http.Request) error {
 		sa.Username = *acct.Username
 	}
 	vctx, cancel := context.WithTimeout(ctx, 20*time.Second)
-	info, verr := p.ValidateAccount(vctx, cred, sa)
+	var info social.AccountInfo
+	var verr error
+	if token.Failure != nil {
+		verr = token.Failure // the token could not be renewed: that is the validation result
+	} else {
+		info, verr = p.ValidateAccount(vctx, token.Credential, sa)
+	}
 	cancel()
 	res := ValidationResult{Valid: verr == nil}
 	now := s.now()

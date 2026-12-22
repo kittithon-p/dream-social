@@ -267,14 +267,15 @@ func (s *Service) handleRegister(w http.ResponseWriter, r *http.Request) error {
 	var exp time.Time
 	err = db.InTx(ctx, s.Pool, func(q *store.Queries) error {
 		var err error
-		user, err = q.CreateUser(ctx, store.CreateUserParams{Email: email, PasswordHash: &hash, DisplayName: name, Locale: "th", Timezone: "Asia/Bangkok", PasswordChangedAt: ptr(s.now())})
+		tz, locale := clientPreferences(r, "UTC", "en")
+		user, err = q.CreateUser(ctx, store.CreateUserParams{Email: email, PasswordHash: &hash, DisplayName: name, Locale: locale, Timezone: tz, PasswordChangedAt: ptr(s.now())})
 		if db.IsUniqueViolation(err, "") {
 			return httpx.Conflict("email_taken", "an account with this e-mail already exists")
 		}
 		if err != nil {
 			return err
 		}
-		ws, err := CreateWorkspaceWithOwner(ctx, q, wsName, slug.Make(wsName), "Asia/Bangkok", user.ID)
+		ws, err := CreateWorkspaceWithOwner(ctx, q, wsName, slug.Make(wsName), tz, locale, user.ID)
 		if err != nil {
 			return err
 		}
@@ -292,7 +293,7 @@ func (s *Service) handleRegister(w http.ResponseWriter, r *http.Request) error {
 }
 
 // CreateWorkspaceWithOwner creates a workspace and makes userID its owner. Slug collisions get a numeric suffix.
-func CreateWorkspaceWithOwner(ctx contextLike, q *store.Queries, name, baseSlug, tz string, userID uuid.UUID) (store.Workspace, error) {
+func CreateWorkspaceWithOwner(ctx contextLike, q *store.Queries, name, baseSlug, tz, locale string, userID uuid.UUID) (store.Workspace, error) {
 	owner, err := q.GetSystemRoleByKey(ctx, rbac.RoleOwner)
 	if err != nil {
 		return store.Workspace{}, err
@@ -300,7 +301,7 @@ func CreateWorkspaceWithOwner(ctx contextLike, q *store.Queries, name, baseSlug,
 	var ws store.Workspace
 	for i := 0; ; i++ {
 		candidate := slug.WithSuffix(baseSlug, i)
-		ws, err = q.CreateWorkspace(ctx, store.CreateWorkspaceParams{Name: name, Slug: candidate, Timezone: tz, Locale: "th", Currency: "THB", CreatedBy: &userID})
+		ws, err = q.CreateWorkspace(ctx, store.CreateWorkspaceParams{Name: name, Slug: candidate, Timezone: tz, Locale: locale, Currency: "THB", CreatedBy: &userID})
 		if db.IsNotFound(err) && i < 50 {
 			continue // slug taken: try the next suffix
 		}

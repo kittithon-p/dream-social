@@ -100,7 +100,10 @@ func (s *Service) handleCreateWorkspace(w http.ResponseWriter, r *http.Request) 
 		req.Slug = slug.Make(req.Name)
 	}
 	if req.Timezone == "" {
-		req.Timezone = "Asia/Bangkok"
+		req.Timezone = p.Timezone // the creator's own zone
+	}
+	if req.Timezone == "" {
+		req.Timezone = "UTC"
 	}
 	v := httpx.Validation{}
 	v.Check(validText(req.Name, 1, 120), "name", "must be 1-120 characters")

@@ -44,6 +44,7 @@ func has(vs []Violation, code string) bool {
 func TestEvaluateRules(t *testing.T) {
 	bkk := mustLoc(t, "Asia/Bangkok")
 	base := DefaultRules()
+	base.Timezone, base.Location = "Asia/Bangkok", bkk   // a brand in a zone away from UTC
 	now := time.Date(2026, 12, 21, 3, 0, 0, 0, time.UTC) // 10:00 Bangkok
 	at := now.Add(4 * time.Hour)                         // 14:00 Bangkok
 	expired := at.Add(-time.Minute)

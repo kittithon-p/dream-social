@@ -70,7 +70,7 @@ func (e *env) createUser(email, name, wsName string) (store.User, uuid.UUID) {
 	if wsName == "" {
 		return u, uuid.Nil
 	}
-	ws, err := auth.CreateWorkspaceWithOwner(ctx, q, wsName, slug.Make(wsName), "Asia/Bangkok", u.ID)
+	ws, err := auth.CreateWorkspaceWithOwner(ctx, q, wsName, slug.Make(wsName), "Asia/Bangkok", "th", u.ID)
 	if err != nil {
 		e.t.Fatal(err)
 	}

@@ -57,12 +57,28 @@ func (s *Service) Rules(ctx context.Context, q *store.Queries, brandID, accountI
 		row, err = q.GetPostingRule(ctx, store.GetPostingRuleParams{BrandID: brandID})
 	}
 	if errors.Is(err, pgx.ErrNoRows) {
-		return DefaultRules(), nil
+		return defaultRulesFor(ctx, q, brandID)
 	}
 	if err != nil {
 		return Rules{}, err
 	}
 	return RulesFromRow(row)
+}
+
+// defaultRulesFor is DefaultRules in the brand's (else the workspace's) time zone.
+func defaultRulesFor(ctx context.Context, q *store.Queries, brandID uuid.UUID) (Rules, error) {
+	r := DefaultRules()
+	tz, err := q.BrandZone(ctx, brandID)
+	if errors.Is(err, pgx.ErrNoRows) {
+		return r, nil
+	}
+	if err != nil {
+		return Rules{}, err
+	}
+	if loc, lerr := time.LoadLocation(tz); lerr == nil {
+		r.Timezone, r.Location = tz, loc
+	}
+	return r, nil
 }
 
 // LockAccounts serialises scheduling per account for the rest of the caller's transaction (pg_advisory_xact_lock),

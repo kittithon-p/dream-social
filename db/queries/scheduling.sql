@@ -72,3 +72,7 @@ WHERE t.social_account_id = @social_account_id AND t.post_id <> @exclude_post_id
   AND t.status IN ('SCHEDULED', 'QUEUED', 'PROCESSING', 'PUBLISHED', 'PAUSED', 'UNKNOWN')
   AND COALESCE(t.published_at, t.scheduled_at) BETWEEN @from_at::timestamptz AND @to_at::timestamptz
 ORDER BY 3;
+
+-- name: BrandZone :one
+-- The time zone that applies to a brand: its own, else its workspace's.
+SELECT COALESCE(NULLIF(b.timezone, ''), NULLIF(w.timezone, ''), 'UTC')::text FROM brands b JOIN workspaces w ON w.id = b.workspace_id WHERE b.id = @brand_id;

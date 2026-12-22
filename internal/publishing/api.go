@@ -332,7 +332,11 @@ func (e *Engine) saveSchedule(ctx context.Context, q *store.Queries, post store.
 	p := store.UpsertPostScheduleParams{WorkspaceID: post.WorkspaceID, BrandID: post.BrandID, PostID: post.ID, Mode: mode, ScheduledAt: fixed,
 		Timezone: in.Timezone, NextRunAt: fixed, Priority: in.Priority, CreatedBy: in.ActorUserID}
 	if p.Timezone == "" {
-		p.Timezone = scheduling.DefaultTimezone
+		zone, err := q.BrandZone(ctx, post.BrandID)
+		if err != nil {
+			return err
+		}
+		p.Timezone = zone
 	}
 	if in.LocalDate != "" && in.LocalTime != "" && in.At == nil {
 		if d, err := time.Parse(time.DateOnly, in.LocalDate); err == nil {

@@ -20,6 +20,8 @@ import (
 	"github.com/kittithon-p/dream-social/internal/platform/safehttp"
 	"github.com/kittithon-p/dream-social/internal/posts/compose"
 	"github.com/kittithon-p/dream-social/internal/publishing"
+	"github.com/kittithon-p/dream-social/internal/rbac"
+	"github.com/kittithon-p/dream-social/internal/scheduling"
 	"github.com/kittithon-p/dream-social/internal/store"
 )
 
@@ -441,6 +443,27 @@ func brandFilter(r *http.Request, v httpx.Validation) ([]uuid.UUID, error) {
 	return a.BrandFilter(), nil
 }
 
+// calendarZone is the zone of the one brand being viewed, else the workspace's, else UTC.
+func (s *Service) calendarZone(ctx context.Context, brand string, a *rbac.Access) (string, error) {
+	if id, err := uuid.Parse(brand); err == nil && a.CanAccessBrand(id) {
+		b, err := s.q().GetBrand(ctx, store.GetBrandParams{WorkspaceID: a.WorkspaceID, ID: id})
+		if err == nil && b.Timezone != "" {
+			return b.Timezone, nil
+		}
+		if err != nil && !db.IsNotFound(err) {
+			return "", err
+		}
+	}
+	ws, err := s.q().GetWorkspace(ctx, a.WorkspaceID)
+	if err != nil {
+		return "", err
+	}
+	if ws.Timezone == "" {
+		return scheduling.DefaultTimezone, nil
+	}
+	return ws.Timezone, nil
+}
+
 func (s *Service) handleCalendar(w http.ResponseWriter, r *http.Request) error {
 	ctx := r.Context()
 	a := identity.AccessFrom(ctx)
@@ -448,7 +471,10 @@ func (s *Service) handleCalendar(w http.ResponseWriter, r *http.Request) error {
 	v := httpx.Validation{}
 	tz := qs.Get("timezone")
 	if tz == "" {
-		tz = "Asia/Bangkok"
+		var err error
+		if tz, err = s.calendarZone(ctx, qs.Get("brand_id"), a); err != nil {
+			return err
+		}
 	}
 	loc, err := time.LoadLocation(tz)
 	if err != nil || tz == "Local" {

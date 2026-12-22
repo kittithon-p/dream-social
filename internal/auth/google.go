@@ -96,6 +96,7 @@ type oauthState struct {
 	Verifier string    `json:"v"`
 	Redirect string    `json:"r"`
 	Expires  time.Time `json:"e"`
+	Timezone string    `json:"z,omitempty"`
 }
 
 const oauthAAD = "oauth:google"
@@ -117,7 +118,8 @@ func (s *Service) handleGoogleStart(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	st := oauthState{State: security.RandomToken(24), Nonce: security.RandomToken(24), Verifier: oauth2.GenerateVerifier(),
-		Redirect: SafeRedirect(r.URL.Query().Get("redirect")), Expires: s.now().Add(10 * time.Minute)}
+		Redirect: SafeRedirect(r.URL.Query().Get("redirect")), Expires: s.now().Add(10 * time.Minute),
+		Timezone: r.URL.Query().Get("timezone")} // the browser's zone, used only when this sign-in creates the account
 	raw, _ := json.Marshal(st)
 	sealed, err := s.Keys.Encrypt(raw, oauthAAD)
 	if err != nil {
@@ -185,7 +187,11 @@ func (s *Service) handleGoogleCallback(w http.ResponseWriter, r *http.Request) {
 	var mfa bool
 	err = db.InTx(ctx, s.Pool, func(q *store.Queries) error {
 		var err error
-		user, err = s.resolveGoogleUser(ctx, q, gid)
+		tz, locale := clientPreferences(r, st.Timezone, "en")
+		if !ValidTimezone(tz) {
+			tz = "UTC"
+		}
+		user, err = s.resolveGoogleUser(ctx, q, gid, tz, locale)
 		if err != nil {
 			return err
 		}
@@ -230,7 +236,7 @@ var (
 
 // resolveGoogleUser finds the linked user, links an existing account with the same verified e-mail, or creates a new
 // account when self-service signup is enabled. Otherwise sign-in is invitation-only.
-func (s *Service) resolveGoogleUser(ctx context.Context, q *store.Queries, gid GoogleIdentity) (store.User, error) {
+func (s *Service) resolveGoogleUser(ctx context.Context, q *store.Queries, gid GoogleIdentity, tz, locale string) (store.User, error) {
 	if link, err := q.GetOAuthIdentity(ctx, store.GetOAuthIdentityParams{Provider: "google", Subject: gid.Subject}); err == nil {
 		return q.GetUserByID(ctx, link.UserID)
 	} else if !db.IsNotFound(err) {
@@ -243,12 +249,12 @@ func (s *Service) resolveGoogleUser(ctx context.Context, q *store.Queries, gid G
 		if !validName(name, 120) {
 			name = gid.Email[:strings.IndexByte(gid.Email, '@')]
 		}
-		user, err = q.CreateUser(ctx, store.CreateUserParams{Email: gid.Email, DisplayName: name, Locale: "th", Timezone: "Asia/Bangkok", EmailVerifiedAt: ptr(s.now())})
+		user, err = q.CreateUser(ctx, store.CreateUserParams{Email: gid.Email, DisplayName: name, Locale: locale, Timezone: tz, EmailVerifiedAt: ptr(s.now())})
 		if err != nil {
 			return user, err
 		}
 		wsName := name + " Workspace"
-		if _, err := CreateWorkspaceWithOwner(ctx, q, wsName, slug.Make(wsName), "Asia/Bangkok", user.ID); err != nil {
+		if _, err := CreateWorkspaceWithOwner(ctx, q, wsName, slug.Make(wsName), tz, locale, user.ID); err != nil {
 			return user, err
 		}
 	case db.IsNotFound(err):

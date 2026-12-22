@@ -32,8 +32,8 @@ const (
 	CodeEmergencyStop    = "emergency_stop"
 )
 
-// DefaultTimezone is the brand default (Thailand has no DST).
-const DefaultTimezone = "Asia/Bangkok"
+// DefaultTimezone applies when neither the brand nor its workspace names a zone. No country is assumed.
+const DefaultTimezone = "UTC"
 
 // Violation is one broken rule with a Thai message for the UI.
 type Violation struct {
@@ -158,13 +158,9 @@ type Rules struct {
 	Holidays        map[string]bool // "2006-01-02" dates in Location
 }
 
-// DefaultRules apply until a brand sets its own (master prompt §6.6).
+// DefaultRules apply until a brand sets its own (master prompt §6.6). Callers that know the brand's time zone set it.
 func DefaultRules() Rules {
-	loc, err := time.LoadLocation(DefaultTimezone)
-	if err != nil {
-		loc = time.FixedZone("ICT", 7*3600)
-	}
-	return Rules{Timezone: DefaultTimezone, Location: loc, MinInterval: 120 * time.Minute, ReelsLead: 45 * time.Minute,
+	return Rules{Timezone: DefaultTimezone, Location: time.UTC, MinInterval: 120 * time.Minute, ReelsLead: 45 * time.Minute,
 		DuplicateWindow: 30 * 24 * time.Hour, BlockExpired: true, Holidays: map[string]bool{}}
 }
 
