@@ -12,6 +12,7 @@ import (
 
 	"github.com/google/uuid"
 
+	"github.com/kittithon-p/dream-social/internal/hashtags"
 	"github.com/kittithon-p/dream-social/internal/oauthserver"
 	"github.com/kittithon-p/dream-social/internal/rbac"
 	"github.com/kittithon-p/dream-social/internal/store"
@@ -236,7 +237,7 @@ func (s *Server) registerWorkspaceTools() {
 			}
 			return Result{Data: out}, nil
 		}})
-	register(s, tool[brandArgs]{spec: read("get_brand", "Get brand", "A brand's publishing rules, approval policy and AI writing settings.", rbac.PermBrandsRead),
+	register(s, tool[brandArgs]{spec: read("get_brand", "Get brand", "A brand's publishing rules, approval policy, AI writing settings and saved hashtag sets.", rbac.PermBrandsRead),
 		run: func(ctx context.Context, g *grant, in brandArgs) (Result, error) {
 			b, err := s.brand(ctx, g, in.BrandID)
 			if err != nil {
@@ -246,6 +247,15 @@ func (s *Server) registerWorkspaceTools() {
 			out["publishing_rules"] = b.PublishingRules
 			out["approval_policy"] = b.ApprovalPolicy
 			out["ai_settings"] = b.AiSettings
+			sets, err := store.New(s.cfg.Pool).ListHashtagSets(ctx, store.ListHashtagSetsParams{WorkspaceID: b.WorkspaceID, BrandID: b.ID})
+			if err != nil {
+				return Result{}, err
+			}
+			saved := make([]hashtags.Set, 0, len(sets))
+			for _, set := range sets {
+				saved = append(saved, hashtags.From(set))
+			}
+			out["hashtag_sets"] = saved
 			return Result{Data: out}, nil
 		}})
 	register(s, tool[brandFilterArgs]{spec: read("list_social_accounts", "List social accounts", "Connected social accounts with status and capabilities.", rbac.PermSocialAccountsRead),

@@ -21,6 +21,7 @@ import (
 	"github.com/kittithon-p/dream-social/internal/billing"
 	"github.com/kittithon-p/dream-social/internal/branding"
 	"github.com/kittithon-p/dream-social/internal/config"
+	"github.com/kittithon-p/dream-social/internal/hashtags"
 	"github.com/kittithon-p/dream-social/internal/integrations"
 	"github.com/kittithon-p/dream-social/internal/media"
 	"github.com/kittithon-p/dream-social/internal/notify"
@@ -107,6 +108,7 @@ func New(d Deps) http.Handler {
 		accountsSvc.Routes(r)
 		postsSvc.Routes(r)
 		approvalSvc.Routes(r)
+		(&hashtags.API{Pool: d.Pool}).Routes(r)
 		schedulingapi.New(d.Pool).Routes(r)
 		notifier.Routes(r)
 		integrationsSvc.Routes(r)

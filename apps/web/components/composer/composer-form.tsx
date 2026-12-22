@@ -52,6 +52,7 @@ import { useInvalidateContent } from '../posts/use-content-invalidate'
 import { AccountPicker } from './account-picker'
 import { CaptionEditor } from './caption-editor'
 import { HashtagInput } from './hashtag-input'
+import { HashtagSetsPicker } from './hashtag-sets-picker'
 import { LinkSection, useLinkPreview } from './link-section'
 import { MediaSection } from './media-section'
 import { PinterestBoards } from './pinterest-boards'
@@ -449,6 +450,7 @@ function ComposerForm({ initialDetail, onCreated }: { initialDetail: PostDetail 
             />
             <HashtagInput value={view.hashtags} onChange={(hashtags) => patch({ hashtags })} disabled={readOnly} />
             <ComposerTemplates state={view} onPatch={patch} disabled={readOnly} />
+            <HashtagSetsPicker brandId={view.brandId} caption={view.caption} value={view.hashtags} onChange={(hashtags) => patch({ hashtags })} disabled={readOnly} />
           </Section>
 
           <Section title={dict.composer.sections.media} description={dict.composer.mediaHint}>

@@ -327,6 +327,16 @@ type ContentTemplate struct {
 	DeletedAt         *time.Time      `json:"deleted_at"`
 }
 
+type HashtagSet struct {
+	ID          uuid.UUID `json:"id"`
+	WorkspaceID uuid.UUID `json:"workspace_id"`
+	BrandID     uuid.UUID `json:"brand_id"`
+	Name        string    `json:"name"`
+	Tags        []string  `json:"tags"`
+	CreatedAt   time.Time `json:"created_at"`
+	UpdatedAt   time.Time `json:"updated_at"`
+}
+
 type IdempotencyKey struct {
 	ID              uuid.UUID       `json:"id"`
 	Scope           string          `json:"scope"`

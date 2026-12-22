@@ -1924,7 +1924,10 @@
     "brand.posting_schedule_update": "Changed the posting schedule",
     "brand.posting_slot_create": "Added posting times",
     "brand.posting_slot_delete": "Removed a posting time",
-    "social_account.health": "Account health check changed a status"
+    "social_account.health": "Account health check changed a status",
+    "brand.hashtag_set_create": "Saved a hashtag set",
+    "brand.hashtag_set_update": "Changed a hashtag set",
+    "brand.hashtag_set_delete": "Deleted a hashtag set"
   },
   "languagePicker": {
     "search": "Search languages",
@@ -2798,5 +2801,19 @@
       "override": "Plan set by you",
       "noOverride": "No override"
     }
+  },
+  "hashtagSets": {
+    "title": "Hashtag sets",
+    "hint": "Saved groups of hashtags to insert in posts with one click.",
+    "empty": "No saved sets yet.",
+    "add": "Add set",
+    "name": "Name",
+    "edit": "Edit {name}",
+    "remove": "Delete {name}",
+    "deleteTitle": "Delete “{name}”?",
+    "deleteBody": "Posts that already use these hashtags keep them.",
+    "deleted": "Set deleted",
+    "saved": "Set saved",
+    "insert": "Insert set {name}"
   }
 }

@@ -1918,7 +1918,10 @@
     "brand.posting_schedule_update": "Veröffentlichungsplan geändert",
     "brand.posting_slot_create": "Veröffentlichungszeiten hinzugefügt",
     "brand.posting_slot_delete": "Veröffentlichungszeit entfernt",
-    "social_account.health": "Die tägliche Prüfung hat einen Status geändert"
+    "social_account.health": "Die tägliche Prüfung hat einen Status geändert",
+    "brand.hashtag_set_create": "Hashtag-Set gespeichert",
+    "brand.hashtag_set_update": "Hashtag-Set geändert",
+    "brand.hashtag_set_delete": "Hashtag-Set gelöscht"
   },
   "languagePicker": {
     "search": "Sprachen suchen",
@@ -2653,5 +2656,19 @@
       "post.review_requested": "Prüfung angefordert",
       "approval.decided": "Freigabe entschieden"
     }
+  },
+  "hashtagSets": {
+    "title": "Hashtag-Sets",
+    "hint": "Gespeicherte Hashtag-Gruppen, die du mit einem Klick in Beiträge einfügst.",
+    "empty": "Noch keine gespeicherten Sets.",
+    "add": "Set hinzufügen",
+    "name": "Name",
+    "edit": "{name} bearbeiten",
+    "remove": "{name} löschen",
+    "deleteTitle": "„{name}“ löschen?",
+    "deleteBody": "Beiträge, die diese Hashtags schon nutzen, behalten sie.",
+    "deleted": "Set gelöscht",
+    "saved": "Set gespeichert",
+    "insert": "Set {name} einfügen"
   }
 }

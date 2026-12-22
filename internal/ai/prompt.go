@@ -5,6 +5,7 @@ import (
 	"regexp"
 	"strings"
 
+	"github.com/kittithon-p/dream-social/internal/store"
 	"github.com/kittithon-p/dream-social/internal/workspace"
 )
 
@@ -83,4 +84,20 @@ func buildPrompt(s workspace.AISettings, task taskSpec, req Request) Prompt {
 		}
 	}
 	return Prompt{System: sys.String(), User: user, MaxOutputTokens: min(task.maxTokens, maxMaxTokens)}
+}
+
+// hashtagTasks write hashtags, so the brand's saved sets are part of its hashtag rules.
+var hashtagTasks = map[string]bool{"caption": true, "hashtags": true, "first_comment": true, "repurpose": true}
+
+// withSavedSets adds the saved sets to the brand's hashtag rules.
+func withSavedSets(rules string, sets []store.HashtagSet) string {
+	var b strings.Builder
+	b.WriteString(strings.TrimSpace(rules))
+	if len(sets) > 0 {
+		b.WriteString("\nSaved hashtag sets of the brand (prefer these when they fit the content):")
+	}
+	for _, set := range sets {
+		b.WriteString("\n" + clip(set.Name, 60) + ": #" + strings.Join(set.Tags, " #"))
+	}
+	return b.String()
 }

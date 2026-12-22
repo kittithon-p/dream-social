@@ -24,6 +24,7 @@ import { DEFAULT_TIMEZONE } from '@/lib/datetime'
 import { errorMessage } from '@/lib/errors'
 
 import { BrandForm, FormSection } from './brand-form'
+import { HashtagSetsSection } from './hashtag-sets-section'
 import { WebsitesSection } from './websites-section'
 
 function BackLink() {
@@ -123,6 +124,7 @@ export function BrandDetail({ brandId }: { brandId: string }) {
         readOnly={!canManage}
       />
       <PostingScheduleSection workspaceId={workspaceId} brandId={brandId} canManage={canManage} />
+      <HashtagSetsSection workspaceId={workspaceId} brandId={brandId} canManage={canManage} />
       <WebsitesSection workspaceId={workspaceId} brandId={brandId} canManage={can('websites.manage')} />
       {canManage ? (
         <FormSection id="brand-danger" title={dict.brands.sections.danger} hint={dict.brands.deleteBody}>

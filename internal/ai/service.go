@@ -261,6 +261,13 @@ func (s *Service) Generate(ctx context.Context, req Request) (Result, error) {
 		if prov, err = s.provider(row); err != nil {
 			return err
 		}
+		if hashtagTasks[req.Task] {
+			sets, err := q.ListHashtagSets(ctx, store.ListHashtagSetsParams{WorkspaceID: req.WorkspaceID, BrandID: req.BrandID})
+			if err != nil {
+				return err
+			}
+			settings.HashtagRules = withSavedSets(settings.HashtagRules, sets)
+		}
 		prompt = buildPrompt(settings, task, req)
 		prompt.Model = model.Name
 		month := monthOf(s.Now(), brand.Timezone)

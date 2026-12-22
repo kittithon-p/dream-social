@@ -1924,7 +1924,10 @@
     "brand.posting_schedule_update": "แก้ตารางเผยแพร่",
     "brand.posting_slot_create": "เพิ่มเวลาโพสต์ประจำ",
     "brand.posting_slot_delete": "ลบเวลาโพสต์ประจำ",
-    "social_account.health": "การตรวจบัญชีประจำวันเปลี่ยนสถานะ"
+    "social_account.health": "การตรวจบัญชีประจำวันเปลี่ยนสถานะ",
+    "brand.hashtag_set_create": "บันทึกชุดแฮชแท็ก",
+    "brand.hashtag_set_update": "แก้ชุดแฮชแท็ก",
+    "brand.hashtag_set_delete": "ลบชุดแฮชแท็ก"
   },
   "languagePicker": {
     "search": "ค้นหาภาษา",
@@ -2798,5 +2801,19 @@
       "override": "แพ็กเกจที่คุณกำหนด",
       "noOverride": "ไม่กำหนด"
     }
+  },
+  "hashtagSets": {
+    "title": "ชุดแฮชแท็ก",
+    "hint": "กลุ่มแฮชแท็กที่บันทึกไว้ แทรกในโพสต์ได้ด้วยคลิกเดียว",
+    "empty": "ยังไม่มีชุดที่บันทึก",
+    "add": "เพิ่มชุด",
+    "name": "ชื่อ",
+    "edit": "แก้ {name}",
+    "remove": "ลบ {name}",
+    "deleteTitle": "ลบ “{name}” หรือไม่",
+    "deleteBody": "โพสต์ที่ใช้แฮชแท็กเหล่านี้แล้วยังคงอยู่เหมือนเดิม",
+    "deleted": "ลบชุดแล้ว",
+    "saved": "บันทึกชุดแล้ว",
+    "insert": "แทรกชุด {name}"
   }
 }

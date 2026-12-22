@@ -1918,7 +1918,10 @@
     "brand.posting_schedule_update": "Cambió el calendario de publicación",
     "brand.posting_slot_create": "Añadió horarios de publicación",
     "brand.posting_slot_delete": "Eliminó un horario de publicación",
-    "social_account.health": "La revisión diaria cambió un estado"
+    "social_account.health": "La revisión diaria cambió un estado",
+    "brand.hashtag_set_create": "Guardó un grupo de hashtags",
+    "brand.hashtag_set_update": "Cambió un grupo de hashtags",
+    "brand.hashtag_set_delete": "Eliminó un grupo de hashtags"
   },
   "languagePicker": {
     "search": "Buscar idiomas",
@@ -2653,5 +2656,19 @@
       "post.review_requested": "Revisión solicitada",
       "approval.decided": "Aprobación decidida"
     }
+  },
+  "hashtagSets": {
+    "title": "Grupos de hashtags",
+    "hint": "Grupos de hashtags guardados para insertarlos en las publicaciones con un clic.",
+    "empty": "Aún no hay grupos guardados.",
+    "add": "Añadir grupo",
+    "name": "Nombre",
+    "edit": "Editar {name}",
+    "remove": "Eliminar {name}",
+    "deleteTitle": "¿Eliminar «{name}»?",
+    "deleteBody": "Las publicaciones que ya usan estos hashtags los conservan.",
+    "deleted": "Grupo eliminado",
+    "saved": "Grupo guardado",
+    "insert": "Insertar grupo {name}"
   }
 }

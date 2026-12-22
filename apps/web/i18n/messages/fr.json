@@ -1918,7 +1918,10 @@
     "brand.posting_schedule_update": "A modifié le planning de publication",
     "brand.posting_slot_create": "A ajouté des créneaux de publication",
     "brand.posting_slot_delete": "A supprimé un créneau de publication",
-    "social_account.health": "La vérification quotidienne a changé un statut"
+    "social_account.health": "La vérification quotidienne a changé un statut",
+    "brand.hashtag_set_create": "A enregistré un groupe de hashtags",
+    "brand.hashtag_set_update": "A modifié un groupe de hashtags",
+    "brand.hashtag_set_delete": "A supprimé un groupe de hashtags"
   },
   "languagePicker": {
     "search": "Rechercher une langue",
@@ -2653,5 +2656,19 @@
       "post.review_requested": "Relecture demandée",
       "approval.decided": "Décision d’approbation"
     }
+  },
+  "hashtagSets": {
+    "title": "Groupes de hashtags",
+    "hint": "Des groupes de hashtags enregistrés, à insérer dans les publications en un clic.",
+    "empty": "Aucun groupe enregistré.",
+    "add": "Ajouter un groupe",
+    "name": "Nom",
+    "edit": "Modifier {name}",
+    "remove": "Supprimer {name}",
+    "deleteTitle": "Supprimer « {name} » ?",
+    "deleteBody": "Les publications qui utilisent déjà ces hashtags les conservent.",
+    "deleted": "Groupe supprimé",
+    "saved": "Groupe enregistré",
+    "insert": "Insérer le groupe {name}"
   }
 }
