@@ -66,6 +66,14 @@ func optString(s string) *string {
 
 // --- Dynamic Client Registration (RFC 7591) ------------------------------------------------------------------------
 
+// clip cuts s to at most max characters.
+func clip(s string, max int) string {
+	if r := []rune(s); len(r) > max {
+		return string(r[:max])
+	}
+	return s
+}
+
 type dcrRequest struct {
 	RedirectURIs            []string `json:"redirect_uris"`
 	ClientName              string   `json:"client_name"`
@@ -143,8 +151,11 @@ func (s *Service) handleRegister(w http.ResponseWriter, r *http.Request) {
 	if len([]rune(name)) > 200 {
 		name = string([]rune(name)[:200])
 	}
+	// Free text from an unauthenticated caller is bounded before it is stored or echoed.
+	req.ApplicationType, req.SoftwareID = clip(req.ApplicationType, 40), clip(req.SoftwareID, 200)
+	req.SoftwareVersion, req.Scope = clip(req.SoftwareVersion, 100), clip(req.Scope, 1000)
 	meta, _ := json.Marshal(map[string]any{"application_type": req.ApplicationType, "software_id": req.SoftwareID,
-		"software_version": req.SoftwareVersion, "grant_types": req.GrantTypes, "scope": req.Scope})
+		"software_version": req.SoftwareVersion, "grant_types": uniqueStrings(req.GrantTypes), "scope": req.Scope})
 	var ip *netip.Addr
 	if a := httpx.ClientIP(r.Context()); a.IsValid() {
 		ip = &a

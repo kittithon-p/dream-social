@@ -41,6 +41,8 @@ const (
 	resetTokenTTL  = time.Hour
 	invitationTTL  = 7 * 24 * time.Hour
 	recoveryCodesN = 10
+	maxEmailLen    = 254 // RFC 5321 path limit, the same as the users table
+	maxCodeLen     = 64  // one-time and recovery codes are far shorter
 )
 
 // Rate-limit rules. Keys are IPs, e-mails, session ids or API-key ids.

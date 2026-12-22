@@ -80,6 +80,9 @@ func (s *Service) handleInvitationAccept(w http.ResponseWriter, r *http.Request)
 	if req.Token == "" || len(req.Token) > 200 {
 		return errInvalidInvitation
 	}
+	if len(req.Password) > 1024 {
+		return httpx.Validation{"password": "too long"}.Err()
+	}
 	caller := identity.PrincipalFrom(ctx)
 	var (
 		wsID       uuid.UUID

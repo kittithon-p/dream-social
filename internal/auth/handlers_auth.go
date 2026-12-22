@@ -55,6 +55,8 @@ func (s *Service) handleLogin(w http.ResponseWriter, r *http.Request) error {
 	email := strings.ToLower(strings.TrimSpace(req.Email))
 	v := httpx.Validation{}
 	v.Check(email != "", "email", "required")
+	// Refused before it is used as a limiter key or written to the audit log.
+	v.Check(len(email) <= maxEmailLen, "email", "too long")
 	v.Check(req.Password != "", "password", "required")
 	v.Check(len(req.Password) <= 1024, "password", "too long")
 	if err := v.Err(); err != nil {
@@ -142,6 +144,9 @@ func (s *Service) handleMFAVerify(w http.ResponseWriter, r *http.Request) error 
 	}
 	if (req.Code == "") == (req.RecoveryCode == "") {
 		return httpx.Validation{"code": "provide either code or recovery_code"}.Err()
+	}
+	if len(req.Code) > maxCodeLen || len(req.RecoveryCode) > maxCodeLen {
+		return httpx.Validation{"code": "too long"}.Err()
 	}
 	if err := s.limit(ctx, ruleMFA, si.ID.String()); err != nil {
 		_, _ = s.q().RevokeSession(ctx, store.RevokeSessionParams{ID: si.ID, UserID: si.UserID, Reason: ptr("mfa_rate_limited")})

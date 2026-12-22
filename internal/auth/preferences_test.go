@@ -10,7 +10,7 @@ func TestClientPreferences(t *testing.T) {
 		{"Europe/Berlin", "de-DE,de;q=0.9,en;q=0.8", "UTC", "en", "Europe/Berlin", "en"},
 		{"Asia/Bangkok", "th-TH,th;q=0.9", "UTC", "en", "Asia/Bangkok", "th"},
 		{"Not/AZone", "da", "America/Lima", "th", "America/Lima", "th"},
-		{"Europe/Paris", "de, th;q=0.8", "UTC", "en", "Europe/Paris", "th"}, // German is not enabled yet
+		{"Europe/Paris", "da, th;q=0.8", "UTC", "en", "Europe/Paris", "th"}, // a language the app does not have
 		{"", "", "", "", "UTC", "en"},
 	} {
 		r := httptest.NewRequest("POST", "/", nil)
