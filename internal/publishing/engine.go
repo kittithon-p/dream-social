@@ -127,7 +127,7 @@ type Options struct {
 	BackoffCap            time.Duration // default 1h
 	JobLease              time.Duration // job + account lease, renewed while the provider runs, default 2m
 	LeaseRenew            time.Duration // heartbeat interval, default 30s
-	LeaseBusyDelay        time.Duration // account lease held by another job: retry in, default 30s
+	LeaseBusyDelay        time.Duration // account lease held by another job: retry in, default 5s
 	PauseRecheckDelay     time.Duration // paused target re-check, default 5m
 	RefreshSkew           time.Duration // refresh tokens expiring within, default 5m
 	RefreshTimeout        time.Duration // default 15s
@@ -157,7 +157,7 @@ func (o *Options) defaults() {
 	def(&o.BackoffCap, time.Hour)
 	def(&o.JobLease, 2*time.Minute)
 	def(&o.LeaseRenew, 30*time.Second)
-	def(&o.LeaseBusyDelay, 30*time.Second)
+	def(&o.LeaseBusyDelay, 5*time.Second)
 	def(&o.PauseRecheckDelay, 5*time.Minute)
 	def(&o.RefreshSkew, 5*time.Minute)
 	def(&o.RefreshTimeout, 15*time.Second)

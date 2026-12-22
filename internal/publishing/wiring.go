@@ -43,7 +43,9 @@ func (e *Engine) Periodic(s *scheduler.Scheduler, queue Enqueuer) {
 	// Renews tokens before they expire and warns about those only a person can renew.
 	s.Every("token_refresh", time.Hour, e.MaintainTokens)
 	s.Every("account_health", 5*time.Minute, e.CheckAccounts)
-	s.Every("publishing_dispatch", 5*time.Second, func(ctx context.Context) error {
+	// Each account has one job out at a time (ClaimDueJobs), so this interval is also how soon the next post of a
+	// backlog follows the one before.
+	s.Every("publishing_dispatch", time.Second, func(ctx context.Context) error {
 		_, err := e.Dispatch(ctx, queue)
 		return err
 	})

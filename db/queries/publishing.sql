@@ -11,10 +11,20 @@ SELECT * FROM publishing_jobs WHERE id = $1;
 SELECT * FROM publishing_jobs WHERE id = $1 FOR UPDATE;
 
 -- ClaimDueJobs hands due jobs to this dispatcher. SKIP LOCKED makes concurrent schedulers safe; the lease lets a
--- crashed worker's job be recovered by RecoverStaleJobs.
+-- crashed worker's job be recovered by RecoverStaleJobs. An account publishes one post at a time, so only one job of
+-- each account is handed out: the one planned first. Handing out all of them would make them collide and wait, and the
+-- order would be left to chance.
 -- name: ClaimDueJobs :many
 UPDATE publishing_jobs SET status = 'dispatched', dispatched_at = now(), locked_by = @locked_by, locked_until = now() + make_interval(secs => @lease_seconds::float8)
-WHERE id IN (SELECT id FROM publishing_jobs WHERE status IN ('queued', 'retry_wait') AND run_at <= now() ORDER BY priority DESC, run_at LIMIT @row_limit FOR UPDATE SKIP LOCKED)
+WHERE id IN (
+  SELECT j.id FROM publishing_jobs j
+  WHERE j.status IN ('queued', 'retry_wait') AND j.run_at <= now() AND j.id IN (
+    SELECT DISTINCT ON (d.social_account_id) d.id
+    FROM publishing_jobs d JOIN post_targets t ON t.id = d.post_target_id
+    WHERE d.status IN ('queued', 'retry_wait') AND d.run_at <= now()
+      AND NOT EXISTS (SELECT 1 FROM publishing_jobs o WHERE o.social_account_id = d.social_account_id AND o.status IN ('dispatched', 'running'))
+    ORDER BY d.social_account_id, d.priority DESC, COALESCE(t.scheduled_at, d.run_at), d.created_at, d.id)
+  ORDER BY j.priority DESC, j.run_at LIMIT @row_limit FOR UPDATE OF j SKIP LOCKED)
 RETURNING *;
 
 -- name: StartJob :one

@@ -45,7 +45,15 @@ func (q *Queries) CheckpointAttempt(ctx context.Context, arg CheckpointAttemptPa
 
 const claimDueJobs = `-- name: ClaimDueJobs :many
 UPDATE publishing_jobs SET status = 'dispatched', dispatched_at = now(), locked_by = $1, locked_until = now() + make_interval(secs => $2::float8)
-WHERE id IN (SELECT id FROM publishing_jobs WHERE status IN ('queued', 'retry_wait') AND run_at <= now() ORDER BY priority DESC, run_at LIMIT $3 FOR UPDATE SKIP LOCKED)
+WHERE id IN (
+  SELECT j.id FROM publishing_jobs j
+  WHERE j.status IN ('queued', 'retry_wait') AND j.run_at <= now() AND j.id IN (
+    SELECT DISTINCT ON (d.social_account_id) d.id
+    FROM publishing_jobs d JOIN post_targets t ON t.id = d.post_target_id
+    WHERE d.status IN ('queued', 'retry_wait') AND d.run_at <= now()
+      AND NOT EXISTS (SELECT 1 FROM publishing_jobs o WHERE o.social_account_id = d.social_account_id AND o.status IN ('dispatched', 'running'))
+    ORDER BY d.social_account_id, d.priority DESC, COALESCE(t.scheduled_at, d.run_at), d.created_at, d.id)
+  ORDER BY j.priority DESC, j.run_at LIMIT $3 FOR UPDATE OF j SKIP LOCKED)
 RETURNING id, workspace_id, brand_id, post_target_id, social_account_id, kind, status, run_at, priority, attempt_count, max_attempts, provider_idempotency_key, locked_by, locked_until, fencing_token, dispatched_at, started_at, finished_at, last_error_kind, last_error_code, last_error_message, created_by_type, created_by_user_id, created_at, updated_at, trace_parent, answer_lost
 `
 
@@ -56,7 +64,9 @@ type ClaimDueJobsParams struct {
 }
 
 // ClaimDueJobs hands due jobs to this dispatcher. SKIP LOCKED makes concurrent schedulers safe; the lease lets a
-// crashed worker's job be recovered by RecoverStaleJobs.
+// crashed worker's job be recovered by RecoverStaleJobs. An account publishes one post at a time, so only one job of
+// each account is handed out: the one planned first. Handing out all of them would make them collide and wait, and the
+// order would be left to chance.
 func (q *Queries) ClaimDueJobs(ctx context.Context, arg ClaimDueJobsParams) ([]PublishingJob, error) {
 	rows, err := q.db.Query(ctx, claimDueJobs, arg.LockedBy, arg.LeaseSeconds, arg.RowLimit)
 	if err != nil {

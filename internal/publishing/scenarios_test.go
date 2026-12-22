@@ -599,10 +599,10 @@ func TestScenario11ContentExpiredWhileQueued(t *testing.T) {
 // §16 scenario 13: concurrent dispatchers never claim the same job.
 func TestScenario13ConcurrentDispatchers(t *testing.T) {
 	e := newEnv(t, Options{DispatchBatch: 4})
-	accts := []store.SocialAccount{e.account("mock", ""), e.account("mock", ""), e.account("mock", "")}
+	// One account each: an account has only one job handed out at a time.
 	const total = 30
-	for i := range total {
-		e.publishNow(e.f.Post(t, e.spec(accts[i%len(accts)])))
+	for range total {
+		e.publishNow(e.f.Post(t, e.spec(e.account("mock", ""))))
 	}
 	dispatchers := []*Engine{e.eng, e.restart(), e.restart(), e.restart()}
 	queues := make([]*fakeQueue, len(dispatchers))
@@ -658,12 +658,15 @@ func TestScenario15DowntimeCatchUp(t *testing.T) {
 	if _, err := worker.RecoverStale(e.ctx); err != nil {
 		t.Fatal(err)
 	}
-	if n, err := worker.Dispatch(e.ctx, queue); err != nil || n != 2 {
-		t.Fatalf("dispatch after downtime: %d %v", n, err)
-	}
-	for _, id := range queue.take() {
-		if err := worker.ProcessJob(e.ctx, id); err != nil {
-			t.Fatal(err)
+	// Both are of one account, so they go out one after the other.
+	for range 2 {
+		if n, err := worker.Dispatch(e.ctx, queue); err != nil || n != 1 {
+			t.Fatalf("dispatch after downtime: %d %v", n, err)
+		}
+		for _, id := range queue.take() {
+			if err := worker.ProcessJob(e.ctx, id); err != nil {
+				t.Fatal(err)
+			}
 		}
 	}
 	e.expectTarget(due.Targets[0].ID, StatusPublished)
