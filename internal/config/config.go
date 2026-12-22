@@ -315,6 +315,9 @@ func (c *Config) validate() error {
 	if c.Publishing.MaxAttempts < 1 || c.Publishing.MaxAttempts > 20 {
 		errs = append(errs, errors.New("PUBLISH_MAX_ATTEMPTS must be 1-20"))
 	}
+	if c.Publishing.OverdueAfter < time.Hour {
+		errs = append(errs, errors.New("PUBLISH_OVERDUE_AFTER must be at least 1h"))
+	}
 	if c.IsProduction() {
 		if c.Publishing.AllowMockProvider {
 			errs = append(errs, errors.New("ALLOW_MOCK_PROVIDER must be false in production"))

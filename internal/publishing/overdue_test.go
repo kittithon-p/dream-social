@@ -87,4 +87,22 @@ func TestAPostMoreThanADayLateWaitsForAPerson(t *testing.T) {
 		t.Fatal(err)
 	}
 	e.expectTarget(third.Targets[0].ID, StatusScheduled)
+
+	// A post already waiting for its own decision is not taken along by a later resume.
+	fourth := e.f.Post(t, e.spec(acct))
+	e.publishNow(fourth)
+	late(fourth.Targets[0].ID, 48)
+	e.process(fourth.Targets[0].ID)
+	held(fourth.Targets[0].ID)
+	pause = e.pause(&acct)
+	if err := e.tx(func(q *store.Queries) error {
+		if _, err := q.ResumeQueuePause(e.ctx, store.ResumeQueuePauseParams{WorkspaceID: e.f.WorkspaceID, ID: pause.ID}); err != nil {
+			return err
+		}
+		_, err := e.eng.ApplyResume(e.ctx, q, pause)
+		return err
+	}); err != nil {
+		t.Fatal(err)
+	}
+	held(fourth.Targets[0].ID)
 }

@@ -987,6 +987,10 @@ func (e *Engine) applyResume(ctx context.Context, q *store.Queries, pause store.
 		if cur.Status != StatusPaused {
 			continue
 		}
+		// Waiting for a decision about being late: no resume makes it, also not one of another pause.
+		if cur.StatusReasonCode != nil && *cur.StatusReasonCode == reasonOverdue {
+			continue
+		}
 		// A worker is looking at this one right now; it checks the pauses itself and needs no help here.
 		if busy, err := e.jobRunning(ctx, q, t.ID); err != nil {
 			return n, err
