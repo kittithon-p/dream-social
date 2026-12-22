@@ -8,10 +8,14 @@ import (
 	"errors"
 	"fmt"
 	"net/http"
+	"strings"
 	"time"
+
+	"github.com/google/uuid"
 
 	"github.com/kittithon-p/dream-social/internal/platform/db"
 	"github.com/kittithon-p/dream-social/internal/platform/httpx"
+	"github.com/kittithon-p/dream-social/internal/rbac"
 	"github.com/kittithon-p/dream-social/internal/store"
 )
 
@@ -27,7 +31,8 @@ var targetStatuses = map[string][]string{TriggerPostPublished: {"PUBLISHED"}, Tr
 // minute as a scheduler job. Every event has a stable key, so running it again does nothing.
 func (s *Service) Tick(ctx context.Context) error {
 	var errs []error
-	for _, trigger := range []string{TriggerScheduled, TriggerDeadline, TriggerTokenExpiring, TriggerPostPublished, TriggerPostFailed} {
+	for _, trigger := range []string{TriggerScheduled, TriggerDeadline, TriggerTokenExpiring, TriggerPostPublished, TriggerPostFailed,
+		TriggerEngagement} {
 		list, err := s.q().AutoListByTrigger(ctx, trigger)
 		if err != nil {
 			return err
@@ -94,6 +99,12 @@ func (s *Service) tickOne(ctx context.Context, a store.Automation) error {
 			ev.Key, ev.Note = fmt.Sprintf("token:%s:%d", t.ID, t.ExpiresAt.Unix()), t.DisplayName
 			events = append(events, ev)
 		}
+	case TriggerEngagement:
+		list, err := s.thresholdEvents(ctx, q, a, cfg, base)
+		if err != nil {
+			return err
+		}
+		events = list
 	default:
 		// Only what happened after the rule was created, so a new rule does not act on the backlog.
 		since := now.Add(-eventWindow)
@@ -173,16 +184,51 @@ func (s *Service) settle(ctx context.Context, run store.AutomationRun, giveUp st
 		if giveUp == "" {
 			var done bool
 			var err error
-			if done, detail, err = s.trySchedule(ctx, q, *out.PostID); err != nil || !done {
+			if out.Deadline != nil {
+				moved, err := s.deadlineMoved(ctx, q, run.WorkspaceID, out)
+				if err != nil {
+					return err
+				}
+				if moved {
+					out.PendingSchedule = false
+					out.Steps = append(out.Steps, Step{Type: ActionReminder, Status: "skipped", Detail: "the deadline changed; not scheduled"})
+					if err := s.tellNotScheduled(ctx, q, run, *out.PostID, "the deadline changed; not scheduled"); err != nil {
+						return err
+					}
+					return s.saveOutput(ctx, q, run, out)
+				}
+			}
+			if done, detail, err = s.trySchedule(ctx, q, *out.PostID, out.ScheduleAt); err != nil || !done {
 				return err
 			}
 		}
 		out.PendingSchedule = false
 		out.Steps = append(out.Steps, Step{Type: ActionSchedulePost, Status: "done", Detail: detail})
-		raw, err := json.Marshal(out)
-		if err != nil {
-			return err
+		if giveUp != "" || strings.HasPrefix(detail, "missed") {
+			if err := s.tellNotScheduled(ctx, q, run, *out.PostID, detail); err != nil {
+				return err
+			}
 		}
-		return q.AutoFinishRun(ctx, store.AutoFinishRunParams{Status: run.Status, Output: raw, Error: run.Error, ID: run.ID})
+		return s.saveOutput(ctx, q, run, out)
 	})
+}
+
+func (s *Service) saveOutput(ctx context.Context, q *store.Queries, run store.AutomationRun, out Output) error {
+	raw, err := json.Marshal(out)
+	if err != nil {
+		return err
+	}
+	return q.AutoFinishRun(ctx, store.AutoFinishRunParams{Status: run.Status, Output: raw, Error: run.Error, ID: run.ID})
+}
+
+// tellNotScheduled tells the people who can schedule that a post of a rule will not go out by itself.
+func (s *Service) tellNotScheduled(ctx context.Context, q *store.Queries, run store.AutomationRun, postID uuid.UUID, detail string) error {
+	a, err := q.AutoGet(ctx, store.AutoGetParams{WorkspaceID: run.WorkspaceID, ID: run.AutomationID})
+	if db.IsNotFound(err) {
+		return nil
+	}
+	if err != nil {
+		return err
+	}
+	return s.send(ctx, q, a, "automation_failed", "โพสต์ไม่ได้ถูกตั้งเวลา: "+a.Name, detail, "/posts/"+postID.String(), rbac.PermPostsSchedule)
 }

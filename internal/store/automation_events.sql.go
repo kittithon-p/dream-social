@@ -12,6 +12,40 @@ import (
 	"github.com/google/uuid"
 )
 
+const autoGetByID = `-- name: AutoGetByID :one
+SELECT id, workspace_id, brand_id, name, description, trigger_type, trigger_config, conditions, actions, status, max_runs_per_hour, version, created_by_type, created_by_user_id, last_run_at, created_at, updated_at, deleted_at, updated_by_user_id, ai_authored, webhook_secret_enc FROM automations WHERE id = $1 AND deleted_at IS NULL
+`
+
+// Inbound webhooks only: the rule id selects the secret, the workspace comes from the row.
+func (q *Queries) AutoGetByID(ctx context.Context, id uuid.UUID) (Automation, error) {
+	row := q.db.QueryRow(ctx, autoGetByID, id)
+	var i Automation
+	err := row.Scan(
+		&i.ID,
+		&i.WorkspaceID,
+		&i.BrandID,
+		&i.Name,
+		&i.Description,
+		&i.TriggerType,
+		&i.TriggerConfig,
+		&i.Conditions,
+		&i.Actions,
+		&i.Status,
+		&i.MaxRunsPerHour,
+		&i.Version,
+		&i.CreatedByType,
+		&i.CreatedByUserID,
+		&i.LastRunAt,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.DeletedAt,
+		&i.UpdatedByUserID,
+		&i.AiAuthored,
+		&i.WebhookSecretEnc,
+	)
+	return i, err
+}
+
 const autoGetRun = `-- name: AutoGetRun :one
 SELECT id, workspace_id, automation_id, automation_version, trigger_event, dedupe_key, chain, chain_depth, status, input, output, error, started_at, finished_at FROM automation_runs WHERE workspace_id = $1 AND id = $2
 `
@@ -45,7 +79,7 @@ func (q *Queries) AutoGetRun(ctx context.Context, arg AutoGetRunParams) (Automat
 
 const autoListByTrigger = `-- name: AutoListByTrigger :many
 
-SELECT id, workspace_id, brand_id, name, description, trigger_type, trigger_config, conditions, actions, status, max_runs_per_hour, version, created_by_type, created_by_user_id, last_run_at, created_at, updated_at, deleted_at, updated_by_user_id, ai_authored FROM automations WHERE trigger_type = $1 AND status = 'active' AND deleted_at IS NULL ORDER BY id
+SELECT id, workspace_id, brand_id, name, description, trigger_type, trigger_config, conditions, actions, status, max_runs_per_hour, version, created_by_type, created_by_user_id, last_run_at, created_at, updated_at, deleted_at, updated_by_user_id, ai_authored, webhook_secret_enc FROM automations WHERE trigger_type = $1 AND status = 'active' AND deleted_at IS NULL ORDER BY id
 `
 
 // Event sources and helpers of internal/automation.
@@ -79,6 +113,7 @@ func (q *Queries) AutoListByTrigger(ctx context.Context, triggerType string) ([]
 			&i.DeletedAt,
 			&i.UpdatedByUserID,
 			&i.AiAuthored,
+			&i.WebhookSecretEnc,
 		); err != nil {
 			return nil, err
 		}
@@ -192,10 +227,74 @@ func (q *Queries) AutoListExpiringTokens(ctx context.Context, arg AutoListExpiri
 	return items, nil
 }
 
+const autoListLatestMetrics = `-- name: AutoListLatestMetrics :many
+SELECT DISTINCT ON (s.post_target_id) s.post_target_id, t.post_id, s.impressions, s.reach, s.views, s.likes, s.comments, s.shares, s.engagements
+FROM analytics_snapshots s JOIN post_targets t ON t.id = s.post_target_id
+WHERE s.workspace_id = $1 AND s.brand_id = $2 AND NOT s.is_simulated AND s.fetched_at > $3
+  AND t.published_at > $4
+ORDER BY s.post_target_id, s.metric_date DESC
+`
+
+type AutoListLatestMetricsParams struct {
+	WorkspaceID    uuid.UUID  `json:"workspace_id"`
+	BrandID        uuid.UUID  `json:"brand_id"`
+	FetchedAfter   time.Time  `json:"fetched_after"`
+	PublishedAfter *time.Time `json:"published_after"`
+}
+
+type AutoListLatestMetricsRow struct {
+	PostTargetID uuid.UUID `json:"post_target_id"`
+	PostID       uuid.UUID `json:"post_id"`
+	Impressions  *int64    `json:"impressions"`
+	Reach        *int64    `json:"reach"`
+	Views        *int64    `json:"views"`
+	Likes        *int64    `json:"likes"`
+	Comments     *int64    `json:"comments"`
+	Shares       *int64    `json:"shares"`
+	Engagements  *int64    `json:"engagements"`
+}
+
+// The newest real (never simulated) numbers of each published target of a brand, fetched after the given instant.
+func (q *Queries) AutoListLatestMetrics(ctx context.Context, arg AutoListLatestMetricsParams) ([]AutoListLatestMetricsRow, error) {
+	rows, err := q.db.Query(ctx, autoListLatestMetrics,
+		arg.WorkspaceID,
+		arg.BrandID,
+		arg.FetchedAfter,
+		arg.PublishedAfter,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []AutoListLatestMetricsRow{}
+	for rows.Next() {
+		var i AutoListLatestMetricsRow
+		if err := rows.Scan(
+			&i.PostTargetID,
+			&i.PostID,
+			&i.Impressions,
+			&i.Reach,
+			&i.Views,
+			&i.Likes,
+			&i.Comments,
+			&i.Shares,
+			&i.Engagements,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const autoListPendingSchedules = `-- name: AutoListPendingSchedules :many
 SELECT r.id, r.workspace_id, r.automation_id, r.automation_version, r.trigger_event, r.dedupe_key, r.chain, r.chain_depth, r.status, r.input, r.output, r.error, r.started_at, r.finished_at FROM automation_runs r JOIN automations a ON a.id = r.automation_id AND a.status = 'active' AND a.deleted_at IS NULL
   JOIN posts p ON p.id = (r.output ->> 'post_id')::uuid AND p.status NOT IN ('DRAFT', 'PENDING_REVIEW')
-WHERE r.output ->> 'pending_schedule' = 'true' AND r.status IN ('succeeded', 'needs_review') AND r.started_at > $1
+WHERE r.output ->> 'pending_schedule' = 'true' AND r.status IN ('succeeded', 'needs_review')
+  AND (r.started_at > $1 OR r.output ->> 'schedule_at' IS NOT NULL) -- a deadline can be months away
 ORDER BY r.id LIMIT 200
 `
 
@@ -363,6 +462,27 @@ func (q *Queries) AutoLockRunningRun(ctx context.Context, id uuid.UUID) (uuid.UU
 	return id_2, err
 }
 
+const autoReminderExists = `-- name: AutoReminderExists :one
+SELECT EXISTS (SELECT 1 FROM automation_runs r
+  WHERE r.workspace_id = $1 AND r.output ->> 'reminder_key' = $2::text
+    AND NOT EXISTS (SELECT 1 FROM audit_logs l WHERE l.workspace_id = r.workspace_id AND l.target_type = 'post' AND l.target_id = r.output ->> 'post_id'
+      AND l.action = 'post.source_sync' AND l.metadata ->> 'removed' = 'true' AND (l.metadata ->> 'stopped_targets')::int > 0))
+`
+
+type AutoReminderExistsParams struct {
+	WorkspaceID uuid.UUID `json:"workspace_id"`
+	ReminderKey string    `json:"reminder_key"`
+}
+
+// A reminder that was made stays made, also after a person cancelled or deleted it. Only one that was stopped because
+// its article was withdrawn may be made again.
+func (q *Queries) AutoReminderExists(ctx context.Context, arg AutoReminderExistsParams) (bool, error) {
+	row := q.db.QueryRow(ctx, autoReminderExists, arg.WorkspaceID, arg.ReminderKey)
+	var exists bool
+	err := row.Scan(&exists)
+	return exists, err
+}
+
 const autoRestartRun = `-- name: AutoRestartRun :one
 UPDATE automation_runs SET status = 'running', started_at = now(), finished_at = NULL, error = NULL WHERE id = $1 AND status = 'failed' RETURNING id, workspace_id, automation_id, automation_version, trigger_event, dedupe_key, chain, chain_depth, status, input, output, error, started_at, finished_at
 `
@@ -421,7 +541,7 @@ func (q *Queries) AutoRunByPost(ctx context.Context, arg AutoRunByPostParams) (A
 }
 
 const autoSetAuthor = `-- name: AutoSetAuthor :one
-UPDATE automations SET updated_by_user_id = $1, ai_authored = $2 WHERE id = $3 RETURNING id, workspace_id, brand_id, name, description, trigger_type, trigger_config, conditions, actions, status, max_runs_per_hour, version, created_by_type, created_by_user_id, last_run_at, created_at, updated_at, deleted_at, updated_by_user_id, ai_authored
+UPDATE automations SET updated_by_user_id = $1, ai_authored = $2 WHERE id = $3 RETURNING id, workspace_id, brand_id, name, description, trigger_type, trigger_config, conditions, actions, status, max_runs_per_hour, version, created_by_type, created_by_user_id, last_run_at, created_at, updated_at, deleted_at, updated_by_user_id, ai_authored, webhook_secret_enc
 `
 
 type AutoSetAuthorParams struct {
@@ -454,6 +574,21 @@ func (q *Queries) AutoSetAuthor(ctx context.Context, arg AutoSetAuthorParams) (A
 		&i.DeletedAt,
 		&i.UpdatedByUserID,
 		&i.AiAuthored,
+		&i.WebhookSecretEnc,
 	)
 	return i, err
+}
+
+const autoSetWebhookSecret = `-- name: AutoSetWebhookSecret :exec
+UPDATE automations SET webhook_secret_enc = $1 WHERE id = $2
+`
+
+type AutoSetWebhookSecretParams struct {
+	WebhookSecretEnc *string   `json:"webhook_secret_enc"`
+	ID               uuid.UUID `json:"id"`
+}
+
+func (q *Queries) AutoSetWebhookSecret(ctx context.Context, arg AutoSetWebhookSecretParams) error {
+	_, err := q.db.Exec(ctx, autoSetWebhookSecret, arg.WebhookSecretEnc, arg.ID)
+	return err
 }

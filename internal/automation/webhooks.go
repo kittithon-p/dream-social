@@ -38,6 +38,8 @@ func (s *Service) RegisterHandlers(m map[string]outbox.Handler) {
 	m[TopicWebhook] = s.deliver
 	m[TopicRun] = s.handleRun
 	m[TopicCancel] = s.handleCancel
+	m[TopicFire] = s.handleFire
+	m[TopicUpdate] = s.handleUpdatePost
 }
 
 func (s *Service) queueWebhook(ctx context.Context, q *store.Queries, a store.Automation, runID uuid.UUID, step int, webhookID uuid.UUID, ev Event, postID *uuid.UUID) error {

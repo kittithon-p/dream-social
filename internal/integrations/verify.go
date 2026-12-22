@@ -77,3 +77,9 @@ func verifyGeneric(header string, body []byte, secrets [][]byte, now time.Time) 
 	}
 	return "", errBadSignature
 }
+
+// VerifySignature checks an inbound "X-DS-Signature: t=<seconds>,v1=<hex>" header for other modules that receive signed
+// webhooks. It returns the signed timestamp, which together with the body identifies the delivery.
+func VerifySignature(header string, body, secret []byte, now time.Time) (string, error) {
+	return verifyGeneric(header, body, [][]byte{secret}, now)
+}

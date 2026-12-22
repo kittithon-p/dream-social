@@ -224,26 +224,27 @@ type AuditLog struct {
 }
 
 type Automation struct {
-	ID              uuid.UUID       `json:"id"`
-	WorkspaceID     uuid.UUID       `json:"workspace_id"`
-	BrandID         uuid.UUID       `json:"brand_id"`
-	Name            string          `json:"name"`
-	Description     string          `json:"description"`
-	TriggerType     string          `json:"trigger_type"`
-	TriggerConfig   json.RawMessage `json:"trigger_config"`
-	Conditions      json.RawMessage `json:"conditions"`
-	Actions         json.RawMessage `json:"actions"`
-	Status          string          `json:"status"`
-	MaxRunsPerHour  int32           `json:"max_runs_per_hour"`
-	Version         int32           `json:"version"`
-	CreatedByType   string          `json:"created_by_type"`
-	CreatedByUserID *uuid.UUID      `json:"created_by_user_id"`
-	LastRunAt       *time.Time      `json:"last_run_at"`
-	CreatedAt       time.Time       `json:"created_at"`
-	UpdatedAt       time.Time       `json:"updated_at"`
-	DeletedAt       *time.Time      `json:"deleted_at"`
-	UpdatedByUserID *uuid.UUID      `json:"updated_by_user_id"`
-	AiAuthored      bool            `json:"ai_authored"`
+	ID               uuid.UUID       `json:"id"`
+	WorkspaceID      uuid.UUID       `json:"workspace_id"`
+	BrandID          uuid.UUID       `json:"brand_id"`
+	Name             string          `json:"name"`
+	Description      string          `json:"description"`
+	TriggerType      string          `json:"trigger_type"`
+	TriggerConfig    json.RawMessage `json:"trigger_config"`
+	Conditions       json.RawMessage `json:"conditions"`
+	Actions          json.RawMessage `json:"actions"`
+	Status           string          `json:"status"`
+	MaxRunsPerHour   int32           `json:"max_runs_per_hour"`
+	Version          int32           `json:"version"`
+	CreatedByType    string          `json:"created_by_type"`
+	CreatedByUserID  *uuid.UUID      `json:"created_by_user_id"`
+	LastRunAt        *time.Time      `json:"last_run_at"`
+	CreatedAt        time.Time       `json:"created_at"`
+	UpdatedAt        time.Time       `json:"updated_at"`
+	DeletedAt        *time.Time      `json:"deleted_at"`
+	UpdatedByUserID  *uuid.UUID      `json:"updated_by_user_id"`
+	AiAuthored       bool            `json:"ai_authored"`
+	WebhookSecretEnc *string         `json:"webhook_secret_enc"`
 }
 
 type AutomationRun struct {

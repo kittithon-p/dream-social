@@ -18,6 +18,7 @@ import (
 	"github.com/kittithon-p/dream-social/internal/outbox"
 	"github.com/kittithon-p/dream-social/internal/platform/db"
 	"github.com/kittithon-p/dream-social/internal/platform/httpx"
+	"github.com/kittithon-p/dream-social/internal/platform/idempotency"
 	"github.com/kittithon-p/dream-social/internal/platform/safehttp"
 	"github.com/kittithon-p/dream-social/internal/platform/security"
 	"github.com/kittithon-p/dream-social/internal/rbac"
@@ -36,6 +37,7 @@ func (s *Service) Routes(r chi.Router) {
 	r.With(manage).Delete("/automations/{automationID}", httpx.Handle(s.handleDelete))
 	r.With(manage).Post("/automations/{automationID}/pause", httpx.Handle(s.handleStatus("paused")))
 	r.With(manage).Post("/automations/{automationID}/resume", httpx.Handle(s.handleStatus("active")))
+	r.With(manage).Post("/automations/{automationID}/webhook-secret", httpx.Handle(s.handleRotateSecret))
 	r.With(manage).Post("/automations/{automationID}/dry-run", httpx.Handle(s.handleDryRun))
 	r.With(read).Get("/automations/{automationID}/runs", httpx.Handle(s.handleRuns))
 	r.With(manage).Post("/automations/{automationID}/runs/{runID}/retry", httpx.Handle(s.handleRetry))
@@ -71,11 +73,17 @@ type DTO struct {
 	MaxRunsPerHour int32           `json:"max_runs_per_hour"`
 	Version        int32           `json:"version"`
 	LastRunAt      *time.Time      `json:"last_run_at"`
+	WebhookPath    string          `json:"webhook_path,omitempty"`
+	WebhookSecret  string          `json:"webhook_secret,omitempty"` // only when it is issued
 }
 
 func toDTO(a store.Automation) DTO {
-	return DTO{ID: a.ID, BrandID: a.BrandID, Name: a.Name, Description: a.Description, TriggerType: a.TriggerType, TriggerConfig: a.TriggerConfig,
+	d := DTO{ID: a.ID, BrandID: a.BrandID, Name: a.Name, Description: a.Description, TriggerType: a.TriggerType, TriggerConfig: a.TriggerConfig,
 		Conditions: a.Conditions, Actions: a.Actions, Status: a.Status, MaxRunsPerHour: a.MaxRunsPerHour, Version: a.Version, LastRunAt: a.LastRunAt}
+	if a.TriggerType == TriggerWebhook && a.WebhookSecretEnc != nil {
+		d.WebhookPath = "/webhooks/automations/" + a.ID.String()
+	}
+	return d
 }
 
 // permission each action needs from the person who writes the rule: nobody automates what they may not do.
@@ -86,6 +94,8 @@ var actionPermission = map[string]string{
 	ActionNotify:          rbac.PermAutomationManage,
 	ActionCancelPosts:     rbac.PermPostsSchedule,
 	ActionWebhook:         rbac.PermAutomationManage,
+	ActionUpdatePost:      rbac.PermPostsDraft,
+	ActionReminder:        rbac.PermPostsSchedule,
 }
 
 func (s *Service) validate(ctx context.Context, q *store.Queries, rule *Rule) error {
@@ -105,6 +115,11 @@ func (s *Service) validate(ctx context.Context, q *store.Queries, rule *Rule) er
 		}
 	}
 	v.Check(c.DaysBefore >= 0 && c.DaysBefore <= 60, "trigger_config.days_before", "0-60")
+	if rule.TriggerType == TriggerEngagement {
+		v.Check(slices.Contains(thresholdMetrics, c.Metric), "trigger_config.metric", "one of "+strings.Join(thresholdMetrics, ", "))
+		v.Check(c.AtLeast > 0, "trigger_config.at_least", "must be more than 0")
+		v.Check(c.WindowDays >= 0 && c.WindowDays <= 90, "trigger_config.window_days", "0-90")
+	}
 	if rule.MaxRunsPerHour == 0 {
 		rule.MaxRunsPerHour = 60
 	}
@@ -119,7 +134,7 @@ func (s *Service) validate(ctx context.Context, q *store.Queries, rule *Rule) er
 		}
 	}
 	v.Check(len(rule.Actions) >= 1 && len(rule.Actions) <= 10, "actions", "between 1 and 10")
-	drafts := 0
+	drafts, reminders, schedules := 0, 0, 0
 	for i, act := range rule.Actions {
 		field := fmt.Sprintf("actions[%d]", i)
 		perm, ok := actionPermission[act.Type]
@@ -132,6 +147,19 @@ func (s *Service) validate(ctx context.Context, q *store.Queries, rule *Rule) er
 		}
 		v.Check(len([]rune(act.Template)) <= 2000 && len([]rune(act.Message)) <= 500, field, "text too long")
 		switch act.Type {
+		case ActionSchedulePost:
+			schedules++
+		case ActionReminder:
+			reminders++
+			v.Check(act.DaysBefore >= 0 && act.DaysBefore <= 60 && !act.UseAI, field, "days_before 0-60; reminders use the template")
+			for _, id := range act.AccountIDs {
+				acct, err := q.GetSocialAccount(ctx, store.GetSocialAccountParams{WorkspaceID: a.WorkspaceID, ID: id})
+				if db.IsNotFound(err) || (err == nil && acct.BrandID != rule.BrandID) {
+					v.Add(field, "account_ids must be accounts of this brand")
+				} else if err != nil {
+					return err
+				}
+			}
 		case ActionCreateDraft:
 			drafts++
 			for _, id := range act.AccountIDs {
@@ -142,6 +170,8 @@ func (s *Service) validate(ctx context.Context, q *store.Queries, rule *Rule) er
 					return err
 				}
 			}
+		case ActionUpdatePost:
+			v.Check(strings.TrimSpace(act.Template) != "" && !act.UseAI, field, "template is required; AI rewriting is not available")
 		case ActionNotify:
 			v.Check(act.Message != "", field, "message is required")
 		case ActionWebhook:
@@ -157,7 +187,9 @@ func (s *Service) validate(ctx context.Context, q *store.Queries, rule *Rule) er
 			}
 		}
 	}
-	v.Check(drafts <= 1, "actions", "at most one create_draft")
+	// A run tracks one post: a second reminder offset needs its own rule.
+	v.Check(drafts+reminders <= 1, "actions", "at most one of create_draft or create_reminder per rule")
+	v.Check(reminders == 0 || schedules == 0, "actions", "a reminder schedules itself; remove schedule_post")
 	return v.Err()
 }
 
@@ -227,6 +259,7 @@ func (s *Service) handleCreate(w http.ResponseWriter, r *http.Request) error {
 	}
 	p := identity.PrincipalFrom(ctx)
 	var out store.Automation
+	secret := ""
 	err := db.InTx(ctx, s.Pool, func(q *store.Queries) (err error) {
 		if _, err := q.GetBrand(ctx, store.GetBrandParams{WorkspaceID: a.WorkspaceID, ID: rule.BrandID}); db.IsNotFound(err) {
 			return httpx.NotFound("brand not found")
@@ -257,12 +290,20 @@ func (s *Service) handleCreate(w http.ResponseWriter, r *http.Request) error {
 		if out, err = q.AutoSetAuthor(ctx, store.AutoSetAuthorParams{UserID: &uid, AiAuthored: approval.ActorFrom(ctx).IsAI, ID: out.ID}); err != nil {
 			return err
 		}
+		if secret, err = s.ensureSecret(ctx, q, &out); err != nil {
+			return err
+		}
 		return record(ctx, q, r, out, "automation.create")
 	})
 	if err != nil {
 		return err
 	}
-	httpx.Data(w, http.StatusCreated, toDTO(out))
+	dto := toDTO(out)
+	if secret != "" {
+		idempotency.MarkSensitive(w)
+		dto.WebhookSecret = secret
+	}
+	httpx.Data(w, http.StatusCreated, dto)
 	return nil
 }
 
@@ -273,6 +314,7 @@ func (s *Service) handleReplace(w http.ResponseWriter, r *http.Request) error {
 	}
 	ctx := r.Context()
 	var out store.Automation
+	secret := ""
 	err := db.InTx(ctx, s.Pool, func(q *store.Queries) error {
 		x, err := s.load(r, q, true)
 		if err != nil {
@@ -291,12 +333,20 @@ func (s *Service) handleReplace(w http.ResponseWriter, r *http.Request) error {
 		if out, err = q.AutoSetAuthor(ctx, store.AutoSetAuthorParams{UserID: &uid, AiAuthored: approval.ActorFrom(ctx).IsAI, ID: out.ID}); err != nil {
 			return err
 		}
+		if secret, err = s.ensureSecret(ctx, q, &out); err != nil {
+			return err
+		}
 		return record(ctx, q, r, out, "automation.update")
 	})
 	if err != nil {
 		return err
 	}
-	httpx.Data(w, http.StatusOK, toDTO(out))
+	dto := toDTO(out)
+	if secret != "" {
+		idempotency.MarkSensitive(w)
+		dto.WebhookSecret = secret
+	}
+	httpx.Data(w, http.StatusOK, dto)
 	return nil
 }
 
@@ -561,6 +611,7 @@ func (s *Service) handleCreateWebhook(w http.ResponseWriter, r *http.Request) er
 	if err != nil {
 		return err
 	}
+	idempotency.MarkSensitive(w)
 	httpx.Data(w, http.StatusCreated, WebhookDTO{ID: h.ID, BrandID: h.BrandID, Name: h.Name, URL: h.Url, Secret: secret})
 	return nil
 }

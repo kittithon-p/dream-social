@@ -127,10 +127,13 @@ func New(d Deps) http.Handler {
 	mediaSvc.FileRoutes(r)
 	// Token, registration and metadata endpoints carry their own client authentication: no session cookie, no CSRF.
 	oauthSvc.PublicRoutes(r)
-	// CMS webhooks are authenticated by their signature. The body is read before that check, so senders are limited by IP.
+	// Webhooks are authenticated by their signature. The body is read before that check, so senders are limited by IP.
 	r.Group(func(r chi.Router) {
 		r.Use(limitByIP(d.Limiter, ratelimit.Rule{Name: "webhook_inbound", Max: 120, Window: time.Minute}))
 		integrationsSvc.PublicRoutes(r)
+		if d.Automation != nil {
+			d.Automation.PublicRoutes(r)
+		}
 	})
 
 	r.Route("/api/v1", func(r chi.Router) {

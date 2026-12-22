@@ -22,10 +22,13 @@ const (
 	TriggerPostPublished      = "post_published"
 	TriggerPostFailed         = "post_failed"
 	TriggerTokenExpiring      = "token_expiring" //nolint:gosec // G101: trigger name, not a credential
+	TriggerWebhook            = "webhook_received"
+	TriggerEngagement         = "engagement_threshold"
 )
 
 var triggers = []string{TriggerArticlePublished, TriggerArticleUpdated, TriggerArticleUnpublished, TriggerScheduled, TriggerDeadline,
-	TriggerPostPublished, TriggerPostFailed, TriggerTokenExpiring}
+	TriggerPostPublished, TriggerPostFailed, TriggerTokenExpiring,
+	TriggerWebhook, TriggerEngagement}
 
 // Actions.
 const (
@@ -35,13 +38,18 @@ const (
 	ActionNotify          = "send_notification"
 	ActionCancelPosts     = "cancel_post"
 	ActionWebhook         = "call_webhook"
+	ActionUpdatePost      = "update_post"
+	ActionReminder        = "create_reminder"
 )
 
 // TriggerConfig holds the settings of time based triggers.
 type TriggerConfig struct {
-	Time       string `json:"time,omitempty"`        // scheduled_time: "HH:MM" in the brand timezone
-	Weekdays   []int  `json:"weekdays,omitempty"`    // scheduled_time: 0 (Sunday) - 6; empty = every day
-	DaysBefore int    `json:"days_before,omitempty"` // deadline_approaching, token_expiring
+	Time       string  `json:"time,omitempty"`        // scheduled_time: "HH:MM" in the brand timezone
+	Weekdays   []int   `json:"weekdays,omitempty"`    // scheduled_time: 0 (Sunday) - 6; empty = every day
+	DaysBefore int     `json:"days_before,omitempty"` // deadline_approaching, token_expiring
+	Metric     string  `json:"metric,omitempty"`      // engagement_threshold
+	AtLeast    float64 `json:"at_least,omitempty"`    // engagement_threshold; a percentage for engagement_rate
+	WindowDays int     `json:"window_days,omitempty"` // engagement_threshold: posts published this recently (default 7)
 }
 
 // Condition compares one field of the event. All conditions must hold; "any" holds when one of its members does.
@@ -60,6 +68,7 @@ type Action struct {
 	UseAI      bool        `json:"use_ai,omitempty"`      // create_draft: let AI write the captions
 	Message    string      `json:"message,omitempty"`     // send_notification
 	WebhookID  *uuid.UUID  `json:"webhook_id,omitempty"`  // call_webhook
+	DaysBefore int         `json:"days_before,omitempty"` // create_reminder: days before the article's deadline
 }
 
 // Facts is what conditions are evaluated against.
@@ -210,4 +219,23 @@ func due(cfg TriggerConfig, now time.Time) (string, bool) {
 		return "", false
 	}
 	return "scheduled:" + at.Format("2006-01-02T15:04"), true
+}
+
+// Metrics usable in engagement_threshold.
+var thresholdMetrics = []string{"impressions", "reach", "views", "likes", "comments", "shares", "engagements", "engagement_rate"}
+
+// metricValue returns the value of a metric, or false when the platform did not report it. The engagement rate is
+// engagements as a percentage of reach.
+func metricValue(name string, m map[string]*int64) (float64, bool) {
+	if name == "engagement_rate" {
+		e, r := m["engagements"], m["reach"]
+		if e == nil || r == nil || *r <= 0 {
+			return 0, false
+		}
+		return float64(*e) * 100 / float64(*r), true
+	}
+	if v := m[name]; v != nil {
+		return float64(*v), true
+	}
+	return 0, false
 }

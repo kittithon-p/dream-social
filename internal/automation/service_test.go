@@ -74,6 +74,7 @@ func setup(t *testing.T, policy map[string]any) *fixture {
 		f.svc = automation.New(e.Pool, e.Keys, engine, ap, n, f.ai)
 		f.svc.Webhooks = safehttp.New(safehttp.Options{AllowPrefixes: []netip.Prefix{netip.MustParsePrefix("127.0.0.0/8")}, AllowAnyPort: true, MaxRedirects: -1})
 		f.svc.Routes(m.WS)
+		f.svc.PublicRoutes(m.Root)
 	})
 	f.o = f.env.NewOwner("owner@example.com", policy)
 	f.acct = apitest.Data[socialaccounts.AccountDTO](f.o.C.Do("POST", apitest.WS(f.o.WS, "/social-accounts/mock"), map[string]any{"brand_id": f.o.BrandA, "display_name": "Mock"}).Expect(201)).ID

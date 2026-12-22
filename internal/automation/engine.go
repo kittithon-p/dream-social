@@ -1,6 +1,7 @@
 package automation
 
 import (
+	"cmp"
 	"context"
 	"encoding/json"
 	"errors"
@@ -77,6 +78,7 @@ type Event struct {
 	PostID      *uuid.UUID  `json:"post_id,omitempty"`
 	Note        string      `json:"note,omitempty"`
 	Chain       []uuid.UUID `json:"chain,omitempty"` // automations that led to this event
+	Data        *Payload    `json:"data,omitempty"`  // webhook_received
 }
 
 // Step is the outcome of one action.
@@ -93,6 +95,9 @@ type Output struct {
 	PostID          *uuid.UUID `json:"post_id,omitempty"`
 	PendingSchedule bool       `json:"pending_schedule,omitempty"`
 	Issues          []ai.Issue `json:"issues,omitempty"`
+	ScheduleAt      *time.Time `json:"schedule_at,omitempty"` // create_reminder: the exact time, not the next free slot
+	Deadline        *time.Time `json:"deadline,omitempty"`    // the deadline the reminder was planned from
+	ReminderKey     string     `json:"reminder_key,omitempty"`
 }
 
 // OnArticle is subscribed to article events of the integrations module.
@@ -197,6 +202,7 @@ type situation struct {
 	article  *store.Article
 	post     *store.Post
 	accounts []store.SocialAccount
+	data     *Payload
 	expired  bool
 }
 
@@ -236,6 +242,10 @@ func (s *Service) situationOf(ctx context.Context, q *store.Queries, a store.Aut
 		sit.facts.Title, sit.facts.Text, sit.facts.Tags = art.Title, art.Excerpt+"\n"+art.BodyText, art.Tags
 		sit.facts.ContentStatus, sit.facts.HasMedia = art.Status, art.FeatureImageUrl != nil
 		sit.expired = art.ExpiresAt != nil && !art.ExpiresAt.After(s.Now())
+	}
+	if d := ev.Data; d != nil {
+		sit.data = d
+		sit.facts.Title, sit.facts.Text, sit.facts.Tags = d.Title, d.Text, d.Tags
 	}
 	if ev.PostID != nil {
 		p, err := q.GetPost(ctx, store.GetPostParams{WorkspaceID: a.WorkspaceID, ID: *ev.PostID})
@@ -328,6 +338,8 @@ func expand(tmpl string, sit situation) string {
 		title, url, excerpt = sit.article.Title, sit.article.Url, sit.article.Excerpt
 	} else if sit.post != nil {
 		title = sit.post.Title
+	} else if sit.data != nil {
+		title, url, excerpt = sit.data.Title, sit.data.URL, sit.data.Text
 	}
 	return strings.TrimSpace(strings.NewReplacer("{{title}}", title, "{{url}}", url, "{{excerpt}}", excerpt).Replace(tmpl))
 }
@@ -413,6 +425,10 @@ func (s *Service) createDraft(ctx context.Context, q *store.Queries, a store.Aut
 	}
 	if sit.article != nil {
 		content.LinkURL = sit.article.Url
+	} else if sit.data != nil {
+		if _, err := safehttp.ValidateURL(sit.data.URL); err == nil {
+			content.LinkURL = sit.data.URL
+		}
 	}
 	var skipped []string
 	for _, acct := range targetsOf(act, sit) {
@@ -441,7 +457,7 @@ func (s *Service) createDraft(ctx context.Context, q *store.Queries, a store.Aut
 	if sit.article != nil {
 		expires = sit.article.ExpiresAt
 	}
-	post, _, err := posts.CreateDraft(ctx, q, posts.Draft{WorkspaceID: a.WorkspaceID, BrandID: a.BrandID, Title: expand("{{title}}", sit), Author: author,
+	post, _, err := posts.CreateDraft(ctx, q, posts.Draft{WorkspaceID: a.WorkspaceID, BrandID: a.BrandID, Title: cmp.Or(expand("{{title}}", sit), a.Name), Author: author,
 		Content: content, Note: "automation " + a.Name, ExpiresAt: expires})
 	if err != nil {
 		return post, step, err
@@ -496,7 +512,7 @@ func (s *Service) submit(ctx context.Context, q *store.Queries, a store.Automati
 }
 
 // trySchedule puts an approved post into the next free slot. It reports false while the post is not approved.
-func (s *Service) trySchedule(ctx context.Context, q *store.Queries, postID uuid.UUID) (bool, string, error) {
+func (s *Service) trySchedule(ctx context.Context, q *store.Queries, postID uuid.UUID, at *time.Time) (bool, string, error) {
 	post, err := q.GetPostByIDForUpdate(ctx, postID)
 	if err != nil || post.CurrentVersionID == nil {
 		return true, "post is gone", err
@@ -507,8 +523,16 @@ func (s *Service) trySchedule(ctx context.Context, q *store.Queries, postID uuid
 	case post.Status != "APPROVED" || post.ApprovedVersionID == nil || *post.ApprovedVersionID != *post.CurrentVersionID:
 		return false, "waiting for approval", nil
 	}
-	out, err := s.Engine.Schedule(ctx, q, publishing.ScheduleInput{WorkspaceID: post.WorkspaceID, BrandID: post.BrandID, PostID: post.ID,
-		VersionID: *post.CurrentVersionID, Mode: publishing.ModeNextSlot, ActorType: "automation"})
+	in := publishing.ScheduleInput{WorkspaceID: post.WorkspaceID, BrandID: post.BrandID, PostID: post.ID, VersionID: *post.CurrentVersionID,
+		Mode: publishing.ModeNextSlot, ActorType: "automation"}
+	if at != nil {
+		// A reminder goes out at its time or not at all: "3 days left" is not true later.
+		if !at.After(s.Now()) {
+			return true, "missed: approved after the reminder time", nil
+		}
+		in.Mode, in.At = publishing.ModeAt, at
+	}
+	out, err := s.Engine.Schedule(ctx, q, in)
 	if err != nil {
 		return true, "", err
 	}
@@ -595,12 +619,24 @@ func (s *Service) execute(ctx context.Context, a store.Automation, run store.Aut
 						return err
 					}
 				default:
-					detail, err := s.submit(ctx, q, a, *out.PostID, w != nil, w != nil && w.review)
+					detail, err := s.submit(ctx, q, a, *out.PostID, w != nil, (w != nil && w.review) || sit.data != nil)
 					if err != nil {
 						return err
 					}
 					step.Detail = detail
 				}
+			case ActionReminder:
+				st, err := s.createReminder(ctx, q, a, act, sit, ev, w, &out)
+				if err != nil {
+					return err
+				}
+				step = st
+			case ActionUpdatePost:
+				detail, err := s.queueUpdate(ctx, q, a, act, sit)
+				if err != nil {
+					return err
+				}
+				step.Detail = detail
 			case ActionSchedulePost:
 				if postID == nil {
 					step.Status, step.Detail = "skipped", "no post"

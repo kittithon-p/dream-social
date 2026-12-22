@@ -25,7 +25,8 @@ SELECT * FROM automation_runs WHERE workspace_id = @workspace_id AND output ->> 
 -- Only runs that can move now: the rule is active and the post is no longer waiting for approval.
 SELECT r.* FROM automation_runs r JOIN automations a ON a.id = r.automation_id AND a.status = 'active' AND a.deleted_at IS NULL
   JOIN posts p ON p.id = (r.output ->> 'post_id')::uuid AND p.status NOT IN ('DRAFT', 'PENDING_REVIEW')
-WHERE r.output ->> 'pending_schedule' = 'true' AND r.status IN ('succeeded', 'needs_review') AND r.started_at > @since
+WHERE r.output ->> 'pending_schedule' = 'true' AND r.status IN ('succeeded', 'needs_review')
+  AND (r.started_at > @since OR r.output ->> 'schedule_at' IS NOT NULL) -- a deadline can be months away
 ORDER BY r.id LIMIT 200;
 
 -- name: AutoGetRun :one
@@ -46,3 +47,26 @@ SELECT * FROM articles WHERE workspace_id = @workspace_id AND id = @id FOR UPDAT
 
 -- name: AutoLockRun :one
 SELECT * FROM automation_runs WHERE id = @id FOR UPDATE;
+
+-- name: AutoGetByID :one
+-- Inbound webhooks only: the rule id selects the secret, the workspace comes from the row.
+SELECT * FROM automations WHERE id = @id AND deleted_at IS NULL;
+
+-- name: AutoSetWebhookSecret :exec
+UPDATE automations SET webhook_secret_enc = sqlc.narg(webhook_secret_enc) WHERE id = @id;
+
+-- name: AutoListLatestMetrics :many
+-- The newest real (never simulated) numbers of each published target of a brand, fetched after the given instant.
+SELECT DISTINCT ON (s.post_target_id) s.post_target_id, t.post_id, s.impressions, s.reach, s.views, s.likes, s.comments, s.shares, s.engagements
+FROM analytics_snapshots s JOIN post_targets t ON t.id = s.post_target_id
+WHERE s.workspace_id = @workspace_id AND s.brand_id = @brand_id AND NOT s.is_simulated AND s.fetched_at > @fetched_after
+  AND t.published_at > @published_after
+ORDER BY s.post_target_id, s.metric_date DESC;
+
+-- name: AutoReminderExists :one
+-- A reminder that was made stays made, also after a person cancelled or deleted it. Only one that was stopped because
+-- its article was withdrawn may be made again.
+SELECT EXISTS (SELECT 1 FROM automation_runs r
+  WHERE r.workspace_id = @workspace_id AND r.output ->> 'reminder_key' = @reminder_key::text
+    AND NOT EXISTS (SELECT 1 FROM audit_logs l WHERE l.workspace_id = r.workspace_id AND l.target_type = 'post' AND l.target_id = r.output ->> 'post_id'
+      AND l.action = 'post.source_sync' AND l.metadata ->> 'removed' = 'true' AND (l.metadata ->> 'stopped_targets')::int > 0));
