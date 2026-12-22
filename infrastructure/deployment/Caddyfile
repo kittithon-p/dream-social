@@ -26,6 +26,21 @@
 			header_up X-Forwarded-For {client_ip}
 		}
 	}
+	# OAuth for MCP clients is served by the API; only the consent screen is a web page. Caddy tries the longest path first.
+	# /mcp is routed once the mcp-server service exists in docker-compose.yml.
+	handle /oauth/consent {
+		reverse_proxy web:3000
+	}
+	handle /oauth/* {
+		reverse_proxy api:8080 {
+			header_up X-Forwarded-For {client_ip}
+		}
+	}
+	handle /.well-known/oauth-* {
+		reverse_proxy api:8080 {
+			header_up X-Forwarded-For {client_ip}
+		}
+	}
 	handle {
 		reverse_proxy web:3000
 	}
