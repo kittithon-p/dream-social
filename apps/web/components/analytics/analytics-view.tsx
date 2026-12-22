@@ -1,6 +1,6 @@
 'use client'
 
-import { Download } from 'lucide-react'
+import { CalendarX as CalendarXIcon, Download } from 'lucide-react'
 import { useState } from 'react'
 
 import { useApp, useViewerTimeZone } from '@/components/app/app-context'
@@ -87,7 +87,7 @@ function Reports() {
       </div>
       {simulated ? <p className="rounded-md border border-warning/30 bg-warning-subtle px-3 py-2 text-sm text-warning-subtle-foreground">{copy.simulatedNote}</p> : null}
       {invalid ? (
-        <EmptyState title={copy.badRange} />
+        <EmptyState icon={CalendarXIcon} title={copy.badRange} />
       ) : (
         <Tabs defaultValue="overview">
           <TabsList>

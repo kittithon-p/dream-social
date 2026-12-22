@@ -1,10 +1,12 @@
 'use client'
 
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { FolderPlus, Pencil, Trash2 } from 'lucide-react'
+import { FolderPlus, Images as ImagesIcon, Pencil, Save, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from 'sonner'
 
+import { Glyph } from '@/components/common/glyph'
+import { fileIcon, statusIcon } from '@/lib/icons/map'
 import { useApp } from '@/components/app/app-context'
 import { ConfirmDialog } from '@/components/common/confirm-dialog'
 import { PageHeader } from '@/components/common/page-header'
@@ -35,7 +37,7 @@ export function MediaLibrary() {
   return (
     <div className="space-y-6">
       <PageHeader title={dict.mediaPage.title} description={dict.mediaPage.subtitle} />
-      {selectedBrand ? <Library key={selectedBrand.id} brandId={selectedBrand.id} /> : <EmptyState title={dict.mediaPage.title} description={dict.mediaPage.selectBrand} />}
+      {selectedBrand ? <Library key={selectedBrand.id} brandId={selectedBrand.id} /> : <EmptyState icon={ImagesIcon} title={dict.mediaPage.title} description={dict.mediaPage.selectBrand} />}
     </div>
   )
 }
@@ -76,7 +78,7 @@ function Library({ brandId }: { brandId: string }) {
         ) : media.isError ? (
           <ErrorState error={media.error} onRetry={() => void media.refetch()} />
         ) : assets.length === 0 ? (
-          <EmptyState title={dict.mediaPage.emptyTitle} description={dict.mediaPage.emptyBody} />
+          <EmptyState icon={ImagesIcon} title={dict.mediaPage.emptyTitle} description={dict.mediaPage.emptyBody} />
         ) : (
           <ul className="grid grid-cols-2 gap-3 sm:grid-cols-4 xl:grid-cols-5">
             {assets.map((asset) => (
@@ -84,7 +86,7 @@ function Library({ brandId }: { brandId: string }) {
                 <button type="button" onClick={() => setOpenId(asset.id)} aria-label={t(dict.mediaPage.preview, { name: asset.original_name })} className="block w-full overflow-hidden rounded-md border border-border bg-card text-start hover:border-primary">
                   <MediaThumb asset={asset} className="aspect-square w-full" />
                   <span dir="auto" className="block truncate px-2 pt-1.5 text-xs">{asset.original_name}</span>
-                  <span className="block px-2 pb-1.5 text-xs text-muted-foreground">{asset.warning ? dict.mediaPage.needsAttention : asset.status === 'ready' ? dict.mediaPage.kinds[asset.kind] : dict.mediaPage.statuses[asset.status]}</span>
+                  <span className="flex items-center gap-1 px-2 pb-1.5 text-xs text-muted-foreground"><FileGlyph kind={asset.kind} status={asset.warning ? 'error' : asset.status} />{asset.warning ? dict.mediaPage.needsAttention : asset.status === 'ready' ? dict.mediaPage.kinds[asset.kind] : dict.mediaPage.statuses[asset.status]}</span>
                 </button>
               </li>
             ))}
@@ -202,6 +204,7 @@ function FolderPanel({
             <Input autoFocus aria-label={dict.mediaPage.folderName} placeholder={dict.mediaPage.folderName} value={name} maxLength={120} onChange={(event) => setName(event.target.value)} />
             <DialogFooter>
               <Button type="submit" disabled={!name.trim() || save.isPending}>
+                <Save aria-hidden />
                 {dict.common.save}
               </Button>
             </DialogFooter>
@@ -219,4 +222,9 @@ function FolderPanel({
       />
     </nav>
   )
+}
+
+/** The file type, or the state when the file is not usable yet. */
+function FileGlyph({ kind, status }: { kind: string; status: string }) {
+  return <Glyph icon={status === 'ready' ? fileIcon(kind) : statusIcon(status)} className="size-3 shrink-0" />
 }

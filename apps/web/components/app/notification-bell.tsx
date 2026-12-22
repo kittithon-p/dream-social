@@ -1,11 +1,13 @@
 'use client'
 
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { Bell } from 'lucide-react'
+import { Bell, Check, TriangleAlert } from 'lucide-react'
 import Link from 'next/link'
 import { useState } from 'react'
 import { toast } from 'sonner'
 
+import { Glyph } from '@/components/common/glyph'
+import { subjectIcon } from '@/lib/icons/map'
 import { ErrorState, LoadingState } from '@/components/common/states'
 import { Time } from '@/components/common/time'
 import { useI18n } from '@/components/providers/i18n-provider'
@@ -39,6 +41,7 @@ export function NotificationBell() {
     <>
       <p className={cn('text-sm', !item.read_at && 'font-semibold')}>
         {!item.read_at ? <span className="sr-only">{copy.unread}: </span> : null}
+        <SubjectGlyph code={item.type} severity={item.severity} />
         {item.severity !== 'info' ? <span className={item.severity === 'critical' ? 'text-destructive' : 'text-warning-subtle-foreground'}>[{copy.severities[item.severity]}] </span> : null}
         <bdi>{item.title}</bdi>
       </p>
@@ -98,7 +101,8 @@ export function NotificationBell() {
                         {body(item)}
                         {!item.read_at ? (
                           <Button type="button" variant="link" size="xs" className="h-auto px-0" onClick={read}>
-                            {copy.markRead}
+                            <Check aria-hidden />
+              {copy.markRead}
                           </Button>
                         ) : null}
                       </div>
@@ -112,4 +116,8 @@ export function NotificationBell() {
       </PopoverContent>
     </Popover>
   )
+}
+
+function SubjectGlyph({ code, severity }: { code: string; severity: string }) {
+  return <Glyph icon={severity === 'critical' ? TriangleAlert : subjectIcon(code)} className={cn('me-1.5 inline size-3.5 align-text-bottom', severity === 'critical' ? 'text-destructive' : 'text-muted-foreground')} />
 }

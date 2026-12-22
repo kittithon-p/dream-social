@@ -1,7 +1,7 @@
 'use client'
 
 import { useQuery } from '@tanstack/react-query'
-import { ExternalLink } from 'lucide-react'
+import { ChartColumn as ChartColumnIcon, ExternalLink, Gauge as GaugeIcon } from 'lucide-react'
 import { useState } from 'react'
 
 import { useApp } from '@/components/app/app-context'
@@ -11,7 +11,6 @@ import { ProviderMark } from '@/components/posts/status-badge'
 import { useI18n } from '@/components/providers/i18n-provider'
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select'
 import { analyticsApi, METRICS, type AnalyticsFilter, type Metric, type TimeSlot } from '@/lib/api/analytics'
-import { providerLabel } from '@/lib/composer/capabilities'
 import { formatPlainDate } from '@/lib/datetime'
 import { intlLocale } from '@/lib/i18n'
 import { isWebLink } from '@/lib/pages/integrations'
@@ -43,7 +42,7 @@ export function OverviewPanel({ filter }: { filter: AnalyticsFilter }) {
           <div className="space-y-4">
             <Excluded providers={excluded_providers} />
             <p className="text-sm text-muted-foreground">{t(copy.postsInPeriod, { count: current.posts_published })}</p>
-            {current.posts === 0 && previous.posts === 0 ? <EmptyState title={copy.emptyTitle} description={copy.emptyBody} /> : null}
+            {current.posts === 0 && previous.posts === 0 ? <EmptyState icon={ChartColumnIcon} title={copy.emptyTitle} description={copy.emptyBody} /> : null}
             <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
               {METRICS.map((metric) => (
                 <li key={metric} className="space-y-1 rounded-lg border border-border bg-card p-4">
@@ -82,7 +81,7 @@ export function TopPostsPanel({ filter }: { filter: AnalyticsFilter }) {
           <>
             <Excluded providers={query.data!.excluded_providers} />
             {query.data!.posts.length === 0 ? (
-              <EmptyState title={copy.emptyTitle} description={copy.emptyBody} />
+              <EmptyState icon={ChartColumnIcon} title={copy.emptyTitle} description={copy.emptyBody} />
             ) : (
               <DataTable label={copy.tabs.topPosts} head={[copy.post, copy.published, copy.metrics[metric]]}>
                 {query.data!.posts.map((post) => (
@@ -149,7 +148,7 @@ export function BestTimesPanel({ filter }: { filter: AnalyticsFilter }) {
           <div className="space-y-4">
             <Excluded providers={data.excluded_providers} />
             <p className="text-sm text-muted-foreground">{t(copy.analysed, { count: data.posts_analysed })}</p>
-            {!data.enough_data ? <EmptyState title={copy.notEnoughTitle} description={copy.notEnoughBody} /> : null}
+            {!data.enough_data ? <EmptyState icon={ChartColumnIcon} title={copy.notEnoughTitle} description={copy.notEnoughBody} /> : null}
             {data.level === 'time_of_day' ? <p className="text-sm text-muted-foreground">{copy.timeOfDayOnly}</p> : null}
             {table(copy.slots, data.slots)}
             {table(copy.weekdays, data.weekdays)}
@@ -184,12 +183,12 @@ export function ComparePanel({ filter }: { filter: AnalyticsFilter }) {
           <>
             <Excluded providers={query.data!.excluded_providers} />
             {query.data!.groups.length === 0 ? (
-              <EmptyState title={copy.emptyTitle} description={copy.emptyBody} />
+              <EmptyState icon={ChartColumnIcon} title={copy.emptyTitle} description={copy.emptyBody} />
             ) : (
               <DataTable label={copy.tabs.compare} head={[copy.groups[by], copy.postCount, ...COMPARED.map((metric) => copy.metrics[metric])]}>
                 {query.data!.groups.map((group) => (
                   <tr key={group.key || group.name}>
-                    <th scope="row">{by === 'platform' ? providerLabel(group.key || group.name) : group.name || copy.none}</th>
+                    <th scope="row">{by === 'platform' ? <ProviderMark provider={group.key || group.name} showLabel /> : group.name || copy.none}</th>
                     <td className="tabular">{numbers.count(group.posts)}</td>
                     {COMPARED.map((metric) => (
                       <td key={metric} className="tabular">
@@ -217,7 +216,7 @@ export function AccountsPanel({ filter }: { filter: AnalyticsFilter }) {
       {() => {
         const rows = latestByAccount(query.data!.days)
         return rows.length === 0 ? (
-          <EmptyState title={copy.emptyTitle} description={copy.emptyBody} />
+          <EmptyState icon={ChartColumnIcon} title={copy.emptyTitle} description={copy.emptyBody} />
         ) : (
           <DataTable label={copy.tabs.accounts} head={[copy.account, copy.asOf, copy.followers, copy.followerChange, copy.metrics.reach, copy.profileViews]}>
             {rows.map((row) => (
@@ -251,14 +250,14 @@ export function UsagePanel({ filter }: { filter: AnalyticsFilter }) {
     <Pending query={query}>
       {() =>
         query.data!.lines.length === 0 ? (
-          <EmptyState title={copy.noUsage} />
+          <EmptyState icon={GaugeIcon} title={copy.noUsage} />
         ) : (
           <div className="space-y-2">
             <DataTable label={copy.tabs.usage} head={[copy.operation, copy.month, copy.calls, copy.cost]}>
               {query.data!.lines.map((line) => (
                 <tr key={`${line.month}-${line.provider}-${line.operation}`}>
                   <th scope="row">
-                    {providerLabel(line.provider)} · <code className="font-mono text-xs">{line.operation}</code>
+                    <ProviderMark provider={line.provider} showLabel /> · <code className="font-mono text-xs">{line.operation}</code>
                   </th>
                   <td className="tabular">{line.month}</td>
                   <td className="tabular">{numbers.count(line.units)}</td>

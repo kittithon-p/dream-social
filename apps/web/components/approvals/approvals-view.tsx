@@ -1,5 +1,6 @@
 'use client'
 
+import { BadgeCheck as BadgeCheckIcon } from 'lucide-react'
 import { useState } from 'react'
 
 import { useApp } from '@/components/app/app-context'
@@ -36,7 +37,7 @@ function ApprovalList() {
       ) : query.isError ? (
         <ErrorState error={query.error} onRetry={() => void query.refetch()} />
       ) : requests.length === 0 ? (
-        <EmptyState title={dict.approvalsPage.emptyTitle} description={dict.approvalsPage.emptyBody} />
+        <EmptyState icon={BadgeCheckIcon} title={dict.approvalsPage.emptyTitle} description={dict.approvalsPage.emptyBody} />
       ) : (
         <ul className="divide-y divide-border rounded-lg border border-border bg-card">
           {requests.map((request) => {
@@ -58,7 +59,7 @@ function ApprovalList() {
                     <span>{t(dict.approvalsPage.levels, { approved: request.levels_approved, required: request.levels_required })}</span>
                   </p>
                 </div>
-                <ToneBadge tone={request.risk_level === 'high' ? 'danger' : request.risk_level === 'normal' ? 'info' : 'muted'}>{dict.riskLevels[request.risk_level]}</ToneBadge>
+                <ToneBadge tone={request.risk_level === 'high' ? 'danger' : request.risk_level === 'normal' ? 'info' : 'muted'} status={`risk_${request.risk_level}`}>{dict.riskLevels[request.risk_level]}</ToneBadge>
                 <Button type="button" size="sm" variant="outline" onClick={() => setReviewing(request)} aria-label={`${dict.approvalsPage.review}: ${label}`}>
                   {dict.approvalsPage.review}
                 </Button>

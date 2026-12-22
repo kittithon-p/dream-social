@@ -7,3 +7,19 @@ Licensor Line of Business: Dream Social social media management and post schedul
 The optional "transcoder" container image (Dockerfile target transcoder) installs FFmpeg with x264 from Alpine Linux.
 Those are licensed under the GNU GPL; anyone who distributes that image must also offer their source code
 (https://ffmpeg.org, https://www.videolan.org/developers/x264.html, https://gitlab.alpinelinux.org/alpine/aports).
+
+Platform logos (apps/web/lib/icons/platform-logos.ts)
+The SVG paths come from Simple Icons 16.41.0 (https://simpleicons.org), released under CC0 1.0. CC0 covers the
+files only: every logo is a trademark of its owner, is used here to say which platform an account or post belongs
+to, and implies no endorsement. Owners may set further conditions on use:
+  - Facebook: https://about.meta.com/brand/resources/facebook/logo
+  - Instagram: https://about.meta.com/brand/resources/instagram
+  - YouTube: https://www.youtube.com/howyoutubeworks/resources/brand-resources/#logos-icons-and-colors
+  - TikTok: https://tiktok.com
+  - X: https://x.com · guidelines https://about.x.com/en/who-we-are/brand-toolkit
+  - Threads: https://www.meta.com/brand/resources/instagram/threads
+  - LINE: https://line.me/en/logo
+  - Pinterest: https://business.pinterest.com/en/brand-guidelines
+  - Bluesky: https://bsky.social/about/blog/press-faq
+  - Mastodon: https://github.com/mastodon/mastodon/blob/7ccf7a73f1c47a8c03712c39f7c591e837cf6d08/app/javascript/images/logo-symbol-icon.svg · guidelines https://joinmastodon.org/branding
+LinkedIn and Google Business Profile are not in Simple Icons; a neutral mark is used for them.

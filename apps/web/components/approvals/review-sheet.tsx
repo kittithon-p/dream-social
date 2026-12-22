@@ -1,7 +1,7 @@
 'use client'
 
 import { useMutation, useQuery } from '@tanstack/react-query'
-import { Loader2 } from 'lucide-react'
+import { Loader2, MessageSquare, X } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from 'sonner'
 
@@ -198,9 +198,11 @@ function ReviewContent({ request, detail, onClose }: { request: ApprovalRequest;
               {dict.approvalsPage.approve}
             </Button>
             <Button type="button" variant="outline" disabled={decide.isPending} onClick={() => submit('changes')}>
+              <MessageSquare aria-hidden />
               {dict.approvalsPage.requestChanges}
             </Button>
             <Button type="button" variant="destructive" disabled={decide.isPending} onClick={() => submit('reject')}>
+              <X aria-hidden />
               {dict.approvalsPage.reject}
             </Button>
           </div>

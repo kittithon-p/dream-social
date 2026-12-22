@@ -1,7 +1,7 @@
 'use client'
 
 import { useMutation } from '@tanstack/react-query'
-import { Loader2 } from 'lucide-react'
+import { Loader2, X } from 'lucide-react'
 import { useId, useState } from 'react'
 import { toast } from 'sonner'
 
@@ -101,6 +101,7 @@ export function ResolveDialog({
           <FormError message={mutation.isError ? errorMessage(mutation.error, dict) : null} />
           <DialogFooter>
             <Button type="button" variant="outline" onClick={() => onOpenChange(false)} disabled={mutation.isPending}>
+              <X aria-hidden />
               {dict.common.cancel}
             </Button>
             <Button type="submit" disabled={mutation.isPending} aria-busy={mutation.isPending}>

@@ -1,5 +1,6 @@
 'use client'
 
+import { X } from 'lucide-react'
 import { useId, useState } from 'react'
 
 import { CopyButton } from '@/components/common/copy-button'
@@ -59,6 +60,7 @@ function Body({ value, onClose }: { value: OneTimeSecret; onClose: () => void })
       </div>
       <AlertDialogFooter>
         <Button type="button" disabled={!saved} onClick={onClose}>
+          <X aria-hidden />
           {dict.common.close}
         </Button>
       </AlertDialogFooter>

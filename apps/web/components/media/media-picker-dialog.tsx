@@ -1,6 +1,6 @@
 'use client'
 
-import { Check } from 'lucide-react'
+import { Check, Images as ImagesIcon, X } from 'lucide-react'
 import { useState } from 'react'
 
 import { useApp } from '@/components/app/app-context'
@@ -73,7 +73,7 @@ function PickerBody({ brandId, excludeIds, onPick, onCancel }: { brandId: string
         ) : media.isError ? (
           <ErrorState error={media.error} onRetry={() => void media.refetch()} />
         ) : assets.length === 0 ? (
-          <EmptyState title={dict.mediaPage.emptyTitle} description={dict.mediaPage.emptyBody} />
+          <EmptyState icon={ImagesIcon} title={dict.mediaPage.emptyTitle} description={dict.mediaPage.emptyBody} />
         ) : (
           <ul className="grid grid-cols-3 gap-2 sm:grid-cols-5">
             {assets.map((asset) => {
@@ -113,6 +113,7 @@ function PickerBody({ brandId, excludeIds, onPick, onCancel }: { brandId: string
           {t(dict.mediaPage.pickerSelected, { count: selected.length })}
         </p>
         <Button type="button" variant="outline" onClick={onCancel}>
+          <X aria-hidden />
           {dict.common.cancel}
         </Button>
         <Button type="button" disabled={selected.length === 0} onClick={() => onPick(selected)}>

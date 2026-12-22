@@ -1,5 +1,6 @@
 'use client'
 
+import { Ban } from 'lucide-react'
 import { useMutation } from '@tanstack/react-query'
 import { useState } from 'react'
 
@@ -54,6 +55,7 @@ export function KeysStillWorking({ remaining }: { remaining: RemainingKeys }) {
       {revokedSome ? <p role="status">{t(copy.revoked, { count: keys.length })}</p> : null}
       {keys.length > 0 ? (
         <Button type="button" variant="destructive" size="sm" disabled={selected.length === 0 || revoke.isPending} onClick={() => revoke.mutate(selected)}>
+          <Ban aria-hidden />
           {copy.revoke}
         </Button>
       ) : null}

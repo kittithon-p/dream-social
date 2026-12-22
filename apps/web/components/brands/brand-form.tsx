@@ -2,7 +2,7 @@
 
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { Loader2, Lock } from 'lucide-react'
+import { Loader2, Lock, X } from 'lucide-react'
 import { useRouter } from 'next/navigation'
 import { useState } from 'react'
 import { Controller, useForm, useWatch, type Control, type FieldPath } from 'react-hook-form'
@@ -385,6 +385,7 @@ export function BrandForm({ mode, brand, workspaceId, workspaceTimezone, readOnl
         <div className="sticky bottom-0 z-10 -mx-4 flex items-center justify-end gap-3 border-t border-border bg-background/95 px-4 py-3 backdrop-blur sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8">
           {mode === 'edit' && isDirty ? <p className="me-auto text-sm text-muted-foreground" role="status">{dict.brands.unsaved}</p> : null}
           <Button type="button" variant="outline" onClick={() => (mode === 'create' ? router.push('/brands') : form.reset())} disabled={mutation.isPending || (mode === 'edit' && !isDirty)}>
+            <X aria-hidden />
             {dict.common.cancel}
           </Button>
           <Button type="submit" disabled={mutation.isPending || (mode === 'edit' && !isDirty)} aria-busy={mutation.isPending}>

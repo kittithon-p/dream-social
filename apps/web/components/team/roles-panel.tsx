@@ -2,11 +2,12 @@
 
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { Eye, Loader2, MoreHorizontal, Pencil, Plus, ShieldCheck, Trash2 } from 'lucide-react'
+import { Eye, Loader2, MoreHorizontal, Pencil, Plus, Shield as ShieldIcon, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { Controller, useForm } from 'react-hook-form'
 import { toast } from 'sonner'
 
+import { RoleGlyph } from './role-label'
 import { useApp } from '@/components/app/app-context'
 import { ConfirmDialog } from '@/components/common/confirm-dialog'
 import { Field, FormError } from '@/components/common/field'
@@ -66,7 +67,7 @@ export function RolesPanel() {
           </Button>
         </div>
       ) : null}
-      {roles.data.length === 0 ? <EmptyState title={dict.team.roles.empty} /> : null}
+      {roles.data.length === 0 ? <EmptyState icon={ShieldIcon} title={dict.team.roles.empty} /> : null}
       {[
         { key: 'custom', title: dict.team.roles.custom, list: custom },
         { key: 'system', title: dict.team.roles.system, list: system },
@@ -79,7 +80,7 @@ export function RolesPanel() {
             <ul className="grid gap-3 md:grid-cols-2">
               {section.list.map((role) => (
                 <li key={role.id} className="flex flex-wrap items-start gap-3 rounded-lg border border-border bg-card p-4">
-                  <ShieldCheck className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden />
+                  <RoleGlyph roleKey={role.key} />
                   <div className="min-w-0 flex-1 basis-40 space-y-1">
                     <p className="flex flex-wrap items-center gap-2 font-medium">
                       {roleName(role, dict.roleNames)}

@@ -1,7 +1,7 @@
 'use client'
 
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { Pencil, Plus, Trash2 } from 'lucide-react'
+import { ChevronDown, FileText as FileTextIcon, Megaphone as MegaphoneIcon, Pencil, Plus, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from 'sonner'
 
@@ -65,7 +65,7 @@ function Campaigns() {
       ) : query.isError ? (
         <ErrorState error={query.error} onRetry={() => void query.refetch()} />
       ) : query.data.length === 0 ? (
-        <EmptyState title={dict.campaigns.emptyTitle} description={dict.campaigns.emptyBody} />
+        <EmptyState icon={MegaphoneIcon} title={dict.campaigns.emptyTitle} description={dict.campaigns.emptyBody} />
       ) : (
         <ul className="divide-y divide-border rounded-lg border border-border bg-card">
           {query.data.map((campaign) => {
@@ -152,7 +152,7 @@ function CampaignPostList({ campaignId, onOpen }: { campaignId: string; onOpen: 
   if (list.isPending) return <LoadingState rows={3} />
   if (list.isError) return <ErrorState error={list.error} onRetry={() => void list.refetch()} />
   const posts = list.data.pages.flatMap((page) => page.data)
-  if (posts.length === 0) return <EmptyState title={dict.campaigns.noPosts} />
+  if (posts.length === 0) return <EmptyState icon={FileTextIcon} title={dict.campaigns.noPosts} />
   return (
     <div className="space-y-3">
       <ul className="divide-y divide-border rounded-lg border border-border">
@@ -167,6 +167,7 @@ function CampaignPostList({ campaignId, onOpen }: { campaignId: string; onOpen: 
       </ul>
       {list.hasNextPage ? (
         <Button type="button" variant="outline" size="sm" onClick={() => void list.fetchNextPage()} disabled={list.isFetchingNextPage}>
+          <ChevronDown aria-hidden />
           {dict.common.loadMore}
         </Button>
       ) : null}

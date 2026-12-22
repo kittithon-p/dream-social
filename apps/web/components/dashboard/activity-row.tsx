@@ -1,7 +1,8 @@
 'use client'
 
-import { Bot, KeyRound, UserRound } from 'lucide-react'
 
+import { Glyph } from '@/components/common/glyph'
+import { subjectIcon } from '@/lib/icons/map'
 import { Time } from '@/components/common/time'
 import { useI18n } from '@/components/providers/i18n-provider'
 import type { AuditLog } from '@/lib/api/schemas'
@@ -17,11 +18,11 @@ export function ActivityRow({ entry }: { entry: AuditLog }) {
   const { dict } = useI18n()
   const label = actionLabel(entry.action, dict.audit)
   const name = targetName(entry.metadata)
-  const Icon = entry.actor_type === 'api_key' ? KeyRound : entry.actor_type === 'system' ? Bot : UserRound
+  // What happened; who did it is named in the text.
   return (
     <li className="flex items-start gap-3 py-3">
       <span className="mt-0.5 flex size-7 shrink-0 items-center justify-center rounded-full bg-muted text-muted-foreground" aria-hidden>
-        <Icon className="size-3.5" />
+        <Glyph icon={subjectIcon(entry.action)} className="size-3.5" />
       </span>
       <div className="min-w-0 flex-1">
         <p className="text-sm">

@@ -1,9 +1,11 @@
 'use client'
 
+import { Plus, Trash2, Webhook as WebhookIcon } from 'lucide-react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { toast } from 'sonner'
 
+import { IconButton } from '@/components/common/icon-button'
 import { useApp } from '@/components/app/app-context'
 import { ConfirmDialog } from '@/components/common/confirm-dialog'
 import { Field, FormError } from '@/components/common/field'
@@ -79,6 +81,7 @@ export function WebhooksPanel() {
           <Field label={copy.name}>{(control) => <Input {...control} value={name} maxLength={120} onChange={(event) => setName(event.target.value)} />}</Field>
           <Field label={copy.url}>{(control) => <Input {...control} type="url" placeholder="https://example.com/hook" value={url} onChange={(event) => setUrl(event.target.value)} />}</Field>
           <Button type="submit" className="sm:mt-6" disabled={create.isPending}>
+            <Plus aria-hidden />
             {copy.addWebhook}
           </Button>
           <div className="sm:col-span-4">
@@ -91,7 +94,7 @@ export function WebhooksPanel() {
       ) : query.isError ? (
         <ErrorState error={query.error} onRetry={() => void query.refetch()} />
       ) : query.data.length === 0 ? (
-        <EmptyState title={copy.noWebhooks} />
+        <EmptyState icon={WebhookIcon} title={copy.noWebhooks} />
       ) : (
         <ul className="divide-y divide-border rounded-lg border border-border bg-card">
           {query.data.map((hook) => (
@@ -101,9 +104,7 @@ export function WebhooksPanel() {
                 <p dir="ltr" className="text-xs break-all text-muted-foreground">{hook.url}</p>
                 {hook.failure_count > 0 ? <p className="text-xs text-destructive">{t(copy.failures, { count: hook.failure_count })}</p> : null}
               </div>
-              <Button type="button" variant="ghost" size="sm" className="text-destructive hover:text-destructive" onClick={() => setDeleting(hook)}>
-                {dict.common.delete}
-              </Button>
+              <IconButton label={`${dict.common.delete}: ${hook.name}`} icon={Trash2} destructive onClick={() => setDeleting(hook)} />
             </li>
           ))}
         </ul>

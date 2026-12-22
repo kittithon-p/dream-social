@@ -1,6 +1,6 @@
 'use client'
 
-import { Plus } from 'lucide-react'
+import { Plus, Tag as TagIcon } from 'lucide-react'
 import Link from 'next/link'
 import { useState } from 'react'
 
@@ -42,7 +42,7 @@ export function BrandsList() {
       ) : brandsQuery.isError ? (
         <ErrorState error={brandsQuery.error} onRetry={() => void brandsQuery.refetch()} />
       ) : brands.length === 0 ? (
-        <EmptyState title={dict.brands.emptyTitle} description={dict.brands.emptyBody} action={createButton} />
+        <EmptyState icon={TagIcon} title={dict.brands.emptyTitle} description={dict.brands.emptyBody} action={createButton} />
       ) : (
         <div className="space-y-4">
           {archivedCount > 0 ? (
@@ -54,7 +54,7 @@ export function BrandsList() {
             </div>
           ) : null}
           {visible.length === 0 ? (
-            <EmptyState title={dict.brands.emptyTitle} description={dict.brands.emptyArchivedOnly} />
+            <EmptyState icon={TagIcon} title={dict.brands.emptyTitle} description={dict.brands.emptyArchivedOnly} />
           ) : (
             <div className="overflow-hidden rounded-lg border border-border bg-card">
               <Table>

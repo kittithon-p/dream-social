@@ -2,7 +2,7 @@
 
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { Bot, KeyRound, Loader2, Plus, ServerCog, TriangleAlert } from 'lucide-react'
+import { Bot, Check, KeyRound, Loader2, Plus, ServerCog, TriangleAlert, X } from 'lucide-react'
 import { useState } from 'react'
 import { Controller, useForm, useWatch } from 'react-hook-form'
 import { toast } from 'sonner'
@@ -394,6 +394,7 @@ function CreateKeyForm({ onCreated, onClose }: { onCreated: (result: ApiKeyCreat
 
       <DialogFooter className="sticky bottom-0 -mx-6 -mb-6 border-t border-border bg-background px-6 py-4">
         <Button type="button" variant="outline" onClick={onClose} disabled={mutation.isPending}>
+          <X aria-hidden />
           {dict.common.cancel}
         </Button>
         <Button type="submit" disabled={mutation.isPending} aria-busy={mutation.isPending}>
@@ -441,6 +442,7 @@ function TokenDialog({ created, onClose }: { created: ApiKeyCreated | null; onCl
         </div>
         <DialogFooter>
           <Button type="button" onClick={close} disabled={!acknowledged}>
+            <Check aria-hidden />
             {dict.apiKeys.done}
           </Button>
         </DialogFooter>

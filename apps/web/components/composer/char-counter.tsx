@@ -1,5 +1,6 @@
 'use client'
 
+import { PlatformIcon } from '@/components/common/platform-icon'
 import { useI18n } from '@/components/providers/i18n-provider'
 import type { CharCount } from '@/lib/composer/counting'
 import { providerLabel } from '@/lib/composer/capabilities'
@@ -19,7 +20,8 @@ export function CharCounter({ provider, chars, className }: { provider: string; 
         className,
       )}
     >
-      <span className="font-medium" aria-hidden>
+      <span className="inline-flex items-center gap-1 font-medium" aria-hidden>
+        <PlatformIcon provider={provider} className="size-3" />
         {providerLabel(provider)}
       </span>
       <span aria-hidden>{t(dict.composer.charCount, { count: chars.count, max: chars.max })}</span>

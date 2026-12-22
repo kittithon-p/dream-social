@@ -1,7 +1,10 @@
 'use client'
 
+import { Glyph } from '@/components/common/glyph'
+import { PlatformIcon } from '@/components/common/platform-icon'
 import { useI18n } from '@/components/providers/i18n-provider'
 import { providerLabel } from '@/lib/composer/capabilities'
+import { statusIcon } from '@/lib/icons/map'
 import { cn } from '@/lib/utils'
 
 type Tone = 'success' | 'warning' | 'danger' | 'info' | 'muted'
@@ -35,47 +38,34 @@ export function toneClass(tone: Tone): string {
   return TONE_CLASS[tone]
 }
 
-/** Post / target status pill. Text always present (colour is never the only signal). */
+/** Post / target status pill: icon and text, so that colour is never the only signal. */
 export function StatusBadge({ status, className }: { status: string; className?: string }) {
   const { dict } = useI18n()
   const label = (dict.statuses as Record<string, string>)[status] ?? status
   return (
-    <span className={cn('inline-flex shrink-0 items-center rounded-full border px-2 py-0.5 text-xs font-medium whitespace-nowrap', TONE_CLASS[STATUS_TONE[status] ?? 'muted'], className)}>
+    <ToneBadge tone={STATUS_TONE[status] ?? 'muted'} status={status} className={className}>
       {label}
+    </ToneBadge>
+  )
+}
+
+/** A pill for any other state. `status` picks the icon, the same one for the same state everywhere. */
+export function ToneBadge({ tone, status, children, className }: { tone: Tone; status: string; children: React.ReactNode; className?: string }) {
+  return (
+    <span className={cn('inline-flex shrink-0 items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-medium whitespace-nowrap', TONE_CLASS[tone], className)}>
+      <Glyph icon={statusIcon(status)} className="size-3 shrink-0" />
+      {children}
     </span>
   )
 }
 
-export function ToneBadge({ tone, children, className }: { tone: Tone; children: React.ReactNode; className?: string }) {
-  return <span className={cn('inline-flex shrink-0 items-center gap-1 rounded-full border px-2 py-0.5 text-xs font-medium whitespace-nowrap', TONE_CLASS[tone], className)}>{children}</span>
-}
-
-const PROVIDER_MONO: Record<string, string> = {
-  facebook: 'FB',
-  instagram: 'IG',
-  threads: 'TH',
-  x: 'X',
-  tiktok: 'TT',
-  youtube: 'YT',
-  linkedin: 'IN',
-  pinterest: 'PI',
-  line_oa: 'LN',
-  google_business: 'GB',
-  bluesky: 'BS',
-  mastodon: 'MA',
-  mock: 'MK',
-}
-
-/** Small monogram + platform name (no third-party logos are bundled). */
+/** The platform's logo with its name for screen readers, or written next to it. */
 export function ProviderMark({ provider, showLabel = false, className }: { provider: string; showLabel?: boolean; className?: string }) {
   return (
     <span className={cn('inline-flex items-center gap-1.5', className)}>
-      <span
-        className="tabular inline-flex h-5 min-w-6 items-center justify-center rounded border border-border bg-muted px-1 font-mono text-[0.65rem] font-semibold text-foreground"
-        aria-hidden={showLabel}
-        title={providerLabel(provider)}
-      >
-        {PROVIDER_MONO[provider] ?? provider.slice(0, 2).toUpperCase()}
+      {/* The padding is the clear space around the mark. */}
+      <span className="inline-flex size-6 shrink-0 items-center justify-center rounded border border-border bg-background" title={showLabel ? undefined : providerLabel(provider)}>
+        <PlatformIcon provider={provider} className="size-3.5" />
       </span>
       {showLabel ? <span>{providerLabel(provider)}</span> : <span className="sr-only">{providerLabel(provider)}</span>}
     </span>

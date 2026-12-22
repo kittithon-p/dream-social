@@ -2,7 +2,7 @@
 
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { Download, Laptop, Loader2, LogOut, ShieldCheck, ShieldOff, Smartphone } from 'lucide-react'
+import { Check, Download, Laptop, Loader2, LogOut, Monitor as MonitorIcon, ShieldCheck, ShieldOff, Smartphone } from 'lucide-react'
 import { useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { toast } from 'sonner'
@@ -312,6 +312,7 @@ function RecoveryCodes({ codes, onDone }: { codes: string[]; onDone: () => void 
       </div>
       <div>
         <Button type="button" onClick={onDone} disabled={!saved}>
+          <Check aria-hidden />
           {dict.apiKeys.done}
         </Button>
       </div>
@@ -457,7 +458,7 @@ function SessionsCard() {
       ) : sessions.isError ? (
         <ErrorState error={sessions.error} onRetry={() => void sessions.refetch()} compact />
       ) : list.length === 0 ? (
-        <EmptyState title={dict.settings.sessions.empty} />
+        <EmptyState icon={MonitorIcon} title={dict.settings.sessions.empty} />
       ) : (
         <ul className="divide-y divide-border">
           {list.map((session) => {

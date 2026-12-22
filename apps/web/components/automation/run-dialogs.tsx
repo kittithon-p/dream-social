@@ -1,9 +1,11 @@
 'use client'
 
+import { ChevronDown, History as HistoryIcon, Play, RotateCw } from 'lucide-react'
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { toast } from 'sonner'
 
+import { Glyph } from '@/components/common/glyph'
 import { useApp } from '@/components/app/app-context'
 import { FormError } from '@/components/common/field'
 import { EmptyState, ErrorState, LoadingState } from '@/components/common/states'
@@ -17,6 +19,7 @@ import { automationApi, type Automation, type DryRun } from '@/lib/api/automatio
 import { usePosts } from '@/lib/api/content-hooks'
 import { integrationsApi } from '@/lib/api/integrations'
 import { errorMessage } from '@/lib/errors'
+import { actionIcon, statusIcon } from '@/lib/icons/map'
 
 function Steps({ checks, steps }: { checks: DryRun['checks']; steps: DryRun['steps'] }) {
   const { dict } = useI18n()
@@ -30,7 +33,7 @@ function Steps({ checks, steps }: { checks: DryRun['checks']; steps: DryRun['ste
           {checks.map((check, index) => (
             <li key={index} className="flex items-start justify-between gap-2">
               <span>{check.condition.any ? copy.anyGroup : `${fields[check.condition.field ?? ''] ?? check.condition.field} ${operators[check.condition.op ?? ''] ?? check.condition.op} ${check.condition.value}`}</span>
-              <ToneBadge tone={check.result ? 'success' : 'warning'}>{check.result ? copy.met : copy.notMet}</ToneBadge>
+              <ToneBadge tone={check.result ? 'success' : 'warning'} status={check.result ? 'met' : 'not_met'}>{check.result ? copy.met : copy.notMet}</ToneBadge>
             </li>
           ))}
         </ul>
@@ -39,8 +42,14 @@ function Steps({ checks, steps }: { checks: DryRun['checks']; steps: DryRun['ste
         {steps.map((step, index) => (
           <li key={index} className="rounded-md border border-border px-3 py-2">
             <p className="flex flex-wrap items-center justify-between gap-2">
-              <span className="font-medium">{(copy.actions as Record<string, string>)[step.type] ?? step.type}</span>
-              <span className="text-xs text-muted-foreground">{(copy.stepStatuses as Record<string, string>)[step.status] ?? step.status}</span>
+              <span className="flex items-center gap-1.5 font-medium">
+                <StepGlyph action={step.type} />
+                {(copy.actions as Record<string, string>)[step.type] ?? step.type}
+              </span>
+              <span className="flex items-center gap-1 text-xs text-muted-foreground">
+                <StatusGlyph status={step.status} />
+                {(copy.stepStatuses as Record<string, string>)[step.status] ?? step.status}
+              </span>
             </p>
             {step.detail ? <p dir="auto" className="text-xs break-words text-muted-foreground">{step.detail}</p> : null}
           </li>
@@ -96,6 +105,7 @@ function DryRunBody({ rule }: { rule: Automation }) {
       ) : null}
       <FormError message={run.isError ? errorMessage(run.error, dict) : null} />
       <Button type="button" className="justify-self-start" disabled={run.isPending} onClick={() => run.mutate()}>
+        <Play aria-hidden />
         {copy.runTest}
       </Button>
       {run.data ? (
@@ -148,7 +158,7 @@ function RunsBody({ rule }: { rule: Automation }) {
   if (query.isPending) return <LoadingState rows={3} />
   if (query.isError) return <ErrorState error={query.error} onRetry={() => void query.refetch()} />
   const runs = query.data.pages.flatMap((page) => page.data)
-  if (runs.length === 0) return <EmptyState title={copy.noRuns} />
+  if (runs.length === 0) return <EmptyState icon={HistoryIcon} title={copy.noRuns} />
   const statuses = copy.runStatuses as Record<string, string>
   return (
     <div className="space-y-3 text-sm">
@@ -157,12 +167,13 @@ function RunsBody({ rule }: { rule: Automation }) {
           <li key={run.id} className="space-y-2 rounded-md border border-border p-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
               <Time value={run.started_at} />
-              <ToneBadge tone={run.status === 'succeeded' ? 'success' : run.status === 'failed' ? 'danger' : 'warning'}>{statuses[run.status] ?? run.status}</ToneBadge>
+              <ToneBadge tone={run.status === 'succeeded' ? 'success' : run.status === 'failed' ? 'danger' : 'warning'} status={run.status}>{statuses[run.status] ?? run.status}</ToneBadge>
             </div>
             {run.error ? <p dir="auto" className="text-xs break-words text-destructive">{run.error}</p> : null}
             <Steps checks={run.output?.checks ?? []} steps={run.output?.steps ?? []} />
             {run.status === 'failed' && can('automation.manage') ? (
               <Button type="button" variant="outline" size="sm" disabled={retry.isPending} onClick={() => retry.mutate(run.id)}>
+                <RotateCw aria-hidden />
                 {copy.retry}
               </Button>
             ) : null}
@@ -171,9 +182,18 @@ function RunsBody({ rule }: { rule: Automation }) {
       </ul>
       {query.hasNextPage ? (
         <Button type="button" variant="outline" size="sm" disabled={query.isFetchingNextPage} onClick={() => void query.fetchNextPage()}>
+          <ChevronDown aria-hidden />
           {dict.common.loadMore}
         </Button>
       ) : null}
     </div>
   )
+}
+
+function StepGlyph({ action }: { action: string }) {
+  return <Glyph icon={actionIcon(action)} className="size-4 shrink-0" />
+}
+
+function StatusGlyph({ status }: { status: string }) {
+  return <Glyph icon={statusIcon(status)} className="size-3 shrink-0" />
 }

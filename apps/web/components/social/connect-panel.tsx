@@ -7,6 +7,7 @@ import { useMemo, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { toast } from 'sonner'
 
+import { PlatformIcon } from '@/components/common/platform-icon'
 import { useApp } from '@/components/app/app-context'
 import { Field } from '@/components/common/field'
 import { useI18n } from '@/components/providers/i18n-provider'
@@ -61,6 +62,7 @@ export function ConnectPanel({ capabilities }: { capabilities: CapabilitiesRespo
                   if (isDirectProvider(provider)) setDirect(provider)
                   else connect.mutate({ provider, brandId: selectedBrand.id })
                 }}>
+                  <PlatformIcon provider={provider} />
                   {t(copy.connect.button, { platform: providerLabel(provider) })}
                 </Button>
                 {!ready ? <span className="text-xs text-muted-foreground">{copy.connect.notConfigured}</span> : null}

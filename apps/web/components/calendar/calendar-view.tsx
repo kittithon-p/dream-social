@@ -206,8 +206,8 @@ function CalendarBoard() {
           events={events}
           datesSet={onDatesSet}
           eventContent={(info: { timeText: string; view: { type: string }; event: { title: string; extendedProps: Record<string, unknown> } }) => {
-            const { item, tag, label } = info.event.extendedProps as { item?: { account_name: string }; tag?: string; label?: string }
-            return <EventContent timeText={info.timeText} tag={tag ?? ''} account={item?.account_name ?? ''} label={label ?? info.event.title} view={info.view.type} />
+            const { item, tag, label } = info.event.extendedProps as { item?: { account_name: string; provider: string }; tag?: string; label?: string }
+            return <EventContent provider={item?.provider ?? ''} timeText={info.timeText} tag={tag ?? ''} account={item?.account_name ?? ''} label={label ?? info.event.title} view={info.view.type} />
           }}
           eventClick={(info) => {
             info.jsEvent.preventDefault()

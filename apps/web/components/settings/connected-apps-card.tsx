@@ -1,5 +1,6 @@
 'use client'
 
+import { Ban, Plug as PlugIcon } from 'lucide-react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { toast } from 'sonner'
@@ -40,7 +41,7 @@ export function ConnectedAppsCard() {
       ) : grants.isError ? (
         <ErrorState error={grants.error} onRetry={() => void grants.refetch()} />
       ) : grants.data.length === 0 ? (
-        <EmptyState title={copy.empty} />
+        <EmptyState icon={PlugIcon} title={copy.empty} />
       ) : (
         <ul className="divide-y divide-border">
           {grants.data.map((grant) => (
@@ -95,6 +96,7 @@ function GrantRow({ grant, onRevoke }: { grant: OAuthGrant; onRevoke: () => void
         </p>
       </div>
       <Button type="button" variant="outline" size="sm" onClick={onRevoke} aria-label={`${copy.revoke}: ${grant.client_name || copy.unnamed}`}>
+        <Ban aria-hidden />
         {copy.revoke}
       </Button>
     </li>

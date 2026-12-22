@@ -1,10 +1,12 @@
 'use client'
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Loader2, Plus } from 'lucide-react'
+import { Eye, KeyRound, Loader2, Pause, Pencil, Play, PlugZap, Plus, RefreshCw, Rss as RssIcon, ShieldOff, Trash2 } from 'lucide-react'
 import { useId, useState } from 'react'
 import { toast } from 'sonner'
 
+import type { LucideIcon } from '@/lib/icons/map'
+import { IconButton } from '@/components/common/icon-button'
 import { useApp } from '@/components/app/app-context'
 import { ConfirmDialog } from '@/components/common/confirm-dialog'
 import { EmptyState, ErrorState, LoadingState } from '@/components/common/states'
@@ -47,7 +49,7 @@ export function ConnectionsPanel() {
       ) : query.isError ? (
         <ErrorState error={query.error} onRetry={() => void query.refetch()} />
       ) : items.length === 0 ? (
-        <EmptyState title={copy.emptyTitle} description={copy.emptyBody} />
+        <EmptyState icon={RssIcon} title={copy.emptyTitle} description={copy.emptyBody} />
       ) : (
         <ul className="divide-y divide-border rounded-lg border border-border bg-card">
           {items.map((item) => (
@@ -138,11 +140,8 @@ function ConnectionRow({ item, onEdit, onSecret }: { item: Integration; onEdit: 
     onError,
   })
 
-  const action = (label: string, onClick: () => void, pending = false) => (
-    <Button type="button" variant="outline" size="sm" disabled={pending} onClick={onClick}>
-      {pending ? <Loader2 className="animate-spin" aria-hidden /> : null}
-      {label}
-    </Button>
+  const action = (label: string, icon: LucideIcon, onClick: () => void, pending = false, destructive = false) => (
+    <IconButton variant="outline" label={label} icon={pending ? Loader2 : icon} pending={pending} destructive={destructive} onClick={onClick} />
   )
 
   return (
@@ -167,20 +166,18 @@ function ConnectionRow({ item, onEdit, onSecret }: { item: Integration; onEdit: 
           </p>
           {item.last_error ? <p className="text-xs break-words text-destructive">{codeText(dict.errors.codes, item.reason_code, {}, dict) ?? item.last_error}</p> : null}
         </div>
-        <ToneBadge tone={item.status === 'active' ? 'success' : item.status === 'paused' ? 'muted' : 'danger'}>{(copy.statuses as Record<string, string>)[item.status] ?? item.status}</ToneBadge>
+        <ToneBadge tone={item.status === 'active' ? 'success' : item.status === 'paused' ? 'muted' : 'danger'} status={item.status}>{(copy.statuses as Record<string, string>)[item.status] ?? item.status}</ToneBadge>
       </div>
       <div className="flex flex-wrap gap-2">
-        {action(copy.test, () => test.mutate(), test.isPending)}
-        {(item.type === 'rss' || sheet) && item.status === 'active' ? action(sheet ? copy.syncSheet : copy.sync, () => sync.mutate(), sync.isPending) : null}
-        {sheet ? action(item.status === 'active' ? copy.sheet.look : copy.sheet.turnOn, () => setDialog('sheet')) : null}
+        {action(copy.test, PlugZap, () => test.mutate(), test.isPending)}
+        {(item.type === 'rss' || sheet) && item.status === 'active' ? action(sheet ? copy.syncSheet : copy.sync, RefreshCw, () => sync.mutate(), sync.isPending) : null}
+        {sheet ? action(item.status === 'active' ? copy.sheet.look : copy.sheet.turnOn, item.status === 'active' ? Eye : Play, () => setDialog('sheet')) : null}
         {/* A sheet is turned on only after its preview has been seen. */}
-        {sheet && item.status !== 'active' ? null : action(item.status === 'paused' ? copy.resume : copy.pause, () => setStatus.mutate(item.status === 'paused' ? 'active' : 'paused'), setStatus.isPending)}
-        {action(dict.common.edit, onEdit)}
-        {item.webhook_path ? action(copy.rotate, () => { setRevokeNow(false); setDialog('rotate') }) : null}
-        {item.webhook_path ? action(copy.revoke, () => setDialog('revoke')) : null}
-        <Button type="button" variant="ghost" size="sm" className="text-destructive hover:text-destructive" onClick={() => setDialog('delete')}>
-          {dict.common.delete}
-        </Button>
+        {sheet && item.status !== 'active' ? null : action(item.status === 'paused' ? copy.resume : copy.pause, item.status === 'paused' ? Play : Pause, () => setStatus.mutate(item.status === 'paused' ? 'active' : 'paused'), setStatus.isPending)}
+        {action(dict.common.edit, Pencil, onEdit)}
+        {item.webhook_path ? action(copy.rotate, KeyRound, () => { setRevokeNow(false); setDialog('rotate') }) : null}
+        {item.webhook_path ? action(copy.revoke, ShieldOff, () => setDialog('revoke')) : null}
+        <IconButton label={dict.common.delete} icon={Trash2} destructive onClick={() => setDialog('delete')} />
       </div>
       {sheet ? <SheetDialog integration={item} open={dialog === 'sheet'} onClose={() => setDialog(null)} /> : null}
       <ConfirmDialog open={dialog === 'delete'} onOpenChange={(open) => setDialog(open ? 'delete' : null)} title={t(copy.deleteTitle, { name: item.name })} description={copy.deleteBody} confirmLabel={dict.common.delete} onConfirm={() => remove.mutate()} pending={remove.isPending} />

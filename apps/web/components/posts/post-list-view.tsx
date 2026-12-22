@@ -1,9 +1,10 @@
 'use client'
 
-import { ExternalLink, Pencil } from 'lucide-react'
+import { ExternalLink, FileText as FileTextIcon, Pencil } from 'lucide-react'
 import Link from 'next/link'
 import { useMemo, useState } from 'react'
 
+import { IconLink } from '@/components/common/icon-button'
 import { statusReasonText } from '@/lib/i18n/server-text'
 import { useApp } from '@/components/app/app-context'
 import { PageHeader } from '@/components/common/page-header'
@@ -80,7 +81,7 @@ function PostList({ variant }: { variant: PostListVariant }) {
       ) : list.isError ? (
         <ErrorState error={list.error} onRetry={() => void list.refetch()} />
       ) : posts.length === 0 ? (
-        <EmptyState title={copy.emptyTitle} description={copy.emptyBody} />
+        <EmptyState icon={FileTextIcon} title={copy.emptyTitle} description={copy.emptyBody} />
       ) : (
         <>
           <ul className="divide-y divide-border rounded-lg border border-border bg-card">
@@ -150,10 +151,7 @@ function PostRow({ post, variant, links, onOpen }: { post: Post; variant: PostLi
       </div>
       <StatusBadge status={post.status} />
       {editable ? (
-        <Link href={`/posts/new?post=${encodeURIComponent(post.id)}`} className={buttonVariants({ variant: 'ghost', size: 'sm' })} aria-label={`${dict.postList.edit} ${label}`}>
-          <Pencil aria-hidden />
-          {dict.postList.edit}
-        </Link>
+        <IconLink href={`/posts/new?post=${encodeURIComponent(post.id)}`} label={`${dict.postList.edit} ${label}`} icon={Pencil} />
       ) : null}
     </li>
   )

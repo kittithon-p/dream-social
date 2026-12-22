@@ -1,11 +1,12 @@
 'use client'
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Plus } from 'lucide-react'
+import { Bot as BotIcon, Gauge as GaugeIcon, Pencil, Plus, Trash2 } from 'lucide-react'
 import Link from 'next/link'
 import { useState } from 'react'
 import { toast } from 'sonner'
 
+import { IconButton } from '@/components/common/icon-button'
 import { useApp, useViewerTimeZone } from '@/components/app/app-context'
 import { ConfirmDialog } from '@/components/common/confirm-dialog'
 import { PageHeader } from '@/components/common/page-header'
@@ -83,15 +84,15 @@ function Providers() {
       ) : query.isError ? (
         <ErrorState error={query.error} onRetry={() => void query.refetch()} />
       ) : query.data.length === 0 ? (
-        <EmptyState title={copy.emptyTitle} description={copy.emptyBody} />
+        <EmptyState icon={BotIcon} title={copy.emptyTitle} description={copy.emptyBody} />
       ) : (
         <ul className="divide-y divide-border rounded-lg border border-border bg-card">
           {query.data.map((provider) => (
             <li key={provider.id} className="space-y-2 px-4 py-4 text-sm">
               <div className="flex flex-wrap items-center gap-2">
                 <p dir="auto" className="min-w-0 flex-1 font-medium break-words">{provider.name}</p>
-                {provider.is_default ? <ToneBadge tone="info">{copy.defaultBadge}</ToneBadge> : null}
-                <ToneBadge tone={provider.enabled ? 'success' : 'muted'}>{provider.enabled ? copy.on : copy.off}</ToneBadge>
+                {provider.is_default ? <ToneBadge tone="info" status="default">{copy.defaultBadge}</ToneBadge> : null}
+                <ToneBadge tone={provider.enabled ? 'success' : 'muted'} status={provider.enabled ? 'on' : 'off'}>{provider.enabled ? copy.on : copy.off}</ToneBadge>
               </div>
               <p className="text-xs text-muted-foreground">
                 {(copy.types as Record<string, string>)[provider.provider] ?? provider.provider} · {provider.has_api_key ? copy.keySetShort : copy.noKey}
@@ -107,12 +108,8 @@ function Providers() {
                 ))}
               </ul>
               <div className="flex gap-2">
-                <Button type="button" variant="outline" size="sm" onClick={() => setEditing(provider)}>
-                  {dict.common.edit}
-                </Button>
-                <Button type="button" variant="ghost" size="sm" className="text-destructive hover:text-destructive" onClick={() => setDeleting(provider)}>
-                  {dict.common.delete}
-                </Button>
+                <IconButton variant="outline" label={dict.common.edit} icon={Pencil} onClick={() => setEditing(provider)} />
+                <IconButton label={dict.common.delete} icon={Trash2} destructive onClick={() => setDeleting(provider)} />
               </div>
             </li>
           ))}
@@ -186,7 +183,7 @@ function Budget() {
           ) : null}
           <p className="text-xs text-muted-foreground">{copy.budgetNote}</p>
           {query.data.length === 0 ? (
-            <EmptyState title={copy.noUsage} />
+            <EmptyState icon={GaugeIcon} title={copy.noUsage} />
           ) : (
             <DataTable label={copy.usage} head={[copy.task, copy.modelName, copy.outcome, copy.calls, copy.tokens, copy.cost]}>
               {query.data.map((row, index) => (

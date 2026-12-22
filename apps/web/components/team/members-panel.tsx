@@ -1,10 +1,11 @@
 'use client'
 
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { Loader2, MoreHorizontal, ShieldCheck, ShieldOff, Tags, UserMinus, UserRoundCheck, UserRoundX } from 'lucide-react'
+import { Loader2, MoreHorizontal, ShieldCheck, ShieldOff, Tags, UserMinus, UserRoundCheck, UserRoundX, Users as UsersIcon } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from 'sonner'
 
+import { RoleLabel } from './role-label'
 import { roleName } from '@/lib/pages/roles'
 import { useApp } from '@/components/app/app-context'
 import { ConfirmDialog } from '@/components/common/confirm-dialog'
@@ -69,7 +70,7 @@ export function MembersPanel() {
 
   if (members.isPending) return <LoadingState rows={4} />
   if (members.isError) return <ErrorState error={members.error} onRetry={() => void members.refetch()} />
-  if (members.data.length === 0) return <EmptyState title={dict.team.members.empty} />
+  if (members.data.length === 0) return <EmptyState icon={UsersIcon} title={dict.team.members.empty} />
 
   return (
     <>
@@ -119,19 +120,19 @@ export function MembersPanel() {
                         >
                           {assignableRoles.some((role) => role.id === member.role_id) ? null : (
                             <NativeSelectOption value={member.role_id} disabled>
-                              {roleName({ key: member.role_key, name: member.role_name }, dict.roleNames)}
+                              <RoleLabel roleKey={member.role_key} name={roleName({ key: member.role_key, name: member.role_name }, dict.roleNames)} />
                             </NativeSelectOption>
                           )}
                           {assignableRoles.map((role) => (
                             <NativeSelectOption key={role.id} value={role.id}>
-                              {roleName(role, dict.roleNames)}
+                              <RoleLabel roleKey={role.key} name={roleName(role, dict.roleNames)} />
                             </NativeSelectOption>
                           ))}
                         </NativeSelect>
                         {rowPending ? <Loader2 className="size-4 animate-spin text-muted-foreground" aria-label={dict.common.saving} /> : null}
                       </div>
                     ) : (
-                      <span>{roleName({ key: member.role_key, name: member.role_name }, dict.roleNames)}</span>
+                      <span><RoleLabel roleKey={member.role_key} name={roleName({ key: member.role_key, name: member.role_name }, dict.roleNames)} /></span>
                     )}
                   </TableCell>
                   <TableCell className="hidden max-w-56 truncate text-muted-foreground md:table-cell">

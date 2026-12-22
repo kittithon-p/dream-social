@@ -1,7 +1,7 @@
 'use client'
 
 import { useMutation, useQuery } from '@tanstack/react-query'
-import { Loader2, Sparkles, TriangleAlert } from 'lucide-react'
+import { Check, Loader2, Sparkles, TriangleAlert } from 'lucide-react'
 import { useState } from 'react'
 
 import { useApp } from '@/components/app/app-context'
@@ -126,6 +126,7 @@ function Suggestion({ result, onUse }: { result: AiResult; onUse: () => void }) 
       {result.truncated ? <p className="text-sm text-warning-subtle-foreground">{copy.truncated}</p> : null}
       <p className="text-xs text-muted-foreground">{t(copy.madeBy, { model: result.model })}</p>
       <Button type="button" onClick={onUse}>
+        <Check aria-hidden />
         {copy.use}
       </Button>
     </section>

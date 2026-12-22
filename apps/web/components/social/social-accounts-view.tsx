@@ -1,10 +1,11 @@
 'use client'
 
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { Loader2 } from 'lucide-react'
+import { Loader2, Radio, Share2 as Share2Icon, ShieldCheck, Unplug } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from 'sonner'
 
+import { IconButton } from '@/components/common/icon-button'
 import { codeText } from '@/lib/i18n/server-text'
 import { Rich } from '@/lib/i18n/rich'
 import { useApp } from '@/components/app/app-context'
@@ -49,7 +50,7 @@ function SocialAccounts() {
       ) : accounts.isError ? (
         <ErrorState error={accounts.error} onRetry={() => void accounts.refetch()} />
       ) : accounts.data.length === 0 ? (
-        <EmptyState title={dict.socialAccounts.emptyTitle} description={dict.socialAccounts.emptyBody} />
+        <EmptyState icon={Share2Icon} title={dict.socialAccounts.emptyTitle} description={dict.socialAccounts.emptyBody} />
       ) : (
         <ul className="divide-y divide-border rounded-lg border border-border bg-card">
           {accounts.data.map((account) => (
@@ -150,30 +151,27 @@ function AccountRow({ account, canManage }: { account: SocialAccount; canManage:
         {account.provider === 'mock' ? <p className="text-xs text-muted-foreground">{copy.testAccountNote}</p> : null}
         {!account.provider_available ? <p className="text-xs text-warning-subtle-foreground">{copy.providerUnavailable}</p> : null}
       </div>
-      <ToneBadge tone={HEALTH_TONE[account.status]}>{copy.statuses[account.status]}</ToneBadge>
+      <ToneBadge tone={HEALTH_TONE[account.status]} status={account.status}>{copy.statuses[account.status]}</ToneBadge>
       {account.provider === 'mock' ? (
-        <ToneBadge tone="muted">{copy.testAccount}</ToneBadge>
+        <ToneBadge tone="muted" status="test_account">{copy.testAccount}</ToneBadge>
       ) : (
-        <ToneBadge tone={account.publish_mode === 'live' ? 'danger' : 'info'}>{copy.modes[account.publish_mode]}</ToneBadge>
+        <ToneBadge tone={account.publish_mode === 'live' ? 'danger' : 'info'} status={account.publish_mode}>{copy.modes[account.publish_mode]}</ToneBadge>
       )}
       {canManage ? (
         <div className="flex flex-wrap gap-2">
-          <Button type="button" variant="outline" size="sm" disabled={validate.isPending} onClick={() => validate.mutate()}>
-            {validate.isPending ? <Loader2 className="animate-spin" aria-hidden /> : null}
-            {validate.isPending ? copy.validating : copy.validate}
-          </Button>
+          <IconButton label={validate.isPending ? copy.validating : copy.validate} icon={validate.isPending ? Loader2 : ShieldCheck} pending={validate.isPending} onClick={() => validate.mutate()} />
           {account.provider === 'mock' ? null : account.publish_mode === 'live' ? (
             <Button type="button" variant="outline" size="sm" disabled={setMode.isPending} onClick={() => setMode.mutate('validate_only')}>
+              <ShieldCheck aria-hidden />
               {copy.goValidate}
             </Button>
           ) : (
             <Button type="button" variant="outline" size="sm" onClick={() => setDialog('live')}>
+              <Radio aria-hidden />
               {copy.goLive}
             </Button>
           )}
-          <Button type="button" variant="ghost" size="sm" onClick={() => setDialog('disconnect')}>
-            {copy.disconnect}
-          </Button>
+          <IconButton label={copy.disconnect} icon={Unplug} destructive onClick={() => setDialog('disconnect')} />
         </div>
       ) : null}
       <GoLiveDialog name={account.display_name} open={dialog === 'live'} onOpenChange={(open) => setDialog(open ? 'live' : null)} pending={setMode.isPending} onConfirm={() => setMode.mutate('live')} />

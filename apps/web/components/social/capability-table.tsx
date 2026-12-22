@@ -1,5 +1,6 @@
 'use client'
 
+import { PlatformIcon } from '@/components/common/platform-icon'
 import { useI18n } from '@/components/providers/i18n-provider'
 import type { CapabilityMatrix } from '@/lib/api/content-schemas'
 import { capabilityReason, providerLabel } from '@/lib/composer/capabilities'
@@ -32,7 +33,10 @@ export function CapabilityTable({ matrix }: { matrix: CapabilityMatrix }) {
             {Object.entries(matrix.platforms).map(([provider, platform]) => (
               <tr key={provider} className="border-b border-border last:border-0">
                 <th scope="row" className="py-2 pe-3 font-medium">
-                  {platform.display_name || providerLabel(provider)}
+                  <span className="inline-flex items-center gap-1.5">
+                    <PlatformIcon provider={provider} />
+                    {platform.display_name || providerLabel(provider)}
+                  </span>
                 </th>
                 {keys.map((key) => {
                   const capability = platform.capabilities[key]

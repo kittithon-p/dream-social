@@ -1,5 +1,6 @@
 'use client'
 
+import { Save, Trash2 } from 'lucide-react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { toast } from 'sonner'
@@ -154,9 +155,11 @@ function DetailForm({ asset, folders, onClose }: { asset: MediaAsset; folders: M
         {canManage ? (
           <div className="flex flex-wrap justify-between gap-2">
             <Button type="submit" disabled={save.isPending}>
+              <Save aria-hidden />
               {dict.common.save}
             </Button>
             <Button type="button" variant="destructive" onClick={() => setConfirming(true)}>
+              <Trash2 aria-hidden />
               {dict.mediaPage.delete}
             </Button>
           </div>

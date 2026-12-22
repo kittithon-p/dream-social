@@ -1,10 +1,13 @@
 'use client'
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Plus } from 'lucide-react'
+import { History, KeyRound, Pause, Pencil, Play, Plus, ScanEye, Trash2, Workflow as WorkflowIcon } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from 'sonner'
 
+import { Glyph } from '@/components/common/glyph'
+import { actionIcon, triggerIcon } from '@/lib/icons/map'
+import { IconButton } from '@/components/common/icon-button'
 import { useApp } from '@/components/app/app-context'
 import { ConfirmDialog } from '@/components/common/confirm-dialog'
 import { PageHeader } from '@/components/common/page-header'
@@ -73,7 +76,7 @@ function Rules() {
       ) : query.isError ? (
         <ErrorState error={query.error} onRetry={() => void query.refetch()} />
       ) : rules.length === 0 ? (
-        <EmptyState title={copy.emptyTitle} description={copy.emptyBody} />
+        <EmptyState icon={WorkflowIcon} title={copy.emptyTitle} description={copy.emptyBody} />
       ) : (
         <ul className="divide-y divide-border rounded-lg border border-border bg-card">
           {rules.map((rule) => (
@@ -138,8 +141,18 @@ function RuleRow({ rule, onEdit, onSecret }: { rule: Automation; onEdit: () => v
                 <bdi>{brand.name}</bdi>
               </span>
             ) : null}
-            <span>{triggers[rule.trigger_type] ?? rule.trigger_type}</span>
-            <span>{rule.actions.map((action) => actions[action.type] ?? action.type).join(' · ')}</span>
+            <span className="flex items-center gap-1">
+              <Glyph icon={triggerIcon(rule.trigger_type)} className="size-3.5 shrink-0" />
+              {triggers[rule.trigger_type] ?? rule.trigger_type}
+            </span>
+            {rule.actions.map((action, index) => {
+              return (
+                <span key={index} className="flex items-center gap-1">
+                  <Glyph icon={actionIcon(action.type)} className="size-3.5 shrink-0" />
+                  {actions[action.type] ?? action.type}
+                </span>
+              )
+            })}
             {rule.last_run_at ? (
               <span>
                 {copy.lastRun} <Time value={rule.last_run_at} />
@@ -147,31 +160,19 @@ function RuleRow({ rule, onEdit, onSecret }: { rule: Automation; onEdit: () => v
             ) : null}
           </p>
         </div>
-        <ToneBadge tone={rule.status === 'active' ? 'success' : 'muted'}>{rule.status === 'active' ? copy.active : copy.paused}</ToneBadge>
+        <ToneBadge tone={rule.status === 'active' ? 'success' : 'muted'} status={rule.status}>{rule.status === 'active' ? copy.active : copy.paused}</ToneBadge>
       </div>
       <div className="flex flex-wrap gap-2">
-        <Button type="button" variant="outline" size="sm" onClick={() => setDialog('runs')}>
-          {copy.history}
-        </Button>
+        <IconButton variant="outline" label={copy.history} icon={History} onClick={() => setDialog('runs')} />
         {canManage ? (
           <>
-            <Button type="button" variant="outline" size="sm" onClick={() => setDialog('dry')}>
-              {copy.dryRun}
-            </Button>
-            <Button type="button" variant="outline" size="sm" disabled={pause.isPending} onClick={() => pause.mutate()}>
-              {rule.status === 'paused' ? copy.resume : copy.pause}
-            </Button>
-            <Button type="button" variant="outline" size="sm" onClick={onEdit}>
-              {dict.common.edit}
-            </Button>
+            <IconButton variant="outline" label={copy.dryRun} icon={ScanEye} onClick={() => setDialog('dry')} />
+            <IconButton variant="outline" label={rule.status === 'paused' ? copy.resume : copy.pause} icon={rule.status === 'paused' ? Play : Pause} disabled={pause.isPending} onClick={() => pause.mutate()} />
+            <IconButton variant="outline" label={dict.common.edit} icon={Pencil} onClick={onEdit} />
             {rule.trigger_type === 'webhook_received' ? (
-              <Button type="button" variant="outline" size="sm" onClick={() => setDialog('rotate')}>
-                {copy.rotate}
-              </Button>
+              <IconButton variant="outline" label={copy.rotate} icon={KeyRound} onClick={() => setDialog('rotate')} />
             ) : null}
-            <Button type="button" variant="ghost" size="sm" className="text-destructive hover:text-destructive" onClick={() => setDialog('delete')}>
-              {dict.common.delete}
-            </Button>
+            <IconButton label={dict.common.delete} icon={Trash2} destructive onClick={() => setDialog('delete')} />
           </>
         ) : null}
       </div>

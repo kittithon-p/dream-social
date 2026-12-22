@@ -3,6 +3,7 @@
 import { RotateCcw } from 'lucide-react'
 import { useId, useRef, useState } from 'react'
 
+import { PlatformIcon } from '@/components/common/platform-icon'
 import { useI18n } from '@/components/providers/i18n-provider'
 import { Button } from '@/components/ui/button'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
@@ -62,6 +63,7 @@ export function CaptionEditor({
           const customized = Boolean(state.overrides[provider]?.caption || state.overrides[provider]?.first_comment)
           return (
             <TabsTrigger key={provider} value={provider}>
+              <PlatformIcon provider={provider} className="size-3.5" />
               {providerLabel(provider)}
               {customized ? <span className="size-1.5 rounded-full bg-primary" aria-label={dict.composer.customized} /> : null}
             </TabsTrigger>

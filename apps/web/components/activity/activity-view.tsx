@@ -1,6 +1,6 @@
 'use client'
 
-import { ChevronDown, Filter, Loader2, X } from 'lucide-react'
+import { ChevronDown, Filter, History as HistoryIcon, Loader2, X } from 'lucide-react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { useState } from 'react'
 
@@ -122,7 +122,7 @@ export function ActivityView() {
       ) : logs.isError ? (
         <ErrorState error={logs.error} onRetry={() => void logs.refetch()} />
       ) : entries.length === 0 ? (
-        <EmptyState title={dict.activity.emptyTitle} description={dict.activity.emptyBody} />
+        <EmptyState icon={HistoryIcon} title={dict.activity.emptyTitle} description={dict.activity.emptyBody} />
       ) : (
         <div className="space-y-4">
           <div className="overflow-x-auto rounded-lg border border-border bg-card">

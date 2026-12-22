@@ -1,7 +1,7 @@
 'use client'
 
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { ExternalLink, Loader2, Plus } from 'lucide-react'
+import { ExternalLink, Loader2, Newspaper as NewspaperIcon, Plus } from 'lucide-react'
 import { useRouter } from 'next/navigation'
 import { useState } from 'react'
 import { toast } from 'sonner'
@@ -64,7 +64,7 @@ export function ArticlesPanel() {
       ) : query.isError ? (
         <ErrorState error={query.error} onRetry={() => void query.refetch()} />
       ) : articles.length === 0 ? (
-        <EmptyState title={copy.noArticlesTitle} description={copy.noArticlesBody} />
+        <EmptyState icon={NewspaperIcon} title={copy.noArticlesTitle} description={copy.noArticlesBody} />
       ) : (
         <ul className="divide-y divide-border rounded-lg border border-border bg-card">
           {articles.map((article) => (
@@ -77,7 +77,7 @@ export function ArticlesPanel() {
                   <Time value={article.published_at ?? article.updated_at} />
                 </p>
               </div>
-              <ToneBadge tone={article.status === 'published' ? 'success' : 'muted'}>{labels[article.status] ?? article.status}</ToneBadge>
+              <ToneBadge tone={article.status === 'published' ? 'success' : 'muted'} status={article.status}>{labels[article.status] ?? article.status}</ToneBadge>
             </li>
           ))}
         </ul>

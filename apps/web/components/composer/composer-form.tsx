@@ -7,6 +7,8 @@ import { useRouter, useSearchParams } from 'next/navigation'
 import { useCallback, useEffect, useMemo, useState } from 'react'
 import { toast } from 'sonner'
 
+import { Glyph } from '@/components/common/glyph'
+import { kindIcon } from '@/lib/icons/map'
 import { useApp, useViewerTimeZone } from '@/components/app/app-context'
 import { ConfirmDialog } from '@/components/common/confirm-dialog'
 import { DateEraHint } from '@/components/common/date-era-hint'
@@ -385,18 +387,21 @@ function ComposerForm({ initialDetail, onCreated }: { initialDetail: PostDetail 
             <fieldset className="grid gap-2">
               <legend className="mb-1 text-sm font-medium">{dict.composer.contentKind}</legend>
               <div className="flex flex-wrap gap-2">
-                {CONTENT_KINDS.map((kind) => (
+                {CONTENT_KINDS.map((kind) => {
+                  return (
                   <label
                     key={kind}
                     className={cn(
-                      'cursor-pointer rounded-md border px-3 py-1.5 text-sm has-[:focus-visible]:ring-[3px] has-[:focus-visible]:ring-ring/50',
+                      'flex min-h-10 cursor-pointer items-center gap-1.5 rounded-md border px-3 py-1.5 text-sm sm:min-h-0 has-[:focus-visible]:ring-[3px] has-[:focus-visible]:ring-ring/50',
                       view.contentKind === kind ? 'border-primary bg-accent font-medium text-accent-foreground' : 'border-border hover:bg-muted',
                     )}
                   >
                     <input type="radio" name="content-kind" value={kind} checked={view.contentKind === kind} onChange={() => patch({ contentKind: kind as ContentKind })} className="sr-only" />
+                    <Glyph icon={kindIcon(kind)} className="size-4 shrink-0" />
                     {dict.contentKinds[kind]}
                   </label>
-                ))}
+                  )
+                })}
               </div>
             </fieldset>
             {!view.brandId ? (
