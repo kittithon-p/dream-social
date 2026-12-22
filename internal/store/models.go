@@ -265,6 +265,13 @@ type AutomationRun struct {
 	FinishedAt        *time.Time      `json:"finished_at"`
 }
 
+type BackupRun struct {
+	ID         int64     `json:"id"`
+	FinishedAt time.Time `json:"finished_at"`
+	SizeBytes  int64     `json:"size_bytes"`
+	Offsite    bool      `json:"offsite"`
+}
+
 type BillingEvent struct {
 	EventID    string    `json:"event_id"`
 	ReceivedAt time.Time `json:"received_at"`

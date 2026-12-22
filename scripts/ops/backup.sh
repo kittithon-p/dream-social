@@ -28,5 +28,13 @@ if [[ -n "${BACKUP_S3_URI:-}" ]]; then
   aws s3 cp --only-show-errors --sse AES256 "$file.sha256" "$BACKUP_S3_URI/$(basename "$file").sha256"
   echo "[backup] uploaded to $BACKUP_S3_URI"
 fi
+# Tell the app, so the setup page can say when the last backup was. A failure here must not lose the backup.
+offsite=false
+if [[ -n "${BACKUP_S3_URI:-}" ]]; then offsite=true; fi
+size=$(wc -c < "$file" | tr -d ' ')
+$COMPOSE exec -T postgres psql -q -U "$USER_NAME" -d "$DB" -v ON_ERROR_STOP=1 \
+  -c "INSERT INTO backup_runs (size_bytes, offsite) VALUES (${size:-0}, $offsite)" >/dev/null \
+  || echo "[backup] warning: could not record the backup in the database" >&2
+
 # Local retention
 ls -1t "$BACKUP_DIR"/dream_social-*.dump 2>/dev/null | tail -n +$((BACKUP_KEEP + 1)) | while read -r old; do rm -f "$old" "$old.sha256"; done
