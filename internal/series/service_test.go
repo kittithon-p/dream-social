@@ -157,3 +157,60 @@ func TestSeriesWaitsForApprovalAndKeepsOthersWhenOneTimeIsRefused(t *testing.T) 
 		t.Fatal("missed time not recorded and told once")
 	}
 }
+
+// The path used in production: the scheduler makes the posts as they come up. Changing what a series says makes the
+// caller answer for it, and a post that was approved but cannot be scheduled is told to the managers.
+func TestTickCreatesAndUpdateContentTakesResponsibility(t *testing.T) {
+	e := newEnv(t)
+	o := e.NewOwner("owner@example.com", map[string]any{"mode": "manual", "levels": 1, "require_different_approver": true})
+	post := e.source(o)
+	far := time.Now().UTC().AddDate(0, 0, 40).Format(time.DateOnly)
+	got := apitest.Data[series.DTO](o.C.Do("POST", apitest.WS(o.WS, "/posts/"+post.String()+"/series"), map[string]any{"kind": "dates", "dates": []string{far + " 10:00"}}).Expect(201))
+	if got.Counts["planned"] != 1 {
+		t.Fatalf("%+v", got.Counts)
+	}
+	other := e.User("other@example.com", "Other")
+	e.Member(o.WS, other, "admin", nil)
+	b := e.As(other)
+	b.Do("POST", apitest.WS(o.WS, "/series/"+got.ID.String()+"/update-content"), nil).Expect(200)
+	e.svc.Now = func() time.Time { return time.Now().Add(20 * 24 * time.Hour) }
+	if err := e.svc.Tick(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	var made uuid.UUID
+	if err := e.Pool.QueryRow(context.Background(), "SELECT post_id FROM post_occurrences WHERE state = 'waiting'").Scan(&made); err != nil {
+		t.Fatal(err)
+	}
+	// B changed the content, so B may not approve it.
+	b.Do("POST", apitest.WS(o.WS, "/posts/"+made.String()+"/approve"), map[string]any{}).Expect(403)
+	o.C.Do("POST", apitest.WS(o.WS, "/posts/"+made.String()+"/approve"), map[string]any{}).Expect(200)
+	// The brand meanwhile takes the day off: the approved post is not scheduled, and someone is told.
+	e.Pool.Exec(context.Background(), "INSERT INTO posting_rules (workspace_id, brand_id, timezone, holidays) VALUES ($1, $2, 'UTC', ARRAY[$3::date]) ON CONFLICT (brand_id, social_account_id) DO UPDATE SET holidays = EXCLUDED.holidays, timezone = 'UTC'", o.WS, o.BrandA, far) //nolint:errcheck
+	for range 2 {
+		if err := e.svc.Tick(context.Background()); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if e.count("SELECT count(*) FROM post_occurrences WHERE state = 'skipped'") != 1 || e.count("SELECT count(*) FROM notifications WHERE data->>'code' = 'series_missed' AND user_id = $1", o.UserID) != 1 {
+		t.Fatal("skipped time not told once")
+	}
+}
+
+// An AI client that changes what a series says makes it an AI series: under an automatic policy that does not let AI
+// approve itself, the next copy waits for a person.
+func TestAnAIClientCannotSlipTextPastApprovalThroughASeries(t *testing.T) {
+	e := newEnv(t)
+	o := e.NewOwner("owner@example.com", map[string]any{"mode": "automatic", "allow_ai_self_approval": false})
+	post := e.source(o)
+	far := time.Now().UTC().AddDate(0, 0, 40).Format(time.DateOnly)
+	got := apitest.Data[series.DTO](o.C.Do("POST", apitest.WS(o.WS, "/posts/"+post.String()+"/series"), map[string]any{"kind": "dates", "dates": []string{far + " 10:00"}}).Expect(201))
+	ai := e.AsKey(o.WS, o.UserID, []string{"posts.read", "posts.draft", "posts.schedule"}, true)
+	ai.Do("POST", apitest.WS(o.WS, "/series/"+got.ID.String()+"/update-content"), nil).Expect(200)
+	e.svc.Now = func() time.Time { return time.Now().Add(20 * 24 * time.Hour) }
+	if err := e.svc.Tick(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	if e.count("SELECT count(*) FROM post_occurrences WHERE state = 'waiting'") != 1 {
+		t.Fatal("the AI's content was approved by itself")
+	}
+}

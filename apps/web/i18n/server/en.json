@@ -124,6 +124,8 @@
   "notify.posts_overdue.body": "{count, plural, one {# post is} other {# posts are}} too late to go out automatically. Publish now, pick a new time or cancel.",
   "notify.series_paused.title": "A recurring post was paused",
   "notify.series_paused.body": "The person who set it up can no longer schedule posts for this brand. Someone else can set it up again.",
-  "notify.series_missed.title": "Recurring posts missed their time",
-  "notify.series_missed.body": "{count, plural, one {# post of a series was} other {# posts of series were}} not approved in time and {count, plural, one {was} other {were}} not published."
+  "notify.series_missed.title": "Recurring posts not published",
+  "notify.series_missed.body": "{count, plural, one {# post of a series will not be published} other {# posts of series will not be published}}. Open the series to see why.",
+  "notify.series_stopped.title": "A recurring post ended",
+  "notify.series_stopped.body": "The post it repeats was removed, so no more posts are created."
 }

@@ -24,7 +24,7 @@ func (q *Queries) CancelPlannedOccurrences(ctx context.Context, seriesID uuid.UU
 
 const claimMissedOccurrences = `-- name: ClaimMissedOccurrences :many
 UPDATE post_occurrences o SET notified_at = now() FROM post_series s
-WHERE o.series_id = s.id AND o.state = 'missed' AND o.notified_at IS NULL
+WHERE o.series_id = s.id AND o.state IN ('missed', 'skipped') AND o.reason_code <> 'rejected' AND o.notified_at IS NULL
 RETURNING s.workspace_id, s.brand_id
 `
 
@@ -33,6 +33,7 @@ type ClaimMissedOccurrencesRow struct {
 	BrandID     uuid.UUID `json:"brand_id"`
 }
 
+// Times that will not be published: missed, or skipped by a rule. A rejection was a person's own act.
 func (q *Queries) ClaimMissedOccurrences(ctx context.Context) ([]ClaimMissedOccurrencesRow, error) {
 	rows, err := q.db.Query(ctx, claimMissedOccurrences)
 	if err != nil {
@@ -288,6 +289,27 @@ func (q *Queries) ListSeries(ctx context.Context, arg ListSeriesParams) ([]PostS
 	return items, nil
 }
 
+const lockOccurrence = `-- name: LockOccurrence :one
+SELECT id, series_id, workspace_id, local_at, due_at, state, reason_code, post_id, notified_at FROM post_occurrences WHERE id = $1 FOR UPDATE
+`
+
+func (q *Queries) LockOccurrence(ctx context.Context, id uuid.UUID) (PostOccurrence, error) {
+	row := q.db.QueryRow(ctx, lockOccurrence, id)
+	var i PostOccurrence
+	err := row.Scan(
+		&i.ID,
+		&i.SeriesID,
+		&i.WorkspaceID,
+		&i.LocalAt,
+		&i.DueAt,
+		&i.State,
+		&i.ReasonCode,
+		&i.PostID,
+		&i.NotifiedAt,
+	)
+	return i, err
+}
+
 const lockSeries = `-- name: LockSeries :one
 SELECT id, workspace_id, brand_id, source_post_id, source_version_id, timezone, rule, state, pause_reason, created_by, made_by_ai, created_at, updated_at FROM post_series WHERE id = $1 FOR UPDATE
 `
@@ -314,16 +336,18 @@ func (q *Queries) LockSeries(ctx context.Context, id uuid.UUID) (PostSeries, err
 }
 
 const openOccurrencePosts = `-- name: OpenOccurrencePosts :many
-SELECT o.id, o.post_id, o.state FROM post_occurrences o
-WHERE o.series_id = $1 AND o.state IN ('waiting', 'scheduled') AND o.due_at > now() AND o.post_id IS NOT NULL
+SELECT o.id, o.post_id, p.status FROM post_occurrences o JOIN posts p ON p.id = o.post_id
+WHERE o.series_id = $1 AND o.state <> 'cancelled' AND p.deleted_at IS NULL
+  AND p.status IN ('DRAFT', 'PENDING_REVIEW', 'APPROVED', 'REJECTED', 'SCHEDULED', 'QUEUED', 'PAUSED', 'PARTIALLY_PUBLISHED')
 `
 
 type OpenOccurrencePostsRow struct {
 	ID     uuid.UUID  `json:"id"`
 	PostID *uuid.UUID `json:"post_id"`
-	State  string     `json:"state"`
+	Status string     `json:"status"`
 }
 
+// Posts of the series that have not (entirely) gone out, by what became of the post, not by its planned time.
 func (q *Queries) OpenOccurrencePosts(ctx context.Context, seriesID uuid.UUID) ([]OpenOccurrencePostsRow, error) {
 	rows, err := q.db.Query(ctx, openOccurrencePosts, seriesID)
 	if err != nil {
@@ -333,7 +357,7 @@ func (q *Queries) OpenOccurrencePosts(ctx context.Context, seriesID uuid.UUID) (
 	items := []OpenOccurrencePostsRow{}
 	for rows.Next() {
 		var i OpenOccurrencePostsRow
-		if err := rows.Scan(&i.ID, &i.PostID, &i.State); err != nil {
+		if err := rows.Scan(&i.ID, &i.PostID, &i.Status); err != nil {
 			return nil, err
 		}
 		items = append(items, i)
@@ -462,17 +486,41 @@ func (q *Queries) SetOccurrence(ctx context.Context, arg SetOccurrenceParams) er
 	return err
 }
 
+const setSeriesOwner = `-- name: SetSeriesOwner :exec
+UPDATE post_series SET created_by = $1, made_by_ai = made_by_ai OR $2::boolean WHERE id = $3
+`
+
+type SetSeriesOwnerParams struct {
+	CreatedBy uuid.UUID `json:"created_by"`
+	ByAi      bool      `json:"by_ai"`
+	ID        uuid.UUID `json:"id"`
+}
+
+func (q *Queries) SetSeriesOwner(ctx context.Context, arg SetSeriesOwnerParams) error {
+	_, err := q.db.Exec(ctx, setSeriesOwner, arg.CreatedBy, arg.ByAi, arg.ID)
+	return err
+}
+
 const setSeriesSource = `-- name: SetSeriesSource :exec
-UPDATE post_series SET source_version_id = $1 WHERE id = $2
+UPDATE post_series SET source_version_id = $1, created_by = $2, made_by_ai = made_by_ai OR $3::boolean WHERE id = $4
 `
 
 type SetSeriesSourceParams struct {
 	SourceVersionID uuid.UUID `json:"source_version_id"`
+	CreatedBy       uuid.UUID `json:"created_by"`
+	ByAi            bool      `json:"by_ai"`
 	ID              uuid.UUID `json:"id"`
 }
 
+// Whoever changes what a series says, or takes it over, answers for its posts from then on: the approval rules
+// compare against that person, and a series an AI touched stays one.
 func (q *Queries) SetSeriesSource(ctx context.Context, arg SetSeriesSourceParams) error {
-	_, err := q.db.Exec(ctx, setSeriesSource, arg.SourceVersionID, arg.ID)
+	_, err := q.db.Exec(ctx, setSeriesSource,
+		arg.SourceVersionID,
+		arg.CreatedBy,
+		arg.ByAi,
+		arg.ID,
+	)
 	return err
 }
 

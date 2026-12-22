@@ -124,6 +124,8 @@
   "notify.posts_overdue.body": "{count, plural, one {# publicação está atrasada} other {# publicações estão atrasadas}} demais para sair automaticamente. Publique agora, escolha outro horário ou cancele.",
   "notify.series_paused.title": "Uma publicação recorrente foi pausada",
   "notify.series_paused.body": "Quem a configurou não pode mais agendar publicações desta marca. Outra pessoa pode configurá-la de novo.",
-  "notify.series_missed.title": "Publicações recorrentes perderam o horário",
-  "notify.series_missed.body": "{count, plural, one {# publicação de uma série não foi aprovada a tempo e não foi publicada} other {# publicações de séries não foram aprovadas a tempo e não foram publicadas}}."
+  "notify.series_missed.title": "Publicações recorrentes não publicadas",
+  "notify.series_missed.body": "{count, plural, one {# publicação de uma série não será publicada} other {# publicações de séries não serão publicadas}}. Abra a série para ver o motivo.",
+  "notify.series_stopped.title": "Uma publicação recorrente terminou",
+  "notify.series_stopped.body": "A publicação repetida foi removida, então não são criadas outras."
 }

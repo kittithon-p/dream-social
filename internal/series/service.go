@@ -145,7 +145,10 @@ func (s *Service) create(ctx context.Context, tx pgx.Tx, seriesID, occurrenceID 
 	}
 	src, err := q.GetPost(ctx, store.GetPostParams{WorkspaceID: ser.WorkspaceID, ID: ser.SourcePostID})
 	if db.IsNotFound(err) {
-		return true, q.SetSeriesState(ctx, store.SetSeriesStateParams{State: "stopped", PauseReason: "source_removed", ID: ser.ID})
+		if err := q.SetSeriesState(ctx, store.SetSeriesStateParams{State: "stopped", PauseReason: "source_removed", ID: ser.ID}); err != nil {
+			return true, err
+		}
+		return true, s.Notifier.SeriesStopped(ctx, q, ser.WorkspaceID, ser.BrandID)
 	}
 	if err != nil {
 		return true, err
@@ -242,37 +245,49 @@ func (s *Service) scheduleAt(ctx context.Context, q *store.Queries, creator, pos
 	return err
 }
 
-// settle looks after an occurrence that waited for approval.
+// settle looks after an occurrence that waited for approval. Everything is read again under the series lock, so
+// that a stop or a person's own new time at the same moment is not overwritten.
 func (s *Service) settle(ctx context.Context, w store.WaitingOccurrencesRow) error {
 	return pgx.BeginFunc(ctx, s.Pool, func(tx pgx.Tx) error {
 		q := store.New(tx)
-		set := func(state, reason string) error {
-			return q.SetOccurrence(ctx, store.SetOccurrenceParams{State: state, ReasonCode: reason, ID: w.ID})
+		ser, err := q.LockSeries(ctx, w.SeriesID)
+		if err != nil {
+			return ignoreNoRows(err)
 		}
-		status := ""
-		if w.PostStatus != nil {
-			status = *w.PostStatus
+		occ, err := q.LockOccurrence(ctx, w.ID)
+		if err != nil || occ.State != stateWaiting {
+			return ignoreNoRows(err)
+		}
+		set := func(state, reason string) error {
+			return q.SetOccurrence(ctx, store.SetOccurrenceParams{State: state, ReasonCode: reason, ID: occ.ID})
+		}
+		if occ.PostID == nil {
+			return set(stateCancelled, "post_removed")
+		}
+		post, err := q.GetPostByIDForUpdate(ctx, *occ.PostID)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return set(stateCancelled, "post_removed")
+		}
+		if err != nil {
+			return err
 		}
 		switch {
-		case w.PostID == nil || w.DeletedAt != nil:
-			return set(stateCancelled, "post_removed")
-		case status == "SCHEDULED" || status == "QUEUED" || status == "PUBLISHED":
+		case post.Status == "SCHEDULED" || post.Status == "QUEUED" || post.Status == "PUBLISHED":
 			return set(stateScheduled, "")
-		case status == "REJECTED":
+		case post.Status == "REJECTED":
 			return set(stateSkipped, "rejected")
-		case status == "CANCELLED":
+		case post.Status == "CANCELLED":
 			return set(stateCancelled, "")
-		case !w.DueAt.After(s.Now()):
+		case !occ.DueAt.After(s.Now()):
 			// Never published late: a person decides what happens with the approved or unapproved post.
 			return set(stateMissed, "not_approved_in_time")
-		case status != "APPROVED" || w.ApprovedVersionID == nil:
+		case post.Status != "APPROVED" || post.ApprovedVersionID == nil:
 			return nil
 		}
-		var refused string
-		err := pgx.BeginFunc(ctx, tx, func(sp pgx.Tx) error {
-			return s.scheduleAt(ctx, store.New(sp), w.CreatedBy, *w.PostID, *w.ApprovedVersionID, w.DueAt)
+		err = pgx.BeginFunc(ctx, tx, func(sp pgx.Tx) error {
+			return s.scheduleAt(ctx, store.New(sp), ser.CreatedBy, post.ID, *post.ApprovedVersionID, occ.DueAt)
 		})
-		if refused = refusedBy(err); refused != "" {
+		if refused := refusedBy(err); refused != "" {
 			return set(stateSkipped, refused)
 		}
 		if err != nil {

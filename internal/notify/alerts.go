@@ -50,7 +50,15 @@ func (n *Notifier) SeriesPaused(ctx context.Context, q *store.Queries, workspace
 	return n.queueAlert(ctx, q, workspaceID, &brandID, SeverityWarning, "series_paused", map[string]any{})
 }
 
-// SeriesMissed tells how many posts of recurring posts were not approved in time.
+// SeriesStopped tells that a recurring post ended because the post it repeats was removed.
+func (n *Notifier) SeriesStopped(ctx context.Context, q *store.Queries, workspaceID, brandID uuid.UUID) error {
+	if n == nil {
+		return nil
+	}
+	return n.queueAlert(ctx, q, workspaceID, &brandID, SeverityWarning, "series_stopped", map[string]any{})
+}
+
+// SeriesMissed tells how many times of recurring posts will not be published.
 func (n *Notifier) SeriesMissed(ctx context.Context, q *store.Queries, workspaceID, brandID uuid.UUID, count int) error {
 	if n == nil {
 		return nil

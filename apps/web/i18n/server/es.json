@@ -125,5 +125,7 @@
   "notify.series_paused.title": "Se pausó una publicación recurrente",
   "notify.series_paused.body": "La persona que la configuró ya no puede programar publicaciones de esta marca. Otra persona puede configurarla de nuevo.",
   "notify.series_missed.title": "Publicaciones recurrentes sin publicar",
-  "notify.series_missed.body": "{count, plural, one {# publicación de una serie no se aprobó a tiempo y no se publicó} other {# publicaciones de series no se aprobaron a tiempo y no se publicaron}}."
+  "notify.series_missed.body": "{count, plural, one {# publicación de una serie no se publicará} other {# publicaciones de series no se publicarán}}. Abre la serie para ver por qué.",
+  "notify.series_stopped.title": "Terminó una publicación recurrente",
+  "notify.series_stopped.body": "Se eliminó la publicación que repite, así que no se crean más."
 }

@@ -31,8 +31,13 @@ WHERE series_id = ANY(@series_ids::uuid[]) GROUP BY series_id, state;
 -- name: SetSeriesState :exec
 UPDATE post_series SET state = @state, pause_reason = @pause_reason WHERE id = @id;
 
+-- Whoever changes what a series says, or takes it over, answers for its posts from then on: the approval rules
+-- compare against that person, and a series an AI touched stays one.
 -- name: SetSeriesSource :exec
-UPDATE post_series SET source_version_id = @source_version_id WHERE id = @id;
+UPDATE post_series SET source_version_id = @source_version_id, created_by = @created_by, made_by_ai = made_by_ai OR @by_ai::boolean WHERE id = @id;
+
+-- name: SetSeriesOwner :exec
+UPDATE post_series SET created_by = @created_by, made_by_ai = made_by_ai OR @by_ai::boolean WHERE id = @id;
 
 -- name: SetOccurrence :exec
 UPDATE post_occurrences SET state = @state, reason_code = @reason_code, post_id = COALESCE(sqlc.narg(post_id), post_id) WHERE id = @id;
@@ -56,17 +61,23 @@ FROM post_occurrences o JOIN post_series s ON s.id = o.series_id LEFT JOIN posts
 WHERE o.state = 'waiting'
 ORDER BY o.due_at LIMIT 500;
 
+-- Times that will not be published: missed, or skipped by a rule. A rejection was a person's own act.
 -- name: ClaimMissedOccurrences :many
 UPDATE post_occurrences o SET notified_at = now() FROM post_series s
-WHERE o.series_id = s.id AND o.state = 'missed' AND o.notified_at IS NULL
+WHERE o.series_id = s.id AND o.state IN ('missed', 'skipped') AND o.reason_code <> 'rejected' AND o.notified_at IS NULL
 RETURNING s.workspace_id, s.brand_id;
 
 -- name: CancelPlannedOccurrences :exec
 UPDATE post_occurrences SET state = 'cancelled' WHERE series_id = @series_id AND state = 'planned';
 
+-- Posts of the series that have not (entirely) gone out, by what became of the post, not by its planned time.
 -- name: OpenOccurrencePosts :many
-SELECT o.id, o.post_id, o.state FROM post_occurrences o
-WHERE o.series_id = @series_id AND o.state IN ('waiting', 'scheduled') AND o.due_at > now() AND o.post_id IS NOT NULL;
+SELECT o.id, o.post_id, p.status FROM post_occurrences o JOIN posts p ON p.id = o.post_id
+WHERE o.series_id = @series_id AND o.state <> 'cancelled' AND p.deleted_at IS NULL
+  AND p.status IN ('DRAFT', 'PENDING_REVIEW', 'APPROVED', 'REJECTED', 'SCHEDULED', 'QUEUED', 'PAUSED', 'PARTIALLY_PUBLISHED');
+
+-- name: LockOccurrence :one
+SELECT * FROM post_occurrences WHERE id = @id FOR UPDATE;
 
 -- name: SeriesOfPosts :many
 SELECT o.post_id, o.series_id FROM post_occurrences o WHERE o.post_id = ANY(@post_ids::uuid[])

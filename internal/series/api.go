@@ -319,6 +319,12 @@ func (s *Service) stateChange(state, action string) httpx.HandlerFunc {
 			if ser.State == "stopped" {
 				return httpx.Conflict("series_stopped", "a stopped series cannot be changed")
 			}
+			// Continuing a series whose creator lost the right to schedule makes the caller responsible for it.
+			if p := identity.PrincipalFrom(ctx); state == "active" && ser.PauseReason == "creator_lost_access" && p != nil {
+				if err := q.SetSeriesOwner(ctx, store.SetSeriesOwnerParams{CreatedBy: p.UserID, ByAi: p.IsAIAgent || p.IsMCP(), ID: ser.ID}); err != nil {
+					return err
+				}
+			}
 			if err := q.SetSeriesState(ctx, store.SetSeriesStateParams{State: state, ID: ser.ID}); err != nil {
 				return err
 			}
@@ -357,7 +363,9 @@ func (s *Service) cancelPosts(ctx context.Context, q *store.Queries, ser store.P
 		if err := s.Approval.StopScheduled(ctx, q, post, "cancelled_by_user"); err != nil {
 			return err
 		}
-		if o.State == stateWaiting {
+		// A copy that was never scheduled is withdrawn; the others keep their record.
+		switch post.Status {
+		case "DRAFT", "PENDING_REVIEW", "APPROVED", "REJECTED":
 			if _, err := s.Approval.Supersede(ctx, q, post, "cancelled_by_user"); err != nil {
 				return err
 			}
@@ -381,12 +389,22 @@ func (s *Service) handleUpdateContent(w http.ResponseWriter, r *http.Request) er
 		if err != nil {
 			return err
 		}
+		if ser, err = q.LockSeries(ctx, ser.ID); err != nil {
+			return err
+		}
 		id = ser.ID
+		if ser.State == "stopped" {
+			return httpx.Conflict("series_stopped", "a stopped series cannot be changed")
+		}
+		p := identity.PrincipalFrom(ctx)
+		if p == nil {
+			return httpx.Forbidden("forbidden", "sign in")
+		}
 		src, err := q.GetPost(ctx, store.GetPostParams{WorkspaceID: ser.WorkspaceID, ID: ser.SourcePostID})
 		if err != nil || src.CurrentVersionID == nil {
 			return errNotFound
 		}
-		if err := q.SetSeriesSource(ctx, store.SetSeriesSourceParams{SourceVersionID: *src.CurrentVersionID, ID: ser.ID}); err != nil {
+		if err := q.SetSeriesSource(ctx, store.SetSeriesSourceParams{SourceVersionID: *src.CurrentVersionID, CreatedBy: p.UserID, ByAi: p.IsAIAgent || p.IsMCP(), ID: ser.ID}); err != nil {
 			return err
 		}
 		return audit.Record(ctx, q, r.UserAgent(), audit.Entry{WorkspaceID: &ser.WorkspaceID, BrandID: &ser.BrandID, Action: "post.series_update",
