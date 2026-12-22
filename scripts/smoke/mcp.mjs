@@ -121,7 +121,7 @@ async function main() {
   const init = await json(await rpc(access, 'initialize', { protocolVersion: PROTOCOL, capabilities: {}, clientInfo: { name: 'smoke', version: '1' } }), 'initialize')
   check(init.result?.serverInfo?.name === 'dream-social', 'initialize')
   const list = await json(await rpc(access, 'tools/list', {}), 'tools/list')
-  check(list.result?.tools?.length === 44, 'tools/list returns 44 tools')
+  check(list.result?.tools?.length === 45, 'tools/list returns 45 tools')
 
   const brands = await call(access, 'list_brands', { workspace_id: ws.id })
   check(!brands.error && brands.data.length > 0, 'list_brands')
