@@ -113,5 +113,11 @@
   "notify.billing_past_due.title": "Thanh toán không thành công",
   "notify.billing_past_due.body": "Gói của bạn vẫn dùng được đến {at, datetime}. Hãy cập nhật phương thức thanh toán trong cổng thanh toán.",
   "notify.billing_twice.title": "Bạn đang trả tiền nhiều hơn một lần",
-  "notify.billing_twice.body": "Không gian làm việc này có nhiều hơn một gói đăng ký. Hãy huỷ gói thừa trong cổng thanh toán."
+  "notify.billing_twice.body": "Không gian làm việc này có nhiều hơn một gói đăng ký. Hãy huỷ gói thừa trong cổng thanh toán.",
+  "notify.emergency_stop.title": "Dừng khẩn cấp",
+  "notify.emergency_stop.body": "{name} đã dừng đăng bằng lệnh dừng khẩn cấp. {detail}",
+  "notify.queue_paused_long.title": "Hàng đợi vẫn đang tạm dừng",
+  "notify.queue_paused_long.body": "Việc đăng đã tạm dừng từ {at, datetime}. Hãy tiếp tục hàng đợi khi có thể đăng lại.",
+  "notify.ai_budget_80.title": "Ngân sách AI đạt 80%: {brand}",
+  "notify.ai_budget_80.body": "Đã dùng hơn 80% ngân sách AI tháng này của {brand}. Khi đạt 100%, yêu cầu AI mới sẽ bị từ chối."
 }

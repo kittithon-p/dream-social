@@ -93,6 +93,9 @@ func run() error {
 		sch.Every("tcas_reminders", time.Minute, content.TCAS.Tick)
 	}
 	sch.Every("webhook_purge", 24*time.Hour, content.Integrations.Purge)
+	if after := rt.Cfg.PauseAlertAfter; after > 0 {
+		sch.Every("long_pause_alerts", 10*time.Minute, func(ctx context.Context) error { return content.Notifier.LongPauses(ctx, after, time.Now()) })
+	}
 
 	m := metrics.New("scheduler")
 	r := chi.NewRouter()

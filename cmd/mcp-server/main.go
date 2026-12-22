@@ -69,6 +69,7 @@ func run(args []string) error {
 	engine := posts.FromPublishing(content.Engine)
 	approvalSvc := approval.New(rt.Pool, content.Notifier, engine)
 	postsSvc := posts.New(rt.Pool, approvalSvc, engine, content.Media)
+	postsSvc.Notifier = content.Notifier
 	accounts := socialaccounts.New(rt.Pool, rt.Keys, content.Registry, content.Notifier, rt.Cfg.AppURL.String(), rt.Cfg.CookieSecure)
 	accounts.Plans = app.PlanGuard(rt.Cfg)
 	limiter := ratelimit.NewRedis(rt.Redis)

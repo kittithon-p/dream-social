@@ -113,5 +113,11 @@
   "notify.billing_past_due.title": "ชำระเงินไม่สำเร็จ",
   "notify.billing_past_due.body": "แพ็กเกจยังใช้ได้ถึง {at, datetime} โปรดอัปเดตวิธีชำระเงินในหน้าจัดการการชำระเงิน",
   "notify.billing_twice.title": "มีการเรียกเก็บเงินซ้ำ",
-  "notify.billing_twice.body": "workspace นี้มีการสมัครสมาชิกมากกว่าหนึ่งรายการ ให้ยกเลิกรายการที่เกินในหน้าจัดการการชำระเงิน"
+  "notify.billing_twice.body": "workspace นี้มีการสมัครสมาชิกมากกว่าหนึ่งรายการ ให้ยกเลิกรายการที่เกินในหน้าจัดการการชำระเงิน",
+  "notify.emergency_stop.title": "หยุดฉุกเฉิน",
+  "notify.emergency_stop.body": "{name} สั่งหยุดการเผยแพร่แบบฉุกเฉิน {detail}",
+  "notify.queue_paused_long.title": "คิวยังถูกหยุดอยู่",
+  "notify.queue_paused_long.body": "การเผยแพร่ถูกหยุดตั้งแต่ {at, datetime} ให้เริ่มคิวต่อเมื่อพร้อมเผยแพร่",
+  "notify.ai_budget_80.title": "งบ AI ใช้ไปถึง 80%: {brand}",
+  "notify.ai_budget_80.body": "งบ AI เดือนนี้ของ {brand} ใช้ไปเกิน 80% แล้ว เมื่อถึง 100% คำขอ AI ใหม่จะถูกปฏิเสธ"
 }

@@ -669,6 +669,11 @@ func (s *Service) handlePause(w http.ResponseWriter, r *http.Request) error {
 		if req.Emergency {
 			action = "queue.emergency_stop"
 		}
+		if req.Emergency {
+			if err := s.Notifier.EmergencyStop(ctx, q, a.WorkspaceID, req.BrandID, identity.PrincipalFrom(ctx).DisplayName, req.Reason); err != nil {
+				return err
+			}
+		}
 		return audit.Record(ctx, q, r.UserAgent(), audit.Entry{WorkspaceID: &a.WorkspaceID, BrandID: req.BrandID, Action: action, TargetType: "queue_pause",
 			TargetID: pause.ID.String(), Metadata: map[string]any{"reason": req.Reason, "affected": affected, "content_kind": req.ContentKind}})
 	})

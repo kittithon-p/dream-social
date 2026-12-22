@@ -109,5 +109,11 @@
   "notify.billing_past_due.title": "Платёж не прошёл",
   "notify.billing_past_due.body": "Тариф действует до {at, datetime}. Обновите способ оплаты в разделе оплаты.",
   "notify.billing_twice.title": "Вы платите больше одного раза",
-  "notify.billing_twice.body": "У этого пространства несколько подписок. Отмените лишнюю в разделе оплаты."
+  "notify.billing_twice.body": "У этого пространства несколько подписок. Отмените лишнюю в разделе оплаты.",
+  "notify.emergency_stop.title": "Экстренная остановка",
+  "notify.emergency_stop.body": "{name}: публикация экстренно остановлена. {detail}",
+  "notify.queue_paused_long.title": "Очередь всё ещё на паузе",
+  "notify.queue_paused_long.body": "Публикация приостановлена с {at, datetime}. Возобновите очередь, когда можно публиковать.",
+  "notify.ai_budget_80.title": "Бюджет ИИ израсходован на 80%: {brand}",
+  "notify.ai_budget_80.body": "Израсходовано более 80% месячного бюджета ИИ для {brand}. При 100% новые запросы к ИИ отклоняются."
 }

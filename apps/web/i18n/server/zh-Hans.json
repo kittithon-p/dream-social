@@ -113,5 +113,11 @@
   "notify.billing_past_due.title": "付款失败",
   "notify.billing_past_due.body": "你的套餐保留至 {at, datetime}。请在账单门户中更新付款方式。",
   "notify.billing_twice.title": "你被重复收费",
-  "notify.billing_twice.body": "此工作区有多个订阅。请在账单门户中取消多余的订阅。"
+  "notify.billing_twice.body": "此工作区有多个订阅。请在账单门户中取消多余的订阅。",
+  "notify.emergency_stop.title": "紧急停止",
+  "notify.emergency_stop.body": "{name} 通过紧急停止暂停了发布。{detail}",
+  "notify.queue_paused_long.title": "队列仍处于暂停状态",
+  "notify.queue_paused_long.body": "发布自 {at, datetime} 起已暂停。可以发布时请恢复队列。",
+  "notify.ai_budget_80.title": "AI 预算已达 80%：{brand}",
+  "notify.ai_budget_80.body": "{brand} 本月的 AI 预算已使用超过 80%。达到 100% 时将拒绝新的 AI 请求。"
 }

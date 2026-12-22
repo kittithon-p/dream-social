@@ -48,7 +48,9 @@ type Config struct {
 	EncryptionKeys      map[string][]byte
 	EncryptionActiveKey string
 
-	AuditRetention    time.Duration
+	AuditRetention time.Duration
+	// PauseAlertAfter is how long a queue may stay paused before its controllers are told; 0 never tells.
+	PauseAlertAfter   time.Duration
 	WorkerConcurrency int
 	// WorkerQueues are the Asynq queues this worker consumes, with their weights (WORKER_QUEUES).
 	WorkerQueues map[string]int
@@ -168,6 +170,7 @@ func Load(getenv func(string) string) (*Config, error) {
 		MetricsToken:      r.str("METRICS_TOKEN", ""),
 		APIKeyRateLimit:   r.integer("API_KEY_RATE_LIMIT", 600),
 		AuditRetention:    r.duration("AUDIT_RETENTION", 365*24*time.Hour),
+		PauseAlertAfter:   r.duration("QUEUE_PAUSE_ALERT_AFTER", 24*time.Hour),
 		WorkerConcurrency: r.integer("WORKER_CONCURRENCY", 10),
 		Mail: MailConfig{
 			Driver:   r.str("MAIL_DRIVER", "smtp"),

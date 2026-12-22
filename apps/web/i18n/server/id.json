@@ -109,5 +109,11 @@
   "notify.billing_past_due.title": "Pembayaran gagal",
   "notify.billing_past_due.body": "Paket Anda tetap berlaku sampai {at, datetime}. Perbarui metode pembayaran di portal tagihan.",
   "notify.billing_twice.title": "Anda membayar lebih dari sekali",
-  "notify.billing_twice.body": "Ruang kerja ini punya lebih dari satu langganan. Batalkan yang berlebih di portal tagihan."
+  "notify.billing_twice.body": "Ruang kerja ini punya lebih dari satu langganan. Batalkan yang berlebih di portal tagihan.",
+  "notify.emergency_stop.title": "Penghentian darurat",
+  "notify.emergency_stop.body": "{name} menghentikan penerbitan dengan penghentian darurat. {detail}",
+  "notify.queue_paused_long.title": "Antrean masih dijeda",
+  "notify.queue_paused_long.body": "Penerbitan dijeda sejak {at, datetime}. Lanjutkan antrean jika sudah boleh terbit lagi.",
+  "notify.ai_budget_80.title": "Anggaran AI 80%: {brand}",
+  "notify.ai_budget_80.body": "Lebih dari 80% anggaran AI bulan ini untuk {brand} sudah terpakai. Pada 100% permintaan AI baru ditolak."
 }

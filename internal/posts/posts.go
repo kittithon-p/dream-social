@@ -17,6 +17,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/kittithon-p/dream-social/internal/approval"
+	"github.com/kittithon-p/dream-social/internal/notify"
 	"github.com/kittithon-p/dream-social/internal/platform/httpx"
 	"github.com/kittithon-p/dream-social/internal/platform/safehttp"
 	"github.com/kittithon-p/dream-social/internal/rbac"
@@ -68,6 +69,8 @@ type Service struct {
 	Engine   Engine
 	Media    MediaSigner
 	Fetcher  *safehttp.Client
+	// Notifier reports emergency stops; optional.
+	Notifier *notify.Notifier
 	now      func() time.Time
 }
 

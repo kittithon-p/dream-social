@@ -286,6 +286,11 @@ func (s *Service) Generate(ctx context.Context, req Request) (Result, error) {
 				}
 			} else {
 				reserved, reservedTHB, usage.Status, usage.CostUsdMicros, usage.CostThbMicros = *usd, thb, "reserved", usd, thb
+				if float64(spent.SpentUsdMicros+*usd) >= 0.8*budget*1e6 {
+					if err := s.warnBudget(ctx, q, req, brand.Name, month); err != nil {
+						return err
+					}
+				}
 			}
 		}
 		res.UsageID, err = q.AIInsertUsage(ctx, usage)
@@ -379,6 +384,25 @@ func (s *Service) alertBudget(ctx context.Context, q *store.Queries, req Request
 	_, err = s.Notifier.Send(ctx, q, notify.Message{WorkspaceID: req.WorkspaceID, BrandID: &brand, Type: "ai_budget", Severity: notify.SeverityWarning,
 		Code: "ai_budget", Params: map[string]any{"brand": brandName, "task": fmt.Sprint(req.Task)}, LinkPath: "/settings/ai",
 		Data: map[string]any{"brand_id": req.BrandID}}, users)
+	return err
+}
+
+// warnBudget tells the brand managers, once a month, that most of the AI budget is used.
+func (s *Service) warnBudget(ctx context.Context, q *store.Queries, req Request, brandName string, month pgtype.Date) error {
+	if s.Notifier == nil {
+		return nil
+	}
+	first, err := q.PlanNotice(ctx, store.PlanNoticeParams{WorkspaceID: req.WorkspaceID, LimitKey: "ai80:" + req.BrandID.String(), Month: month})
+	if err != nil || first == 0 {
+		return err
+	}
+	users, err := notify.Members(ctx, q, req.WorkspaceID, req.BrandID, rbac.PermBrandsManage)
+	if err != nil {
+		return err
+	}
+	brand := req.BrandID
+	_, err = s.Notifier.Send(ctx, q, notify.Message{WorkspaceID: req.WorkspaceID, BrandID: &brand, Type: "ai_budget", Severity: notify.SeverityWarning,
+		Code: "ai_budget_80", Params: map[string]any{"brand": brandName}, LinkPath: "/settings/ai", Data: map[string]any{"brand_id": req.BrandID}}, users)
 	return err
 }
 

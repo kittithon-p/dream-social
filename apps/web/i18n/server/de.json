@@ -113,5 +113,11 @@
   "notify.billing_past_due.title": "Eine Zahlung ist fehlgeschlagen",
   "notify.billing_past_due.body": "Dein Tarif gilt noch bis {at, datetime}. Aktualisiere die Zahlungsmethode im Abrechnungsportal.",
   "notify.billing_twice.title": "Du zahlst mehr als einmal",
-  "notify.billing_twice.body": "Dieser Arbeitsbereich hat mehr als ein Abonnement. Kündige das überzählige im Abrechnungsportal."
+  "notify.billing_twice.body": "Dieser Arbeitsbereich hat mehr als ein Abonnement. Kündige das überzählige im Abrechnungsportal.",
+  "notify.emergency_stop.title": "Notstopp",
+  "notify.emergency_stop.body": "{name} hat die Veröffentlichung mit einem Notstopp angehalten. {detail}",
+  "notify.queue_paused_long.title": "Eine Warteschlange ist noch pausiert",
+  "notify.queue_paused_long.body": "Die Veröffentlichung ist seit {at, datetime} pausiert. Setze die Warteschlange fort, wenn wieder veröffentlicht werden darf.",
+  "notify.ai_budget_80.title": "KI-Budget bei 80%: {brand}",
+  "notify.ai_budget_80.body": "Mehr als 80% des KI-Budgets dieses Monats von {brand} sind verbraucht. Bei 100% werden neue KI-Anfragen abgelehnt."
 }

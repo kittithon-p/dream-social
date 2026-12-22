@@ -87,6 +87,7 @@ func New(d Deps) http.Handler {
 	mediaSvc.Plans = d.Plans
 	approvalSvc := approval.New(d.Pool, notifier, d.Engine)
 	postsSvc := posts.New(d.Pool, approvalSvc, d.Engine, mediaSvc)
+	postsSvc.Notifier = notifier
 	accountsSvc := socialaccounts.New(d.Pool, d.Keys, registry, notifier, d.Cfg.AppURL.String(), d.Cfg.CookieSecure)
 	accountsSvc.Plans = d.Plans
 	// OAuth 2.1 authorization server for MCP clients (ChatGPT, Claude). Client metadata documents are user-supplied URLs,

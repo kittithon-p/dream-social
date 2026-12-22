@@ -109,5 +109,11 @@
   "notify.billing_past_due.title": "فشلت عملية دفع",
   "notify.billing_past_due.body": "تبقى خطتك حتى {at, datetime}. حدّث طريقة الدفع في بوابة الفوترة.",
   "notify.billing_twice.title": "أنت تدفع أكثر من مرة",
-  "notify.billing_twice.body": "لمساحة العمل هذه أكثر من اشتراك. ألغِ الزائد من بوابة الفوترة."
+  "notify.billing_twice.body": "لمساحة العمل هذه أكثر من اشتراك. ألغِ الزائد من بوابة الفوترة.",
+  "notify.emergency_stop.title": "إيقاف طارئ",
+  "notify.emergency_stop.body": "أوقف {name} النشر بإيقاف طارئ. {detail}",
+  "notify.queue_paused_long.title": "قائمة الانتظار ما زالت متوقفة",
+  "notify.queue_paused_long.body": "النشر متوقف منذ {at, datetime}. استأنف قائمة الانتظار عندما يمكن النشر من جديد.",
+  "notify.ai_budget_80.title": "ميزانية الذكاء الاصطناعي عند 80%: {brand}",
+  "notify.ai_budget_80.body": "استُخدم أكثر من 80% من ميزانية الذكاء الاصطناعي لهذا الشهر للعلامة {brand}. عند 100% تُرفض الطلبات الجديدة."
 }

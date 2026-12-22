@@ -113,5 +113,11 @@
   "notify.billing_past_due.title": "Un paiement a échoué",
   "notify.billing_past_due.body": "Votre offre reste active jusqu’au {at, datetime}. Mettez à jour le moyen de paiement dans le portail de facturation.",
   "notify.billing_twice.title": "Vous payez plus d’une fois",
-  "notify.billing_twice.body": "Cet espace de travail a plusieurs abonnements. Résiliez celui en trop dans le portail de facturation."
+  "notify.billing_twice.body": "Cet espace de travail a plusieurs abonnements. Résiliez celui en trop dans le portail de facturation.",
+  "notify.emergency_stop.title": "Arrêt d’urgence",
+  "notify.emergency_stop.body": "{name} a arrêté la publication avec un arrêt d’urgence. {detail}",
+  "notify.queue_paused_long.title": "Une file est toujours en pause",
+  "notify.queue_paused_long.body": "La publication est en pause depuis {at, datetime}. Reprenez la file quand elle peut publier à nouveau.",
+  "notify.ai_budget_80.title": "Budget IA à 80% : {brand}",
+  "notify.ai_budget_80.body": "Plus de 80% du budget IA du mois de {brand} est utilisé. À 100%, les nouvelles demandes sont refusées."
 }

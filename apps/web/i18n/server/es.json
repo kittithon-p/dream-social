@@ -113,5 +113,11 @@
   "notify.billing_past_due.title": "Un pago ha fallado",
   "notify.billing_past_due.body": "Tu plan se mantiene hasta el {at, datetime}. Actualiza el método de pago en el portal de facturación.",
   "notify.billing_twice.title": "Estás pagando más de una vez",
-  "notify.billing_twice.body": "Este espacio de trabajo tiene más de una suscripción. Cancela la sobrante en el portal de facturación."
+  "notify.billing_twice.body": "Este espacio de trabajo tiene más de una suscripción. Cancela la sobrante en el portal de facturación.",
+  "notify.emergency_stop.title": "Parada de emergencia",
+  "notify.emergency_stop.body": "{name} detuvo la publicación con una parada de emergencia. {detail}",
+  "notify.queue_paused_long.title": "Una cola sigue en pausa",
+  "notify.queue_paused_long.body": "La publicación está en pausa desde {at, datetime}. Reanuda la cola cuando pueda volver a publicar.",
+  "notify.ai_budget_80.title": "Presupuesto de IA al 80%: {brand}",
+  "notify.ai_budget_80.body": "Se ha usado más del 80% del presupuesto de IA de este mes de {brand}. Al 100% se rechazan las nuevas solicitudes."
 }
