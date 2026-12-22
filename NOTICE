@@ -2,6 +2,8 @@ Dream Social
 
 Required Notice: Copyright 2026 kittithon-p (https://github.com/kittithon-p/dream-social)
 
+Licensor Line of Business: Dream Social social media management and post scheduling (https://github.com/kittithon-p/dream-social)
+
 The optional "transcoder" container image (Dockerfile target transcoder) installs FFmpeg with x264 from Alpine Linux.
 Those are licensed under the GNU GPL; anyone who distributes that image must also offer their source code
 (https://ffmpeg.org, https://www.videolan.org/developers/x264.html, https://gitlab.alpinelinux.org/alpine/aports).

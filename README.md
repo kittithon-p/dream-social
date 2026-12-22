@@ -63,4 +63,9 @@ The backend is Go with PostgreSQL, Redis and Asynq; the dashboard is Next.js. St
 
 ## Licence
 
-[PolyForm Noncommercial 1.0.0](LICENSE.md): you may use, change and share Dream Social for personal and other noncommercial purposes. Selling it, or using it commercially, is not allowed. Because of that limit it is source-available rather than open source.
+[PolyForm Shield 1.0.0](LICENSE.md). In short:
+
+- **Allowed:** use, change and share Dream Social, also in a business, for example to promote your own shop.
+- **Not allowed:** offer it, changed or not, as a product or service that competes with it, for example a post-scheduling service for others. That also applies when the service is free.
+
+The licence text decides; this summary does not replace it. Because of that limit Dream Social is source-available rather than open source.
