@@ -25,17 +25,25 @@ func (s *State) CreateSent() (time.Time, bool) { return s.Time(keyCreateSent) }
 func (s *State) CreateFailed(ctx context.Context, err error) error {
 	if !MayHaveCreated(err) {
 		_ = s.Delete(ctx, keyCreateSent)
-		return err
 	}
-	cp := *social.AsError(err)
-	cp.Kind = social.Unknown
-	return &cp
+	return NonRepeatable(err)
 }
 
 // MayHaveCreated reports whether a failed create request may still have created the post.
 func MayHaveCreated(err error) bool {
 	e := social.AsError(err)
 	return e.Kind == social.Unknown || (e.Kind == social.Retryable && e.HTTPStatus >= 500)
+}
+
+// NonRepeatable is for create/publish calls that would duplicate the post if sent again: a failure that may have
+// created it (timeout, 5xx) becomes Unknown so the engine reconciles before any retry.
+func NonRepeatable(err error) error {
+	if err == nil || !MayHaveCreated(err) {
+		return err
+	}
+	cp := *social.AsError(err)
+	cp.Kind = social.Unknown
+	return &cp
 }
 
 // LookupError keeps a failed "was it created?" lookup from failing the target for good: the post may exist.

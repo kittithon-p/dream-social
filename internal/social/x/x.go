@@ -521,8 +521,8 @@ func (p *Provider) Reconcile(ctx context.Context, cred social.Credential, req so
 		return social.ReconcileResult{}, err
 	}
 	if id == "" {
-		// A new post can be missing from the list for a while: absence proves nothing.
-		return adapterkit.Inconclusive(), nil
+		// The author's timeline includes every own post, but a new one can be missing for a while.
+		return adapterkit.NotListed(), nil
 	}
 	u := postURL(req.Account.Username, id)
 	_, _ = c.st.Published(ctx, p.cfg.Clock(), id, u)

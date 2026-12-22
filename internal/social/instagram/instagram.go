@@ -170,7 +170,7 @@ func (p *Provider) Publish(ctx context.Context, cred social.Credential, req soci
 		ID string `json:"id"`
 	}
 	if _, err := c.h.Form(ctx, http.MethodPost, c.g.URL("/"+c.ig+"/media_publish"), c.g.Auth(url.Values{"creation_id": {container}}, c.token), &out, nil); err != nil {
-		return social.PublishResult{}, err
+		return social.PublishResult{}, adapterkit.NonRepeatable(err)
 	}
 	res, err := c.st.Published(ctx, p.cfg.Clock(), out.ID, "")
 	if err != nil {

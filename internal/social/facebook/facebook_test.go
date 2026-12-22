@@ -194,9 +194,12 @@ func TestGraphErrorMapping(t *testing.T) {
 }
 
 func TestHTTPErrorMapping(t *testing.T) {
-	pt.ErrorMapping(t, "POST", "/v27.0/"+page+"/feed", nil, func(s *pt.Server) error {
+	// On a repeatable step (reel upload start); TestServerErrorOnPublishIsUnknown covers the publishing calls.
+	pt.ErrorMapping(t, "POST", "/v27.0/"+page+"/video_reels", nil, func(s *pt.Server) error {
 		p := New(Config{ClientID: "app1", ClientSecret: appSecret, BaseURL: s.URL}, s.Client)
-		_, err := p.Publish(context.Background(), cred(), req(social.FormatText, "x", nil))
+		r := req(social.FormatReel, "x", nil)
+		r.Media = []social.Media{pt.Video("https://cdn.example/v.mp4", nil)}
+		_, err := p.Publish(context.Background(), cred(), r)
 		return err
 	}, pageToken, appSecret)
 }
@@ -279,4 +282,21 @@ func TestValidateAccount(t *testing.T) {
 	}
 	_, err := p.ValidateAccount(context.Background(), cred(), social.Account{ExternalAccountID: page})
 	pt.Kind(t, err, social.AuthExpired)
+}
+
+// A 5xx on a call that publishes may have published: it must be reconciled, not retried.
+func TestServerErrorOnPublishIsUnknown(t *testing.T) {
+	for _, c := range []struct {
+		path string
+		req  social.PublishRequest
+	}{
+		{"feed", social.PublishRequest{Format: social.FormatText, Caption: "x"}},
+		{"photos", social.PublishRequest{Format: social.FormatFeed, Caption: "x", Media: []social.Media{pt.Image("https://cdn.example/a.jpg")}}},
+	} {
+		s := pt.New(t)
+		s.On("POST", "/v27.0/p1/"+c.path, pt.Reply(503, map[string]any{}))
+		c.req.Account = social.Account{ExternalAccountID: "p1"}
+		_, err := New(Config{BaseURL: s.URL}, s.Client).Publish(context.Background(), social.Credential{AccessToken: "tok-123456"}, c.req)
+		pt.Kind(t, err, social.Unknown)
+	}
 }

@@ -135,8 +135,8 @@ func TestCreateOutcomeUnknownIsLookedUpNotReposted(t *testing.T) {
 
 	s.On("GET", "/2/users/"+uid+"/tweets", tweets())
 	res, err := p.Reconcile(context.Background(), cred(), r)
-	if err != nil || res.Found || res.Definitive {
-		t.Fatalf("missing from list is inconclusive: %+v %v", res, err)
+	if err != nil || res.Found || !res.Listed {
+		t.Fatalf("missing from list is re-checked: %+v %v", res, err)
 	}
 
 	s.On("GET", "/2/users/"+uid+"/tweets", tweets(map[string]any{"id": "t9", "text": "hello tcas", "created_at": time.Now().UTC().Format(time.RFC3339)}))

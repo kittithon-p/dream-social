@@ -173,6 +173,11 @@ func (c *call) post(ctx context.Context, path string, form url.Values, out any) 
 	return err
 }
 
+// publish sends a request that makes something visible: it must not be repeated blindly.
+func (c *call) publish(ctx context.Context, path string, form url.Values, out any) error {
+	return adapterkit.NonRepeatable(c.post(ctx, path, form, out))
+}
+
 func (c *call) postURL(id string) string { return "https://www.facebook.com/" + id }
 
 // scheduled returns the native schedule time option (published=false + scheduled_publish_time).
@@ -205,7 +210,7 @@ func (c *call) feed(ctx context.Context, attached []string) (social.PublishResul
 	var out struct {
 		ID string `json:"id"`
 	}
-	if err := c.post(ctx, "/"+c.page+"/feed", form, &out); err != nil {
+	if err := c.publish(ctx, "/"+c.page+"/feed", form, &out); err != nil {
 		return social.PublishResult{}, err
 	}
 	return c.st.Published(ctx, c.p.cfg.Clock(), out.ID, c.postURL(out.ID))
@@ -224,7 +229,7 @@ func (c *call) photo(ctx context.Context) (social.PublishResult, error) {
 		ID     string `json:"id"`
 		PostID string `json:"post_id"`
 	}
-	if err := c.post(ctx, "/"+c.page+"/photos", form, &out); err != nil {
+	if err := c.publish(ctx, "/"+c.page+"/photos", form, &out); err != nil {
 		return social.PublishResult{}, err
 	}
 	id := out.PostID
@@ -320,7 +325,7 @@ func (c *call) video(ctx context.Context) (social.PublishResult, error) {
 	var out struct {
 		ID string `json:"id"`
 	}
-	if err := c.post(ctx, "/"+c.page+"/videos", form, &out); err != nil {
+	if err := c.publish(ctx, "/"+c.page+"/videos", form, &out); err != nil {
 		return social.PublishResult{}, err
 	}
 	return c.st.Published(ctx, c.p.cfg.Clock(), out.ID, c.postURL(out.ID))
@@ -413,7 +418,7 @@ func (c *call) reel(ctx context.Context) (social.PublishResult, error) {
 		Success bool   `json:"success"`
 		PostID  string `json:"post_id"`
 	}
-	if err := c.post(ctx, "/"+c.page+"/video_reels", form, &out); err != nil {
+	if err := c.publish(ctx, "/"+c.page+"/video_reels", form, &out); err != nil {
 		return social.PublishResult{}, err
 	}
 	return c.st.Published(ctx, c.p.cfg.Clock(), videoID, "https://www.facebook.com/reel/"+videoID)
@@ -430,7 +435,7 @@ func (c *call) story(ctx context.Context) (social.PublishResult, error) {
 		if err != nil {
 			return social.PublishResult{}, err
 		}
-		if err := c.post(ctx, "/"+c.page+"/video_stories", url.Values{"video_id": {videoID}, "upload_phase": {"finish"}}, &out); err != nil {
+		if err := c.publish(ctx, "/"+c.page+"/video_stories", url.Values{"video_id": {videoID}, "upload_phase": {"finish"}}, &out); err != nil {
 			return social.PublishResult{}, err
 		}
 	} else {
@@ -438,7 +443,7 @@ func (c *call) story(ctx context.Context) (social.PublishResult, error) {
 		if err != nil {
 			return social.PublishResult{}, err
 		}
-		if err := c.post(ctx, "/"+c.page+"/photo_stories", url.Values{"photo_id": {photoID}}, &out); err != nil {
+		if err := c.publish(ctx, "/"+c.page+"/photo_stories", url.Values{"photo_id": {photoID}}, &out); err != nil {
 			return social.PublishResult{}, err
 		}
 	}

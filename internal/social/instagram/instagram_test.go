@@ -191,3 +191,13 @@ func TestExchangeFindsInstagramAccounts(t *testing.T) {
 	pt.Equal(t, "ig id", accts[0].ExternalAccountID, ig)
 	pt.Equal(t, "token", accts[0].Credential.AccessToken, "pt1")
 }
+
+func TestServerErrorOnMediaPublishIsUnknown(t *testing.T) {
+	s, p := setup(t)
+	s.On("GET", "/v27.0/c1", status("FINISHED"))
+	s.On("POST", "/v27.0/"+ig+"/media_publish", pt.Reply(503, map[string]any{}))
+	r := req(social.FormatFeed, "x", nil, pt.Image("https://cdn.example/a.jpg"))
+	r.PriorState = map[string]any{"container_id": "c1"}
+	_, err := p.Publish(context.Background(), cred(), r)
+	pt.Kind(t, err, social.Unknown)
+}
