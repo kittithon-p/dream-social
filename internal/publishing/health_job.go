@@ -35,8 +35,9 @@ func (e *Engine) CheckAccounts(ctx context.Context) error {
 	if e.creds == nil {
 		return nil
 	}
+	var errs []error
 	if err := e.ResumeRecoveredAccounts(ctx); err != nil {
-		return err
+		errs = append(errs, err) // the checks go on
 	}
 	q := store.New(e.pool)
 	now := e.now()
@@ -47,7 +48,6 @@ func (e *Engine) CheckAccounts(ctx context.Context) error {
 	if err != nil {
 		return err
 	}
-	var errs []error
 	for _, id := range ids {
 		if err := e.checkAccount(ctx, id); err != nil {
 			errs = append(errs, err) // one broken account must not stop the others
@@ -164,7 +164,11 @@ func (e *Engine) recordHealth(ctx context.Context, checked store.SocialAccount, 
 func (e *Engine) recordRefusal(ctx context.Context, q *store.Queries, acct store.SocialAccount, failure *social.Error) error {
 	now := e.now()
 	n, err := q.RecordHealthFailure(ctx, store.RecordHealthFailureParams{AtTime: now, RetryAt: now.Add(healthRetry), ID: acct.ID})
-	if err != nil || n < 2 {
+	if err != nil {
+		return err
+	}
+	if n < 2 {
+		_, err = q.AskOtherAccountsSoon(ctx, store.AskOtherAccountsSoonParams{AtTime: now, Since: now.Add(-outageWindow), Provider: acct.Provider, ID: acct.ID})
 		return err
 	}
 	platform, err := q.HealthOfProvider(ctx, store.HealthOfProviderParams{Since: now.Add(-outageWindow), Provider: acct.Provider})
@@ -219,21 +223,43 @@ func ignoreNoRows(err error) error {
 }
 
 // ResumeRecoveredAccounts ends the pauses of accounts that work again and reschedules what they held, by the posting
-// rules, in one transaction per pause.
+// rules, in one transaction per pause: one that cannot be resumed does not keep the others waiting.
 func (e *Engine) ResumeRecoveredAccounts(ctx context.Context) error {
+	ids, err := store.New(e.pool).ListRecoveredHealthPauses(ctx)
+	if err != nil {
+		return err
+	}
+	var errs []error
+	for _, id := range ids {
+		if err := pgx.BeginFunc(ctx, e.pool, func(tx pgx.Tx) error {
+			q := store.New(tx)
+			p, err := q.EndRecoveredHealthPause(ctx, id)
+			if err != nil {
+				return ignoreNoRows(err)
+			}
+			p.ResumedAt = nil // the scope match below ignores pauses that are already over
+			_, err = e.ApplyResume(ctx, q, p)
+			return err
+		}); err != nil {
+			errs = append(errs, err)
+		}
+	}
+	return errors.Join(errs...)
+}
+
+// flagRefused marks the account for reconnection when the refused token is still the one it uses: a person may have
+// connected it anew while the post was being sent.
+func (e *Engine) flagRefused(ctx context.Context, accountID uuid.UUID, refused string) error {
 	return pgx.BeginFunc(ctx, e.pool, func(tx pgx.Tx) error {
 		q := store.New(tx)
-		pauses, err := q.EndRecoveredHealthPauses(ctx)
-		if err != nil {
+		if _, err := q.LockSocialCredential(ctx, accountID); err != nil {
+			return ignoreNoRows(err)
+		}
+		cred, err := e.creds.LoadCredential(ctx, q, accountID)
+		if err != nil || cred.AccessToken != refused {
 			return err
 		}
-		for _, p := range pauses {
-			p.ResumedAt = nil // the scope match below ignores pauses that are already over
-			if _, err := e.ApplyResume(ctx, q, p); err != nil {
-				return err
-			}
-		}
-		return nil
+		return MarkNeedsReconnect(ctx, q, accountID, CodeAuthExpired)
 	})
 }
 

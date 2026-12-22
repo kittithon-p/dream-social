@@ -192,3 +192,58 @@ func TestAnAnswerAboutAReplacedConnectionIsDropped(t *testing.T) {
 		t.Fatalf("an old answer was kept: %d %v", failures, err)
 	}
 }
+
+// refusedFor refuses the accounts listed by their display of external id; the others work.
+type refusedFor struct {
+	checked
+	bad map[string]bool
+	all *bool
+}
+
+func (r refusedFor) ValidateAccount(_ context.Context, _ social.Credential, a social.Account) (social.AccountInfo, error) {
+	if *r.all || r.bad[a.ID] {
+		return social.AccountInfo{}, &social.Error{Kind: social.AuthExpired, Code: "token_invalid"}
+	}
+	return social.AccountInfo{}, nil
+}
+
+// Checks are spread over the day, so the accounts of a platform are not asked together by themselves.
+func TestSpreadChecksStillTellAPlatformFaultFromOneBadAccount(t *testing.T) {
+	for name, allBad := range map[string]bool{"every account": true, "one account": false} {
+		t.Run(name, func(t *testing.T) {
+			bad := map[string]bool{}
+			all := allBad
+			e := newEnv(t, Options{}, refusedFor{bad: bad, all: &all})
+			var ids []uuid.UUID
+			for i := range 6 {
+				a := e.account(social.Mastodon, "validate_only")
+				ids = append(ids, a.ID)
+				if err := (KeyringCredentials{Keys: e.keys}).SaveCredential(e.ctx, e.q, e.f.WorkspaceID, a.ID, "oauth2", social.Credential{AccessToken: "t"}); err != nil {
+					t.Fatal(err)
+				}
+				e.f.Exec(t, "UPDATE social_accounts SET next_health_check_at = $1 WHERE id = $2", e.eng.now().Add(time.Duration(i*4)*time.Hour-time.Minute), a.ID)
+			}
+			bad[ids[0].String()] = true
+			run := func() {
+				if err := e.eng.CheckAccounts(e.ctx); err != nil {
+					t.Fatal(err)
+				}
+			}
+			run() // the first refusal asks the others soon
+			run()
+			e.f.Exec(t, "UPDATE social_accounts SET next_health_check_at = $1 WHERE health_failures > 0", e.eng.now().Add(-time.Minute))
+			run() // the second refusal, half an hour later
+			var flagged, pauses int
+			if err := e.f.Pool.QueryRow(e.ctx, "SELECT (SELECT count(*) FROM social_accounts WHERE status <> 'active'), (SELECT count(*) FROM queue_pauses)").Scan(&flagged, &pauses); err != nil {
+				t.Fatal(err)
+			}
+			want := 1
+			if allBad {
+				want = 0
+			}
+			if flagged != want || pauses != want {
+				t.Fatalf("flagged %d, pauses %d, want %d", flagged, pauses, want)
+			}
+		})
+	}
+}

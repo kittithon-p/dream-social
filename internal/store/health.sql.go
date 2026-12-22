@@ -12,6 +12,40 @@ import (
 	"github.com/google/uuid"
 )
 
+const askOtherAccountsSoon = `-- name: AskOtherAccountsSoon :execrows
+UPDATE social_accounts SET next_health_check_at = $1::timestamptz
+WHERE social_accounts.id IN (
+  SELECT a.id FROM social_accounts a
+  WHERE a.provider = $2 AND a.id <> $3 AND a.deleted_at IS NULL AND a.status = 'active'
+    AND (a.rate_limited_until IS NULL OR a.rate_limited_until <= $1::timestamptz)
+    AND (a.health_failed_at IS NULL OR a.health_failed_at < $4::timestamptz)
+    AND (a.last_validated_at IS NULL OR a.last_validated_at < $4::timestamptz)
+  ORDER BY a.next_health_check_at NULLS FIRST, a.id LIMIT 5
+)
+`
+
+type AskOtherAccountsSoonParams struct {
+	AtTime   time.Time `json:"at_time"`
+	Provider string    `json:"provider"`
+	ID       uuid.UUID `json:"id"`
+	Since    time.Time `json:"since"`
+}
+
+// After a first refusal a few other accounts of the platform are asked soon, so that the second answer can be told
+// apart from a fault of the platform.
+func (q *Queries) AskOtherAccountsSoon(ctx context.Context, arg AskOtherAccountsSoonParams) (int64, error) {
+	result, err := q.db.Exec(ctx, askOtherAccountsSoon,
+		arg.AtTime,
+		arg.Provider,
+		arg.ID,
+		arg.Since,
+	)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const claimDueHealthChecks = `-- name: ClaimDueHealthChecks :many
 UPDATE social_accounts SET next_health_check_at = $1::timestamptz + interval '24 hours'
 WHERE social_accounts.id IN (
@@ -72,47 +106,31 @@ func (q *Queries) CloseHealthPauses(ctx context.Context, socialAccountID uuid.UU
 	return err
 }
 
-const endRecoveredHealthPauses = `-- name: EndRecoveredHealthPauses :many
+const endRecoveredHealthPause = `-- name: EndRecoveredHealthPause :one
 UPDATE queue_pauses p SET resumed_at = now() FROM social_accounts a
-WHERE p.social_account_id = a.id AND p.paused_by_type = 'system' AND p.reason = 'account_health' AND p.resumed_at IS NULL
-  AND a.status = 'active' AND a.deleted_at IS NULL
+WHERE p.id = $1 AND p.social_account_id = a.id AND p.resumed_at IS NULL AND a.status = 'active' AND a.deleted_at IS NULL
 RETURNING p.id, p.workspace_id, p.brand_id, p.social_account_id, p.content_kind, p.reason, p.is_emergency, p.paused_by_type, p.paused_by_user_id, p.paused_at, p.resume_at, p.resumed_at, p.resumed_by
 `
 
-// An account that works again (checked, or connected anew) ends its pause; the caller reschedules what it held in the
-// same transaction, so no held post goes out before the posting rules were applied again.
-func (q *Queries) EndRecoveredHealthPauses(ctx context.Context) ([]QueuePause, error) {
-	rows, err := q.db.Query(ctx, endRecoveredHealthPauses)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	items := []QueuePause{}
-	for rows.Next() {
-		var i QueuePause
-		if err := rows.Scan(
-			&i.ID,
-			&i.WorkspaceID,
-			&i.BrandID,
-			&i.SocialAccountID,
-			&i.ContentKind,
-			&i.Reason,
-			&i.IsEmergency,
-			&i.PausedByType,
-			&i.PausedByUserID,
-			&i.PausedAt,
-			&i.ResumeAt,
-			&i.ResumedAt,
-			&i.ResumedBy,
-		); err != nil {
-			return nil, err
-		}
-		items = append(items, i)
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
+func (q *Queries) EndRecoveredHealthPause(ctx context.Context, id uuid.UUID) (QueuePause, error) {
+	row := q.db.QueryRow(ctx, endRecoveredHealthPause, id)
+	var i QueuePause
+	err := row.Scan(
+		&i.ID,
+		&i.WorkspaceID,
+		&i.BrandID,
+		&i.SocialAccountID,
+		&i.ContentKind,
+		&i.Reason,
+		&i.IsEmergency,
+		&i.PausedByType,
+		&i.PausedByUserID,
+		&i.PausedAt,
+		&i.ResumeAt,
+		&i.ResumedAt,
+		&i.ResumedBy,
+	)
+	return i, err
 }
 
 const hasHealthPause = `-- name: HasHealthPause :one
@@ -149,6 +167,34 @@ func (q *Queries) HealthOfProvider(ctx context.Context, arg HealthOfProviderPara
 	var i HealthOfProviderRow
 	err := row.Scan(&i.Failing, &i.Working)
 	return i, err
+}
+
+const listRecoveredHealthPauses = `-- name: ListRecoveredHealthPauses :many
+SELECT p.id FROM queue_pauses p JOIN social_accounts a ON a.id = p.social_account_id
+WHERE p.paused_by_type = 'system' AND p.reason = 'account_health' AND p.resumed_at IS NULL AND a.status = 'active' AND a.deleted_at IS NULL
+ORDER BY p.paused_at
+`
+
+// An account that works again (checked, or connected anew) ends its pause; the caller reschedules what it held in the
+// same transaction, so no held post goes out before the posting rules were applied again. One pause per transaction.
+func (q *Queries) ListRecoveredHealthPauses(ctx context.Context) ([]uuid.UUID, error) {
+	rows, err := q.db.Query(ctx, listRecoveredHealthPauses)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []uuid.UUID{}
+	for rows.Next() {
+		var id uuid.UUID
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		items = append(items, id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const lockSocialAccount = `-- name: LockSocialAccount :one
