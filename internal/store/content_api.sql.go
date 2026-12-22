@@ -373,7 +373,7 @@ func (q *Queries) ListActiveTargetIDsForVersion(ctx context.Context, postVersion
 }
 
 const listQueueTargets = `-- name: ListQueueTargets :many
-SELECT t.id, t.post_id, t.social_account_id, t.provider, t.content_format, t.status, t.status_reason, t.scheduled_at,
+SELECT t.id, t.post_id, t.social_account_id, t.provider, t.content_format, t.status, t.status_reason, t.status_reason_code, t.status_reason_params, t.scheduled_at,
   p.brand_id, p.title, p.content_kind, a.display_name AS account_name
 FROM post_targets t JOIN posts p ON p.id = t.post_id JOIN social_accounts a ON a.id = t.social_account_id
 WHERE p.workspace_id = $1 AND p.deleted_at IS NULL AND p.current_version_id = t.post_version_id
@@ -389,18 +389,20 @@ type ListQueueTargetsParams struct {
 }
 
 type ListQueueTargetsRow struct {
-	ID              uuid.UUID  `json:"id"`
-	PostID          uuid.UUID  `json:"post_id"`
-	SocialAccountID uuid.UUID  `json:"social_account_id"`
-	Provider        string     `json:"provider"`
-	ContentFormat   string     `json:"content_format"`
-	Status          string     `json:"status"`
-	StatusReason    *string    `json:"status_reason"`
-	ScheduledAt     *time.Time `json:"scheduled_at"`
-	BrandID         uuid.UUID  `json:"brand_id"`
-	Title           string     `json:"title"`
-	ContentKind     string     `json:"content_kind"`
-	AccountName     string     `json:"account_name"`
+	ID                 uuid.UUID       `json:"id"`
+	PostID             uuid.UUID       `json:"post_id"`
+	SocialAccountID    uuid.UUID       `json:"social_account_id"`
+	Provider           string          `json:"provider"`
+	ContentFormat      string          `json:"content_format"`
+	Status             string          `json:"status"`
+	StatusReason       *string         `json:"status_reason"`
+	StatusReasonCode   *string         `json:"status_reason_code"`
+	StatusReasonParams json.RawMessage `json:"status_reason_params"`
+	ScheduledAt        *time.Time      `json:"scheduled_at"`
+	BrandID            uuid.UUID       `json:"brand_id"`
+	Title              string          `json:"title"`
+	ContentKind        string          `json:"content_kind"`
+	AccountName        string          `json:"account_name"`
 }
 
 func (q *Queries) ListQueueTargets(ctx context.Context, arg ListQueueTargetsParams) ([]ListQueueTargetsRow, error) {
@@ -420,6 +422,8 @@ func (q *Queries) ListQueueTargets(ctx context.Context, arg ListQueueTargetsPara
 			&i.ContentFormat,
 			&i.Status,
 			&i.StatusReason,
+			&i.StatusReasonCode,
+			&i.StatusReasonParams,
 			&i.ScheduledAt,
 			&i.BrandID,
 			&i.Title,

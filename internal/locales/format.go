@@ -242,6 +242,11 @@ func (f formatter) date(v any, kind string) (string, bool) {
 		}
 		t = *x
 	case string:
+		if day, err := time.Parse(time.DateOnly, x); err == nil && kind == "date" {
+			t = day // a calendar date has no time zone to convert
+			f.zone = "UTC"
+			break
+		}
 		parsed, err := time.Parse(time.RFC3339, x)
 		if err != nil {
 			return "", false

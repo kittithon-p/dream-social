@@ -42,7 +42,7 @@ type recordingNotifier struct {
 	calls []string
 }
 
-func (n *recordingNotifier) PublishResult(_ context.Context, _ *store.Queries, _, _, _, _ uuid.UUID, status, _ string) error {
+func (n *recordingNotifier) PublishResult(_ context.Context, _ *store.Queries, _, _, _, _ uuid.UUID, status, _, _ string, _ map[string]any) error {
 	n.mu.Lock()
 	defer n.mu.Unlock()
 	n.calls = append(n.calls, status)
@@ -125,6 +125,8 @@ func (e *env) publishNow(p pubtest.Post) []TargetSchedule {
 	}); err != nil {
 		e.t.Fatalf("publish now: %v", err)
 	}
+	// run_at comes from this process's clock and Dispatch compares it with the database's: do not depend on the two agreeing.
+	e.f.Exec(e.t, "UPDATE publishing_jobs SET run_at = now() - interval '1 second' WHERE post_target_id IN (SELECT id FROM post_targets WHERE post_id = $1) AND status = 'queued'", p.Post.ID)
 	return out
 }
 

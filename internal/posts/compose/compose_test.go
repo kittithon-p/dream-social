@@ -128,7 +128,7 @@ func TestCheckCapabilities(t *testing.T) {
 		_, issues := Check(c, "", true)
 		found := false
 		for _, is := range issues {
-			if is.Code == tc.wantCode && is.Severity == SeverityError && is.ReasonTH != "" {
+			if is.Code == tc.wantCode && is.Severity == SeverityError && is.Message != "" {
 				found = true
 			}
 		}

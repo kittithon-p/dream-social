@@ -157,6 +157,12 @@ func postLink(postID uuid.UUID) string { return "/posts/" + postID.String() }
 // render writes the title and body of a catalogue message for one reader.
 func render(code string, params map[string]any, locale, zone string) (title, body string, ok bool) {
 	p := maps.Clone(params)
+	if reason, _ := p["detail_code"].(string); reason != "" {
+		detailParams, _ := p["detail_params"].(map[string]any)
+		if text, found := locales.Text(locale, "statusReasons", reason, detailParams, zone); found {
+			p["detail"] = text
+		}
+	}
 	if v, has := p["title"]; has && v == "" {
 		p["title"], _ = locales.T(locale, "notify.untitled", nil, "")
 	}
@@ -211,9 +217,10 @@ func (n *Notifier) ApprovalDecided(ctx context.Context, q *store.Queries, worksp
 }
 
 // PublishResult implements the publishing engine's Notifier interface. status is PUBLISHED, PARTIALLY_PUBLISHED,
-// FAILED or UNKNOWN; detail is the stored status reason. Failures go to everyone who can schedule posts in the brand
+// FAILED or UNKNOWN; detail is the reason in English or in a platform's own words, detailCode and detailParams its
+// statusReasons code when it has one. Failures go to everyone who can schedule posts in the brand
 // (critical, e-mailed when enabled); successes only to the post's creator.
-func (n *Notifier) PublishResult(ctx context.Context, q *store.Queries, workspaceID, brandID, postID, targetID uuid.UUID, status, detail string) error {
+func (n *Notifier) PublishResult(ctx context.Context, q *store.Queries, workspaceID, brandID, postID, targetID uuid.UUID, status, detail, detailCode string, detailParams map[string]any) error {
 	post, err := q.GetPost(ctx, store.GetPostParams{WorkspaceID: workspaceID, ID: postID})
 	if err != nil {
 		return err
@@ -223,7 +230,11 @@ func (n *Notifier) PublishResult(ctx context.Context, q *store.Queries, workspac
 		creator = append(creator, *post.CreatedByUserID)
 	}
 	b := brandID
-	m := Message{WorkspaceID: workspaceID, BrandID: &b, LinkPath: postLink(postID), Params: map[string]any{"title": strings.TrimSpace(post.Title), "detail": detail},
+	params := map[string]any{"title": strings.TrimSpace(post.Title), "detail": detail}
+	if detailCode != "" {
+		params["detail_code"], params["detail_params"] = detailCode, detailParams
+	}
+	m := Message{WorkspaceID: workspaceID, BrandID: &b, LinkPath: postLink(postID), Params: params,
 		Data: map[string]any{"post_id": postID, "target_id": targetID, "status": status}}
 	recipients := creator
 	switch status {

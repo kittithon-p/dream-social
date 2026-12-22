@@ -56,7 +56,7 @@ export function useMediaUpload(options: { brandId: string | null; folderId?: str
           await putWithProgress(created.upload.url, file, created.upload.headers, (fraction) => update(key, { progress: Math.round(fraction * 100) }))
           const completed = await contentApi.media.complete(workspaceId, created.asset.id)
           update(key, { progress: 100, status: 'done' })
-          if (completed.duplicate) toast.warning(completed.duplicate.message_th || t(dict.mediaPage.duplicateWarning, { name: completed.duplicate.original_name }))
+          if (completed.duplicate) toast.warning(t(dict.mediaPage.duplicateWarning, { name: completed.duplicate.original_name }))
           else toast.success(t(dict.mediaPage.uploaded, { name: file.name }))
           onUploaded?.(completed.asset)
         } catch (error) {

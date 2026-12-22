@@ -702,7 +702,7 @@ func TestRealPublishingDisabledGuard(t *testing.T) {
 			got := e.expectTarget(p.Targets[0].ID, c.want)
 			pub, _ := stub.counts()
 			if c.want == StatusFailed {
-				if pub != 0 || deref(got.LastErrorCode) != CodeRealPublishingDisabled || !strings.Contains(deref(got.StatusReason), "ปิดการโพสต์จริง") {
+				if pub != 0 || deref(got.LastErrorCode) != CodeRealPublishingDisabled || deref(got.StatusReasonCode) != "real_publishing_disabled" {
 					t.Fatalf("guard: publishes=%d code=%s reason=%s", pub, deref(got.LastErrorCode), deref(got.StatusReason))
 				}
 				return
@@ -736,7 +736,9 @@ func TestDeadLetterAfterMaxAttempts(t *testing.T) {
 	}
 	got := e.expectTarget(tg.ID, StatusFailed)
 	e.expectJob(tg.ID, JobDead)
-	if !strings.Contains(deref(got.StatusReason), "ครบ 3 ครั้ง") {
+	// The code and parameters are what clients show; status_reason is their English rendering.
+	if deref(got.StatusReasonCode) != "retries_exhausted" || !strings.Contains(string(got.StatusReasonParams), `"max": 3`) ||
+		!strings.Contains(deref(got.StatusReason), "after 3 attempts") {
 		t.Fatalf("reason %s", deref(got.StatusReason))
 	}
 	dead, err := e.q.ListDeadJobs(e.ctx, store.ListDeadJobsParams{WorkspaceID: e.f.WorkspaceID})

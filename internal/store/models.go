@@ -536,29 +536,32 @@ type Permission struct {
 }
 
 type Post struct {
-	ID                uuid.UUID  `json:"id"`
-	WorkspaceID       uuid.UUID  `json:"workspace_id"`
-	BrandID           uuid.UUID  `json:"brand_id"`
-	CampaignID        *uuid.UUID `json:"campaign_id"`
-	ArticleID         *uuid.UUID `json:"article_id"`
-	Title             string     `json:"title"`
-	ContentKind       string     `json:"content_kind"`
-	Status            string     `json:"status"`
-	StatusReason      *string    `json:"status_reason"`
-	StatusChangedAt   time.Time  `json:"status_changed_at"`
-	CurrentVersionID  *uuid.UUID `json:"current_version_id"`
-	ApprovedVersionID *uuid.UUID `json:"approved_version_id"`
-	ExpiresAt         *time.Time `json:"expires_at"`
-	Source            string     `json:"source"`
-	DuplicatedFrom    *uuid.UUID `json:"duplicated_from"`
-	CreatedByType     string     `json:"created_by_type"`
-	CreatedByUserID   *uuid.UUID `json:"created_by_user_id"`
-	CreatedByApiKeyID *uuid.UUID `json:"created_by_api_key_id"`
-	FirstPublishedAt  *time.Time `json:"first_published_at"`
-	LockVersion       int32      `json:"lock_version"`
-	CreatedAt         time.Time  `json:"created_at"`
-	UpdatedAt         time.Time  `json:"updated_at"`
-	DeletedAt         *time.Time `json:"deleted_at"`
+	ID                 uuid.UUID       `json:"id"`
+	WorkspaceID        uuid.UUID       `json:"workspace_id"`
+	BrandID            uuid.UUID       `json:"brand_id"`
+	CampaignID         *uuid.UUID      `json:"campaign_id"`
+	ArticleID          *uuid.UUID      `json:"article_id"`
+	Title              string          `json:"title"`
+	ContentKind        string          `json:"content_kind"`
+	Status             string          `json:"status"`
+	StatusReason       *string         `json:"status_reason"`
+	StatusChangedAt    time.Time       `json:"status_changed_at"`
+	CurrentVersionID   *uuid.UUID      `json:"current_version_id"`
+	ApprovedVersionID  *uuid.UUID      `json:"approved_version_id"`
+	ExpiresAt          *time.Time      `json:"expires_at"`
+	Source             string          `json:"source"`
+	DuplicatedFrom     *uuid.UUID      `json:"duplicated_from"`
+	CreatedByType      string          `json:"created_by_type"`
+	CreatedByUserID    *uuid.UUID      `json:"created_by_user_id"`
+	CreatedByApiKeyID  *uuid.UUID      `json:"created_by_api_key_id"`
+	FirstPublishedAt   *time.Time      `json:"first_published_at"`
+	LockVersion        int32           `json:"lock_version"`
+	CreatedAt          time.Time       `json:"created_at"`
+	UpdatedAt          time.Time       `json:"updated_at"`
+	DeletedAt          *time.Time      `json:"deleted_at"`
+	StatusReasonCode   *string         `json:"status_reason_code"`
+	StatusReasonParams json.RawMessage `json:"status_reason_params"`
+	StrictExpiry       bool            `json:"strict_expiry"`
 }
 
 type PostMedium struct {
@@ -617,6 +620,8 @@ type PostTarget struct {
 	LastErrorMessage     *string         `json:"last_error_message"`
 	CreatedAt            time.Time       `json:"created_at"`
 	UpdatedAt            time.Time       `json:"updated_at"`
+	StatusReasonCode     *string         `json:"status_reason_code"`
+	StatusReasonParams   json.RawMessage `json:"status_reason_params"`
 }
 
 type PostVersion struct {

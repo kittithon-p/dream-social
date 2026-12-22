@@ -5,6 +5,7 @@ import { Loader2 } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from 'sonner'
 
+import { codeText } from '@/lib/i18n/server-text'
 import { Rich } from '@/lib/i18n/rich'
 import { useApp } from '@/components/app/app-context'
 import { ConfirmDialog } from '@/components/common/confirm-dialog'
@@ -92,7 +93,7 @@ function AccountRow({ account, canManage }: { account: SocialAccount; canManage:
     mutationFn: () => contentApi.socialAccounts.validate(workspaceId, account.id),
     onSuccess: async (result) => {
       if (result.valid) toast.success(copy.valid)
-      else toast.error(copy.invalid, { description: result.error?.message })
+      else toast.error(copy.invalid, { description: result.error ? (codeText(dict.problemKinds, result.error.kind, {}, dict) ?? result.error.message) : undefined })
       await refresh()
     },
     onError,

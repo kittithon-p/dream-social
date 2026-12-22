@@ -1,37 +1,46 @@
 import { isApiError } from '@/lib/api/client'
+import type { Params } from '@/lib/i18n/server-text'
 
-/** Helpers that turn content-API error details into structured, displayable violations. */
+/** Helpers that turn content-API errors into structured, displayable violations. */
 
 export interface RuleViolation {
   targetId: string
-  codes: string[]
+  account?: string
+  items: { code: string; params?: Params }[]
 }
 
-/** 422 schedule_rule_violation: details map target_id → comma separated rule codes. */
+const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value)
+const records = (value: unknown): Record<string, unknown>[] => (Array.isArray(value) ? value.filter(isRecord) : [])
+
+/** 422 schedule_rule_violation: params.violations lists {target_id, account, code, params}. */
 export function ruleViolations(error: unknown): RuleViolation[] {
   if (!isApiError(error) || error.status !== 422 || error.code !== 'schedule_rule_violation') return []
-  return Object.entries(error.details).map(([targetId, codes]) => ({
-    targetId,
-    codes: codes
-      .split(',')
-      .map((code) => code.trim())
-      .filter(Boolean),
-  }))
+  const byTarget = new Map<string, RuleViolation>()
+  for (const entry of records(error.params.violations)) {
+    const targetId = String(entry.target_id ?? '')
+    const violation = byTarget.get(targetId) ?? { targetId, ...(entry.account ? { account: String(entry.account) } : {}), items: [] }
+    violation.items.push({ code: String(entry.code ?? ''), ...(isRecord(entry.params) ? { params: entry.params } : {}) })
+    byTarget.set(targetId, violation)
+  }
+  return [...byTarget.values()]
 }
 
 export interface ContentIssue {
   accountId: string
   code: string
-  reason: string
+  capability?: string
+  params?: Params
 }
 
-/** 422 content_invalid: details map `<account_id>.<code>` (or a bare code) → Thai reason. */
+/** 422 content_invalid: params.issues lists {social_account_id, code, capability, params}. */
 export function contentIssues(error: unknown): ContentIssue[] {
   if (!isApiError(error) || error.status !== 422 || error.code !== 'content_invalid') return []
-  return Object.entries(error.details).map(([key, reason]) => {
-    const dot = key.lastIndexOf('.')
-    return dot > 0 ? { accountId: key.slice(0, dot), code: key.slice(dot + 1), reason } : { accountId: '', code: key.replace(/^\./, ''), reason }
-  })
+  return records(error.params.issues).map((entry) => ({
+    accountId: entry.social_account_id ? String(entry.social_account_id) : '',
+    code: String(entry.code ?? ''),
+    ...(entry.capability ? { capability: String(entry.capability) } : {}),
+    ...(isRecord(entry.params) ? { params: entry.params } : {}),
+  }))
 }
 
 /** 503 engine_unavailable: the scheduling/publishing engine is not configured yet. */

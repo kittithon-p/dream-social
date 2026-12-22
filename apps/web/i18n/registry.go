@@ -7,7 +7,7 @@ import "embed"
 // FS holds registry.json (every supported interface language) and server/<code>.json (the messages only the server
 // renders: notifications and e-mail).
 //
-//go:embed registry.json server/*.json
+//go:embed registry.json server/*.json messages/*.json
 var FS embed.FS
 
 // Vectors are formatting examples both the web and the server formatter are tested with.

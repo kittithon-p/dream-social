@@ -5,6 +5,7 @@ import { Loader2 } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from 'sonner'
 
+import { issueText } from '@/lib/i18n/server-text'
 import { useApp } from '@/components/app/app-context'
 import { Field, FormError } from '@/components/common/field'
 import { ErrorState, LoadingState } from '@/components/common/states'
@@ -160,7 +161,7 @@ function ReviewContent({ request, detail, onClose }: { request: ApprovalRequest;
               {target.first_comment ? <p className="text-xs whitespace-pre-wrap text-muted-foreground">{target.first_comment}</p> : null}
               {target.issues.map((issue) => (
                 <p key={issue.code} className="text-xs text-destructive">
-                  {issue.reason_th || issue.code}
+                  {issueText(issue, dict)}
                 </p>
               ))}
             </div>

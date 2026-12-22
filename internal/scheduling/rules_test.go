@@ -294,3 +294,18 @@ func TestMatchPause(t *testing.T) {
 		t.Fatal("pause code not reported")
 	}
 }
+
+func TestStrictExpiryBlocksSchedulingEvenWhenTheRuleDoesNot(t *testing.T) {
+	r := DefaultRules()
+	r.BlockExpired = false
+	at := time.Date(2026, 12, 21, 12, 0, 0, 0, time.UTC)
+	expired := at.Add(-time.Hour)
+	c := Check{At: at, Now: at.Add(-2 * time.Hour), ExpiresAt: &expired}
+	if len(Evaluate(r, c)) != 0 {
+		t.Fatal("the brand allows expired content")
+	}
+	c.StrictExpiry = true
+	if v := Evaluate(r, c); len(v) != 1 || v[0].Code != CodeContentExpired {
+		t.Fatalf("violations = %v", v)
+	}
+}

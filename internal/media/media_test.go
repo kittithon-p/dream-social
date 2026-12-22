@@ -208,7 +208,7 @@ func TestMediaUploadProcessDuplicateAndQuarantine(t *testing.T) {
 	// A ".jpg" that is really a PDF is quarantined.
 	pdf := append([]byte("%PDF-1.4\n%\xe2\xe3\xcf\xd3\n"), bytes.Repeat([]byte("x"), 600)...)
 	r := me.upload(o.C, o.WS, o.BrandA, "poster.jpg", "image/jpeg", pdf).ExpectErr(422, "media_type_mismatch")
-	if !strings.Contains(string(r.Body), "reason_th") || !strings.Contains(string(r.Body), "application/pdf") {
+	if !strings.Contains(string(r.Body), "params") || !strings.Contains(string(r.Body), "application/pdf") {
 		t.Fatalf("body: %s", r.Body)
 	}
 	var status string

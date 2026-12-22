@@ -52,7 +52,8 @@ func newEnv(t *testing.T) *env {
 		EncryptionKeys: map[string][]byte{"v1": key}, EncryptionActiveKey: "v1", AuditRetention: 24 * time.Hour}
 	start := time.Now()
 	frozen := func() time.Time { return start }
-	h := server.New(server.Deps{Cfg: cfg, Pool: pool, Keys: keys, Limiter: ratelimit.NewMemoryAt(frozen), Log: slog.New(slog.NewTextHandler(io.Discard, nil)), Version: "test"})
+	h := server.New(server.Deps{Cfg: cfg, Pool: pool, Keys: keys, Limiter: ratelimit.NewMemoryAt(frozen), Log: slog.New(slog.NewTextHandler(io.Discard, nil)), Version: "test",
+		RequestTimeout: 3 * time.Minute}) // password hashing under the race detector on a busy machine can exceed the default
 	srv := httptest.NewServer(h)
 	t.Cleanup(srv.Close)
 	return &env{t: t, pool: pool, keys: keys, srv: srv}

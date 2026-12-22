@@ -6,6 +6,7 @@ import Link from 'next/link'
 import { useMemo, useState } from 'react'
 import { toast } from 'sonner'
 
+import { statusReasonText } from '@/lib/i18n/server-text'
 import { useApp } from '@/components/app/app-context'
 import { PageHeader } from '@/components/common/page-header'
 import { EmptyState, ErrorState, ForbiddenState, LoadingState } from '@/components/common/states'
@@ -204,7 +205,7 @@ function AccountQueue({ items, onOpen }: { items: QueueItem[]; onOpen: (postId: 
               <span className="min-w-0 flex-1 truncate font-medium">{item.title || dict.postList.untitled}</span>
               <span className="text-xs text-muted-foreground">{kinds[item.content_kind] ?? item.content_kind}</span>
               <StatusBadge status={item.status} />
-              {item.status_reason ? <span className="w-full text-xs text-muted-foreground">{item.status_reason}</span> : null}
+              {statusReasonText(item, dict) ? <span className="w-full text-xs text-muted-foreground">{statusReasonText(item, dict)}</span> : null}
             </button>
           </li>
         ))}

@@ -20,6 +20,7 @@ import (
 
 	"github.com/kittithon-p/dream-social/internal/audit"
 	"github.com/kittithon-p/dream-social/internal/identity"
+	"github.com/kittithon-p/dream-social/internal/locales"
 	"github.com/kittithon-p/dream-social/internal/outbox"
 	"github.com/kittithon-p/dream-social/internal/platform/db"
 	"github.com/kittithon-p/dream-social/internal/platform/httpx"
@@ -209,7 +210,7 @@ func (s *Service) handleCreateUpload(w http.ResponseWriter, r *http.Request) err
 }
 
 // quarantine marks the asset unusable and returns the 422 shown to the client.
-func (s *Service) quarantine(r *http.Request, m store.MediaAsset, detected, code, reasonTH string) error {
+func (s *Service) quarantine(r *http.Request, m store.MediaAsset, detected, code string) error {
 	ctx := r.Context()
 	a := identity.AccessFrom(ctx)
 	err := db.InTx(ctx, s.Pool, func(q *store.Queries) error {
@@ -222,8 +223,9 @@ func (s *Service) quarantine(r *http.Request, m store.MediaAsset, detected, code
 	if err != nil {
 		return err
 	}
-	e := httpx.Unprocessable(code, reasonTH)
-	e.Details = map[string]string{"reason_th": reasonTH, "detected_mime": detected, "declared_mime": m.MimeType}
+	e := httpx.Unprocessable(code, locales.English("errors.codes", code, nil))
+	e.Details = map[string]string{"detected_mime": detected, "declared_mime": m.MimeType}
+	e.Params = map[string]any{"detected_mime": detected, "declared_mime": m.MimeType}
 	return e
 }
 
@@ -256,13 +258,13 @@ func (s *Service) handleComplete(w http.ResponseWriter, r *http.Request) error {
 	detected := DetectMIME(head)
 	info, allowed := mimeInfo[detected]
 	if !allowed || !sameMediaType(m.MimeType, detected) {
-		return s.quarantine(r, m, detected, "media_type_mismatch", "ชนิดไฟล์จริงไม่ตรงกับที่ระบุ ("+detected+") ระบบจึงกักไฟล์ไว้และไม่นำไปใช้")
+		return s.quarantine(r, m, detected, "media_type_mismatch")
 	}
 	if obj.Size != m.SizeBytes {
-		return s.quarantine(r, m, detected, "size_mismatch", "ขนาดไฟล์ที่อัปโหลดไม่ตรงกับขนาดที่แจ้งไว้")
+		return s.quarantine(r, m, detected, "size_mismatch")
 	}
 	if obj.Size > s.maxBytes(info.kind) {
-		return s.quarantine(r, m, detected, "file_too_large", "ไฟล์มีขนาดเกินกำหนด")
+		return s.quarantine(r, m, detected, "file_too_large")
 	}
 	upd := store.MarkMediaUploadedParams{Kind: info.kind, MimeType: detected, SizeBytes: obj.Size, WorkspaceID: a.WorkspaceID, ID: m.ID}
 	meta := map[string]any{"declared_mime": m.MimeType, "detected_mime": detected}
@@ -280,10 +282,10 @@ func (s *Service) handleComplete(w http.ResponseWriter, r *http.Request) error {
 		}
 		cfg, _, err := image.DecodeConfig(bytes.NewReader(data))
 		if err != nil {
-			return s.quarantine(r, m, detected, "image_unreadable", "อ่านไฟล์รูปภาพไม่ได้ ไฟล์อาจเสียหาย")
+			return s.quarantine(r, m, detected, "image_unreadable")
 		}
 		if int64(cfg.Width)*int64(cfg.Height) > s.Cfg.MaxImagePixels {
-			return s.quarantine(r, m, detected, "image_too_many_pixels", "รูปภาพมีความละเอียดสูงเกินกำหนด")
+			return s.quarantine(r, m, detected, "image_too_many_pixels")
 		}
 		sum := sha256.Sum256(data)
 		upd.Sha256 = sum[:]
@@ -328,14 +330,16 @@ func (s *Service) handleComplete(w http.ResponseWriter, r *http.Request) error {
 type DuplicateDTO struct {
 	ID           uuid.UUID `json:"id"`
 	OriginalName string    `json:"original_name"`
-	MessageTH    string    `json:"message_th"`
+	// The text is issueCodes[code] in the web dictionary.
+	Code   string         `json:"code"`
+	Params map[string]any `json:"params,omitempty"`
 }
 
 func dupDTO(d *store.MediaAsset) *DuplicateDTO {
 	if d == nil {
 		return nil
 	}
-	return &DuplicateDTO{ID: d.ID, OriginalName: d.OriginalName, MessageTH: "ไฟล์นี้ซ้ำกับไฟล์ที่มีอยู่แล้วในคลังของแบรนด์: " + d.OriginalName}
+	return &DuplicateDTO{ID: d.ID, OriginalName: d.OriginalName, Code: "duplicate_media", Params: map[string]any{"name": d.OriginalName}}
 }
 
 func (s *Service) duplicateInfo(r *http.Request, m store.MediaAsset) *DuplicateDTO {
@@ -496,8 +500,7 @@ func (s *Service) handleDelete(w http.ResponseWriter, r *http.Request) error {
 			return err
 		}
 		if n == 0 {
-			e := httpx.Conflict("media_in_use", "ไฟล์นี้ถูกใช้ในโพสต์ที่ตั้งเวลาหรือรอเผยแพร่อยู่ ยกเลิกหรือเปลี่ยนสื่อในโพสต์นั้นก่อน")
-			e.Details = map[string]string{"reason_th": e.Message}
+			e := httpx.Conflict("media_in_use", locales.English("errors.codes", "media_in_use", nil))
 			return e
 		}
 		if err := audit.Record(ctx, q, r.UserAgent(), audit.Entry{WorkspaceID: &a.WorkspaceID, BrandID: &m.BrandID, Action: "media.delete", TargetType: "media_asset",

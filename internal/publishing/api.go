@@ -13,6 +13,7 @@ import (
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 
+	"github.com/kittithon-p/dream-social/internal/locales"
 	"github.com/kittithon-p/dream-social/internal/platform/httpx"
 	"github.com/kittithon-p/dream-social/internal/scheduling"
 	"github.com/kittithon-p/dream-social/internal/store"
@@ -100,7 +101,7 @@ type plannedTarget struct {
 	row    store.ListTargetsForVersionRow
 	at     time.Time
 	status string
-	reason *string
+	reason string // status reason code
 }
 
 // Schedule validates the posting rules and schedules every schedulable target of the version (one publishing job per
@@ -129,7 +130,7 @@ func (e *Engine) schedule(ctx context.Context, q *store.Queries, in ScheduleInpu
 	accounts := make([]uuid.UUID, 0, len(rows))
 	for _, t := range rows {
 		if blockingTarget[t.Status] {
-			return nil, httpx.Conflict(ErrCodeInvalidState, "มีบัญชีที่กำลังเผยแพร่หรือรอตรวจสอบผลอยู่ ตั้งเวลาใหม่ไม่ได้")
+			return nil, invalidState("in_flight")
 		}
 		if schedulableTarget[t.Status] {
 			targets = append(targets, t)
@@ -137,7 +138,7 @@ func (e *Engine) schedule(ctx context.Context, q *store.Queries, in ScheduleInpu
 		}
 	}
 	if len(targets) == 0 {
-		return nil, httpx.Conflict(ErrCodeInvalidState, "ไม่มีบัญชีปลายทางที่ตั้งเวลาได้")
+		return nil, invalidState("no_targets")
 	}
 	if err := e.sched.LockAccounts(ctx, q, accounts...); err != nil {
 		return nil, err
@@ -156,24 +157,25 @@ func (e *Engine) schedule(ctx context.Context, q *store.Queries, in ScheduleInpu
 		fixed = &at
 	case mode == ModeQueue || mode == ModeNextSlot:
 	default:
-		return nil, httpx.Unprocessable(ErrCodeInvalidTime, "โหมดการตั้งเวลาไม่ถูกต้อง (at, queue, next_slot)")
+		return nil, unprocessable(ErrCodeInvalidTime, "reason", "mode")
 	}
 	plans := make([]plannedTarget, 0, len(targets))
 	details := map[string]string{}
+	var violations []targetViolation
 	var msgs []string
 	for _, t := range targets {
 		acct, err := q.GetSocialAccountByID(ctx, t.SocialAccountID)
 		if errors.Is(err, pgx.ErrNoRows) || (err == nil && (acct.Status == "disabled" || acct.WorkspaceID != post.WorkspaceID)) {
-			return nil, httpx.Unprocessable(ErrCodeAccount, "บัญชีโซเชียล "+t.AccountName+" ถูกปิดหรือถูกลบแล้ว")
+			return nil, unprocessable(ErrCodeAccount, "account", t.AccountName)
 		}
 		if err != nil {
 			return nil, err
 		}
 		if acct.BrandID != post.BrandID {
-			return nil, httpx.Unprocessable(CodeBrandMismatch, "บัญชีปลายทางไม่ได้อยู่ในแบรนด์เดียวกับโพสต์")
+			return nil, unprocessable(CodeBrandMismatch)
 		}
 		st := scheduling.Target{WorkspaceID: post.WorkspaceID, BrandID: post.BrandID, AccountID: t.SocialAccountID, PostID: post.ID,
-			Format: t.ContentFormat, ContentKind: post.ContentKind, ContentHash: version.ContentHash, ExpiresAt: post.ExpiresAt}
+			Format: t.ContentFormat, ContentKind: post.ContentKind, ContentHash: version.ContentHash, ExpiresAt: post.ExpiresAt, StrictExpiry: post.StrictExpiry}
 		var at time.Time
 		var vs []scheduling.Violation
 		if fixed != nil {
@@ -188,9 +190,9 @@ func (e *Engine) schedule(ctx context.Context, q *store.Queries, in ScheduleInpu
 			at, err = e.sched.NextAvailableSlot(ctx, q, st, after)
 			switch {
 			case errors.Is(err, scheduling.ErrContentWouldExpire):
-				vs = append(vs, scheduling.Violation{Code: scheduling.CodeContentExpired, Message: "เนื้อหาจะหมดอายุก่อนเวลาว่างถัดไป"})
+				vs = append(vs, scheduling.NewViolation("content_expires_before_slot", nil))
 			case errors.Is(err, scheduling.ErrNoSlot):
-				return nil, httpx.Unprocessable(ErrCodeNoSlot, "ไม่พบเวลาว่างที่ตรงตามกฎการโพสต์ของบัญชี "+t.AccountName)
+				return nil, unprocessable(ErrCodeNoSlot, "account", t.AccountName)
 			case err != nil:
 				return nil, err
 			}
@@ -212,7 +214,7 @@ func (e *Engine) schedule(ctx context.Context, q *store.Queries, in ScheduleInpu
 		var blocking []scheduling.Violation
 		for _, v := range vs {
 			if isPauseCode(v.Code) && !now {
-				plan.status, plan.reason = StatusPaused, ptr(v.Message)
+				plan.status, plan.reason = StatusPaused, v.Code
 				continue
 			}
 			blocking = append(blocking, v)
@@ -220,17 +222,19 @@ func (e *Engine) schedule(ctx context.Context, q *store.Queries, in ScheduleInpu
 		if len(blocking) > 0 {
 			details[t.ID.String()] = scheduling.Codes(blocking)
 			msgs = append(msgs, t.AccountName+": "+blocking[0].Message)
+			violations = append(violations, targetViolations(t.ID, t.AccountName, blocking)...)
 			continue
 		}
 		plans = append(plans, plan)
 	}
 	if len(details) > 0 {
-		return nil, &httpx.Error{Status: 422, Code: ErrCodeRuleViolation, Message: "ตั้งเวลาไม่ได้เพราะผิดกฎการโพสต์ — " + strings.Join(msgs, "; "), Details: details}
+		return nil, ruleViolation(msgs, details, violations)
 	}
 	out := make([]TargetSchedule, 0, len(plans))
 	for _, p := range plans {
 		at := p.at.UTC()
-		if err := q.SetTargetStatus(ctx, store.SetTargetStatusParams{Status: p.status, StatusReason: p.reason, ScheduledAt: &at, ID: p.row.ID}); err != nil {
+		text, code, raw := reasonColumns(p.reason, nil)
+		if err := q.SetTargetStatus(ctx, store.SetTargetStatusParams{Status: p.status, StatusReason: text, StatusReasonCode: code, StatusReasonParams: raw, ScheduledAt: &at, ID: p.row.ID}); err != nil {
 			return nil, err
 		}
 		job, err := e.ensureJob(ctx, q, jobSpec{workspaceID: post.WorkspaceID, brandID: post.BrandID, targetID: p.row.ID, accountID: p.row.SocialAccountID,
@@ -238,7 +242,7 @@ func (e *Engine) schedule(ctx context.Context, q *store.Queries, in ScheduleInpu
 		if err != nil {
 			return nil, err
 		}
-		e.logStep(ctx, q, job, nil, "info", "claim", "ตั้งเวลาเผยแพร่", map[string]any{"run_at": at, "mode": mode, "status": p.status})
+		e.logStep(ctx, q, job, nil, "info", "claim", "publishing scheduled", map[string]any{"run_at": at, "mode": mode, "status": p.status})
 		out = append(out, TargetSchedule{TargetID: p.row.ID, ScheduledAt: at, Status: p.status})
 	}
 	if err := e.saveSchedule(ctx, q, post, in, mode, fixed); err != nil {
@@ -259,7 +263,7 @@ func resolveAt(in ScheduleInput, brandTZ string) (time.Time, error) {
 		return in.At.UTC(), nil
 	}
 	if in.LocalDate == "" || in.LocalTime == "" {
-		return time.Time{}, httpx.Unprocessable(ErrCodeInvalidTime, "กรุณาระบุเวลาที่จะเผยแพร่")
+		return time.Time{}, unprocessable(ErrCodeInvalidTime, "reason", "missing")
 	}
 	tz := in.Timezone
 	if tz == "" {
@@ -270,7 +274,7 @@ func resolveAt(in ScheduleInput, brandTZ string) (time.Time, error) {
 	}
 	at, _, err := scheduling.ResolveLocal(in.LocalDate, in.LocalTime, tz)
 	if err != nil {
-		return time.Time{}, httpx.Unprocessable(ErrCodeInvalidTime, "วันเวลาไม่ถูกต้อง: "+err.Error())
+		return time.Time{}, unprocessable(ErrCodeInvalidTime, "reason", "invalid")
 	}
 	return at, nil
 }
@@ -280,7 +284,7 @@ func (e *Engine) loadForSchedule(ctx context.Context, q *store.Queries, in Sched
 	var brand store.Brand
 	post, err := q.GetPostForUpdate(ctx, store.GetPostForUpdateParams{WorkspaceID: in.WorkspaceID, ID: in.PostID})
 	if errors.Is(err, pgx.ErrNoRows) || (err == nil && post.BrandID != in.BrandID) {
-		return post, version, brand, httpx.NotFound("ไม่พบโพสต์")
+		return post, version, brand, httpx.NotFound("post not found")
 	}
 	if err != nil {
 		return post, version, brand, err
@@ -288,33 +292,33 @@ func (e *Engine) loadForSchedule(ctx context.Context, q *store.Queries, in Sched
 	vid := in.VersionID
 	if vid == uuid.Nil {
 		if post.CurrentVersionID == nil {
-			return post, version, brand, httpx.Conflict(ErrCodeInvalidState, "โพสต์ยังไม่มีเนื้อหา")
+			return post, version, brand, invalidState("no_content")
 		}
 		vid = *post.CurrentVersionID
 	}
 	version, err = q.GetPostVersion(ctx, vid)
 	if errors.Is(err, pgx.ErrNoRows) || (err == nil && version.PostID != post.ID) {
-		return post, version, brand, httpx.NotFound("ไม่พบเวอร์ชันของโพสต์")
+		return post, version, brand, httpx.NotFound("post version not found")
 	}
 	if err != nil {
 		return post, version, brand, err
 	}
 	if post.CurrentVersionID == nil || *post.CurrentVersionID != version.ID {
-		return post, version, brand, httpx.Conflict(ErrCodeInvalidState, "ตั้งเวลาได้เฉพาะเวอร์ชันล่าสุดของโพสต์")
+		return post, version, brand, invalidState("not_latest_version")
 	}
 	brand, err = q.GetBrand(ctx, store.GetBrandParams{WorkspaceID: post.WorkspaceID, ID: post.BrandID})
 	if errors.Is(err, pgx.ErrNoRows) || (err == nil && brand.Status != "active") {
-		return post, version, brand, httpx.Conflict(CodeBrandInactive, "แบรนด์ถูกปิดใช้งานแล้ว")
+		return post, version, brand, conflict(CodeBrandInactive)
 	}
 	if err != nil {
 		return post, version, brand, err
 	}
 	// Under every policy: automatic approval records the approved version as well.
 	if post.ApprovedVersionID == nil || *post.ApprovedVersionID != version.ID {
-		return post, version, brand, httpx.Conflict(ErrCodeNotApproved, "เวอร์ชันนี้ยังไม่ได้รับการอนุมัติ")
+		return post, version, brand, conflict(ErrCodeNotApproved)
 	}
 	if !schedulablePost[post.Status] {
-		return post, version, brand, httpx.Conflict(ErrCodeInvalidState, "สถานะโพสต์ "+post.Status+" ตั้งเวลาไม่ได้")
+		return post, version, brand, invalidState("post_status", "status", post.Status)
 	}
 	return post, version, brand, nil
 }
@@ -377,7 +381,7 @@ func (e *Engine) ensureJob(ctx context.Context, q *store.Queries, s jobSpec) (st
 		}
 		if openJob[j.Status] {
 			if (activeJob[j.Status] || j.Status == JobReconciling) && j.LockedUntil != nil && j.LockedUntil.After(e.now()) {
-				return j, httpx.Conflict(ErrCodeInvalidState, "งานเผยแพร่นี้กำลังทำงานอยู่")
+				return j, invalidState("job_running")
 			}
 			if err := q.RequeueJob(ctx, store.RequeueJobParams{RunAt: s.runAt, ID: j.ID}); err != nil {
 				return j, err
@@ -410,13 +414,13 @@ func (e *Engine) ScheduleTargets(ctx context.Context, q *store.Queries, post sto
 	for _, id := range targetIDs {
 		t, err := q.GetPostTargetForUpdate(ctx, id)
 		if errors.Is(err, pgx.ErrNoRows) || (err == nil && (t.PostID != post.ID || t.WorkspaceID != post.WorkspaceID)) {
-			return nil, httpx.NotFound("ไม่พบบัญชีปลายทาง")
+			return nil, httpx.NotFound("target not found")
 		}
 		if err != nil {
 			return nil, err
 		}
 		if post.ApprovedVersionID == nil || *post.ApprovedVersionID != t.PostVersionID {
-			return nil, httpx.Conflict(ErrCodeNotApproved, "เวอร์ชันนี้ยังไม่ได้รับการอนุมัติ")
+			return nil, conflict(ErrCodeNotApproved)
 		}
 		if err := q.SetTargetStatus(ctx, store.SetTargetStatusParams{Status: status, ScheduledAt: &runAt, ID: t.ID}); err != nil {
 			return nil, err
@@ -435,7 +439,7 @@ func (e *Engine) ScheduleTargets(ctx context.Context, q *store.Queries, post sto
 func (e *Engine) lockTarget(ctx context.Context, q *store.Queries, workspaceID, targetID uuid.UUID) (store.PostTarget, error) {
 	t, err := q.GetPostTarget(ctx, targetID)
 	if errors.Is(err, pgx.ErrNoRows) || (err == nil && t.WorkspaceID != workspaceID) {
-		return t, httpx.NotFound("ไม่พบบัญชีปลายทางของโพสต์")
+		return t, httpx.NotFound("target not found")
 	}
 	if err != nil {
 		return t, err
@@ -464,7 +468,7 @@ func lockTargetPosts(ctx context.Context, q *store.Queries, workspaceID uuid.UUI
 	for _, id := range targetIDs {
 		t, err := q.GetPostTarget(ctx, id)
 		if errors.Is(err, pgx.ErrNoRows) || (err == nil && t.WorkspaceID != workspaceID) {
-			return httpx.NotFound("ไม่พบบัญชีปลายทางของโพสต์")
+			return httpx.NotFound("target not found")
 		}
 		if err != nil {
 			return err
@@ -488,7 +492,7 @@ func (e *Engine) RescheduleTargets(ctx context.Context, q *store.Queries, worksp
 			return nil, err
 		}
 		if t.Status != StatusScheduled && t.Status != StatusPaused && t.Status != StatusQueued {
-			return nil, httpx.Conflict(ErrCodeInvalidState, "เลื่อนเวลาได้เฉพาะโพสต์ที่ตั้งเวลาไว้หรือหยุดชั่วคราว")
+			return nil, invalidState("not_reschedulable")
 		}
 		targets = append(targets, t)
 		accounts = append(accounts, t.SocialAccountID)
@@ -497,6 +501,7 @@ func (e *Engine) RescheduleTargets(ctx context.Context, q *store.Queries, worksp
 		return nil, err
 	}
 	details := map[string]string{}
+	var violations []targetViolation
 	var msgs []string
 	posts := map[uuid.UUID]bool{}
 	out := make([]TargetSchedule, 0, len(targets))
@@ -510,15 +515,15 @@ func (e *Engine) RescheduleTargets(ctx context.Context, q *store.Queries, worksp
 			return nil, err
 		}
 		vs, err := e.sched.Validate(ctx, q, scheduling.Target{WorkspaceID: t.WorkspaceID, BrandID: t.BrandID, AccountID: t.SocialAccountID, PostID: t.PostID,
-			Format: t.ContentFormat, ContentKind: post.ContentKind, ContentHash: version.ContentHash, ExpiresAt: post.ExpiresAt}, at)
+			Format: t.ContentFormat, ContentKind: post.ContentKind, ContentHash: version.ContentHash, ExpiresAt: post.ExpiresAt, StrictExpiry: post.StrictExpiry}, at)
 		if err != nil {
 			return nil, err
 		}
-		status, reason := StatusScheduled, (*string)(nil)
+		status, reason := StatusScheduled, ""
 		var blocking []scheduling.Violation
 		for _, v := range vs {
 			if isPauseCode(v.Code) {
-				status, reason = StatusPaused, ptr(v.Message)
+				status, reason = StatusPaused, v.Code
 				continue
 			}
 			blocking = append(blocking, v)
@@ -526,9 +531,11 @@ func (e *Engine) RescheduleTargets(ctx context.Context, q *store.Queries, worksp
 		if len(blocking) > 0 {
 			details[t.ID.String()] = scheduling.Codes(blocking)
 			msgs = append(msgs, blocking[0].Message)
+			violations = append(violations, targetViolations(t.ID, "", blocking)...)
 			continue
 		}
-		if err := q.SetTargetStatus(ctx, store.SetTargetStatusParams{Status: status, StatusReason: reason, ScheduledAt: &at, ID: t.ID}); err != nil {
+		text, code, raw := reasonColumns(reason, nil)
+		if err := q.SetTargetStatus(ctx, store.SetTargetStatusParams{Status: status, StatusReason: text, StatusReasonCode: code, StatusReasonParams: raw, ScheduledAt: &at, ID: t.ID}); err != nil {
 			return nil, err
 		}
 		if _, err := e.ensureJob(ctx, q, jobSpec{workspaceID: t.WorkspaceID, brandID: t.BrandID, targetID: t.ID, accountID: t.SocialAccountID, runAt: at, actorType: "user"}); err != nil {
@@ -538,7 +545,7 @@ func (e *Engine) RescheduleTargets(ctx context.Context, q *store.Queries, worksp
 		out = append(out, TargetSchedule{TargetID: t.ID, ScheduledAt: at, Status: status})
 	}
 	if len(details) > 0 {
-		return nil, &httpx.Error{Status: 422, Code: ErrCodeRuleViolation, Message: "เลื่อนเวลาไม่ได้เพราะผิดกฎการโพสต์ — " + strings.Join(msgs, "; "), Details: details}
+		return nil, ruleViolation(msgs, details, violations)
 	}
 	for id := range posts {
 		if _, err := e.recompute(ctx, q, id, false); err != nil {
@@ -551,6 +558,7 @@ func (e *Engine) RescheduleTargets(ctx context.Context, q *store.Queries, worksp
 // CancelTargets cancels targets that are not published yet; their open jobs are cancelled so the provider is never
 // called. Published/cancelled/expired targets are left alone; a target being published right now is a 409.
 func (e *Engine) CancelTargets(ctx context.Context, q *store.Queries, workspaceID uuid.UUID, targetIDs []uuid.UUID, reason string) error {
+	cancelText, cancelCode, cancelParams := reasonColumns(reason, nil) // reason is a status reason code or free text
 	if err := lockTargetPosts(ctx, q, workspaceID, targetIDs); err != nil {
 		return err
 	}
@@ -565,9 +573,9 @@ func (e *Engine) CancelTargets(ctx context.Context, q *store.Queries, workspaceI
 		case StatusPublished, StatusCancelled, StatusExpired:
 			continue
 		case StatusProcessing:
-			return httpx.Conflict(ErrCodeInvalidState, "บัญชีนี้กำลังเผยแพร่อยู่ ยกเลิกไม่ได้")
+			return invalidState("cancel_publishing")
 		case StatusUnknown:
-			return httpx.Conflict(ErrCodeInvalidState, "ยังไม่ทราบผลการเผยแพร่ของบัญชีนี้ กรุณายืนยันผลหรือส่งใหม่แทนการยกเลิก")
+			return invalidState("cancel_unknown")
 		}
 		jobs, err := q.ListJobsForTarget(ctx, t.ID)
 		if err != nil {
@@ -575,16 +583,16 @@ func (e *Engine) CancelTargets(ctx context.Context, q *store.Queries, workspaceI
 		}
 		for _, j := range jobs {
 			if j.Status == JobRunning && j.LockedUntil != nil && j.LockedUntil.After(e.now()) {
-				return httpx.Conflict(ErrCodeInvalidState, "บัญชีนี้กำลังเผยแพร่อยู่ ยกเลิกไม่ได้")
+				return invalidState("cancel_publishing")
 			}
 			if openJob[j.Status] {
-				if err := q.FinishJob(ctx, store.FinishJobParams{Status: JobCancelled, LastErrorCode: strPtr("cancelled"), LastErrorMessage: strPtr(reason), ID: j.ID}); err != nil {
+				if err := q.FinishJob(ctx, store.FinishJobParams{Status: JobCancelled, LastErrorCode: strPtr("cancelled"), LastErrorMessage: cancelText, ID: j.ID}); err != nil {
 					return err
 				}
-				e.logStep(ctx, q, j, nil, "info", "release", "ยกเลิกการเผยแพร่", map[string]any{"reason": reason})
+				e.logStep(ctx, q, j, nil, "info", "release", "publishing cancelled", map[string]any{"reason": reason})
 			}
 		}
-		if err := q.SetTargetStatus(ctx, store.SetTargetStatusParams{Status: StatusCancelled, StatusReason: strPtr(reason), ID: t.ID}); err != nil {
+		if err := q.SetTargetStatus(ctx, store.SetTargetStatusParams{Status: StatusCancelled, StatusReason: cancelText, StatusReasonCode: cancelCode, StatusReasonParams: cancelParams, ID: t.ID}); err != nil {
 			return err
 		}
 		cancel = append(cancel, t.ID)
@@ -626,24 +634,24 @@ func (e *Engine) retryTarget(ctx context.Context, q *store.Queries, workspaceID,
 		return false, err
 	}
 	if t.Status != StatusFailed && t.Status != StatusUnknown {
-		return false, httpx.Conflict(ErrCodeInvalidState, "ส่งใหม่ได้เฉพาะบัญชีที่เผยแพร่ล้มเหลวหรือไม่ทราบผล")
+		return false, invalidState("retry_state")
 	}
 	post, err := q.GetPostByIDForUpdate(ctx, t.PostID)
 	if err != nil {
 		return false, err
 	}
 	if post.DeletedAt != nil || post.CurrentVersionID == nil || *post.CurrentVersionID != t.PostVersionID {
-		return false, httpx.Conflict(CodeVersionSuperseded, "โพสต์ถูกแก้ไขแล้ว กรุณาตั้งเวลาเวอร์ชันใหม่แทนการส่งซ้ำ")
+		return false, conflict(CodeVersionSuperseded)
 	}
 	open, err := e.openAttempts(ctx, q, t.ID)
 	if err != nil {
 		return false, err
 	}
 	checking = len(open) > 0 && !HumanDecision(ctx)
-	status, reason := StatusQueued, "ส่งใหม่ด้วยมือ"
+	status, reason := StatusQueued, "manual_resend"
 	if checking {
 		// The open attempt stays, so the worker reconciles instead of publishing.
-		status, reason = StatusUnknown, "กำลังตรวจสอบกับแพลตฟอร์มอีกครั้ง (ยังไม่ส่งซ้ำ)"
+		status, reason = StatusUnknown, "manual_check"
 	} else {
 		if err := e.abandonAttempts(ctx, q, open); err != nil {
 			return false, err
@@ -654,14 +662,15 @@ func (e *Engine) retryTarget(ctx context.Context, q *store.Queries, workspaceID,
 		}
 	}
 	now := e.now().UTC()
-	if err := q.SetTargetStatus(ctx, store.SetTargetStatusParams{Status: status, StatusReason: strPtr(reason), ScheduledAt: &now, ID: t.ID}); err != nil {
+	text, code, raw := reasonColumns(reason, nil)
+	if err := q.SetTargetStatus(ctx, store.SetTargetStatusParams{Status: status, StatusReason: text, StatusReasonCode: code, StatusReasonParams: raw, ScheduledAt: &now, ID: t.ID}); err != nil {
 		return false, err
 	}
 	job, err := e.ensureJob(ctx, q, jobSpec{workspaceID: t.WorkspaceID, brandID: t.BrandID, targetID: t.ID, accountID: t.SocialAccountID, runAt: now, actorType: "user"})
 	if err != nil {
 		return false, err
 	}
-	e.logStep(ctx, q, job, nil, "info", "claim", reason, map[string]any{"previous_status": t.Status, "check_only": checking})
+	e.logStep(ctx, q, job, nil, "info", "claim", statusText(reason, nil), map[string]any{"previous_status": t.Status, "check_only": checking})
 	_, err = e.recompute(ctx, q, t.PostID, true)
 	return checking, err
 }
@@ -705,7 +714,7 @@ func (e *Engine) abandonAttempts(ctx context.Context, q *store.Queries, open []s
 func (e *Engine) RetryFailedTargets(ctx context.Context, q *store.Queries, workspaceID, postID uuid.UUID) (retried, checking int, err error) {
 	post, err := q.GetPost(ctx, store.GetPostParams{WorkspaceID: workspaceID, ID: postID})
 	if errors.Is(err, pgx.ErrNoRows) {
-		return 0, 0, httpx.NotFound("ไม่พบโพสต์")
+		return 0, 0, httpx.NotFound("post not found")
 	}
 	if err != nil {
 		return 0, 0, err
@@ -742,15 +751,15 @@ func (e *Engine) ResolveTarget(ctx context.Context, q *store.Queries, workspaceI
 		return err
 	}
 	if t.Status != StatusUnknown && t.Status != StatusFailed {
-		return httpx.Conflict(ErrCodeInvalidState, "ยืนยันผลได้เฉพาะบัญชีที่ไม่ทราบผลหรือล้มเหลว")
+		return invalidState("resolve_state")
 	}
 	if !published && !HumanDecision(ctx) {
 		// Only a person who looked can say a post is not there; anyone else's word would make it look safe to resend.
-		return httpx.Forbidden("session_required", "เฉพาะผู้ใช้ที่เข้าสู่ระบบเท่านั้นที่ยืนยันว่าโพสต์ไม่ได้ถูกเผยแพร่ได้")
+		return httpx.Forbidden("session_required", locales.English("errors.codes", "session_required", nil))
 	}
 	externalURL = strings.TrimSpace(externalURL)
 	if published && !strings.HasPrefix(externalURL, "https://") && !strings.HasPrefix(externalURL, "http://") {
-		return httpx.Unprocessable("invalid_external_url", "กรุณาใส่ลิงก์ของโพสต์ที่เผยแพร่แล้ว (https://...)")
+		return unprocessable("invalid_external_url")
 	}
 	jobs, err := q.ListJobsForTarget(ctx, t.ID)
 	if err != nil {
@@ -776,7 +785,7 @@ func (e *Engine) ResolveTarget(ctx context.Context, q *store.Queries, workspaceI
 				return err
 			}
 		}
-		e.logStep(ctx, q, j, nil, "info", "reconcile", "ผู้ใช้ยืนยันผลการเผยแพร่", map[string]any{"published": published})
+		e.logStep(ctx, q, j, nil, "info", "reconcile", "result confirmed by a person", map[string]any{"published": published})
 	}
 	if published {
 		err = q.MarkTargetPublished(ctx, store.MarkTargetPublishedParams{ExternalUrl: &externalURL, ID: t.ID})
@@ -785,8 +794,9 @@ func (e *Engine) ResolveTarget(ctx context.Context, q *store.Queries, workspaceI
 		if err := stampResend(ctx, q, t.ID); err != nil {
 			return err
 		}
-		err = q.SetTargetStatus(ctx, store.SetTargetStatusParams{Status: StatusFailed, StatusReason: strPtr("ผู้ใช้ยืนยันว่าไม่ได้เผยแพร่"),
-			LastErrorCode: strPtr(CodeResolvedNotPublished), LastErrorMessage: strPtr("ผู้ใช้ยืนยันว่าโพสต์ไม่ได้ถูกเผยแพร่"), ID: t.ID})
+		text, code, raw := reasonColumns(CodeResolvedNotPublished, nil)
+		err = q.SetTargetStatus(ctx, store.SetTargetStatusParams{Status: StatusFailed, StatusReason: text, StatusReasonCode: code, StatusReasonParams: raw,
+			LastErrorCode: strPtr(CodeResolvedNotPublished), LastErrorMessage: text, ID: t.ID})
 	}
 	if err != nil {
 		return err
@@ -835,7 +845,8 @@ func (e *Engine) ApplyPause(ctx context.Context, q *store.Queries, pause store.Q
 		if t.Status != StatusScheduled && t.Status != StatusQueued {
 			continue
 		}
-		if err := q.SetTargetStatus(ctx, store.SetTargetStatusParams{Status: StatusPaused, StatusReason: ptr(scheduling.PauseMessage(m.code) + pauseSuffix(pause)), ID: t.ID}); err != nil {
+		text, code, raw := reasonColumns(pauseReason(m.code, pause))
+		if err := q.SetTargetStatus(ctx, store.SetTargetStatusParams{Status: StatusPaused, StatusReason: text, StatusReasonCode: code, StatusReasonParams: raw, ID: t.ID}); err != nil {
 			return n, err
 		}
 		posts[t.PostID] = true
@@ -847,13 +858,6 @@ func (e *Engine) ApplyPause(ctx context.Context, q *store.Queries, pause store.Q
 		}
 	}
 	return n, nil
-}
-
-func pauseSuffix(p store.QueuePause) string {
-	if p.Reason == "" {
-		return ""
-	}
-	return ": " + p.Reason
 }
 
 // ApplyResume returns PAUSED targets covered by a resumed pause to the schedule (call after resuming the
@@ -929,7 +933,7 @@ func (e *Engine) ApplyResume(ctx context.Context, q *store.Queries, pause store.
 				return n, err
 			}
 			at, err = e.sched.NextCompliantTime(ctx, q, scheduling.Target{WorkspaceID: t.WorkspaceID, BrandID: t.BrandID, AccountID: t.SocialAccountID,
-				PostID: t.PostID, Format: t.ContentFormat, ContentKind: post.ContentKind, ContentHash: version.ContentHash, ExpiresAt: post.ExpiresAt}, now)
+				PostID: t.PostID, Format: t.ContentFormat, ContentKind: post.ContentKind, ContentHash: version.ContentHash, ExpiresAt: post.ExpiresAt, StrictExpiry: post.StrictExpiry}, now)
 			if errors.Is(err, scheduling.ErrContentWouldExpire) {
 				if err := e.expireTarget(ctx, q, t.ID); err != nil {
 					return n, err
@@ -973,12 +977,13 @@ func (e *Engine) expireTarget(ctx context.Context, q *store.Queries, targetID uu
 	}
 	for _, j := range jobs {
 		if openJob[j.Status] {
-			if err := q.FinishJob(ctx, store.FinishJobParams{Status: JobCancelled, LastErrorCode: strPtr(CodeContentExpired), LastErrorMessage: strPtr(msgExpired), ID: j.ID}); err != nil {
+			if err := q.FinishJob(ctx, store.FinishJobParams{Status: JobCancelled, LastErrorCode: strPtr(CodeContentExpired), LastErrorMessage: strPtr(statusText(msgExpired, nil)), ID: j.ID}); err != nil {
 				return err
 			}
 		}
 	}
-	return q.SetTargetStatus(ctx, store.SetTargetStatusParams{Status: StatusExpired, StatusReason: strPtr(msgExpired), LastErrorCode: strPtr(CodeContentExpired), ID: targetID})
+	text, code, raw := reasonColumns(msgExpired, nil)
+	return q.SetTargetStatus(ctx, store.SetTargetStatusParams{Status: StatusExpired, StatusReason: text, StatusReasonCode: code, StatusReasonParams: raw, LastErrorCode: strPtr(CodeContentExpired), ID: targetID})
 }
 
 // recompute updates the post aggregate. force also overrides approval-phase statuses (used right after scheduling a

@@ -22,6 +22,7 @@ import (
 	"github.com/google/uuid"
 	"golang.org/x/text/unicode/norm"
 
+	"github.com/kittithon-p/dream-social/internal/locales"
 	"github.com/kittithon-p/dream-social/internal/social"
 	"github.com/kittithon-p/dream-social/internal/store"
 )
@@ -262,7 +263,10 @@ type Issue struct {
 	Severity        string     `json:"severity"`
 	Code            string     `json:"code"`
 	Capability      string     `json:"capability,omitempty"`
-	ReasonTH        string     `json:"reason_th"`
+	// Params fill the text the client shows for Code (issueCodes, or capabilityReasons for capability issues);
+	// Message is English.
+	Params  map[string]any `json:"params,omitempty"`
+	Message string         `json:"message"`
 }
 
 // Rendered is the final text of one target.
@@ -477,17 +481,18 @@ var maxHashtags = map[string]int{social.Instagram: 30, social.TikTok: 100}
 func Check(c Content, campaignUTM string, strict bool) ([]Rendered, []Issue) {
 	m, mErr := social.Load()
 	var all []Issue
-	add := func(r *Rendered, sev, code, capKey, reason string) {
+	add := func(r *Rendered, sev, code, capKey string, params map[string]any) {
 		id := r.SocialAccountID
-		is := Issue{SocialAccountID: &id, Provider: r.Provider, Severity: sev, Code: code, Capability: capKey, ReasonTH: reason}
+		is := newIssue(sev, code, capKey, params)
+		is.SocialAccountID, is.Provider = &id, r.Provider
 		r.Issues = append(r.Issues, is)
 		all = append(all, is)
 	}
 	if strict && len(c.Targets) == 0 {
-		all = append(all, Issue{Severity: SeverityError, Code: "no_targets", ReasonTH: "ต้องเลือกบัญชีปลายทางอย่างน้อย 1 บัญชี"})
+		all = append(all, newIssue(SeverityError, "no_targets", "", nil))
 	}
 	if c.ExpiresAt != nil && strict && !c.ExpiresAt.After(time.Now()) {
-		all = append(all, Issue{Severity: SeverityError, Code: "content_expired", ReasonTH: "เนื้อหานี้หมดอายุแล้ว (เลยเวลา expires_at) จึงเผยแพร่ไม่ได้"})
+		all = append(all, newIssue(SeverityError, "content_expired", "", nil))
 	}
 	out := make([]Rendered, 0, len(c.Targets))
 	for _, t := range c.Targets {
@@ -501,7 +506,7 @@ func Check(c Content, campaignUTM string, strict bool) ([]Rendered, []Issue) {
 				videos++
 			}
 			if strict && md.Status != "ready" {
-				add(&r, SeverityError, "media_not_ready", "", "ไฟล์สื่อยังประมวลผลไม่เสร็จหรือใช้ไม่ได้ (สถานะ "+md.Status+")")
+				add(&r, SeverityError, "media_not_ready", "", map[string]any{"status": md.Status})
 			}
 		}
 		if t.Provider != social.Mock && mErr == nil {
@@ -513,47 +518,60 @@ func Check(c Content, campaignUTM string, strict bool) ([]Rendered, []Issue) {
 			}
 		}
 		if (t.Format == social.FormatReel || t.Format == social.FormatShort) && (videos != 1 || len(media) != 1) {
-			add(&r, SeverityError, "video_required", "reels_short", "Reels/Shorts ต้องมีวิดีโอ 1 ไฟล์เท่านั้น")
+			add(&r, SeverityError, "video_required", "reels_short", nil)
 		}
 		if lim, ok := mediaLimits[t.Provider]; ok {
 			if len(media) > lim.max {
-				add(&r, SeverityError, "too_many_media", "carousel", fmt.Sprintf("แพลตฟอร์มนี้แนบสื่อได้สูงสุด %d ไฟล์ต่อโพสต์ (มี %d)", lim.max, len(media)))
+				add(&r, SeverityError, "too_many_media", "carousel", map[string]any{"max": lim.max, "count": len(media)})
 			}
 			if t.Format == social.FormatCarousel && len(media) < lim.carouselMin {
-				add(&r, SeverityError, "too_few_media", "carousel", fmt.Sprintf("Carousel ต้องมีสื่ออย่างน้อย %d ไฟล์", lim.carouselMin))
+				add(&r, SeverityError, "too_few_media", "carousel", map[string]any{"min": lim.carouselMin})
 			}
 			if videos > lim.maxVideos {
-				add(&r, SeverityError, "too_many_videos", "video", fmt.Sprintf("แนบวิดีโอได้สูงสุด %d ไฟล์ต่อโพสต์", lim.maxVideos))
+				add(&r, SeverityError, "too_many_videos", "video", map[string]any{"max": lim.maxVideos})
 			}
 		}
 		if r.CharCount > r.CharLimit {
-			add(&r, SeverityError, "caption_too_long", "text", fmt.Sprintf("ข้อความยาว %d เกินกำหนด %d ของแพลตฟอร์ม (นับแบบ %s)", r.CharCount, r.CharLimit, r.CountMethod))
+			add(&r, SeverityError, "caption_too_long", "text", map[string]any{"count": r.CharCount, "limit": r.CharLimit, "method": r.CountMethod})
 		}
 		if mx, ok := maxHashtags[t.Provider]; ok && r.HashtagCount > mx {
-			add(&r, SeverityError, "too_many_hashtags", "text", fmt.Sprintf("ใช้แฮชแท็กได้สูงสุด %d แท็ก (มี %d)", mx, r.HashtagCount))
+			add(&r, SeverityError, "too_many_hashtags", "text", map[string]any{"max": mx, "count": r.HashtagCount})
 		}
 		if t.AccountStatus == "needs_reconnect" || t.AccountStatus == "disabled" {
 			sev := SeverityWarning
 			if strict {
 				sev = SeverityError
 			}
-			add(&r, sev, "account_needs_reconnect", "", "บัญชี "+t.AccountName+" ต้องเชื่อมต่อใหม่ก่อนเผยแพร่")
+			add(&r, sev, "account_needs_reconnect", "", map[string]any{"account": t.AccountName})
 		}
 		out = append(out, r)
 	}
 	return out, all
 }
 
-func checkCap(m *social.Matrix, r *Rendered, add func(*Rendered, string, string, string, string), capKey, need string) {
+// newIssue builds an issue. Its text is issueCodes[code] in the web dictionary, or for a capability the reason of
+// that platform capability (capabilityReasons).
+func newIssue(sev, code, capKey string, params map[string]any) Issue {
+	message := locales.English("issueCodes", code, params)
+	if platform, _ := params["platform"].(string); platform != "" {
+		if text, ok := locales.Text(locales.Default, "capabilityReasons", platform+"."+capKey, nil, ""); ok {
+			message = text
+		}
+	}
+	return Issue{Severity: sev, Code: code, Capability: capKey, Params: params, Message: message}
+}
+
+func checkCap(m *social.Matrix, r *Rendered, add func(*Rendered, string, string, string, map[string]any), capKey, need string) {
 	cp, ok := m.Capability(capKey, need)
+	params := map[string]any{"platform": capKey, "capability": need}
 	switch {
 	case !ok:
-		add(r, SeverityError, "capability_not_supported", need, "ยังไม่รองรับรูปแบบนี้บนแพลตฟอร์มนี้")
+		add(r, SeverityError, "capability_not_supported", need, params)
 	case cp.Status == social.Supported:
 	case cp.Status == social.Partial:
-		add(r, SeverityWarning, "capability_partial", need, cp.ReasonTH)
+		add(r, SeverityWarning, "capability_partial", need, params)
 	default: // not_supported, unverified
-		add(r, SeverityError, "capability_not_supported", need, cp.ReasonTH)
+		add(r, SeverityError, "capability_not_supported", need, params)
 	}
 }
 

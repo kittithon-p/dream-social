@@ -103,16 +103,21 @@ describe('approval diff', () => {
 })
 
 describe('content API errors', () => {
-  it('parses schedule rule violations per target', () => {
-    const error = new ApiError({ code: 'schedule_rule_violation', status: 422, message: 'x', details: { t1: 'min_interval,daily_limit' } })
-    expect(ruleViolations(error)).toEqual([{ targetId: 't1', codes: ['min_interval', 'daily_limit'] }])
+  it('groups rule violations per target with their params', () => {
+    const violations = [
+      { target_id: 't1', account: 'Page', code: 'min_interval', params: { minutes: 120 } },
+      { target_id: 't1', code: 'daily_limit', params: { limit: 2, date: '2026-12-22' } },
+    ]
+    const error = new ApiError({ code: 'schedule_rule_violation', status: 422, message: 'x', params: { violations } })
+    expect(ruleViolations(error)).toEqual([{ targetId: 't1', account: 'Page', items: [{ code: 'min_interval', params: { minutes: 120 } }, { code: 'daily_limit', params: { limit: 2, date: '2026-12-22' } }] }])
   })
 
-  it('parses content_invalid details keyed by account and code', () => {
-    const error = new ApiError({ code: 'content_invalid', status: 422, message: 'x', details: { 'a1.caption_too_long': 'ยาวเกิน', no_targets: 'เลือกบัญชี' } })
+  it('parses content_invalid issues', () => {
+    const issues = [{ social_account_id: 'a1', code: 'caption_too_long', params: { count: 3, limit: 2 } }, { code: 'no_targets' }]
+    const error = new ApiError({ code: 'content_invalid', status: 422, message: 'x', params: { issues } })
     expect(contentIssues(error)).toEqual([
-      { accountId: 'a1', code: 'caption_too_long', reason: 'ยาวเกิน' },
-      { accountId: '', code: 'no_targets', reason: 'เลือกบัญชี' },
+      { accountId: 'a1', code: 'caption_too_long', params: { count: 3, limit: 2 } },
+      { accountId: '', code: 'no_targets' },
     ])
   })
 

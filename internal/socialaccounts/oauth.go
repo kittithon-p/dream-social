@@ -117,7 +117,7 @@ func (s *Service) connector(key string) (social.OAuthConnector, error) {
 	}
 	c, ok := p.(social.OAuthConnector)
 	if !ok {
-		return nil, httpx.Unprocessable("oauth_not_supported", "แพลตฟอร์มนี้ไม่ได้เชื่อมต่อผ่าน OAuth")
+		return nil, apiError(http.StatusUnprocessableEntity, "oauth_not_supported", nil)
 	}
 	return c, nil
 }
@@ -164,7 +164,7 @@ func (s *Service) handleConnectStart(w http.ResponseWriter, r *http.Request) err
 	return nil
 }
 
-var errBadState = httpx.BadRequest("oauth_state_invalid", "การเชื่อมต่อหมดอายุหรือไม่ถูกต้อง กรุณาเริ่มเชื่อมต่อใหม่")
+var errBadState = apiError(http.StatusBadRequest, "oauth_state_invalid", nil)
 
 func (s *Service) handleCallback(w http.ResponseWriter, r *http.Request) error {
 	ctx := r.Context()
@@ -180,11 +180,11 @@ func (s *Service) handleCallback(w http.ResponseWriter, r *http.Request) error {
 	conn, isOAuth := provider.(social.OAuthConnector)
 	instance, perInstance := provider.(instanceConnector)
 	if !isOAuth && !perInstance {
-		return httpx.Unprocessable("oauth_not_supported", "แพลตฟอร์มนี้ไม่ได้เชื่อมต่อผ่าน OAuth")
+		return apiError(http.StatusUnprocessableEntity, "oauth_not_supported", nil)
 	}
 	qs := r.URL.Query()
 	if e := qs.Get("error"); e != "" {
-		return httpx.BadRequest("oauth_denied", "การเชื่อมต่อถูกยกเลิกที่แพลตฟอร์ม")
+		return apiError(http.StatusBadRequest, "oauth_denied", nil)
 	}
 	ck, err := r.Cookie(StateCookie)
 	if err != nil {
@@ -223,12 +223,12 @@ func (s *Service) handleCallback(w http.ResponseWriter, r *http.Request) error {
 	cancel()
 	if err != nil {
 		pe := social.AsError(err)
-		e := httpx.Unprocessable("oauth_exchange_failed", reasonTH(pe.Kind))
+		e := apiError(http.StatusUnprocessableEntity, "oauth_exchange_failed", nil)
 		e.Details = map[string]string{"code": pe.Code}
 		return e
 	}
 	if len(accounts) == 0 {
-		return httpx.Unprocessable("no_accounts", "ไม่พบบัญชีที่เชื่อมต่อได้ในสิทธิ์ที่อนุญาต")
+		return apiError(http.StatusUnprocessableEntity, "no_accounts", nil)
 	}
 	pc := pendingConnection{Provider: key, WorkspaceID: st.WorkspaceID, BrandID: st.BrandID, UserID: p.UserID, Exp: s.now().Add(connectTTL).Unix(),
 		Credential: fromCredential(cred), Accounts: accounts}
@@ -331,7 +331,7 @@ func (s *Service) upsertAccount(ctx context.Context, q *store.Queries, wsID, bra
 	existing, err := q.GetSocialAccountByExternal(ctx, store.GetSocialAccountByExternalParams{WorkspaceID: wsID, Provider: provider, ExternalAccountID: info.ExternalAccountID})
 	switch {
 	case err == nil && existing.BrandID != brandID:
-		e := httpx.Conflict("account_in_other_brand", "บัญชีนี้เชื่อมต่อกับแบรนด์อื่นใน workspace นี้อยู่แล้ว")
+		e := apiError(http.StatusConflict, "account_in_other_brand", nil)
 		e.Details = map[string]string{"external_account_id": info.ExternalAccountID}
 		return existing, false, e
 	case err == nil:

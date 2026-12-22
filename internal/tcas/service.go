@@ -490,7 +490,7 @@ func (r *run) draft(ctx context.Context, offset string, planned time.Time, accou
 	}
 	title := strings.TrimSpace("TCAS " + r.prog.University + " " + r.prog.Program + " " + offset)
 	return posts.Draft{WorkspaceID: r.prog.WorkspaceID, BrandID: r.prog.BrandID, Title: title, Author: posts.AuthorSystem, Content: c,
-		ExpiresAt: &deadline, Note: "tcas reminder " + offset}, rejected, nil
+		ExpiresAt: &deadline, StrictExpiry: true, Note: "tcas reminder " + offset}, rejected, nil
 }
 
 // submit sends a generated post into the brand approval policy.
@@ -682,7 +682,7 @@ func (s *Service) commonTime(ctx context.Context, q *store.Queries, post store.P
 		for _, t := range targets {
 			next, err := s.Engine.Scheduling().NextCompliantTime(ctx, q, scheduling.Target{WorkspaceID: post.WorkspaceID, BrandID: post.BrandID,
 				AccountID: t.SocialAccountID, PostID: post.ID, Format: t.ContentFormat, ContentKind: post.ContentKind, ContentHash: v.ContentHash,
-				ExpiresAt: post.ExpiresAt}, at)
+				ExpiresAt: post.ExpiresAt, StrictExpiry: post.StrictExpiry}, at)
 			if err != nil {
 				return at, err
 			}

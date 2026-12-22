@@ -21,22 +21,23 @@ import (
 	"github.com/kittithon-p/dream-social/internal/store"
 )
 
-// Thai messages shown in the UI (post_targets.status_reason / last_error_message).
+// Status reason codes (statusReasons in the web dictionary). Wherever a finish carries one of them, the stored text is
+// rendered from the dictionary; anything else is free text.
 const (
-	msgExpired          = "เนื้อหาหมดอายุแล้ว (เช่น ปิดรับสมัคร) จึงไม่เผยแพร่"
-	msgBrandMismatch    = "บัญชีปลายทางไม่ได้อยู่ในแบรนด์เดียวกับโพสต์ ระบบจึงไม่ส่งโพสต์ (ป้องกันการโพสต์ข้ามแบรนด์)"
-	msgRealDisabled     = "ระบบปิดการโพสต์จริงอยู่ (ALLOW_REAL_PUBLISHING=false หรือบัญชีอยู่ในโหมดทดสอบ validate_only) จึงไม่ได้ส่งโพสต์ไปยังแพลตฟอร์ม"
-	msgAuthExpired      = "สิทธิ์เข้าถึงบัญชีหมดอายุ กรุณาเชื่อมต่อบัญชีใหม่แล้วกดส่งใหม่"
-	msgNotApproved      = "เวอร์ชันนี้ไม่ได้รับการอนุมัติแล้ว จึงยกเลิกการเผยแพร่"
-	msgSuperseded       = "โพสต์ถูกแก้ไขเป็นเวอร์ชันใหม่ จึงยกเลิกการเผยแพร่ของเวอร์ชันเดิม"
-	msgNotPublishable   = "โพสต์ไม่อยู่ในสถานะที่เผยแพร่ได้"
-	msgAccountGone      = "บัญชีโซเชียลถูกปิดหรือถูกลบ จึงเผยแพร่ไม่ได้"
-	msgBrandInactive    = "แบรนด์ถูกปิดใช้งาน จึงเผยแพร่ไม่ได้"
-	msgNoProvider       = "ระบบยังไม่รองรับการเผยแพร่ไปยังแพลตฟอร์มนี้"
-	msgNoCredential     = "ไม่พบข้อมูลการเชื่อมต่อบัญชี กรุณาเชื่อมต่อบัญชีใหม่" //nolint:gosec // G101: a UI message, not a credential
-	msgInconclusive     = "ไม่สามารถยืนยันได้ว่าโพสต์ถูกเผยแพร่หรือไม่ กรุณาตรวจสอบบนแพลตฟอร์มแล้วยืนยันผลหรือกดส่งใหม่"
-	msgReconcileMissing = "ตรวจสอบแล้วไม่พบโพสต์บนแพลตฟอร์ม ระบบจะส่งใหม่อย่างปลอดภัย"
-	msgFirstComment     = "เผยแพร่โพสต์สำเร็จ แต่คอมเมนต์แรกล้มเหลว"
+	msgExpired          = "content_expired"
+	msgBrandMismatch    = "brand_mismatch"
+	msgRealDisabled     = "real_publishing_disabled"
+	msgAuthExpired      = "auth_expired"
+	msgNotApproved      = "not_approved"
+	msgSuperseded       = "version_superseded"
+	msgNotPublishable   = "post_not_publishable"
+	msgAccountGone      = "account_unavailable"
+	msgBrandInactive    = "brand_inactive"
+	msgNoProvider       = "provider_unavailable"
+	msgNoCredential     = "credential_missing" //nolint:gosec // G101: a message code
+	msgInconclusive     = "reconcile_inconclusive"
+	msgReconcileMissing = "not_published_resending"
+	msgFirstComment     = "first_comment_failed"
 )
 
 // run is the state of one job execution.
@@ -57,12 +58,16 @@ type run struct {
 	cred      social.Credential
 	req       social.PublishRequest
 	media     []string // media kinds
+	// failReason names why the request could not be built, when the cause is ours and has its own status reason.
+	failReason string
+	failParams map[string]any
 }
 
 // finish describes the end state of an execution step.
 type finish struct {
 	targetStatus   string
-	reason         string
+	reason         string // a statusReasons code, or free text
+	reasonParams   map[string]any
 	code           string
 	message        string
 	jobStatus      string
@@ -309,7 +314,7 @@ func (e *Engine) recheck(ctx context.Context, tx pgx.Tx, r *run) (bool, error) {
 	}
 	// (b) publishable state and approved version
 	if post.DeletedAt != nil {
-		return true, e.applyFinish(ctx, tx, r, cancelTarget(CodePostNotPublishable, msgNotPublishable))
+		return true, e.applyFinish(ctx, tx, r, notPublishable(post.Status))
 	}
 	if post.CurrentVersionID == nil || *post.CurrentVersionID != t.PostVersionID {
 		return true, e.applyFinish(ctx, tx, r, cancelTarget(CodeVersionSuperseded, msgSuperseded))
@@ -320,12 +325,12 @@ func (e *Engine) recheck(ctx context.Context, tx pgx.Tx, r *run) (bool, error) {
 	}
 	switch post.Status {
 	case StatusDraft, StatusPendingReview, StatusRejected, StatusCancelled:
-		return true, e.applyFinish(ctx, tx, r, cancelTarget(CodePostNotPublishable, msgNotPublishable+" ("+post.Status+")"))
+		return true, e.applyFinish(ctx, tx, r, notPublishable(post.Status))
 	}
 	switch t.Status {
 	case StatusScheduled, StatusQueued, StatusPaused, StatusProcessing, StatusFailed, StatusUnknown, StatusApproved:
 	default:
-		return true, e.applyFinish(ctx, tx, r, cancelTarget(CodePostNotPublishable, msgNotPublishable+" ("+t.Status+")"))
+		return true, e.applyFinish(ctx, tx, r, notPublishable(t.Status))
 	}
 	rules, err := e.sched.Rules(ctx, q, post.BrandID, acct.ID)
 	if err != nil {
@@ -334,13 +339,8 @@ func (e *Engine) recheck(ctx context.Context, tx pgx.Tx, r *run) (bool, error) {
 	r.rules = rules
 	// (d) content expiry
 	expired := post.ExpiresAt != nil && post.ExpiresAt.Before(e.now())
-	if expired && !rules.BlockExpired {
-		// Reminder posts say "today" or "7 days left": their expiry holds whatever the brand rule says.
-		if expired, err = q.TcasIsReminderPost(ctx, post.ID); err != nil {
-			return false, err
-		}
-	}
-	if expired {
+	// Posts such as reminders say "today" or "7 days left": their expiry holds whatever the brand rule says.
+	if expired && (rules.BlockExpired || post.StrictExpiry) {
 		f := finish{targetStatus: StatusExpired, reason: msgExpired, code: CodeContentExpired, message: msgExpired, jobStatus: JobCancelled,
 			level: "warn", step: "recheck", logMsg: "content expired", notify: false}
 		return true, e.applyFinish(ctx, tx, r, f)
@@ -353,8 +353,8 @@ func (e *Engine) recheck(ctx context.Context, tx pgx.Tx, r *run) (bool, error) {
 	if code, p := scheduling.MatchPause(pauses, scheduling.PauseScope{WorkspaceID: post.WorkspaceID, BrandID: post.BrandID, AccountID: acct.ID,
 		ContentKind: post.ContentKind, Format: t.ContentFormat}); code != "" {
 		runAt := e.now().Add(e.opt.PauseRecheckDelay)
-		reason := scheduling.PauseMessage(code) + pauseSuffix(*p)
-		return true, e.applyFinish(ctx, tx, r, finish{targetStatus: StatusPaused, reason: reason, jobStatus: JobQueued, runAt: &runAt,
+		reason, params := pauseReason(code, *p)
+		return true, e.applyFinish(ctx, tx, r, finish{targetStatus: StatusPaused, reason: reason, reasonParams: params, jobStatus: JobQueued, runAt: &runAt,
 			level: "info", step: "recheck", logMsg: "queue paused", data: map[string]any{"pause_id": p.ID, "code": code}})
 	}
 	if acct.Status == "needs_reconnect" {
@@ -372,7 +372,7 @@ func (e *Engine) recheckProvider(ctx context.Context, tx pgx.Tx, r *run) (bool, 
 	if p.Key() != social.Mock && (!e.opt.RealPublishingEnabled || r.account.PublishMode != "live") {
 		f := failTarget("permanent", CodeRealPublishingDisabled, msgRealDisabled, "recheck")
 		if r.reconcile { // an earlier attempt may have published; without network access a human has to decide
-			f.targetStatus, f.reason = StatusUnknown, msgInconclusive+" ("+msgRealDisabled+")"
+			f.targetStatus, f.reason, f.reasonParams = StatusUnknown, "reconcile_blocked", map[string]any{"cause": CodeRealPublishingDisabled}
 		}
 		f.data = map[string]any{"provider": p.Key(), "publish_mode": r.account.PublishMode, "allow_real_publishing": e.opt.RealPublishingEnabled}
 		return true, e.applyFinish(ctx, tx, r, f)
@@ -389,14 +389,29 @@ func (e *Engine) recheckProvider(ctx context.Context, tx pgx.Tx, r *run) (bool, 
 
 // buildFailure handles media problems found while building the request (before any provider call).
 func buildFailure(r *run, se *social.Error, retryAt time.Time) finish {
+	reason, params := r.failReason, r.failParams
 	if se.Kind == social.Retryable && r.job.AttemptCount < r.job.MaxAttempts {
-		return finish{targetStatus: StatusQueued, reason: se.Message + " จะลองใหม่", code: se.Code, message: se.Message, jobStatus: JobRetryWait, runAt: &retryAt,
+		if reason == "" {
+			reason, params = "retrying_later", map[string]any{"detail": se.Message}
+		}
+		return finish{targetStatus: StatusQueued, reason: reason, reasonParams: params, code: se.Code, message: se.Message, jobStatus: JobRetryWait, runAt: &retryAt,
 			errKind: string(se.Kind), level: "warn", step: "upload", logMsg: "request not ready, retrying"}
 	}
 	f := failTarget(string(social.Permanent), se.Code, se.Message, "upload")
+	if reason != "" {
+		f.reason, f.reasonParams = reason, params
+	}
 	if se.Kind == social.Retryable {
 		f.jobStatus = JobDead
 	}
+	return f
+}
+
+// notPublishable cancels a target whose post (or itself) is in a status that cannot be published.
+func notPublishable(status string) finish {
+	f := cancelTarget(CodePostNotPublishable, msgNotPublishable)
+	f.reasonParams = map[string]any{"status": status}
+	f.message = statusText(msgNotPublishable, f.reasonParams)
 	return f
 }
 
@@ -431,7 +446,7 @@ func (e *Engine) prepareCredential(ctx context.Context, r *run) (bool, error) {
 				return e.applyLocked(ctx, tx, r, f)
 			}
 			runAt := e.now().Add(e.backoff(int(r.job.AttemptCount)))
-			return e.applyLocked(ctx, tx, r, finish{targetStatus: StatusQueued, reason: "ต่ออายุสิทธิ์เข้าถึงไม่สำเร็จ จะลองใหม่", code: res.Failure.Code, message: res.Failure.Message,
+			return e.applyLocked(ctx, tx, r, finish{targetStatus: StatusQueued, reason: "token_refresh_retry", code: res.Failure.Code, message: res.Failure.Message,
 				jobStatus: JobRetryWait, runAt: &runAt, errKind: string(res.Failure.Kind), level: "warn", step: "token_refresh", logMsg: "token refresh failed, retrying"})
 		case res.Refreshed:
 			r.refreshed = true
@@ -566,22 +581,22 @@ func (e *Engine) loadMedia(ctx context.Context, q *store.Queries, r *run) ([]soc
 		switch m.AssetStatus {
 		case "ready":
 		case "uploading", "processing":
-			return nil, &social.Error{Kind: social.Retryable, Code: CodeMediaNotReady, Message: "สื่อยังประมวลผลไม่เสร็จ"}
+			return nil, r.mediaError(social.Retryable, CodeMediaNotReady, CodeMediaNotReady, nil, nil)
 		default:
-			return nil, &social.Error{Kind: social.Permanent, Code: CodeMediaUnavailable, Message: "ไฟล์สื่อใช้งานไม่ได้ (" + m.AssetStatus + ")"}
+			return nil, r.mediaError(social.Permanent, CodeMediaUnavailable, "media_unavailable_status", map[string]any{"status": m.AssetStatus}, nil)
 		}
 		if e.media == nil {
-			return nil, &social.Error{Kind: social.Permanent, Code: CodeMediaUnavailable, Message: "ระบบจัดเก็บสื่อยังไม่ได้ตั้งค่า"}
+			return nil, r.mediaError(social.Permanent, CodeMediaUnavailable, "media_storage_missing", nil, nil)
 		}
 		signed, err := e.media.SignedURL(ctx, m.StorageKey, e.opt.MediaURLTTL)
 		if err != nil {
-			return nil, &social.Error{Kind: social.Retryable, Code: CodeMediaUnavailable, Message: "สร้างลิงก์สื่อไม่สำเร็จ", Err: err}
+			return nil, r.mediaError(social.Retryable, CodeMediaUnavailable, CodeMediaUnavailable, nil, err)
 		}
 		key, resolver := m.StorageKey, e.media
 		md := social.Media{AssetID: m.MediaAssetID.String(), Kind: m.Kind, MimeType: m.MimeType, URL: signed, SizeBytes: m.SizeBytes, AltText: m.AltText}
 		md.Open = func(ctx context.Context) (io.ReadCloser, error) { return resolver.Open(ctx, key) }
 		if md.PreviewURL, err = e.previewURL(ctx, q, m.MediaAssetID); err != nil {
-			return nil, &social.Error{Kind: social.Retryable, Code: CodeMediaUnavailable, Message: "สร้างลิงก์ภาพตัวอย่างไม่สำเร็จ", Err: err}
+			return nil, r.mediaError(social.Retryable, CodeMediaUnavailable, CodeMediaUnavailable, nil, err)
 		}
 		if m.Width != nil {
 			md.Width = int(*m.Width)
@@ -797,20 +812,21 @@ func (e *Engine) handleOutcome(ctx context.Context, r *run, res social.PublishRe
 		if attempts >= maxAttempts {
 			f := base
 			f.targetStatus, f.jobStatus, f.level, f.notify = StatusFailed, JobDead, "error", true
-			f.reason = fmt.Sprintf("ลองส่งครบ %d ครั้งแล้วยังไม่สำเร็จ: %s", maxAttempts, se.Message)
+			f.reason, f.reasonParams = "retries_exhausted", map[string]any{"max": maxAttempts, "detail": se.Message}
 			f.logMsg = "retries exhausted (dead letter)"
 			return e.finishTx(ctx, r, f)
 		}
 		runAt := now.Add(delay)
 		f := base
 		f.targetStatus, f.jobStatus, f.runAt, f.level = StatusQueued, JobRetryWait, &runAt, "warn"
-		f.reason = fmt.Sprintf("ส่งไม่สำเร็จชั่วคราว จะลองใหม่ (ครั้งที่ %d/%d)", attempts, maxAttempts)
+		f.reason, f.reasonParams = "retrying", map[string]any{"attempt": attempts, "max": maxAttempts}
 		f.logMsg = "retry scheduled"
 		f.data["retry_at"] = runAt
 		return e.finishTx(ctx, r, f)
 	case social.Permanent:
 		f := base
-		f.targetStatus, f.jobStatus, f.level, f.notify, f.reason, f.logMsg = StatusFailed, JobFailed, "error", true, se.Message, "permanent failure"
+		f.targetStatus, f.jobStatus, f.level, f.notify, f.reason, f.logMsg = StatusFailed, JobFailed, "error", true, "publish_failed", "permanent failure"
+		f.reasonParams = map[string]any{"detail": se.Message}
 		return e.finishTx(ctx, r, f)
 	case social.AuthExpired:
 		_, canRefresh := r.provider.(social.Refresher)
@@ -826,7 +842,7 @@ func (e *Engine) handleOutcome(ctx context.Context, r *run, res social.PublishRe
 			}
 			f := base
 			f.targetStatus, f.jobStatus, f.runAt, f.level, f.logMsg = StatusQueued, JobRetryWait, &now, "warn", "token rejected, refreshing before retry"
-			f.reason = "สิทธิ์เข้าถึงหมดอายุ กำลังต่ออายุแล้วส่งใหม่"
+			f.reason = "token_rejected_refreshing"
 			return e.finishTx(ctx, r, f)
 		}
 		if err := store.New(e.pool).UpdateSocialAccountStatus(context.WithoutCancel(ctx), store.UpdateSocialAccountStatusParams{Status: "needs_reconnect",
@@ -840,7 +856,7 @@ func (e *Engine) handleOutcome(ctx context.Context, r *run, res social.PublishRe
 	default: // Unknown: the request may have been applied. Reconcile before anything else.
 		f := base
 		f.targetStatus, f.jobStatus, f.level, f.logMsg = StatusUnknown, JobReconciling, "warn", "outcome unknown, reconciling"
-		f.reason = "ไม่ทราบผลการเผยแพร่ กำลังตรวจสอบกับแพลตฟอร์ม"
+		f.reason = "publish_checking"
 		if err := e.finishTx(ctx, r, f); err != nil {
 			return err
 		}
@@ -861,7 +877,7 @@ func (e *Engine) settledAt(r *run) time.Time {
 	return t.Add(e.opt.ReconcileSettle)
 }
 
-const msgResendNeedsConfirmation = "ไม่ทราบผล และระบบจะไม่ส่งซ้ำเอง: ตรวจสอบบนแพลตฟอร์ม แล้วกด \"ส่งใหม่\" ที่บัญชีนี้โดยตรง หรือยืนยันผล"
+const msgResendNeedsConfirmation = social.CodeResendNeedsConfirmation
 
 // reconcile asks the provider whether the post of an unknown/in-flight attempt exists. It never re-publishes.
 func (e *Engine) reconcile(ctx context.Context, r *run) error {
@@ -885,7 +901,7 @@ func (e *Engine) reconcile(ctx context.Context, r *run) error {
 				jobStatus: JobFailed, errKind: "unknown", attemptOutcome: "unknown", level: "error", step: "reconcile", logMsg: "reconcile window exhausted", notify: true})
 		}
 		runAt := now.Add(e.backoff(attempts + 1))
-		return e.finishTx(ctx, r, finish{targetStatus: StatusUnknown, reason: "ไม่ทราบผลการเผยแพร่ จะตรวจสอบกับแพลตฟอร์มอีกครั้ง", code: se.Code, message: se.Message,
+		return e.finishTx(ctx, r, finish{targetStatus: StatusUnknown, reason: "check_failed_retry", code: se.Code, message: se.Message,
 			jobStatus: JobRetryWait, runAt: &runAt, errKind: "unknown", attemptOutcome: "unknown", level: "warn", step: "reconcile", logMsg: "reconcile failed, will retry",
 			data: map[string]any{"error_code": se.Code}})
 	case res.Found:
@@ -897,11 +913,11 @@ func (e *Engine) reconcile(ctx context.Context, r *run) error {
 		if settled := e.settledAt(r); settled.Before(runAt) {
 			runAt = settled
 		}
-		return e.finishTx(ctx, r, finish{targetStatus: StatusUnknown, reason: "ยังไม่พบโพสต์บนแพลตฟอร์ม จะตรวจสอบอีกครั้งก่อนส่งใหม่", jobStatus: JobRetryWait, runAt: &runAt,
+		return e.finishTx(ctx, r, finish{targetStatus: StatusUnknown, reason: "not_listed_recheck", jobStatus: JobRetryWait, runAt: &runAt,
 			errKind: "unknown", level: "info", step: "reconcile", logMsg: "not listed yet, checking again before any retry", data: map[string]any{"recheck_at": runAt}})
 	case res.Definitive:
 		if attempts >= maxAttempts {
-			return e.finishTx(ctx, r, finish{targetStatus: StatusFailed, reason: fmt.Sprintf("ลองส่งครบ %d ครั้งแล้วยังไม่สำเร็จ", maxAttempts), code: CodeNotPublished,
+			return e.finishTx(ctx, r, finish{targetStatus: StatusFailed, reason: "attempts_exhausted", reasonParams: map[string]any{"max": maxAttempts}, code: CodeNotPublished,
 				message: msgReconcileMissing, jobStatus: JobDead, errKind: "unknown", attemptOutcome: "reconciled_not_found", level: "error", step: "reconcile",
 				logMsg: "not published and retries exhausted (dead letter)", notify: true})
 		}
@@ -923,10 +939,14 @@ func (e *Engine) reconcile(ctx context.Context, r *run) error {
 func (e *Engine) applyFinish(ctx context.Context, tx pgx.Tx, r *run, f finish) error {
 	q := store.New(tx)
 	var attemptID *uuid.UUID
+	// Codes become text here: status_reason and the error message keep the English text next to the code.
+	if statusKnown(f.message) {
+		f.message = statusText(f.message, nil)
+	}
 	// A check that fails for another reason (credentials, media, provider) says nothing about the earlier request: the
 	// target must not look FAILED, which invites a person to send again without checking the platform.
 	if r.reconcile && f.step != "reconcile" && f.targetStatus == StatusFailed && (r.attempt.Outcome == "in_flight" || r.attempt.Outcome == "unknown") {
-		f.targetStatus, f.reason = StatusUnknown, msgInconclusive+" ("+f.reason+")"
+		f.targetStatus, f.reason, f.reasonParams = StatusUnknown, "reconcile_blocked", map[string]any{"cause": f.code}
 	}
 	if r.attempt.ID != uuid.Nil {
 		attemptID = &r.attempt.ID
@@ -968,7 +988,8 @@ func (e *Engine) applyFinish(ctx context.Context, tx pgx.Tx, r *run, f finish) e
 			return err
 		}
 		if f.code != "" { // published, but e.g. the first comment failed
-			if err := q.SetTargetStatus(ctx, store.SetTargetStatusParams{Status: StatusPublished, StatusReason: strPtr(f.reason), LastErrorCode: strPtr(f.code),
+			text, code, params := reasonColumns(f.reason, f.reasonParams)
+			if err := q.SetTargetStatus(ctx, store.SetTargetStatusParams{Status: StatusPublished, StatusReason: text, StatusReasonCode: code, StatusReasonParams: params, LastErrorCode: strPtr(f.code),
 				LastErrorMessage: strPtr(f.message), ID: r.target.ID}); err != nil {
 				return err
 			}
@@ -979,7 +1000,8 @@ func (e *Engine) applyFinish(ctx context.Context, tx pgx.Tx, r *run, f finish) e
 			}
 		}
 	default:
-		if err := q.SetTargetStatus(ctx, store.SetTargetStatusParams{Status: f.targetStatus, StatusReason: strPtr(f.reason), LastErrorCode: strPtr(f.code),
+		text, code, params := reasonColumns(f.reason, f.reasonParams)
+		if err := q.SetTargetStatus(ctx, store.SetTargetStatusParams{Status: f.targetStatus, StatusReason: text, StatusReasonCode: code, StatusReasonParams: params, LastErrorCode: strPtr(f.code),
 			LastErrorMessage: strPtr(f.message), ID: r.target.ID}); err != nil {
 			return err
 		}
@@ -1018,14 +1040,23 @@ func (e *Engine) applyFinish(ctx context.Context, tx pgx.Tx, r *run, f finish) e
 	if status == "" {
 		return nil
 	}
+	params := f.reasonParams
 	if detail == "" {
-		detail = notifyDetail(status)
+		detail, params = notifyDetail(status), nil
+	}
+	// The code goes along with the text so that every reader gets the reason in their language.
+	detailCode := ""
+	if text, code, _ := reasonColumns(detail, params); text != nil {
+		detail = *text
+		if code != nil {
+			detailCode = *code
+		}
 	}
 	sp, err := tx.Begin(ctx)
 	if err != nil {
 		return err
 	}
-	if nerr := e.notifier.PublishResult(ctx, store.New(sp), r.post.WorkspaceID, r.post.BrandID, r.post.ID, r.target.ID, status, detail); nerr != nil {
+	if nerr := e.notifier.PublishResult(ctx, store.New(sp), r.post.WorkspaceID, r.post.BrandID, r.post.ID, r.target.ID, status, detail, detailCode, params); nerr != nil {
 		e.log.WarnContext(ctx, "publish notification failed", "post_id", r.post.ID, "err", nerr)
 		return sp.Rollback(ctx)
 	}
@@ -1035,11 +1066,11 @@ func (e *Engine) applyFinish(ctx context.Context, tx pgx.Tx, r *run, f finish) e
 func notifyDetail(status string) string {
 	switch status {
 	case StatusPublished:
-		return "เผยแพร่โพสต์สำเร็จทุกบัญชี"
+		return "post_published"
 	case StatusPartiallyPublished:
-		return "เผยแพร่สำเร็จบางบัญชี บางบัญชีล้มเหลว"
+		return "post_partially_published"
 	case StatusFailed:
-		return "เผยแพร่โพสต์ไม่สำเร็จ"
+		return "post_failed"
 	case StatusUnknown:
 		return msgInconclusive
 	}

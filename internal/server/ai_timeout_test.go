@@ -43,13 +43,15 @@ func TestSlowAIAnswerOutlivesRequestTimeout(t *testing.T) {
 	t.Cleanup(srv.Close)
 	e := &env{t: t, pool: base.pool, keys: key, srv: srv}
 
-	_, ws := e.createUser("owner@example.com", "Owner", "Studio")
+	// Sign-in and setup use the normal server: hashing a password may take longer than the short timeouts under test.
+	_, ws := base.createUser("owner@example.com", "Owner", "Studio")
+	signedIn := base.login("owner@example.com", testPassword)
 	c := e.client()
+	c.hc.Jar = signedIn.hc.Jar
 	// Fresh connections only: net/http silently re-sends a request with an Idempotency-Key when a reused connection is
 	// cut, which would turn a lost answer into a replayed one and hide the failure.
 	c.hc.Transport = &http.Transport{DisableKeepAlives: true}
-	c.do("POST", "/api/v1/auth/login", map[string]string{"email": "owner@example.com", "password": testPassword}).expect(t, 200)
-	brand := data[map[string]any](t, c.do("POST", wsPath(ws, "/brands"), map[string]any{"name": "Brand", "ai_settings": map[string]any{"monthly_budget_usd": 1}}).expect(t, 201))["id"]
+	brand := data[map[string]any](t, signedIn.do("POST", wsPath(ws, "/brands"), map[string]any{"name": "Brand", "ai_settings": map[string]any{"monthly_budget_usd": 1}}).expect(t, 201))["id"]
 	c.do("POST", wsPath(ws, "/ai/providers"), map[string]any{"provider": "openai_compatible", "name": "local", "base_url": model.URL, "default_model": "m",
 		"is_default": true, "models": []any{map[string]any{"name": "m", "input_usd_per_mtok": 1, "output_usd_per_mtok": 1}}}).expect(t, 201)
 

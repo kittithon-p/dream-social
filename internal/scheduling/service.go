@@ -16,14 +16,15 @@ import (
 
 // Target is what is being scheduled: one post on one social account.
 type Target struct {
-	WorkspaceID uuid.UUID
-	BrandID     uuid.UUID
-	AccountID   uuid.UUID
-	PostID      uuid.UUID // uuid.Nil when asking for free slots without a post
-	Format      string    // post_targets.content_format
-	ContentKind string    // posts.content_kind
-	ContentHash []byte    // post_versions.content_hash (nil skips the duplicate check)
-	ExpiresAt   *time.Time
+	WorkspaceID  uuid.UUID
+	BrandID      uuid.UUID
+	AccountID    uuid.UUID
+	PostID       uuid.UUID // uuid.Nil when asking for free slots without a post
+	Format       string    // post_targets.content_format
+	ContentKind  string    // posts.content_kind
+	ContentHash  []byte    // post_versions.content_hash (nil skips the duplicate check)
+	ExpiresAt    *time.Time
+	StrictExpiry bool
 }
 
 // Service is the DB-backed scheduling engine. All methods take the caller's Queries so they run in its transaction.
@@ -174,7 +175,7 @@ func (s *Service) validate(ctx context.Context, q *store.Queries, t Target, at t
 	if err != nil {
 		return nil, err
 	}
-	return Evaluate(r, Check{At: at, Now: now, Format: t.Format, ContentKind: t.ContentKind, ExpiresAt: t.ExpiresAt,
+	return Evaluate(r, Check{At: at, Now: now, Format: t.Format, ContentKind: t.ContentKind, ExpiresAt: t.ExpiresAt, StrictExpiry: t.StrictExpiry,
 		Existing: existing, Duplicate: dup, PauseCode: code, Immediate: immediate}), nil
 }
 
@@ -262,7 +263,7 @@ func (s *Service) search(ctx context.Context, q *store.Queries, t Target, after 
 	if err != nil {
 		return nil, err
 	}
-	out, err := FindSlots(r, cands, Check{Now: now, Format: t.Format, ContentKind: t.ContentKind, ExpiresAt: t.ExpiresAt, Existing: existing}, n)
+	out, err := FindSlots(r, cands, Check{Now: now, Format: t.Format, ContentKind: t.ContentKind, ExpiresAt: t.ExpiresAt, StrictExpiry: t.StrictExpiry, Existing: existing}, n)
 	if err != nil {
 		return nil, fmt.Errorf("%w (account %s)", err, t.AccountID)
 	}

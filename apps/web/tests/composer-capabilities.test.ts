@@ -47,8 +47,8 @@ describe('format mapping', () => {
 })
 
 describe('capability gating', () => {
-  it('blocks unsupported capabilities with the Thai reason', () => {
-    expect(capabilityGate(matrix, 'instagram', 'text', 'feed', thDict)).toEqual({ level: 'blocked', capability: 'text', reason: 'Instagram ต้องมีรูปหรือวิดีโอทุกโพสต์' })
+  it('blocks unsupported capabilities with the dictionary reason for that platform', () => {
+    expect(capabilityGate(matrix, 'instagram', 'text', 'feed', thDict)).toEqual({ level: 'blocked', capability: 'text', reason: thDict.capabilityReasons['instagram.text'] })
   })
 
   it('warns on partial capabilities and passes supported ones', () => {
@@ -58,7 +58,7 @@ describe('capability gating', () => {
   })
 
   it('uses the youtube_shorts row for Shorts', () => {
-    expect(capabilityGate(matrix, 'youtube', 'reels_short', 'short', thDict)).toMatchObject({ level: 'warning', reason: 'แนวตั้ง ≤ 3 นาที' })
+    expect(capabilityGate(matrix, 'youtube', 'reels_short', 'short', thDict)).toMatchObject({ level: 'warning', reason: thDict.capabilityReasons['youtube_shorts.reels_short'] ?? thDict.gates.partial })
   })
 
   it('blocks missing capability rows', () => {

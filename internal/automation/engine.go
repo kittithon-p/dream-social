@@ -204,6 +204,7 @@ type situation struct {
 	accounts []store.SocialAccount
 	data     *Payload
 	expired  bool
+	reminder bool // the post counts down to the article's deadline: its expiry always holds
 }
 
 func (s *Service) situationOf(ctx context.Context, q *store.Queries, a store.Automation, ev Event) (situation, error) {
@@ -402,7 +403,8 @@ func targetsOf(act Action, sit situation) []store.SocialAccount {
 	return out
 }
 
-func formatOf(provider string) string {
+// FormatOf is the format a text post takes on a platform.
+func FormatOf(provider string) string {
 	switch provider {
 	case "line":
 		return "broadcast"
@@ -432,7 +434,7 @@ func (s *Service) createDraft(ctx context.Context, q *store.Queries, a store.Aut
 	}
 	var skipped []string
 	for _, acct := range targetsOf(act, sit) {
-		t := compose.Target{SocialAccountID: acct.ID, Provider: acct.Provider, Format: formatOf(acct.Provider), Options: map[string]any{}}
+		t := compose.Target{SocialAccountID: acct.ID, Provider: acct.Provider, Format: FormatOf(acct.Provider), Options: map[string]any{}}
 		if w != nil {
 			text := w.captions[acct.Provider]
 			t.Caption = &text
@@ -458,7 +460,7 @@ func (s *Service) createDraft(ctx context.Context, q *store.Queries, a store.Aut
 		expires = sit.article.ExpiresAt
 	}
 	post, _, err := posts.CreateDraft(ctx, q, posts.Draft{WorkspaceID: a.WorkspaceID, BrandID: a.BrandID, Title: cmp.Or(expand("{{title}}", sit), a.Name), Author: author,
-		Content: content, Note: "automation " + a.Name, ExpiresAt: expires})
+		Content: content, Note: "automation " + a.Name, ExpiresAt: expires, StrictExpiry: sit.reminder})
 	if err != nil {
 		return post, step, err
 	}

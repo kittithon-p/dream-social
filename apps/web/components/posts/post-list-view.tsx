@@ -4,6 +4,7 @@ import { ExternalLink, Pencil } from 'lucide-react'
 import Link from 'next/link'
 import { useMemo, useState } from 'react'
 
+import { statusReasonText } from '@/lib/i18n/server-text'
 import { useApp } from '@/components/app/app-context'
 import { PageHeader } from '@/components/common/page-header'
 import { EmptyState, ErrorState, ForbiddenState, LoadingState } from '@/components/common/states'
@@ -128,9 +129,9 @@ function PostRow({ post, variant, links, onOpen }: { post: Post; variant: PostLi
             <Time value={post.updated_at} />
           )}
         </p>
-        {variant === 'failed' && post.status_reason ? (
+        {variant === 'failed' && statusReasonText(post, dict) ? (
           <p className="text-xs text-destructive">
-            {dict.postList.failed.reason}: {post.status_reason}
+            {dict.postList.failed.reason}: {statusReasonText(post, dict)}
           </p>
         ) : null}
         {links.length > 0 ? (

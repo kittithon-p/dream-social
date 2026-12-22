@@ -84,7 +84,8 @@ export function parseMessage(source: string): MessageNode[] {
   return parseNodes(0, false)
 }
 
-export type MessageValues = Record<string, string | number>
+/** Server parameters may be anything; non-scalars are shown with String(). */
+export type MessageValues = Record<string, unknown>
 
 const cache = new Map<string, MessageNode[]>()
 
@@ -102,7 +103,7 @@ function parsed(source: string): MessageNode[] {
 }
 
 /** Formats `source` for the Intl locale `intl`. Unknown arguments are left as `{name}`. */
-export function formatMessage(source: string, values: MessageValues, intl: string): string {
+export function formatMessage(source: string, values: MessageValues, intl: string, timeZone?: string): string {
   const number = (value: number) => new Intl.NumberFormat(intl).format(value)
   const render = (nodes: MessageNode[], pound: number | null): string =>
     nodes
@@ -110,13 +111,16 @@ export function formatMessage(source: string, values: MessageValues, intl: strin
         if (typeof node === 'string') return node
         if (node.type === 'pound') return pound === null ? '#' : number(pound)
         const value = values[node.arg]
-        if (value === undefined) return `{${node.arg}}`
+        if (value === undefined || value === null) return `{${node.arg}}`
         if (node.type === 'value') return String(value)
         if (node.type === 'number') return number(Number(value))
         if (node.type === 'date' || node.type === 'datetime') {
-          const date = new Date(value)
+          const date = new Date(String(value))
           if (Number.isNaN(date.getTime())) return String(value)
-          return new Intl.DateTimeFormat(intl, node.type === 'date' ? { dateStyle: 'medium' } : { dateStyle: 'medium', timeStyle: 'short' }).format(date)
+          // A plain date is a calendar day, not an instant: never shift it into another zone.
+          const zone = /^\d{4}-\d{2}-\d{2}$/.test(String(value)) ? 'UTC' : timeZone
+          const style: Intl.DateTimeFormatOptions = node.type === 'date' ? { dateStyle: 'medium' } : { dateStyle: 'medium', timeStyle: 'short' }
+          return new Intl.DateTimeFormat(intl, { ...style, timeZone: zone }).format(date)
         }
         if (!('cases' in node)) return String(value)
         if (node.type === 'select') return render(node.cases[String(value)] ?? node.cases.other ?? [], pound)

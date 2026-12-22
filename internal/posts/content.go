@@ -375,29 +375,32 @@ func mapFK(err error, field string) error {
 
 // PostDTO is the list view of a post.
 type PostDTO struct {
-	ID                uuid.UUID  `json:"id"`
-	BrandID           uuid.UUID  `json:"brand_id"`
-	CampaignID        *uuid.UUID `json:"campaign_id"`
-	Title             string     `json:"title"`
-	ContentKind       string     `json:"content_kind"`
-	Status            string     `json:"status"`
-	StatusReason      *string    `json:"status_reason"`
-	StatusChangedAt   time.Time  `json:"status_changed_at"`
-	CurrentVersionID  *uuid.UUID `json:"current_version_id"`
-	ApprovedVersionID *uuid.UUID `json:"approved_version_id"`
-	ExpiresAt         *time.Time `json:"expires_at"`
-	Source            string     `json:"source"`
-	DuplicatedFrom    *uuid.UUID `json:"duplicated_from"`
-	CreatedByType     string     `json:"created_by_type"`
-	CreatedByUserID   *uuid.UUID `json:"created_by_user_id"`
-	FirstPublishedAt  *time.Time `json:"first_published_at"`
-	LockVersion       int32      `json:"lock_version"`
-	CreatedAt         time.Time  `json:"created_at"`
-	UpdatedAt         time.Time  `json:"updated_at"`
+	ID           uuid.UUID  `json:"id"`
+	BrandID      uuid.UUID  `json:"brand_id"`
+	CampaignID   *uuid.UUID `json:"campaign_id"`
+	Title        string     `json:"title"`
+	ContentKind  string     `json:"content_kind"`
+	Status       string     `json:"status"`
+	StatusReason *string    `json:"status_reason"`
+	// StatusReasonCode and its params name the reason the client shows in its language; status_reason is the fallback.
+	StatusReasonCode   *string         `json:"status_reason_code"`
+	StatusReasonParams json.RawMessage `json:"status_reason_params,omitempty"`
+	StatusChangedAt    time.Time       `json:"status_changed_at"`
+	CurrentVersionID   *uuid.UUID      `json:"current_version_id"`
+	ApprovedVersionID  *uuid.UUID      `json:"approved_version_id"`
+	ExpiresAt          *time.Time      `json:"expires_at"`
+	Source             string          `json:"source"`
+	DuplicatedFrom     *uuid.UUID      `json:"duplicated_from"`
+	CreatedByType      string          `json:"created_by_type"`
+	CreatedByUserID    *uuid.UUID      `json:"created_by_user_id"`
+	FirstPublishedAt   *time.Time      `json:"first_published_at"`
+	LockVersion        int32           `json:"lock_version"`
+	CreatedAt          time.Time       `json:"created_at"`
+	UpdatedAt          time.Time       `json:"updated_at"`
 }
 
 func toPostDTO(p store.Post) PostDTO {
-	return PostDTO{ID: p.ID, BrandID: p.BrandID, CampaignID: p.CampaignID, Title: p.Title, ContentKind: p.ContentKind, Status: p.Status, StatusReason: p.StatusReason,
+	return PostDTO{ID: p.ID, BrandID: p.BrandID, CampaignID: p.CampaignID, Title: p.Title, ContentKind: p.ContentKind, Status: p.Status, StatusReason: p.StatusReason, StatusReasonCode: p.StatusReasonCode, StatusReasonParams: p.StatusReasonParams,
 		StatusChangedAt: p.StatusChangedAt, CurrentVersionID: p.CurrentVersionID, ApprovedVersionID: p.ApprovedVersionID, ExpiresAt: p.ExpiresAt, Source: p.Source,
 		DuplicatedFrom: p.DuplicatedFrom, CreatedByType: p.CreatedByType, CreatedByUserID: p.CreatedByUserID, FirstPublishedAt: p.FirstPublishedAt,
 		LockVersion: p.LockVersion, CreatedAt: p.CreatedAt, UpdatedAt: p.UpdatedAt}
@@ -436,27 +439,29 @@ func toVersionDTO(v store.PostVersion) VersionDTO {
 
 // TargetDTO is a destination with its own publishing status.
 type TargetDTO struct {
-	ID               uuid.UUID       `json:"id"`
-	PostVersionID    uuid.UUID       `json:"post_version_id"`
-	SocialAccountID  uuid.UUID       `json:"social_account_id"`
-	AccountName      string          `json:"account_name"`
-	AccountUsername  *string         `json:"account_username"`
-	PublishMode      string          `json:"publish_mode"`
-	Provider         string          `json:"provider"`
-	ContentFormat    string          `json:"content_format"`
-	Caption          *string         `json:"caption"`
-	FirstComment     *string         `json:"first_comment"`
-	Options          json.RawMessage `json:"options"`
-	Status           string          `json:"status"`
-	StatusReason     *string         `json:"status_reason"`
-	ScheduledAt      *time.Time      `json:"scheduled_at"`
-	ExternalPostID   *string         `json:"external_post_id"`
-	ExternalURL      *string         `json:"external_url"`
-	PublishedAt      *time.Time      `json:"published_at"`
-	AttemptCount     int32           `json:"attempt_count"`
-	LastErrorCode    *string         `json:"last_error_code"`
-	LastErrorMessage *string         `json:"last_error_message"`
-	LastAttempt      *AttemptDTO     `json:"last_attempt,omitempty"`
+	ID                 uuid.UUID       `json:"id"`
+	PostVersionID      uuid.UUID       `json:"post_version_id"`
+	SocialAccountID    uuid.UUID       `json:"social_account_id"`
+	AccountName        string          `json:"account_name"`
+	AccountUsername    *string         `json:"account_username"`
+	PublishMode        string          `json:"publish_mode"`
+	Provider           string          `json:"provider"`
+	ContentFormat      string          `json:"content_format"`
+	Caption            *string         `json:"caption"`
+	FirstComment       *string         `json:"first_comment"`
+	Options            json.RawMessage `json:"options"`
+	Status             string          `json:"status"`
+	StatusReason       *string         `json:"status_reason"`
+	StatusReasonCode   *string         `json:"status_reason_code"`
+	StatusReasonParams json.RawMessage `json:"status_reason_params,omitempty"`
+	ScheduledAt        *time.Time      `json:"scheduled_at"`
+	ExternalPostID     *string         `json:"external_post_id"`
+	ExternalURL        *string         `json:"external_url"`
+	PublishedAt        *time.Time      `json:"published_at"`
+	AttemptCount       int32           `json:"attempt_count"`
+	LastErrorCode      *string         `json:"last_error_code"`
+	LastErrorMessage   *string         `json:"last_error_message"`
+	LastAttempt        *AttemptDTO     `json:"last_attempt,omitempty"`
 }
 
 // AttemptDTO summarizes the latest provider call of a target.
@@ -496,7 +501,7 @@ func (s *Service) versionDetail(ctx context.Context, q *store.Queries, v store.P
 	for _, t := range targets {
 		td := TargetDTO{ID: t.ID, PostVersionID: t.PostVersionID, SocialAccountID: t.SocialAccountID, AccountName: t.AccountName, AccountUsername: t.AccountUsername,
 			PublishMode: t.AccountPublishMode, Provider: t.Provider, ContentFormat: t.ContentFormat, Caption: t.CaptionOverride, FirstComment: t.FirstCommentOverride,
-			Options: t.Options, Status: t.Status, StatusReason: t.StatusReason, ScheduledAt: t.ScheduledAt, ExternalPostID: t.ExternalPostID, ExternalURL: t.ExternalUrl,
+			Options: t.Options, Status: t.Status, StatusReason: t.StatusReason, StatusReasonCode: t.StatusReasonCode, StatusReasonParams: t.StatusReasonParams, ScheduledAt: t.ScheduledAt, ExternalPostID: t.ExternalPostID, ExternalURL: t.ExternalUrl,
 			PublishedAt: t.PublishedAt, AttemptCount: t.AttemptCount, LastErrorCode: t.LastErrorCode, LastErrorMessage: t.LastErrorMessage}
 		if withAttempts && t.AttemptCount > 0 {
 			if atts, err := q.ListAttemptsForTarget(ctx, t.ID); err == nil && len(atts) > 0 {
@@ -662,12 +667,12 @@ func (s *Service) handleUpdate(w http.ResponseWriter, r *http.Request) error {
 			return err
 		}
 		if lock != nil && *lock != post.LockVersion {
-			e := httpx.Conflict("version_conflict", "โพสต์ถูกแก้ไขโดยผู้อื่นแล้ว กรุณาโหลดเวอร์ชันล่าสุด")
+			e := codedError(http.StatusConflict, "version_conflict", nil)
 			e.Details = map[string]string{"lock_version": strconv.Itoa(int(post.LockVersion))}
 			return e
 		}
 		if !slices.Contains(editable, post.Status) {
-			return httpx.Conflict("not_editable", "โพสต์สถานะ "+post.Status+" แก้ไขไม่ได้ ให้ทำสำเนา (duplicate) แทน")
+			return codedError(http.StatusConflict, "not_editable", map[string]any{"status": post.Status})
 		}
 		cur, err := q.GetPostVersion(ctx, *post.CurrentVersionID)
 		if err != nil {
@@ -896,7 +901,7 @@ func (s *Service) handleDelete(w http.ResponseWriter, r *http.Request) error {
 			return err
 		}
 		if post.Status == "PROCESSING" {
-			return httpx.Conflict("post_processing", "โพสต์กำลังเผยแพร่อยู่ ลบไม่ได้ในตอนนี้")
+			return codedError(http.StatusConflict, "post_processing", nil)
 		}
 		if err := s.Approval.StopScheduled(ctx, q, post, "post deleted"); err != nil {
 			return err
@@ -944,11 +949,11 @@ func (s *Service) handleDuplicate(w http.ResponseWriter, r *http.Request) error 
 		typ, uid, kid := actorFields(ctx)
 		title := src.Title
 		if title != "" {
-			title = clip("สำเนา: "+title, 200)
+			title = clip("Copy: "+title, 200)
 		}
 		srcID := src.ID
 		post, err := q.CreatePost(ctx, store.CreatePostParams{WorkspaceID: a.WorkspaceID, BrandID: src.BrandID, CampaignID: src.CampaignID, Title: title,
-			ContentKind: src.ContentKind, ExpiresAt: src.ExpiresAt, Source: "duplicate", DuplicatedFrom: &srcID, CreatedByType: typ, CreatedByUserID: uid, CreatedByApiKeyID: kid})
+			ContentKind: src.ContentKind, ExpiresAt: src.ExpiresAt, Source: "duplicate", StrictExpiry: src.StrictExpiry, DuplicatedFrom: &srcID, CreatedByType: typ, CreatedByUserID: uid, CreatedByApiKeyID: kid})
 		if err != nil {
 			return err
 		}

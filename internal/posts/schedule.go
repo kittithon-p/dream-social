@@ -2,6 +2,7 @@ package posts
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
 	"net/http"
 	"net/url"
@@ -52,12 +53,12 @@ var schedulable = []string{"APPROVED", "SCHEDULED", "PAUSED", "CANCELLED", "FAIL
 // readyToPublish checks the approval gate and re-validates content: approval must bind to the current version.
 func (s *Service) readyToPublish(ctx context.Context, q *store.Queries, post store.Post) (store.PostVersion, error) {
 	if post.CurrentVersionID == nil || post.ApprovedVersionID == nil || *post.ApprovedVersionID != *post.CurrentVersionID {
-		e := httpx.Conflict("approval_required", "ต้องได้รับการอนุมัติเวอร์ชันล่าสุดก่อนตั้งเวลาหรือเผยแพร่")
+		e := codedError(http.StatusConflict, "approval_required", nil)
 		e.Details = map[string]string{"status": post.Status}
 		return store.PostVersion{}, e
 	}
 	if !slices.Contains(schedulable, post.Status) {
-		return store.PostVersion{}, httpx.Conflict("invalid_status", "โพสต์สถานะ "+post.Status+" ตั้งเวลาหรือเผยแพร่ไม่ได้")
+		return store.PostVersion{}, codedError(http.StatusConflict, "invalid_status", map[string]any{"status": post.Status})
 	}
 	v, err := q.GetPostVersion(ctx, *post.CurrentVersionID)
 	if err != nil {
@@ -231,14 +232,14 @@ func (s *Service) handleCancel(w http.ResponseWriter, r *http.Request) error {
 			return err
 		}
 		if post.CurrentVersionID == nil {
-			return httpx.Conflict("nothing_to_cancel", "ไม่มีรายการที่ตั้งเวลาไว้")
+			return codedError(http.StatusConflict, "nothing_to_cancel", nil)
 		}
 		ids, err := q.ListActiveTargetIDsForVersion(ctx, *post.CurrentVersionID)
 		if err != nil {
 			return err
 		}
 		if len(ids) == 0 {
-			return httpx.Conflict("nothing_to_cancel", "ไม่มีรายการที่ตั้งเวลาหรือรอเผยแพร่ให้ยกเลิก")
+			return codedError(http.StatusConflict, "nothing_to_cancel", nil)
 		}
 		if err := s.Engine.CancelTargets(ctx, q, a.WorkspaceID, ids, reason); err != nil {
 			return err
@@ -365,10 +366,10 @@ func (s *Service) handleResolveTarget(w http.ResponseWriter, r *http.Request) er
 		return err
 	}
 	if identity.PrincipalFrom(r.Context()).IsAIAgent {
-		return httpx.Forbidden("ai_agent_forbidden", "AI Agent ไม่สามารถยืนยันผลการเผยแพร่แทนคนได้")
+		return codedError(http.StatusForbidden, "ai_agent_forbidden", nil)
 	}
 	if !*req.Published && !identity.PrincipalFrom(r.Context()).IsSessionUser() {
-		return httpx.Forbidden("session_required", "เฉพาะผู้ใช้ที่เข้าสู่ระบบเท่านั้นที่ยืนยันว่าโพสต์ไม่ได้ถูกเผยแพร่ได้")
+		return codedError(http.StatusForbidden, "session_required", nil)
 	}
 	ctx := humanDecision(r.Context()) // an API key may mark as published, but never authorises a resend
 	a := identity.AccessFrom(ctx)
@@ -543,18 +544,20 @@ func toPauseDTO(p store.QueuePause) PauseDTO {
 
 // QueueItem is one pending target.
 type QueueItem struct {
-	TargetID        uuid.UUID  `json:"target_id"`
-	PostID          uuid.UUID  `json:"post_id"`
-	BrandID         uuid.UUID  `json:"brand_id"`
-	SocialAccountID uuid.UUID  `json:"social_account_id"`
-	AccountName     string     `json:"account_name"`
-	Provider        string     `json:"provider"`
-	ContentFormat   string     `json:"content_format"`
-	ContentKind     string     `json:"content_kind"`
-	Status          string     `json:"status"`
-	StatusReason    *string    `json:"status_reason"`
-	Title           string     `json:"title"`
-	ScheduledAt     *time.Time `json:"scheduled_at"`
+	TargetID           uuid.UUID       `json:"target_id"`
+	PostID             uuid.UUID       `json:"post_id"`
+	BrandID            uuid.UUID       `json:"brand_id"`
+	SocialAccountID    uuid.UUID       `json:"social_account_id"`
+	AccountName        string          `json:"account_name"`
+	Provider           string          `json:"provider"`
+	ContentFormat      string          `json:"content_format"`
+	ContentKind        string          `json:"content_kind"`
+	Status             string          `json:"status"`
+	StatusReason       *string         `json:"status_reason"`
+	StatusReasonCode   *string         `json:"status_reason_code"`
+	StatusReasonParams json.RawMessage `json:"status_reason_params,omitempty"`
+	Title              string          `json:"title"`
+	ScheduledAt        *time.Time      `json:"scheduled_at"`
 }
 
 func (s *Service) handleQueue(w http.ResponseWriter, r *http.Request) error {
@@ -577,7 +580,7 @@ func (s *Service) handleQueue(w http.ResponseWriter, r *http.Request) error {
 	items := make([]QueueItem, 0, len(rows))
 	for _, x := range rows {
 		items = append(items, QueueItem{TargetID: x.ID, PostID: x.PostID, BrandID: x.BrandID, SocialAccountID: x.SocialAccountID, AccountName: x.AccountName, Provider: x.Provider,
-			ContentFormat: x.ContentFormat, ContentKind: x.ContentKind, Status: x.Status, StatusReason: x.StatusReason, Title: x.Title, ScheduledAt: x.ScheduledAt})
+			ContentFormat: x.ContentFormat, ContentKind: x.ContentKind, Status: x.Status, StatusReason: x.StatusReason, StatusReasonCode: x.StatusReasonCode, StatusReasonParams: x.StatusReasonParams, Title: x.Title, ScheduledAt: x.ScheduledAt})
 	}
 	pauses, err := q.ListActivePauses(ctx, a.WorkspaceID)
 	if err != nil {
@@ -700,7 +703,7 @@ func (s *Service) handleResume(w http.ResponseWriter, r *http.Request) error {
 			return httpx.NotFound("pause not found")
 		}
 		if pause.ResumedAt != nil {
-			return httpx.Conflict("already_resumed", "การหยุดคิวนี้ถูกยกเลิกไปแล้ว")
+			return codedError(http.StatusConflict, "already_resumed", nil)
 		}
 		_, uid, _ := actorFields(ctx)
 		if _, err := q.ResumeQueuePause(ctx, store.ResumeQueuePauseParams{ResumedBy: uid, WorkspaceID: a.WorkspaceID, ID: pause.ID}); err != nil {
@@ -735,12 +738,12 @@ func (s *Service) handleLinkPreview(w http.ResponseWriter, r *http.Request) erro
 	}
 	p, err := s.Fetcher.Preview(r.Context(), raw)
 	if errors.Is(err, safehttp.ErrBlocked) {
-		e := httpx.Unprocessable("url_blocked", "ไม่อนุญาตให้ดึงข้อมูลจาก URL นี้ (ต้องเป็น http/https ที่เข้าถึงได้จากอินเทอร์เน็ต)")
+		e := codedError(http.StatusUnprocessableEntity, "url_blocked", nil)
 		e.Details = map[string]string{"url": "blocked"}
 		return e
 	}
 	if err != nil {
-		return httpx.Unprocessable("preview_failed", "ดึงตัวอย่างลิงก์ไม่สำเร็จ")
+		return codedError(http.StatusUnprocessableEntity, "preview_failed", nil)
 	}
 	httpx.Data(w, http.StatusOK, p)
 	return nil

@@ -350,18 +350,6 @@ func (q *Queries) TcasInsertReminder(ctx context.Context, arg TcasInsertReminder
 	return i, err
 }
 
-const tcasIsReminderPost = `-- name: TcasIsReminderPost :one
-SELECT EXISTS (SELECT 1 FROM tcas_reminders WHERE post_id = $1::uuid)
-`
-
-// The publishing engine always enforces the expiry of reminder posts, whatever the brand rule says.
-func (q *Queries) TcasIsReminderPost(ctx context.Context, postID uuid.UUID) (bool, error) {
-	row := q.db.QueryRow(ctx, tcasIsReminderPost, postID)
-	var exists bool
-	err := row.Scan(&exists)
-	return exists, err
-}
-
 const tcasListActiveAccountIDs = `-- name: TcasListActiveAccountIDs :many
 SELECT id FROM social_accounts WHERE workspace_id = $1 AND brand_id = $2 AND deleted_at IS NULL AND status = 'active' ORDER BY id
 `

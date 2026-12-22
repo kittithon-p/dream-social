@@ -21,6 +21,8 @@ export class ApiError extends Error {
   readonly code: string
   readonly status: number
   readonly details: ApiErrorDetails
+  /** Values for the translated sentence of `code`. */
+  readonly params: Record<string, unknown>
   readonly requestId: string | null
   readonly retryAfter: number | null
 
@@ -29,6 +31,7 @@ export class ApiError extends Error {
     status: number
     message: string
     details?: ApiErrorDetails
+    params?: Record<string, unknown>
     requestId?: string | null
     retryAfter?: number | null
   }) {
@@ -37,6 +40,7 @@ export class ApiError extends Error {
     this.code = init.code
     this.status = init.status
     this.details = init.details ?? {}
+    this.params = init.params ?? {}
     this.requestId = init.requestId ?? null
     this.retryAfter = init.retryAfter ?? null
   }
@@ -137,6 +141,7 @@ export function errorFromResponse(status: number, json: unknown, headers: Header
       status,
       message: typeof json.error.message === 'string' ? json.error.message : json.error.code,
       details: toStringRecord(json.error.details),
+      params: isRecord(json.error.params) ? json.error.params : {},
       requestId,
       retryAfter,
     })

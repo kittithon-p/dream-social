@@ -75,16 +75,14 @@ func (s *Service) limitConnect(ctx context.Context) error {
 // connectError reports a failed connection without echoing anything the platform said.
 func connectError(err error) error {
 	pe := social.AsError(err)
-	msg := reasonTH(pe.Kind)
+	reason := problemReason(pe.Kind)
 	switch {
 	case pe.Code == "instance_url_invalid" || pe.Code == "blocked_address":
-		msg = "ที่อยู่เซิร์ฟเวอร์ไม่ถูกต้อง ต้องเป็นเว็บสาธารณะแบบ https เช่น https://mastodon.social"
+		reason = "address"
 	case pe.Kind == social.AuthExpired:
-		msg = "ข้อมูลเข้าสู่ระบบไม่ถูกต้อง กรุณาตรวจสอบแล้วลองใหม่"
-	case pe.Kind == social.Permanent:
-		msg = "แพลตฟอร์มปฏิเสธการเชื่อมต่อ กรุณาตรวจสอบข้อมูลที่กรอก"
+		reason = "credentials"
 	}
-	e := httpx.Unprocessable("connect_failed", msg)
+	e := apiError(http.StatusUnprocessableEntity, "connect_failed", map[string]any{"reason": reason})
 	e.Details = map[string]string{"code": pe.Code}
 	return e
 }
@@ -151,7 +149,7 @@ func (s *Service) handleConnectManual(w http.ResponseWriter, r *http.Request) er
 		}
 	}
 	if connect == nil {
-		return httpx.Unprocessable("manual_connect_not_supported", "แพลตฟอร์มนี้ไม่ได้เชื่อมต่อด้วยการกรอกข้อมูล")
+		return apiError(http.StatusUnprocessableEntity, "manual_connect_not_supported", nil)
 	}
 	if err := v.Err(); err != nil {
 		return err
@@ -210,7 +208,7 @@ func (s *Service) handleInstanceStart(w http.ResponseWriter, r *http.Request) er
 	}
 	conn, ok := p.(instanceConnector)
 	if !ok {
-		return httpx.Unprocessable("instance_connect_not_supported", "แพลตฟอร์มนี้ไม่ต้องระบุเซิร์ฟเวอร์")
+		return apiError(http.StatusUnprocessableEntity, "instance_connect_not_supported", nil)
 	}
 	var req instanceStartRequest
 	if err := httpx.DecodeJSON(w, r, &req); err != nil {
@@ -262,7 +260,7 @@ func (s *Service) handlePinterestBoards(w http.ResponseWriter, r *http.Request) 
 		return err
 	}
 	if acct.Provider != social.Pinterest {
-		return httpx.Unprocessable("not_pinterest", "บัญชีนี้ไม่ใช่ Pinterest")
+		return apiError(http.StatusUnprocessableEntity, "not_pinterest", nil)
 	}
 	p, err := s.adapter(acct.Provider)
 	if err != nil {
@@ -270,17 +268,17 @@ func (s *Service) handlePinterestBoards(w http.ResponseWriter, r *http.Request) 
 	}
 	lister, ok := p.(boardLister)
 	if !ok {
-		return httpx.Unprocessable("provider_unavailable", "ยังไม่ได้เปิดใช้งานการเชื่อมต่อกับแพลตฟอร์มนี้ในระบบ")
+		return apiError(http.StatusUnprocessableEntity, "provider_unavailable", nil)
 	}
 	res, err := s.freshToken(ctx, p, acct.ID)
 	if err != nil {
 		return err
 	}
 	if res.Missing {
-		return httpx.Unprocessable("credential_missing", "ไม่พบข้อมูลการเชื่อมต่อบัญชี กรุณาเชื่อมต่อบัญชีใหม่")
+		return apiError(http.StatusUnprocessableEntity, "credential_missing", nil)
 	}
 	unavailable := func(pe *social.Error) error {
-		e := httpx.Unprocessable("boards_unavailable", reasonTH(pe.Kind))
+		e := apiError(http.StatusUnprocessableEntity, "boards_unavailable", map[string]any{"reason": problemReason(pe.Kind)})
 		e.Details = map[string]string{"code": pe.Code, "kind": string(pe.Kind)}
 		return e
 	}

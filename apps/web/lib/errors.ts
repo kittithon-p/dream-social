@@ -2,12 +2,7 @@ import type { FieldValues, Path, UseFormSetError } from 'react-hook-form'
 
 import { isApiError } from '@/lib/api/client'
 import { format, type Dictionary } from '@/lib/i18n'
-
-type ErrorCode = keyof Dictionary['errors']['codes']
-
-function isKnownCode(dict: Dictionary, code: string): code is ErrorCode {
-  return Object.prototype.hasOwnProperty.call(dict.errors.codes, code)
-}
+import { codeText } from '@/lib/i18n/server-text'
 
 /** User-facing message for any thrown value, translated when the backend code is known. */
 export function errorMessage(error: unknown, dict: Dictionary): string {
@@ -15,7 +10,8 @@ export function errorMessage(error: unknown, dict: Dictionary): string {
     if (error.code === 'rate_limited' && error.retryAfter !== null && error.retryAfter > 0) {
       return format(dict.errors.rateLimitedSeconds, { seconds: error.retryAfter })
     }
-    if (isKnownCode(dict, error.code)) return dict.errors.codes[error.code]
+    const translated = codeText(dict.errors.codes, error.code, error.params, dict)
+    if (translated) return translated
     return error.message || dict.errors.generic
   }
   return dict.errors.generic

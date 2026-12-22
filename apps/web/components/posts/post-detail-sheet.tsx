@@ -7,6 +7,7 @@ import { useRouter } from 'next/navigation'
 import { useMemo, useState } from 'react'
 import { toast } from 'sonner'
 
+import { codeText, statusReasonText } from '@/lib/i18n/server-text'
 import { Rich } from '@/lib/i18n/rich'
 import { useApp } from '@/components/app/app-context'
 import { ConfirmDialog } from '@/components/common/confirm-dialog'
@@ -157,7 +158,7 @@ export function PostDetailContent({ detail, onClose }: { detail: PostDetail; onC
           <span className="text-xs text-muted-foreground">{t(dict.postDetail.version, { version: version.version_no })}</span>
         </div>
         <h3 className="text-lg font-semibold">{postLabel({ title: post.title, caption: version.caption }, dict.postDetail.untitled)}</h3>
-        {post.status_reason ? <p className="text-sm text-muted-foreground">{post.status_reason}</p> : null}
+        {statusReasonText(post, dict) ? <p className="text-sm text-muted-foreground">{statusReasonText(post, dict)}</p> : null}
       </section>
 
       <div className="flex flex-wrap gap-2">
@@ -232,9 +233,9 @@ export function PostDetailContent({ detail, onClose }: { detail: PostDetail; onC
                   {target.published_at ? <span><Rich template={dict.postDetail.publishedAt} values={{ time: <Time value={target.published_at} className="tabular" /> }} /></span> : null}
                   {target.attempt_count > 0 ? <span>{t(dict.postDetail.attempts, { count: target.attempt_count })}</span> : null}
                 </div>
-                {target.last_error_message || target.status_reason ? (
+                {target.status_reason_code || target.last_error_message || target.status_reason ? (
                   <p className="text-xs text-destructive">
-                    {dict.postDetail.lastError}: {target.last_error_message ?? target.status_reason}
+                    {dict.postDetail.lastError}: {codeText(dict.statusReasons, target.status_reason_code, target.status_reason_params, dict) ?? target.last_error_message ?? target.status_reason}
                     {target.last_error_code ? <span className="font-mono"> ({target.last_error_code})</span> : null}
                   </p>
                 ) : null}

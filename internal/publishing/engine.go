@@ -90,7 +90,7 @@ const (
 // aggregate (PUBLISHED, PARTIALLY_PUBLISHED, FAILED, UNKNOWN) when the post reached it, otherwise the target status
 // (FAILED, UNKNOWN) while other targets are still pending. detail is a Thai message.
 type Notifier interface {
-	PublishResult(ctx context.Context, q *store.Queries, workspaceID, brandID, postID, targetID uuid.UUID, status, detail string) error
+	PublishResult(ctx context.Context, q *store.Queries, workspaceID, brandID, postID, targetID uuid.UUID, status, detail, detailCode string, detailParams map[string]any) error
 }
 
 // CredentialStore loads and saves decrypted account credentials (KeyringCredentials is the default implementation).

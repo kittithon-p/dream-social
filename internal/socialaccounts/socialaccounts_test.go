@@ -257,7 +257,7 @@ func TestOAuthConnectFlow(t *testing.T) {
 	// Validation failure marks the account for reconnection and notifies managers.
 	se.fake.validateErr = &social.Error{Kind: social.AuthExpired, Code: "token_revoked", HTTPStatus: http.StatusUnauthorized}
 	v := apitest.Data[socialaccounts.ValidationResult](o.C.Do("POST", apitest.WS(o.WS, "/social-accounts/"+created[0].ID.String()+"/validate"), nil).Expect(200))
-	if v.Valid || v.Account.Status != "needs_reconnect" || v.Error == nil || v.Error.ReasonTH == "" {
+	if v.Valid || v.Account.Status != "needs_reconnect" || v.Error == nil || v.Error.Kind == "" {
 		t.Fatalf("validate = %+v", v)
 	}
 	var n int

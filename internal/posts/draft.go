@@ -29,6 +29,9 @@ type Draft struct {
 	Content     compose.Content
 	Note        string
 	ExpiresAt   *time.Time
+	// StrictExpiry makes ExpiresAt hold even when the brand lets expired content go out: for texts that are only true
+	// until then ("3 days left").
+	StrictExpiry bool
 }
 
 // CreateDraft creates a DRAFT post with its first version inside the transaction of q. Target accounts and media must
@@ -43,7 +46,7 @@ func CreateDraft(ctx context.Context, q *store.Queries, d Draft) (store.Post, st
 		return store.Post{}, v, err
 	}
 	post, err := q.CreatePost(ctx, store.CreatePostParams{WorkspaceID: d.WorkspaceID, BrandID: d.BrandID, CampaignID: d.Content.CampaignID, Title: clip(d.Title, 200),
-		ContentKind: d.Content.ContentKind, ExpiresAt: d.ExpiresAt, Source: "automation", CreatedByType: d.Author})
+		ContentKind: d.Content.ContentKind, ExpiresAt: d.ExpiresAt, Source: "automation", CreatedByType: d.Author, StrictExpiry: d.StrictExpiry})
 	if err != nil {
 		return post, v, err
 	}

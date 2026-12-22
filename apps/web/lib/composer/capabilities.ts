@@ -1,4 +1,5 @@
-import { thaiFallback, type AppLocale, type Dictionary } from '@/lib/i18n'
+import type { Dictionary } from '@/lib/i18n'
+import { codeText } from '@/lib/i18n/server-text'
 import type { CapabilityMatrix, ContentKind, SocialAccount } from '@/lib/api/content-schemas'
 
 /** Capability gating helpers (mirror social.CapabilityKey / FormatCapability and compose.checkCap). */
@@ -97,27 +98,22 @@ export interface Gate {
 
 type Gates = Dictionary['gates']
 
-/** The matrix explains itself in Thai; other languages use its note when it is not Thai, else a generic sentence. */
-function capabilityReason(entry: { reason_th: string; note?: string }, locale: AppLocale, fallback: string): string {
-  const note = entry.note && !/[\u0e00-\u0e7f]/.test(entry.note) ? entry.note : ''
-  return thaiFallback(locale, entry.reason_th, note || fallback)
-}
-
-export function capabilityTitle(entry: { reason_th: string; note?: string } | undefined, locale: AppLocale): string | undefined {
-  return entry ? capabilityReason(entry, locale, '') || undefined : undefined
+/** The dictionary's explanation of a platform's limit, when it has one. */
+export function capabilityReason(platform: string, capability: string, dict: Dictionary): string | null {
+  return codeText(dict.capabilityReasons, `${platform}.${capability}`, {}, dict)
 }
 
 /** Looks up one capability: supported → ok, partial → warning, not_supported/unverified/missing → blocked. */
 export function capabilityGate(matrix: CapabilityMatrix | null | undefined, provider: string, capability: string, format: string, dict: Dictionary): Gate {
-  const locale = dict.meta.code
   const unsupported = dict.gates.unsupported
   if (provider === 'mock') return { level: 'ok', capability, reason: '' }
-  const platform = matrix?.platforms[capabilityKey(provider, format)]
+  const key = capabilityKey(provider, format)
+  const platform = matrix?.platforms[key]
   const entry = platform?.capabilities[capability]
   if (!entry) return { level: 'blocked', capability, reason: unsupported }
   if (entry.status === 'supported') return { level: 'ok', capability, reason: '' }
-  if (entry.status === 'partial') return { level: 'warning', capability, reason: capabilityReason(entry, locale, dict.gates.partial) }
-  return { level: 'blocked', capability, reason: capabilityReason(entry, locale, unsupported) }
+  if (entry.status === 'partial') return { level: 'warning', capability, reason: capabilityReason(key, capability, dict) ?? dict.gates.partial }
+  return { level: 'blocked', capability, reason: capabilityReason(key, capability, dict) ?? unsupported }
 }
 
 export interface AccountGateInput {

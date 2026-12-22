@@ -99,6 +99,7 @@ func (s *Service) createReminder(ctx context.Context, q *store.Queries, a store.
 	art.ExpiresAt = &expires
 	own := sit
 	own.article = &art
+	own.reminder = true
 	post, st, err := s.createDraft(ctx, q, a, act, own, nil)
 	if err != nil || st.Status != "done" {
 		return st, err

@@ -1,6 +1,6 @@
 -- name: CreatePost :one
-INSERT INTO posts (workspace_id, brand_id, campaign_id, title, content_kind, expires_at, source, duplicated_from, created_by_type, created_by_user_id, created_by_api_key_id)
-VALUES (@workspace_id, @brand_id, sqlc.narg(campaign_id), @title, @content_kind, sqlc.narg(expires_at), @source, sqlc.narg(duplicated_from), @created_by_type, sqlc.narg(created_by_user_id), sqlc.narg(created_by_api_key_id))
+INSERT INTO posts (strict_expiry, workspace_id, brand_id, campaign_id, title, content_kind, expires_at, source, duplicated_from, created_by_type, created_by_user_id, created_by_api_key_id)
+VALUES (@strict_expiry, @workspace_id, @brand_id, sqlc.narg(campaign_id), @title, @content_kind, sqlc.narg(expires_at), @source, sqlc.narg(duplicated_from), @created_by_type, sqlc.narg(created_by_user_id), sqlc.narg(created_by_api_key_id))
 RETURNING *;
 
 -- name: GetPost :one
@@ -30,12 +30,12 @@ WHERE id = @id RETURNING *;
 UPDATE posts SET current_version_id = @version_id, lock_version = lock_version + 1 WHERE id = @id;
 
 -- name: SetPostStatus :exec
-UPDATE posts SET status = @status, status_reason = sqlc.narg(status_reason), status_changed_at = now(),
+UPDATE posts SET status = @status, status_reason = sqlc.narg(status_reason), status_reason_code = sqlc.narg(status_reason_code), status_reason_params = sqlc.narg(status_reason_params), status_changed_at = now(),
   approved_version_id = CASE WHEN @clear_approval::boolean THEN NULL ELSE approved_version_id END
 WHERE id = @id;
 
 -- name: SetPostApprovedVersion :exec
-UPDATE posts SET approved_version_id = @version_id, status = 'APPROVED', status_reason = NULL, status_changed_at = now() WHERE id = @id;
+UPDATE posts SET approved_version_id = @version_id, status = 'APPROVED', status_reason = NULL, status_reason_code = NULL, status_reason_params = NULL, status_changed_at = now() WHERE id = @id;
 
 -- name: MarkPostFirstPublished :exec
 UPDATE posts SET first_published_at = COALESCE(first_published_at, now()) WHERE id = $1;
@@ -86,19 +86,19 @@ SELECT * FROM post_targets WHERE id = $1;
 SELECT * FROM post_targets WHERE id = $1 FOR UPDATE;
 
 -- name: SetTargetStatus :exec
-UPDATE post_targets SET status = @status, status_reason = sqlc.narg(status_reason), last_error_code = sqlc.narg(last_error_code),
+UPDATE post_targets SET status = @status, status_reason = sqlc.narg(status_reason), status_reason_code = sqlc.narg(status_reason_code), status_reason_params = sqlc.narg(status_reason_params), last_error_code = sqlc.narg(last_error_code),
   last_error_message = sqlc.narg(last_error_message), scheduled_at = COALESCE(sqlc.narg(scheduled_at), scheduled_at)
 WHERE id = @id;
 
 -- name: SetVersionTargetsStatus :exec
-UPDATE post_targets SET status = @status, status_reason = sqlc.narg(status_reason) WHERE post_version_id = @post_version_id AND status = ANY(@from_statuses::text[]);
+UPDATE post_targets SET status = @status, status_reason = sqlc.narg(status_reason), status_reason_code = sqlc.narg(status_reason_code), status_reason_params = sqlc.narg(status_reason_params) WHERE post_version_id = @post_version_id AND status = ANY(@from_statuses::text[]);
 
 -- name: ScheduleTarget :exec
-UPDATE post_targets SET status = 'SCHEDULED', scheduled_at = @scheduled_at, status_reason = NULL WHERE id = @id;
+UPDATE post_targets SET status = 'SCHEDULED', scheduled_at = @scheduled_at, status_reason = NULL, status_reason_code = NULL, status_reason_params = NULL WHERE id = @id;
 
 -- name: MarkTargetPublished :exec
 UPDATE post_targets SET status = 'PUBLISHED', external_post_id = sqlc.narg(external_post_id), external_url = sqlc.narg(external_url),
-  published_at = COALESCE(sqlc.narg(published_at), now()), status_reason = NULL, last_error_code = NULL, last_error_message = NULL
+  published_at = COALESCE(sqlc.narg(published_at), now()), status_reason = NULL, status_reason_code = NULL, status_reason_params = NULL, last_error_code = NULL, last_error_message = NULL
 WHERE id = @id;
 
 -- name: IncrementTargetAttempts :exec

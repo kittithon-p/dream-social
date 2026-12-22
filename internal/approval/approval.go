@@ -21,6 +21,7 @@ import (
 
 	"github.com/kittithon-p/dream-social/internal/audit"
 	"github.com/kittithon-p/dream-social/internal/identity"
+	"github.com/kittithon-p/dream-social/internal/locales"
 	"github.com/kittithon-p/dream-social/internal/notify"
 	"github.com/kittithon-p/dream-social/internal/platform/db"
 	"github.com/kittithon-p/dream-social/internal/platform/httpx"
@@ -428,11 +429,11 @@ type SubmitResponse struct {
 	Issues       []compose.Issue `json:"issues"`
 }
 
-// ValidationError renders blocking composer issues as a 422 with the first Thai reason as message.
+// ValidationError renders blocking composer issues as a 422; message is the first issue in English.
 func ValidationError(issues []compose.Issue) error {
 	details := map[string]string{}
-	msg := "เนื้อหาไม่ผ่านการตรวจสอบ"
-	for i, is := range issues {
+	msg, blocking := "", []map[string]any{}
+	for _, is := range issues {
 		if is.Severity != compose.SeverityError {
 			continue
 		}
@@ -440,13 +441,17 @@ func ValidationError(issues []compose.Issue) error {
 		if is.SocialAccountID != nil {
 			key = is.SocialAccountID.String() + "." + is.Code
 		}
-		details[key] = is.ReasonTH
-		if i == 0 || msg == "เนื้อหาไม่ผ่านการตรวจสอบ" {
-			msg = is.ReasonTH
+		details[key] = is.Message
+		if msg == "" {
+			msg = is.Message
 		}
+		blocking = append(blocking, map[string]any{"social_account_id": is.SocialAccountID, "code": is.Code, "capability": is.Capability, "params": is.Params})
+	}
+	if msg == "" {
+		msg = locales.English("errors.codes", "content_invalid", nil)
 	}
 	e := httpx.Unprocessable("content_invalid", msg)
-	e.Details = details
+	e.Details, e.Params = details, map[string]any{"issues": blocking}
 	return e
 }
 
@@ -467,7 +472,9 @@ func (s *Service) handleSubmit(w http.ResponseWriter, r *http.Request) error {
 			return httpx.Conflict("already_pending", "โพสต์นี้รออนุมัติอยู่แล้ว")
 		}
 		if !slices.Contains(submittable, p.Status) || p.CurrentVersionID == nil {
-			return httpx.Conflict("invalid_status", "ส่งอนุมัติได้เฉพาะโพสต์ที่เป็นแบบร่างหรือถูกปฏิเสธ (สถานะปัจจุบัน "+p.Status+")")
+			e := httpx.Conflict("invalid_status", locales.English("errors.codes", "invalid_status", map[string]any{"status": p.Status}))
+			e.Params = map[string]any{"status": p.Status}
+			return e
 		}
 		v, err := q.GetPostVersion(ctx, *p.CurrentVersionID)
 		if err != nil {

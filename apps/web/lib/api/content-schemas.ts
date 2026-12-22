@@ -121,7 +121,7 @@ export const accountValidationSchema = z.object({
   valid: z.boolean(),
   account: socialAccountSchema,
   error: z
-    .object({ kind: text, code: text, message: text, reason_th: text })
+    .object({ kind: text, code: text, message: text })
     .nullish()
     .transform((value) => value ?? null),
 })
@@ -214,7 +214,7 @@ export type MediaUploadResponse = z.infer<typeof mediaUploadResponseSchema>
 export const mediaCompleteSchema = z.object({
   asset: mediaAssetSchema,
   duplicate: z
-    .object({ id: z.string(), original_name: text, message_th: text })
+    .object({ id: z.string(), original_name: text })
     .nullish()
     .transform((value) => value ?? null),
 })
@@ -248,6 +248,8 @@ export const postSchema = z.object({
   content_kind: z.string(),
   status: z.enum(POST_STATUSES).catch('UNKNOWN'),
   status_reason: nullableString,
+  status_reason_code: nullableString,
+  status_reason_params: jsonObject,
   status_changed_at: nullableTimestamp,
   current_version_id: nullableString,
   approved_version_id: nullableString,
@@ -288,6 +290,8 @@ export const postTargetSchema = z.object({
   options: jsonObject,
   status: z.string(),
   status_reason: nullableString,
+  status_reason_code: nullableString,
+  status_reason_params: jsonObject,
   scheduled_at: nullableTimestamp,
   external_post_id: nullableString,
   external_url: nullableString,
@@ -339,7 +343,9 @@ export const composerIssueSchema = z.object({
   severity: z.enum(['error', 'warning']).catch('error'),
   code: z.string(),
   capability: text,
-  reason_th: text,
+  params: jsonObject,
+  /** English, for developers; the UI translates the code. */
+  message: text,
 })
 export type ComposerIssue = z.infer<typeof composerIssueSchema>
 
@@ -510,6 +516,8 @@ export const queueItemSchema = z.object({
   content_kind: text,
   status: z.string(),
   status_reason: nullableString,
+  status_reason_code: nullableString,
+  status_reason_params: jsonObject,
   title: text,
   scheduled_at: nullableTimestamp,
 })

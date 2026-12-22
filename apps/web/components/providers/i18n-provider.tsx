@@ -38,6 +38,7 @@ export function I18nProvider({ children, initialLocale, initialDict }: { childre
   const [guest, setGuest] = useState<AppLocale | null>(null)
   const [loaded, setLoaded] = useState({ locale: initialLocale, dict: initialDict })
   const preferred = me?.user.locale
+  const timeZone = me?.user.timezone || undefined
   const wanted = isLocaleCode(preferred) ? preferred : (guest ?? initialLocale)
 
   useEffect(() => {
@@ -70,8 +71,8 @@ export function I18nProvider({ children, initialLocale, initialDict }: { childre
     setGuest(next)
   }, [])
   const value = useMemo<I18nContextValue>(
-    () => ({ locale, dir, dict, t: (template, values) => format(template, values, locale), setGuestLocale }),
-    [locale, dir, dict, setGuestLocale],
+    () => ({ locale, dir, dict, t: (template, values) => format(template, values, locale, timeZone), setGuestLocale }),
+    [locale, dir, dict, timeZone, setGuestLocale],
   )
   return (
     <I18nContext.Provider value={value}>

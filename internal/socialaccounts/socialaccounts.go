@@ -21,6 +21,7 @@ import (
 
 	"github.com/kittithon-p/dream-social/internal/audit"
 	"github.com/kittithon-p/dream-social/internal/identity"
+	"github.com/kittithon-p/dream-social/internal/locales"
 	"github.com/kittithon-p/dream-social/internal/notify"
 	"github.com/kittithon-p/dream-social/internal/platform/db"
 	"github.com/kittithon-p/dream-social/internal/platform/httpx"
@@ -287,7 +288,7 @@ func (s *Service) handleUpdate(w http.ResponseWriter, r *http.Request) error {
 				return httpx.Forbidden("session_required", "only a signed-in person can switch an account to live publishing")
 			}
 			if !req.ConfirmLive {
-				e := httpx.Unprocessable("confirmation_required", "เปิดโหมดโพสต์จริงต้องยืนยัน (confirm_live: true) เพราะโพสต์จะถูกเผยแพร่บนแพลตฟอร์มจริง")
+				e := apiError(http.StatusUnprocessableEntity, "confirmation_required", nil)
 				e.Details = map[string]string{"confirm_live": "required to switch publish_mode to live"}
 				return e
 			}
@@ -329,8 +330,7 @@ func (s *Service) handleDelete(w http.ResponseWriter, r *http.Request) error {
 			return err
 		}
 		if n > 0 {
-			e := httpx.Conflict("account_in_use", "บัญชีนี้มีโพสต์ที่ตั้งเวลาหรือรอเผยแพร่อยู่ กรุณายกเลิกหรือย้ายโพสต์เหล่านั้นก่อนยกเลิกการเชื่อมต่อ")
-			e.Details = map[string]string{"reason_th": e.Message}
+			e := apiError(http.StatusConflict, "account_in_use", nil)
 			return e
 		}
 		if err := q.DeleteSocialCredential(ctx, acct.ID); err != nil {
@@ -357,22 +357,25 @@ type ValidationResult struct {
 
 // ProblemDTO is a classified provider error (no secrets).
 type ProblemDTO struct {
-	Kind     string `json:"kind"`
-	Code     string `json:"code"`
-	Message  string `json:"message"`
-	ReasonTH string `json:"reason_th"`
+	Kind    string `json:"kind"`
+	Code    string `json:"code"`
+	Message string `json:"message"`
 }
 
-func reasonTH(kind social.ErrorKind) string {
+// apiError is an API error whose text clients take from errors.codes in the web dictionary; message is English.
+func apiError(status int, code string, params map[string]any) *httpx.Error {
+	return &httpx.Error{Status: status, Code: code, Message: locales.English("errors.codes", code, params), Params: params}
+}
+
+// problemReason groups a platform failure into the reasons the connection messages distinguish.
+func problemReason(kind social.ErrorKind) string {
 	switch kind {
-	case social.AuthExpired:
-		return "สิทธิ์เข้าถึงบัญชีหมดอายุหรือถูกยกเลิก กรุณาเชื่อมต่อบัญชีใหม่"
 	case social.RateLimited:
-		return "แพลตฟอร์มจำกัดจำนวนคำขอชั่วคราว กรุณาลองใหม่ภายหลัง"
+		return "rate_limited"
 	case social.Retryable, social.Unknown:
-		return "ติดต่อแพลตฟอร์มไม่สำเร็จชั่วคราว กรุณาลองใหม่"
+		return "temporary"
 	}
-	return "แพลตฟอร์มปฏิเสธการตรวจสอบบัญชี"
+	return "rejected"
 }
 
 func (s *Service) handleValidate(w http.ResponseWriter, r *http.Request) error {
@@ -385,7 +388,7 @@ func (s *Service) handleValidate(w http.ResponseWriter, r *http.Request) error {
 	}
 	p, ok := s.provider(acct.Provider)
 	if !ok {
-		e := httpx.Unprocessable("provider_unavailable", "ยังไม่ได้เปิดใช้งานการเชื่อมต่อกับแพลตฟอร์มนี้ในระบบ")
+		e := apiError(http.StatusUnprocessableEntity, "provider_unavailable", nil)
 		e.Details = map[string]string{"provider": acct.Provider}
 		return e
 	}
@@ -427,7 +430,7 @@ func (s *Service) handleValidate(w http.ResponseWriter, r *http.Request) error {
 			res.Account = s.toDTO(upd)
 		} else {
 			pe := social.AsError(verr)
-			res.Error = &ProblemDTO{Kind: string(pe.Kind), Code: pe.Code, Message: pe.Message, ReasonTH: reasonTH(pe.Kind)}
+			res.Error = &ProblemDTO{Kind: string(pe.Kind), Code: pe.Code, Message: pe.Message}
 			status := "error"
 			var until *time.Time
 			switch pe.Kind {
@@ -448,7 +451,7 @@ func (s *Service) handleValidate(w http.ResponseWriter, r *http.Request) error {
 				return err
 			}
 			if status == "needs_reconnect" && acct.Status != "needs_reconnect" && s.Notifier != nil {
-				if _, err := s.Notifier.AccountDisconnected(ctx, q, a.WorkspaceID, acct.BrandID, acct.ID, acct.DisplayName, reasonTH(pe.Kind)); err != nil {
+				if _, err := s.Notifier.AccountDisconnected(ctx, q, a.WorkspaceID, acct.BrandID, acct.ID, acct.DisplayName, string(pe.Kind)); err != nil {
 					return err
 				}
 			}

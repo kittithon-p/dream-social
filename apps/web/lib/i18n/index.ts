@@ -22,8 +22,8 @@ export function intlLocale(locale: AppLocale): string {
 }
 
 /** Formats a message; pass the dictionary's `meta.code` so plural rules match the text. */
-export function format(template: string, values: MessageValues = {}, locale: AppLocale = DEFAULT_LOCALE): string {
-  return formatMessage(template, values, intlLocale(locale))
+export function format(template: string, values: MessageValues = {}, locale: AppLocale = DEFAULT_LOCALE, timeZone?: string): string {
+  return formatMessage(template, values, intlLocale(locale), timeZone)
 }
 
 /** First day of the week for a language (0 = Sunday … 6 = Saturday). */
@@ -34,8 +34,8 @@ export function firstDayOfWeek(locale: AppLocale): number {
 }
 
 /**
- * Text the server still writes in Thai (`reason_th`, `description_th`) is only useful to Thai readers; everyone else
- * gets the fallback. Remove once the server sends message codes for all of it.
+ * Permission descriptions come from the database in Thai and English (`description_th`); Thai readers get the Thai,
+ * everyone else the other text.
  */
 export function thaiFallback(locale: AppLocale, thai: string | null | undefined, other: string): string {
   return new Intl.Locale(intlLocale(locale)).language === 'th' && thai ? thai : other

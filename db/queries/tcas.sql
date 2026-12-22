@@ -78,10 +78,6 @@ SELECT id FROM social_accounts WHERE workspace_id = @workspace_id AND brand_id =
 -- name: TcasRemindersByPost :many
 SELECT * FROM tcas_reminders WHERE post_id = @post_id;
 
--- name: TcasIsReminderPost :one
--- The publishing engine always enforces the expiry of reminder posts, whatever the brand rule says.
-SELECT EXISTS (SELECT 1 FROM tcas_reminders WHERE post_id = @post_id::uuid);
-
 -- name: TcasWithdrawReminderApprovals :exec
 UPDATE posts SET approved_version_id = NULL
 WHERE id IN (SELECT post_id FROM tcas_reminders WHERE tcas_program_id = @tcas_program_id AND post_id IS NOT NULL)

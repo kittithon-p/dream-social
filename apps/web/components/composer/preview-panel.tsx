@@ -3,6 +3,7 @@
 import { CircleCheck, Loader2, MessageCircle, Monitor, Smartphone, TriangleAlert } from 'lucide-react'
 import { useState } from 'react'
 
+import { issueText } from '@/lib/i18n/server-text'
 import { useI18n } from '@/components/providers/i18n-provider'
 import type { ComposerIssue, LinkPreview, PostPreview, SocialAccount } from '@/lib/api/content-schemas'
 import { formatFor, LINK_INLINE_PROVIDERS_SET, providerLabel } from '@/lib/composer/capabilities'
@@ -146,7 +147,7 @@ export function IssueList({ issues }: { issues: ComposerIssue[] }) {
           </p>
           <ul className="list-disc space-y-0.5 ps-5">
             {errors.map((issue, index) => (
-              <li key={`${issue.code}-${index}`}>{issue.reason_th || issue.code}</li>
+              <li key={`${issue.code}-${index}`}>{issueText(issue, dict)}</li>
             ))}
           </ul>
         </div>
@@ -156,7 +157,7 @@ export function IssueList({ issues }: { issues: ComposerIssue[] }) {
           <p className="mb-1 font-medium">{dict.composer.warningsTitle}</p>
           <ul className="list-disc space-y-0.5 ps-5">
             {warnings.map((issue, index) => (
-              <li key={`${issue.code}-${index}`}>{issue.reason_th || issue.code}</li>
+              <li key={`${issue.code}-${index}`}>{issueText(issue, dict)}</li>
             ))}
           </ul>
         </div>

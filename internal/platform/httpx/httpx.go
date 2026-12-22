@@ -20,6 +20,8 @@ type Error struct {
 	Code    string            `json:"code"`
 	Message string            `json:"message"`
 	Details map[string]string `json:"details,omitempty"`
+	// Params fill the text the client shows for Code (apps/web/i18n); Message is English, for developers.
+	Params map[string]any `json:"params,omitempty"`
 	// RetryAfter (seconds) is sent as the Retry-After header for 429/503 responses.
 	RetryAfter int `json:"-"`
 }

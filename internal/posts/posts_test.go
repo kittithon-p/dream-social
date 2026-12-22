@@ -521,7 +521,7 @@ func TestCapabilityValidationBlocksSubmit(t *testing.T) {
 	cr := pe.create(o.C, o.WS, map[string]any{"brand_id": o.BrandA, "caption": "ข้อความล้วน", "targets": []map[string]any{{"social_account_id": ig}}})
 	found := false
 	for _, is := range cr.Issues {
-		found = found || (is.Code == "capability_not_supported" && is.ReasonTH != "")
+		found = found || (is.Code == "capability_not_supported" && is.Message != "")
 	}
 	if !found {
 		t.Fatalf("draft issues = %+v", cr.Issues)
@@ -535,7 +535,7 @@ func TestCapabilityValidationBlocksSubmit(t *testing.T) {
 	}
 	_ = json.Unmarshal(r.Body, &body)
 	if !strings.Contains(body.Error.Message, "Instagram") && len(body.Error.Details) == 0 {
-		t.Fatalf("reason_th missing: %s", r.Body)
+		t.Fatalf("message missing: %s", r.Body)
 	}
 	// Adding an image fixes it.
 	img := pe.asset(o.WS, o.BrandA, "image")

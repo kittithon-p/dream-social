@@ -14,6 +14,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/kittithon-p/dream-social/internal/locales"
 	"github.com/kittithon-p/dream-social/internal/store"
 )
 
@@ -37,8 +38,14 @@ const DefaultTimezone = "UTC"
 
 // Violation is one broken rule with a Thai message for the UI.
 type Violation struct {
-	Code    string `json:"code"`
-	Message string `json:"message"`
+	Code    string         `json:"code"`
+	Params  map[string]any `json:"params,omitempty"`
+	Message string         `json:"message"` // English; clients show their own text for Code
+}
+
+// NewViolation builds a violation; the texts of the codes are ruleCodes in the web dictionary.
+func NewViolation(code string, params map[string]any) Violation {
+	return Violation{Code: code, Params: params, Message: locales.English("ruleCodes", code, params)}
 }
 
 // ErrContentWouldExpire is returned when no compliant slot exists before the content's expiry.
@@ -198,47 +205,48 @@ func IsShortVideo(format, contentKind string) bool {
 
 // Check is the input of Evaluate for one candidate instant.
 type Check struct {
-	At          time.Time
-	Now         time.Time
-	Format      string // post_targets.content_format
-	ContentKind string // posts.content_kind
-	ExpiresAt   *time.Time
-	Existing    []time.Time // effective times of the account's other live targets
-	Duplicate   bool        // same content hash already on this account within the duplicate window
-	PauseCode   string      // "", account_paused, queue_paused or emergency_stop
-	Immediate   bool        // publish now: skip in_past and the Reels lead time
+	At           time.Time
+	Now          time.Time
+	Format       string // post_targets.content_format
+	ContentKind  string // posts.content_kind
+	ExpiresAt    *time.Time
+	StrictExpiry bool        // the expiry holds even when the brand rule does not block expired content
+	Existing     []time.Time // effective times of the account's other live targets
+	Duplicate    bool        // same content hash already on this account within the duplicate window
+	PauseCode    string      // "", account_paused, queue_paused or emergency_stop
+	Immediate    bool        // publish now: skip in_past and the Reels lead time
 }
 
 // Evaluate returns every rule the candidate breaks, in a stable order.
 func Evaluate(r Rules, c Check) []Violation {
 	var out []Violation
-	add := func(code, msg string) { out = append(out, Violation{Code: code, Message: msg}) }
+	add := func(code string, params map[string]any) { out = append(out, NewViolation(code, params)) }
 	loc := r.Location
 	if loc == nil {
 		loc = time.UTC
 	}
 	at := c.At
 	if c.PauseCode != "" {
-		add(c.PauseCode, PauseMessage(c.PauseCode))
+		add(c.PauseCode, nil)
 	}
 	if !c.Immediate && at.Before(c.Now.Add(-time.Minute)) {
-		add(CodeInPast, "เวลาที่เลือกผ่านไปแล้ว กรุณาเลือกเวลาในอนาคต")
+		add(CodeInPast, nil)
 	}
 	if !c.Immediate && r.ReelsLead > 0 && IsShortVideo(c.Format, c.ContentKind) && at.Before(c.Now.Add(r.ReelsLead)) {
-		add(CodeReelsLeadTime, fmt.Sprintf("Reel/Short ต้องตั้งเวลาล่วงหน้าอย่างน้อย %d นาที", int(r.ReelsLead/time.Minute)))
+		add(CodeReelsLeadTime, map[string]any{"minutes": int(r.ReelsLead / time.Minute)})
 	}
-	if r.BlockExpired && c.ExpiresAt != nil && c.ExpiresAt.Before(at) {
-		add(CodeContentExpired, "เนื้อหานี้หมดอายุก่อนเวลาที่จะเผยแพร่ (เช่น ปิดรับสมัครแล้ว) จึงเผยแพร่ไม่ได้")
+	if (r.BlockExpired || c.StrictExpiry) && c.ExpiresAt != nil && c.ExpiresAt.Before(at) {
+		add(CodeContentExpired, nil)
 	}
 	local := at.In(loc)
 	for _, b := range r.Blackouts {
 		if b.contains(local) {
-			add(CodeBlackout, fmt.Sprintf("เวลาที่เลือกอยู่ในช่วงงดโพสต์ %s–%s (%s)", b.From, b.To, r.Timezone))
+			add(CodeBlackout, map[string]any{"from": b.From, "to": b.To, "zone": r.Timezone})
 			break
 		}
 	}
 	if r.Holidays[local.Format(time.DateOnly)] {
-		add(CodeHoliday, fmt.Sprintf("วันที่ %s ตั้งเป็นวันหยุดงดโพสต์ของบัญชีนี้", local.Format(time.DateOnly)))
+		add(CodeHoliday, map[string]any{"date": local.Format(time.DateOnly)})
 	}
 	if r.MinInterval > 0 {
 		for _, e := range c.Existing {
@@ -247,7 +255,7 @@ func Evaluate(r Rules, c Check) []Violation {
 				d = -d
 			}
 			if d < r.MinInterval {
-				add(CodeMinInterval, fmt.Sprintf("ต้องเว้นระยะห่างจากโพสต์อื่นของบัญชีนี้อย่างน้อย %d นาที", int(r.MinInterval/time.Minute)))
+				add(CodeMinInterval, map[string]any{"minutes": int(r.MinInterval / time.Minute)})
 				break
 			}
 		}
@@ -261,26 +269,13 @@ func Evaluate(r Rules, c Check) []Violation {
 			}
 		}
 		if n+1 > r.DailyLimit {
-			add(CodeDailyLimit, fmt.Sprintf("บัญชีนี้โพสต์ได้สูงสุด %d โพสต์ต่อวัน (วันที่ %s เต็มแล้ว)", r.DailyLimit, day))
+			add(CodeDailyLimit, map[string]any{"limit": r.DailyLimit, "date": day})
 		}
 	}
 	if c.Duplicate {
-		add(CodeDuplicateContent, fmt.Sprintf("มีโพสต์เนื้อหาเดียวกันในบัญชีนี้แล้วภายใน %d วัน", int(r.DuplicateWindow/(24*time.Hour))))
+		add(CodeDuplicateContent, map[string]any{"days": int(r.DuplicateWindow / (24 * time.Hour))})
 	}
 	return out
-}
-
-// PauseMessage is the Thai message of a pause code.
-func PauseMessage(code string) string {
-	switch code {
-	case CodeEmergencyStop:
-		return "ระบบหยุดเผยแพร่ฉุกเฉิน (Emergency Stop) อยู่ ทุกโพสต์ของ Workspace ถูกระงับ"
-	case CodeAccountPaused:
-		return "คิวของบัญชีโซเชียลนี้ถูกหยุดชั่วคราว"
-	case CodeQueuePaused:
-		return "คิวโพสต์ถูกหยุดชั่วคราว"
-	}
-	return ""
 }
 
 // Codes joins violation codes with commas (used in API error details).

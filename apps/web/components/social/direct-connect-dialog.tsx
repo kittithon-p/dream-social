@@ -14,7 +14,7 @@ import { Input } from '@/components/ui/input'
 import { contentApi } from '@/lib/api/content-endpoints'
 import { contentKeys } from '@/lib/api/content-keys'
 import { providerLabel } from '@/lib/composer/capabilities'
-import { hasErrorCode, validationDetails } from '@/lib/composer/errors'
+import { validationDetails } from '@/lib/composer/errors'
 import { errorMessage } from '@/lib/errors'
 import { DIRECT_CONNECT_FIELDS, isSafeAuthorizeUrl, missingFields, type DirectProvider } from '@/lib/pages/social'
 
@@ -76,8 +76,7 @@ function ConnectForm({ provider, brandId, onDone }: { provider: DirectProvider; 
       setValues((current) => Object.fromEntries(Object.entries(current).filter(([name]) => !DIRECT_CONNECT_FIELDS[provider].some((field) => field.name === name && field.secret)))),
     onError: (error) => {
       setErrors(validationDetails(error))
-      // connect_failed carries a Thai explanation from the platform adapter.
-      setFailure(hasErrorCode(error, 'connect_failed') && error instanceof Error ? error.message : errorMessage(error, dict))
+      setFailure(errorMessage(error, dict))
     },
   })
 
