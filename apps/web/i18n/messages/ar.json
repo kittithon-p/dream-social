@@ -1022,6 +1022,8 @@
       "sheet_row_no_title": "خلية العنوان فارغة.",
       "sheet_row_bad_url": "الرابط ليس عنوان http أو https صالحًا.",
       "sheet_row_bad_date": "يجب أن يكون التاريخ بصيغة 2026-12-31 أو 2026-12-31 18:00.",
+      "plan_limit_reached": "بلغت حد الخطة: {limit_key, select, brands {العلامات} social_accounts {الحسابات الاجتماعية} members {الأعضاء والدعوات} scheduled_posts_per_month {المنشورات المجدولة هذا الشهر} storage_bytes {مساحة التخزين} ai_usd_per_month {ميزانية الذكاء الاصطناعي هذا الشهر} api_calls_per_month {طلبات API هذا الشهر} owned_free_workspaces {مساحات عملك بلا خطة} other {هذا الحد}}.",
+      "plan_feature_off": "{feature, select, ai {المساعد الذكي} automation {الأتمتة} integrations {مصادر المحتوى} api_access {الوصول عبر API} other {هذه الميزة}} غير متاح في خطتك.",
       "no_webhook": "ليس لهذا المصدر سر webhook.",
       "unauthenticated": "سجّل الدخول أولًا.",
       "session_expired": "انتهت جلستك. سجّل الدخول من جديد.",

@@ -1022,6 +1022,8 @@
       "sheet_row_no_title": "Sel judul kosong.",
       "sheet_row_bad_url": "Tautan bukan alamat http atau https yang valid.",
       "sheet_row_bad_date": "Tanggal harus berbentuk 2026-12-31 atau 2026-12-31 18:00.",
+      "plan_limit_reached": "Batas paket tercapai: {limit_key, select, brands {merek} social_accounts {akun sosial} members {anggota dan undangan} scheduled_posts_per_month {postingan terjadwal bulan ini} storage_bytes {penyimpanan} ai_usd_per_month {anggaran AI bulan ini} api_calls_per_month {permintaan API bulan ini} owned_free_workspaces {ruang kerja Anda tanpa paket} other {batas ini}}.",
+      "plan_feature_off": "{feature, select, ai {Asisten AI} automation {Otomatisasi} integrations {Sumber konten} api_access {Akses API} other {Fitur ini}} tidak termasuk dalam paket Anda.",
       "no_webhook": "Sumber ini tidak punya rahasia webhook.",
       "unauthenticated": "Silakan masuk dulu.",
       "session_expired": "Sesi Anda berakhir. Silakan masuk lagi.",

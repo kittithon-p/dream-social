@@ -1022,6 +1022,8 @@
       "sheet_row_no_title": "शीर्षक वाला खाना खाली है।",
       "sheet_row_bad_url": "लिंक सही http या https पता नहीं है।",
       "sheet_row_bad_date": "तारीख 2026-12-31 या 2026-12-31 18:00 जैसी होनी चाहिए।",
+      "plan_limit_reached": "प्लान की सीमा पूरी हो गई: {limit_key, select, brands {ब्रांड} social_accounts {सोशल खाते} members {सदस्य और आमंत्रण} scheduled_posts_per_month {इस महीने की शेड्यूल की गई पोस्ट} storage_bytes {स्टोरेज} ai_usd_per_month {इस महीने का AI बजट} api_calls_per_month {इस महीने के API अनुरोध} owned_free_workspaces {बिना प्लान वाले आपके वर्कस्पेस} other {यह सीमा}}।",
+      "plan_feature_off": "{feature, select, ai {AI सहायक} automation {ऑटोमेशन} integrations {सामग्री स्रोत} api_access {API एक्सेस} other {यह सुविधा}} आपके प्लान में शामिल नहीं है।",
       "no_webhook": "इस स्रोत का webhook सीक्रेट नहीं है।",
       "unauthenticated": "पहले साइन इन करें।",
       "session_expired": "आपका सत्र समाप्त हो गया। फिर साइन इन करें।",
