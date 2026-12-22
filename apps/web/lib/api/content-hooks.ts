@@ -90,6 +90,9 @@ export function useMedia(workspaceId: string, params: MediaListParams, enabled =
     initialPageParam: null as string | null,
     getNextPageParam: (lastPage) => lastPage.nextCursor,
     enabled,
+    // Poll while the worker is still processing anything on screen.
+    refetchInterval: (query) =>
+      query.state.data?.pages.some((page) => page.data.some((asset) => asset.status === 'processing')) ? 5_000 : false,
   })
 }
 

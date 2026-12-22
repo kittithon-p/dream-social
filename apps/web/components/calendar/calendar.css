@@ -1,0 +1,28 @@
+/* Map FullCalendar's classic palette onto the design tokens (they switch with .dark). */
+.ds-calendar {
+  --fc-classic-background: var(--card);
+  --fc-classic-foreground: var(--card-foreground);
+  --fc-classic-border: var(--border);
+  --fc-classic-button: var(--primary);
+  --fc-classic-button-border: var(--primary);
+  --fc-classic-button-strong: var(--sidebar);
+  --fc-classic-button-strong-border: var(--sidebar);
+  --fc-classic-button-foreground: var(--primary-foreground);
+  --fc-classic-primary: var(--primary);
+  --fc-classic-primary-foreground: var(--primary-foreground);
+  --fc-classic-today: color-mix(in oklab, var(--primary) 10%, transparent);
+  --fc-classic-faint: color-mix(in oklab, var(--foreground) 4%, transparent);
+  --fc-classic-muted: color-mix(in oklab, var(--foreground) 8%, transparent);
+  --fc-classic-strong: color-mix(in oklab, var(--foreground) 14%, transparent);
+  color: var(--card-foreground);
+  overflow-x: auto;
+}
+
+.ds-calendar .ds-event {
+  cursor: pointer;
+}
+
+.ds-calendar .ds-status-failed,
+.ds-calendar .ds-status-unknown {
+  outline: 2px solid var(--destructive);
+}

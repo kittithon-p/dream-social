@@ -1,9 +1,9 @@
 import type { Metadata } from 'next'
 
-import { PhasePlaceholder } from '@/components/common/phase-placeholder'
+import { CampaignsView } from '@/components/campaigns/campaigns-view'
 
 export const metadata: Metadata = { title: 'Campaigns' }
 
 export default function Page() {
-  return <PhasePlaceholder navKey="campaigns" contentKey="campaigns" />
+  return <CampaignsView />
 }

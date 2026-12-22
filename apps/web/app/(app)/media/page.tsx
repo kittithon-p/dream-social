@@ -1,9 +1,9 @@
 import type { Metadata } from 'next'
 
-import { PhasePlaceholder } from '@/components/common/phase-placeholder'
+import { MediaLibrary } from '@/components/media/media-library'
 
-export const metadata: Metadata = { title: 'Media Library' }
+export const metadata: Metadata = { title: 'Media library' }
 
 export default function Page() {
-  return <PhasePlaceholder navKey="media" contentKey="media" />
+  return <MediaLibrary />
 }

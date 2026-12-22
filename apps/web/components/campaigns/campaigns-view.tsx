@@ -1,0 +1,174 @@
+'use client'
+
+import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { Pencil, Plus, Trash2 } from 'lucide-react'
+import { useState } from 'react'
+import { toast } from 'sonner'
+
+import { useApp } from '@/components/app/app-context'
+import { ConfirmDialog } from '@/components/common/confirm-dialog'
+import { PageHeader } from '@/components/common/page-header'
+import { EmptyState, ErrorState, ForbiddenState, LoadingState } from '@/components/common/states'
+import { PostDetailSheet } from '@/components/posts/post-detail-sheet'
+import { postLabel } from '@/components/posts/post-labels'
+import { BrandDot, StatusBadge } from '@/components/posts/status-badge'
+import { useI18n } from '@/components/providers/i18n-provider'
+import { Button } from '@/components/ui/button'
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { contentApi } from '@/lib/api/content-endpoints'
+import { useCampaigns, usePosts } from '@/lib/api/content-hooks'
+import { contentKeys } from '@/lib/api/content-keys'
+import type { Campaign } from '@/lib/api/content-schemas'
+import { errorMessage } from '@/lib/errors'
+
+import { CampaignForm } from './campaign-form'
+
+export function CampaignsView() {
+  const { can } = useApp()
+  if (!can('posts.read')) return <ForbiddenState permission="posts.read" />
+  return <Campaigns />
+}
+
+function Campaigns() {
+  const { dict, t } = useI18n()
+  const { workspaceId, brands, selectedBrand, can } = useApp()
+  const canManage = can('campaigns.manage')
+  const queryClient = useQueryClient()
+  const query = useCampaigns(workspaceId, selectedBrand?.id)
+  const [editing, setEditing] = useState<Campaign | 'new' | null>(null)
+  const [deleting, setDeleting] = useState<Campaign | null>(null)
+  const [viewing, setViewing] = useState<Campaign | null>(null)
+
+  const remove = useMutation({
+    mutationFn: (campaignId: string) => contentApi.campaigns.remove(workspaceId, campaignId),
+    onSuccess: async () => {
+      toast.success(dict.campaigns.deleted)
+      setDeleting(null)
+      await queryClient.invalidateQueries({ queryKey: contentKeys.campaignsRoot(workspaceId) })
+    },
+    onError: (error) => toast.error(errorMessage(error, dict)),
+  })
+
+  const createButton = canManage && brands.length > 0 ? (
+    <Button type="button" size="sm" onClick={() => setEditing('new')}>
+      <Plus aria-hidden />
+      {dict.campaigns.create}
+    </Button>
+  ) : undefined
+
+  return (
+    <div className="space-y-6">
+      <PageHeader title={dict.campaigns.title} description={dict.campaigns.subtitle} actions={createButton} />
+      {query.isPending ? (
+        <LoadingState rows={4} />
+      ) : query.isError ? (
+        <ErrorState error={query.error} onRetry={() => void query.refetch()} />
+      ) : query.data.length === 0 ? (
+        <EmptyState title={dict.campaigns.emptyTitle} description={dict.campaigns.emptyBody} />
+      ) : (
+        <ul className="divide-y divide-border rounded-lg border border-border bg-card">
+          {query.data.map((campaign) => {
+            const brand = brands.find((entry) => entry.id === campaign.brand_id)
+            const period = campaign.starts_on || campaign.ends_on ? `${campaign.starts_on ?? '…'} – ${campaign.ends_on ?? '…'}` : dict.campaigns.noPeriod
+            return (
+              <li key={campaign.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 text-sm">
+                <div className="min-w-0 flex-1 basis-64 space-y-1">
+                  <p className="flex items-center gap-2 font-medium">
+                    <BrandDot color={campaign.color} />
+                    <span className="truncate">{campaign.name}</span>
+                  </p>
+                  <p className="flex flex-wrap gap-x-3 text-xs text-muted-foreground">
+                    <span>{brand?.name}</span>
+                    <span className="tabular">{period}</span>
+                    {campaign.utm_campaign ? <span className="font-mono">{campaign.utm_campaign}</span> : null}
+                  </p>
+                </div>
+                <span className="rounded-full border border-border px-2 py-0.5 text-xs">{dict.campaigns.statuses[campaign.status]}</span>
+                <Button type="button" variant="outline" size="sm" onClick={() => setViewing(campaign)}>
+                  {dict.campaigns.viewPosts}
+                </Button>
+                {canManage ? (
+                  <>
+                    <Button type="button" variant="ghost" size="icon-sm" aria-label={`${dict.campaigns.edit}: ${campaign.name}`} onClick={() => setEditing(campaign)}>
+                      <Pencil aria-hidden />
+                    </Button>
+                    <Button type="button" variant="ghost" size="icon-sm" aria-label={t(dict.campaigns.deleteTitle, { name: campaign.name })} onClick={() => setDeleting(campaign)}>
+                      <Trash2 aria-hidden />
+                    </Button>
+                  </>
+                ) : null}
+              </li>
+            )
+          })}
+        </ul>
+      )}
+
+      <Dialog open={editing !== null} onOpenChange={(open) => (open ? undefined : setEditing(null))}>
+        <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-lg">
+          <DialogHeader>
+            <DialogTitle>{editing === 'new' ? dict.campaigns.create : dict.campaigns.edit}</DialogTitle>
+            <DialogDescription className="sr-only">{dict.campaigns.subtitle}</DialogDescription>
+          </DialogHeader>
+          {editing ? <CampaignForm key={editing === 'new' ? 'new' : editing.id} campaign={editing === 'new' ? null : editing} onDone={() => setEditing(null)} /> : null}
+        </DialogContent>
+      </Dialog>
+      <CampaignPosts campaign={viewing} onClose={() => setViewing(null)} />
+      <ConfirmDialog
+        open={deleting !== null}
+        onOpenChange={(open) => (open ? undefined : setDeleting(null))}
+        title={t(dict.campaigns.deleteTitle, { name: deleting?.name ?? '' })}
+        description={dict.campaigns.deleteBody}
+        confirmLabel={dict.common.delete}
+        pending={remove.isPending}
+        onConfirm={() => deleting && remove.mutate(deleting.id)}
+      />
+    </div>
+  )
+}
+
+function CampaignPosts({ campaign, onClose }: { campaign: Campaign | null; onClose: () => void }) {
+  const [openPost, setOpenPost] = useState<string | null>(null)
+  return (
+    <>
+      <Dialog open={campaign !== null} onOpenChange={(open) => (open ? undefined : onClose())}>
+        <DialogContent className="max-h-[80vh] overflow-y-auto sm:max-w-xl">
+          <DialogHeader>
+            <DialogTitle>{campaign?.name}</DialogTitle>
+            <DialogDescription className="sr-only">{campaign?.name}</DialogDescription>
+          </DialogHeader>
+          {campaign ? <CampaignPostList key={campaign.id} campaignId={campaign.id} onOpen={setOpenPost} /> : null}
+        </DialogContent>
+      </Dialog>
+      <PostDetailSheet postId={openPost} onOpenChange={(open) => (open ? undefined : setOpenPost(null))} />
+    </>
+  )
+}
+
+function CampaignPostList({ campaignId, onOpen }: { campaignId: string; onOpen: (postId: string) => void }) {
+  const { dict } = useI18n()
+  const { workspaceId } = useApp()
+  const list = usePosts(workspaceId, { campaign_id: campaignId })
+  if (list.isPending) return <LoadingState rows={3} />
+  if (list.isError) return <ErrorState error={list.error} onRetry={() => void list.refetch()} />
+  const posts = list.data.pages.flatMap((page) => page.data)
+  if (posts.length === 0) return <EmptyState title={dict.postList.drafts.emptyTitle} />
+  return (
+    <div className="space-y-3">
+      <ul className="divide-y divide-border rounded-lg border border-border">
+        {posts.map((post) => (
+          <li key={post.id}>
+            <button type="button" onClick={() => onOpen(post.id)} className="flex w-full items-center justify-between gap-3 px-3 py-2.5 text-left text-sm hover:bg-muted/60">
+              <span className="truncate">{postLabel(post, dict.postList.untitled)}</span>
+              <StatusBadge status={post.status} />
+            </button>
+          </li>
+        ))}
+      </ul>
+      {list.hasNextPage ? (
+        <Button type="button" variant="outline" size="sm" onClick={() => void list.fetchNextPage()} disabled={list.isFetchingNextPage}>
+          {dict.common.loadMore}
+        </Button>
+      ) : null}
+    </div>
+  )
+}

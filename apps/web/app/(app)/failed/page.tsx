@@ -1,9 +1,9 @@
 import type { Metadata } from 'next'
 
-import { PhasePlaceholder } from '@/components/common/phase-placeholder'
+import { PostListView } from '@/components/posts/post-list-view'
 
-export const metadata: Metadata = { title: 'Failed Posts' }
+export const metadata: Metadata = { title: 'Failed posts' }
 
 export default function Page() {
-  return <PhasePlaceholder navKey="failed" contentKey="failed" />
+  return <PostListView variant="failed" />
 }

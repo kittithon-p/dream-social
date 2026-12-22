@@ -1,0 +1,28 @@
+import type { CalendarItem, PostStatus } from '@/lib/api/content-schemas'
+
+export type PostListVariant = 'drafts' | 'published' | 'failed'
+
+/** Statuses each list page requests from GET /posts. */
+export const LIST_STATUSES: Record<PostListVariant, readonly PostStatus[]> = {
+  drafts: ['DRAFT', 'REJECTED', 'PENDING_REVIEW'],
+  published: ['PUBLISHED', 'PARTIALLY_PUBLISHED'],
+  failed: ['FAILED', 'UNKNOWN'],
+}
+
+export interface PublishedLink {
+  provider: string
+  account: string
+  url: string
+}
+
+/** Public post links per post id. Only http(s) URLs are kept (they come from third-party APIs). */
+export function publishedLinks(items: readonly CalendarItem[]): Map<string, PublishedLink[]> {
+  const links = new Map<string, PublishedLink[]>()
+  for (const item of items) {
+    if (!item.external_url || !/^https?:\/\//i.test(item.external_url)) continue
+    const list = links.get(item.post_id) ?? []
+    list.push({ provider: item.provider, account: item.account_name, url: item.external_url })
+    links.set(item.post_id, list)
+  }
+  return links
+}

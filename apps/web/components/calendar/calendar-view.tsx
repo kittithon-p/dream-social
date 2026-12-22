@@ -1,0 +1,207 @@
+'use client'
+
+import FullCalendar from '@fullcalendar/react'
+import dayGridPlugin from '@fullcalendar/react/daygrid'
+import interactionPlugin from '@fullcalendar/react/interaction'
+import listPlugin from '@fullcalendar/react/list'
+import thLocale from '@fullcalendar/react/locales/th'
+import classicTheme from '@fullcalendar/react/themes/classic'
+import timeGridPlugin from '@fullcalendar/react/timegrid'
+import { useMutation } from '@tanstack/react-query'
+import { useCallback, useMemo, useState } from 'react'
+import { toast } from 'sonner'
+
+import '@fullcalendar/react/skeleton.css'
+import '@fullcalendar/react/themes/classic/theme.css'
+import '@fullcalendar/react/themes/classic/palette.css'
+import './calendar.css'
+
+import { useApp, useViewerTimeZone } from '@/components/app/app-context'
+import { PageHeader } from '@/components/common/page-header'
+import { ErrorState, ForbiddenState, LoadingState } from '@/components/common/states'
+import { PostDetailSheet } from '@/components/posts/post-detail-sheet'
+import { RuleViolationList } from '@/components/posts/rule-violations'
+import { BrandDot } from '@/components/posts/status-badge'
+import { useInvalidateContent } from '@/components/posts/use-content-invalidate'
+import { useI18n } from '@/components/providers/i18n-provider'
+import { Input } from '@/components/ui/input'
+import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select'
+import { contentApi } from '@/lib/api/content-endpoints'
+import { useCalendar, useCampaigns } from '@/lib/api/content-hooks'
+import { clampRange, EMPTY_FILTERS, facetValues, matchesFilters, toCalendarEvents, type CalendarFilters } from '@/lib/composer/calendar'
+import { providerLabel } from '@/lib/composer/capabilities'
+import { ruleViolations, type RuleViolation } from '@/lib/composer/errors'
+import { errorMessage } from '@/lib/errors'
+import { useMediaQuery } from '@/lib/hooks/use-media-query'
+
+const PLUGINS = [dayGridPlugin, timeGridPlugin, listPlugin, interactionPlugin, classicTheme]
+
+interface Range {
+  from: string
+  to: string
+}
+
+export function CalendarView() {
+  const { dict, t } = useI18n()
+  const { can } = useApp()
+  const timeZone = useViewerTimeZone()
+  if (!can('posts.read')) return <ForbiddenState permission="posts.read" />
+  return (
+    <div className="space-y-6">
+      <PageHeader title={dict.calendarPage.title} description={t(dict.calendarPage.subtitle, { timezone: timeZone })} />
+      <CalendarBoard />
+    </div>
+  )
+}
+
+function CalendarBoard() {
+  const { dict, t, locale } = useI18n()
+  const { workspaceId, brands, selectedBrand, can } = useApp()
+  const timeZone = useViewerTimeZone()
+  const invalidate = useInvalidateContent()
+  const wide = useMediaQuery('(min-width: 768px)')
+  const [range, setRange] = useState<Range | null>(null)
+  const [filters, setFilters] = useState<CalendarFilters>(EMPTY_FILTERS)
+  const [openPost, setOpenPost] = useState<string | null>(null)
+  const [violations, setViolations] = useState<RuleViolation[]>([])
+  const [violationMessage, setViolationMessage] = useState('')
+
+  const query = useCalendar(workspaceId, range ? { ...range, brand_id: selectedBrand?.id, timezone: timeZone } : null)
+  const campaigns = useCampaigns(workspaceId, selectedBrand?.id)
+  const items = useMemo(() => query.data ?? [], [query.data])
+  const facets = useMemo(() => facetValues(items), [items])
+  const canReschedule = can('posts.schedule')
+  const events = useMemo(
+    () =>
+      toCalendarEvents(
+        items,
+        brands.map((brand) => ({ id: brand.id, color: brand.color, name: brand.name })),
+        { filters, canReschedule, untitled: dict.postList.untitled },
+      ),
+    [items, brands, filters, canReschedule, dict],
+  )
+  const visibleCount = useMemo(() => items.filter((item) => matchesFilters(item, filters)).length, [items, filters])
+  const accountNames = useMemo(() => new Map(items.map((item) => [item.target_id, item.account_name])), [items])
+
+  const reschedule = useMutation({
+    mutationFn: ({ postId, at }: { postId: string; at: string; revert: () => void }) => contentApi.posts.schedule(workspaceId, postId, { mode: 'at', at }),
+    onSuccess: async () => {
+      setViolations([])
+      toast.success(dict.calendarPage.rescheduled, { description: dict.calendarPage.rescheduleWholePost })
+      await invalidate()
+    },
+    onError: (error, variables) => {
+      variables.revert()
+      const found = ruleViolations(error)
+      setViolations(found)
+      setViolationMessage(found.length > 0 ? errorMessage(error, dict) : '')
+      toast.error(dict.calendarPage.rescheduleFailed, { description: errorMessage(error, dict) })
+    },
+  })
+
+  const onDatesSet = useCallback((info: { start: Date; end: Date }) => {
+    const next = clampRange(info.start, info.end)
+    setRange((previous) => (previous && previous.from === next.from && previous.to === next.to ? previous : next))
+  }, [])
+
+  const setFilter = (patch: Partial<CalendarFilters>) => setFilters((previous) => ({ ...previous, ...patch }))
+  const statusLabels = dict.statuses as Record<string, string>
+
+  return (
+    <div className="space-y-4">
+      <fieldset className="grid gap-2 *:w-full sm:grid-cols-2 lg:grid-cols-4">
+        <legend className="sr-only">{dict.calendarPage.filters}</legend>
+        <Input
+          type="search"
+          value={filters.search}
+          onChange={(event) => setFilter({ search: event.target.value })}
+          placeholder={dict.calendarPage.search}
+          aria-label={dict.calendarPage.search}
+        />
+        <NativeSelect aria-label={dict.calendarPage.platform} value={filters.providers[0] ?? ''} onChange={(event) => setFilter({ providers: event.target.value ? [event.target.value] : [] })}>
+          <NativeSelectOption value="">{dict.calendarPage.allPlatforms}</NativeSelectOption>
+          {facets.providers.map((provider) => (
+            <NativeSelectOption key={provider} value={provider}>
+              {providerLabel(provider)}
+            </NativeSelectOption>
+          ))}
+        </NativeSelect>
+        <NativeSelect aria-label={dict.calendarPage.status} value={filters.statuses[0] ?? ''} onChange={(event) => setFilter({ statuses: event.target.value ? [event.target.value] : [] })}>
+          <NativeSelectOption value="">{dict.calendarPage.allStatuses}</NativeSelectOption>
+          {facets.statuses.map((status) => (
+            <NativeSelectOption key={status} value={status}>
+              {statusLabels[status] ?? status}
+            </NativeSelectOption>
+          ))}
+        </NativeSelect>
+        <NativeSelect aria-label={dict.calendarPage.campaign} value={filters.campaignId} onChange={(event) => setFilter({ campaignId: event.target.value })}>
+          <NativeSelectOption value="">{dict.calendarPage.allCampaigns}</NativeSelectOption>
+          {(campaigns.data ?? []).map((campaign) => (
+            <NativeSelectOption key={campaign.id} value={campaign.id}>
+              {campaign.name}
+            </NativeSelectOption>
+          ))}
+        </NativeSelect>
+      </fieldset>
+
+      <div className="flex flex-wrap items-center justify-between gap-2 text-sm text-muted-foreground">
+        <p role="status" aria-live="polite">
+          {query.isPending || query.isFetching ? dict.calendarPage.loadingRange : visibleCount === 0 ? dict.calendarPage.empty : t(dict.calendarPage.count, { count: visibleCount })}
+        </p>
+        {brands.length > 0 ? (
+          <ul className="flex flex-wrap gap-3" aria-label={dict.calendarPage.legend}>
+            {brands.map((brand) => (
+              <li key={brand.id} className="flex items-center gap-1.5">
+                <BrandDot color={brand.color} />
+                {brand.name}
+              </li>
+            ))}
+          </ul>
+        ) : null}
+      </div>
+
+      {query.isError ? <ErrorState error={query.error} onRetry={() => void query.refetch()} /> : null}
+      <RuleViolationList violations={violations} message={violationMessage} accountNames={accountNames} />
+      {query.isPending && range === null ? <LoadingState rows={2} /> : null}
+
+      <div className="ds-calendar rounded-lg border border-border bg-card p-2 sm:p-3" aria-busy={query.isFetching || reschedule.isPending}>
+        <FullCalendar
+          key={wide ? 'wide' : 'narrow'}
+          plugins={PLUGINS}
+          initialView={wide ? 'dayGridMonth' : 'listWeek'}
+          headerToolbar={{ start: 'prev,next today', center: 'title', end: wide ? 'dayGridMonth,timeGridWeek,timeGridDay,listWeek' : 'listWeek,timeGridDay' }}
+          locale={locale === 'th' ? thLocale : 'en'}
+          timeZone={timeZone}
+          firstDay={1}
+          height="auto"
+          dayMaxEvents={4}
+          nowIndicator
+          allDaySlot={false}
+          events={events}
+          datesSet={onDatesSet}
+          eventClick={(info) => {
+            info.jsEvent.preventDefault()
+            setOpenPost((info.event.extendedProps.item as { post_id: string }).post_id)
+          }}
+          eventInteractive
+          eventDurationEditable={false}
+          eventDrop={(info) => {
+            const start = info.event.start
+            if (!start) {
+              info.revert()
+              return
+            }
+            const item = info.event.extendedProps.item as { post_id: string }
+            reschedule.mutate({ postId: item.post_id, at: start.toISOString(), revert: info.revert })
+          }}
+        />
+      </div>
+      <p className="text-xs text-muted-foreground">
+        {canReschedule ? `${dict.calendarPage.notDraggable}. ` : ''}
+        {dict.calendarPage.keyboardHint}
+      </p>
+
+      <PostDetailSheet postId={openPost} onOpenChange={(open) => (open ? undefined : setOpenPost(null))} />
+    </div>
+  )
+}

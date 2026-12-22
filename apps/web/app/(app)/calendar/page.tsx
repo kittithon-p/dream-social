@@ -1,9 +1,9 @@
 import type { Metadata } from 'next'
 
-import { PhasePlaceholder } from '@/components/common/phase-placeholder'
+import { CalendarView } from '@/components/calendar/calendar-view'
 
 export const metadata: Metadata = { title: 'Calendar' }
 
 export default function Page() {
-  return <PhasePlaceholder navKey="calendar" contentKey="calendar" />
+  return <CalendarView />
 }
