@@ -1,6 +1,6 @@
 # internal/media — คลังสื่อของแบรนด์ (FR-MED)
 
-สถานะ: ✅ ทำเสร็จและมี test (S3 ทดสอบกับ httptest fake ที่บังคับ SigV4 เพราะดึง image MinIO ไม่ได้ในเครื่องนี้ · FFmpeg ⏳ ใช้เมื่อมี binary)
+สถานะ: ✅ ทำเสร็จและมี test (S3 ทดสอบกับ httptest fake ที่บังคับ SigV4 เพราะดึง image MinIO ไม่ได้ในเครื่องนี้ · การแปลงวิดีโอ: เลือกเปิด ดูหัวข้อด้านล่าง)
 
 ทุกไฟล์เป็นของแบรนด์เดียว (`media_assets.brand_id`) และทุก handler ตรวจ `Access.CanAccessBrand` (ตอบ 404) · การเปลี่ยนข้อมูลอยู่ใน transaction เดียวกับ `audit.Record` · งานหนักไปที่ worker ผ่าน outbox `media.process`
 
@@ -12,6 +12,30 @@
 4. worker (`HandleProcessEvent`) สร้าง `thumbnail` (ด้านยาว 400px) และ variants `1080x1350`, `1080x1080`, `1080x1920`, `1600x900` (crop กลางภาพ, ไม่ขยายภาพเล็ก, JPEG q85) เก็บที่ `thumbnails/YYYY-MM/<uuid>-<variant>.jpg` → `ready` · วิดีโอ: sha256 + duplicate + `VideoProcessor` (FFmpeg ถ้ามี `ffprobe` ใน PATH, ไม่งั้น `Noop` → `metadata.ffprobe = "unavailable"`) · idempotent (ข้ามถ้าไม่ใช่ `processing`)
 
 Object key: `<purpose>s/YYYY-MM/<uuid>.<ext>` (เดือนตามเขตเวลาของแบรนด์) เช่น `posters/2026-12/…`, `reels/…`, `images/…`, `videos/…`, `thumbnails/…` ใน bucket `S3_BUCKET` (ค่าเริ่มต้น `dream-social-media`)
+
+## การเตรียมวิดีโอ (P2-06)
+
+ไฟล์เดียวใช้ได้ทุกแพลตฟอร์ม (ตอนอัปโหลดยังไม่รู้ปลายทาง): MP4, moov อยู่ต้นไฟล์, ไม่มี edit list, H.264 yuv420p, ด้านยาว ≤ 1920, 23–60 fps คงที่, ≤ 25 Mbps, AAC ≤ 48 kHz ≤ 2 ช่อง, ไม่มี metadata จากกล้อง/โทรศัพท์ (เช่น พิกัด)
+
+| สิ่งที่พบ | ทำ |
+|---|---|
+| เข้าเกณฑ์แล้ว | ไม่แตะ |
+| codec ได้ แต่เป็น MOV / moov ท้ายไฟล์ / edit list / มีพิกัด | remux (copy stream) |
+| เฉพาะเสียงไม่เข้าเกณฑ์ | copy ภาพ แปลงเสียง |
+| อื่น ๆ (HEVC, 10-bit, HDR → tone map, 4K, interlace, fps) | แปลงใหม่ |
+
+- **ไม่แก้** ความยาว ขนาดไฟล์ และอัตราส่วนภาพ (ไม่ตัด ไม่ครอป) — เป็นหน้าที่ตัวตรวจโพสต์ · 4K ถูกย่อเป็น 1920 แม้ YouTube รับได้ (ไฟล์ต้นฉบับยังอยู่ เผื่อเลือกต่อแพลตฟอร์มในอนาคต) · ไม่ตรวจ closed GOP ของไฟล์ที่ไม่ได้แปลง · ยังไม่ได้ทดสอบกับ container ที่ถูก OOM kill จริง (ทดสอบด้วยการจำลอง) · ไฟล์ที่มี data track หรือ chapters ถูก remux เพื่อลบ · worker ตั้งตัวเองเป็น non-dumpable และ transcoder ได้เฉพาะตัวแปรที่จำเป็น
+- ไฟล์ที่แปลงแล้วกลายเป็นไฟล์ของ asset (สลับตอนยังเป็น `processing`) ต้นฉบับเก็บไว้ที่ `metadata.original`
+- ผลการแปลงถูกวัดก่อนใช้ (ความยาว ขนาดภาพ codec เสียง) เพราะ ffmpeg จบสำเร็จได้แม้ถูกตัด · ถูก kill/หมดเวลา/ดิสก์เต็ม = ลองใหม่ สูงสุด 4 ครั้ง แล้วเก็บไฟล์เดิมพร้อมคำเตือน
+- `metadata.video.status`: `ok`, `queued`, `converted`, `unconverted` (มี `reason`; composer เตือน `video_not_converted`), `failed`
+
+### เปิดใช้
+
+- ค่าเริ่มต้น `VIDEO_TRANSCODING=false`: ไม่เข้าคิวแปลง ถ้ามี ffprobe ในเครื่องจะตรวจและเตือนเท่านั้น
+- Docker: ตั้ง `VIDEO_TRANSCODING=true` แล้ว `docker compose --profile video up -d` (service `transcoder`: คิว `media` แยก, ครั้งละ 1 งาน, จำกัด RAM/CPU, temp บนดิสก์) worker หลักไม่รับคิว `media` จึง ffmpeg ล้มไม่กระทบการส่งโพสต์ · **ถ้าเปิดค่านี้โดยไม่รัน transcoder วิดีโอจะค้าง `processing`**
+- ไม่ใช้ Docker: ติดตั้ง ffmpeg ให้ worker (ค่า `WORKER_QUEUES` ว่าง = รับทุกคิว)
+- ความปลอดภัย: ไม่ใช้ shell, argument คงที่, บังคับ demuxer MP4/MOV + `protocol_whitelist file`, env ว่าง, kill ทั้ง process group, ไม่แปลงไฟล์ใหญ่กว่า 4096×2304 หรือยาวเกิน 30 นาที
+- local storage กับ transcoder ต้องเห็นโฟลเดอร์ media เดียวกัน (compose ปัจจุบันไม่มี volume ของ media ให้ service ใดเลย ใช้ S3)
 
 ## Routes (mount ใต้ `/api/v1/workspaces/{workspaceID}` หลัง `workspace.Resolve`)
 

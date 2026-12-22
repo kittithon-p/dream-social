@@ -110,6 +110,8 @@ type Reports struct {
 	// the counts YouTube reports: no computed engagements, no period differences, and they stay out of totals,
 	// comparisons, rankings and best times.
 	YouTubeApproved bool
+	// FontDir holds fonts for PDF exports in scripts the built-in font lacks (ANALYTICS_FONT_DIR); may be empty.
+	FontDir string
 }
 
 // excluded lists the platforms left out of anything that combines or derives numbers.

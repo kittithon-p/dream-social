@@ -19,6 +19,13 @@ import (
 // Topics.
 const (
 	TopicEmailSend = "email.send"
+	// TopicMediaTranscode converts one video (internal/media).
+	TopicMediaTranscode = "media.transcode"
+)
+
+// QueueMedia is the Asynq queue of video conversions, apart from everything that sends posts.
+const (
+	QueueMedia = "media"
 )
 
 // TaskType is the single Asynq task type that carries outbox event ids.

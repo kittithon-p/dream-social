@@ -31,6 +31,9 @@ func main() {
 }
 
 func run() error {
+	if err := hideProcess(); err != nil {
+		return fmt.Errorf("protect process: %w", err)
+	}
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
 	rt, err := app.Bootstrap(ctx, "worker")
@@ -53,7 +56,7 @@ func run() error {
 	proc := &outbox.Processor{Pool: rt.Pool, Log: rt.Log, Handlers: jobs.Handlers(rt.Keys, mailer, content.Media, content.Integrations, content.Automation)}
 	srv := asynq.NewServer(rt.RedisOpt, asynq.Config{
 		Concurrency:     rt.Cfg.WorkerConcurrency,
-		Queues:          map[string]int{"critical": 6, "default": 3, "low": 1},
+		Queues:          rt.Cfg.WorkerQueues,
 		ShutdownTimeout: 25 * time.Second,
 		Logger:          asynqLogger{rt},
 		RetryDelayFunc:  jobs.RetryDelay,

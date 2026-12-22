@@ -17,6 +17,7 @@ import (
 // Table is what an export shows. Cells are string, int64 or nil (N/A).
 type Table struct {
 	Title   string
+	Lang    string // the reader's language; chooses the shapes of Han characters in PDF
 	Notes   []string
 	Empty   string   // said when there are no rows
 	Keys    []string // stable column keys, the same in every language
@@ -45,7 +46,7 @@ func text(locale, key string) string {
 
 // PostTable lays out the posts of a period in the reader's language.
 func PostTable(posts []*Post, from, to time.Time, simulated bool, locale string) Table {
-	t := Table{Title: text(locale, "title") + " · " + from.Format(time.DateOnly) + " – " + to.Format(time.DateOnly),
+	t := Table{Lang: locales.Normalize(locale), Title: text(locale, "title") + " · " + from.Format(time.DateOnly) + " – " + to.Format(time.DateOnly),
 		Notes: []string{text(locale, "note_na")}, Empty: text(locale, "no_data"), Keys: postColumns}
 	for _, k := range postColumns {
 		t.Headers = append(t.Headers, text(locale, "column."+k))

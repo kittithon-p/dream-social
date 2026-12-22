@@ -14,11 +14,14 @@ import (
 	_ "image/png"
 	"io"
 	"os"
+	"path/filepath"
+	"time"
 
 	"github.com/google/uuid"
 	"golang.org/x/image/draw"
 	_ "golang.org/x/image/webp"
 
+	"github.com/kittithon-p/dream-social/internal/outbox"
 	"github.com/kittithon-p/dream-social/internal/platform/db"
 	"github.com/kittithon-p/dream-social/internal/platform/storage"
 	"github.com/kittithon-p/dream-social/internal/store"
@@ -69,7 +72,10 @@ func (s *Service) Process(ctx context.Context, assetID uuid.UUID) error {
 	_ = json.Unmarshal(m.Metadata, &meta)
 	var res processResult
 	if m.Kind == "video" {
-		res, err = s.processVideo(ctx, m, meta)
+		if v, _ := meta["video"].(map[string]any); v["status"] == videoQueued {
+			return nil // the conversion task has it
+		}
+		res, err = s.processVideo(ctx, m)
 	} else {
 		res, err = s.processImage(ctx, m)
 	}
@@ -81,6 +87,9 @@ func (s *Service) Process(ctx context.Context, assetID uuid.UUID) error {
 		}
 		msg := perm.Error()
 		upd.Status, upd.ProcessingError = "failed", &msg
+	}
+	if res.convert && upd.Status == "ready" {
+		upd.Status = "processing"
 	}
 	if res.width > 0 {
 		w, h := int32(res.width), int32(res.height) //nolint:gosec // G115: image/video dimensions
@@ -107,7 +116,14 @@ func (s *Service) Process(ctx context.Context, assetID uuid.UUID) error {
 				return err
 			}
 		}
-		return q.SetMediaProcessed(ctx, upd)
+		if err := q.SetMediaProcessed(ctx, upd); err != nil {
+			return err
+		}
+		if upd.Status != "processing" {
+			return nil
+		}
+		_, err := outbox.Enqueue(ctx, q, &m.WorkspaceID, TopicTranscode, ProcessPayload{AssetID: m.ID}, time.Time{})
+		return err
 	}); err != nil {
 		return err
 	}
@@ -121,6 +137,8 @@ type processResult struct {
 	meta                      map[string]any
 	sha                       []byte
 	duplicateOf               *uuid.UUID
+	convert                   bool // leave the asset processing and queue it for the transcoder
+	info                      VideoInfo
 }
 
 // permanentError marks failures a retry cannot fix (corrupt file).
@@ -229,81 +247,132 @@ func scale(src image.Image, sr image.Rectangle, w, h int) image.Image {
 // errTempFile marks a server that cannot write the temporary copy a video is inspected from.
 const errTempFile = "the server cannot write temporary files, so the video could not be inspected (check the TMPDIR of the worker)"
 
-// tempWriter remembers that writing, not reading, failed.
-type tempWriter struct {
-	f      *os.File
-	failed bool
-}
-
-func (w *tempWriter) Write(p []byte) (int, error) {
-	n, err := w.f.Write(p)
-	w.failed = w.failed || err != nil
-	return n, err
-}
-
-func (s *Service) processVideo(ctx context.Context, m store.MediaAsset, meta map[string]any) (processResult, error) {
+func (s *Service) processVideo(ctx context.Context, m store.MediaAsset) (processResult, error) {
 	res := processResult{meta: map[string]any{"video_processor": s.Video.Name()}}
-	rc, err := s.Store.Get(ctx, m.StorageKey)
-	if err != nil {
-		return res, err
-	}
-	defer func() { _ = rc.Close() }()
-	h := sha256.New()
-	var dst io.Writer = h
-	var tmp *tempWriter
-	name := ""
-	// Without ffmpeg nothing reads a file, so none is written: the containers run with a read-only file system.
-	if _, noTools := s.Video.(Noop); !noTools {
+	// Without local ffmpeg work to do, nothing is written to disk: containers run read-only.
+	_, noTools := s.Video.(Noop)
+	local := !noTools && !s.Cfg.Transcoding
+	var tmp string
+	if local {
+		// One video at a time: this bounds the temp space to MEDIA_MAX_VIDEO_MB.
 		select {
-		case s.temp <- struct{}{}:
-			defer func() { <-s.temp }()
+		case s.slot <- struct{}{}:
+			defer func() { <-s.slot }()
 		case <-ctx.Done():
 			return res, ctx.Err()
 		}
-		f, err := os.CreateTemp("", "ds-media-*")
+		dir, err := os.MkdirTemp("", tempPrefix+"*")
 		if err != nil {
-			s.Log.ErrorContext(ctx, "cannot create a temp file", "err", err)
+			s.Log.ErrorContext(ctx, "cannot create a temp directory", "err", err)
 			return res, &permanentError{errTempFile}
 		}
-		defer func() { _ = f.Close(); _ = os.Remove(f.Name()) }()
-		tmp, name = &tempWriter{f: f}, f.Name()
-		dst = io.MultiWriter(tmp, h)
-	}
-	if _, err := io.Copy(dst, io.LimitReader(rc, s.Cfg.MaxVideoBytes+1)); err != nil {
-		if tmp != nil && tmp.failed {
-			s.Log.ErrorContext(ctx, "cannot write a temp file", "err", err)
-			return res, &permanentError{errTempFile}
+		defer func() { _ = os.RemoveAll(dir) }()
+		tmp = filepath.Join(dir, "in.mp4")
+		if err := s.download(ctx, m.StorageKey, tmp); err != nil {
+			var disk *os.PathError
+			if errors.As(err, &disk) && disk.Op == "write" {
+				s.Log.ErrorContext(ctx, "cannot write a temp file", "err", err)
+				return res, &permanentError{errTempFile}
+			}
+			return res, err
 		}
-		return res, err
 	}
-	res.sha = h.Sum(nil)
 	if len(m.Sha256) == 0 {
+		var err error
+		if res.sha, err = s.hashObject(ctx, m.StorageKey); err != nil {
+			return res, err
+		}
 		if d, err := s.q().FindDuplicateMedia(ctx, store.FindDuplicateMediaParams{BrandID: m.BrandID, Sha256: res.sha, ID: m.ID}); err == nil {
 			res.duplicateOf = &d.ID
 		} else if !db.IsNotFound(err) {
 			return res, err
 		}
-	} else {
-		res.sha = nil
 	}
-	info, err := s.Video.Probe(ctx, name)
+	if noTools && !s.Cfg.Transcoding {
+		res.meta["ffprobe"] = "unavailable"
+		res.meta["video"] = state(videoUnconverted, "ffmpeg_missing", nil)
+		return res, nil
+	}
+	if s.Cfg.Transcoding {
+		// The transcoder has ffmpeg and its own memory limit; this process does not open the file.
+		res.meta["video"], res.convert = state(videoQueued, "", nil), true
+		return res, nil
+	}
+	plan, err := s.analyse(ctx, m.StorageKey, tmp, &res)
+	if err != nil || plan == nil {
+		return res, err
+	}
+	res.meta["video"] = state(videoUnconverted, "transcoding_disabled", plan)
+	return res, nil
+}
+
+// analyse probes a downloaded video and renders its poster into res. It returns the plan when the video needs work
+// that may be done; nil means res already says how it ended.
+func (s *Service) analyse(ctx context.Context, key, file string, res *processResult) (*Plan, error) {
+	info, err := s.Video.Probe(ctx, file)
 	switch {
 	case errors.Is(err, ErrProbeUnavailable):
 		res.meta["ffprobe"] = "unavailable"
-		return res, nil
+		res.meta["video"] = state(videoUnconverted, "ffmpeg_missing", nil)
+		return nil, nil
+	case errors.Is(err, errInterrupted):
+		return nil, err
 	case err != nil:
-		return res, &permanentError{"video cannot be read: " + err.Error()}
+		res.meta["video"] = state(videoFailed, "unreadable", nil)
+		return nil, &permanentError{videoMessages["unreadable"]}
 	}
 	res.meta["ffprobe"] = info
-	res.width, res.height, res.durationMs = info.Width, info.Height, info.DurationMs
-	if frame, err := s.Video.Thumbnail(ctx, name); err == nil {
-		if img, _, err := image.Decode(bytes.NewReader(frame)); err == nil {
-			res.variants, err = s.renderVariants(ctx, m.StorageKey, img, nil)
-			if err != nil {
-				return res, err
-			}
+	res.info, res.width, res.height, res.durationMs = info, info.Width, info.Height, info.DurationMs
+	plan := PlanFor(info)
+	if info.TooLarge() {
+		// Not even a poster: the point of the limit is not to decode this file.
+		res.meta["video"] = state(videoUnconverted, "too_large", &plan)
+		if plan.Action == ActionNone {
+			res.meta["video"] = state(videoOK, "", nil)
 		}
+		return nil, nil
 	}
-	_ = meta
-	return res, nil
+	if err := s.poster(ctx, key, file, res); err != nil {
+		return nil, err
+	}
+	if plan.Action == ActionNone {
+		res.meta["video"] = state(videoOK, "", nil)
+		return nil, nil
+	}
+	return &plan, nil
+}
+
+// poster stores a still frame and its thumbnail; a video without one is still usable.
+func (s *Service) poster(ctx context.Context, key, file string, res *processResult) error {
+	frame, err := s.Video.Thumbnail(ctx, file)
+	if errors.Is(err, errInterrupted) {
+		return err
+	}
+	if err != nil {
+		return nil //nolint:nilerr // no poster
+	}
+	img, _, err := image.Decode(bytes.NewReader(frame))
+	if err != nil {
+		return nil //nolint:nilerr // no poster
+	}
+	if res.variants, err = s.renderVariants(ctx, key, img, nil); err != nil {
+		return err
+	}
+	vk := storage.VariantKey(key, "poster", "jpg")
+	if err := s.Store.Put(ctx, vk, bytes.NewReader(frame), int64(len(frame)), "image/jpeg"); err != nil {
+		return err
+	}
+	res.variants["poster"] = Variant{Key: vk, Width: img.Bounds().Dx(), Height: img.Bounds().Dy(), MimeType: "image/jpeg", SizeBytes: len(frame)}
+	return nil
+}
+
+func (s *Service) hashObject(ctx context.Context, key string) ([]byte, error) {
+	rc, err := s.Store.Get(ctx, key)
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = rc.Close() }()
+	h := sha256.New()
+	_, err = io.Copy(h, io.LimitReader(rc, s.Cfg.MaxVideoBytes+1))
+	return h.Sum(nil), err
 }

@@ -150,3 +150,25 @@ func TestCheckCapabilities(t *testing.T) {
 		t.Error("281 chars accepted for X")
 	}
 }
+
+// A video that was kept as uploaded is a warning, not an error: most platforms may still take it.
+func TestUnconvertedVideoWarns(t *testing.T) {
+	if got := UnconvertedReason([]byte(`{"video":{"status":"unconverted","reason":"ffmpeg_missing"}}`)); got != "ffmpeg_missing" {
+		t.Fatal(got)
+	}
+	for _, meta := range []string{`{"video":{"status":"converted"}}`, `{}`, ``} {
+		if got := UnconvertedReason([]byte(meta)); got != "" {
+			t.Fatalf("%q = %q", meta, got)
+		}
+	}
+	acct := uuid.New()
+	c := Content{Caption: "x", Targets: []Target{{SocialAccountID: acct, Provider: social.Facebook, Format: "feed"}},
+		Media: []Media{{AssetID: uuid.New(), Kind: "video", Status: "ready", Unconverted: "ffmpeg_missing"}}}
+	_, issues := Check(c, "", true)
+	for _, i := range issues {
+		if i.Code == "video_not_converted" && i.Severity == SeverityWarning {
+			return
+		}
+	}
+	t.Fatalf("issues = %+v", issues)
+}

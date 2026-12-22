@@ -63,7 +63,7 @@ Requirement อ้างอิง FR ใน [docs/FUNCTIONAL_REQUIREMENTS.md](do
 | P2-03 | Mock provider 🧪 (ok/fail/retry/ratelimit/auth/timeout/lost/comment-fail) | ✅ 🧪 | `internal/social/mock`; ใช้ใน scenario tests ทั้งหมด |
 | P2-04 | Posts API: draft, versions (immutable), duplicate, overrides, UTM, preview, capability validation | ✅ | `TestPostDraftVersionsAndIsolation`, `TestCapabilityValidationBlocksSubmit`, compose tests |
 | P2-05 | Media library: presigned upload S3/R2/local, magic-byte, size limit, thumbnail + variants, sha256 dedupe, folders/tags | ✅ (S3 ทดสอบกับ SigV4 fake; MinIO image ดึงไม่ได้ในเครื่องนี้) | `TestMediaUploadProcessDuplicateAndQuarantine`, `TestMediaSignedURLExpiry`, `TestMediaTenantAndBrandIsolation` |
-| P2-06 | FFmpeg transcode + ffprobe | ⏳ กำลังทำ | แปลงวิดีโอเป็นส่วนเสริม (`VIDEO_TRANSCODING`) ยังแก้ตามรีวิวอยู่; **บั๊กที่รู้แล้ว:** ใน Docker worker เขียนไฟล์ชั่วคราวไม่ได้ วิดีโอจึงค้างที่ "กำลังประมวลผล" |
+| P2-06 | FFmpeg transcode + ffprobe (ส่วนเสริม `VIDEO_TRANSCODING`, container แยก) | ✅ | HEVC .mov → H.264 MP4 ผ่าน container จริงแบบ read-only; ยังไม่เคยทดสอบกรณี container ถูกฆ่าเพราะหน่วยความจำเต็มจริง |
 | P2-07 | Approval workflow: multi-level, ผูก version, AI ห้ามอนุมัติ, automatic/risk-based, `require_different_approver` | ✅ | `TestApprovalReapprovalAfterEdit`, `TestAIAgentCannotApprove`, `TestMultiLevelApprovalDifferentPeople`, `TestAutomaticAndRiskBasedApproval` |
 | P2-08 | Scheduling engine: rules (120 นาที, Reels 45 นาที, daily limit, blackout, holiday, duplicate, expiry), slots, next available slot | ✅ | `TestEvaluateRules` (26 cases), `TestResolveLocal` (DST), `TestConcurrentReservationGetsDistinctSlots` |
 | P2-09 | Queue control: pause/resume ราย brand/account/ประเภท, emergency stop | ✅ | `TestQueuePauseAndResume`, `TestMatchPause` |
@@ -107,7 +107,7 @@ Requirement อ้างอิง FR ใน [docs/FUNCTIONAL_REQUIREMENTS.md](do
 | P5-03 | Automation engine (10 triggers, conditions, 8 actions, ประวัติ, dry run, กันลูปและซ้ำ) | ✅ 🧪 | `internal/automation`; generate_media และ Google Sheets ยังไม่ทำ |
 | P5-04 | เตือนกำหนดการ TCAS (ส่วนเสริม ปิดไว้: `ENABLE_TCAS`) | ✅ 🧪 | `TestPlanOffsets`, `TestPlanUnknownAndEarlyClosingTime` (ไม่เดาเวลาปิด) |
 | P5-05 | หน้าเว็บ AI + ตัวช่วยเขียน | ✅ | ผลตรวจข้อเท็จจริงบนหน้าจอดูกับคำตอบจำลอง |
-| P5-06 | หน้าเว็บ Automation | ⏳ | เขียนแล้ว กำลังตรวจในเบราว์เซอร์ |
+| P5-06 | หน้าเว็บ Automation | ✅ | กฎ `post_published` ทำงานจริงกับบัญชีจำลอง; ปุ่มลองใหม่ดูกับคำตอบจำลอง |
 
 ## Phase 6 — Analytics (โค้ด ✅ 🧪)
 
@@ -122,7 +122,7 @@ Requirement อ้างอิง FR ใน [docs/FUNCTIONAL_REQUIREMENTS.md](do
 | ID | งาน | สถานะ | หลักฐาน / สิ่งที่ยังขาด |
 |---|---|---|---|
 | I18N-01 | ระบบภาษา 14 ภาษา, ขวาไปซ้าย, พหูพจน์, ตัวเลือกภาษา | ✅ | `npm run i18n:check`, [docs/TRANSLATING.md](docs/TRANSLATING.md) |
-| I18N-02 | ข้อความจากเซิร์ฟเวอร์เป็น code แปลได้ | ⏳ | เสร็จสำหรับโพสต์ ตารางเวลา สื่อ บัญชี และการแจ้งเตือน; ส่วนที่เหลือรอรีวิว |
+| I18N-02 | ข้อความจากเซิร์ฟเวอร์เป็น code แปลได้ | ✅ | `internal/locales/thai_test.go` กันข้อความไทยใหม่ใน Go; แถวเก่าในฐานข้อมูลยังแสดงข้อความเดิม |
 | I18N-03 | คำแปล zh-Hans, es, pt-BR, fr, de, ja, ko, id, vi, ar, hi, ru | ⏳ ยังไม่เริ่ม | ตอนนี้มีข้อความเฉพาะอังกฤษและไทย |
 
 ## Phase 7 — Production ⏳ · Phase 8 — SaaS ⏳

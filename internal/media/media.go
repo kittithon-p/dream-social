@@ -37,6 +37,8 @@ type Config struct {
 	URLTTL         time.Duration // default signed GET lifetime (MEDIA_URL_TTL, default 6h)
 	UploadTTL      time.Duration // presigned PUT lifetime, default 15m
 	MaxImagePixels int64         // decompression-bomb guard, default 80 MP
+	// Transcoding queues videos for the transcoder (VIDEO_TRANSCODING). Off: videos are only inspected.
+	Transcoding bool
 }
 
 func (c *Config) defaults() {
@@ -59,7 +61,7 @@ func (c *Config) defaults() {
 
 // ConfigFrom maps the application config.
 func ConfigFrom(c config.MediaConfig) Config {
-	return Config{MaxImageBytes: c.MaxImageBytes, MaxVideoBytes: c.MaxVideoBytes, URLTTL: c.URLTTL}
+	return Config{MaxImageBytes: c.MaxImageBytes, MaxVideoBytes: c.MaxVideoBytes, URLTTL: c.URLTTL, Transcoding: c.Transcoding}
 }
 
 // Service holds dependencies of the media API and worker handler.
@@ -70,8 +72,7 @@ type Service struct {
 	Video VideoProcessor
 	Log   *slog.Logger
 	now   func() time.Time
-	// temp is held while a video has a temporary copy, which bounds the temp space to one video (MEDIA_MAX_VIDEO_MB).
-	temp chan struct{}
+	slot  chan struct{} // held while converting
 }
 
 // New builds the service. video may be nil (NewVideoProcessor() picks ffmpeg when installed, else a no-op).
@@ -80,10 +81,11 @@ func New(pool *pgxpool.Pool, st storage.Storage, cfg Config, video VideoProcesso
 	if video == nil {
 		video = NewVideoProcessor()
 	}
+	cleanTemp()
 	if log == nil {
 		log = slog.Default()
 	}
-	return &Service{Pool: pool, Store: st, Cfg: cfg, Video: video, Log: log, now: time.Now, temp: make(chan struct{}, 1)}
+	return &Service{Pool: pool, Store: st, Cfg: cfg, Video: video, Log: log, now: time.Now, slot: make(chan struct{}, 1)}
 }
 
 // OpenStorage builds the configured driver. publicBaseURL is the origin browsers use to reach /api (APP_URL) and
@@ -144,6 +146,7 @@ func (s *Service) FileHandler() http.Handler {
 // RegisterHandlers adds the media outbox handlers (call from internal/jobs).
 func (s *Service) RegisterHandlers(m map[string]outbox.Handler) {
 	m[TopicProcess] = s.HandleProcessEvent
+	m[TopicTranscode] = s.HandleTranscodeEvent
 }
 
 // SignedURL returns a GET URL for a stored object (publishing engine: providers that pull media by URL).
@@ -192,17 +195,19 @@ type AssetDTO struct {
 	Metadata        json.RawMessage    `json:"metadata"`
 	Variants        map[string]Variant `json:"variants"`
 	ProcessingError *string            `json:"processing_error"`
-	URL             *string            `json:"url"`
-	ThumbnailURL    *string            `json:"thumbnail_url"`
-	URLExpiresAt    *time.Time         `json:"url_expires_at"`
-	CreatedAt       time.Time          `json:"created_at"`
-	UpdatedAt       time.Time          `json:"updated_at"`
+	// Warning is a code about the installation, such as "transcoder_not_responding".
+	Warning      string     `json:"warning,omitempty"`
+	URL          *string    `json:"url"`
+	ThumbnailURL *string    `json:"thumbnail_url"`
+	URLExpiresAt *time.Time `json:"url_expires_at"`
+	CreatedAt    time.Time  `json:"created_at"`
+	UpdatedAt    time.Time  `json:"updated_at"`
 }
 
 func (s *Service) toDTO(ctx context.Context, a store.MediaAsset, ttl time.Duration) AssetDTO {
 	dto := AssetDTO{ID: a.ID, BrandID: a.BrandID, FolderID: a.FolderID, Kind: a.Kind, Purpose: a.Purpose, Status: a.Status, StorageDriver: a.StorageDriver,
 		StorageKey: a.StorageKey, OriginalName: a.OriginalName, MimeType: a.MimeType, SizeBytes: a.SizeBytes, Width: a.Width, Height: a.Height,
-		DurationMs: a.DurationMs, DuplicateOf: a.DuplicateOf, AltText: a.AltText, Tags: a.Tags, Metadata: a.Metadata, ProcessingError: a.ProcessingError,
+		DurationMs: a.DurationMs, DuplicateOf: a.DuplicateOf, AltText: a.AltText, Tags: a.Tags, Metadata: a.Metadata, ProcessingError: a.ProcessingError, Warning: s.warning(ctx, a),
 		CreatedAt: a.CreatedAt, UpdatedAt: a.UpdatedAt, Variants: map[string]Variant{}}
 	if len(a.Sha256) > 0 {
 		dto.SHA256 = hex.EncodeToString(a.Sha256)

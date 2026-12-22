@@ -3,6 +3,7 @@ package analytics
 import (
 	"bytes"
 	"context"
+	"errors"
 	"net/http"
 	"strconv"
 	"time"
@@ -11,6 +12,7 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/kittithon-p/dream-social/internal/identity"
+	"github.com/kittithon-p/dream-social/internal/locales"
 	"github.com/kittithon-p/dream-social/internal/platform/httpx"
 	"github.com/kittithon-p/dream-social/internal/rbac"
 	"github.com/kittithon-p/dream-social/internal/scheduling"
@@ -82,6 +84,23 @@ func (r *Reports) viewerZone(ctx context.Context, workspaceID uuid.UUID) string 
 		return w.Timezone
 	}
 	return scheduling.DefaultTimezone
+}
+
+// exportError tells the reader why a PDF cannot be written and what to do instead.
+func exportError(err error, locale string) error {
+	var fe *FontError
+	if !errors.As(err, &fe) {
+		return err
+	}
+	code := "pdf_font_missing"
+	if fe.Unsupported {
+		code = "pdf_script_unsupported"
+	}
+	message, ok := locales.T(locale, "reports.analytics."+code, map[string]any{"detail": fe.Script}, "")
+	if !ok {
+		message = fe.Error()
+	}
+	return httpx.Unprocessable(code, message)
 }
 
 // viewerLocale is the language of whoever is asking; unknown or empty means English.
@@ -266,7 +285,7 @@ func (r *Reports) handleExport(w http.ResponseWriter, req *http.Request) error {
 	}{
 		"csv":  {"text/csv; charset=utf-8", func(b *bytes.Buffer, t Table) error { return WriteCSV(b, t) }},
 		"xlsx": {"application/vnd.openxmlformats-officedocument.spreadsheetml.sheet", func(b *bytes.Buffer, t Table) error { return WriteXLSX(b, t) }},
-		"pdf":  {"application/pdf", func(b *bytes.Buffer, t Table) error { return WritePDF(b, t) }},
+		"pdf":  {"application/pdf", func(b *bytes.Buffer, t Table) error { return WritePDFFonts(b, t, r.FontDir) }},
 	}
 	kind, ok := writers[format]
 	if !ok {
@@ -286,7 +305,7 @@ func (r *Reports) handleExport(w http.ResponseWriter, req *http.Request) error {
 		return httpx.Validation{"headings": "must be keys or left out"}.Err()
 	}
 	if err := kind.write(&buf, table); err != nil {
-		return err
+		return exportError(err, viewerLocale(req))
 	}
 	w.Header().Set("Content-Type", kind.contentType)
 	w.Header().Set("Content-Disposition", `attachment; filename="dream-social-`+f.From.Format(time.DateOnly)+"_"+f.To.Format(time.DateOnly)+"."+format+`"`)

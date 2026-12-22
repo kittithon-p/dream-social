@@ -42,7 +42,7 @@ func (r *Relay) RelayOnce(ctx context.Context) (int, error) {
 		for _, ev := range events {
 			payload, _ := json.Marshal(TaskPayload{EventID: ev.ID})
 			_, err := r.Queue.EnqueueContext(ctx, asynq.NewTask(TaskType, payload), asynq.TaskID(ev.ID.String()), asynq.MaxRetry(r.TaskRetries),
-				asynq.Queue(QueueFor(ev.Topic)), asynq.Timeout(2*time.Minute), asynq.Retention(24*time.Hour))
+				asynq.Queue(QueueFor(ev.Topic)), asynq.Timeout(timeoutFor(ev.Topic)), asynq.Retention(24*time.Hour))
 			switch {
 			case err == nil, errors.Is(err, asynq.ErrTaskIDConflict):
 				if err := q.MarkOutboxDispatched(ctx, ev.ID); err != nil {
@@ -74,9 +74,20 @@ func QueueFor(topic string) string {
 	switch topic {
 	case TopicEmailSend:
 		return "critical"
+	case TopicMediaTranscode:
+		return QueueMedia
 	default:
 		return "default"
 	}
+}
+
+// timeoutFor limits one attempt. Video conversions run long but must end before RequeueStale (30 minutes) would hand
+// the event out again.
+func timeoutFor(topic string) time.Duration {
+	if topic == TopicMediaTranscode {
+		return 29 * time.Minute
+	}
+	return 2 * time.Minute
 }
 
 func ptr[T any](v T) *T { return &v }

@@ -514,7 +514,11 @@
     "pickerSelected": "เลือกแล้ว {count} ไฟล์",
     "pickerConfirm": "แนบสื่อที่เลือก",
     "select": "เลือก {name}",
-    "preview": "ดูตัวอย่าง {name}"
+    "preview": "ดูตัวอย่าง {name}",
+    "warnings": {
+      "transcoder_not_responding": "วิดีโอนี้รอแปลงไฟล์ แต่ไม่มีตัวแปลงไฟล์ทำงานอยู่ เริ่มได้ด้วยคำสั่ง: docker compose --profile video up -d"
+    },
+    "needsAttention": "ต้องตรวจสอบ"
   },
   "campaigns": {
     "title": "แคมเปญ",

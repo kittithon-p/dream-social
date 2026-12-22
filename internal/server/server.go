@@ -87,7 +87,7 @@ func New(d Deps) http.Handler {
 		approvalSvc.Routes(r)
 		notifier.Routes(r)
 		integrationsSvc.Routes(r)
-		(&analytics.Reports{Pool: d.Pool, YouTubeApproved: d.Cfg.Analytics.YouTubeApproved}).Routes(r)
+		(&analytics.Reports{Pool: d.Pool, YouTubeApproved: d.Cfg.Analytics.YouTubeApproved, FontDir: d.Cfg.Analytics.FontDir}).Routes(r)
 		if d.AI != nil {
 			d.AI.Routes(r)
 		}

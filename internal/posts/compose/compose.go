@@ -60,6 +60,22 @@ type Media struct {
 	Width           int            `json:"-"`
 	Height          int            `json:"-"`
 	DurationMs      int            `json:"-"`
+	// Unconverted is why a video was kept as uploaded although platforms may refuse it (see internal/media).
+	Unconverted string `json:"-"`
+}
+
+// UnconvertedReason reads that reason from a media asset's metadata; "" when the file is fine or not a video.
+func UnconvertedReason(metadata []byte) string {
+	var m struct {
+		Video struct {
+			Status string `json:"status"`
+			Reason string `json:"reason"`
+		} `json:"video"`
+	}
+	if json.Unmarshal(metadata, &m) != nil || m.Video.Status != "unconverted" {
+		return ""
+	}
+	return m.Video.Reason
 }
 
 // Content is everything that defines a post version.
@@ -508,6 +524,9 @@ func Check(c Content, campaignUTM string, strict bool) ([]Rendered, []Issue) {
 			if strict && md.Status != "ready" {
 				add(&r, SeverityError, "media_not_ready", "", map[string]any{"status": md.Status})
 			}
+			if md.Unconverted != "" {
+				add(&r, SeverityWarning, "video_not_converted", "", map[string]any{"reason": md.Unconverted})
+			}
 		}
 		if t.Provider != social.Mock && mErr == nil {
 			capKey := social.CapabilityKey(t.Provider, t.Format)
@@ -609,7 +628,8 @@ func LoadVersion(ctx context.Context, q *store.Queries, p store.Post, v store.Po
 	}
 	for _, m := range media {
 		cm := Media{AssetID: m.MediaAssetID, TargetAccountID: m.TargetSocialAccountID, Position: int(m.Position), AltText: m.AltText, Kind: m.Kind,
-			Status: m.AssetStatus, MimeType: m.MimeType, SizeBytes: m.SizeBytes}
+			Status: m.AssetStatus, MimeType: m.MimeType, SizeBytes: m.SizeBytes,
+			Unconverted: UnconvertedReason(m.AssetMetadata)}
 		_ = json.Unmarshal(m.Crop, &cm.Crop)
 		if m.Width != nil {
 			cm.Width = int(*m.Width)

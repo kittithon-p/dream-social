@@ -514,7 +514,11 @@
     "pickerSelected": "{count, plural, one {# file selected} other {# files selected}}",
     "pickerConfirm": "Attach selected media",
     "select": "Select {name}",
-    "preview": "Preview {name}"
+    "preview": "Preview {name}",
+    "warnings": {
+      "transcoder_not_responding": "This video is waiting to be converted, but no transcoder is running. Start it with: docker compose --profile video up -d"
+    },
+    "needsAttention": "Needs attention"
   },
   "campaigns": {
     "title": "Campaigns",

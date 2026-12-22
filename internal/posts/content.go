@@ -272,6 +272,7 @@ func resolveOwnership(ctx context.Context, q *store.Queries, wsID, brandID uuid.
 				continue
 			}
 			m.Kind, m.Status, m.MimeType, m.SizeBytes = a.Kind, a.Status, a.MimeType, a.SizeBytes
+			m.Unconverted = compose.UnconvertedReason(a.Metadata)
 			if a.Width != nil {
 				m.Width = int(*a.Width)
 			}

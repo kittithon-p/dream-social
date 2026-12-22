@@ -841,7 +841,7 @@ func (q *Queries) ListCampaigns(ctx context.Context, arg ListCampaignsParams) ([
 }
 
 const listPostMedia = `-- name: ListPostMedia :many
-SELECT pm.id, pm.workspace_id, pm.brand_id, pm.post_version_id, pm.media_asset_id, pm.target_social_account_id, pm.position, pm.alt_text, pm.crop, pm.created_at, m.kind, m.mime_type, m.storage_driver, m.bucket, m.storage_key, m.size_bytes, m.width, m.height, m.duration_ms, m.status AS asset_status
+SELECT pm.id, pm.workspace_id, pm.brand_id, pm.post_version_id, pm.media_asset_id, pm.target_social_account_id, pm.position, pm.alt_text, pm.crop, pm.created_at, m.kind, m.mime_type, m.storage_driver, m.bucket, m.storage_key, m.size_bytes, m.width, m.height, m.duration_ms, m.status AS asset_status, m.metadata AS asset_metadata
 FROM post_media pm JOIN media_assets m ON m.id = pm.media_asset_id WHERE pm.post_version_id = $1 ORDER BY pm.target_social_account_id NULLS FIRST, pm.position
 `
 
@@ -866,6 +866,7 @@ type ListPostMediaRow struct {
 	Height                *int32          `json:"height"`
 	DurationMs            *int32          `json:"duration_ms"`
 	AssetStatus           string          `json:"asset_status"`
+	AssetMetadata         json.RawMessage `json:"asset_metadata"`
 }
 
 func (q *Queries) ListPostMedia(ctx context.Context, postVersionID uuid.UUID) ([]ListPostMediaRow, error) {
@@ -898,6 +899,7 @@ func (q *Queries) ListPostMedia(ctx context.Context, postVersionID uuid.UUID) ([
 			&i.Height,
 			&i.DurationMs,
 			&i.AssetStatus,
+			&i.AssetMetadata,
 		); err != nil {
 			return nil, err
 		}

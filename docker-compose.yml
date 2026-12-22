@@ -74,6 +74,7 @@ services:
     entrypoint: ["/app/worker"]
     command: []
     environment:
+      WORKER_QUEUES: critical,default,low # video conversions run in the transcoder
       TMPDIR: /tmp
     volumes:
       # Disk, not memory: the containers are read-only and a video being inspected can be 1 GB. One video at a time.
@@ -85,6 +86,57 @@ services:
       retries: 3
     depends_on:
       migrate: {condition: service_completed_successfully}
+
+  # Optional video conversion: set VIDEO_TRANSCODING=true in .env and start with --profile video. It has its own limits so
+  # that ffmpeg running out of memory can never take down the worker that is sending posts.
+  transcoder:
+    # No "<<: *go-service" on purpose: it would bring the whole .env along.
+    profiles: [video]
+    image: ${DS_TRANSCODER_IMAGE:-dream-social-transcoder:local}
+    build:
+      context: .
+      target: transcoder
+      args:
+        VERSION: ${DS_VERSION:-dev}
+    restart: unless-stopped
+    read_only: true
+    security_opt: ["no-new-privileges:true"]
+    networks: [backend]
+    # Only what converting needs: it opens files from strangers, so it gets no platform, mail or AI secrets.
+    environment:
+      APP_ENV: ${APP_ENV:-production}
+      APP_URL: ${APP_URL:-http://localhost:3000}
+      DATABASE_URL: ${DATABASE_URL:-}
+      REDIS_URL: ${REDIS_URL:-}
+      ENCRYPTION_KEYS: ${ENCRYPTION_KEYS:-}
+      ENCRYPTION_ACTIVE_KEY: ${ENCRYPTION_ACTIVE_KEY:-v1}
+      LOG_LEVEL: ${LOG_LEVEL:-info}
+      MEDIA_DRIVER: ${MEDIA_DRIVER:-local}
+      MEDIA_LOCAL_DIR: ${MEDIA_LOCAL_DIR:-./var/media}
+      MEDIA_MAX_VIDEO_MB: ${MEDIA_MAX_VIDEO_MB:-1024}
+      S3_BUCKET: ${S3_BUCKET:-dream-social-media}
+      S3_REGION: ${S3_REGION:-ap-southeast-1}
+      S3_ENDPOINT: ${S3_ENDPOINT:-}
+      S3_ACCESS_KEY_ID: ${S3_ACCESS_KEY_ID:-}
+      S3_SECRET_ACCESS_KEY: ${S3_SECRET_ACCESS_KEY:-}
+      S3_FORCE_PATH_STYLE: ${S3_FORCE_PATH_STYLE:-false}
+      VIDEO_TRANSCODING: "true"
+      WORKER_QUEUES: media
+      WORKER_CONCURRENCY: "1"
+      TMPDIR: /tmp
+    mem_limit: ${TRANSCODER_MEMORY:-2g}
+    cpus: ${TRANSCODER_CPUS:-2}
+    volumes:
+      - transcodertmp:/tmp # disk, not memory: a video and its copy can be several GB
+    healthcheck:
+      test: ["CMD", "/app/api", "healthcheck", "http://127.0.0.1:8081/healthz"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+    depends_on:
+      migrate: {condition: service_completed_successfully}
+      postgres: {condition: service_healthy}
+      redis: {condition: service_healthy}
 
   scheduler:
     <<: *go-service
@@ -144,6 +196,7 @@ volumes:
   redisdata:
   caddydata:
   workertmp:
+  transcodertmp:
 
 networks:
   backend:

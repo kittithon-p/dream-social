@@ -23,7 +23,7 @@ Dream Social is a social media manager you host yourself. Write a post once, ada
 
 The interface is available in English and Thai. It is built for 14 languages; the other 12 are not translated yet. A few server messages are still only in Thai.
 
-Known problem: in the Docker setup, uploaded videos stay in "processing". Images work.
+Videos are published as they were uploaded, **including any location the camera saved in the file**, unless you switch on video conversion (`VIDEO_TRANSCODING`, see `.env.example`). Conversion also makes the file fit what the platforms accept.
 
 ## Try it on your computer
 
@@ -47,7 +47,7 @@ Sign in, create a brand, then add a **mock account** under Social Accounts to tr
 
 ## Run it on a server
 
-[docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) describes a setup with Docker Compose and automatic HTTPS on one server (in Thai). The configuration has been validated, but a complete production installation has not been tested yet.
+[docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) describes a setup with Docker Compose and automatic HTTPS on one server (in Thai). Images and videos need S3-compatible storage there. The configuration has been validated, but a complete production installation has not been tested yet.
 
 To publish for real you need your own developer app or credentials on each platform. Some, such as Meta and TikTok, review the app first. [docs/SOCIAL_API_MATRIX.md](docs/SOCIAL_API_MATRIX.md) lists what each platform allows and requires. Posting also has to be allowed twice: `ALLOW_REAL_PUBLISHING=true` for the server, and live mode for each account.
 

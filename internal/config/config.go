@@ -6,8 +6,10 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"maps"
 	"net/netip"
 	"net/url"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -46,6 +48,8 @@ type Config struct {
 
 	AuditRetention    time.Duration
 	WorkerConcurrency int
+	// WorkerQueues are the Asynq queues this worker consumes, with their weights (WORKER_QUEUES).
+	WorkerQueues map[string]int
 
 	Mail       MailConfig
 	Google     GoogleConfig
@@ -70,6 +74,7 @@ type MediaConfig struct {
 	URLTTL         time.Duration
 	MaxImageBytes  int64
 	MaxVideoBytes  int64
+	Transcoding    bool // queue videos for the transcoder (needs a worker that consumes the "media" queue)
 }
 
 // AnalyticsConfig controls metric collection. Collectors call real platforms, so every switch is off by default.
@@ -79,6 +84,7 @@ type AnalyticsConfig struct {
 	Pinterest       bool // Pinterest restricts storing API data; the operator decides that their use is covered
 	YouTubeApproved bool // YouTube allows derived metrics only to developers it has approved
 	RetentionDays   int
+	FontDir         string // fonts for PDF export in scripts the built-in font lacks
 }
 
 // PublishingConfig guards real publishing. Real (non-mock) providers are only called when AllowRealPublishing is
@@ -166,7 +172,9 @@ func Load(getenv func(string) string) (*Config, error) {
 		URLTTL:         r.duration("MEDIA_URL_TTL", 6*time.Hour),
 		MaxImageBytes:  int64(r.integer("MEDIA_MAX_IMAGE_MB", 20)) << 20,
 		MaxVideoBytes:  int64(r.integer("MEDIA_MAX_VIDEO_MB", 1024)) << 20,
+		Transcoding:    r.boolean("VIDEO_TRANSCODING", false),
 	}
+	c.WorkerQueues = r.queues("WORKER_QUEUES")
 	c.Publishing = PublishingConfig{
 		AllowRealPublishing: r.boolean("ALLOW_REAL_PUBLISHING", false),
 		AllowMockProvider:   r.boolean("ALLOW_MOCK_PROVIDER", c.Env != EnvProduction),
@@ -178,7 +186,7 @@ func Load(getenv func(string) string) (*Config, error) {
 	}
 	c.Analytics = AnalyticsConfig{Collect: r.boolean("ANALYTICS_COLLECT_ENABLED", false), PaidReads: r.boolean("ANALYTICS_COLLECT_X", false),
 		Pinterest: r.boolean("ANALYTICS_COLLECT_PINTEREST", false), YouTubeApproved: r.boolean("ANALYTICS_YOUTUBE_APPROVED", false),
-		RetentionDays: r.integer("ANALYTICS_RETENTION_DAYS", 730)}
+		RetentionDays: r.integer("ANALYTICS_RETENTION_DAYS", 730), FontDir: r.str("ANALYTICS_FONT_DIR", "")}
 	if c.Analytics.RetentionDays < 30 {
 		r.errs = append(r.errs, fmt.Errorf("ANALYTICS_RETENTION_DAYS: must be at least 30, got %d", c.Analytics.RetentionDays))
 	}
@@ -407,4 +415,25 @@ func (r *reader) keyring(keysVar, activeVar string) (map[string][]byte, string) 
 		}
 	}
 	return keys, active
+}
+
+// queueWeights are the Asynq queues and how often each is served. "media" holds video conversions.
+var queueWeights = map[string]int{"critical": 6, "default": 3, "low": 1, "media": 1}
+
+// queues reads a comma separated list of queue names; empty means every queue.
+func (r *reader) queues(key string) map[string]int {
+	names := r.list(key)
+	if len(names) == 0 {
+		return maps.Clone(queueWeights)
+	}
+	out := map[string]int{}
+	for _, n := range names {
+		weight, ok := queueWeights[n]
+		if !ok {
+			r.errs = append(r.errs, fmt.Errorf("%s: unknown queue %q (known: %s)", key, n, strings.Join(slices.Sorted(maps.Keys(queueWeights)), ", ")))
+			continue
+		}
+		out[n] = weight
+	}
+	return out
 }

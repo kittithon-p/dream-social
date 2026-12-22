@@ -130,7 +130,7 @@ INSERT INTO post_media (workspace_id, brand_id, post_version_id, media_asset_id,
 VALUES (@workspace_id, @brand_id, @post_version_id, @media_asset_id, sqlc.narg(target_social_account_id), @position, @alt_text, @crop);
 
 -- name: ListPostMedia :many
-SELECT pm.*, m.kind, m.mime_type, m.storage_driver, m.bucket, m.storage_key, m.size_bytes, m.width, m.height, m.duration_ms, m.status AS asset_status
+SELECT pm.*, m.kind, m.mime_type, m.storage_driver, m.bucket, m.storage_key, m.size_bytes, m.width, m.height, m.duration_ms, m.status AS asset_status, m.metadata AS asset_metadata
 FROM post_media pm JOIN media_assets m ON m.id = pm.media_asset_id WHERE pm.post_version_id = $1 ORDER BY pm.target_social_account_id NULLS FIRST, pm.position;
 
 -- name: CreateCampaign :one

@@ -68,11 +68,25 @@ Metrics ของโพสต์และบัญชี, รายงาน, be
 
 หัวรายงาน หัวคอลัมน์ หมายเหตุ และข้อความ best times อยู่ใน `apps/web/i18n/server/<code>.json` (คีย์ `reports.analytics.*`) แสดงตามภาษาของผู้ขอ
 (ไม่มีคำแปล → อังกฤษ). คีย์คอลัมน์คงที่ทุกภาษา: เพิ่ม `headings=keys` เพื่อให้หัวคอลัมน์ของ CSV/XLSX เป็นคีย์ สำหรับโปรแกรมอ่าน.
-PDF ฝังแค่ Sarabun (ไทย + ละติน): ภาษาอื่นที่ใช้อักษรนอกเหนือจากนี้ยังต้องทำเรื่องฟอนต์ก่อน
+### ฟอนต์ของ PDF
+
+Sarabun (ไทย + ละติน) ฝังในโปรแกรม. อักษรอื่นอ่านฟอนต์จาก `ANALYTICS_FONT_DIR` (Docker image เตรียมไว้ที่ `/usr/share/fonts/dreamsocial`
+พร้อมไฟล์ OFL ของแต่ละตัว; ดาวน์โหลดจาก google/fonts ที่ commit ตรึงไว้พร้อม SHA-256 ใน Dockerfile):
+
+| ไฟล์ในโฟลเดอร์ | ใช้กับ |
+|---|---|
+| `NotoSans-Regular.ttf` | ซีริลลิก, กรีก, ละตินที่ Sarabun ไม่มี |
+| `NotoSansDevanagari-Regular.ttf` | ฮินดีและภาษาอื่นที่ใช้เทวนาครี |
+| `NotoSansSC-Regular.ttf` / `JP` / `KR` | จีนตัวย่อ / ญี่ปุ่น / เกาหลี (อักษรจีนเลือกตามข้อความและภาษาผู้ขอ) |
+
+แต่ละข้อความแยกเป็นช่วงตามอักษร และ PDF ฝังเฉพาะ glyph ที่ใช้. ไม่มีฟอนต์ → 422 `pdf_font_missing`;
+อักษรเขียนขวาไปซ้าย (อาหรับ, ฮีบรู ฯลฯ — ยังไม่มี layout) หรืออักษรอื่นที่ไม่รองรับ → 422 `pdf_script_unsupported`; ทั้งสองแนะนำให้ใช้ XLSX.
+Emoji และสัญลักษณ์ที่ไม่มี glyph แสดงเป็นช่องว่าง/กล่อง ไม่ทำให้ export ล้ม. ตัวจีนตัวเต็มใช้รูปอักษรของฟอนต์ SC.
+CSV/XLSX ไม่ต้องใช้ฟอนต์
 
 ## Export และฟอนต์
 
-CSV (UTF-8 BOM, กัน formula injection), XLSX และ PDF เขียนเอง. PDF จัดรูปอักษรไทยด้วย HarfBuzz (`go-text/typesetting`) และฝังฟอนต์ Sarabun
+CSV (UTF-8 BOM, กัน formula injection), XLSX และ PDF เขียนเอง. PDF จัดรูปอักษรด้วย HarfBuzz (`go-text/typesetting`) และฝังฟอนต์ Sarabun
 (SIL OFL 1.1, `fonts/OFL.txt`) จาก https://raw.githubusercontent.com/google/fonts/main/ofl/sarabun/Sarabun-Regular.ttf
 SHA-256 `226d4f368fbc0457990ddef2692679badfd2c1a4e89e5ac4d43c10ba7743b2f1`. ตรวจสระ/วรรณยุกต์ด้วยตาจากภาพ render แล้ว (macOS Quick Look)
 
