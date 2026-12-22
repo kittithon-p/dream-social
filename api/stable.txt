@@ -113,6 +113,7 @@ error schedule_rule_violation
 error scope_escalation
 error self_approval_forbidden
 error self_change
+error series_stopped
 error service_unavailable
 error session_expired
 error session_required
@@ -696,6 +697,7 @@ response GET /api/v1/workspaces/{workspaceID}/calendar 200 data[].post_id string
 response GET /api/v1/workspaces/{workspaceID}/calendar 200 data[].provider string
 response GET /api/v1/workspaces/{workspaceID}/calendar 200 data[].published_at string|null (date-time)
 response GET /api/v1/workspaces/{workspaceID}/calendar 200 data[].scheduled_at string|null (date-time)
+response GET /api/v1/workspaces/{workspaceID}/calendar 200 data[].series_id string|null (uuid)
 response GET /api/v1/workspaces/{workspaceID}/calendar 200 data[].social_account_id string (uuid)
 response GET /api/v1/workspaces/{workspaceID}/calendar 200 data[].status string
 response GET /api/v1/workspaces/{workspaceID}/calendar 200 data[].target_id string (uuid)
@@ -879,6 +881,7 @@ response GET /api/v1/workspaces/{workspaceID}/posts 200 data[].id string (uuid)
 response GET /api/v1/workspaces/{workspaceID}/posts 200 data[].lock_version integer
 response GET /api/v1/workspaces/{workspaceID}/posts 200 data[].providers array
 response GET /api/v1/workspaces/{workspaceID}/posts 200 data[].providers[] string
+response GET /api/v1/workspaces/{workspaceID}/posts 200 data[].series_id string|null (uuid)
 response GET /api/v1/workspaces/{workspaceID}/posts 200 data[].source string
 response GET /api/v1/workspaces/{workspaceID}/posts 200 data[].status string [DRAFT, PENDING_REVIEW, APPROVED, REJECTED, SCHEDULED, QUEUED, PROCESSING, PUBLISHED, PARTIALLY_PUBLISHED, FAILED, UNKNOWN, CANCELLED, EXPIRED, PAUSED]
 response GET /api/v1/workspaces/{workspaceID}/posts 200 data[].status_changed_at string (date-time)
@@ -946,6 +949,7 @@ response GET /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.post.expir
 response GET /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.post.first_published_at string|null (date-time)
 response GET /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.post.id string (uuid)
 response GET /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.post.lock_version integer
+response GET /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.post.series_id string|null (uuid)
 response GET /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.post.source string
 response GET /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.post.status string [DRAFT, PENDING_REVIEW, APPROVED, REJECTED, SCHEDULED, QUEUED, PROCESSING, PUBLISHED, PARTIALLY_PUBLISHED, FAILED, UNKNOWN, CANCELLED, EXPIRED, PAUSED]
 response GET /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.post.status_changed_at string (date-time)
@@ -1242,6 +1246,7 @@ response PATCH /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.post.exp
 response PATCH /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.post.first_published_at string|null (date-time)
 response PATCH /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.post.id string (uuid)
 response PATCH /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.post.lock_version integer
+response PATCH /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.post.series_id string|null (uuid)
 response PATCH /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.post.source string
 response PATCH /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.post.status string [DRAFT, PENDING_REVIEW, APPROVED, REJECTED, SCHEDULED, QUEUED, PROCESSING, PUBLISHED, PARTIALLY_PUBLISHED, FAILED, UNKNOWN, CANCELLED, EXPIRED, PAUSED]
 response PATCH /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.post.status_changed_at string (date-time)
@@ -1573,6 +1578,7 @@ response POST /api/v1/workspaces/{workspaceID}/posts 201 data.post.expires_at st
 response POST /api/v1/workspaces/{workspaceID}/posts 201 data.post.first_published_at string|null (date-time)
 response POST /api/v1/workspaces/{workspaceID}/posts 201 data.post.id string (uuid)
 response POST /api/v1/workspaces/{workspaceID}/posts 201 data.post.lock_version integer
+response POST /api/v1/workspaces/{workspaceID}/posts 201 data.post.series_id string|null (uuid)
 response POST /api/v1/workspaces/{workspaceID}/posts 201 data.post.source string
 response POST /api/v1/workspaces/{workspaceID}/posts 201 data.post.status string [DRAFT, PENDING_REVIEW, APPROVED, REJECTED, SCHEDULED, QUEUED, PROCESSING, PUBLISHED, PARTIALLY_PUBLISHED, FAILED, UNKNOWN, CANCELLED, EXPIRED, PAUSED]
 response POST /api/v1/workspaces/{workspaceID}/posts 201 data.post.status_changed_at string (date-time)
