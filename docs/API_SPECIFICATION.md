@@ -10,7 +10,7 @@
 | รูปแบบข้อมูล | JSON UTF-8; request body ต้องเป็น object เดียว, field ที่ไม่รู้จักถูกปฏิเสธ (`400 invalid_json`), ขนาดสูงสุด 1 MiB |
 | Response สำเร็จ | `{"data": ...}`; รายการแบบ cursor: `{"data": [...], "next_cursor": "<uuid>"\|null}` |
 | Error | `{"error": {"code", "message", "details"?}, "request_id"}` — `code` คงที่ ใช้แปลภาษาฝั่งเว็บ; `details` คือ field → ข้อความ (ชื่อ field ตาม JSON, ซ้อนด้วยจุด เช่น `ai_settings.model`) |
-| เวลา | RFC 3339 UTC (`...Z`) เสมอ; ฝั่ง client แปลงตาม IANA timezone ของผู้ใช้ (ค่าเริ่มต้น `Asia/Bangkok`) |
+| เวลา | RFC 3339 UTC (`...Z`) เสมอ; ฝั่ง client แปลงตาม IANA timezone ของผู้ใช้ (ไม่มีการสมมติเขตเวลา: ค่าเริ่มต้น `UTC`; เวลาโพสต์ประจำและกฎใช้เขตเวลาของแบรนด์) |
 | ID | UUIDv7 (เรียงตามเวลา ใช้เป็น cursor ได้) |
 | Request ID | ส่ง `X-Request-ID` มาได้ (รูปแบบ `[A-Za-z0-9._-]{1,64}`) ไม่เช่นนั้นระบบสร้างให้; ตอบกลับใน header และใน error body |
 | Idempotency | `Idempotency-Key` (8–255 ตัวอักษร) บน POST/PATCH/PUT/DELETE: ส่งซ้ำด้วย body เดิม → ได้ response เดิม + `Idempotent-Replayed: true`; body ต่าง → `422 idempotency_key_reused`; ขณะคำขอแรกยังทำงาน → `409 idempotency_in_progress`; เก็บ 24 ชม.; 5xx/429 ไม่ถูกจำ |
@@ -24,13 +24,34 @@
 | Session cookie | Dashboard | `ds_session` (HttpOnly, SameSite=Lax, Secure ใน production) อายุสูงสุด 30 วัน, idle 7 วัน |
 | CSRF | Dashboard | unsafe method ต้องส่ง `X-CSRF-Token` = ค่า cookie `ds_csrf` (HMAC ของ session token) และถ้ามี `Origin` ต้องตรงกับ `APP_URL` |
 | API Key | Integration / AI Agent | `Authorization: Bearer dsk_<prefix>_<secret>`; ใช้ได้เฉพาะ Workspace ของ key; สิทธิ์ = scopes ∩ สิทธิ์ปัจจุบันของผู้สร้าง; endpoint จัดการทีม/role/key/ความปลอดภัยบัญชีใช้ไม่ได้ (`403 session_required`) |
-| MCP OAuth 2.1 | ChatGPT/Claude | ⏳ Phase 4 — ดู [MCP_SPECIFICATION.md](MCP_SPECIFICATION.md) |
+| MCP OAuth 2.1 | ผู้ช่วย AI ผ่าน MCP | ✅ authorization server ในตัว (PKCE, consent เลือกแบรนด์และ scope) — ดู [MCP_SPECIFICATION.md](MCP_SPECIFICATION.md) |
 
 ## Authorization
 
 ทุก endpoint ใต้ `/workspaces/{workspaceID}` ผ่าน `workspace.Resolve` ซึ่งคำนวณ `Access` (role permissions + ขอบเขตแบรนด์) แล้วตรวจ permission ราย endpoint (ใน OpenAPI ระบุด้วย `x-permission`; endpoint ที่ API key ใช้ไม่ได้ระบุ `x-session-only: true`) รายการ permission 30 ตัวและ 9 system roles อยู่ใน `db/migrations/00002_rbac_seed.sql` และ `internal/rbac/catalog.go` (มี test ตรวจว่าตรงกัน)
 
-## สรุป Endpoint (Phase 1 — ✅ ทั้งหมดมี integration test)
+## กลุ่มของ endpoint
+
+`api/openapi.yaml` มี 214 operation แบ่งตาม tag ดังนี้ รายละเอียด body และ response อยู่ในไฟล์สัญญา และ `TestQA` เรียกทุก operation ตรวจกับ schema
+
+| Tag | ครอบคลุม |
+|---|---|
+| system, auth, me | สุขภาพระบบ, เอกสาร API, สมัคร/เข้าสู่ระบบ/2FA, โปรไฟล์และอุปกรณ์ |
+| workspaces, team, brands, api-keys, audit | ทีม, role, แบรนด์และเว็บไซต์, API key, activity log |
+| social-accounts | เชื่อมบัญชี (OAuth/token), capability ของแต่ละแพลตฟอร์ม, โหมดเผยแพร่ |
+| posts, scheduling, approvals, campaigns | โพสต์และเวอร์ชัน, ตั้งเวลา/คิว/ปฏิทิน, เวลาโพสต์ประจำ ช่วงงด วันหยุด กฎรายบัญชี, อนุมัติ, แคมเปญและ template |
+| media | คลังสื่อ, อัปโหลด, โฟลเดอร์ |
+| notifications, event-webhooks | แจ้งเตือนในแอป และ webhook ขาออกแบบลงนาม |
+| integrations, automation, tcas | CMS/RSS/Sheets และ webhook ขาเข้า, กฎอัตโนมัติ, โมดูลเสริม TCAS |
+| ai, analytics | ผู้ให้บริการ AI และงบ, สถิติและรายงาน |
+| oauth | OAuth 2.1 สำหรับ MCP client |
+| plans | แพ็กเกจ โควตา และการเก็บเงิน (ปิดโดยค่าเริ่มต้น) |
+
+### Public API (เสถียร)
+
+operation ที่มี `x-stability: stable` คือส่วนที่โปรแกรมภายนอกพึ่งได้ ดูนโยบายการเปลี่ยนแปลงใน [API_POLICY.md](API_POLICY.md)
+
+### Endpoint หลักของทีมและบัญชี
 
 | Method | Path | สิทธิ์ | คำอธิบาย |
 |---|---|---|---|
@@ -89,14 +110,4 @@ curl -b jar -H "X-CSRF-Token: $(awk '$6=="ds_csrf"{print $7}' jar)" -H 'Origin: 
 curl -H "Authorization: Bearer $DS_API_KEY" https://social.example.com/api/v1/workspaces/$WS/brands
 ```
 
-## API ที่จะเพิ่มตาม Phase (⏳)
-
-| Phase | กลุ่ม | ตัวอย่าง resource |
-|---|---|---|
-| 2 | Social accounts (mock), Posts, Versions, Targets, Schedules, Queue, Calendar, Media, Approvals, Campaigns, Templates, Posting rules/slots | `/…/posts`, `/…/posts/{id}/versions`, `/…/posts/{id}/submit`, `/…/approvals/{id}/approve`, `/…/queue/pause`, `/…/calendar?from=&to=`, `/…/media/uploads` (presigned) |
-| 3 | OAuth connect ต่อแพลตฟอร์ม, account health, reconcile | `/…/social-accounts/connect/{provider}`, `/…/social-accounts/{id}/refresh` |
-| 4 | Integrations/CMS webhooks, MCP OAuth AS | `/webhooks/ghost/{integrationID}`, `/.well-known/oauth-protected-resource`, `/oauth/authorize` |
-| 5 | AI generate, Automations, TCAS | `/…/ai/captions`, `/…/automations`, `/…/automations/{id}/runs` |
-| 6 | Analytics, Export | `/…/analytics/overview`, `/…/reports/export?format=csv\|xlsx\|pdf` |
-
-ทุก endpoint ใหม่ต้องเพิ่มใน `api/openapi.yaml` ในงานเดียวกัน (contract test บังคับ) และ breaking change ต้องผ่านการรีวิว (skill `api-contract-check`)
+ทุก endpoint ใหม่ต้องเพิ่มใน `api/openapi.yaml` ในงานเดียวกัน (contract test บังคับ) และ breaking change ของ operation ที่เสถียรต้องทำตาม [API_POLICY.md](API_POLICY.md)

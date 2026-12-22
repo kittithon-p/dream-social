@@ -12,17 +12,19 @@ Requirement ต้นฉบับอยู่ที่ [docs/requirements/MASTER
 
 | Path | หน้าที่ |
 |---|---|
-| `cmd/api` | REST API + `migrate` + `bootstrap` + `healthcheck` |
+| `cmd/api` | REST API + `migrate` + `bootstrap` + `users` + `keys rotate` + `plans` + `healthcheck` |
 | `cmd/worker` | ประมวลผลงานจาก Asynq (Redis) |
 | `cmd/scheduler` | Outbox relay, งานตามรอบ, retention (ใช้ advisory lock) |
-| `cmd/mcp-server` | MCP Server (Phase 4 — ตอนนี้เป็น stub ที่ปฏิเสธการทำงาน) |
-| `internal/<module>` | Domain module: `auth`, `workspace`, `rbac`, `audit`, `outbox`, `jobs`, `scheduler`, `server` |
-| `internal/platform/*` | Infrastructure ที่ใช้ร่วม: db, httpx, security, ratelimit, mail, idempotency, metrics, health, logging |
+| `cmd/mcp-server` | MCP Server (Streamable HTTP, OAuth 2.1 / API key) |
+| `internal/<module>` | Domain module เช่น `auth`, `workspace`, `posts`, `publishing`, `scheduling`, `social`, `media`, `mcpserver`, `events`, `branding`, `plans` |
+| `internal/platform/*` | Infrastructure ที่ใช้ร่วม: db, httpx, security, safehttp, storage, ratelimit, mail, idempotency, metrics, tracing, health, logging |
 | `internal/store` | **Generated** โดย sqlc จาก `db/queries` — ห้ามแก้มือ |
 | `db/migrations` | Goose migrations (embed เข้า binary) |
 | `api/openapi.yaml` | สัญญา REST API (OpenAPI 3.1) — มี contract test ผูกกับ router |
 | `apps/web` | Next.js dashboard |
 | `docs/` | เอกสารทั้งหมด (ดูแผนที่ใน [docs/PROJECT_OVERVIEW.md](docs/PROJECT_OVERVIEW.md)) |
+
+ระบบเป็นของกลางสำหรับใครก็ได้: ห้ามสมมติแบรนด์ ประเทศ หรือภาษา ข้อความที่ผู้ใช้เห็นต้องเป็น code ที่มีคำแปลใน `apps/web/i18n` ([docs/TRANSLATING.md](docs/TRANSLATING.md)) และชื่อผลิตภัณฑ์เขียนเป็น `{app}` ([docs/WHITE_LABEL.md](docs/WHITE_LABEL.md))
 
 ## คำสั่งที่ต้องรู้
 
