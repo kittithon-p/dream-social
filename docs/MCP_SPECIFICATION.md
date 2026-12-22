@@ -11,6 +11,10 @@
 | ⏳ Planned (Phase 4) | ทุกอย่างที่เป็น MCP/OAuth ในเอกสารนี้ |
 | 🔑 Waiting | การทดสอบกับ ChatGPT ต้องใช้บัญชีที่รองรับ custom MCP (Business/Enterprise/Edu ยืนยันแล้ว, Plus/Pro ยัง UNVERIFIED) และโดเมน HTTPS สาธารณะ |
 
+> **สถานะ 2026-12-22:** server ทำงานแล้ว 31 จาก 44 tools อีก 13 tools (analytics 7, automation 4, `import_article`, `generate_social_posts`) ตอบ `not_available` จนกว่าระบบนั้นจะเสร็จ ยังไม่ได้ทดสอบกับ ChatGPT หรือ Claude จริง วิธีเชื่อมต่อและข้อจำกัดอยู่ใน [internal/mcpserver/README.md](../internal/mcpserver/README.md)
+>
+> **ต่างจากแบบร่าง:** `cancel_post` ต้องมี `social:schedule` และ `social:read` ด้วย · `approve_post`, `resume_queue`, การตั้งเวลาที่ใกล้กว่า 15 นาที และ `update_draft` บนโพสต์ที่ไม่ใช่ DRAFT/REJECTED ต้องมี `confirmation_token` · token นี้พิสูจน์ว่ามีการดูตัวอย่างผลแล้วเท่านั้น ไม่ได้พิสูจน์ว่ามีคนตกลง
+>
 > **เปลี่ยนแล้วตาม [ADR-021](ARCHITECTURE.md#adr-021-oauth-access-token-แบบ-opaque):** ระบบใช้ access token แบบ opaque ที่ตรวจกับฐานข้อมูล ไม่ใช้ JWT, JWKS หรือ `private_key_jwt` ข้อความในเอกสารนี้ที่ยังกล่าวถึงสามอย่างนี้เป็นแบบร่างเดิม
 
 ## สารบัญ

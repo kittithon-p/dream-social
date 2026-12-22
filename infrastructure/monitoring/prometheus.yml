@@ -16,3 +16,5 @@ scrape_configs:
         labels: {service: worker}
       - targets: ['scheduler:8082']
         labels: {service: scheduler}
+      - targets: ['mcp:8083']
+        labels: {service: mcp}

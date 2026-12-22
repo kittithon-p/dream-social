@@ -27,7 +27,6 @@
 		}
 	}
 	# OAuth for MCP clients is served by the API; only the consent screen is a web page. Caddy tries the longest path first.
-	# /mcp is routed once the mcp-server service exists in docker-compose.yml.
 	handle /oauth/consent {
 		reverse_proxy web:3000
 	}
@@ -39,6 +38,13 @@
 	handle /.well-known/oauth-* {
 		reverse_proxy api:8080 {
 			header_up X-Forwarded-For {client_ip}
+		}
+	}
+	# MCP endpoint for ChatGPT and Claude. Responses may stream, so they are flushed at once.
+	handle /mcp {
+		reverse_proxy mcp:8083 {
+			header_up X-Forwarded-For {client_ip}
+			flush_interval -1
 		}
 	}
 	handle {

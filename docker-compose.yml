@@ -93,6 +93,20 @@ services:
     depends_on:
       migrate: {condition: service_completed_successfully}
 
+  mcp:
+    <<: *go-service
+    entrypoint: ["/app/mcp-server"]
+    command: []
+    expose: ["8083"]
+    healthcheck:
+      test: ["CMD", "/app/api", "healthcheck", "http://127.0.0.1:8083/healthz"]
+      interval: 15s
+      timeout: 5s
+      retries: 3
+    depends_on:
+      migrate: {condition: service_completed_successfully}
+    networks: [backend, edge]
+
   web:
     image: ${DS_WEB_IMAGE:-dream-social-web:local}
     build:
@@ -116,7 +130,7 @@ services:
     volumes:
       - ./infrastructure/deployment/Caddyfile:/etc/caddy/Caddyfile:ro
       - caddydata:/data
-    depends_on: [web, api]
+    depends_on: [web, api, mcp]
     networks: [edge]
 
 volumes:
