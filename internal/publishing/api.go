@@ -923,19 +923,17 @@ func (e *Engine) ApplyPause(ctx context.Context, q *store.Queries, pause store.Q
 	return n, nil
 }
 
-// ApplyResume returns PAUSED targets covered by a resumed pause to the schedule (call after resuming the
-// queue_pauses row, in the same transaction). Targets still covered by another active pause stay PAUSED; targets
-// whose time passed during the pause get the next rule-compliant time; expired content becomes EXPIRED.
-func (e *Engine) ApplyResume(ctx context.Context, q *store.Queries, pause store.QueuePause, publishNow ...bool) (int, error) {
+// heldTargets lists what the pause holds back and no other pause still does.
+func (e *Engine) heldTargets(ctx context.Context, q *store.Queries, pause store.QueuePause) ([]store.ListTargetsInPauseScopeRow, error) {
 	f := pauseFilter(pause)
 	f.Statuses = []string{StatusPaused}
 	rows, err := q.ListTargetsInPauseScope(ctx, f)
 	if err != nil {
-		return 0, err
+		return nil, err
 	}
 	active, err := q.ListActivePauses(ctx, pause.WorkspaceID)
 	if err != nil {
-		return 0, err
+		return nil, err
 	}
 	others := active[:0:0]
 	for _, p := range active {
@@ -946,9 +944,7 @@ func (e *Engine) ApplyResume(ctx context.Context, q *store.Queries, pause store.
 	// The caller marks the pause resumed first; what it held is still found by its scope.
 	held := pause
 	held.ResumedAt = nil
-	now := e.now().UTC()
-	var resume []store.ListTargetsInPauseScopeRow
-	var postIDs, accountIDs []uuid.UUID
+	var out []store.ListTargetsInPauseScopeRow
 	for _, t := range rows {
 		scope := scheduling.PauseScope{WorkspaceID: t.WorkspaceID, BrandID: t.BrandID, AccountID: t.SocialAccountID, ContentKind: t.PostContentKind, Format: t.ContentFormat}
 		if c, _ := scheduling.MatchPause([]store.QueuePause{held}, scope); c == "" {
@@ -957,7 +953,36 @@ func (e *Engine) ApplyResume(ctx context.Context, q *store.Queries, pause store.
 		if c, _ := scheduling.MatchPause(others, scope); c != "" {
 			continue
 		}
-		resume = append(resume, t)
+		out = append(out, t)
+	}
+	return out, nil
+}
+
+// OverduePosts lists the posts with a destination that the pause holds and whose time has passed, in id order (the
+// order posts are locked in).
+func (e *Engine) OverduePosts(ctx context.Context, q *store.Queries, pause store.QueuePause) ([]uuid.UUID, error) {
+	rows, err := e.heldTargets(ctx, q, pause)
+	var ids []uuid.UUID
+	for _, t := range rows {
+		if t.ScheduledAt != nil && t.ScheduledAt.Before(e.now()) {
+			ids = append(ids, t.PostID)
+		}
+	}
+	slices.SortFunc(ids, func(a, b uuid.UUID) int { return bytes.Compare(a[:], b[:]) })
+	return slices.Compact(ids), err
+}
+
+// ApplyResume returns PAUSED targets covered by a resumed pause to the schedule (call after resuming the
+// queue_pauses row, in the same transaction). Targets still covered by another active pause stay PAUSED; targets
+// whose time passed during the pause get the next rule-compliant time; expired content becomes EXPIRED.
+func (e *Engine) ApplyResume(ctx context.Context, q *store.Queries, pause store.QueuePause, publishNow ...bool) (int, error) {
+	resume, err := e.heldTargets(ctx, q, pause)
+	if err != nil {
+		return 0, err
+	}
+	now := e.now().UTC()
+	var postIDs, accountIDs []uuid.UUID
+	for _, t := range resume {
 		postIDs = append(postIDs, t.PostID)
 		accountIDs = append(accountIDs, t.SocialAccountID)
 	}
@@ -1023,7 +1048,8 @@ func (e *Engine) ApplyResume(ctx context.Context, q *store.Queries, pause store.
 			if direct {
 				vs, verr := e.sched.ValidateNow(ctx, q, st)
 				if verr != nil {
-					return n, verr
+					e.log.WarnContext(ctx, "a held post could not be checked", "target_id", t.ID, "err", verr)
+					continue
 				}
 				direct = !slices.ContainsFunc(vs, func(v scheduling.Violation) bool { return !isPauseCode(v.Code) })
 			}

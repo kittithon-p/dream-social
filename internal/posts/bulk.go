@@ -8,6 +8,9 @@ import (
 	"errors"
 	"net/http"
 	"slices"
+	"strings"
+	"time"
+	"unicode/utf8"
 
 	"github.com/google/uuid"
 
@@ -19,6 +22,32 @@ import (
 )
 
 const maxBulk = 100
+
+// bulkMargin is the time left of a request at which no further post is started.
+const bulkMargin = 5 * time.Second
+
+// bulkEach runs act on every post. Posts are done one by one and stay done, so an error or a lack of time does not
+// discard the answer: what was not handled is reported as such.
+func bulkEach(ctx context.Context, ids []uuid.UUID, act func(uuid.UUID) (BulkResult, error)) []BulkResult {
+	out := make([]BulkResult, 0, len(ids))
+	stopped := false
+	for _, id := range ids {
+		if end, ok := ctx.Deadline(); ctx.Err() != nil || (ok && time.Until(end) < bulkMargin) {
+			stopped = true
+		}
+		if !stopped {
+			res, err := act(id)
+			if err == nil {
+				out = append(out, res)
+				continue
+			}
+			httpx.Logger(ctx).ErrorContext(ctx, "bulk action stopped", "post_id", id, "err", err)
+			stopped = true
+		}
+		out = append(out, BulkResult{PostID: id, Code: "bulk_not_processed"})
+	}
+	return out
+}
 
 // BulkResult is what happened to one post.
 type BulkResult struct {
@@ -45,6 +74,10 @@ func decodeBulk(w http.ResponseWriter, r *http.Request) (bulkRequest, error) {
 	}
 	seen := map[uuid.UUID]bool{}
 	req.PostIDs = slices.DeleteFunc(req.PostIDs, func(id uuid.UUID) bool { d := seen[id]; seen[id] = true; return d })
+	req.Reason = strings.TrimSpace(req.Reason)
+	if utf8.RuneCountInString(req.Reason) > 500 {
+		return req, httpx.Validation{"reason": "max 500 characters"}.Err()
+	}
 	if n := len(req.PostIDs); n < 1 || n > maxBulk {
 		return req, httpx.Validation{"post_ids": "give 1-100 posts"}.Err()
 	}
@@ -99,19 +132,11 @@ func (s *Service) cancelOne(ctx context.Context, userAgent string, id uuid.UUID,
 	})
 }
 
-func (s *Service) cancelMany(ctx context.Context, userAgent string, ids []uuid.UUID, reason string) ([]BulkResult, error) {
+func (s *Service) cancelMany(ctx context.Context, userAgent string, ids []uuid.UUID, reason string) []BulkResult {
 	if reason == "" {
 		reason = "cancelled_by_user"
 	}
-	out := make([]BulkResult, 0, len(ids))
-	for _, id := range ids {
-		res, err := s.cancelOne(ctx, userAgent, id, reason)
-		if err != nil {
-			return nil, err
-		}
-		out = append(out, res)
-	}
-	return out, nil
+	return bulkEach(ctx, ids, func(id uuid.UUID) (BulkResult, error) { return s.cancelOne(ctx, userAgent, id, reason) })
 }
 
 func (s *Service) handleBulkCancel(w http.ResponseWriter, r *http.Request) error {
@@ -122,11 +147,7 @@ func (s *Service) handleBulkCancel(w http.ResponseWriter, r *http.Request) error
 	if err != nil {
 		return err
 	}
-	out, err := s.cancelMany(r.Context(), r.UserAgent(), req.PostIDs, req.Reason)
-	if err != nil {
-		return err
-	}
-	httpx.Data(w, http.StatusOK, map[string]any{"results": out})
+	httpx.Data(w, http.StatusOK, map[string]any{"results": s.cancelMany(r.Context(), r.UserAgent(), req.PostIDs, req.Reason)})
 	return nil
 }
 
@@ -144,9 +165,12 @@ func (s *Service) handleBulkSchedule(w http.ResponseWriter, r *http.Request) err
 	}
 	ctx := r.Context()
 	a := identity.AccessFrom(ctx)
-	out := make([]BulkResult, 0, len(req.PostIDs))
-	for _, id := range req.PostIDs {
-		res, err := s.onPost(ctx, id, func(q *store.Queries, post store.Post, res *BulkResult) error {
+	out := bulkEach(ctx, req.PostIDs, func(id uuid.UUID) (BulkResult, error) {
+		return s.onPost(ctx, id, func(q *store.Queries, post store.Post, res *BulkResult) error {
+			// Repeating the call must not move what is already on the schedule.
+			if post.Status == "SCHEDULED" {
+				return codedError(http.StatusConflict, "invalid_status", map[string]any{"status": post.Status})
+			}
 			ver, err := s.readyToPublish(ctx, q, post)
 			if err != nil {
 				return err
@@ -163,11 +187,7 @@ func (s *Service) handleBulkSchedule(w http.ResponseWriter, r *http.Request) err
 			return audit.Record(ctx, q, r.UserAgent(), audit.Entry{WorkspaceID: &a.WorkspaceID, BrandID: &post.BrandID, Action: "post.schedule", TargetType: "post",
 				TargetID: post.ID.String(), Metadata: map[string]any{"mode": req.Mode, "version_id": ver.ID.String(), "targets": len(ts), "bulk": true}})
 		})
-		if err != nil {
-			return err
-		}
-		out = append(out, res)
-	}
+	})
 	httpx.Data(w, http.StatusOK, map[string]any{"results": out})
 	return nil
 }
@@ -231,10 +251,6 @@ func (s *Service) handleCancelArticlePosts(w http.ResponseWriter, r *http.Reques
 	for i, p := range found {
 		ids[i] = p.PostID
 	}
-	out, err := s.cancelMany(r.Context(), r.UserAgent(), ids, reason)
-	if err != nil {
-		return err
-	}
-	httpx.Data(w, http.StatusOK, map[string]any{"results": out})
+	httpx.Data(w, http.StatusOK, map[string]any{"results": s.cancelMany(r.Context(), r.UserAgent(), ids, reason)})
 	return nil
 }

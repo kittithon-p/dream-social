@@ -42,7 +42,7 @@ FROM posts p JOIN post_targets t ON t.post_id = p.id AND t.post_version_id = p.c
 WHERE p.workspace_id = $1 AND p.article_id = $2 AND p.deleted_at IS NULL
 GROUP BY p.id
 HAVING count(*) FILTER (WHERE t.status IN ('SCHEDULED', 'QUEUED', 'PAUSED')) > 0
-ORDER BY p.created_at LIMIT 200
+ORDER BY p.created_at
 `
 
 type BulkArticlePostsParams struct {
@@ -81,46 +81,6 @@ func (q *Queries) BulkArticlePosts(ctx context.Context, arg BulkArticlePostsPara
 			return nil, err
 		}
 		items = append(items, i)
-	}
-	if err := rows.Err(); err != nil {
-		return nil, err
-	}
-	return items, nil
-}
-
-const bulkOverduePosts = `-- name: BulkOverduePosts :many
-SELECT DISTINCT t.post_id FROM post_targets t JOIN posts p ON p.id = t.post_id AND p.deleted_at IS NULL
-WHERE t.workspace_id = $1 AND t.status = 'PAUSED' AND t.scheduled_at < now()
-  AND ($2::uuid IS NULL OR t.brand_id = $2) AND ($3::uuid IS NULL OR t.social_account_id = $3)
-  AND ($4::text IS NULL OR p.content_kind = $4)
-`
-
-type BulkOverduePostsParams struct {
-	WorkspaceID uuid.UUID  `json:"workspace_id"`
-	BrandID     *uuid.UUID `json:"brand_id"`
-	AccountID   *uuid.UUID `json:"account_id"`
-	ContentKind *string    `json:"content_kind"`
-}
-
-// Posts held by a pause whose time has passed.
-func (q *Queries) BulkOverduePosts(ctx context.Context, arg BulkOverduePostsParams) ([]uuid.UUID, error) {
-	rows, err := q.db.Query(ctx, bulkOverduePosts,
-		arg.WorkspaceID,
-		arg.BrandID,
-		arg.AccountID,
-		arg.ContentKind,
-	)
-	if err != nil {
-		return nil, err
-	}
-	defer rows.Close()
-	items := []uuid.UUID{}
-	for rows.Next() {
-		var post_id uuid.UUID
-		if err := rows.Scan(&post_id); err != nil {
-			return nil, err
-		}
-		items = append(items, post_id)
 	}
 	if err := rows.Err(); err != nil {
 		return nil, err

@@ -9,14 +9,15 @@ import (
 	"github.com/kittithon-p/dream-social/internal/identity"
 	"github.com/kittithon-p/dream-social/internal/platform/db"
 	"github.com/kittithon-p/dream-social/internal/platform/httpx"
+	"github.com/kittithon-p/dream-social/internal/publishing"
 	"github.com/kittithon-p/dream-social/internal/store"
 )
 
 // returnOverdue turns the posts whose time passed during a pause back into drafts. A post that is partly published or
 // on its way keeps its state; its held destinations are cancelled.
 func (s *Service) returnOverdue(ctx context.Context, q *store.Queries, userAgent string, pause store.QueuePause) (int, error) {
-	ids, err := q.BulkOverduePosts(ctx, store.BulkOverduePostsParams{WorkspaceID: pause.WorkspaceID, BrandID: pause.BrandID, AccountID: pause.SocialAccountID,
-		ContentKind: pause.ContentKind})
+	// The engine says what is held, by the same matching it resumes with.
+	ids, err := s.Engine.OverduePosts(ctx, q, pause)
 	if err != nil {
 		return 0, err
 	}
@@ -66,11 +67,16 @@ func (s *Service) handleDeletePublished(w http.ResponseWriter, r *http.Request) 
 	} else if err != nil {
 		return err
 	}
-	if err := s.Engine.DeletePublished(ctx, a.WorkspaceID, targetID); err != nil {
-		return err
+	agent := r.UserAgent()
+	record := func(ctx context.Context, q *store.Queries, stage string) error {
+		action := "post.delete_published"
+		if stage == publishing.DeleteAttempt {
+			action = "post.delete_published_attempt"
+		}
+		return audit.Record(ctx, q, agent, audit.Entry{WorkspaceID: &a.WorkspaceID, BrandID: &post.BrandID, Action: action, TargetType: "post",
+			TargetID: post.ID.String(), Metadata: map[string]any{"target_id": targetID.String()}})
 	}
-	if err := audit.Record(ctx, s.q(), r.UserAgent(), audit.Entry{WorkspaceID: &a.WorkspaceID, BrandID: &post.BrandID, Action: "post.delete_published", TargetType: "post",
-		TargetID: post.ID.String(), Metadata: map[string]any{"target_id": targetID.String()}}); err != nil {
+	if err := s.Engine.DeletePublished(ctx, a.WorkspaceID, targetID, record); err != nil {
 		return err
 	}
 	httpx.Data(w, http.StatusOK, map[string]any{"post_id": post.ID, "target_id": targetID, "removed": true})

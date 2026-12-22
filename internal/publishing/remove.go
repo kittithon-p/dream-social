@@ -4,9 +4,9 @@ package publishing
 
 import (
 	"context"
-	"encoding/json"
 	"errors"
 	"net/http"
+	"time"
 
 	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
@@ -25,9 +25,19 @@ func (e *Engine) CanDelete(provider string) bool {
 	return ok
 }
 
+// deleteTimeout stays under the time a request may take.
+const deleteTimeout = 20 * time.Second
+
+// The stages DeletePublished reports: before the platform is asked, and together with marking the target removed.
+const (
+	DeleteAttempt = "attempt"
+	DeleteDone    = "removed"
+)
+
 // DeletePublished removes one published destination from its platform. The same guard as publishing applies: nothing
-// reaches a real platform unless the server and the account are set to publish for real.
-func (e *Engine) DeletePublished(ctx context.Context, workspaceID, targetID uuid.UUID) error {
+// reaches a real platform unless the server and the account are set to publish for real. record writes who did it, in
+// the transaction of each stage; what was done at the platform is recorded even when the caller has gone away.
+func (e *Engine) DeletePublished(ctx context.Context, workspaceID, targetID uuid.UUID, record func(context.Context, *store.Queries, string) error) error {
 	q := store.New(e.pool)
 	t, err := q.GetPostTarget(ctx, targetID)
 	if errors.Is(err, pgx.ErrNoRows) || (err == nil && t.WorkspaceID != workspaceID) {
@@ -68,14 +78,24 @@ func (e *Engine) DeletePublished(ctx context.Context, workspaceID, targetID uuid
 		}
 		cred = res.Credential
 	}
-	flags := map[string]bool{}
-	_ = json.Unmarshal(account.CapabilityFlags, &flags)
-	cctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), e.opt.Timeout)
-	defer cancel()
-	if err := deleter.Delete(cctx, cred, social.Account{ID: account.ID.String(), ExternalAccountID: account.ExternalAccountID, Flags: flags}, *t.ExternalPostID); err != nil {
-		e.log.WarnContext(ctx, "a published post could not be deleted", "target_id", t.ID, "provider", p.Key(), "err", err)
-		return httpx.Coded(http.StatusBadGateway, "delete_failed", map[string]any{"detail": social.AsError(err).Message})
+	if err := pgx.BeginFunc(ctx, e.pool, func(tx pgx.Tx) error { return record(ctx, store.New(tx), DeleteAttempt) }); err != nil {
+		return err
 	}
-	_, err = store.New(e.pool).TargetMarkRemoved(context.WithoutCancel(ctx), t.ID)
-	return err
+	done := context.WithoutCancel(ctx)
+	cctx, cancel := context.WithTimeout(done, min(e.opt.Timeout, deleteTimeout))
+	defer cancel()
+	if err := deleter.Delete(cctx, cred, socialAccount(account), *t.ExternalPostID); err != nil {
+		// Not there any more: removed by hand, or by an earlier try whose answer was lost.
+		if se := social.AsError(err); se.HTTPStatus != http.StatusNotFound && se.HTTPStatus != http.StatusGone {
+			e.log.WarnContext(done, "a published post could not be deleted", "target_id", t.ID, "provider", p.Key(), "err", err)
+			return httpx.Coded(http.StatusBadGateway, "delete_failed", map[string]any{"detail": se.Message})
+		}
+	}
+	return pgx.BeginFunc(done, e.pool, func(tx pgx.Tx) error {
+		q := store.New(tx)
+		if n, err := q.TargetMarkRemoved(done, t.ID); err != nil || n == 0 {
+			return err
+		}
+		return record(done, q, DeleteDone)
+	})
 }

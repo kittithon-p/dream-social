@@ -564,15 +564,7 @@ func (e *Engine) buildRequest(ctx context.Context, r *run) error {
 	if v.LinkUrl != nil {
 		link = withUTM(*v.LinkUrl, v.Utm)
 	}
-	flags := map[string]bool{}
-	_ = json.Unmarshal(r.account.CapabilityFlags, &flags)
-	acct := social.Account{ID: r.account.ID.String(), ExternalAccountID: r.account.ExternalAccountID, Flags: flags}
-	if r.account.InstanceUrl != nil {
-		acct.InstanceURL = *r.account.InstanceUrl
-	}
-	if r.account.Username != nil {
-		acct.Username = *r.account.Username
-	}
+	acct := socialAccount(r.account)
 	media, merr := e.loadMedia(ctx, q, r)
 	if merr != nil && !r.reconcile { // reconciling only asks whether the post exists
 		return merr
@@ -1202,4 +1194,18 @@ func (e *Engine) cleanMedia(ctx context.Context, id uuid.UUID) (store.MediaAsset
 		err = fmt.Errorf("publishing: asset %s could not be cleaned (status %s)", id, asset.Status)
 	}
 	return asset, err
+}
+
+// socialAccount is the account as an adapter sees it.
+func socialAccount(a store.SocialAccount) social.Account {
+	flags := map[string]bool{}
+	_ = json.Unmarshal(a.CapabilityFlags, &flags)
+	out := social.Account{ID: a.ID.String(), ExternalAccountID: a.ExternalAccountID, Flags: flags}
+	if a.InstanceUrl != nil {
+		out.InstanceURL = *a.InstanceUrl
+	}
+	if a.Username != nil {
+		out.Username = *a.Username
+	}
+	return out
 }

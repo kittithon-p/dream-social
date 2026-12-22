@@ -117,7 +117,13 @@ func (f *fakeEngine) ApplyPause(_ context.Context, _ *store.Queries, p store.Que
 
 func (f *fakeEngine) CanDelete(string) bool { return false }
 
-func (f *fakeEngine) DeletePublished(context.Context, uuid.UUID, uuid.UUID) error { return nil }
+func (f *fakeEngine) DeletePublished(context.Context, uuid.UUID, uuid.UUID, func(context.Context, *store.Queries, string) error) error {
+	return nil
+}
+
+func (f *fakeEngine) OverduePosts(context.Context, *store.Queries, store.QueuePause) ([]uuid.UUID, error) {
+	return nil, nil
+}
 
 func (f *fakeEngine) ApplyResume(_ context.Context, _ *store.Queries, p store.QueuePause, _ ...bool) (int, error) {
 	f.log("resume")

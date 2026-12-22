@@ -700,7 +700,11 @@ func (s *Service) handleResume(w http.ResponseWriter, r *http.Request) error {
 	ctx := r.Context()
 	a := identity.AccessFrom(ctx)
 	switch req.Overdue {
-	case "", "spread", "draft":
+	case "", "spread":
+	case "draft": // withdraws approvals and takes posts off the schedule
+		if !a.Has(rbac.PermPostsSchedule) {
+			return httpx.Forbidden("forbidden", "you do not have permission for this action")
+		}
 	case "publish_now":
 		if !a.Has(rbac.PermPostsPublish) {
 			return httpx.Forbidden("forbidden", "you do not have permission for this action")
