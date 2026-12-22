@@ -1910,7 +1910,10 @@
     "mcp.tool": "O assistente de IA usou a ferramenta {tool}",
     "mcp.tool_dry_run": "O assistente de IA testou a ferramenta {tool} sem mudar nada",
     "webhook.enable": "Reativou um webhook",
-    "webhook.rotate_secret": "Criou um novo segredo de webhook"
+    "webhook.rotate_secret": "Criou um novo segredo de webhook",
+    "brand.posting_schedule_update": "Alterou a programação de publicação",
+    "brand.posting_slot_create": "Adicionou horários de publicação",
+    "brand.posting_slot_delete": "Removeu um horário de publicação"
   },
   "languagePicker": {
     "search": "Buscar idiomas",

@@ -1910,7 +1910,10 @@
     "mcp.tool": "AI assistant used the tool {tool}",
     "mcp.tool_dry_run": "AI assistant tried the tool {tool} without changing anything",
     "webhook.enable": "Turned an outgoing webhook back on",
-    "webhook.rotate_secret": "Created a new secret for an outgoing webhook"
+    "webhook.rotate_secret": "Created a new secret for an outgoing webhook",
+    "brand.posting_schedule_update": "Changed the posting schedule",
+    "brand.posting_slot_create": "Added posting times",
+    "brand.posting_slot_delete": "Removed a posting time"
   },
   "languagePicker": {
     "search": "Search languages",

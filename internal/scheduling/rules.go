@@ -152,7 +152,7 @@ func ParseClock(s string) (int, error) {
 	return hh*60 + mm, nil
 }
 
-// Rules are the effective posting rules of one social account (account row overrides the brand default row).
+// Rules are the effective posting rules of one social account (see Service.Rules).
 type Rules struct {
 	Timezone        string
 	Location        *time.Location

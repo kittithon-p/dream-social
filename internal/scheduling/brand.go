@@ -44,6 +44,11 @@ func SaveBrandRules(ctx context.Context, q *store.Queries, workspaceID, brandID 
 	} else if p.DuplicateWindowDays <= 0 {
 		p.DuplicateWindowDays = defaultDuplicateDays
 	}
-	_, err = q.UpsertPostingRule(ctx, p)
-	return err
+	if _, err = q.UpsertPostingRule(ctx, p); err != nil {
+		return err
+	}
+	if err = q.SetAccountRuleZone(ctx, store.SetAccountRuleZoneParams{BrandID: brandID, Timezone: b.Timezone}); err != nil {
+		return err
+	}
+	return q.SetPostingSlotZone(ctx, store.SetPostingSlotZoneParams{BrandID: brandID, Timezone: b.Timezone})
 }

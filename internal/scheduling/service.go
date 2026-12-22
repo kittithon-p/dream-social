@@ -5,6 +5,7 @@ import (
 	"context"
 	"errors"
 	"fmt"
+	"maps"
 	"slices"
 	"time"
 
@@ -50,13 +51,31 @@ func (s *Service) now() time.Time {
 	return s.Now()
 }
 
-// Rules resolves the effective rules: the account row overrides the brand default row; without rows
-// DefaultRules apply.
+// Rules resolves the effective rules of an account. Its own row overrides the brand's limits; blackouts and holidays
+// add up, so that a day the brand does not post stays free on every account. Without rows DefaultRules apply.
 func (s *Service) Rules(ctx context.Context, q *store.Queries, brandID, accountID uuid.UUID) (Rules, error) {
+	base, err := s.brandRules(ctx, q, brandID)
+	if err != nil {
+		return Rules{}, err
+	}
 	row, err := q.GetPostingRule(ctx, store.GetPostingRuleParams{BrandID: brandID, SocialAccountID: &accountID})
 	if errors.Is(err, pgx.ErrNoRows) {
-		row, err = q.GetPostingRule(ctx, store.GetPostingRuleParams{BrandID: brandID})
+		return base, nil
 	}
+	if err != nil {
+		return Rules{}, err
+	}
+	own, err := RulesFromRow(row)
+	if err != nil {
+		return Rules{}, err
+	}
+	own.Blackouts = append(own.Blackouts, base.Blackouts...)
+	maps.Copy(own.Holidays, base.Holidays)
+	return own, nil
+}
+
+func (s *Service) brandRules(ctx context.Context, q *store.Queries, brandID uuid.UUID) (Rules, error) {
+	row, err := q.GetPostingRule(ctx, store.GetPostingRuleParams{BrandID: brandID})
 	if errors.Is(err, pgx.ErrNoRows) {
 		return defaultRulesFor(ctx, q, brandID)
 	}

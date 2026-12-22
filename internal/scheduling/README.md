@@ -7,7 +7,9 @@
 
 ## กฎ (ต่อ target = โพสต์หนึ่งบนบัญชีหนึ่ง)
 
-กฎของบัญชี (`posting_rules.social_account_id = บัญชี`) override กฎตั้งต้นของแบรนด์ (`social_account_id IS NULL`) ไม่มีทั้งสองแถว → ค่าเริ่มต้นของระบบ
+กฎของบัญชี (`posting_rules.social_account_id = บัญชี`) override ตัวเลขและสวิตช์ของกฎแบรนด์ (`social_account_id IS NULL`) ส่วน blackout และ holiday **บวกรวม** กับของแบรนด์ ไม่มีทั้งสองแถว → ค่าเริ่มต้นของระบบ
+
+แก้ไขได้ผ่าน REST ใน `scheduling/httpapi` (slot, blackout, holiday, กฎรายบัญชี, เวลาว่างถัดไป) เมื่อ timezone ของแบรนด์เปลี่ยน slot และกฎรายบัญชีเปลี่ยนตาม (`SaveBrandRules`)
 
 | Code | กฎ |
 |---|---|

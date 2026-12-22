@@ -1910,7 +1910,10 @@
     "mcp.tool": "Der KI-Assistent hat das Werkzeug {tool} verwendet",
     "mcp.tool_dry_run": "Der KI-Assistent hat das Werkzeug {tool} ausprobiert, ohne etwas zu ändern",
     "webhook.enable": "Hat einen Webhook wieder eingeschaltet",
-    "webhook.rotate_secret": "Hat ein neues Webhook-Secret erzeugt"
+    "webhook.rotate_secret": "Hat ein neues Webhook-Secret erzeugt",
+    "brand.posting_schedule_update": "Veröffentlichungsplan geändert",
+    "brand.posting_slot_create": "Veröffentlichungszeiten hinzugefügt",
+    "brand.posting_slot_delete": "Veröffentlichungszeit entfernt"
   },
   "languagePicker": {
     "search": "Sprachen suchen",

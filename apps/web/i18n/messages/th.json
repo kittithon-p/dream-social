@@ -1910,7 +1910,10 @@
     "mcp.tool": "ผู้ช่วย AI ใช้เครื่องมือ {tool}",
     "mcp.tool_dry_run": "ผู้ช่วย AI ทดลองเครื่องมือ {tool} โดยไม่เปลี่ยนอะไร",
     "webhook.enable": "เปิด Webhook ขาออกอีกครั้ง",
-    "webhook.rotate_secret": "สร้าง secret ใหม่ของ Webhook ขาออก"
+    "webhook.rotate_secret": "สร้าง secret ใหม่ของ Webhook ขาออก",
+    "brand.posting_schedule_update": "แก้ตารางเผยแพร่",
+    "brand.posting_slot_create": "เพิ่มเวลาโพสต์ประจำ",
+    "brand.posting_slot_delete": "ลบเวลาโพสต์ประจำ"
   },
   "languagePicker": {
     "search": "ค้นหาภาษา",
