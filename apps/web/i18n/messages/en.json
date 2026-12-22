@@ -166,7 +166,7 @@
     "autosave": {
       "idle": "Not saved yet",
       "saving": "Autosaving…",
-      "saved": "Draft saved {time}",
+      "saved": "Saved {time}",
       "dirty": "Unsaved changes",
       "error": "Autosave failed",
       "paused": "Autosave is off for this status (editing resets approval). Save when ready."
@@ -453,6 +453,7 @@
   "mediaPage": {
     "title": "Media library",
     "subtitle": "Images and videos per brand. Real file types are checked, thumbnails generated and duplicates flagged.",
+    "chooseBrand": "Choose a brand",
     "selectBrand": "Choose a brand in the filter above to manage its media.",
     "upload": "Upload",
     "dropzone": "Drop files here, or press to choose files",

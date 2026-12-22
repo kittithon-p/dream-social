@@ -11,6 +11,7 @@ import { useApp } from '@/components/app/app-context'
 import { ConfirmDialog } from '@/components/common/confirm-dialog'
 import { PageHeader } from '@/components/common/page-header'
 import { EmptyState, ErrorState, ForbiddenState, LoadingState } from '@/components/common/states'
+import { BrandDot } from '@/components/posts/status-badge'
 import { useI18n } from '@/components/providers/i18n-provider'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
@@ -37,7 +38,7 @@ export function MediaLibrary() {
   return (
     <div className="space-y-6">
       <PageHeader title={dict.mediaPage.title} description={dict.mediaPage.subtitle} />
-      {selectedBrand ? <Library key={selectedBrand.id} brandId={selectedBrand.id} /> : <EmptyState icon={ImagesIcon} title={dict.mediaPage.title} description={dict.mediaPage.selectBrand} />}
+      {selectedBrand ? <Library key={selectedBrand.id} brandId={selectedBrand.id} /> : <ChooseBrand />}
     </div>
   )
 }
@@ -228,4 +229,28 @@ function FolderPanel({
 /** The file type, or the state when the file is not usable yet. */
 function FileGlyph({ kind, status }: { kind: string; status: string }) {
   return <Glyph icon={status === 'ready' ? fileIcon(kind) : statusIcon(status)} className="size-3 shrink-0" />
+}
+
+/** The library belongs to one brand: the choice is offered here, not only in the bar above. */
+function ChooseBrand() {
+  const { dict } = useI18n()
+  const { brands, setBrand } = useApp()
+  const active = brands.filter((brand) => brand.status === 'active')
+  return (
+    <EmptyState
+      icon={ImagesIcon}
+      title={dict.mediaPage.chooseBrand}
+      description={dict.mediaPage.selectBrand}
+      action={
+        <div className="flex flex-wrap justify-center gap-2">
+          {active.map((brand) => (
+            <Button key={brand.id} type="button" variant="outline" size="sm" onClick={() => setBrand(brand.id)}>
+              <BrandDot color={brand.color} />
+              <bdi>{brand.name}</bdi>
+            </Button>
+          ))}
+        </div>
+      }
+    />
+  )
 }

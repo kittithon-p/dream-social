@@ -163,7 +163,6 @@ function OverviewStats() {
 
       <StatTile label={dict.dashboard.yourRole}>
         <p className="text-lg font-semibold">{roleName({ name: workspaceSummary.role_name }, dict.roleNames)}</p>
-        <p className="font-mono text-xs text-muted-foreground">{workspaceSummary.role_key}</p>
       </StatTile>
     </div>
   )

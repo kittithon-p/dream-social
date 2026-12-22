@@ -33,7 +33,7 @@ export const PROVIDER_LABELS: Record<string, string> = {
   google_business: 'Google Business',
   bluesky: 'Bluesky',
   mastodon: 'Mastodon',
-  mock: 'Mock (dev)',
+  mock: 'Mock',
 }
 
 /** Providers whose API has no separate link field (link appended to the caption). */
