@@ -1,6 +1,6 @@
 # Requirements status
 
-Audit of `docs/FUNCTIONAL_REQUIREMENTS.md` (every FR number) and `docs/requirements/MASTER_PROMPT.md` sections 5 to 16 against the code on branch `work/automation-audit`, 2026-12-22.
+Audit of `docs/FUNCTIONAL_REQUIREMENTS.md` (every FR number) and `docs/requirements/MASTER_PROMPT.md` sections 5 to 16 against the code, first audited 2026-12-22 and updated 2026-12-23 to `main` plus the branches about to be merged into it (`work/adapters` with the bulk and delete actions, `work/ops`, `work/mcp`).
 
 States: **done** · **done with stubs** (works, but the outside service was only ever a stub or a mock: no real platform, AI provider, Stripe or Google call) · **partly** · **missing** · **left out** (on purpose).
 
@@ -10,36 +10,29 @@ States: **done** · **done with stubs** (works, but the outside service was only
 
 | State | Count |
 |---|---|
-| done | 309 |
-| done with stubs | 70 |
-| partly | 39 |
-| missing | 23 |
+| done | 319 |
+| done with stubs | 71 |
+| partly | 30 |
+| missing | 21 |
 | left out | 1 |
 | all | 442 |
 
+**Done with stubs is not done for real.** No real social platform, AI provider, Stripe or Google service has been called; real publishing is off by default. Translations other than English and Thai are machine written and not reviewed by native speakers. The browser smoke scripts are not run in CI.
+
 ## Partly done or missing
 
-Size: **S** one package or screen, **M** API and screen, **L** several of them or a new subsystem.
+Size: **S** one package or screen, **M** API and screen, **L** several of them or a new subsystem. The release is under feature freeze: everything below waits until after it.
 
 | Priority | Requirements | Work | Size |
 |---|---|---|---|
-| High | FR-MED-016 | Remove EXIF/GPS from published pictures (privacy) | S |
-| High | FR-SCH-001, SCH-006, SCH-007, SCH-016 | API and screen for posting slots, blackouts, holidays and per-account rules (the engine exists) | L |
-| High | FR-CMS-014 | Attach the article's feature image to automation drafts | M |
-| High | FR-NOTI-005 | Alerts for emergency stop, long pause, budget at 80% | S |
-| Medium | FR-CMP-022 | Templates in the composer and a management screen (API exists) | M |
+| High | FR-CAL-009, CAL-010, SCH-014, SCH-025, SOC-031 | Web controls for what the API already does: bulk schedule and cancel, the choice for overdue posts on resume, cancel the posts of an article, delete a published post | M |
+| High | FR-SOC-031 | Mark a destination as removed by hand (Meta platforms may not answer "not found") | S |
 | Medium | FR-CMP-021 | Version diff and restore in the web app | M |
-| Medium | FR-SCH-025, MCP-016 | Cancel all posts of one article, with preview (REST and MCP) | M |
-| Medium | FR-SCH-014 | Choose what happens to overdue posts on resume | M |
-| Medium | FR-CAL-009, CAL-010 | Bulk schedule and bulk cancel | M |
 | Medium | FR-CMP-033, CMP-034, SCH-009 | Recurring posts and several dates per post | L |
 | Medium | FR-SOC-036, SET-003 | Platform app credentials per workspace, stored encrypted | L |
-| Medium | FR-SOC-017 | Periodic account health check | M |
-| Medium | FR-SOC-031 | Delete a published post where the platform allows it | M |
 | Medium | FR-NOTI-001, NOTI-006, NOTI-007 | Notification page, preferences, daily digest | L |
 | Medium | FR-ANL-023, ANL-020 | Date presets; performance by content type | S |
 | Medium | FR-CAL-015 | Colour calendar by brand or status | S |
-| Medium | FR-CMP-006 | Saved hashtag sets per brand | M |
 | Medium | FR-APR-006 | Per-platform approval requirement | M |
 | Low | FR-SCH-003, SCH-008, SCH-010, SCH-012 | Auto-scheduling with reasons, priority, campaign pacing, queue shuffle | L |
 | Low | FR-SOC-012 | Bluesky atproto OAuth | L |
@@ -52,42 +45,36 @@ Size: **S** one package or screen, **M** API and screen, **L** several of them o
 | Low | FR-CMP-007, WS-009 | Mention warnings and Bluesky mentions; brand kit | M |
 | Low | FR-AUTH-015, SET-004, SET-005 | Instance admin page, per-workspace flags, instance settings | M |
 
+Known limits of what is done: two simultaneous resumes that both send overdue posts back to draft can deadlock (one gets an error, nothing is lost); a picture too large to turn in memory keeps an orientation tag only; turning a still WebP stores it as JPEG or PNG.
+
 | Id | State | What is not there |
 |---|---|---|
-| FR-AUTH-015 | partly | No instance page (health, workspace count); the requirement itself marks it future work |
+| FR-AUTH-015 | partly | The operator has a server setup page and can manage plans; there is no page with instance health and workspace count (the requirement marks it future work) |
 | FR-WS-009 | partly | No brand kit: logos, colours, fonts, watermark |
 | FR-SOC-012 | partly | App-password sign-in only; no atproto OAuth (DPoP, PAR, PKCE) |
-| FR-SOC-017 | partly | No periodic health check (only token maintenance runs on a schedule) |
-| FR-SOC-031 | partly | No route or button deletes a published post |
+| FR-SOC-031 | partly | API only: no button in the web app. On Facebook, Instagram and Threads a post already deleted by hand may answer delete_failed, and there is no way to mark it removed |
 | FR-SOC-032 | missing | Editing a published post is not offered anywhere |
 | FR-SOC-033 | partly | Reacts to 429 and two platform quotas; no per-app/per-account quota counters (e.g. 30 Reels/24h, Threads 250/24h) |
 | FR-SOC-035 | missing | No record of app review / audit status per provider and workspace |
 | FR-SOC-036 | missing | No per-workspace platform app credentials |
-| FR-CMP-006 | partly | No saved hashtag sets per brand |
 | FR-CMP-007 | partly | No Bluesky mention facets and no warning where a mention will not link |
 | FR-CMP-011 | partly | No resumable or multipart upload |
 | FR-CMP-021 | partly | No diff or restore in the web app |
-| FR-CMP-022 | partly | No way to manage or insert templates in the web app |
 | FR-CMP-033 | missing | No recurring posts |
 | FR-CMP-034 | missing | One publishing time per post |
-| FR-CAL-009 | missing | No bulk scheduling |
-| FR-CAL-010 | missing | No bulk cancel |
+| FR-CAL-009 | partly | API only: no multi-select in the web app |
+| FR-CAL-010 | partly | API only: no multi-select in the web app |
 | FR-CAL-015 | partly | No switch between colour-by-brand and colour-by-status |
-| FR-SCH-001 | partly | The engine uses slots but no API or screen can create them |
 | FR-SCH-003 | partly | Does not use best-time data or priority, and gives no reason for the choice |
-| FR-SCH-006 | partly | Engine only: no API or screen sets blackouts |
-| FR-SCH-007 | partly | Engine only: no API or screen sets holidays |
 | FR-SCH-008 | partly | No API field or control sets a priority |
 | FR-SCH-009 | missing | No recurring queue schedule |
 | FR-SCH-010 | missing | Campaign dates do not limit or pace scheduling |
 | FR-SCH-012 | missing | No queue shuffle |
-| FR-SCH-014 | partly | No choice of what to do with posts whose time passed during the pause |
-| FR-SCH-016 | partly | Brand rules editable; no API for per-account overrides |
-| FR-SCH-025 | partly | No one-step "cancel every post of this article" with a preview |
+| FR-SCH-014 | partly | API only: the resume dialog shows a note but offers no choice |
+| FR-SCH-025 | partly | No button in the web app |
 | FR-MED-011 | partly | No compression to fit a destination's size limit |
 | FR-MED-012 | partly | No custom resize or crop with a focal point |
 | FR-MED-015 | partly | No perceptual (similar-image) detection |
-| FR-MED-016 | partly | EXIF, including GPS, is NOT removed from the pictures that are published (privacy) |
 | FR-MED-023 | missing | No custom resolution |
 | FR-APR-006 | partly | Brand policy has no "always approve for platform X" rule |
 | FR-ANL-020 | missing | No performance by content type or tag |
@@ -101,22 +88,19 @@ Size: **S** one package or screen, **M** API and screen, **L** several of them o
 | FR-AI-018 | partly | No example posts (few-shot) per brand |
 | FR-CMS-003 | partly | No pull from a custom API with configurable field mapping |
 | FR-CMS-006 | partly | Read only; no status written back |
-| FR-CMS-014 | partly | The image is not downloaded into the media library or attached to the draft |
 | FR-CMS-021 | missing | Nothing is written back to the CMS |
 | FR-TCAS-002 | partly | Import by JSON/CSV only; no sync from Google Sheets or Ghost fields |
-| FR-MCP-016 | partly | Cancels one post or targets; cannot cancel all posts of an article by article_id |
 | FR-MCP-026 | partly | No import from a public URL |
 | FR-MCP-047 | left out | Marked "proposed" in the requirement |
 | FR-AUTO-022 | partly | No "verification status" condition |
 | FR-AUTO-026 | missing | No "generate media" action |
 | FR-AUTO-033 | missing | No "update Google Sheets" action (marked Later) |
 | FR-NOTI-001 | partly | No notification page; e-mail only for critical notices |
-| FR-NOTI-005 | partly | No alert for emergency stop, a queue paused too long, or 80% of budget |
 | FR-NOTI-006 | missing | No notification preferences |
 | FR-NOTI-007 | missing | No daily digest |
 | FR-SET-003 | partly | No platform app credential settings (see SOC-036) |
 | FR-SET-004 | partly | workspaces.feature_flags and plan_code are unused; no per-provider flag |
-| FR-SET-005 | missing | No instance settings API or screen |
+| FR-SET-005 | missing | No instance settings API or screen (the setup page only reads the configuration) |
 
 ## All functional requirements
 
@@ -189,7 +173,7 @@ Size: **S** one package or screen, **M** API and screen, **L** several of them o
 | FR-SOC-014 | OAuth connection flow for social accounts | done with stubs | socialaccounts TestOAuthConnectFlow |
 | FR-SOC-015 | Token refresh | done with stubs | publishing TestBackgroundRefreshAndSingleRefresher, TestScenario03TokenExpiredRefresh |
 | FR-SOC-016 | Token expiration tracking | done | publishing TestExpiryWarningsOncePerDateAndLeadTime |
-| FR-SOC-017 | Account validation & health check | partly | socialaccounts validate on connect and on request |
+| FR-SOC-017 | Account validation & health check | done with stubs | daily health check; publishing TestAccountHealthCheck (stub platforms only) |
 | FR-SOC-018 | Capability matrix | done | social/capabilities.yaml; TestEmbeddedMatrixIsValid |
 | FR-SOC-019 | Disable unsupported features with reason | done | web composer-capabilities.test.ts |
 | FR-SOC-020 | No assumed capabilities | done | social TestKnownPlatformLimits, TestFormatCapability |
@@ -203,7 +187,7 @@ Size: **S** one package or screen, **M** API and screen, **L** several of them o
 | FR-SOC-028 | Stories publishing capability | done with stubs | facebook PhotoStory; instagram ReelAndStory |
 | FR-SOC-029 | First comment capability | done with stubs | publishing TestFirstCommentFailureKeepsPostPublished |
 | FR-SOC-030 | Analytics capability per provider | done | capabilities.yaml; analytics sources |
-| FR-SOC-031 | Post deletion capability | partly | adapters implement delete (social/x TestDeleteAndUnsupported) |
+| FR-SOC-031 | Post deletion capability | partly | POST .../targets/{id}/delete-published (publishing/remove.go; posts TestDeletePublishedPost; mastodon TestEngineDeletesAPublishedStatus) |
 | FR-SOC-032 | Post editing capability | missing | capability matrix only |
 | FR-SOC-033 | Rate limit awareness | partly | publishing TestScenario05RateLimitRetryAfter; instagram PublishingLimit; lineoa Quota |
 | FR-SOC-034 | API pricing awareness | done | social/pricing TestCostAndOverrides; publishing TestXCallsAreRecordedWithTheirPrice |
@@ -219,7 +203,7 @@ Size: **S** one package or screen, **M** API and screen, **L** several of them o
 | FR-CMP-003 | Per-platform caption override | done | posts/compose TestRenderTargetOverridesHashtagsAndLink |
 | FR-CMP-004 | Character counter per platform | done | compose TestCharacterCounting; web composer-counting.test.ts |
 | FR-CMP-005 | Emoji picker | done | composer/emoji-picker.tsx |
-| FR-CMP-006 | Hashtag manager | partly | composer/hashtag-input.tsx |
+| FR-CMP-006 | Hashtag manager | done | saved hashtag sets per brand (/brands/{id}/hashtag-sets), composer, AI writing, MCP get_brand |
 | FR-CMP-007 | Mentions when supported | partly | typed as text; X and Mastodon link @handles themselves |
 | FR-CMP-008 | URL preview | done | safehttp TestPreviewParsesOpenGraph; /link-preview |
 | FR-CMP-009 | UTM builder | done | compose TestBuildLinkUTM; composer/link-section.tsx |
@@ -235,7 +219,7 @@ Size: **S** one package or screen, **M** API and screen, **L** several of them o
 | FR-CMP-019 | Drafts | done | (app)/drafts |
 | FR-CMP-020 | Duplicate post | done | POST /posts/{id}/duplicate |
 | FR-CMP-021 | Post version history | partly | post_versions, GET /posts/{id}/versions/{id} |
-| FR-CMP-022 | Content templates | partly | /templates API (posts TestQueueCalendarCampaignsTemplatesAndLinkPreview) |
+| FR-CMP-022 | Content templates | done | templates screen and use/save in the composer (components/templates) |
 | FR-CMP-023 | Live preview | done | composer/preview-panel.tsx |
 | FR-CMP-024 | Mobile preview | done | composer/preview-panel.tsx |
 | FR-CMP-025 | Desktop preview | done | composer/preview-panel.tsx |
@@ -262,8 +246,8 @@ Size: **S** one package or screen, **M** API and screen, **L** several of them o
 | FR-CAL-006 | Drag and drop | done | calendar eventDrop; schedule-dialog.tsx as the non-drag way |
 | FR-CAL-007 | Reschedule with rule check | done | publishing RescheduleTargets; mcpserver TestScheduleConfirmationNearPublish |
 | FR-CAL-008 | Duplicate from calendar | done | post-detail-sheet.tsx duplicate |
-| FR-CAL-009 | Bulk schedule | missing | — |
-| FR-CAL-010 | Bulk cancel | missing | — |
+| FR-CAL-009 | Bulk schedule | partly | POST /posts/bulk/schedule (posts TestBulkScheduleAndCancelArticle), queue or next slot, up to 100 posts |
+| FR-CAL-010 | Bulk cancel | partly | POST /posts/bulk/cancel (posts TestBulkScheduleAndCancelArticle) |
 | FR-CAL-011 | Filter by brand | done | app brand-filter.tsx |
 | FR-CAL-012 | Filter by platform | done | calendar-view.tsx platform filter |
 | FR-CAL-013 | Filter by status | done | calendar-view.tsx status filter |
@@ -277,22 +261,22 @@ Size: **S** one package or screen, **M** API and screen, **L** several of them o
 
 | Id | Requirement | State | Evidence |
 |---|---|---|---|
-| FR-SCH-001 | Custom posting schedule (posting slots) | partly | posting_slots table; scheduling TestSlotTimes, TestGridAndFindSlots |
+| FR-SCH-001 | Custom posting schedule (posting slots) | done | posting-slots API and publishing schedule on the brand page; httpapi TestSlotsDriveTheNextFreeTime |
 | FR-SCH-002 | Best time to post | done | analytics TestBestTimes; GET /analytics/best-times |
 | FR-SCH-003 | Auto scheduling | partly | next free slot with rules (scheduling TestNextAvailableSlotWithExistingTargets) |
 | FR-SCH-004 | Minimum post interval | done | scheduling TestEvaluateRules |
 | FR-SCH-005 | Daily post limit | done | scheduling TestEvaluateRules |
-| FR-SCH-006 | Blackout periods | partly | scheduling TestBlackoutJSON |
-| FR-SCH-007 | Holiday settings | partly | scheduling rules (holiday code) |
+| FR-SCH-006 | Blackout periods | done | blackout periods on the brand page; scheduling/httpapi, TestBlackoutJSON |
+| FR-SCH-007 | Holiday settings | done | holidays on the brand page; scheduling/httpapi |
 | FR-SCH-008 | Priority queue | partly | publishing_jobs.priority |
 | FR-SCH-009 | Recurring schedule | missing | schema columns only |
 | FR-SCH-010 | Campaign schedule | missing | campaigns have dates only |
 | FR-SCH-011 | Deadline-based schedule | done | tcas TestPlanOffsets; automation TestReminderBeforeDeadline |
 | FR-SCH-012 | Queue shuffle | missing | — |
 | FR-SCH-013 | Pause queue | done | publishing TestQueuePauseAndResume |
-| FR-SCH-014 | Resume queue | partly | POST /queue/resume (posts_test.go) |
+| FR-SCH-014 | Resume queue | partly | queue/resume takes overdue = spread, publish_now or draft (posts TestResumeChoices); more than 24 h late waits for a person (publishing TestAPostMoreThanADayLateWaitsForAPerson) |
 | FR-SCH-015 | Emergency stop | done | queue_pauses.is_emergency; queue-dialogs.tsx |
-| FR-SCH-016 | Per-brand and per-account rule settings | partly | scheduling TestRulesFromRow, TestSlotsFromRowsAccountOverride |
+| FR-SCH-016 | Per-brand and per-account rule settings | done | brand rules and per-account limits, API and web |
 | FR-SCH-017 | Default: 2 hours between posts per account | done | workspace DefaultPublishingRules (120 minutes) |
 | FR-SCH-018 | Default: Reels scheduled 45 minutes ahead | done | DefaultPublishingRules (45 minutes) |
 | FR-SCH-019 | Duplicate post check | done | scheduling TestValidateDuplicateAndPause |
@@ -301,7 +285,7 @@ Size: **S** one package or screen, **M** API and screen, **L** several of them o
 | FR-SCH-022 | Pause a specific social account/platform | done | scheduling TestMatchPause; queue pause by account |
 | FR-SCH-023 | Pause Reels only | done | queue pause by content kind (reel) |
 | FR-SCH-024 | Pause posters only | done | queue pause by content kind (poster) |
-| FR-SCH-025 | Cancel all posts of one article | partly | article unpublish and automation cancel_post (integrations removeArticle) |
+| FR-SCH-025 | Cancel all posts of one article | partly | GET articles/{id}/scheduled-posts, POST cancel-posts, MCP cancel_article_posts |
 | FR-SCH-026 | Re-validate pending posts when the source announcement changes | done | integrations TestArticleChangeSendsPostsBackToReview; tcas TestDeadlineChangeAndCancellation |
 
 ### Publishing
@@ -359,7 +343,7 @@ Size: **S** one package or screen, **M** API and screen, **L** several of them o
 | FR-MED-013 | Video transcoding | done | media TestFFmpegConversions, TestConversionReplacesTheFileOnce |
 | FR-MED-014 | FFmpeg-based processing | done | media TestPlanFor, TestFFmpegProcessorWhenInstalled |
 | FR-MED-015 | Media duplicate detection | partly | SHA-256 duplicate_of (media TestMediaUploadProcessDuplicateAndQuarantine) |
-| FR-MED-016 | Media metadata | partly | media metadata; publishing sends storage_key (the original upload) |
+| FR-MED-016 | Media metadata | done | media/clean.go: EXIF, GPS, XMP and comments removed at upload; video location boxes and data tracks blanked; TestCleanJPEG, TestCleanMP4DropsDataTracks, TestUploadedPhotoLosesItsLocation |
 | FR-MED-017 | Media usage history | done | GET /media/{id}/usage |
 | FR-MED-018 | Brand-specific media library | done | media TestMediaTenantAndBrandIsolation |
 | FR-MED-019 | Preset size 1080×1350 | done | media.Presets 1080x1350 |
@@ -474,7 +458,7 @@ Size: **S** one package or screen, **M** API and screen, **L** several of them o
 | FR-CMS-011 | CMS flow 4: detect duplicates | done | TestWebhookIntakeAndReplay, article keys |
 | FR-CMS-012 | CMS flow 5: check expiry | done | article expires_at; publishing TestScenario11ContentExpiredWhileQueued |
 | FR-CMS-013 | CMS flow 6: captions per platform | done | automation create_draft template / generate_caption (TestArticleToDraftOnceAndScheduleAfterApproval) |
-| FR-CMS-014 | CMS flow 7: create or choose media | partly | automation knows whether the article has a feature image |
+| FR-CMS-014 | CMS flow 7: create or choose media | done | a create_draft action with attach_picture (off by default) imports the article picture and attaches it; automation TestArticlePictureIsAttachedToTheDraft |
 | FR-CMS-015 | CMS flow 8: create a draft | done | TestArticleToDraftOnceAndScheduleAfterApproval |
 | FR-CMS-016 | CMS flow 9: submit for approval | done | TestArticleToDraftOnceAndScheduleAfterApproval |
 | FR-CMS-017 | CMS flow 10: choose a time | done | automation schedule_post next slot |
@@ -526,7 +510,7 @@ Size: **S** one package or screen, **M** API and screen, **L** several of them o
 | FR-MCP-013 | MCP tool preview_post | done | mcpserver tools_*.go; TestToolsList, TestReadAndDraftFlow |
 | FR-MCP-014 | MCP tool schedule_post | done | mcpserver tools_*.go; TestToolsList, TestReadAndDraftFlow |
 | FR-MCP-015 | MCP tool reschedule_post | done | mcpserver tools_*.go; TestToolsList, TestReadAndDraftFlow |
-| FR-MCP-016 | MCP tool cancel_post | partly | mcpserver cancel_post |
+| FR-MCP-016 | MCP tool cancel_post | done | mcpserver cancel_post and cancel_article_posts (preview with dry_run) |
 | FR-MCP-017 | MCP tool publish_post | done | mcpserver TestConfirmationAndPublish, TestSlotsAndMediaValidation |
 | FR-MCP-018 | MCP tool retry_failed_post | done | mcpserver TestConfirmationAndPublish, TestSlotsAndMediaValidation |
 | FR-MCP-019 | MCP tool get_calendar | done | mcpserver TestConfirmationAndPublish, TestSlotsAndMediaValidation |
@@ -628,7 +612,7 @@ Size: **S** one package or screen, **M** API and screen, **L** several of them o
 | FR-NOTI-002 | Pending approval notifications | done | notify approval notifications |
 | FR-NOTI-003 | Failed / UNKNOWN publishing alerts | done | publishing TestPartialPublishNotificationKeepsItsCode |
 | FR-NOTI-004 | Token expiring and account health alerts | done | publishing TestExpiryWarningsOncePerDateAndLeadTime, TestRejectedBackgroundRefreshFlagsTheAccount |
-| FR-NOTI-005 | Operational alerts (emergency stop, queue paused, source changed, budget) | partly | source changed, AI budget, automation failures |
+| FR-NOTI-005 | Operational alerts (emergency stop, queue paused, source changed, budget) | done | source changed, AI budget at 80% and 100%, automation failures, emergency stop, long pause (disk nearly full is a Prometheus rule of the optional monitoring stack); posts TestQueueAlerts, ai TestBudgetWarningAt80Percent |
 | FR-NOTI-006 | Notification preferences | missing | — |
 | FR-NOTI-007 | Daily digest | missing | — |
 
@@ -664,18 +648,18 @@ Sections 6 to 11 repeat the functional requirements, so they are listed per subs
 | 5 | Room to split into services later | done | module boundaries in internal/, outbox between them |
 | 6.1 | Authentication, roles, custom roles | partly | FR-AUTH: all done except the instance page of AUTH-015 |
 | 6.2 | Workspaces, brands, settings, isolation | partly | FR-WS: brand kit (WS-009) is tags only |
-| 6.3 | Platform adapters and capability matrix | partly | FR-SOC-012, 017, 031, 032, 033, 035, 036 |
-| 6.4 | Post composer | partly | FR-CMP-006, 007, 011, 021, 022, 033, 034 |
+| 6.3 | Platform adapters and capability matrix | partly | FR-SOC-012, 031, 032, 033, 035, 036 |
+| 6.4 | Post composer | partly | FR-CMP-007, 011, 021, 033, 034 |
 | 6.5 | Content calendar | partly | FR-CAL-009, 010, 015 |
-| 6.6 | Smart scheduling | partly | FR-SCH-001, 003, 006-010, 012, 014, 016, 025 |
+| 6.6 | Smart scheduling | partly | FR-SCH-003, 008-010, 012, 014, 025 |
 | 6.7 | Publishing engine | done | FR-PUB-001 to 031 |
-| 6.8 | Media library | partly | FR-MED-011, 012, 015, 016, 023 |
+| 6.8 | Media library | partly | FR-MED-011, 012, 015, 023 |
 | 6.9 | Approval workflow | partly | FR-APR-006 |
 | 6.10 | Analytics | partly | FR-ANL-020, 023; platform numbers only tested with stubs |
 | 7 | AI content management | partly | FR-AI-001, 010, 014-018 |
-| 8 | CMS integration | partly | FR-CMS-003, 006, 014, 021 |
+| 8 | CMS integration | partly | FR-CMS-003, 006, 021 |
 | 9 | TCAS automation | partly | FR-TCAS-002 |
-| 10 | MCP server, tools, Thai commands | partly | FR-MCP-016, 026; commands never run with a real model |
+| 10 | MCP server, tools, Thai commands | partly | FR-MCP-026; commands never run with a real model |
 | 11 | Automation rule engine | partly | FR-AUTO-022, 026, 033 |
 | 12 | Modern responsive accessible UI, light and dark | done | apps/web; web-e2e.js smoke script. Accessibility was not audited here |
 | 12 | Thai support, brand colours | done | web/i18n; design tokens |

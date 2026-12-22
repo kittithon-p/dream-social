@@ -94,7 +94,7 @@ Requirement อ้างอิง FR ใน [docs/FUNCTIONAL_REQUIREMENTS.md](do
 | ID | งาน | สถานะ | หลักฐาน / สิ่งที่ยังขาด |
 |---|---|---|---|
 | P4-01 | OAuth 2.1 Authorization Server (PKCE S256, CIMD + DCR, consent, refresh rotation, ถอนสิทธิ์) | ✅ | `internal/oauthserver`, ADR-021; ทดสอบหน้ายินยอมกับ API จริงในเครื่อง |
-| P4-02 | MCP server + 44 tools | ✅ | ใช้ได้ครบ 44; `scripts/smoke/mcp.mjs` ผ่าน 20 ขั้นตอน; **ยังไม่ได้ลองกับ ChatGPT/Claude จริง** |
+| P4-02 | MCP server + 45 tools | ✅ | ใช้ได้ครบ 45; `scripts/smoke/mcp.mjs` ผ่าน 20 ขั้นตอน; **ยังไม่ได้ลองกับ ChatGPT/Claude จริง** |
 | P4-03 | Ghost webhook + ยกเลิกและส่งตรวจใหม่เมื่อบทความเปลี่ยน | ✅ 🧪 | `TestWebhookIntakeAndReplay`, `TestArticleChangeSendsPostsBackToReview`; ทดสอบกับ stub |
 | P4-04 | WordPress, RSS, Manual URL import, webhook ทั่วไป, Google Sheets | ✅ 🧪 | `TestRSSPollAndURLImport`; Google Sheets ทดสอบกับ stub เท่านั้น |
 
@@ -124,6 +124,26 @@ Requirement อ้างอิง FR ใน [docs/FUNCTIONAL_REQUIREMENTS.md](do
 | I18N-01 | ระบบภาษา 14 ภาษา, ขวาไปซ้าย, พหูพจน์, ตัวเลือกภาษา | ✅ | `npm run i18n:check`, [docs/TRANSLATING.md](docs/TRANSLATING.md) |
 | I18N-02 | ข้อความจากเซิร์ฟเวอร์เป็น code แปลได้ | ✅ | `internal/locales/thai_test.go` กันข้อความไทยใหม่ใน Go; แถวเก่าในฐานข้อมูลยังแสดงข้อความเดิม |
 | I18N-03 | คำแปล zh-Hans, es, pt-BR, fr, de, ja, ko, id, vi, ar, hi, ru | ✅ แปลโดย AI | ยังไม่มีเจ้าของภาษาตรวจ (`status: machine` ใน `registry.json`) |
+
+## ก่อน release (feature freeze 2026-12-23: หลังรายการนี้ทำเฉพาะการแก้บั๊ก)
+
+| ID | งาน | สถานะ | หลักฐาน / สิ่งที่ยังขาด |
+|---|---|---|---|
+| R-01 | ลบพิกัดและข้อมูลส่วนบุคคลออกจากรูปและวิดีโอก่อนออกจากเซิร์ฟเวอร์ (FR-MED-016) | ✅ | `TestUploadedPhotoLosesItsLocation`, `TestCleanMP4DropsDataTracks` |
+| R-02 | เตือนหยุดฉุกเฉิน คิวค้างนาน งบ AI 80% (FR-NOTI-005) และกฎเตือนดิสก์ใกล้เต็มใน monitoring stack | ✅ | `TestQueueAlerts`, `TestBudgetWarningAt80Percent` |
+| R-03 | ตารางเวลาโพสต์ วันงด วันหยุด กฎรายบัญชี (FR-SCH-001/006/007/016) | ✅ | `TestSlotsDriveTheNextFreeTime` |
+| R-04 | เทมเพลต ชุดแฮชแท็ก ตรวจสุขภาพบัญชีรายวัน หน้าแพ็กเกจและหน้าตั้งค่าเซิร์ฟเวอร์ | ✅ 🧪 | `TestAccountHealthCheck` (กับแพลตฟอร์มจำลอง) |
+| R-05 | แนบรูปบทความเข้าร่าง (เลือกเปิดต่อกฎ; FR-CMS-014) | ✅ | `TestArticlePictureIsAttachedToTheDraft` |
+| R-06 | โพสต์ที่สายเกิน 24 ชั่วโมงรอคนตัดสิน | ✅ | `TestAPostMoreThanADayLateWaitsForAPerson` |
+| R-07 | ตั้งเวลา/ยกเลิกหลายโพสต์ ยกเลิกทุกโพสต์ของบทความ เลือกวิธีจัดการโพสต์ค้างตอนเดินคิวต่อ ลบโพสต์ที่เผยแพร่แล้ว | ✅ API/MCP | `TestBulkScheduleAndCancelArticle`, `TestResumeChoices`, `TestDeletePublishedPost` · **ยังไม่มีปุ่มบนเว็บ** |
+| R-08 | ทนต่อฐานข้อมูล/Redis ล่มและดิสก์เต็ม | ✅ | งานใน branch `work/ops` |
+
+## หลัง release
+
+- ปุ่มบนเว็บของ R-07
+- ให้คนทำเครื่องหมายว่าโพสต์ถูกลบแล้ว (Facebook, Instagram, Threads อาจไม่ตอบว่า "ไม่พบ")
+- เปรียบเทียบ/กู้คืนเวอร์ชันบนเว็บ, โพสต์ซ้ำตามรอบ, app credential ต่อ Workspace, หน้าแจ้งเตือนและการตั้งค่า, ตัวเลือกช่วงวันที่ของสถิติ
+- รายการที่เหลือทั้งหมดอยู่ใน [docs/REQUIREMENTS_STATUS.md](docs/REQUIREMENTS_STATUS.md)
 
 ## Phase 7 — Production ⏳ · Phase 8 — SaaS ⏳
 
