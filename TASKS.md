@@ -96,7 +96,7 @@ Requirement อ้างอิง FR ใน [docs/FUNCTIONAL_REQUIREMENTS.md](do
 | P4-01 | OAuth 2.1 Authorization Server (PKCE S256, CIMD + DCR, consent, refresh rotation, ถอนสิทธิ์) | ✅ | `internal/oauthserver`, ADR-021; ทดสอบหน้ายินยอมกับ API จริงในเครื่อง |
 | P4-02 | MCP server + 44 tools | ✅ | ใช้ได้ครบ 44; `scripts/smoke/mcp.mjs` ผ่าน 20 ขั้นตอน; **ยังไม่ได้ลองกับ ChatGPT/Claude จริง** |
 | P4-03 | Ghost webhook + ยกเลิกและส่งตรวจใหม่เมื่อบทความเปลี่ยน | ✅ 🧪 | `TestWebhookIntakeAndReplay`, `TestArticleChangeSendsPostsBackToReview`; ทดสอบกับ stub |
-| P4-04 | WordPress, RSS, Manual URL import, webhook ทั่วไป | ✅ 🧪 | `TestRSSPollAndURLImport`; Google Sheets ยังไม่ทำ |
+| P4-04 | WordPress, RSS, Manual URL import, webhook ทั่วไป, Google Sheets | ✅ 🧪 | `TestRSSPollAndURLImport`; Google Sheets ทดสอบกับ stub เท่านั้น |
 
 ## Phase 5 — AI & Automation (โค้ด ✅ 🧪, 🔑 ต้องมี API key ของผู้ให้บริการ AI)
 
@@ -114,7 +114,7 @@ Requirement อ้างอิง FR ใน [docs/FUNCTIONAL_REQUIREMENTS.md](do
 | ID | งาน | สถานะ | หลักฐาน / สิ่งที่ยังขาด |
 |---|---|---|---|
 | P6-01 | Collectors 11 แพลตฟอร์ม (N/A เมื่อ API ไม่ให้; ปิดไว้: `ANALYTICS_COLLECT_ENABLED`) | ✅ 🧪 | Google Business ยังไม่เก็บ; ไม่เคยเรียกแพลตฟอร์มจริง |
-| P6-02 | ภาพรวม, โพสต์ยอดนิยม, เวลาที่ดี, เปรียบเทียบ, export CSV/XLSX/PDF, ค่า API | ✅ 🧪 | ยังไม่เคยเห็นกับตัวเลขจริง; ฟอนต์ PDF ของภาษาอื่นกำลังทำ |
+| P6-02 | ภาพรวม, โพสต์ยอดนิยม, เวลาที่ดี, เปรียบเทียบ, export CSV/XLSX/PDF, ค่า API | ✅ 🧪 | ยังไม่เคยเห็นกับตัวเลขจริง; PDF ภาษาอาหรับยังทำไม่ได้ (ใช้ Excel แทน) |
 | P6-03 | ลบสถิติตามเงื่อนไขของแพลตฟอร์ม | ✅ 🧪 | `internal/analytics/README.md`; ยังไม่ได้อ่านเงื่อนไขของ Bluesky, Mastodon และ LINE User Data Policy |
 
 ## หลายภาษา
@@ -123,7 +123,7 @@ Requirement อ้างอิง FR ใน [docs/FUNCTIONAL_REQUIREMENTS.md](do
 |---|---|---|---|
 | I18N-01 | ระบบภาษา 14 ภาษา, ขวาไปซ้าย, พหูพจน์, ตัวเลือกภาษา | ✅ | `npm run i18n:check`, [docs/TRANSLATING.md](docs/TRANSLATING.md) |
 | I18N-02 | ข้อความจากเซิร์ฟเวอร์เป็น code แปลได้ | ✅ | `internal/locales/thai_test.go` กันข้อความไทยใหม่ใน Go; แถวเก่าในฐานข้อมูลยังแสดงข้อความเดิม |
-| I18N-03 | คำแปล zh-Hans, es, pt-BR, fr, de, ja, ko, id, vi, ar, hi, ru | ⏳ ยังไม่เริ่ม | ตอนนี้มีข้อความเฉพาะอังกฤษและไทย |
+| I18N-03 | คำแปล zh-Hans, es, pt-BR, fr, de, ja, ko, id, vi, ar, hi, ru | ✅ แปลโดย AI | ยังไม่มีเจ้าของภาษาตรวจ (`status: machine` ใน `registry.json`) |
 
 ## Phase 7 — Production ⏳ · Phase 8 — SaaS ⏳
 

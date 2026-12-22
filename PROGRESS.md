@@ -8,12 +8,13 @@
 |---|---|---|
 | Phase 0 — Discovery & Planning | ✅ เสร็จ | เอกสารครบตาม §18 + research จาก Official docs |
 | Phase 1 — Foundation | ✅ เสร็จ | Backend + Dashboard ผ่าน build/lint/test + E2E จริง |
-| Phase 2 — Core Publishing | ✅ (เหลือแปลงวิดีโอ และแก้วิดีโอค้างใน Docker) | API, engine, scheduling และหน้าเว็บครบ ใช้กับ 🧪 mock provider |
+| Phase 2 — Core Publishing | ✅ | API, engine, scheduling, แปลงวิดีโอ (ส่วนเสริม) และหน้าเว็บครบ ใช้กับ 🧪 mock provider |
 | Phase 3 — Real provider adapters | ✅ โค้ดครบ 12 แพลตฟอร์ม 🧪 | ทดสอบกับ stub server เท่านั้น ยังไม่เคยใช้บัญชีจริง (🔑) |
 | Phase 4 — MCP + CMS | ✅ โค้ดครบ 🧪 | MCP 44 tools; Ghost, WordPress, RSS; ยังไม่ได้ลองกับ ChatGPT, Claude หรือ CMS จริง |
-| Phase 5 — AI / Automation / TCAS | ⏳ เหลือหน้าเว็บ Automation | ทดสอบกับ stub เท่านั้น (🔑 API key); TCAS เป็นส่วนเสริมที่ปิดไว้ |
-| Phase 6 — Analytics | ⏳ เหลือฟอนต์ PDF ของภาษาอื่น | การเก็บสถิติปิดไว้เป็นค่าเริ่มต้น |
-| Phase 7 — Production hardening | ⏳ บางส่วน | backup/restore + restore drill ผ่าน, Prometheus alerts + Grafana dashboard |
+| Phase 5 — AI / Automation / TCAS | ✅ โค้ดครบ 🧪 | ทดสอบกับ stub เท่านั้น (🔑 API key); TCAS เป็นส่วนเสริมที่ปิดไว้ |
+| Phase 6 — Analytics | ✅ โค้ดครบ 🧪 | การเก็บสถิติปิดไว้เป็นค่าเริ่มต้น; รายงาน 1 ปีของทุกแบรนด์ยังช้า |
+| Phase 7 — Production hardening | ⏳ | แก้ผลตรวจความปลอดภัยครบ, tracing, ทดสอบ Docker ทั้งชุดในเครื่อง; เหลือทดสอบการกู้คืนและรายงาน 1 ปี |
+| Phase 8 — ส่วนเสริมสำหรับเปิดให้คนอื่นใช้ | ⏳ | แพ็กเกจและ Public API มีแล้ว; เหลือเก็บเงิน (stub), เปลี่ยนชื่อและโลโก้, แนะนำผู้ใช้ใหม่ |
 
 ## ผลการทดสอบจริง Phase 2 (2026-12-22)
 
@@ -98,6 +99,6 @@
 - เพิ่ม: MCP 44 tools, CMS webhooks, AI, automation, TCAS (ส่วนเสริม), analytics, ระบบ 14 ภาษา (มีข้อความอังกฤษและไทย)
 - สถานการณ์สำคัญ §16 มีเทสต์ครบ 15 ข้อ: `TestScenario01`–`15` และข้อ 7 `TestApprovalReapprovalAfterEdit`, ข้อ 12 `TestWebhookIntakeAndReplay`, ข้อ 14 `TestToolScopeAndRoleAreRechecked`
 - ข้อผิดพลาดสำคัญที่พบและแก้: กฎการโพสต์ของแบรนด์ไม่ถึง engine, งานใน scheduler แย่ง connection กันจนค้าง, "ส่งซ้ำทั้งหมด" ส่งโพสต์ที่ไม่รู้ผลซ้ำ, รหัสลับ webhook ถูกเก็บใน `idempotency_keys`
-- **พัก CI และการ push ไว้ตามคำสั่งเจ้าของ** commit หลัง `dbd5a25` อยู่ในเครื่องเท่านั้น; `main` บน GitHub ยังมีหน้าเว็บที่ typecheck ไม่ผ่านและบั๊กรหัสลับ webhook
+- **การ push:** เจ้าของกำหนดให้ push เมื่อจบแต่ละ phase; CI ยังพักไว้ (commit สุดท้ายของการ push ใส่ `[skip ci]`) จนกว่าเจ้าของจะสั่ง
 - **วิธี commit:** tree นี้มีหลาย agent ใช้ร่วมกัน ให้ประกอบชุดไฟล์ใน worktree แยก รันตรวจครบทั้งเว็บและ Go ที่นั่น แล้วค่อย commit
 - เจ้าของตัดสินใจเรื่อง license: ธุรกิจใช้โปรโมตร้านตัวเองได้ แต่ห้ามนำโค้ดไปเปิดบริการแข่ง จึงเปลี่ยนจาก PolyForm Noncommercial เป็น **PolyForm Shield 1.0.0**
