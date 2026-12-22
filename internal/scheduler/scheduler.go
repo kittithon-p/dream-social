@@ -24,6 +24,8 @@ type Scheduler struct {
 	pool *pgxpool.Pool
 	log  *slog.Logger
 	jobs []job
+
+	locks *pgxpool.Pool // set by Run
 }
 
 // New returns an empty scheduler.
@@ -35,7 +37,20 @@ func (s *Scheduler) Every(name string, interval time.Duration, fn func(ctx conte
 }
 
 // Run blocks until ctx is cancelled.
+//
+// Every running job keeps one connection for its advisory lock. Those come from a separate pool with one connection per
+// job: taken from the shared pool they could use it up, and every job would then wait for a second connection that none
+// of them gives back.
 func (s *Scheduler) Run(ctx context.Context) {
+	cfg := s.pool.Config()
+	cfg.MinConns, cfg.MinIdleConns, cfg.MaxConns = 0, 0, int32(max(len(s.jobs), 1)) //nolint:gosec // G115: a handful of jobs
+	locks, err := pgxpool.NewWithConfig(ctx, cfg)
+	if err != nil {
+		s.log.Error("scheduler cannot open its lock pool", "err", err)
+		return
+	}
+	defer locks.Close()
+	s.locks = locks
 	var wg sync.WaitGroup
 	for _, j := range s.jobs {
 		wg.Add(1)
@@ -63,7 +78,8 @@ func LockKey(name string) int64 {
 	return int64(h.Sum64()) //nolint:gosec // G115: wrap-around is intended; any stable 64-bit key works
 }
 
-// RunLocked runs fn only if this process wins the advisory lock for name; ran reports whether fn ran.
+// RunLocked runs fn only if this process wins the advisory lock for name; ran reports whether fn ran. It holds one
+// connection of pool while fn runs, so fn should do its own work on another pool when many jobs run at once.
 func RunLocked(ctx context.Context, pool *pgxpool.Pool, name string, timeout time.Duration, fn func(ctx context.Context) error) (ran bool, err error) {
 	conn, err := pool.Acquire(ctx)
 	if err != nil {
@@ -90,7 +106,7 @@ func (s *Scheduler) tick(ctx context.Context, j job) {
 	if timeout < 30*time.Second {
 		timeout = 30 * time.Second
 	}
-	if _, err := RunLocked(ctx, s.pool, j.name, timeout, j.fn); err != nil && ctx.Err() == nil {
+	if _, err := RunLocked(ctx, s.locks, j.name, timeout, j.fn); err != nil && ctx.Err() == nil {
 		s.log.Error("scheduled job failed", "job", j.name, "err", err)
 	}
 }
