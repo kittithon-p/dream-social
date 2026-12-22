@@ -4,6 +4,8 @@ import (
 	"context"
 	"fmt"
 
+	"github.com/kittithon-p/dream-social/internal/approval"
+	"github.com/kittithon-p/dream-social/internal/integrations"
 	"github.com/kittithon-p/dream-social/internal/media"
 	"github.com/kittithon-p/dream-social/internal/notify"
 	"github.com/kittithon-p/dream-social/internal/platform/storage"
@@ -20,6 +22,8 @@ type Content struct {
 	Media    *media.Service
 	Notifier *notify.Notifier
 	Engine   *publishing.Engine
+	// Integrations receives CMS webhooks, polls RSS and keeps posts in step with their source articles.
+	Integrations *integrations.Service
 }
 
 // realProviders builds the platform adapters whose app settings are present. LINE, Bluesky and Mastodon need no app keys, so
@@ -56,5 +60,7 @@ func (rt *Runtime) BuildContent(ctx context.Context) (*Content, error) {
 	if p.AllowRealPublishing {
 		rt.Log.Warn("ALLOW_REAL_PUBLISHING=true: accounts in publish_mode=live will post to real platforms")
 	}
-	return &Content{Storage: st, Registry: reg, Media: mediaSvc, Notifier: n, Engine: eng}, nil
+	approvals := approval.New(rt.Pool, n, eng)
+	return &Content{Storage: st, Registry: reg, Media: mediaSvc, Notifier: n, Engine: eng,
+		Integrations: integrations.New(rt.Pool, rt.Keys, nil, eng, approvals, n)}, nil
 }

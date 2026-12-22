@@ -71,6 +71,8 @@ func run() error {
 		return err
 	}
 	content.Engine.Periodic(sch, client)
+	sch.Every("rss_poll", time.Minute, content.Integrations.PollDue)
+	sch.Every("webhook_purge", 24*time.Hour, content.Integrations.Purge)
 
 	m := metrics.New("scheduler")
 	r := chi.NewRouter()

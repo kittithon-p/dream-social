@@ -66,6 +66,23 @@ type AiUsage struct {
 	CreatedAt     time.Time   `json:"created_at"`
 }
 
+type AnalyticsFetchState struct {
+	SubjectType     string    `json:"subject_type"`
+	SubjectID       uuid.UUID `json:"subject_id"`
+	SocialAccountID uuid.UUID `json:"social_account_id"`
+	LastAttemptAt   time.Time `json:"last_attempt_at"`
+	NextAttemptAt   time.Time `json:"next_attempt_at"`
+	FailureCount    int32     `json:"failure_count"`
+	LastErrorCode   *string   `json:"last_error_code"`
+	Done            bool      `json:"done"`
+}
+
+type AnalyticsProviderPause struct {
+	Provider    string    `json:"provider"`
+	PausedUntil time.Time `json:"paused_until"`
+	Reason      string    `json:"reason"`
+}
+
 type AnalyticsSnapshot struct {
 	ID              uuid.UUID       `json:"id"`
 	WorkspaceID     uuid.UUID       `json:"workspace_id"`
@@ -177,6 +194,16 @@ type Article struct {
 	SocialStatus    string     `json:"social_status"`
 	CreatedAt       time.Time  `json:"created_at"`
 	UpdatedAt       time.Time  `json:"updated_at"`
+}
+
+type ArticlePostSync struct {
+	PostID          uuid.UUID `json:"post_id"`
+	WorkspaceID     uuid.UUID `json:"workspace_id"`
+	ArticleID       uuid.UUID `json:"article_id"`
+	HandledRevision int32     `json:"handled_revision"`
+	HandledHash     []byte    `json:"handled_hash"`
+	WaitingRevision *int32    `json:"waiting_revision"`
+	UpdatedAt       time.Time `json:"updated_at"`
 }
 
 type AuditLog struct {
@@ -300,27 +327,28 @@ type IdempotencyKey struct {
 }
 
 type Integration struct {
-	ID                   uuid.UUID       `json:"id"`
-	WorkspaceID          uuid.UUID       `json:"workspace_id"`
-	BrandID              uuid.UUID       `json:"brand_id"`
-	WebsiteID            *uuid.UUID      `json:"website_id"`
-	Type                 string          `json:"type"`
-	Name                 string          `json:"name"`
-	BaseUrl              *string         `json:"base_url"`
-	Config               json.RawMessage `json:"config"`
-	CredentialsEnc       *string         `json:"credentials_enc"`
-	WebhookSecretEnc     *string         `json:"webhook_secret_enc"`
-	WebhookSecretPrevEnc *string         `json:"webhook_secret_prev_enc"`
-	Status               string          `json:"status"`
-	Etag                 *string         `json:"etag"`
-	LastModified         *string         `json:"last_modified"`
-	NextPollAt           *time.Time      `json:"next_poll_at"`
-	LastSyncedAt         *time.Time      `json:"last_synced_at"`
-	LastError            *string         `json:"last_error"`
-	CreatedBy            *uuid.UUID      `json:"created_by"`
-	CreatedAt            time.Time       `json:"created_at"`
-	UpdatedAt            time.Time       `json:"updated_at"`
-	DeletedAt            *time.Time      `json:"deleted_at"`
+	ID                         uuid.UUID       `json:"id"`
+	WorkspaceID                uuid.UUID       `json:"workspace_id"`
+	BrandID                    uuid.UUID       `json:"brand_id"`
+	WebsiteID                  *uuid.UUID      `json:"website_id"`
+	Type                       string          `json:"type"`
+	Name                       string          `json:"name"`
+	BaseUrl                    *string         `json:"base_url"`
+	Config                     json.RawMessage `json:"config"`
+	CredentialsEnc             *string         `json:"credentials_enc"`
+	WebhookSecretEnc           *string         `json:"webhook_secret_enc"`
+	WebhookSecretPrevEnc       *string         `json:"webhook_secret_prev_enc"`
+	Status                     string          `json:"status"`
+	Etag                       *string         `json:"etag"`
+	LastModified               *string         `json:"last_modified"`
+	NextPollAt                 *time.Time      `json:"next_poll_at"`
+	LastSyncedAt               *time.Time      `json:"last_synced_at"`
+	LastError                  *string         `json:"last_error"`
+	CreatedBy                  *uuid.UUID      `json:"created_by"`
+	CreatedAt                  time.Time       `json:"created_at"`
+	UpdatedAt                  time.Time       `json:"updated_at"`
+	DeletedAt                  *time.Time      `json:"deleted_at"`
+	WebhookSecretPrevExpiresAt *time.Time      `json:"webhook_secret_prev_expires_at"`
 }
 
 type Invitation struct {

@@ -314,7 +314,8 @@ func (e *Engine) recheck(ctx context.Context, tx pgx.Tx, r *run) (bool, error) {
 	if post.CurrentVersionID == nil || *post.CurrentVersionID != t.PostVersionID {
 		return true, e.applyFinish(ctx, tx, r, cancelTarget(CodeVersionSuperseded, msgSuperseded))
 	}
-	if ApprovalRequired(brand.ApprovalPolicy) && (post.ApprovedVersionID == nil || *post.ApprovedVersionID != t.PostVersionID) {
+	// Every policy: automatic approval records the version too, so a missing one means the approval was withdrawn.
+	if post.ApprovedVersionID == nil || *post.ApprovedVersionID != t.PostVersionID {
 		return true, e.applyFinish(ctx, tx, r, cancelTarget(CodeNotApproved, msgNotApproved))
 	}
 	switch post.Status {

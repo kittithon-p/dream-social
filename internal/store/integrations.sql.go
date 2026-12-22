@@ -13,12 +13,45 @@ import (
 	"github.com/google/uuid"
 )
 
+const intgCopyPostArticle = `-- name: IntgCopyPostArticle :exec
+UPDATE posts d SET article_id = s.article_id FROM posts s
+WHERE d.id = $1 AND s.id = $2 AND d.workspace_id = $3 AND s.workspace_id = $3 AND s.article_id IS NOT NULL
+`
+
+type IntgCopyPostArticleParams struct {
+	PostID      uuid.UUID `json:"post_id"`
+	SourceID    uuid.UUID `json:"source_id"`
+	WorkspaceID uuid.UUID `json:"workspace_id"`
+}
+
+func (q *Queries) IntgCopyPostArticle(ctx context.Context, arg IntgCopyPostArticleParams) error {
+	_, err := q.db.Exec(ctx, intgCopyPostArticle, arg.PostID, arg.SourceID, arg.WorkspaceID)
+	return err
+}
+
+const intgCopyPostSync = `-- name: IntgCopyPostSync :exec
+INSERT INTO article_post_syncs (post_id, workspace_id, article_id, handled_revision, handled_hash)
+SELECT $1::uuid, src.workspace_id, src.article_id, src.handled_revision, src.handled_hash FROM article_post_syncs src
+WHERE src.post_id = $2 AND src.workspace_id = $3
+`
+
+type IntgCopyPostSyncParams struct {
+	PostID      uuid.UUID `json:"post_id"`
+	SourceID    uuid.UUID `json:"source_id"`
+	WorkspaceID uuid.UUID `json:"workspace_id"`
+}
+
+func (q *Queries) IntgCopyPostSync(ctx context.Context, arg IntgCopyPostSyncParams) error {
+	_, err := q.db.Exec(ctx, intgCopyPostSync, arg.PostID, arg.SourceID, arg.WorkspaceID)
+	return err
+}
+
 const intgCreate = `-- name: IntgCreate :one
 
 INSERT INTO integrations (id, workspace_id, brand_id, website_id, type, name, base_url, config, credentials_enc, webhook_secret_enc, status, next_poll_at, created_by)
 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9,
   $10, $11, $12, $13)
-RETURNING id, workspace_id, brand_id, website_id, type, name, base_url, config, credentials_enc, webhook_secret_enc, webhook_secret_prev_enc, status, etag, last_modified, next_poll_at, last_synced_at, last_error, created_by, created_at, updated_at, deleted_at
+RETURNING id, workspace_id, brand_id, website_id, type, name, base_url, config, credentials_enc, webhook_secret_enc, webhook_secret_prev_enc, status, etag, last_modified, next_poll_at, last_synced_at, last_error, created_by, created_at, updated_at, deleted_at, webhook_secret_prev_expires_at
 `
 
 type IntgCreateParams struct {
@@ -77,6 +110,7 @@ func (q *Queries) IntgCreate(ctx context.Context, arg IntgCreateParams) (Integra
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.DeletedAt,
+		&i.WebhookSecretPrevExpiresAt,
 	)
 	return i, err
 }
@@ -144,7 +178,7 @@ func (q *Queries) IntgFinishDelivery(ctx context.Context, arg IntgFinishDelivery
 }
 
 const intgGet = `-- name: IntgGet :one
-SELECT id, workspace_id, brand_id, website_id, type, name, base_url, config, credentials_enc, webhook_secret_enc, webhook_secret_prev_enc, status, etag, last_modified, next_poll_at, last_synced_at, last_error, created_by, created_at, updated_at, deleted_at FROM integrations WHERE workspace_id = $1 AND id = $2 AND deleted_at IS NULL
+SELECT id, workspace_id, brand_id, website_id, type, name, base_url, config, credentials_enc, webhook_secret_enc, webhook_secret_prev_enc, status, etag, last_modified, next_poll_at, last_synced_at, last_error, created_by, created_at, updated_at, deleted_at, webhook_secret_prev_expires_at FROM integrations WHERE workspace_id = $1 AND id = $2 AND deleted_at IS NULL
 `
 
 type IntgGetParams struct {
@@ -177,6 +211,7 @@ func (q *Queries) IntgGet(ctx context.Context, arg IntgGetParams) (Integration, 
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.DeletedAt,
+		&i.WebhookSecretPrevExpiresAt,
 	)
 	return i, err
 }
@@ -294,7 +329,7 @@ func (q *Queries) IntgGetArticleByURL(ctx context.Context, arg IntgGetArticleByU
 }
 
 const intgGetByID = `-- name: IntgGetByID :one
-SELECT id, workspace_id, brand_id, website_id, type, name, base_url, config, credentials_enc, webhook_secret_enc, webhook_secret_prev_enc, status, etag, last_modified, next_poll_at, last_synced_at, last_error, created_by, created_at, updated_at, deleted_at FROM integrations WHERE id = $1 AND deleted_at IS NULL
+SELECT id, workspace_id, brand_id, website_id, type, name, base_url, config, credentials_enc, webhook_secret_enc, webhook_secret_prev_enc, status, etag, last_modified, next_poll_at, last_synced_at, last_error, created_by, created_at, updated_at, deleted_at, webhook_secret_prev_expires_at FROM integrations WHERE id = $1 AND deleted_at IS NULL
 `
 
 // Inbound webhooks and workers only: the integration id is the capability, the workspace comes from the row.
@@ -323,6 +358,7 @@ func (q *Queries) IntgGetByID(ctx context.Context, id uuid.UUID) (Integration, e
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.DeletedAt,
+		&i.WebhookSecretPrevExpiresAt,
 	)
 	return i, err
 }
@@ -357,7 +393,7 @@ func (q *Queries) IntgGetDelivery(ctx context.Context, id uuid.UUID) (WebhookDel
 }
 
 const intgGetForUpdate = `-- name: IntgGetForUpdate :one
-SELECT id, workspace_id, brand_id, website_id, type, name, base_url, config, credentials_enc, webhook_secret_enc, webhook_secret_prev_enc, status, etag, last_modified, next_poll_at, last_synced_at, last_error, created_by, created_at, updated_at, deleted_at FROM integrations WHERE workspace_id = $1 AND id = $2 AND deleted_at IS NULL FOR UPDATE
+SELECT id, workspace_id, brand_id, website_id, type, name, base_url, config, credentials_enc, webhook_secret_enc, webhook_secret_prev_enc, status, etag, last_modified, next_poll_at, last_synced_at, last_error, created_by, created_at, updated_at, deleted_at, webhook_secret_prev_expires_at FROM integrations WHERE workspace_id = $1 AND id = $2 AND deleted_at IS NULL FOR UPDATE
 `
 
 type IntgGetForUpdateParams struct {
@@ -390,6 +426,7 @@ func (q *Queries) IntgGetForUpdate(ctx context.Context, arg IntgGetForUpdatePara
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.DeletedAt,
+		&i.WebhookSecretPrevExpiresAt,
 	)
 	return i, err
 }
@@ -408,6 +445,25 @@ func (q *Queries) IntgGetOutboundDeliveryStatus(ctx context.Context, arg IntgGet
 	var status string
 	err := row.Scan(&status)
 	return status, err
+}
+
+const intgGetPostSync = `-- name: IntgGetPostSync :one
+SELECT post_id, workspace_id, article_id, handled_revision, handled_hash, waiting_revision, updated_at FROM article_post_syncs WHERE post_id = $1
+`
+
+func (q *Queries) IntgGetPostSync(ctx context.Context, postID uuid.UUID) (ArticlePostSync, error) {
+	row := q.db.QueryRow(ctx, intgGetPostSync, postID)
+	var i ArticlePostSync
+	err := row.Scan(
+		&i.PostID,
+		&i.WorkspaceID,
+		&i.ArticleID,
+		&i.HandledRevision,
+		&i.HandledHash,
+		&i.WaitingRevision,
+		&i.UpdatedAt,
+	)
+	return i, err
 }
 
 const intgGetWebhook = `-- name: IntgGetWebhook :one
@@ -588,7 +644,7 @@ func (q *Queries) IntgInsertOutboundDelivery(ctx context.Context, arg IntgInsert
 }
 
 const intgList = `-- name: IntgList :many
-SELECT id, workspace_id, brand_id, website_id, type, name, base_url, config, credentials_enc, webhook_secret_enc, webhook_secret_prev_enc, status, etag, last_modified, next_poll_at, last_synced_at, last_error, created_by, created_at, updated_at, deleted_at FROM integrations WHERE workspace_id = $1 AND deleted_at IS NULL
+SELECT id, workspace_id, brand_id, website_id, type, name, base_url, config, credentials_enc, webhook_secret_enc, webhook_secret_prev_enc, status, etag, last_modified, next_poll_at, last_synced_at, last_error, created_by, created_at, updated_at, deleted_at, webhook_secret_prev_expires_at FROM integrations WHERE workspace_id = $1 AND deleted_at IS NULL
   AND ($2::uuid[] IS NULL OR brand_id = ANY($2::uuid[]))
   AND ($3::uuid IS NULL OR brand_id = $3::uuid)
 ORDER BY created_at DESC
@@ -631,10 +687,40 @@ func (q *Queries) IntgList(ctx context.Context, arg IntgListParams) ([]Integrati
 			&i.CreatedAt,
 			&i.UpdatedAt,
 			&i.DeletedAt,
+			&i.WebhookSecretPrevExpiresAt,
 		); err != nil {
 			return nil, err
 		}
 		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const intgListArticlePosts = `-- name: IntgListArticlePosts :many
+SELECT id FROM posts WHERE workspace_id = $1 AND article_id = $2 AND deleted_at IS NULL ORDER BY id
+`
+
+type IntgListArticlePostsParams struct {
+	WorkspaceID uuid.UUID  `json:"workspace_id"`
+	ArticleID   *uuid.UUID `json:"article_id"`
+}
+
+func (q *Queries) IntgListArticlePosts(ctx context.Context, arg IntgListArticlePostsParams) ([]uuid.UUID, error) {
+	rows, err := q.db.Query(ctx, intgListArticlePosts, arg.WorkspaceID, arg.ArticleID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []uuid.UUID{}
+	for rows.Next() {
+		var id uuid.UUID
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		items = append(items, id)
 	}
 	if err := rows.Err(); err != nil {
 		return nil, err
@@ -709,7 +795,7 @@ func (q *Queries) IntgListArticles(ctx context.Context, arg IntgListArticlesPara
 }
 
 const intgListDuePolls = `-- name: IntgListDuePolls :many
-SELECT id, workspace_id, brand_id, website_id, type, name, base_url, config, credentials_enc, webhook_secret_enc, webhook_secret_prev_enc, status, etag, last_modified, next_poll_at, last_synced_at, last_error, created_by, created_at, updated_at, deleted_at FROM integrations
+SELECT id, workspace_id, brand_id, website_id, type, name, base_url, config, credentials_enc, webhook_secret_enc, webhook_secret_prev_enc, status, etag, last_modified, next_poll_at, last_synced_at, last_error, created_by, created_at, updated_at, deleted_at, webhook_secret_prev_expires_at FROM integrations
 WHERE deleted_at IS NULL AND status IN ('active', 'error') AND type = ANY($1::text[]) AND next_poll_at IS NOT NULL AND next_poll_at <= $2
 ORDER BY next_poll_at LIMIT $3
 `
@@ -751,7 +837,40 @@ func (q *Queries) IntgListDuePolls(ctx context.Context, arg IntgListDuePollsPara
 			&i.CreatedAt,
 			&i.UpdatedAt,
 			&i.DeletedAt,
+			&i.WebhookSecretPrevExpiresAt,
 		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const intgListPostTargetStates = `-- name: IntgListPostTargetStates :many
+SELECT t.id, t.status, EXISTS (SELECT 1 FROM publishing_jobs j WHERE j.post_target_id = t.id
+  AND j.status IN ('queued', 'dispatched', 'running', 'retry_wait', 'reconciling')) AS has_open_job
+FROM post_targets t WHERE t.post_id = $1 ORDER BY t.id
+`
+
+type IntgListPostTargetStatesRow struct {
+	ID         uuid.UUID `json:"id"`
+	Status     string    `json:"status"`
+	HasOpenJob bool      `json:"has_open_job"`
+}
+
+func (q *Queries) IntgListPostTargetStates(ctx context.Context, postID uuid.UUID) ([]IntgListPostTargetStatesRow, error) {
+	rows, err := q.db.Query(ctx, intgListPostTargetStates, postID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []IntgListPostTargetStatesRow{}
+	for rows.Next() {
+		var i IntgListPostTargetStatesRow
+		if err := rows.Scan(&i.ID, &i.Status, &i.HasOpenJob); err != nil {
 			return nil, err
 		}
 		items = append(items, i)
@@ -807,6 +926,67 @@ func (q *Queries) IntgListWebhooks(ctx context.Context, arg IntgListWebhooksPara
 	return items, nil
 }
 
+const intgMarkPostHandled = `-- name: IntgMarkPostHandled :exec
+INSERT INTO article_post_syncs (post_id, workspace_id, article_id, handled_revision, handled_hash)
+VALUES ($1, $2, $3, $4, $5)
+ON CONFLICT (post_id) DO UPDATE SET article_id = EXCLUDED.article_id, handled_revision = EXCLUDED.handled_revision,
+  handled_hash = EXCLUDED.handled_hash, waiting_revision = NULL, updated_at = now()
+`
+
+type IntgMarkPostHandledParams struct {
+	PostID          uuid.UUID `json:"post_id"`
+	WorkspaceID     uuid.UUID `json:"workspace_id"`
+	ArticleID       uuid.UUID `json:"article_id"`
+	HandledRevision int32     `json:"handled_revision"`
+	HandledHash     []byte    `json:"handled_hash"`
+}
+
+func (q *Queries) IntgMarkPostHandled(ctx context.Context, arg IntgMarkPostHandledParams) error {
+	_, err := q.db.Exec(ctx, intgMarkPostHandled,
+		arg.PostID,
+		arg.WorkspaceID,
+		arg.ArticleID,
+		arg.HandledRevision,
+		arg.HandledHash,
+	)
+	return err
+}
+
+const intgMarkPostWaiting = `-- name: IntgMarkPostWaiting :exec
+INSERT INTO article_post_syncs (post_id, workspace_id, article_id, handled_revision, handled_hash, waiting_revision)
+VALUES ($1, $2, $3, 0, ''::bytea, $4::int)
+ON CONFLICT (post_id) DO UPDATE SET waiting_revision = EXCLUDED.waiting_revision, updated_at = now()
+`
+
+type IntgMarkPostWaitingParams struct {
+	PostID          uuid.UUID `json:"post_id"`
+	WorkspaceID     uuid.UUID `json:"workspace_id"`
+	ArticleID       uuid.UUID `json:"article_id"`
+	WaitingRevision int32     `json:"waiting_revision"`
+}
+
+func (q *Queries) IntgMarkPostWaiting(ctx context.Context, arg IntgMarkPostWaitingParams) error {
+	_, err := q.db.Exec(ctx, intgMarkPostWaiting,
+		arg.PostID,
+		arg.WorkspaceID,
+		arg.ArticleID,
+		arg.WaitingRevision,
+	)
+	return err
+}
+
+const intgPurgeDeliveries = `-- name: IntgPurgeDeliveries :execrows
+DELETE FROM webhook_deliveries WHERE received_at < $1
+`
+
+func (q *Queries) IntgPurgeDeliveries(ctx context.Context, before time.Time) (int64, error) {
+	result, err := q.db.Exec(ctx, intgPurgeDeliveries, before)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
 const intgRecordPoll = `-- name: IntgRecordPoll :exec
 UPDATE integrations SET etag = $1, last_modified = $2, next_poll_at = $3,
   last_synced_at = COALESCE($4, last_synced_at), last_error = $5, status = $6
@@ -850,6 +1030,20 @@ func (q *Queries) IntgRecordWebhookResult(ctx context.Context, arg IntgRecordWeb
 	return err
 }
 
+const intgSetArticleExpiry = `-- name: IntgSetArticleExpiry :exec
+UPDATE articles SET expires_at = $1 WHERE id = $2
+`
+
+type IntgSetArticleExpiryParams struct {
+	ExpiresAt *time.Time `json:"expires_at"`
+	ID        uuid.UUID  `json:"id"`
+}
+
+func (q *Queries) IntgSetArticleExpiry(ctx context.Context, arg IntgSetArticleExpiryParams) error {
+	_, err := q.db.Exec(ctx, intgSetArticleExpiry, arg.ExpiresAt, arg.ID)
+	return err
+}
+
 const intgSetArticleSocialStatus = `-- name: IntgSetArticleSocialStatus :exec
 UPDATE articles SET social_status = $1 WHERE workspace_id = $2 AND id = $3
 `
@@ -866,7 +1060,7 @@ func (q *Queries) IntgSetArticleSocialStatus(ctx context.Context, arg IntgSetArt
 }
 
 const intgSetArticleStatus = `-- name: IntgSetArticleStatus :one
-UPDATE articles SET status = $1, source_updated_at = COALESCE($2, source_updated_at) WHERE id = $3 RETURNING id, workspace_id, brand_id, integration_id, external_id, url, title, excerpt, body_text, feature_image_url, tags, status, published_at, source_updated_at, expires_at, content_hash, revision, social_status, created_at, updated_at
+UPDATE articles SET status = $1, source_updated_at = GREATEST(source_updated_at, $2), revision = revision + 1 WHERE id = $3 RETURNING id, workspace_id, brand_id, integration_id, external_id, url, title, excerpt, body_text, feature_image_url, tags, status, published_at, source_updated_at, expires_at, content_hash, revision, social_status, created_at, updated_at
 `
 
 type IntgSetArticleStatusParams struct {
@@ -901,6 +1095,30 @@ func (q *Queries) IntgSetArticleStatus(ctx context.Context, arg IntgSetArticleSt
 		&i.UpdatedAt,
 	)
 	return i, err
+}
+
+const intgSetPostArticle = `-- name: IntgSetPostArticle :execrows
+UPDATE posts SET article_id = $1 WHERE workspace_id = $2 AND brand_id = $3 AND id = $4 AND deleted_at IS NULL
+`
+
+type IntgSetPostArticleParams struct {
+	ArticleID   *uuid.UUID `json:"article_id"`
+	WorkspaceID uuid.UUID  `json:"workspace_id"`
+	BrandID     uuid.UUID  `json:"brand_id"`
+	ID          uuid.UUID  `json:"id"`
+}
+
+func (q *Queries) IntgSetPostArticle(ctx context.Context, arg IntgSetPostArticleParams) (int64, error) {
+	result, err := q.db.Exec(ctx, intgSetPostArticle,
+		arg.ArticleID,
+		arg.WorkspaceID,
+		arg.BrandID,
+		arg.ID,
+	)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
 }
 
 const intgSoftDelete = `-- name: IntgSoftDelete :execrows
@@ -940,23 +1158,25 @@ func (q *Queries) IntgSoftDeleteWebhook(ctx context.Context, arg IntgSoftDeleteW
 const intgUpdate = `-- name: IntgUpdate :one
 UPDATE integrations SET name = $1, base_url = $2, config = $3, status = $4, website_id = $5,
   credentials_enc = $6, webhook_secret_enc = $7,
-  webhook_secret_prev_enc = $8, next_poll_at = $9
-WHERE workspace_id = $10 AND id = $11 AND deleted_at IS NULL
-RETURNING id, workspace_id, brand_id, website_id, type, name, base_url, config, credentials_enc, webhook_secret_enc, webhook_secret_prev_enc, status, etag, last_modified, next_poll_at, last_synced_at, last_error, created_by, created_at, updated_at, deleted_at
+  webhook_secret_prev_enc = $8,
+  webhook_secret_prev_expires_at = $9, next_poll_at = $10
+WHERE workspace_id = $11 AND id = $12 AND deleted_at IS NULL
+RETURNING id, workspace_id, brand_id, website_id, type, name, base_url, config, credentials_enc, webhook_secret_enc, webhook_secret_prev_enc, status, etag, last_modified, next_poll_at, last_synced_at, last_error, created_by, created_at, updated_at, deleted_at, webhook_secret_prev_expires_at
 `
 
 type IntgUpdateParams struct {
-	Name                 string          `json:"name"`
-	BaseUrl              *string         `json:"base_url"`
-	Config               json.RawMessage `json:"config"`
-	Status               string          `json:"status"`
-	WebsiteID            *uuid.UUID      `json:"website_id"`
-	CredentialsEnc       *string         `json:"credentials_enc"`
-	WebhookSecretEnc     *string         `json:"webhook_secret_enc"`
-	WebhookSecretPrevEnc *string         `json:"webhook_secret_prev_enc"`
-	NextPollAt           *time.Time      `json:"next_poll_at"`
-	WorkspaceID          uuid.UUID       `json:"workspace_id"`
-	ID                   uuid.UUID       `json:"id"`
+	Name                       string          `json:"name"`
+	BaseUrl                    *string         `json:"base_url"`
+	Config                     json.RawMessage `json:"config"`
+	Status                     string          `json:"status"`
+	WebsiteID                  *uuid.UUID      `json:"website_id"`
+	CredentialsEnc             *string         `json:"credentials_enc"`
+	WebhookSecretEnc           *string         `json:"webhook_secret_enc"`
+	WebhookSecretPrevEnc       *string         `json:"webhook_secret_prev_enc"`
+	WebhookSecretPrevExpiresAt *time.Time      `json:"webhook_secret_prev_expires_at"`
+	NextPollAt                 *time.Time      `json:"next_poll_at"`
+	WorkspaceID                uuid.UUID       `json:"workspace_id"`
+	ID                         uuid.UUID       `json:"id"`
 }
 
 func (q *Queries) IntgUpdate(ctx context.Context, arg IntgUpdateParams) (Integration, error) {
@@ -969,6 +1189,7 @@ func (q *Queries) IntgUpdate(ctx context.Context, arg IntgUpdateParams) (Integra
 		arg.CredentialsEnc,
 		arg.WebhookSecretEnc,
 		arg.WebhookSecretPrevEnc,
+		arg.WebhookSecretPrevExpiresAt,
 		arg.NextPollAt,
 		arg.WorkspaceID,
 		arg.ID,
@@ -996,6 +1217,7 @@ func (q *Queries) IntgUpdate(ctx context.Context, arg IntgUpdateParams) (Integra
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.DeletedAt,
+		&i.WebhookSecretPrevExpiresAt,
 	)
 	return i, err
 }

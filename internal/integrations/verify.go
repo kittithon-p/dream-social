@@ -1,0 +1,79 @@
+package integrations
+
+// Inbound webhook signatures. See docs/SECURITY.md section 14.
+
+import (
+	"crypto/hmac"
+	"crypto/sha256"
+	"encoding/hex"
+	"errors"
+	"strconv"
+	"strings"
+	"time"
+)
+
+const signatureTolerance = 5 * time.Minute
+
+var (
+	errBadSignature   = errors.New("integrations: bad webhook signature")
+	errStaleSignature = errors.New("integrations: webhook timestamp outside the allowed window")
+)
+
+func fresh(now, ts time.Time) bool {
+	d := now.Sub(ts)
+	return d <= signatureTolerance && d >= -signatureTolerance
+}
+
+func matches(secret []byte, sig string, parts ...[]byte) bool {
+	mac := hmac.New(sha256.New, secret)
+	for _, p := range parts {
+		mac.Write(p)
+	}
+	got, err := hex.DecodeString(sig)
+	return err == nil && hmac.Equal(mac.Sum(nil), got)
+}
+
+func headerParts(header string) map[string]string {
+	m := map[string]string{}
+	for _, part := range strings.Split(header, ",") {
+		k, v, _ := strings.Cut(strings.TrimSpace(part), "=")
+		m[k] = v
+	}
+	return m
+}
+
+// verifyGhost checks "X-Ghost-Signature: sha256=<hex>, t=<ms>" where the HMAC covers body followed by t.
+func verifyGhost(header string, body []byte, secrets [][]byte, now time.Time) error {
+	p := headerParts(header)
+	ms, err := strconv.ParseInt(p["t"], 10, 64)
+	if err != nil || p["sha256"] == "" {
+		return errBadSignature
+	}
+	for _, s := range secrets {
+		if len(s) > 0 && matches(s, p["sha256"], body, []byte(p["t"])) {
+			if !fresh(now, time.UnixMilli(ms)) {
+				return errStaleSignature
+			}
+			return nil
+		}
+	}
+	return errBadSignature
+}
+
+// verifyGeneric checks "X-DS-Signature: t=<seconds>,v1=<hex>" where the HMAC covers t + "." + body.
+func verifyGeneric(header string, body []byte, secrets [][]byte, now time.Time) (string, error) {
+	p := headerParts(header)
+	sec, err := strconv.ParseInt(p["t"], 10, 64)
+	if err != nil || p["v1"] == "" {
+		return "", errBadSignature
+	}
+	for _, s := range secrets {
+		if len(s) > 0 && matches(s, p["v1"], []byte(p["t"]+"."), body) {
+			if !fresh(now, time.Unix(sec, 0)) {
+				return "", errStaleSignature
+			}
+			return p["t"], nil
+		}
+	}
+	return "", errBadSignature
+}

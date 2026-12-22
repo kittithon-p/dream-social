@@ -595,6 +595,25 @@ func TestAccountChangesRevokeOAuthGrants(t *testing.T) {
 	}
 }
 
+// The inbound webhook works without a session or CSRF token, tells strangers nothing, and is limited per address.
+func TestInboundWebhookIsPublicAndRateLimited(t *testing.T) {
+	c := newEnv(t).client()
+	path := "/webhooks/inbound/" + uuid.NewString()
+	first := c.do("POST", path, map[string]string{"x": "y"})
+	if first.Status != 401 && first.Status != 404 {
+		t.Fatalf("unknown integration: %d %s", first.Status, first.Body)
+	}
+	for range 130 {
+		if r := c.do("POST", path, map[string]string{"x": "y"}); r.Status == 429 {
+			if r.Header.Get("Retry-After") == "" {
+				t.Fatal("429 without Retry-After")
+			}
+			return
+		}
+	}
+	t.Fatal("webhook endpoint is not rate limited")
+}
+
 func contains(list []string, s string) bool {
 	for _, v := range list {
 		if v == s {

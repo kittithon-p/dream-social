@@ -25,7 +25,8 @@ ORDER BY created_at DESC;
 -- name: IntgUpdate :one
 UPDATE integrations SET name = @name, base_url = sqlc.narg(base_url), config = @config, status = @status, website_id = sqlc.narg(website_id),
   credentials_enc = sqlc.narg(credentials_enc), webhook_secret_enc = sqlc.narg(webhook_secret_enc),
-  webhook_secret_prev_enc = sqlc.narg(webhook_secret_prev_enc), next_poll_at = sqlc.narg(next_poll_at)
+  webhook_secret_prev_enc = sqlc.narg(webhook_secret_prev_enc),
+  webhook_secret_prev_expires_at = sqlc.narg(webhook_secret_prev_expires_at), next_poll_at = sqlc.narg(next_poll_at)
 WHERE workspace_id = @workspace_id AND id = @id AND deleted_at IS NULL
 RETURNING *;
 
@@ -86,7 +87,7 @@ WHERE id = @id
 RETURNING *;
 
 -- name: IntgSetArticleStatus :one
-UPDATE articles SET status = @status, source_updated_at = COALESCE(sqlc.narg(source_updated_at), source_updated_at) WHERE id = @id RETURNING *;
+UPDATE articles SET status = @status, source_updated_at = GREATEST(source_updated_at, sqlc.narg(source_updated_at)), revision = revision + 1 WHERE id = @id RETURNING *;
 
 -- name: IntgGetArticle :one
 SELECT * FROM articles WHERE workspace_id = @workspace_id AND id = @id;
@@ -120,3 +121,43 @@ UPDATE webhooks SET deleted_at = now(), active = false WHERE workspace_id = @wor
 
 -- name: IntgRecordWebhookResult :exec
 UPDATE webhooks SET failure_count = CASE WHEN @ok::boolean THEN 0 ELSE failure_count + 1 END WHERE id = @id;
+
+-- name: IntgSetPostArticle :execrows
+UPDATE posts SET article_id = @article_id WHERE workspace_id = @workspace_id AND brand_id = @brand_id AND id = @id AND deleted_at IS NULL;
+
+-- name: IntgListArticlePosts :many
+SELECT id FROM posts WHERE workspace_id = @workspace_id AND article_id = @article_id AND deleted_at IS NULL ORDER BY id;
+
+-- name: IntgListPostTargetStates :many
+SELECT t.id, t.status, EXISTS (SELECT 1 FROM publishing_jobs j WHERE j.post_target_id = t.id
+  AND j.status IN ('queued', 'dispatched', 'running', 'retry_wait', 'reconciling')) AS has_open_job
+FROM post_targets t WHERE t.post_id = @post_id ORDER BY t.id;
+
+-- name: IntgGetPostSync :one
+SELECT * FROM article_post_syncs WHERE post_id = @post_id;
+
+-- name: IntgMarkPostHandled :exec
+INSERT INTO article_post_syncs (post_id, workspace_id, article_id, handled_revision, handled_hash)
+VALUES (@post_id, @workspace_id, @article_id, @handled_revision, @handled_hash)
+ON CONFLICT (post_id) DO UPDATE SET article_id = EXCLUDED.article_id, handled_revision = EXCLUDED.handled_revision,
+  handled_hash = EXCLUDED.handled_hash, waiting_revision = NULL, updated_at = now();
+
+-- name: IntgMarkPostWaiting :exec
+INSERT INTO article_post_syncs (post_id, workspace_id, article_id, handled_revision, handled_hash, waiting_revision)
+VALUES (@post_id, @workspace_id, @article_id, 0, ''::bytea, @waiting_revision::int)
+ON CONFLICT (post_id) DO UPDATE SET waiting_revision = EXCLUDED.waiting_revision, updated_at = now();
+
+-- name: IntgCopyPostArticle :exec
+UPDATE posts d SET article_id = s.article_id FROM posts s
+WHERE d.id = @post_id AND s.id = @source_id AND d.workspace_id = @workspace_id AND s.workspace_id = @workspace_id AND s.article_id IS NOT NULL;
+
+-- name: IntgCopyPostSync :exec
+INSERT INTO article_post_syncs (post_id, workspace_id, article_id, handled_revision, handled_hash)
+SELECT @post_id::uuid, src.workspace_id, src.article_id, src.handled_revision, src.handled_hash FROM article_post_syncs src
+WHERE src.post_id = @source_id AND src.workspace_id = @workspace_id;
+
+-- name: IntgSetArticleExpiry :exec
+UPDATE articles SET expires_at = sqlc.narg(expires_at) WHERE id = @id;
+
+-- name: IntgPurgeDeliveries :execrows
+DELETE FROM webhook_deliveries WHERE received_at < @before;

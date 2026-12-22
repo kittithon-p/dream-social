@@ -4,6 +4,7 @@ package server
 import (
 	"log/slog"
 	"net/http"
+	"strconv"
 	"time"
 
 	"github.com/go-chi/chi/v5"
@@ -14,6 +15,7 @@ import (
 	"github.com/kittithon-p/dream-social/internal/approval"
 	"github.com/kittithon-p/dream-social/internal/auth"
 	"github.com/kittithon-p/dream-social/internal/config"
+	"github.com/kittithon-p/dream-social/internal/integrations"
 	"github.com/kittithon-p/dream-social/internal/media"
 	"github.com/kittithon-p/dream-social/internal/notify"
 	"github.com/kittithon-p/dream-social/internal/oauthserver"
@@ -68,12 +70,14 @@ func New(d Deps) http.Handler {
 	// so they are fetched with the SSRF-safe client.
 	oauthSvc := oauthserver.New(d.Pool, oauthserver.Config{Issuer: d.Cfg.AppURL.String()}, d.Limiter, safehttp.New(safehttp.Options{MaxBodyBytes: 64 << 10}))
 	accountsSvc.Limiter = d.Limiter
+	integrationsSvc := integrations.New(d.Pool, d.Keys, nil, d.Engine, approvalSvc, notifier)
 	wsSvc.Extra = func(r chi.Router) {
 		mediaSvc.Routes(r)
 		accountsSvc.Routes(r)
 		postsSvc.Routes(r)
 		approvalSvc.Routes(r)
 		notifier.Routes(r)
+		integrationsSvc.Routes(r)
 	}
 
 	r := chi.NewRouter()
@@ -100,6 +104,11 @@ func New(d Deps) http.Handler {
 	mediaSvc.FileRoutes(r)
 	// Token, registration and metadata endpoints carry their own client authentication: no session cookie, no CSRF.
 	oauthSvc.PublicRoutes(r)
+	// CMS webhooks are authenticated by their signature. The body is read before that check, so senders are limited by IP.
+	r.Group(func(r chi.Router) {
+		r.Use(limitByIP(d.Limiter, ratelimit.Rule{Name: "webhook_inbound", Max: 120, Window: time.Minute}))
+		integrationsSvc.PublicRoutes(r)
+	})
 
 	r.Route("/api/v1", func(r chi.Router) {
 		r.Use(authSvc.Authenticate)
@@ -120,4 +129,20 @@ func New(d Deps) http.Handler {
 		httpx.WriteError(w, r, &httpx.Error{Status: http.StatusMethodNotAllowed, Code: "method_not_allowed", Message: "method not allowed"})
 	})
 	return r
+}
+
+// limitByIP answers 429 once a client address exceeds rule. Like every other limit it fails open when Redis is down.
+func limitByIP(l ratelimit.Limiter, rule ratelimit.Rule) func(http.Handler) http.Handler {
+	return func(next http.Handler) http.Handler {
+		return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+			if l != nil {
+				if res, err := l.Allow(r.Context(), rule, httpx.ClientIP(r.Context()).String()); err == nil && !res.Allowed {
+					w.Header().Set("Retry-After", strconv.Itoa(int(res.RetryAfter.Seconds())+1))
+					httpx.WriteError(w, r, &httpx.Error{Status: http.StatusTooManyRequests, Code: "rate_limited", Message: "too many requests, retry later"})
+					return
+				}
+			}
+			next.ServeHTTP(w, r)
+		})
+	}
 }

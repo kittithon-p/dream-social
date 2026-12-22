@@ -40,6 +40,12 @@
 			header_up X-Forwarded-For {client_ip}
 		}
 	}
+	# Signed CMS webhooks (Ghost, WordPress).
+	handle /webhooks/* {
+		reverse_proxy api:8080 {
+			header_up X-Forwarded-For {client_ip}
+		}
+	}
 	# MCP endpoint for ChatGPT and Claude. Responses may stream, so they are flushed at once.
 	handle /mcp {
 		reverse_proxy mcp:8083 {

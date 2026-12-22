@@ -3,15 +3,17 @@
 //
 // Usage: node scripts/smoke/mcp.mjs
 //   BASE_URL       the api's APP_URL (OAuth issuer), default http://localhost:3000
-//   API_URL        where /api/v1 and /oauth/* answer, default BASE_URL
-//   MCP_URL        default BASE_URL + /mcp
+//   API_URL        where /api/v1 and /oauth/* answer, default BASE_URL (http://localhost:8080 in dev)
+//   MCP_URL        default BASE_URL + /mcp (http://localhost:8083/mcp in dev)
 //   SMOKE_EMAIL    default editor@dreamsocial.test (see scripts/dev/seed-test-users.mjs)
 //   SMOKE_PASSWORD default TEST_PASSWORD, else the seed script's default
 import { createHash, randomBytes, randomUUID } from 'node:crypto'
 
 const BASE = (process.env.BASE_URL ?? 'http://localhost:3000').replace(/\/+$/, '')
-const API = (process.env.API_URL ?? BASE).replace(/\/+$/, '')
-const MCP = process.env.MCP_URL ?? `${BASE}/mcp`
+// The dev web server does not proxy /oauth or /mcp: talk to the api and the mcp-server directly.
+const DEV = BASE === 'http://localhost:3000'
+const API = (process.env.API_URL ?? (DEV ? 'http://localhost:8080' : BASE)).replace(/\/+$/, '')
+const MCP = process.env.MCP_URL ?? (DEV ? 'http://localhost:8083/mcp' : `${BASE}/mcp`)
 const EMAIL = process.env.SMOKE_EMAIL ?? 'editor@dreamsocial.test'
 const PASSWORD = process.env.SMOKE_PASSWORD ?? process.env.TEST_PASSWORD ?? 'Test-Password-2026'
 const REDIRECT = 'http://127.0.0.1:9/callback' // never opened: the code is read from the JSON answer

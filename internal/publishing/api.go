@@ -309,11 +309,11 @@ func (e *Engine) loadForSchedule(ctx context.Context, q *store.Queries, in Sched
 	if err != nil {
 		return post, version, brand, err
 	}
-	required := ApprovalRequired(brand.ApprovalPolicy)
-	if required && (post.ApprovedVersionID == nil || *post.ApprovedVersionID != version.ID) {
+	// Under every policy: automatic approval records the approved version as well.
+	if post.ApprovedVersionID == nil || *post.ApprovedVersionID != version.ID {
 		return post, version, brand, httpx.Conflict(ErrCodeNotApproved, "เวอร์ชันนี้ยังไม่ได้รับการอนุมัติ")
 	}
-	if !schedulablePost[post.Status] && (required || post.Status != StatusDraft) {
+	if !schedulablePost[post.Status] {
 		return post, version, brand, httpx.Conflict(ErrCodeInvalidState, "สถานะโพสต์ "+post.Status+" ตั้งเวลาไม่ได้")
 	}
 	return post, version, brand, nil
@@ -410,6 +410,9 @@ func (e *Engine) ScheduleTargets(ctx context.Context, q *store.Queries, post sto
 		}
 		if err != nil {
 			return nil, err
+		}
+		if post.ApprovedVersionID == nil || *post.ApprovedVersionID != t.PostVersionID {
+			return nil, httpx.Conflict(ErrCodeNotApproved, "เวอร์ชันนี้ยังไม่ได้รับการอนุมัติ")
 		}
 		if err := q.SetTargetStatus(ctx, store.SetTargetStatusParams{Status: status, ScheduledAt: &runAt, ID: t.ID}); err != nil {
 			return nil, err

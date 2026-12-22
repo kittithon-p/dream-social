@@ -30,6 +30,7 @@ tags:
   - {name: campaigns, description: Campaigns and content templates}
   - {name: notifications, description: In-app notifications}
   - {name: oauth, description: OAuth 2.1 authorization server for MCP clients}
+  - {name: integrations, description: CMS connections, inbound webhooks and source articles}
 security:
   - cookieAuth: []
   - bearerAuth: []
@@ -561,6 +562,39 @@ paths:
   /api/v1/workspaces/{workspaceID}/social-accounts/{accountID}/pinterest-boards:
     parameters: [{$ref: '#/components/parameters/WorkspaceID'}, {name: accountID, in: path, required: true, schema: {type: string, format: uuid}}]
     get: {tags: [social-accounts], operationId: listPinterestBoards, x-permission: social_accounts.read, responses: {'200': {description: OK, content: {application/json: {schema: {type: object, properties: {data: {type: array, items: {$ref: '#/components/schemas/PinterestBoard'}}}}}}}, '404': {$ref: '#/components/responses/NotFound'}, '422': {$ref: '#/components/responses/ValidationFailed'}}}
+  /api/v1/workspaces/{workspaceID}/integrations:
+    parameters: [{$ref: '#/components/parameters/WorkspaceID'}]
+    get: {tags: [integrations], operationId: listIntegrations, x-permission: integrations.manage, responses: {'200': {description: OK, content: {application/json: {schema: {type: object, properties: {data: {type: array, items: {$ref: '#/components/schemas/Integration'}}}}}}}}}
+    post: {tags: [integrations], operationId: createIntegration, x-permission: integrations.manage, requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/IntegrationCreate'}}}}, responses: {'201': {description: OK, content: {application/json: {schema: {type: object, properties: {data: {$ref: '#/components/schemas/Integration'}}}}}}, '404': {$ref: '#/components/responses/NotFound'}, '422': {$ref: '#/components/responses/ValidationFailed'}}}
+  /api/v1/workspaces/{workspaceID}/integrations/{integrationID}:
+    parameters: [{$ref: '#/components/parameters/WorkspaceID'}, {name: integrationID, in: path, required: true, schema: {type: string, format: uuid}}]
+    get: {tags: [integrations], operationId: getIntegration, x-permission: integrations.manage, responses: {'200': {description: OK, content: {application/json: {schema: {type: object, properties: {data: {$ref: '#/components/schemas/Integration'}}}}}}, '404': {$ref: '#/components/responses/NotFound'}}}
+    patch: {tags: [integrations], operationId: updateIntegration, x-permission: integrations.manage, requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/IntegrationUpdate'}}}}, responses: {'200': {description: OK, content: {application/json: {schema: {type: object, properties: {data: {$ref: '#/components/schemas/Integration'}}}}}}, '404': {$ref: '#/components/responses/NotFound'}, '422': {$ref: '#/components/responses/ValidationFailed'}}}
+    delete: {tags: [integrations], operationId: deleteIntegration, x-permission: integrations.manage, responses: {'204': {description: Deleted}, '404': {$ref: '#/components/responses/NotFound'}}}
+  /api/v1/workspaces/{workspaceID}/integrations/{integrationID}/rotate-secret:
+    parameters: [{$ref: '#/components/parameters/WorkspaceID'}, {name: integrationID, in: path, required: true, schema: {type: string, format: uuid}}]
+    post: {tags: [integrations], operationId: rotateIntegrationSecret, x-permission: integrations.manage, parameters: [{name: revoke_previous, in: query, required: false, schema: {type: boolean}}], responses: {'200': {description: OK, content: {application/json: {schema: {type: object, properties: {data: {$ref: '#/components/schemas/Integration'}}}}}}, '404': {$ref: '#/components/responses/NotFound'}, '409': {$ref: '#/components/responses/Conflict'}}}
+  /api/v1/workspaces/{workspaceID}/integrations/{integrationID}/revoke-previous-secret:
+    parameters: [{$ref: '#/components/parameters/WorkspaceID'}, {name: integrationID, in: path, required: true, schema: {type: string, format: uuid}}]
+    post: {tags: [integrations], operationId: revokePreviousIntegrationSecret, x-permission: integrations.manage, responses: {'200': {description: OK, content: {application/json: {schema: {type: object, properties: {data: {$ref: '#/components/schemas/Integration'}}}}}}, '404': {$ref: '#/components/responses/NotFound'}}}
+  /api/v1/workspaces/{workspaceID}/integrations/{integrationID}/test:
+    parameters: [{$ref: '#/components/parameters/WorkspaceID'}, {name: integrationID, in: path, required: true, schema: {type: string, format: uuid}}]
+    post: {tags: [integrations], operationId: testIntegration, x-permission: integrations.manage, responses: {'200': {description: OK, content: {application/json: {schema: {type: object, properties: {data: {$ref: '#/components/schemas/IntegrationTestResult'}}}}}}, '404': {$ref: '#/components/responses/NotFound'}}}
+  /api/v1/workspaces/{workspaceID}/integrations/{integrationID}/sync:
+    parameters: [{$ref: '#/components/parameters/WorkspaceID'}, {name: integrationID, in: path, required: true, schema: {type: string, format: uuid}}]
+    post: {tags: [integrations], operationId: syncIntegration, x-permission: integrations.manage, responses: {'200': {description: OK, content: {application/json: {schema: {type: object, properties: {data: {$ref: '#/components/schemas/IntegrationSyncResult'}}}}}}, '404': {$ref: '#/components/responses/NotFound'}, '409': {$ref: '#/components/responses/Conflict'}}}
+  /api/v1/workspaces/{workspaceID}/articles:
+    parameters: [{$ref: '#/components/parameters/WorkspaceID'}]
+    get: {tags: [integrations], operationId: listArticles, x-permission: posts.read, parameters: [{name: brand_id, in: query, required: false, schema: {type: string}}, {name: cursor, in: query, required: false, schema: {type: string}}, {name: status, in: query, required: false, schema: {type: string}}], responses: {'200': {description: OK, content: {application/json: {schema: {type: object, properties: {data: {type: array, items: {$ref: '#/components/schemas/Article'}}}}}}}, '422': {$ref: '#/components/responses/ValidationFailed'}}}
+  /api/v1/workspaces/{workspaceID}/articles/import:
+    parameters: [{$ref: '#/components/parameters/WorkspaceID'}]
+    post: {tags: [integrations], operationId: importArticle, x-permission: posts.draft, requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/ArticleImport'}}}}, responses: {'201': {description: OK, content: {application/json: {schema: {type: object, properties: {data: {$ref: '#/components/schemas/Article'}}}}}}, '404': {$ref: '#/components/responses/NotFound'}, '422': {$ref: '#/components/responses/ValidationFailed'}}}
+  /api/v1/workspaces/{workspaceID}/articles/{articleID}:
+    parameters: [{$ref: '#/components/parameters/WorkspaceID'}, {name: articleID, in: path, required: true, schema: {type: string, format: uuid}}]
+    get: {tags: [integrations], operationId: getArticle, x-permission: posts.read, responses: {'200': {description: OK, content: {application/json: {schema: {type: object, properties: {data: {$ref: '#/components/schemas/Article'}}}}}}, '404': {$ref: '#/components/responses/NotFound'}}}
+  /webhooks/inbound/{integrationID}:
+    parameters: [{name: integrationID, in: path, required: true, schema: {type: string, format: uuid}}]
+    post: {tags: [integrations], operationId: receiveWebhook, security: [], summary: 'Signed CMS webhook (X-Ghost-Signature, or X-DS-Signature for other types), body up to 1 MiB', requestBody: {required: true, content: {application/json: {schema: {type: object}}}}, responses: {'200': {description: Accepted or duplicate}, '401': {description: invalid_signature}, '404': {$ref: '#/components/responses/NotFound'}, '413': {description: payload_too_large}, '422': {$ref: '#/components/responses/ValidationFailed'}}}
 components:
   securitySchemes:
     cookieAuth: {type: apiKey, in: cookie, name: ds_session, description: 'Browser session; unsafe methods also need X-CSRF-Token equal to the ds_csrf cookie.'}
@@ -785,3 +819,11 @@ components:
         id: {type: string}
         name: {type: string}
         privacy: {type: string}
+    Integration: {type: object, properties: {id: {type: string, format: uuid}, brand_id: {type: string, format: uuid}, website_id: {type: [string, 'null']}, type: {type: string, enum: [ghost, wordpress, custom_cms, rss, generic_webhook]}, name: {type: string}, base_url: {type: [string, 'null']}, config: {type: object}, status: {type: string, enum: [active, paused, error]}, has_credentials: {type: boolean}, webhook_path: {type: string}, webhook_secret: {type: string, description: Only in create and rotate responses}, last_synced_at: {type: [string, 'null']}, last_error: {type: [string, 'null']}, created_at: {type: string}}}
+    IntegrationCredentials: {type: object, properties: {admin_api_key: {type: string, writeOnly: true}, username: {type: string}, app_password: {type: string, writeOnly: true}}}
+    IntegrationCreate: {type: object, required: [brand_id, type, name], properties: {brand_id: {type: string, format: uuid}, website_id: {type: [string, 'null']}, type: {type: string}, name: {type: string}, base_url: {type: string}, config: {type: object, properties: {poll_minutes: {type: integer}}}, credentials: {$ref: '#/components/schemas/IntegrationCredentials'}}}
+    IntegrationUpdate: {type: object, properties: {name: {type: string}, base_url: {type: string}, config: {type: object}, status: {type: string, enum: [active, paused]}, credentials: {$ref: '#/components/schemas/IntegrationCredentials'}}}
+    IntegrationTestResult: {type: object, properties: {connected: {type: boolean}, name: {type: string}, error: {type: string}}}
+    IntegrationSyncResult: {type: object, properties: {new_or_changed: {type: integer}, failed: {type: integer}, error: {type: string}}}
+    ArticleImport: {type: object, required: [brand_id, url], properties: {brand_id: {type: string, format: uuid}, url: {type: string}}}
+    Article: {type: object, properties: {id: {type: string, format: uuid}, brand_id: {type: string, format: uuid}, integration_id: {type: [string, 'null']}, url: {type: string}, title: {type: string}, excerpt: {type: string}, body_text: {type: string}, feature_image_url: {type: [string, 'null']}, tags: {type: array, items: {type: string}}, status: {type: string}, published_at: {type: [string, 'null']}, expires_at: {type: [string, 'null']}, revision: {type: integer}, updated_at: {type: string}}}

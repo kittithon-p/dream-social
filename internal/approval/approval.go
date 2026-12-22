@@ -165,7 +165,11 @@ var submittable = []string{"DRAFT", "REJECTED", "FAILED", "CANCELLED", "EXPIRED"
 // SubmitVersion creates the approval request for the post's current version (the post row must be locked by the
 // caller's transaction). Automatic policies and low-risk content under risk_based approve immediately, except for
 // AI-agent submissions unless the policy allows AI self-approval.
-func (s *Service) SubmitVersion(ctx context.Context, q *store.Queries, post store.Post, v store.PostVersion, c compose.Content, actor Actor, comment string) (Result, error) {
+func (s *Service) SubmitVersion(ctx context.Context, q *store.Queries, post store.Post, v store.PostVersion, c compose.Content, actor Actor, comment string, opts ...SubmitOption) (Result, error) {
+	var so submitOptions
+	for _, o := range opts {
+		o(&so)
+	}
 	brand, err := q.GetBrand(ctx, store.GetBrandParams{WorkspaceID: post.WorkspaceID, ID: post.BrandID})
 	if err != nil {
 		return Result{}, err
@@ -185,6 +189,9 @@ func (s *Service) SubmitVersion(ctx context.Context, q *store.Queries, post stor
 	}
 	auto := policy.Mode == "automatic" || (policy.Mode == "risk_based" && level != "high")
 	if auto && actor.IsAI && !policy.AllowAISelfApproval {
+		auto = false
+	}
+	if so.forceReview {
 		auto = false
 	}
 	levels := policy.Levels

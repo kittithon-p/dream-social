@@ -316,6 +316,11 @@ func actorFields(ctx context.Context) (typ string, userID, keyID *uuid.UUID) {
 
 // createVersion stores an immutable version with its targets and media and makes it current.
 func createVersion(ctx context.Context, q *store.Queries, post store.Post, c compose.Content, note string) (store.PostVersion, error) {
+	typ, uid, kid := actorFields(ctx)
+	return createVersionAs(ctx, q, post, c, note, typ, uid, kid)
+}
+
+func createVersionAs(ctx context.Context, q *store.Queries, post store.Post, c compose.Content, note, typ string, uid, kid *uuid.UUID) (store.PostVersion, error) {
 	n := c.Normalize()
 	no, err := q.NextVersionNo(ctx, post.ID)
 	if err != nil {
@@ -327,7 +332,6 @@ func createVersion(ctx context.Context, q *store.Queries, post store.Post, c com
 	if n.LinkURL != "" {
 		link = &n.LinkURL
 	}
-	typ, uid, kid := actorFields(ctx)
 	if kid != nil {
 		uid = nil
 	}
@@ -946,6 +950,13 @@ func (s *Service) handleDuplicate(w http.ResponseWriter, r *http.Request) error 
 		post, err := q.CreatePost(ctx, store.CreatePostParams{WorkspaceID: a.WorkspaceID, BrandID: src.BrandID, CampaignID: src.CampaignID, Title: title,
 			ContentKind: src.ContentKind, ExpiresAt: src.ExpiresAt, Source: "duplicate", DuplicatedFrom: &srcID, CreatedByType: typ, CreatedByUserID: uid, CreatedByApiKeyID: kid})
 		if err != nil {
+			return err
+		}
+		// A copy of an article post must keep following the article (changes and removals).
+		if err := q.IntgCopyPostArticle(ctx, store.IntgCopyPostArticleParams{PostID: post.ID, SourceID: src.ID, WorkspaceID: a.WorkspaceID}); err != nil {
+			return err
+		}
+		if err := q.IntgCopyPostSync(ctx, store.IntgCopyPostSyncParams{PostID: post.ID, SourceID: src.ID, WorkspaceID: a.WorkspaceID}); err != nil {
 			return err
 		}
 		nv, err := createVersion(ctx, q, post, c, "duplicated from "+src.ID.String())
