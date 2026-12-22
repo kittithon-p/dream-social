@@ -59,6 +59,7 @@ export function AccountPicker({
         </span>
       </div>
       <p className="text-xs text-muted-foreground">{dict.composer.accountsHint}</p>
+      {accounts.some((account) => account.provider === 'mock') ? <p className="text-xs text-muted-foreground">{dict.socialAccounts.testAccountNote}</p> : null}
       {groupByProvider(accounts).map((group) => (
         <div key={group.provider} role="group" aria-label={providerLabel(group.provider)} className="space-y-1">
           <p className="flex items-center gap-2 text-xs font-medium text-muted-foreground">
@@ -111,7 +112,9 @@ function AccountOption({ account, gate, checked, onCheckedChange }: { account: S
       <div className="min-w-0 flex-1">
         <label htmlFor={id} className="flex min-w-0 flex-wrap items-center gap-x-1.5 font-medium">
           <span dir="auto" className="max-w-full truncate">{account.display_name}</span>
-          {account.publish_mode === 'live' ? (
+          {account.provider === 'mock' ? (
+            <span className="shrink-0 rounded border border-border px-1 text-[0.65rem] text-muted-foreground">{dict.socialAccounts.testAccount}</span>
+          ) : account.publish_mode === 'live' ? (
             <span className="shrink-0 rounded border border-destructive/40 px-1 text-[0.65rem] text-destructive">{dict.composer.liveBadge}</span>
           ) : (
             <span className="shrink-0 rounded border border-border px-1 text-[0.65rem] text-muted-foreground">{dict.composer.validateOnlyBadge}</span>

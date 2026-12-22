@@ -206,7 +206,8 @@
       "accountsRequired": "เลือกบัญชีปลายทางอย่างน้อย 1 บัญชี",
       "linkInvalid": "ลิงก์ต้องขึ้นต้นด้วย http:// หรือ https://",
       "captionRequired": "เขียนแคปชันหรือแนบสื่ออย่างน้อย 1 อย่าง"
-    }
+    },
+    "awaitingApproval": "รอผู้ตรวจอนุมัติ ตั้งเวลาหรือเผยแพร่ได้หลังอนุมัติแล้ว"
   },
   "scheduleDialog": {
     "title": "ตั้งเวลาโพสต์",
@@ -371,7 +372,8 @@
     "notDraggable": "เลื่อนได้เฉพาะโพสต์ที่ตั้งเวลาไว้หรือหยุดชั่วคราว",
     "keyboardHint": "ผู้ใช้คีย์บอร์ด: เปิดโพสต์แล้วใช้ปุ่ม “เลื่อนเวลา” ในหน้ารายละเอียด",
     "loadingRange": "กำลังโหลดช่วงเวลานี้…",
-    "noEvents": "ไม่มีโพสต์ให้แสดง"
+    "noEvents": "ไม่มีโพสต์ให้แสดง",
+    "more": "อีก {count} รายการ"
   },
   "queuePage": {
     "title": "คิวโพสต์",
@@ -646,7 +648,9 @@
       "reels_short": "Reels/Shorts",
       "stories": "Stories",
       "first_comment": "คอมเมนต์แรก"
-    }
+    },
+    "testAccount": "บัญชีทดสอบ",
+    "testAccountNote": "บัญชีทดสอบเผยแพร่เฉพาะภายใน Dream Social ไม่มีอะไรไปถึงแพลตฟอร์มจริง"
   },
   "oauthCallback": {
     "title": "เชื่อมต่อบัญชี {platform}",

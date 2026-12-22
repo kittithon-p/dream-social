@@ -518,7 +518,7 @@ function ComposerForm({ initialDetail, onCreated }: { initialDetail: PostDetail 
       {readOnly ? null : (
         <div className="sticky bottom-0 z-10 -mx-4 flex flex-wrap items-center justify-end gap-2 border-t border-border bg-background/95 px-4 py-3 backdrop-blur sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8">
           {saved && !canSchedule(saved.post) && (can('posts.schedule') || can('posts.publish')) ? (
-            <p className="me-auto text-xs text-muted-foreground">{dict.composer.needsApproval}</p>
+            <p role="status" className="me-auto text-xs text-muted-foreground">{status === 'PENDING_REVIEW' && !dirty ? dict.composer.awaitingApproval : dict.composer.needsApproval}</p>
           ) : saved && dirty && canSchedule(saved.post) ? (
             <p className="me-auto text-xs text-muted-foreground">{dict.composer.needsSave}</p>
           ) : null}

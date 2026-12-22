@@ -144,7 +144,8 @@ export function BrandForm({ mode, brand, workspaceId, workspaceTimezone, readOnl
         : api.brands.update(workspaceId, brand?.id ?? '', brandFormToInput(values, 'edit')),
     onSuccess: async (saved) => {
       queryClient.setQueryData(queryKeys.brand(workspaceId, saved.id), saved)
-      await queryClient.invalidateQueries({ queryKey: queryKeys.brands(workspaceId) })
+      // The list refreshes on its own: waiting for it would leave a slow connection with no sign that the brand exists.
+      void queryClient.invalidateQueries({ queryKey: queryKeys.brands(workspaceId) })
       if (mode === 'create') {
         toast.success(t(dict.brands.created, { name: saved.name }))
         router.replace(`/brands/${saved.id}`)

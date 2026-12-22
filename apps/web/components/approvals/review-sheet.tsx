@@ -11,6 +11,7 @@ import { Field, FormError } from '@/components/common/field'
 import { ErrorState, LoadingState } from '@/components/common/states'
 import { useInvalidateContent } from '@/components/posts/use-content-invalidate'
 import { ProviderMark } from '@/components/posts/status-badge'
+import { postLabel } from '@/components/posts/post-labels'
 import { useI18n } from '@/components/providers/i18n-provider'
 import { Button } from '@/components/ui/button'
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet'
@@ -101,7 +102,7 @@ function ReviewContent({ request, detail, onClose }: { request: ApprovalRequest;
 
   return (
     <div className="space-y-6 p-4 text-sm">
-      <p dir="auto" className="font-medium">{detail.post.title || dict.postList.untitled}</p>
+      <p dir="auto" className="font-medium">{postLabel({ title: detail.post.title, caption: version?.caption ?? '' }, dict.postList.untitled)}</p>
       {!version ? <FormError message={dict.states.errorTitle} /> : null}
 
       <section className="space-y-2" aria-labelledby="review-changes">

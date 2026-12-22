@@ -1,7 +1,7 @@
 'use client'
 
 import { useMutation } from '@tanstack/react-query'
-import { CalendarClock, Copy, ExternalLink, Pencil, RotateCw, Send, Trash2, XCircle } from 'lucide-react'
+import { CalendarClock, Copy, ExternalLink, Pencil, RotateCw, Send, Trash2, XCircle, Zap } from 'lucide-react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useMemo, useState } from 'react'
@@ -62,7 +62,7 @@ export function PostDetailContent({ detail, onClose }: { detail: PostDetail; onC
   const { post, version } = detail
   const brand = brands.find((entry) => entry.id === post.brand_id)
   const [scheduleOpen, setScheduleOpen] = useState(false)
-  const [confirm, setConfirm] = useState<'cancel' | 'delete' | null>(null)
+  const [confirm, setConfirm] = useState<'cancel' | 'delete' | 'publish' | null>(null)
   const [resolving, setResolving] = useState<PostTarget | null>(null)
   const [resending, setResending] = useState<PostTarget | null>(null)
   const [actionError, setActionError] = useState<unknown>(null)
@@ -118,6 +118,20 @@ export function PostDetailContent({ detail, onClose }: { detail: PostDetail; onC
     },
     onError,
   })
+  const publishNow = useMutation({
+    mutationFn: () => contentApi.posts.publishNow(workspaceId, post.id),
+    onSuccess: async (result) => {
+      setActionError(null)
+      setConfirm(null)
+      toast.success(t(dict.scheduleDialog.scheduled, { count: result.targets.length }))
+      await invalidate()
+    },
+    onError: (error) => {
+      // Close the question so that the explanation under the buttons can be read.
+      setConfirm(null)
+      onError(error)
+    },
+  })
   const retryFailed = useMutation({
     mutationFn: () => contentApi.posts.retryFailed(workspaceId, post.id),
     onSuccess: async (result) => {
@@ -142,7 +156,7 @@ export function PostDetailContent({ detail, onClose }: { detail: PostDetail; onC
   const isScheduled = CANCELLABLE_STATUSES.has(post.status)
   const hasRetryable = version.targets.some((target) => target.status === 'FAILED' || target.status === 'UNKNOWN')
   const firstScheduled = version.targets.map((target) => target.scheduled_at).find(Boolean) ?? null
-  const busy = submit.isPending || cancel.isPending || remove.isPending || duplicate.isPending || retryFailed.isPending
+  const busy = submit.isPending || cancel.isPending || remove.isPending || duplicate.isPending || retryFailed.isPending || publishNow.isPending
 
   return (
     <div className="space-y-6 p-4">
@@ -184,6 +198,12 @@ export function PostDetailContent({ detail, onClose }: { detail: PostDetail; onC
           <Button type="button" size="sm" onClick={() => setScheduleOpen(true)} disabled={busy}>
             <CalendarClock aria-hidden />
             {isScheduled ? dict.postDetail.actions.reschedule : dict.postDetail.actions.schedule}
+          </Button>
+        ) : null}
+        {canPublish && canSchedule(post) ? (
+          <Button type="button" size="sm" variant="destructive" onClick={() => setConfirm('publish')} disabled={busy}>
+            <Zap aria-hidden />
+            {dict.composer.actions.publishNow}
           </Button>
         ) : null}
         {can('posts.schedule') && isScheduled ? (
@@ -305,6 +325,15 @@ export function PostDetailContent({ detail, onClose }: { detail: PostDetail; onC
         accountNames={accountNames}
         reschedule={isScheduled}
         initialAt={firstScheduled}
+      />
+      <ConfirmDialog
+        open={confirm === 'publish'}
+        onOpenChange={(open) => setConfirm(open ? 'publish' : null)}
+        title={dict.composer.publishConfirmTitle}
+        description={t(dict.composer.publishConfirmBody, { count: version.targets.length })}
+        confirmLabel={dict.composer.publishConfirm}
+        onConfirm={() => publishNow.mutate()}
+        pending={publishNow.isPending}
       />
       <ConfirmDialog
         open={confirm === 'cancel'}

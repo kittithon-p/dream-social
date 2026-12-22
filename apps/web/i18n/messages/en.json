@@ -206,7 +206,8 @@
       "accountsRequired": "Select at least one destination account",
       "linkInvalid": "Links must start with http:// or https://",
       "captionRequired": "Write a caption or attach at least one media item"
-    }
+    },
+    "awaitingApproval": "Waiting for a reviewer. You can schedule or publish once it is approved."
   },
   "scheduleDialog": {
     "title": "Schedule post",
@@ -371,7 +372,8 @@
     "notDraggable": "Only scheduled or paused posts can be moved",
     "keyboardHint": "Keyboard users: open a post and use “Reschedule” in its details.",
     "loadingRange": "Loading this range…",
-    "noEvents": "No posts to show"
+    "noEvents": "No posts to show",
+    "more": "+{count} more"
   },
   "queuePage": {
     "title": "Queue",
@@ -646,7 +648,9 @@
       "reels_short": "Reels/Shorts",
       "stories": "Stories",
       "first_comment": "First comment"
-    }
+    },
+    "testAccount": "Test account",
+    "testAccountNote": "Test accounts publish only inside Dream Social. Nothing reaches a real platform."
   },
   "oauthCallback": {
     "title": "Connect {platform} account",

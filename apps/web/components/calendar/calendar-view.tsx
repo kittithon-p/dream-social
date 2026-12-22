@@ -189,7 +189,7 @@ function CalendarBoard() {
           dayText={dict.calendarPage.views.timeGridDay}
           listText={dict.calendarPage.views.listWeek}
           noEventsText={dict.calendarPage.noEvents}
-          moreLinkText={(count: number) => `+${count}`}
+          moreLinkText={(count: number) => t(dict.calendarPage.more, { count })}
           timeZone={timeZone}
           firstDay={firstDayOfWeek(locale)}
           // The time grids scroll inside a fixed height; month and list grow with their content.

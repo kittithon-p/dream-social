@@ -147,17 +147,22 @@ function AccountRow({ account, canManage }: { account: SocialAccount; canManage:
           ) : null}
         </p>
         {account.last_error_code ? <p className="text-xs text-destructive">{t(copy.lastError, { code: account.last_error_code })}</p> : null}
+        {account.provider === 'mock' ? <p className="text-xs text-muted-foreground">{copy.testAccountNote}</p> : null}
         {!account.provider_available ? <p className="text-xs text-warning-subtle-foreground">{copy.providerUnavailable}</p> : null}
       </div>
       <ToneBadge tone={HEALTH_TONE[account.status]}>{copy.statuses[account.status]}</ToneBadge>
-      <ToneBadge tone={account.publish_mode === 'live' ? 'danger' : 'info'}>{copy.modes[account.publish_mode]}</ToneBadge>
+      {account.provider === 'mock' ? (
+        <ToneBadge tone="muted">{copy.testAccount}</ToneBadge>
+      ) : (
+        <ToneBadge tone={account.publish_mode === 'live' ? 'danger' : 'info'}>{copy.modes[account.publish_mode]}</ToneBadge>
+      )}
       {canManage ? (
         <div className="flex flex-wrap gap-2">
           <Button type="button" variant="outline" size="sm" disabled={validate.isPending} onClick={() => validate.mutate()}>
             {validate.isPending ? <Loader2 className="animate-spin" aria-hidden /> : null}
             {validate.isPending ? copy.validating : copy.validate}
           </Button>
-          {account.publish_mode === 'live' ? (
+          {account.provider === 'mock' ? null : account.publish_mode === 'live' ? (
             <Button type="button" variant="outline" size="sm" disabled={setMode.isPending} onClick={() => setMode.mutate('validate_only')}>
               {copy.goValidate}
             </Button>
