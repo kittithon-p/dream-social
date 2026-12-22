@@ -246,6 +246,18 @@ func (s *Service) transcode(ctx context.Context, m store.MediaAsset, meta map[st
 	if free, err := freeBytes(dir); err == nil && free < need {
 		return fmt.Errorf("%w (%d MB free, %d MB needed)", errNoDiskSpace, free>>20, need>>20)
 	}
+	// There is room again: a later shortage is a new one and gets the same patience.
+	if v, ok := meta["video"].(VideoState); ok && v.DiskSince != nil {
+		v.DiskSince = nil
+		meta["video"] = v
+		raw, err := json.Marshal(meta)
+		if err != nil {
+			return err
+		}
+		if _, err := s.q().MediaRecordAttempt(ctx, store.MediaRecordAttemptParams{Metadata: raw, ID: m.ID}); err != nil {
+			return err
+		}
+	}
 	in, out := filepath.Join(dir, "in.mp4"), filepath.Join(dir, "out.mp4")
 	if err := s.download(ctx, m.StorageKey, in); err != nil {
 		if errors.Is(err, syscall.ENOSPC) {
@@ -290,12 +302,13 @@ func (s *Service) transcode(ctx context.Context, m store.MediaAsset, meta map[st
 	cctx, cancel := context.WithTimeout(ctx, limit)
 	defer cancel()
 	if err := s.Video.Convert(cctx, in, out, *plan); err != nil {
-		if errors.Is(err, errInterrupted) || cctx.Err() != nil {
-			return err
-		}
-		// ffmpeg only reports that it failed; a disk that is full now explains it.
+		// ffmpeg only reports that it failed or was cut off; a disk that is full now explains it. Checked first: running
+		// out of space during the conversion also reads as an interruption.
 		if free, ferr := freeBytes(dir); ferr == nil && free < 1<<20 {
 			return fmt.Errorf("%w: %w", errNoDiskSpace, err)
+		}
+		if errors.Is(err, errInterrupted) || cctx.Err() != nil {
+			return err
 		}
 		s.Log.WarnContext(ctx, "video conversion failed", "asset_id", m.ID, "err", err)
 		return s.settleVideo(ctx, m, meta, &res, state(videoUnconverted, "conversion_failed", plan))

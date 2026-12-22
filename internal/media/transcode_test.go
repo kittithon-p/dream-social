@@ -300,6 +300,21 @@ func TestFullDiskDoesNotUseUpConversionAttempts(t *testing.T) {
 			t.Fatalf("after a full disk: %s %v", a.Status, got)
 		}
 	}
+	// Room again, and the conversion is cut off for another reason: the old shortage is forgotten.
+	resize(1000)
+	v.convertErr = fmt.Errorf("killed: %w", media.ErrInterrupted)
+	if err := e.run(); err == nil {
+		t.Fatal("must be retried")
+	}
+	if _, got := e.get(); got["disk_since"] != nil {
+		t.Fatalf("the shortage is still remembered: %v", got)
+	}
+	v.convertErr = nil
+	resize(1 << 55)
+	if err := e.run(); err == nil {
+		t.Fatal("must be retried")
+	}
+	v.converted = 0
 	e.svc.SetClock(func() time.Time { return start.Add(16 * time.Minute) })
 	if err := e.run(); err != nil {
 		t.Fatal(err)

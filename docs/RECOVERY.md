@@ -9,7 +9,7 @@ The rule every test has to prove: **no post is sent twice, no post disappears wi
 `scripts/recovery/run.py` builds the production images and starts them as the compose project `dsrecover`, with `scripts/recovery/override.yml` on top:
 
 - a stub platform that speaks the Mastodon API and remembers every status it created. It is the record of what was really posted. It has its own certificate authority (`SSL_CERT_FILE`) and is reached through the same SSRF-safe client as a real server
-- the application networks are internal: nothing in the test can reach the internet, and no real platform is involved
+- the application networks are internal, so the worker and the scheduler, which do the publishing, cannot reach the internet. `api` and the stub are also on a second network, only to publish their ports on the loopback address. No real platform is involved
 - SeaweedFS as S3, Mailpit as SMTP, PostgreSQL built with `libfaketime`, the data and temporary volumes on size-limited `tmpfs`
 - 8 stub accounts; each run publishes a batch (usually 16 posts, half at once, half scheduled within the next two minutes) and injects the fault while it is under way
 
