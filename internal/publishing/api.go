@@ -680,6 +680,18 @@ func (e *Engine) retryTarget(ctx context.Context, q *store.Queries, workspaceID,
 	if err != nil {
 		return false, err
 	}
+	lost, err := q.TargetAnswerLost(ctx, t.ID)
+	if err != nil {
+		return false, err
+	}
+	if lost && !HumanDecision(ctx) {
+		return true, nil // the post may be online: only a person who looked may have it sent again
+	}
+	if lost {
+		if err := q.ClearTargetAnswerLost(ctx, t.ID); err != nil {
+			return false, err
+		}
+	}
 	checking = len(open) > 0 && !HumanDecision(ctx)
 	status, reason := StatusQueued, "manual_resend"
 	if checking {
@@ -796,6 +808,10 @@ func (e *Engine) ResolveTarget(ctx context.Context, q *store.Queries, workspaceI
 	}
 	jobs, err := q.ListJobsForTarget(ctx, t.ID)
 	if err != nil {
+		return err
+	}
+	// A person looked: nothing is unknown any more.
+	if err := q.ClearTargetAnswerLost(ctx, t.ID); err != nil {
 		return err
 	}
 	jobStatus, outcome := JobFailed, "resolved_manually"

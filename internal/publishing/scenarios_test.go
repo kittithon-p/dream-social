@@ -924,7 +924,7 @@ func TestRepeatSafeUnknownNeverBecomesNotPublished(t *testing.T) {
 	id := p.Targets[0].ID
 	e.publishNow(p)
 	e.process(id)
-	e.expectTarget(id, StatusQueued)
+	e.expectTarget(id, StatusUnknown)
 	if job := e.job(id); job.RunAt.Sub(job.UpdatedAt) < 10*time.Second {
 		t.Fatalf("the repeat is due at once: %s after %s", job.RunAt, job.UpdatedAt)
 	}
@@ -942,4 +942,71 @@ func TestRepeatSafeUnknownNeverBecomesNotPublished(t *testing.T) {
 	if pub, _ := stub.counts(); pub != int(e.job(id).MaxAttempts) {
 		t.Fatalf("%d sends, want every attempt used", pub)
 	}
+}
+
+// While an answer is lost the post may be online. Until a platform or a person settles it, no other end than
+// "published" may be recorded, and nothing that would let it be sent again.
+func TestLostAnswerStaysUnknownUntilSettled(t *testing.T) {
+	setup := func(t *testing.T) (*env, *stubProvider, uuid.UUID, uuid.UUID) {
+		stub := &stubProvider{key: social.Facebook, publishErr: &social.Error{Kind: social.Unknown, Code: "timeout", Message: "no response"},
+			reconcile: social.ReconcileResult{Definitive: true, RepeatSafe: true}}
+		e := newEnv(t, Options{RealPublishingEnabled: true}, stub)
+		acct := e.account(social.Facebook, "live")
+		if err := (KeyringCredentials{Keys: e.keys}).SaveCredential(e.ctx, e.q, e.f.WorkspaceID, acct.ID, "oauth2", social.Credential{AccessToken: "tok-123456"}); err != nil {
+			t.Fatal(err)
+		}
+		p := e.f.Post(t, e.spec(acct))
+		id := p.Targets[0].ID
+		e.publishNow(p)
+		e.process(id)
+		e.expectTarget(id, StatusUnknown)
+		e.expectJob(id, JobRetryWait)
+		return e, stub, id, p.Post.ID
+	}
+	repeat := func(e *env, id uuid.UUID) {
+		for range 20 {
+			if s := e.job(id).Status; s != JobRetryWait && s != JobQueued {
+				return
+			}
+			e.makeDue(id)
+			e.process(id)
+		}
+	}
+	t.Run("cancel is refused while the repeat waits", func(t *testing.T) {
+		e, _, id, _ := setup(t)
+		if err := e.tx(func(q *store.Queries) error {
+			return e.eng.CancelTargets(e.ctx, q, e.f.WorkspaceID, []uuid.UUID{id}, "")
+		}); err == nil {
+			t.Fatal("cancelled a post that may be online")
+		}
+	})
+	for name, after := range map[string]*social.Error{
+		"then unavailable until the attempts run out": {Kind: social.Retryable, Code: "unavailable", Message: "503"},
+		"then refused":       {Kind: social.Permanent, Code: "rejected", Message: "422"},
+		"then token refused": {Kind: social.AuthExpired, Code: "token_expired", Message: "401"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			e, stub, id, _ := setup(t)
+			stub.mu.Lock()
+			stub.publishErr = after
+			stub.mu.Unlock()
+			repeat(e, id)
+			e.expectTarget(id, StatusUnknown)
+		})
+	}
+	t.Run("then expired", func(t *testing.T) {
+		e, _, id, postID := setup(t)
+		e.f.Exec(t, "UPDATE posts SET expires_at = now() - interval '1 minute', strict_expiry = true WHERE id = $1", postID)
+		repeat(e, id)
+		e.expectTarget(id, StatusUnknown)
+	})
+	t.Run("a later success settles it", func(t *testing.T) {
+		e, stub, id, _ := setup(t)
+		stub.mu.Lock()
+		stub.publishErr = nil
+		stub.mu.Unlock()
+		e.makeDue(id)
+		e.process(id)
+		e.expectTarget(id, StatusPublished)
+	})
 }

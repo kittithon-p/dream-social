@@ -1984,6 +1984,7 @@
     "provider_unavailable": "Die Veröffentlichung auf dieser Plattform ist nicht verfügbar.",
     "credential_missing": "Die Kontoverbindung fehlt. Verbinden Sie das Konto neu.",
     "reconcile_inconclusive": "Es ließ sich nicht bestätigen, ob der Beitrag veröffentlicht wurde. Prüfen Sie die Plattform und bestätigen Sie das Ergebnis oder senden Sie erneut.",
+    "answer_lost_repeating": "Die Antwort der Plattform ging verloren. Dieselbe Anfrage wird erneut gesendet. Falls sich das nicht klärt, prüfen Sie es auf der Plattform.",
     "not_published_resending": "Der Beitrag wurde auf der Plattform nicht gefunden und wird sicher erneut gesendet.",
     "first_comment_failed": "Der Beitrag wurde veröffentlicht, aber der erste Kommentar ist fehlgeschlagen.",
     "resend_needs_confirmation": "Das Ergebnis ist unbekannt und es wird nicht automatisch erneut gesendet. Prüfen Sie die Plattform und senden Sie dann über dieses Konto erneut oder bestätigen Sie das Ergebnis.",

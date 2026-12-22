@@ -1970,6 +1970,7 @@
     "provider_unavailable": "이 플랫폼에는 지금 게시할 수 없습니다.",
     "credential_missing": "계정의 연결 정보가 없습니다. 다시 연결하세요.",
     "reconcile_inconclusive": "게시물이 게시되었는지 확인할 수 없습니다. 플랫폼을 확인한 뒤 결과를 확정하거나 다시 보내세요.",
+    "answer_lost_repeating": "플랫폼의 응답을 받지 못했습니다. 같은 요청을 다시 보내는 중입니다. 상태가 계속되면 플랫폼에서 확인하세요.",
     "not_published_resending": "플랫폼에서 게시물이 확인되지 않아 안전하게 다시 보냅니다.",
     "first_comment_failed": "게시물은 게시되었지만 첫 댓글은 실패했습니다.",
     "resend_needs_confirmation": "결과를 알 수 없어 자동으로 다시 보내지 않습니다. 플랫폼을 확인한 뒤 이 계정에서 다시 보내거나 결과를 확정하세요.",

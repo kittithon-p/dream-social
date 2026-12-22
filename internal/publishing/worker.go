@@ -86,6 +86,10 @@ type finish struct {
 	logMsg         string
 	data           map[string]any
 	notify         bool
+
+	// answerLost: a request may have been acted on and nothing was learned. answerSettled: the platform said the post
+	// does not exist.
+	answerLost, answerSettled bool
 }
 
 // ProcessTask is the Asynq handler for TaskType.
@@ -955,17 +959,17 @@ func (e *Engine) reconcile(ctx context.Context, r *run) error {
 		runAt := now.Add(half + e.backoff(attempts)/2)
 		return e.finishTx(ctx, r, finish{targetStatus: StatusQueued, reason: "retrying", reasonParams: map[string]any{"attempt": attempts, "max": maxAttempts},
 			jobStatus: JobRetryWait, runAt: &runAt, errKind: "unknown", attemptOutcome: "reconciled_not_found", level: "warn", step: "reconcile",
-			logMsg: "outcome unknown, sending the same request again later", data: map[string]any{"retry_at": runAt}})
+			logMsg: "outcome unknown, sending the same request again later", data: map[string]any{"retry_at": runAt}, answerLost: true})
 	case res.Definitive && !res.RepeatSafe:
 		if attempts >= maxAttempts {
 			return e.finishTx(ctx, r, finish{targetStatus: StatusFailed, reason: "attempts_exhausted", reasonParams: map[string]any{"max": maxAttempts}, code: CodeNotPublished,
 				// No automatic attempt follows, so nothing may say that one does.
 				message: statusText("attempts_exhausted", map[string]any{"max": maxAttempts}), jobStatus: JobDead, errKind: "unknown", attemptOutcome: "reconciled_not_found", level: "error", step: "reconcile",
-				logMsg: "not published and retries exhausted (dead letter)", notify: true})
+				logMsg: "not published and retries exhausted (dead letter)", notify: true, answerSettled: true})
 		}
 		return e.finishTx(ctx, r, finish{targetStatus: StatusQueued, reason: msgReconcileMissing, code: CodeNotPublished, message: msgReconcileMissing,
 			jobStatus: JobQueued, runAt: &now, errKind: "unknown", attemptOutcome: "reconciled_not_found", level: "warn", step: "reconcile",
-			logMsg: "reconcile: definitively not published, safe to retry"})
+			logMsg: "reconcile: definitively not published, safe to retry", answerSettled: true})
 	default:
 		code, message := CodeReconcileInconclusive, msgInconclusive
 		if r.attempt.ErrorCode != nil && *r.attempt.ErrorCode == social.CodeResendNeedsConfirmation {
@@ -973,8 +977,41 @@ func (e *Engine) reconcile(ctx context.Context, r *run) error {
 			code, message = social.CodeResendNeedsConfirmation, msgResendNeedsConfirmation
 		}
 		return e.finishTx(ctx, r, finish{targetStatus: StatusUnknown, reason: message, code: code, message: message,
-			jobStatus: JobFailed, errKind: "unknown", attemptOutcome: "unknown", level: "warn", step: "reconcile", logMsg: "reconcile inconclusive, needs a human", notify: true})
+			jobStatus: JobFailed, errKind: "unknown", attemptOutcome: "unknown", level: "warn", step: "reconcile", logMsg: "reconcile inconclusive, needs a human", notify: true, answerLost: res.RepeatSafe})
 	}
+}
+
+// holdUnknown keeps a target unknown while the answer to one of its requests is lost. The post may be online: anything
+// but "published" would read as "it is not", and let it be edited, cancelled or sent again.
+func (e *Engine) holdUnknown(ctx context.Context, q *store.Queries, r *run, f *finish) error {
+	lost := r.job.AnswerLost
+	switch {
+	case f.answerSettled:
+		lost = false
+	case f.answerLost:
+		lost = true
+	}
+	if lost != r.job.AnswerLost {
+		if err := q.SetJobAnswerLost(ctx, store.SetJobAnswerLostParams{AnswerLost: lost, ID: r.job.ID}); err != nil {
+			return err
+		}
+		r.job.AnswerLost = lost
+	}
+	if !lost || f.targetStatus == "" || f.targetStatus == StatusPublished || f.targetStatus == StatusProcessing {
+		return nil
+	}
+	f.targetStatus = StatusUnknown
+	if openJob[f.jobStatus] {
+		f.reason, f.reasonParams = "answer_lost_repeating", nil
+		return nil
+	}
+	f.reason, f.reasonParams = msgInconclusive, nil
+	f.code, f.message = CodeReconcileInconclusive, statusText(msgInconclusive, nil)
+	f.notify = true
+	if f.attemptOutcome != "" {
+		f.attemptOutcome = "unknown"
+	}
+	return nil
 }
 
 // applyFinish writes target, attempt, job, log, post aggregate and notification in tx (locks already held).
@@ -991,6 +1028,9 @@ func (e *Engine) applyFinish(ctx context.Context, tx pgx.Tx, r *run, f finish) e
 	// target must not look FAILED, which invites a person to send again without checking the platform.
 	if r.reconcile && f.step != "reconcile" && f.targetStatus == StatusFailed && (r.attempt.Outcome == "in_flight" || r.attempt.Outcome == "unknown") {
 		f.targetStatus, f.reason, f.reasonParams = StatusUnknown, "reconcile_blocked", map[string]any{"cause": f.code}
+	}
+	if err := e.holdUnknown(ctx, q, r, &f); err != nil {
+		return err
 	}
 	if r.attempt.ID != uuid.Nil {
 		attemptID = &r.attempt.ID

@@ -1970,6 +1970,7 @@
     "provider_unavailable": "Hiện không đăng được lên nền tảng này.",
     "credential_missing": "Thiếu thông tin kết nối của tài khoản. Hãy kết nối lại.",
     "reconcile_inconclusive": "Không xác nhận được bài đã đăng hay chưa. Hãy kiểm tra trên nền tảng, rồi xác nhận kết quả hoặc gửi lại.",
+    "answer_lost_repeating": "Không nhận được phản hồi của nền tảng. Cùng yêu cầu đó đang được gửi lại; nếu vẫn chưa xong, hãy kiểm tra trên nền tảng.",
     "not_published_resending": "Không tìm thấy bài trên nền tảng nên sẽ gửi lại một cách an toàn.",
     "first_comment_failed": "Bài đã đăng nhưng bình luận đầu tiên bị lỗi.",
     "resend_needs_confirmation": "Chưa rõ kết quả và hệ thống sẽ không tự gửi lại. Hãy kiểm tra trên nền tảng, rồi gửi lại từ tài khoản này hoặc xác nhận kết quả.",

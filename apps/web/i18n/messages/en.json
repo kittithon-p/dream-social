@@ -1990,6 +1990,7 @@
     "provider_unavailable": "Publishing to this platform is not available.",
     "credential_missing": "The account connection is missing. Reconnect the account.",
     "reconcile_inconclusive": "It could not be confirmed whether the post was published. Check the platform, then confirm the result or send again.",
+    "answer_lost_repeating": "The platform's answer was lost. The same request is being sent again; check the platform if this does not settle.",
     "not_published_resending": "The post was not found on the platform and will be sent again safely.",
     "first_comment_failed": "The post was published, but the first comment failed.",
     "resend_needs_confirmation": "The result is unknown and it will not be sent again automatically. Check the platform, then send again from this account or confirm the result.",

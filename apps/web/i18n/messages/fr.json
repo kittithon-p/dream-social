@@ -1984,6 +1984,7 @@
     "provider_unavailable": "La publication sur cette plateforme n’est pas disponible.",
     "credential_missing": "La connexion du compte est absente. Reconnectez le compte.",
     "reconcile_inconclusive": "Impossible de confirmer que la publication est partie. Vérifiez sur la plateforme, puis confirmez le résultat ou renvoyez.",
+    "answer_lost_repeating": "La réponse de la plateforme s'est perdue. La même requête est renvoyée ; si la situation ne change pas, vérifiez sur la plateforme.",
     "not_published_resending": "La publication n’a pas été trouvée sur la plateforme et sera renvoyée sans risque.",
     "first_comment_failed": "La publication est en ligne, mais le premier commentaire a échoué.",
     "resend_needs_confirmation": "Le résultat est inconnu et aucun renvoi automatique n’aura lieu. Vérifiez sur la plateforme, puis renvoyez depuis ce compte ou confirmez le résultat.",

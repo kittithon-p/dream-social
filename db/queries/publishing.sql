@@ -121,3 +121,12 @@ WHERE id = @id;
 -- name: RenewJobLease :execrows
 UPDATE publishing_jobs SET locked_until = now() + make_interval(secs => @lease_seconds::float8)
 WHERE id = @id AND locked_by = @locked_by AND fencing_token = @fencing_token AND status IN ('running', 'reconciling');
+
+-- name: SetJobAnswerLost :exec
+UPDATE publishing_jobs SET answer_lost = @answer_lost WHERE id = @id;
+
+-- name: ClearTargetAnswerLost :exec
+UPDATE publishing_jobs SET answer_lost = false WHERE post_target_id = $1;
+
+-- name: TargetAnswerLost :one
+SELECT EXISTS (SELECT 1 FROM publishing_jobs WHERE post_target_id = $1 AND answer_lost);

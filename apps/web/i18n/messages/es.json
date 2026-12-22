@@ -1984,6 +1984,7 @@
     "provider_unavailable": "No se puede publicar en esta plataforma.",
     "credential_missing": "Falta la conexión de la cuenta. Vuelve a conectarla.",
     "reconcile_inconclusive": "No se pudo confirmar si la publicación salió. Compruébalo en la plataforma y confirma el resultado o envíala de nuevo.",
+    "answer_lost_repeating": "Se perdió la respuesta de la plataforma. Se está enviando de nuevo la misma solicitud; si no se resuelve, compruébalo en la plataforma.",
     "not_published_resending": "No se encontró la publicación en la plataforma y se volverá a enviar de forma segura.",
     "first_comment_failed": "La publicación salió, pero falló el primer comentario.",
     "resend_needs_confirmation": "El resultado es desconocido y no se volverá a enviar automáticamente. Compruébalo en la plataforma y después vuelve a enviar desde esta cuenta o confirma el resultado.",

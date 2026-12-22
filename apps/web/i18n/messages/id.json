@@ -1874,6 +1874,7 @@
     "provider_unavailable": "Penerbitan ke platform ini tidak tersedia.",
     "credential_missing": "Koneksi akun hilang. Hubungkan ulang akunnya.",
     "reconcile_inconclusive": "Tidak bisa dipastikan apakah postingan sudah terbit. Periksa platform, lalu konfirmasi hasilnya atau kirim lagi.",
+    "answer_lost_repeating": "Jawaban dari platform hilang. Permintaan yang sama sedang dikirim ulang; jika tidak kunjung selesai, periksa di platform.",
     "not_published_resending": "Postingan tidak ditemukan di platform dan akan dikirim lagi dengan aman.",
     "first_comment_failed": "Postingan terbit, tetapi komentar pertama gagal.",
     "resend_needs_confirmation": "Hasilnya tidak diketahui dan tidak akan dikirim ulang otomatis. Periksa platform, lalu kirim lagi dari akun ini atau konfirmasi hasilnya.",

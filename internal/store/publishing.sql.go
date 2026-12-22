@@ -46,7 +46,7 @@ func (q *Queries) CheckpointAttempt(ctx context.Context, arg CheckpointAttemptPa
 const claimDueJobs = `-- name: ClaimDueJobs :many
 UPDATE publishing_jobs SET status = 'dispatched', dispatched_at = now(), locked_by = $1, locked_until = now() + make_interval(secs => $2::float8)
 WHERE id IN (SELECT id FROM publishing_jobs WHERE status IN ('queued', 'retry_wait') AND run_at <= now() ORDER BY priority DESC, run_at LIMIT $3 FOR UPDATE SKIP LOCKED)
-RETURNING id, workspace_id, brand_id, post_target_id, social_account_id, kind, status, run_at, priority, attempt_count, max_attempts, provider_idempotency_key, locked_by, locked_until, fencing_token, dispatched_at, started_at, finished_at, last_error_kind, last_error_code, last_error_message, created_by_type, created_by_user_id, created_at, updated_at, trace_parent
+RETURNING id, workspace_id, brand_id, post_target_id, social_account_id, kind, status, run_at, priority, attempt_count, max_attempts, provider_idempotency_key, locked_by, locked_until, fencing_token, dispatched_at, started_at, finished_at, last_error_kind, last_error_code, last_error_message, created_by_type, created_by_user_id, created_at, updated_at, trace_parent, answer_lost
 `
 
 type ClaimDueJobsParams struct {
@@ -93,6 +93,7 @@ func (q *Queries) ClaimDueJobs(ctx context.Context, arg ClaimDueJobsParams) ([]P
 			&i.CreatedAt,
 			&i.UpdatedAt,
 			&i.TraceParent,
+			&i.AnswerLost,
 		); err != nil {
 			return nil, err
 		}
@@ -107,7 +108,7 @@ func (q *Queries) ClaimDueJobs(ctx context.Context, arg ClaimDueJobsParams) ([]P
 const claimReconcilingJobs = `-- name: ClaimReconcilingJobs :many
 UPDATE publishing_jobs SET status = 'dispatched', locked_by = $1, locked_until = now() + make_interval(secs => $2::float8)
 WHERE id IN (SELECT id FROM publishing_jobs WHERE status = 'reconciling' AND locked_until IS NULL ORDER BY run_at LIMIT $3 FOR UPDATE SKIP LOCKED)
-RETURNING id, workspace_id, brand_id, post_target_id, social_account_id, kind, status, run_at, priority, attempt_count, max_attempts, provider_idempotency_key, locked_by, locked_until, fencing_token, dispatched_at, started_at, finished_at, last_error_kind, last_error_code, last_error_message, created_by_type, created_by_user_id, created_at, updated_at, trace_parent
+RETURNING id, workspace_id, brand_id, post_target_id, social_account_id, kind, status, run_at, priority, attempt_count, max_attempts, provider_idempotency_key, locked_by, locked_until, fencing_token, dispatched_at, started_at, finished_at, last_error_kind, last_error_code, last_error_message, created_by_type, created_by_user_id, created_at, updated_at, trace_parent, answer_lost
 `
 
 type ClaimReconcilingJobsParams struct {
@@ -152,6 +153,7 @@ func (q *Queries) ClaimReconcilingJobs(ctx context.Context, arg ClaimReconciling
 			&i.CreatedAt,
 			&i.UpdatedAt,
 			&i.TraceParent,
+			&i.AnswerLost,
 		); err != nil {
 			return nil, err
 		}
@@ -161,6 +163,15 @@ func (q *Queries) ClaimReconcilingJobs(ctx context.Context, arg ClaimReconciling
 		return nil, err
 	}
 	return items, nil
+}
+
+const clearTargetAnswerLost = `-- name: ClearTargetAnswerLost :exec
+UPDATE publishing_jobs SET answer_lost = false WHERE post_target_id = $1
+`
+
+func (q *Queries) ClearTargetAnswerLost(ctx context.Context, postTargetID uuid.UUID) error {
+	_, err := q.db.Exec(ctx, clearTargetAnswerLost, postTargetID)
+	return err
 }
 
 const createAttempt = `-- name: CreateAttempt :one
@@ -218,7 +229,7 @@ const createPublishingJob = `-- name: CreatePublishingJob :one
 INSERT INTO publishing_jobs (trace_parent, workspace_id, brand_id, post_target_id, social_account_id, kind, status, run_at, priority, max_attempts, provider_idempotency_key, created_by_type, created_by_user_id)
 VALUES ($1, $2, $3, $4, $5, $6, 'queued', $7, $8, $9, $10, $11, $12)
 ON CONFLICT (post_target_id, kind) WHERE status NOT IN ('succeeded', 'failed', 'dead', 'cancelled') DO UPDATE SET run_at = EXCLUDED.run_at, priority = EXCLUDED.priority, trace_parent = EXCLUDED.trace_parent
-RETURNING id, workspace_id, brand_id, post_target_id, social_account_id, kind, status, run_at, priority, attempt_count, max_attempts, provider_idempotency_key, locked_by, locked_until, fencing_token, dispatched_at, started_at, finished_at, last_error_kind, last_error_code, last_error_message, created_by_type, created_by_user_id, created_at, updated_at, trace_parent
+RETURNING id, workspace_id, brand_id, post_target_id, social_account_id, kind, status, run_at, priority, attempt_count, max_attempts, provider_idempotency_key, locked_by, locked_until, fencing_token, dispatched_at, started_at, finished_at, last_error_kind, last_error_code, last_error_message, created_by_type, created_by_user_id, created_at, updated_at, trace_parent, answer_lost
 `
 
 type CreatePublishingJobParams struct {
@@ -279,6 +290,7 @@ func (q *Queries) CreatePublishingJob(ctx context.Context, arg CreatePublishingJ
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.TraceParent,
+		&i.AnswerLost,
 	)
 	return i, err
 }
@@ -355,7 +367,7 @@ func (q *Queries) FinishJob(ctx context.Context, arg FinishJobParams) error {
 }
 
 const getPublishingJob = `-- name: GetPublishingJob :one
-SELECT id, workspace_id, brand_id, post_target_id, social_account_id, kind, status, run_at, priority, attempt_count, max_attempts, provider_idempotency_key, locked_by, locked_until, fencing_token, dispatched_at, started_at, finished_at, last_error_kind, last_error_code, last_error_message, created_by_type, created_by_user_id, created_at, updated_at, trace_parent FROM publishing_jobs WHERE id = $1
+SELECT id, workspace_id, brand_id, post_target_id, social_account_id, kind, status, run_at, priority, attempt_count, max_attempts, provider_idempotency_key, locked_by, locked_until, fencing_token, dispatched_at, started_at, finished_at, last_error_kind, last_error_code, last_error_message, created_by_type, created_by_user_id, created_at, updated_at, trace_parent, answer_lost FROM publishing_jobs WHERE id = $1
 `
 
 func (q *Queries) GetPublishingJob(ctx context.Context, id uuid.UUID) (PublishingJob, error) {
@@ -388,12 +400,13 @@ func (q *Queries) GetPublishingJob(ctx context.Context, id uuid.UUID) (Publishin
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.TraceParent,
+		&i.AnswerLost,
 	)
 	return i, err
 }
 
 const getPublishingJobForUpdate = `-- name: GetPublishingJobForUpdate :one
-SELECT id, workspace_id, brand_id, post_target_id, social_account_id, kind, status, run_at, priority, attempt_count, max_attempts, provider_idempotency_key, locked_by, locked_until, fencing_token, dispatched_at, started_at, finished_at, last_error_kind, last_error_code, last_error_message, created_by_type, created_by_user_id, created_at, updated_at, trace_parent FROM publishing_jobs WHERE id = $1 FOR UPDATE
+SELECT id, workspace_id, brand_id, post_target_id, social_account_id, kind, status, run_at, priority, attempt_count, max_attempts, provider_idempotency_key, locked_by, locked_until, fencing_token, dispatched_at, started_at, finished_at, last_error_kind, last_error_code, last_error_message, created_by_type, created_by_user_id, created_at, updated_at, trace_parent, answer_lost FROM publishing_jobs WHERE id = $1 FOR UPDATE
 `
 
 func (q *Queries) GetPublishingJobForUpdate(ctx context.Context, id uuid.UUID) (PublishingJob, error) {
@@ -426,6 +439,7 @@ func (q *Queries) GetPublishingJobForUpdate(ctx context.Context, id uuid.UUID) (
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.TraceParent,
+		&i.AnswerLost,
 	)
 	return i, err
 }
@@ -544,7 +558,7 @@ func (q *Queries) ListAttemptsForTarget(ctx context.Context, postTargetID uuid.U
 }
 
 const listDeadJobs = `-- name: ListDeadJobs :many
-SELECT j.id, j.workspace_id, j.brand_id, j.post_target_id, j.social_account_id, j.kind, j.status, j.run_at, j.priority, j.attempt_count, j.max_attempts, j.provider_idempotency_key, j.locked_by, j.locked_until, j.fencing_token, j.dispatched_at, j.started_at, j.finished_at, j.last_error_kind, j.last_error_code, j.last_error_message, j.created_by_type, j.created_by_user_id, j.created_at, j.updated_at, j.trace_parent, t.post_id FROM publishing_jobs j JOIN post_targets t ON t.id = j.post_target_id
+SELECT j.id, j.workspace_id, j.brand_id, j.post_target_id, j.social_account_id, j.kind, j.status, j.run_at, j.priority, j.attempt_count, j.max_attempts, j.provider_idempotency_key, j.locked_by, j.locked_until, j.fencing_token, j.dispatched_at, j.started_at, j.finished_at, j.last_error_kind, j.last_error_code, j.last_error_message, j.created_by_type, j.created_by_user_id, j.created_at, j.updated_at, j.trace_parent, j.answer_lost, t.post_id FROM publishing_jobs j JOIN post_targets t ON t.id = j.post_target_id
 WHERE j.workspace_id = $1 AND j.status IN ('dead', 'failed') AND ($2::uuid[] IS NULL OR j.brand_id = ANY($2::uuid[]))
 ORDER BY j.finished_at DESC NULLS LAST LIMIT 100
 `
@@ -581,6 +595,7 @@ type ListDeadJobsRow struct {
 	CreatedAt              time.Time  `json:"created_at"`
 	UpdatedAt              time.Time  `json:"updated_at"`
 	TraceParent            *string    `json:"trace_parent"`
+	AnswerLost             bool       `json:"answer_lost"`
 	PostID                 uuid.UUID  `json:"post_id"`
 }
 
@@ -620,6 +635,7 @@ func (q *Queries) ListDeadJobs(ctx context.Context, arg ListDeadJobsParams) ([]L
 			&i.CreatedAt,
 			&i.UpdatedAt,
 			&i.TraceParent,
+			&i.AnswerLost,
 			&i.PostID,
 		); err != nil {
 			return nil, err
@@ -633,7 +649,7 @@ func (q *Queries) ListDeadJobs(ctx context.Context, arg ListDeadJobsParams) ([]L
 }
 
 const listJobsForTarget = `-- name: ListJobsForTarget :many
-SELECT id, workspace_id, brand_id, post_target_id, social_account_id, kind, status, run_at, priority, attempt_count, max_attempts, provider_idempotency_key, locked_by, locked_until, fencing_token, dispatched_at, started_at, finished_at, last_error_kind, last_error_code, last_error_message, created_by_type, created_by_user_id, created_at, updated_at, trace_parent FROM publishing_jobs WHERE post_target_id = $1 ORDER BY created_at DESC
+SELECT id, workspace_id, brand_id, post_target_id, social_account_id, kind, status, run_at, priority, attempt_count, max_attempts, provider_idempotency_key, locked_by, locked_until, fencing_token, dispatched_at, started_at, finished_at, last_error_kind, last_error_code, last_error_message, created_by_type, created_by_user_id, created_at, updated_at, trace_parent, answer_lost FROM publishing_jobs WHERE post_target_id = $1 ORDER BY created_at DESC
 `
 
 func (q *Queries) ListJobsForTarget(ctx context.Context, postTargetID uuid.UUID) ([]PublishingJob, error) {
@@ -672,6 +688,7 @@ func (q *Queries) ListJobsForTarget(ctx context.Context, postTargetID uuid.UUID)
 			&i.CreatedAt,
 			&i.UpdatedAt,
 			&i.TraceParent,
+			&i.AnswerLost,
 		); err != nil {
 			return nil, err
 		}
@@ -894,7 +911,7 @@ func (q *Queries) RenewJobLease(ctx context.Context, arg RenewJobLeaseParams) (i
 const reopenJob = `-- name: ReopenJob :one
 UPDATE publishing_jobs SET status = 'queued', run_at = $1, attempt_count = 0, finished_at = NULL, started_at = NULL, dispatched_at = NULL,
   locked_by = NULL, locked_until = NULL, last_error_kind = NULL, last_error_code = NULL, last_error_message = NULL, trace_parent = $2
-WHERE id = $3 AND status IN ('succeeded', 'failed', 'dead', 'cancelled') RETURNING id, workspace_id, brand_id, post_target_id, social_account_id, kind, status, run_at, priority, attempt_count, max_attempts, provider_idempotency_key, locked_by, locked_until, fencing_token, dispatched_at, started_at, finished_at, last_error_kind, last_error_code, last_error_message, created_by_type, created_by_user_id, created_at, updated_at, trace_parent
+WHERE id = $3 AND status IN ('succeeded', 'failed', 'dead', 'cancelled') RETURNING id, workspace_id, brand_id, post_target_id, social_account_id, kind, status, run_at, priority, attempt_count, max_attempts, provider_idempotency_key, locked_by, locked_until, fencing_token, dispatched_at, started_at, finished_at, last_error_kind, last_error_code, last_error_message, created_by_type, created_by_user_id, created_at, updated_at, trace_parent, answer_lost
 `
 
 type ReopenJobParams struct {
@@ -935,6 +952,7 @@ func (q *Queries) ReopenJob(ctx context.Context, arg ReopenJobParams) (Publishin
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.TraceParent,
+		&i.AnswerLost,
 	)
 	return i, err
 }
@@ -953,10 +971,24 @@ func (q *Queries) RequeueJob(ctx context.Context, arg RequeueJobParams) error {
 	return err
 }
 
+const setJobAnswerLost = `-- name: SetJobAnswerLost :exec
+UPDATE publishing_jobs SET answer_lost = $1 WHERE id = $2
+`
+
+type SetJobAnswerLostParams struct {
+	AnswerLost bool      `json:"answer_lost"`
+	ID         uuid.UUID `json:"id"`
+}
+
+func (q *Queries) SetJobAnswerLost(ctx context.Context, arg SetJobAnswerLostParams) error {
+	_, err := q.db.Exec(ctx, setJobAnswerLost, arg.AnswerLost, arg.ID)
+	return err
+}
+
 const startJob = `-- name: StartJob :one
 UPDATE publishing_jobs SET status = 'running', started_at = now(), attempt_count = attempt_count + 1, locked_by = $1,
   locked_until = now() + make_interval(secs => $2::float8), fencing_token = $3
-WHERE id = $4 AND status IN ('dispatched', 'queued', 'retry_wait', 'reconciling') RETURNING id, workspace_id, brand_id, post_target_id, social_account_id, kind, status, run_at, priority, attempt_count, max_attempts, provider_idempotency_key, locked_by, locked_until, fencing_token, dispatched_at, started_at, finished_at, last_error_kind, last_error_code, last_error_message, created_by_type, created_by_user_id, created_at, updated_at, trace_parent
+WHERE id = $4 AND status IN ('dispatched', 'queued', 'retry_wait', 'reconciling') RETURNING id, workspace_id, brand_id, post_target_id, social_account_id, kind, status, run_at, priority, attempt_count, max_attempts, provider_idempotency_key, locked_by, locked_until, fencing_token, dispatched_at, started_at, finished_at, last_error_kind, last_error_code, last_error_message, created_by_type, created_by_user_id, created_at, updated_at, trace_parent, answer_lost
 `
 
 type StartJobParams struct {
@@ -1001,6 +1033,7 @@ func (q *Queries) StartJob(ctx context.Context, arg StartJobParams) (PublishingJ
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.TraceParent,
+		&i.AnswerLost,
 	)
 	return i, err
 }
@@ -1008,7 +1041,7 @@ func (q *Queries) StartJob(ctx context.Context, arg StartJobParams) (PublishingJ
 const startReconcile = `-- name: StartReconcile :one
 UPDATE publishing_jobs SET status = 'reconciling', started_at = now(), locked_by = $1,
   locked_until = now() + make_interval(secs => $2::float8), fencing_token = $3
-WHERE id = $4 AND status IN ('dispatched', 'queued', 'retry_wait', 'reconciling') RETURNING id, workspace_id, brand_id, post_target_id, social_account_id, kind, status, run_at, priority, attempt_count, max_attempts, provider_idempotency_key, locked_by, locked_until, fencing_token, dispatched_at, started_at, finished_at, last_error_kind, last_error_code, last_error_message, created_by_type, created_by_user_id, created_at, updated_at, trace_parent
+WHERE id = $4 AND status IN ('dispatched', 'queued', 'retry_wait', 'reconciling') RETURNING id, workspace_id, brand_id, post_target_id, social_account_id, kind, status, run_at, priority, attempt_count, max_attempts, provider_idempotency_key, locked_by, locked_until, fencing_token, dispatched_at, started_at, finished_at, last_error_kind, last_error_code, last_error_message, created_by_type, created_by_user_id, created_at, updated_at, trace_parent, answer_lost
 `
 
 type StartReconcileParams struct {
@@ -1055,6 +1088,18 @@ func (q *Queries) StartReconcile(ctx context.Context, arg StartReconcileParams) 
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.TraceParent,
+		&i.AnswerLost,
 	)
 	return i, err
+}
+
+const targetAnswerLost = `-- name: TargetAnswerLost :one
+SELECT EXISTS (SELECT 1 FROM publishing_jobs WHERE post_target_id = $1 AND answer_lost)
+`
+
+func (q *Queries) TargetAnswerLost(ctx context.Context, postTargetID uuid.UUID) (bool, error) {
+	row := q.db.QueryRow(ctx, targetAnswerLost, postTargetID)
+	var exists bool
+	err := row.Scan(&exists)
+	return exists, err
 }

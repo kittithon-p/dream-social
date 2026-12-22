@@ -253,8 +253,14 @@ func (p *Provider) Publish(ctx context.Context, cred social.Credential, req soci
 	var post status
 	if sent, ok := c.st.CreateSent(); ok && p.cfg.Clock().Sub(sent) >= keyWindow {
 		// The server has forgotten the key: look for the status before posting again.
-		if post, _, err = c.find(ctx, sent); err != nil {
+		var complete bool
+		if post, complete, err = c.find(ctx, sent); err != nil {
 			return social.PublishResult{}, adapterkit.LookupError(err)
+		}
+		if post.ID == "" && !complete && !c.st.ResendRequested() {
+			// The server has forgotten the key and the list does not reach back far enough: sending could post twice.
+			return social.PublishResult{}, &social.Error{Kind: social.Unknown, Code: social.CodeResendNeedsConfirmation,
+				Message: "the status list does not reach back to the earlier attempt"}
 		}
 	}
 	if post.ID == "" {
