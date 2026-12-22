@@ -1,5 +1,7 @@
 # TEST_PLAN — แผนการทดสอบ Dream Social
 
+> ในเอกสารนี้ “แบรนด์ A” และ “แบรนด์ B” เป็นชื่อสมมติ Dream Social ใช้ได้กับทุกแบรนด์ (ต้นฉบับ MASTER_PROMPT ยกแบรนด์ของเจ้าของ เช่น SunnyBooks มาเป็นตัวอย่าง)
+
 > ปรับปรุงล่าสุด 2026-12-21 (Asia/Bangkok) · ผู้รับผิดชอบ: QA Engineer (doc-arch)
 > ผลรันล่าสุด: `TEST_DATABASE_URL=postgres://test:test@127.0.0.1:55432/postgres?sslmode=disable go test -race -count=1 ./...` **ผ่านทั้งหมด** (50 test functions ใน 13 package, 2026-12-21 16:2x น.) และ `scripts/smoke/recovery.sh` **PASS** (2026-12-21, รายงานโดย lead)
 > เอกสารที่เกี่ยวข้อง: [ARCHITECTURE.md](ARCHITECTURE.md) · [DATABASE_SCHEMA.md](DATABASE_SCHEMA.md) · [SECURITY.md](SECURITY.md#20-security-test-list) · [MCP_SPECIFICATION.md](MCP_SPECIFICATION.md#12-แผนการทดสอบ) · [FUNCTIONAL_REQUIREMENTS.md](FUNCTIONAL_REQUIREMENTS.md) · [NON_FUNCTIONAL_REQUIREMENTS.md](NON_FUNCTIONAL_REQUIREMENTS.md)
@@ -135,7 +137,7 @@ ENV_FILE=/tmp/ds-smoke.env PG_CONTAINER=ds-smoke-pg REDIS_CONTAINER=ds-smoke-red
 | `TestSessionsDeviceManagement` | แสดง 2 session; revoke-others ได้ 1; เครื่องอื่นใช้ไม่ได้ เครื่องนี้ยังใช้ได้; เปลี่ยนรหัสผ่านต้องยืนยันรหัสเดิมและ revoke session อื่น | FR-AUTH (device management) |
 | `TestTenantIsolation` | ผู้ใช้ workspace B อ่าน/แก้ workspace A และแบรนด์ของ A ไม่ได้ (404 ไม่ใช่ 403); ใช้ id แบรนด์ของ A ใต้ workspace B ก็ไม่รั่ว; รายการแบรนด์ของ B ว่าง | FR-WS, NFR-SEC, scenario #10 |
 | `TestBrandCRUDAndValidation` | validation ราย field (422), unknown field (400), slug อัตโนมัติ, timezone เริ่มต้น `Asia/Bangkok`, slug ซ้ำ, แก้ AI settings ภาษาไทย, website URL `javascript:` ถูกปฏิเสธ, soft delete แล้ว 404, มี audit 3 รายการ (create/update/delete) | FR-WS |
-| `TestRBACAndBrandScopedMembers` | viewer อ่านได้แต่เขียน/ดูทีม/ดู audit ไม่ได้ (403); editor ที่ถูกจำกัดแค่ Green4Living เห็นแบรนด์เดียว และ SunnyBooks ได้ 404 (รวม websites); access ที่คืนไม่มี `posts.approve` | FR-WS, FR-AUTH (RBAC), scenario #10 |
+| `TestRBACAndBrandScopedMembers` | viewer อ่านได้แต่เขียน/ดูทีม/ดู audit ไม่ได้ (403); editor ที่ถูกจำกัดแค่ แบรนด์ B เห็นแบรนด์เดียว และ แบรนด์ A ได้ 404 (รวม websites); access ที่คืนไม่มี `posts.approve` | FR-WS, FR-AUTH (RBAC), scenario #10 |
 | `TestPrivilegeEscalationBlocked` | custom role ที่มี `members.manage` เชิญ admin ไม่ได้ (`role_escalation`) แต่เชิญ role ระดับเดียวกันได้; ลบ owner ไม่ได้; owner คนเดียวลด role ตัวเองไม่ได้ (`self_change`); role ระบบแก้ไม่ได้ | FR-AUTH (RBAC), scenario #14 (ส่วน RBAC) |
 | `TestAPIKeysAndAIAgentLimits` | key แบบ AI agent ขอ `posts.approve` ไม่ได้; token ขึ้นต้น `dsk_`; key อ่านแบรนด์ได้แต่สร้างไม่ได้; จัดการทีม/สร้าง key/ตั้ง 2FA ไม่ได้ (`session_required`); ข้าม workspace ได้ 404; ไม่ต้องใช้ CSRF; revoke มีผลทันที; secret ไม่ถูกเก็บ plaintext | FR-AUTH (API key), FR-MCP (AI default), scenario #14 |
 | `TestIdempotencyKey` | key + body เดิม replay ได้ body เดิม + `Idempotent-Replayed: true`; body ต่าง → 422 `idempotency_key_reused`; สร้างแบรนด์แค่ 1 | NFR-REL-09 |
@@ -337,10 +339,10 @@ ENV_FILE=/tmp/ds-smoke.env PG_CONTAINER=ds-smoke-pg REDIS_CONTAINER=ds-smoke-red
 
 | | |
 |---|---|
-| Test design | ✅ ระดับ workspace/แบรนด์: ผู้ใช้ workspace อื่นได้ 404, editor ที่จำกัด Green4Living ไม่เห็น SunnyBooks, API key จำกัดแบรนด์. ⏳ เพิ่ม: (ก) insert `post_targets` ที่บัญชีต่างแบรนด์ตรงใน SQL → DB ปฏิเสธ (FK violation); (ข) API สร้างโพสต์ Green4Living แต่เลือกบัญชี SunnyBooks → 422; (ค) แนบสื่อของแบรนด์อื่น → 422/404; (ง) ย้ายบัญชีไปแบรนด์อื่นหลัง schedule → worker re-check แล้วไม่ส่ง; (จ) MCP grant ที่ consent แค่ SunnyBooks เรียก `get_post` ของ Green4Living → `not_found`; (ฉ) analytics/calendar ของผู้ใช้ที่จำกัดแบรนด์ไม่มีข้อมูลแบรนด์อื่น |
+| Test design | ✅ ระดับ workspace/แบรนด์: ผู้ใช้ workspace อื่นได้ 404, editor ที่จำกัด แบรนด์ B ไม่เห็น แบรนด์ A, API key จำกัดแบรนด์. ⏳ เพิ่ม: (ก) insert `post_targets` ที่บัญชีต่างแบรนด์ตรงใน SQL → DB ปฏิเสธ (FK violation); (ข) API สร้างโพสต์ แบรนด์ B แต่เลือกบัญชี แบรนด์ A → 422; (ค) แนบสื่อของแบรนด์อื่น → 422/404; (ง) ย้ายบัญชีไปแบรนด์อื่นหลัง schedule → worker re-check แล้วไม่ส่ง; (จ) MCP grant ที่ consent แค่ แบรนด์ A เรียก `get_post` ของ แบรนด์ B → `not_found`; (ฉ) analytics/calendar ของผู้ใช้ที่จำกัดแบรนด์ไม่มีข้อมูลแบรนด์อื่น |
 | Level | API integration + DB constraint test |
 | Status | ✅ `TestTenantIsolation`, `TestRBACAndBrandScopedMembers`, `TestBrandIsolation`, `TestAPIKeysAndAIAgentLimits` / ⏳ Phase 2 (`TestCrossBrandTargetRejectedByDB`, `TestWorkerRecheckBrandOwnership`), Phase 4 (MCP) |
-| Acceptance criteria | ไม่มีเส้นทางใด (UI, API, MCP, automation, worker) ทำให้เนื้อหาของ Green4Living ถูกส่งไปบัญชีของ SunnyBooks (§6.2); ตอบ 404 ไม่ใช่ 403 |
+| Acceptance criteria | ไม่มีเส้นทางใด (UI, API, MCP, automation, worker) ทำให้เนื้อหาของ แบรนด์ B ถูกส่งไปบัญชีของ แบรนด์ A (§6.2); ตอบ 404 ไม่ใช่ 403 |
 
 ### 7.11 บทความหมดเขตระหว่างรอคิว
 

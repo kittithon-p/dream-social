@@ -1,5 +1,7 @@
 # Product Requirements Document (PRD) — Dream Social
 
+> ในเอกสารนี้ “แบรนด์ A” และ “แบรนด์ B” เป็นชื่อสมมติ Dream Social ใช้ได้กับทุกแบรนด์ (ต้นฉบับ MASTER_PROMPT ยกแบรนด์ของเจ้าของ เช่น SunnyBooks มาเป็นตัวอย่าง)
+
 > PRD ฉบับที่ 1.0 · 2026-12-21 · เจ้าของเอกสาร: Product Manager · อ้างอิง [MASTER_PROMPT.md](requirements/MASTER_PROMPT.md), [BUSINESS_REQUIREMENTS.md](BUSINESS_REQUIREMENTS.md), [FUNCTIONAL_REQUIREMENTS.md](FUNCTIONAL_REQUIREMENTS.md)
 >
 > ป้ายสถานะ: ✅ Implemented (Phase 1) · 🧪 Mock/Simulated · ⏳ Planned (Phase N) · 🔑 Waiting for credentials/approval
@@ -14,7 +16,7 @@ Dream Social เป็นระบบจัดการ Social Media แบบ s
 
 | ID | Goal | วัดผลด้วย (รายละเอียดใน §8) |
 | - | - | - |
-| G1 | ใช้แทน Buffer สำหรับ SunnyBooks บน Facebook Page, Instagram และ Threads | ยกเลิก Buffer ได้, failed-post rate < 2% |
+| G1 | ใช้แทน Buffer สำหรับ แบรนด์ A บน Facebook Page, Instagram และ Threads | ยกเลิก Buffer ได้, failed-post rate < 2% |
 | G2 | ไม่มีโพสต์ผิดแบรนด์ ผิดเวลา หรือหมดเขต | 0 เหตุการณ์ |
 | G3 | ลดเวลาจากบทความ Ghost → โพสต์พร้อมตรวจ เหลือไม่เกิน 5 นาที | median เวลาสร้าง draft |
 | G4 | ChatGPT อ่าน/สร้าง draft/ตั้งเวลาโพสต์ได้ด้วยภาษาไทย โดยไม่ข้ามการอนุมัติ | คำสั่งตัวอย่าง §10 ผ่าน E2E |
@@ -175,7 +177,7 @@ Dream Social เป็นระบบจัดการ Social Media แบบ s
 | US-MCP-01 | ในฐานะ Owner ฉันต้องการเชื่อม ChatGPT กับ Dream Social ด้วย OAuth และเลือกได้ว่าจะให้สิทธิ์ระดับไหน (read/draft/schedule/approve/publish/delete) | FR-MCP-001, FR-MCP-002, FR-MCP-051, FR-MCP-058, FR-AUTH-011 | MVP (read/draft/schedule) | ⏳ Phase 4 |
 | US-MCP-02 | ในฐานะ Owner ฉันต้องการพิมพ์ "ดูโพสต์ที่ตั้งเวลาไว้วันนี้" หรือ "สร้างโพสต์จากบทความนี้ลง Facebook และ Instagram" แล้วได้ผลที่ถูกแบรนด์ | FR-MCP-019, FR-MCP-045, FR-MCP-046, FR-MCP-060, FR-MCP-061 | MVP | ⏳ Phase 4 |
 | US-MCP-03 | ในฐานะ Owner ฉันต้องการให้คำสั่งสำคัญมี dry-run แสดงผลกระทบก่อนทำจริง และทุกคำสั่งถูกบันทึก audit | FR-MCP-055..057 | MVP | ⏳ Phase 4 |
-| US-MCP-04 | ในฐานะ Owner ฉันต้องการสั่ง "หยุดโพสต์ของ SunnyBooks ทั้งหมดชั่วคราว" ผ่าน ChatGPT | FR-MCP-023, FR-MCP-064 | MVP | ⏳ Phase 4 |
+| US-MCP-04 | ในฐานะ Owner ฉันต้องการสั่ง "หยุดโพสต์ของ แบรนด์ A ทั้งหมดชั่วคราว" ผ่าน ChatGPT | FR-MCP-023, FR-MCP-064 | MVP | ⏳ Phase 4 |
 
 ### 4.15 Automation Engine (FR-AUTO)
 
@@ -210,7 +212,7 @@ flowchart LR
   P1 --> P2["Phase 2 Core Publishing"]
   P2 --> P3["Phase 3 Real Social: FB, IG, Threads first"]
   P3 --> P4["Phase 4 MCP + Ghost"]
-  P4 --> MVP{{"MVP go-live for SunnyBooks"}}
+  P4 --> MVP{{"MVP go-live"}}
   MVP --> P5["Phase 5 AI + Automation + TCAS"]
   P5 --> P6["Phase 6 Analytics"]
   P6 --> P7["Phase 7 Production hardening"]
@@ -233,7 +235,7 @@ flowchart LR
 
 ## 6. MVP Definition
 
-**MVP = core path ของ Phase 1-4 สำหรับ SunnyBooks** — ใช้แทน Buffer บน Facebook Page + Instagram + Threads พร้อม approval, scheduling rules, Ghost → drafts และ MCP ระดับ read/draft/schedule
+**MVP = core path ของ Phase 1-4 สำหรับ แบรนด์ A** — ใช้แทน Buffer บน Facebook Page + Instagram + Threads พร้อม approval, scheduling rules, Ghost → drafts และ MCP ระดับ read/draft/schedule
 
 ### 6.1 MUST (อยู่ใน MVP)
 
@@ -278,9 +280,9 @@ flowchart LR
 ## 7. Assumptions & Dependencies
 
 - Meta developer app ของเจ้าของ (Standard Access, ผู้เชื่อมบัญชีทุกคนมี role บนแอป) 🔑
-- Ghost Admin API key + สิทธิ์ตั้ง webhook บน sunnybooks.com 🔑
+- Ghost Admin API key + สิทธิ์ตั้ง webhook บน example.com 🔑
 - AWS IAM credential ที่จำกัดเฉพาะ bucket `dream-social-media` 🔑
-- โดเมน `social.sunnybooks.com` ผ่าน Cloudflare พร้อม HTTPS สาธารณะ (สำหรับ OAuth callback, webhook, MCP)
+- โดเมน `social.example.com` ผ่าน Cloudflare พร้อม HTTPS สาธารณะ (สำหรับ OAuth callback, webhook, MCP)
 - ChatGPT แผนที่รองรับ custom MCP server แบบมี write action (หรือใช้ Claude) 🔑
 - SMTP สำหรับอีเมลแจ้งเตือน 🔑
 
@@ -314,8 +316,8 @@ flowchart LR
 | Q7 | AI Agent ผ่าน MCP ควรได้สิทธิ์ `posts.schedule` (ตั้งเวลาโพสต์ที่ **อนุมัติแล้ว**) โดยค่าเริ่มต้นหรือไม่? และอนุญาตให้ AI อนุมัติ/เผยแพร่ได้ในกรณีใดบ้าง (ค่าเริ่มต้น = ไม่ได้)? | ความปลอดภัยและ business rule | AI = read + draft + submit; schedule ต้องเปิดเอง |
 | Q8 | โพสต์ที่ Owner สร้างเองต้องผ่านการอนุมัติหรือไม่ (ทำงานคนเดียว)? ต้องการ self-approval สำหรับ owner หรือ automatic approval สำหรับบางแพลตฟอร์ม? | กระทบ workflow ประจำวัน | owner อนุมัติงานตัวเองได้ด้วยการกดยืนยัน (บันทึก audit) แต่ AI ไม่ได้ |
 | Q9 | ChatGPT ที่ใช้เป็นแผนใด (Plus/Pro/Business)? ถ้าแผนไม่รองรับ custom MCP แบบมี write action ยอมใช้ Claude แทนหรือไม่? | ChatGPT ยืนยันเฉพาะ Business/Enterprise/Edu | รองรับทั้งคู่, ทดสอบกับ Claude ก่อน |
-| Q10 | ยอมให้ MCP endpoint และ OAuth server เปิดเป็น HTTPS สาธารณะบน `social.sunnybooks.com` หรือต้องการผ่าน tunnel/จำกัด IP? | attack surface | สาธารณะ + OAuth + rate limit + Cloudflare |
-| Q11 | Green4Living ใช้แพลตฟอร์มใด มีเว็บไซต์/CMS อะไร และต้องการ reviewer แยกหรือไม่? | config แบรนด์ที่สอง | ตั้งค่าเหมือน SunnyBooks ยกเว้นกฎ TCAS |
+| Q10 | ยอมให้ MCP endpoint และ OAuth server เปิดเป็น HTTPS สาธารณะบน `social.example.com` หรือต้องการผ่าน tunnel/จำกัด IP? | attack surface | สาธารณะ + OAuth + rate limit + Cloudflare |
+| Q11 | แบรนด์ถัดไปใช้แพลตฟอร์มใด มีเว็บไซต์/CMS อะไร และต้องการ reviewer แยกหรือไม่? | config แบรนด์ที่สอง | ใช้ค่าเริ่มต้นของระบบ (TCAS เป็นโมดูลเสริม) |
 | Q12 | ข้อมูล TCAS (วันเปิด-ปิดรับสมัคร) จะมาจากไหน: custom fields ใน Ghost, Google Sheets หรือกรอกในระบบ? ใครเป็นผู้ verify? | ออกแบบ data source ของ automation | Google Sheets + verify โดย reviewer |
 | Q13 | วันหยุดสำหรับ holiday settings ใช้ปฏิทินวันหยุดราชการไทยที่กรอกเอง หรือต้องการให้ระบบนำเข้า? | business rule การงดโพสต์ | กรอกเองต่อ workspace |
 | Q14 | อนุญาตให้ทดสอบโพสต์จริงบนเพจ/บัญชีทดสอบได้เมื่อใด และใช้บัญชีใด (IG/Threads ไม่มี sandbox)? | ห้ามโพสต์จริงโดยไม่ได้รับอนุญาต | ไม่โพสต์จริงจนกว่าได้รับอนุญาตเป็นลายลักษณ์อักษรใน PROGRESS.md |

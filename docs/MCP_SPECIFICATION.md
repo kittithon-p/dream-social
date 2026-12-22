@@ -1,5 +1,7 @@
 # MCP_SPECIFICATION — MCP Server ของ Dream Social
 
+> ในเอกสารนี้ “แบรนด์ A” และ “แบรนด์ B” เป็นชื่อสมมติ Dream Social ใช้ได้กับทุกแบรนด์ (ต้นฉบับ MASTER_PROMPT ยกแบรนด์ของเจ้าของ เช่น SunnyBooks มาเป็นตัวอย่าง)
+
 > ปรับปรุงล่าสุด 2026-12-21 (Asia/Bangkok) · ผู้รับผิดชอบ: MCP Integration Engineer (doc-arch)
 > **สถานะทั้งเอกสาร: ⏳ Planned (Phase 4)** ตอนนี้ `cmd/mcp-server` เป็น stub ที่พิมพ์ "not implemented yet" แล้ว exit code 2 (`cmd/mcp-server/main.go`) ยังไม่มี tool ใดใช้งานได้
 > ข้อเท็จจริงของโปรโตคอลอ้างอิง [docs/research/mcp.md](research/mcp.md) (ตรวจจาก official docs เมื่อ 2026-12-21) ข้อที่เป็นการออกแบบของเราเองระบุว่า (ข้อเสนอ) ในงานวิจัย และเป็น "การตัดสินใจ" ในเอกสารนี้
@@ -78,9 +80,9 @@ sequenceDiagram
 |---|---|---|
 | Transport | Streamable HTTP แบบ **stateless** (protocol `2026-07-28`) โดย Go SDK `github.com/modelcontextprotocol/go-sdk` v1.9.1 ตั้ง `StreamableHTTPOptions{Stateless: true, JSONResponse: true}` | ⏳ |
 | Compatibility | dual-era: รับทั้ง client `2026-07-28` (ไม่มี initialize/session) และ `2025-11-25` (มี `initialize`, `Mcp-Session-Id`) SDK เลือก lifecycle ให้ตาม request; ช่วงแรกไม่จำกัด `SupportedProtocolVersions` แต่ log เวอร์ชันที่ client ส่งมา แล้วค่อยจำกัดเหลือ `2026-07-28`, `2025-11-25`, `2025-06-18` | ⏳ |
-| MCP endpoint | `https://social.sunnybooks.com/mcp` (canonical resource URI ไม่มี trailing slash) รับ `POST`; `GET`/`DELETE` ตอบ `405` ในโหมด stateless | ⏳ |
+| MCP endpoint | `https://social.example.com/mcp` (canonical resource URI ไม่มี trailing slash) รับ `POST`; `GET`/`DELETE` ตอบ `405` ในโหมด stateless | ⏳ |
 | Protected Resource Metadata | `GET /.well-known/oauth-protected-resource/mcp` และ `/.well-known/oauth-protected-resource` (RFC 9728) | ⏳ |
-| Authorization Server metadata | `GET /.well-known/oauth-authorization-server` (RFC 8414) และ `/.well-known/openid-configuration` (ถ้าเปิด OIDC scopes) issuer = `https://social.sunnybooks.com` | ⏳ |
+| Authorization Server metadata | `GET /.well-known/oauth-authorization-server` (RFC 8414) และ `/.well-known/openid-configuration` (ถ้าเปิด OIDC scopes) issuer = `https://social.example.com` | ⏳ |
 | AS endpoints | `/oauth/authorize`, `/oauth/token`, `/oauth/revoke`, `/oauth/register` (DCR, fallback), `/oauth/jwks.json`, หน้า consent `/oauth/consent` (Next.js) | ⏳ |
 | Routing | Caddy ส่ง `/mcp` และ `/.well-known/oauth-protected-resource*` ไป `mcp-server:8083`; `/oauth/*` และ `/.well-known/oauth-authorization-server` ไป `api:8080` | ⏳ |
 | Header ที่ตรวจ | `MCP-Protocol-Version` ต้องตรงกับ `_meta` ใน body (`400` + `-32020` ถ้าไม่ตรง), `Mcp-Method`/`Mcp-Name` ต้องตรงกับ body (SDK ตรวจ), body สูงสุด 1 MiB (`MaxRequestBodyBytes`) | ⏳ |
@@ -109,7 +111,7 @@ sequenceDiagram
 | Grant | Authorization Code + PKCE `S256` เท่านั้น (ประกาศ `code_challenge_methods_supported: ["S256"]`) ไม่รองรับ implicit/password/client_credentials |
 | Client registration | **CIMD เป็นหลัก** (`client_id_metadata_document_supported: true`, `token_endpoint_auth_methods_supported: ["none", "private_key_jwt"]`) AS ดึง metadata ผ่าน SSRF guard, ตรวจ `client_id` ใน document ตรงกับ URL, cache ตาม HTTP cache header; **DCR (`/oauth/register`) เป็นทางสำรอง** เพราะ deprecated ใน `2026-07-28` แต่ ChatGPT/Claude ยังรองรับ; ไม่มี pre-registered client ใน Phase 4 |
 | Redirect URI | ต้องตรงทุกตัวอักษรกับที่ client ประกาศ อนุญาตเฉพาะ HTTPS หรือ loopback (เช่น `https://chatgpt.com/connector_platform_oauth_redirect`, `https://claude.ai/api/mcp/auth_callback` ตาม research) |
-| `resource` (RFC 8707) | ต้องเป็น `https://social.sunnybooks.com/mcp` ทั้งใน authorize และ token request ค่าอื่นถูกปฏิเสธ |
+| `resource` (RFC 8707) | ต้องเป็น `https://social.example.com/mcp` ทั้งใน authorize และ token request ค่าอื่นถูกปฏิเสธ |
 | `iss` (RFC 9207) | ส่ง `iss` ใน authorization response รวม error และประกาศ `authorization_response_iss_parameter_supported: true` |
 | Consent screen | หน้า Next.js หลัง login (+2FA) แสดงชื่อ client, `client_id`, redirect URI, เลือก **workspace หนึ่งตัว**, เลือก **แบรนด์** (ค่าเริ่มต้น = ทุกแบรนด์ที่ผู้ใช้เข้าถึง), เลือก **scope** (ติ๊กไว้ล่วงหน้าเฉพาะ `social:read` + `social:draft`; scope ที่ role ของผู้ใช้ไม่มีถูกปิดพร้อมเหตุผล) มี CSRF, `frame-ancestors 'none'`, `state` ใช้ครั้งเดียว อายุ 10 นาที |
 | Access token | JWT ES256 อายุ 15 นาที claims: `iss`, `aud` (= resource), `sub` (user id), `client_id`, `scope`, `ws` (workspace id), `grant` (grant id), `jti`, `iat`, `exp`; ไม่มีข้อมูลแบรนด์ใน token (อ่านจาก grant ทุกครั้งเพื่อให้ revoke มีผลทันที) |
@@ -123,9 +125,9 @@ Protected Resource Metadata ที่จะเสิร์ฟ:
 
 ```json
 {
-  "resource": "https://social.sunnybooks.com/mcp",
+  "resource": "https://social.example.com/mcp",
   "authorization_servers": [
-    "https://social.sunnybooks.com"
+    "https://social.example.com"
   ],
   "scopes_supported": [
     "social:read",
@@ -142,12 +144,12 @@ Authorization Server metadata (ส่วนสำคัญ):
 
 ```json
 {
-  "issuer": "https://social.sunnybooks.com",
-  "authorization_endpoint": "https://social.sunnybooks.com/oauth/authorize",
-  "token_endpoint": "https://social.sunnybooks.com/oauth/token",
-  "registration_endpoint": "https://social.sunnybooks.com/oauth/register",
-  "revocation_endpoint": "https://social.sunnybooks.com/oauth/revoke",
-  "jwks_uri": "https://social.sunnybooks.com/oauth/jwks.json",
+  "issuer": "https://social.example.com",
+  "authorization_endpoint": "https://social.example.com/oauth/authorize",
+  "token_endpoint": "https://social.example.com/oauth/token",
+  "registration_endpoint": "https://social.example.com/oauth/register",
+  "revocation_endpoint": "https://social.example.com/oauth/revoke",
+  "jwks_uri": "https://social.example.com/oauth/jwks.json",
   "response_types_supported": [
     "code"
   ],
@@ -200,7 +202,7 @@ effective = tool.required_scopes ⊆ token.scopes
 
 ### 3.4 จุดบังคับสิทธิ์และ step-up
 
-1. **HTTP middleware (ก่อน SDK)**: ไม่มี/ผิด token → `401` + `WWW-Authenticate: Bearer resource_metadata="https://social.sunnybooks.com/.well-known/oauth-protected-resource/mcp", scope="social:read social:draft"`
+1. **HTTP middleware (ก่อน SDK)**: ไม่มี/ผิด token → `401` + `WWW-Authenticate: Bearer resource_metadata="https://social.example.com/.well-known/oauth-protected-resource/mcp", scope="social:read social:draft"`
 2. **scopeGate**: อ่าน JSON-RPC body เอง (ไม่เชื่อ header อย่างเดียว) ถ้าเป็น `tools/call` ที่ต้องใช้ scope ที่ token ไม่มี → `403` + `WWW-Authenticate: Bearer error="insufficient_scope", scope="<scope ที่มี + scope ที่ต้องการ>", resource_metadata="…"` (Claude ทำ step-up จาก HTTP 403 นี้ตาม research; ChatGPT ยัง UNVERIFIED ดูหัวข้อ 13)
 3. **tool handler**: ตรวจ scope ซ้ำ (defense in depth) แล้วตรวจ RBAC + แบรนด์ ถ้าไม่ผ่านในระดับธุรกิจคืน tool execution error `isError: true` (`code: forbidden` หรือ `not_found`) ไม่ใช่ HTTP 403 เพราะ re-auth ไม่ช่วย
 4. ทุก tool มี `_meta.securitySchemes = [{"type":"oauth2","scopes":[...]}]` เพื่อให้ ChatGPT แสดงการเชื่อมบัญชีถูกต้อง
@@ -407,7 +409,7 @@ sequenceDiagram
 | "สร้างโพสต์จากบทความนี้ลง Facebook และ Instagram" | (1) `list_brands` (ถามผู้ใช้ถ้ามีหลายแบรนด์ หรือเดาจากโดเมนบทความแล้วยืนยัน) → (2) `list_social_accounts {brand_id, providers: ["facebook_page","instagram"]}` → (3) `import_article {url, idempotency_key}` → (4) `generate_social_posts {article_id, social_account_ids, tasks: ["caption","hashtags"], idempotency_key}` → (5) `preview_post` → (6) เสนอ `submit_for_approval` | Instagram ต้องมีรูป/วิดีโอ ถ้าบทความไม่มีรูป preview จะแจ้ง `capability_not_supported`/`media_required` ข้อเท็จจริงในแคปชันต้องมาจากบทความ (`unverified_facts` ถ้าไม่พบ) scope: `social:draft` |
 | "ตั้งเวลาโพสต์พรุ่งนี้เวลา 09:00 น." | (1) หา `post_id` จากบริบทหรือ `list_posts {statuses: ["APPROVED","DRAFT"]}` → (2) `schedule_post {post_id, mode: "at", scheduled_at: "2026-12-22T09:00:00+07:00", dry_run: true}` → ทวน "อังคาร 22 ธ.ค. 2026 เวลา 09:00 น. (เวลาไทย)" → (3) `schedule_post {…, dry_run: false, idempotency_key}` | "พรุ่งนี้ 09:00 น." = `2026-12-22T09:00:00+07:00` = **`2026-12-22T02:00:00Z`** ถ้าโพสต์ยังไม่ APPROVED ได้ `invalid_state` → เสนอ `submit_for_approval` ถ้าชนกฎห่าง 2 ชั่วโมงได้ `schedule_rule_violation` พร้อม slot ถัดไป scope: `social:schedule` |
 | "หาเวลาว่างสำหรับโพสต์อีก 5 เรื่อง" | (1) `list_brands` (ถามว่าแบรนด์ไหน/บัญชีไหน) → (2) `get_available_slots {brand_id, social_account_ids, count: 5, after: <now>}` | คืน 5 slot ที่ผ่านกฎ min interval, daily limit, blackout และ Reels lead 45 นาที (ถ้าระบุ `content_kind: "reel"`) แต่ละ slot มี `starts_at` (UTC) และ `local` ถ้าหาไม่ครบใน 14 วัน `exhausted: true` scope: `social:read` |
-| "หยุดโพสต์ของ SunnyBooks ทั้งหมดชั่วคราว" | (1) `list_brands` → หา id ของ SunnyBooks → (2) `pause_queue {brand_id, reason, dry_run: true}` → แสดงจำนวนโพสต์ที่ได้รับผล + `confirmation_token` → ผู้ใช้ยืนยัน → (3) `pause_queue {brand_id, confirmation_token, idempotency_key}` | โพสต์ที่กำลัง `PROCESSING` อยู่จะไม่ถูกตัดกลางทาง เลิกหยุดด้วย `resume_queue` ต้องมี `queue.control` (role ai_agent ไม่มี) scope: `social:schedule` |
+| "หยุดโพสต์ของ แบรนด์ A ทั้งหมดชั่วคราว" | (1) `list_brands` → หา id ของ แบรนด์ A → (2) `pause_queue {brand_id, reason, dry_run: true}` → แสดงจำนวนโพสต์ที่ได้รับผล + `confirmation_token` → ผู้ใช้ยืนยัน → (3) `pause_queue {brand_id, confirmation_token, idempotency_key}` | โพสต์ที่กำลัง `PROCESSING` อยู่จะไม่ถูกตัดกลางทาง เลิกหยุดด้วย `resume_queue` ต้องมี `queue.control` (role ai_agent ไม่มี) scope: `social:schedule` |
 | "สรุป Engagement ย้อนหลัง 7 วัน" | (1) `list_brands` → (2) `get_brand_analytics {brand_id, range: {preset: "last_7_days"}}` ต่อแบรนด์ หรือ `get_performance_report {range: {preset: "last_7_days"}, group_by: "brand"}` | `last_7_days` = 7 วันเต็มก่อนวันนี้ = 2026-12-14 ถึง 2026-12-20 (เวลาไทย) = `2026-12-13T17:00:00Z` ถึง `2026-12-20T17:00:00Z` (ResolvedRange คืนค่านี้ให้ทวน) ตัวเลขที่แพลตฟอร์มไม่ให้เป็น `null` → model ต้องรายงานว่า N/A ห้ามประมาณ scope: `social:read` |
 | "สร้างโพสต์เตือนก่อนหมดเขตรับสมัคร 3 วัน" | (1) หาโครงการ TCAS จากบทความ: `import_article {url}` หรือบทความที่มีอยู่ (`tcas_program_id` ผูกกับ `article_id`) → (2) `generate_social_posts {article_id, plan: "deadline_reminders", reminder_offsets_days: [3], social_account_ids, dry_run: true}` → ทวนวันเวลา → (3) เรียกจริงด้วย `idempotency_key` → (4) หลังอนุมัติ `schedule_post` ตาม `proposed_times` | ตัวอย่าง: ปิดรับ 2027-01-15 → เตือน 2027-01-12 ที่ slot 09:00 ของแบรนด์ = `2027-01-12T09:00:00+07:00` = `2027-01-12T02:00:00Z` ถ้าไม่ทราบ **เวลา**ปิดรับ (`end_time` NULL) ได้ `needs_review` และห้ามเดา ถ้าวันเตือนผ่านไปแล้วจะถูกข้าม (§9) ทางเลือกถาวรคือ `create_automation {trigger: {type: "deadline_approaching", config: {offsets_days: [3]}}}` scope: `social:draft` |
 
@@ -2169,7 +2171,7 @@ outputSchema:
 | Schema contract | schema ที่ SDK infer จาก struct ตรงกับเอกสารนี้ทุก tool (snapshot), annotation ครบ 4 ค่าทุก tool, จำนวน tool = 44, ชื่อ ≤ 64 ตัว | `TestToolSchemasMatchSpec`, `TestToolAnnotationsComplete` | ⏳ |
 | Integration (HTTP จริง) | ยิง `POST /mcp` ด้วย client modern (`2026-07-28`) และ legacy (`2025-11-25` initialize + session) ด้วย `mcp.Client` ของ Go SDK ผ่าน `httptest` + PostgreSQL ชั่วคราว (`testdb.New`) | Go SDK client | ⏳ |
 | Auth | 401 + `WWW-Authenticate` เมื่อไม่มี token; aud ผิด → 401; scope ไม่พอ → 403 `insufficient_scope` พร้อม scope รวม; grant revoke มีผลทันที; refresh token reuse → revoke ทั้ง family; PKCE ผิด → `invalid_grant`; redirect URI ไม่ตรง → error; CIMD document ที่ `client_id` ไม่ตรง URL ถูกปฏิเสธ; CIMD URL ชี้ private IP → `ssrf_blocked` | Go tests | ⏳ |
-| Authorization / isolation | ผู้ใช้แบรนด์ Green4Living เรียก `get_post` ของ SunnyBooks → `not_found`; `create_draft` ผสมบัญชีสองแบรนด์ → `validation_failed`; role ai_agent เรียก `approve_post` → `forbidden`; AI client approve โพสต์ที่ตัวเองสร้าง → `ai_self_approval_forbidden` (critical scenario #14) | Go tests | ⏳ |
+| Authorization / isolation | ผู้ใช้แบรนด์ B เรียก `get_post` ของ แบรนด์ A → `not_found`; `create_draft` ผสมบัญชีสองแบรนด์ → `validation_failed`; role ai_agent เรียก `approve_post` → `forbidden`; AI client approve โพสต์ที่ตัวเองสร้าง → `ai_self_approval_forbidden` (critical scenario #14) | Go tests | ⏳ |
 | Idempotency | เรียก `create_draft` ซ้ำด้วย key เดิมได้ post เดิม + `idempotent_replay`; argument ต่าง → `idempotency_key_reused`; 8 goroutine พร้อมกัน → สร้าง 1 โพสต์ | Go tests (แบบเดียวกับ `TestIdempotencyConcurrent` ✅) | ⏳ |
 | Dry run | ทุก tool ที่รองรับ: ไม่มีแถวเปลี่ยน (เทียบ checksum ของตาราง) ยกเว้น audit `.dry_run` | Go tests | ⏳ |
 | MCP Inspector | ต่อ `npx @modelcontextprotocol/inspector` กับ staging ผ่าน OAuth flow, ตรวจ `tools/list`, เรียกทุก tool อ่าน, ตรวจ structuredContent ตรง schema | manual checklist | ⏳ |

@@ -2,7 +2,7 @@
 # Recovery smoke test against REAL processes (api, worker, scheduler), PostgreSQL, Redis and Mailpit.
 # Proves: (A) queued tasks lost in Redis are re-queued from the PostgreSQL outbox and delivered exactly once;
 #         (B) a SIGKILLed worker resumes pending work after restart.
-# Prerequisites: `make build`, a migrated database with a user owner@sunnybooks.com, and an env file exporting
+# Prerequisites: `make build`, a migrated database with a user owner@example.com, and an env file exporting
 # DATABASE_URL, REDIS_URL, SMTP_* (pointing at Mailpit), HTTP_ADDR=127.0.0.1:18080, WORKER/SCHEDULER addrs.
 # Usage: ENV_FILE=/tmp/ds-smoke.env PG_CONTAINER=ds-smoke-pg REDIS_CONTAINER=ds-smoke-redis REDIS_PASSWORD=rpw MAILPIT=http://127.0.0.1:58025 scripts/smoke/recovery.sh
 # Never run against production: it flushes Redis and deletes outbox rows.
@@ -13,7 +13,7 @@ case "$DATABASE_URL" in *127.0.0.1*|*localhost*) ;; *) echo "refusing: DATABASE_
 R="docker exec $REDIS_CONTAINER redis-cli -a $REDIS_PASSWORD --no-auth-warning"
 PSQL="docker exec $PG_CONTAINER psql -U ds -d dream_social -Atc"
 API="http://${HTTP_ADDR}/api/v1"
-forgot() { curl -s -o /dev/null -H 'Content-Type: application/json' -d '{"email":"owner@sunnybooks.com"}' "$API/auth/password/forgot"; }
+forgot() { curl -s -o /dev/null -H 'Content-Type: application/json' -d '{"email":"owner@example.com"}' "$API/auth/password/forgot"; }
 mails() { curl -s "$MAILPIT/api/v1/messages" | python3 -c 'import sys,json; print(json.load(sys.stdin)["total"])'; }
 outbox() { $PSQL "select coalesce(string_agg(status||'='||n, ' '),'empty') from (select status, count(*) n from outbox_events group by 1) s"; }
 pids=()

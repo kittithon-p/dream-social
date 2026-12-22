@@ -84,7 +84,7 @@
 
 1. **ไม่มีแพลตฟอร์มไหนรองรับครบทุกช่อง** ต้องขับ UI ด้วย capability registry (หัวข้อ 4) ไม่ใช่ hard-code ใน component
 2. **Native scheduling มีเพียง 4 ปลายทาง** (Facebook, YouTube/Shorts, Google Business Profile, Mastodon) ที่เหลือ Dream Social scheduler ต้องเผยแพร่เอง จึงต้องมี Persistent Queue + Reconciliation ตาม §6.7
-3. **ลบไม่ได้:** TikTok, LINE OA (และ Instagram ที่เชื่อมด้วย IG Login) → ยกเลิกโพสต์ที่เผยแพร่แล้วจาก Dream Social ไม่ได้ กระทบกฎ SunnyBooks §6.6/§9 ที่ต้องยกเลิกข่าวรับสมัครที่ถูกยกเลิก (ดูหัวข้อ 6.8)
+3. **ลบไม่ได้:** TikTok, LINE OA (และ Instagram ที่เชื่อมด้วย IG Login) → ยกเลิกโพสต์ที่เผยแพร่แล้วจาก Dream Social ไม่ได้ กระทบกฎธุรกิจ §6.6/§9 ที่ต้องยกเลิกข่าวรับสมัครที่ถูกยกเลิก (ดูหัวข้อ 6.8)
 4. **แก้ไขไม่ได้:** Instagram, Threads, TikTok, LINE OA (X/LinkedIn/Pinterest แก้ได้บางส่วน, Bluesky ❓) → การแก้ไขหลังอนุมัติ (MASTER_PROMPT §6.9) มีผลเฉพาะก่อนเผยแพร่
 5. **ค่าใช้จ่าย:** มีเพียง X (pay-per-use, โพสต์มีลิงก์ $0.200) และ LINE OA (ตามจำนวนผู้รับ) ที่มีราคาชัดเจน ที่เหลือฟรีหรือ ❓ (ดู [COST_ESTIMATION.md](COST_ESTIMATION.md))
 6. **Review gate หนักสุด:** TikTok (App review + Content Posting audit และนโยบายไม่รับเครื่องมือภายในทีม), LinkedIn (นิติบุคคล + vetting), Google Business Profile (ขอ API access, GBP ≥60 วัน), Meta Advanced Access (App Review + Business Verification ถ้าให้บุคคลภายนอกเชื่อม)
@@ -429,7 +429,7 @@
 - **การส่งสื่อ:** `upload_bytes (resumable)`
 - **Idempotency / ตัวระบุสำหรับ reconcile:** resumable session URI
 
-**สรุป:** ใช้ endpoint เดียวกับ YouTube (`videos.insert`) เพราะ **ไม่มี API flag สำหรับ Shorts** · YouTube จัดวิดีโอที่เป็น **แนวตั้งหรือจัตุรัส และยาวไม่เกิน 3 นาที** เป็น Shorts อัตโนมัติ · Shorts ที่ยาวเกิน 1 นาทีและติด copyright claim จะถูก block ทั่วโลก · `thumbnails.set` รองรับ custom thumbnail ของ Shorts แล้ว (2026-11-03) · การใส่ `#Shorts` ไม่ปรากฏในเอกสารทางการ · Dream Social แยกเป็นปลายทาง `youtube_shorts` เพื่อให้ validator ตรวจสัดส่วนและความยาวก่อนเข้าคิว (Reels ของ SunnyBooks 1080×1920 เข้าเงื่อนไข)
+**สรุป:** ใช้ endpoint เดียวกับ YouTube (`videos.insert`) เพราะ **ไม่มี API flag สำหรับ Shorts** · YouTube จัดวิดีโอที่เป็น **แนวตั้งหรือจัตุรัส และยาวไม่เกิน 3 นาที** เป็น Shorts อัตโนมัติ · Shorts ที่ยาวเกิน 1 นาทีและติด copyright claim จะถูก block ทั่วโลก · `thumbnails.set` รองรับ custom thumbnail ของ Shorts แล้ว (2026-11-03) · การใส่ `#Shorts` ไม่ปรากฏในเอกสารทางการ · Dream Social แยกเป็นปลายทาง `youtube_shorts` เพื่อให้ validator ตรวจสัดส่วนและความยาวก่อนเข้าคิว (Reels ของ แบรนด์ A 1080×1920 เข้าเงื่อนไข)
 
 **Rate limits**
 
@@ -1998,13 +1998,13 @@ platforms:
 | ลำดับ | Platform | Prerequisites ที่เจ้าของต้องทำ | Blocker / ความเสี่ยง | เริ่ม dev ได้เลยหรือไม่ |
 | --- | --- | --- | --- | --- |
 | 1 | Facebook Pages | สร้าง Meta app (use case *Manage everything on your Page*) ใต้ business portfolio · ตั้ง Privacy Policy URL, Data deletion URL, app icon 1024×1024 · เพิ่มตัวเองเป็น role · สร้าง Page ทดสอบแบบ unpublished · ถ้าจะให้บุคคลภายนอกเชื่อม: Business Verification + App Review (*within a week*) | เอกสารขัดกันเรื่อง delete และ scheduling window (30 vs 75 วัน) · inactive app 90 วัน token ถูก invalidate | ได้ (Standard Access กับ Page ของเจ้าของ) |
-| 2 | Instagram | ใช้ Meta app เดิม · แปลงบัญชี SunnyBooks/Green4Living เป็น Business (ไม่ใช่ Creator ถ้าต้องการ Stories) · เลือก setup: **Unified Login** (ต้องมี business portfolio + Facebook Login for Business) หรือ Facebook Login (ถ้าต้องการลบโพสต์ผ่าน API) · สร้างบัญชี QA และ invite เป็น Instagram Tester · **ต้องมี public media URL** | quota 50 vs 100 ขัดกัน · PPA/2FA ของ Page ทำให้ publish fail โดยตรวจล่วงหน้าไม่ได้ · แก้ caption ไม่ได้ | ได้ หลังมี public media URL |
+| 2 | Instagram | ใช้ Meta app เดิม · แปลงบัญชี แบรนด์ A/แบรนด์ B เป็น Business (ไม่ใช่ Creator ถ้าต้องการ Stories) · เลือก setup: **Unified Login** (ต้องมี business portfolio + Facebook Login for Business) หรือ Facebook Login (ถ้าต้องการลบโพสต์ผ่าน API) · สร้างบัญชี QA และ invite เป็น Instagram Tester · **ต้องมี public media URL** | quota 50 vs 100 ขัดกัน · PPA/2FA ของ Page ทำให้ publish fail โดยตรวจล่วงหน้าไม่ได้ · แก้ caption ไม่ได้ | ได้ หลังมี public media URL |
 | 3 | Threads | เพิ่ม use case *Access the Threads API* · เก็บ **Threads App ID/Secret แยก** · ตั้ง Redirect/Deauthorize/Data Deletion URL · invite บัญชีเป็น Threads Tester · webhook ต้อง published app + advanced access + verified business | grant 90 วันสำหรับบัญชี private · ไม่มี binary upload | ได้ (Tester) |
 | 4 | X | สมัคร console.x.com, ยอมรับ Developer Agreement, สร้าง App (OAuth 2.0, Callback URL) · **ซื้อเครดิต (ต้องได้รับอนุมัติจากเจ้าของ ตาม rule 16)** · ตั้ง spending limit และปิด/ตั้ง auto-recharge อย่างระวัง | โพสต์มีลิงก์ $0.200/ครั้ง · self-reply (first comment) UNVERIFIED · rotating refresh token | dev กับ API Playground ได้ทันที · live ต้องมีเครดิต |
 | 5 | TikTok | สร้าง developer app + เว็บไซต์ที่ "fully developed" + Privacy/ToS · สร้าง Sandbox · **verify domain** ของ media URL (DNS TXT) · ส่ง App review (several days–2 weeks) · ส่ง Content Posting API audit (ระยะเวลา UNVERIFIED) · **ติดต่อ TikTok ก่อนลงทุน** ว่าเครื่องมือภายในทีมผ่านได้หรือไม่ | **Blocker:** guideline ไม่รับ *utility tool … you or your team manages* · ไม่มี delete/edit · ก่อน audit ทุกโพสต์เป็น SELF_ONLY | dev ใน sandbox ได้ · public post อาจทำไม่ได้ → ค่าเริ่มต้นใช้ draft upload / SELF_ONLY |
 | 6 | YouTube (+ Shorts) | สร้าง Google Cloud project (แยก dev/prod) · enable YouTube Data API v3 + Analytics API · ตั้ง OAuth consent screen แล้ว **publish เป็น In production** (ไม่งั้น refresh token หมดทุก 7 วัน) · ยื่น Google OAuth verification ถ้าจะให้ผู้ใช้นอกทีม (อาจใช้เวลาหลายเดือน) | quota 100 uploads/วัน/project · `privacyStatus` default = public | ได้ (ผู้ใช้ ≤100 คน แสดงหน้าคำเตือน) |
 | 7 | LINE OA | สร้าง/ใช้ LINE OA ที่มีอยู่ → เปิด Messaging API ใน LINE Official Account Manager (เลือก provider ของตัวเอง เปลี่ยนภายหลังไม่ได้) · คัดลอก Channel ID/secret · สร้าง OA ทดสอบที่มีเพื่อนเฉพาะทีม · **ตัดสินใจแผนราคา** (ฟรี 300 ข้อความ/เดือน vs เบสิก/โปร) ตามจำนวนเพื่อน | เป็น broadcast เข้าแชท ไม่ใช่ feed · ลบ/แก้ไม่ได้ · VOOM ยุติแล้ว · คิดเงินตามผู้รับ | ได้ทันที (validate endpoint ไม่ส่งจริง) |
-| 8a | Bluesky | เตรียมโดเมน public สำหรับ client metadata JSON (`https://social.sunnybooks.com/...`) · บัญชีทดสอบ | OAuth ซับซ้อน (DPoP/PAR) · ทุกโพสต์สาธารณะ | ได้ทันที (ไม่มีรีวิว) |
+| 8a | Bluesky | เตรียมโดเมน public สำหรับ client metadata JSON (`https://social.example.com/...`) · บัญชีทดสอบ | OAuth ซับซ้อน (DPoP/PAR) · ทุกโพสต์สาธารณะ | ได้ทันที (ไม่มีรีวิว) |
 | 8b | Mastodon | เลือก instance · ไม่มีการสมัครล่วงหน้า (ลงทะเบียน app ผ่าน API ต่อ instance) | limit ต่างกันต่อ instance | ได้ทันที |
 | 8c | Pinterest | ใช้ business account · ขอ Trial access → ทดสอบ → ส่ง demo video ขอ Standard | Trial: Pin เห็นเฉพาะผู้สร้าง · Standard ไม่มี SLA · Update Pin beta | ได้ (sandbox/Trial) |
 | 8d | LinkedIn | ต้องเป็น **นิติบุคคลที่จดทะเบียน** + business email + Company Page · สร้างแอปใหม่ขอ Community Management API (Development) → Standard ภายใน 12 เดือน | ถ้าเจ้าของเป็นบุคคลธรรมดาอาจขอไม่ได้ · reject แล้วต้องสร้างแอปใหม่ | ขึ้นกับการอนุมัติ |
@@ -2036,7 +2036,7 @@ platforms:
 - MASTER_PROMPT §6.8 กำหนดให้ใช้ Signed URL และ *ตรวจสอบว่า URL มีอายุเพียงพอสำหรับ Provider ดึงไฟล์*
 - งานวิจัย Meta แนะนำ URL อายุ **อย่างน้อย 1 ชั่วโมง** (เผื่อ poll 5 นาทีและ retry) · TikTok pull timeout 1 ชม. · LINE: ระยะเวลาที่ URL ต้องคงอยู่และระยะเวลาที่ LINE cache ไฟล์ **UNVERIFIED** งานวิจัยแนะนำให้ URL อยู่อย่างน้อยตลอดอายุข้อความ · GBP สื่ออาจใช้ 24–48 ชม. กว่าจะแสดง
 - **(ข้อเสนอ)** TTL ตามปลายทาง: Meta/Threads/TikTok/Pinterest = 24 ชม. (ครอบคลุม container อายุ 24 ชม. และ retry) · Google Business Profile = 7 วัน · LINE OA = URL ถาวร (public-read ผ่าน path ที่เดายาก หรือ CDN) จนกว่าจะยืนยันพฤติกรรม cache · ห้ามใช้ signed URL ที่ redirect กับ TikTok
-- **(ข้อเสนอ)** ใช้ hostname ของเราเอง (เช่น `media.social.sunnybooks.com` ผ่าน Cloudflare) แทน URL ของ S3 โดยตรง เพื่อ verify domain กับ TikTok ได้และเปลี่ยน backend storage (S3 ↔ R2) ได้โดยไม่ต้อง verify ใหม่ · validator ต้องตรวจสเปกก่อนสร้างคิว (เช่น IG JPEG เท่านั้น 4:5–1.91:1 ≤8MB)
+- **(ข้อเสนอ)** ใช้ hostname ของเราเอง (เช่น `media.social.example.com` ผ่าน Cloudflare) แทน URL ของ S3 โดยตรง เพื่อ verify domain กับ TikTok ได้และเปลี่ยน backend storage (S3 ↔ R2) ได้โดยไม่ต้อง verify ใหม่ · validator ต้องตรวจสเปกก่อนสร้างคิว (เช่น IG JPEG เท่านั้น 4:5–1.91:1 ≤8MB)
 
 ### 6.2 Credentials ของแอปต่อ tenant (bring-your-own-app)
 
@@ -2075,11 +2075,11 @@ platforms:
 - นับความยาวต่างกัน: Threads 500 ตัวอักษร (emoji นับตาม UTF-8 bytes) · Bluesky 300 graphemes/3,000 bytes และ facet ใช้ **UTF-8 byte offset** · LINE 5,000 UTF-16 code units · TikTok caption 2,200 UTF-16 runes · Mastodon ตาม instance (URL นับ 23) · X 280 (ไม่มี Premium)
 - ภาษาไทยมีสระ/วรรณยุกต์ combining → grapheme ≠ code point ต้องมี unit test เฉพาะ · Character Counter ใน composer ต้องใช้กฎของแต่ละแพลตฟอร์ม
 
-### 6.8 ผลต่อกฎธุรกิจของ SunnyBooks (MASTER_PROMPT §6.6, §9)
+### 6.8 ผลต่อกฎธุรกิจของต้นฉบับ (MASTER_PROMPT §6.6, §9)
 
 - *ยกเลิกโพสต์ที่เกี่ยวข้องทันทีเมื่อประกาศถูกยกเลิก*: ทำได้เสมอสำหรับโพสต์ที่ยังไม่เผยแพร่ (อยู่ในคิวของเรา) · โพสต์ที่เผยแพร่แล้วลบได้เฉพาะแพลตฟอร์มที่ delete = ✅ · TikTok/LINE/IG (IG Login) ลบผ่าน API ไม่ได้ → ต้องสร้างงานแจ้งเตือนให้คนลบด้วยมือ (และระบุใน UI)
 - สำหรับปลายทางที่ใช้ native schedule (FB/YouTube/GBP/Mastodon) **(ข้อเสนอ)** ค่าเริ่มต้นให้ Dream Social scheduler ถือคิวเอง เพื่อให้ Emergency Stop, Pause Queue และการระงับเมื่อวันปิดรับสมัครเปลี่ยน ทำงานได้ทันที · ถ้าใช้ native schedule ต้อง sync การยกเลิกไปยัง provider (เช่น ลบ scheduled post/`scheduled_statuses`)
-- Reels ของ SunnyBooks ต้องตั้งเวลาล่วงหน้า ≥45 นาที (MASTER_PROMPT §6.6) สอดคล้องกับเวลา processing ของ IG container/FB reel/TikTok ที่ต้อง poll
+- Reels ของ แบรนด์ A ต้องตั้งเวลาล่วงหน้า ≥45 นาที (MASTER_PROMPT §6.6) สอดคล้องกับเวลา processing ของ IG container/FB reel/TikTok ที่ต้อง poll
 
 ### 6.9 MCP (อ้างอิงจาก mcp.md)
 

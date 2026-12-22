@@ -75,7 +75,7 @@ flowchart LR
     owner["Owner / Admin / Editor / Reviewer<br/>(browser)"]
     aiClient["ChatGPT / Claude / MCP clients"]
     cf["Cloudflare (DNS, proxy, WAF)"]
-    ds(["Dream Social<br/>social.sunnybooks.com"])
+    ds(["Dream Social<br/>social.example.com"])
     google["Google OIDC (sign-in)"]
     smtp["SMTP relay / Amazon SES"]
     social["Social platform APIs<br/>Meta, X, TikTok, YouTube, LinkedIn,<br/>Pinterest, LINE OA, GBP, Bluesky, Mastodon"]
@@ -407,7 +407,7 @@ sequenceDiagram
 - `posts` หนึ่งโพสต์เป็นของ **แบรนด์เดียว** และมี `post_versions` ที่ไม่เปลี่ยนแปลง (immutable) ทุกครั้งที่แก้เนื้อหา/สื่อ/บัญชีปลายทาง
 - `post_targets` หนึ่งแถวต่อ (version, social account) เก็บแคปชันรายแพลตฟอร์มและ **สถานะแยกตามบัญชี** (MASTER_PROMPT §6.7 "เก็บสถานะแยกตาม Social Account")
 - `publishing_jobs` คิวถาวรใน PostgreSQL หนึ่งงานต่อ target ต่อรอบเผยแพร่ ส่วน `publishing_attempts` คือการเรียก provider แต่ละครั้ง (write-ahead ก่อนยิง API) และ `publishing_logs` คือ log รายขั้นตอน
-- composite FK `(social_account_id, brand_id, workspace_id)` และ `(post_id, brand_id, workspace_id)` ทำให้ **ฐานข้อมูลปฏิเสธ** target ที่เอาโพสต์ของ Green4Living ไปผูกกับบัญชีของ SunnyBooks ตั้งแต่ระดับ schema (รายละเอียดใน [DATABASE_SCHEMA.md](DATABASE_SCHEMA.md))
+- composite FK `(social_account_id, brand_id, workspace_id)` และ `(post_id, brand_id, workspace_id)` ทำให้ **ฐานข้อมูลปฏิเสธ** target ที่เอาโพสต์ของ แบรนด์ B ไปผูกกับบัญชีของ แบรนด์ A ตั้งแต่ระดับ schema (รายละเอียดใน [DATABASE_SCHEMA.md](DATABASE_SCHEMA.md))
 
 ### 8.2 State machine ของโพสต์ (14 สถานะตาม §6.7)
 
@@ -701,7 +701,7 @@ sequenceDiagram
 | เรื่อง | การออกแบบ |
 |---|---|
 | Storage adapter | interface `media.Store` มี implementation S3 (AWS S3 และ S3-compatible เช่น Cloudflare R2 ผ่าน `S3_ENDPOINT`) และ local filesystem สำหรับ development เท่านั้น (config ปฏิเสธ local ใน production) |
-| Object key | `{kind}/{YYYY-MM}/{workspace_slug}/{brand_slug}/{media_uuid}/{variant}.{ext}` โดย `kind` ∈ `posters`, `reels`, `images`, `videos`, `thumbnails` ตามโครงสร้างเดิมของ SunnyBooks (§6.8) `YYYY-MM` คิดตามเวลา **Asia/Bangkok ของแบรนด์** ตอนอัปโหลด ไฟล์เดิมที่อยู่ใน bucket แล้ว import เข้าระบบได้โดยเก็บ key เดิม (`media_assets.storage_key`) |
+| Object key | `{kind}/{YYYY-MM}/{workspace_slug}/{brand_slug}/{media_uuid}/{variant}.{ext}` โดย `kind` ∈ `posters`, `reels`, `images`, `videos`, `thumbnails` ตามโครงสร้างเดิมของเจ้าของ (§6.8) `YYYY-MM` คิดตามเวลา **Asia/Bangkok ของแบรนด์** ตอนอัปโหลด ไฟล์เดิมที่อยู่ใน bucket แล้ว import เข้าระบบได้โดยเก็บ key เดิม (`media_assets.storage_key`) |
 | Bucket | private ทั้งหมด ไม่มี public ACL ทุกการอ่านผ่าน presigned GET |
 | TTL ของ signed URL | `max(MEDIA_SIGNED_URL_TTL, provider.fetch_window)` เช่น Instagram/Threads poll container ได้นานถึง 5 นาทีและ container อยู่ 24 ชั่วโมง จึงใช้ ≥ 6 ชั่วโมงตอนสร้าง container และสร้าง URL ใหม่ทุกครั้งที่สร้าง container ใหม่ (signature V4 ของ AWS มีอายุสูงสุด 7 วัน) URL ไม่ถูกเก็บถาวรใน DB |
 | ขนาดที่รองรับ | preset 1080×1350, 1080×1080, 1080×1920, 1600×900 และ custom (§6.8) เก็บเป็น `media_variants` |
@@ -802,7 +802,7 @@ type Request struct {
 ```mermaid
 sequenceDiagram
     autonumber
-    participant G as Ghost (SunnyBooks)
+    participant G as Ghost (แบรนด์ A)
     participant API as api /hooks/cms/{integration_id}
     participant DB as PostgreSQL
     participant WK as worker
@@ -1033,7 +1033,7 @@ ADR บันทึกการตัดสินใจที่ย้อนก�
 
 **สถานะ:** Accepted ✅
 
-- **Context:** §6.2 ทุกข้อมูลต้องแยกตาม workspace และ brand และห้ามเอาเนื้อหาของ Green4Living ไปลง SunnyBooks
+- **Context:** §6.2 ทุกข้อมูลต้องแยกตาม workspace และ brand และห้ามเอาเนื้อหาของ แบรนด์ B ไปลง แบรนด์ A
 - **Decision:** ทุกตาราง tenant มี `workspace_id`; ตารางที่ผูกแบรนด์อ้างอิง `brands (id, workspace_id)` แบบ composite FK; ทุก query ระบุ `workspace_id`; ทรัพยากรที่มองไม่เห็นตอบ 404 (ไม่ใช่ 403) เพื่อไม่ให้เดา id ได้; RLS เป็นทางเลือกในอนาคต
 - **Consequences:** ข้อมูลข้าม tenant ผิดพลาดถูก DB ปฏิเสธแม้โค้ดมี bug, ทดสอบด้วย `TestTenantIsolation` และ `TestRBACAndBrandScopedMembers`; ต้องเพิ่ม `UNIQUE (id, workspace_id)` หรือ `(id, brand_id, workspace_id)` ในตารางแม่ที่ถูกอ้างอิง
 

@@ -1,5 +1,7 @@
 # Business Requirements Document (BRD) — Dream Social
 
+> ในเอกสารนี้ “แบรนด์ A” และ “แบรนด์ B” เป็นชื่อสมมติ Dream Social ใช้ได้กับทุกแบรนด์ (ต้นฉบับ MASTER_PROMPT ยกแบรนด์ของเจ้าของ เช่น SunnyBooks มาเป็นตัวอย่าง)
+
 > เอกสารความต้องการทางธุรกิจ · อัปเดต 2026-12-21 · อ้างอิง [MASTER_PROMPT.md §2, §3, §14, §15, §17, §19](requirements/MASTER_PROMPT.md) และผลวิจัยใน [docs/research/](research/)
 >
 > ป้ายสถานะ: ✅ Implemented (Phase 1) · 🧪 Mock/Simulated · ⏳ Planned (Phase N) · 🔑 Waiting for credentials/approval
@@ -8,14 +10,14 @@
 
 ## 1. Business Context
 
-เจ้าของโครงการเป็น solo developer ที่ดูแลเว็บข่าว TCAS (SunnyBooks บน Ghost CMS) และแบรนด์ Green4Living ปัจจุบันใช้ Buffer ตั้งเวลาโพสต์ มี VPS และ AWS S3 (bucket `dream-social-media`) อยู่แล้ว ต้องการระบบของตัวเองที่ต้นทุนต่ำ ควบคุมได้ทั้งหมด เชื่อม CMS และ AI ได้ และต่อยอดเป็น SaaS ได้ในอนาคต
+ผู้ใช้เป้าหมายคือคนหรือทีมเล็กที่ดูแลโซเชียลหลายแบรนด์ (ตัวอย่างจากเจ้าของโครงการ: เว็บข่าว TCAS บน Ghost CMS และแบรนด์ที่สอง) ปัจจุบันใช้ Buffer ตั้งเวลาโพสต์ มี VPS และ AWS S3 (bucket `dream-social-media`) อยู่แล้ว ต้องการระบบของตัวเองที่ต้นทุนต่ำ ควบคุมได้ทั้งหมด เชื่อม CMS และ AI ได้ และต่อยอดเป็น SaaS ได้ในอนาคต
 
 ## 2. Business Objectives & KPIs
 
 | ID | วัตถุประสงค์ (§3) | KPI ที่วัดได้ | Baseline | Target ที่เสนอ | วิธีวัด | Phase ที่เริ่มวัดได้ |
 | - | - | - | - | - | - | - |
 | BO-01 | ลดการพึ่งพา Buffer | ค่าสมัคร Buffer ต่อเดือน (THB) | ค่าปัจจุบัน (เจ้าของระบุ) | 0 THB ภายใน 30 วันหลังเปิดใช้ FB+IG+Threads จริง | ใบเสร็จ/การยกเลิก subscription | Phase 3 |
-| BO-01 | ลดการพึ่งพา Buffer | % โพสต์ที่เผยแพร่ผ่าน Dream Social เทียบกับทั้งหมด | 0% | ≥ 95% ของโพสต์ SunnyBooks ภายใน 4 สัปดาห์หลัง launch | `post_targets` สถานะ `PUBLISHED` เทียบจำนวนโพสต์บนเพจ | Phase 3 |
+| BO-01 | ลดการพึ่งพา Buffer | % โพสต์ที่เผยแพร่ผ่าน Dream Social เทียบกับทั้งหมด | 0% | ≥ 95% ของโพสต์ แบรนด์ A ภายใน 4 สัปดาห์หลัง launch | `post_targets` สถานะ `PUBLISHED` เทียบจำนวนโพสต์บนเพจ | Phase 3 |
 | BO-02 | จัดการทุกแพลตฟอร์มในที่เดียว | จำนวนแพลตฟอร์มที่เชื่อมและโพสต์ได้จริง (production) | 0 | MVP: 3 (FB Pages, IG, Threads) · หลัง MVP: ≥ 6 ตามที่เจ้าของเลือก | Social Accounts ที่ health = OK | Phase 3 |
 | BO-03 | ตั้งเวลาโพสต์อัตโนมัติ | จำนวนโพสต์ที่ตั้งเวลาต่อสัปดาห์ (ทุกแบรนด์) | ต้องเก็บข้อมูลจาก Buffer | ≥ baseline ของ Buffer ภายในเดือนแรก | count `post_targets` ที่เคยเป็น `SCHEDULED` ต่อสัปดาห์ | Phase 2 (mock) / 3 (จริง) |
 | BO-03 | ตั้งเวลาโพสต์อัตโนมัติ | ความคลาดเคลื่อนเวลาเผยแพร่ (scheduled → provider accepted) | - | p95 ≤ 60 วินาที (ดู NFR-PERF-03) | `publishing_attempts.started_at - scheduled_at` | Phase 2 |
@@ -56,8 +58,8 @@
 | - | - | - | - |
 | A-01 | เจ้าของมี Facebook Page และ Instagram Business/Creator ที่ผูกกับ business portfolio และเป็น admin เอง | MVP publishing ของ Meta ใช้ Standard Access ไม่ได้ | เจ้าของ |
 | A-02 | ผู้ที่กดเชื่อมบัญชี Meta ทุกคนเพิ่ม role บน Meta app ได้ (≤ 50 testers) จึงไม่ต้องผ่าน App Review ในช่วงแรก | ต้องทำ App Review + Business Verification ก่อน MVP | เจ้าของ |
-| A-03 | VPS เปิด HTTPS สาธารณะที่ `social.sunnybooks.com` ผ่าน Cloudflare ได้ | MCP, OAuth callback และ webhook ใช้ไม่ได้ | เจ้าของ |
-| A-04 | Ghost Admin API และ webhook ของ sunnybooks.com เข้าถึงได้ (มี Admin API key) | CMS automation ต้องใช้ RSS/manual import แทน | เจ้าของ |
+| A-03 | VPS เปิด HTTPS สาธารณะที่ `social.example.com` ผ่าน Cloudflare ได้ | MCP, OAuth callback และ webhook ใช้ไม่ได้ | เจ้าของ |
+| A-04 | Ghost Admin API และ webhook ของ example.com เข้าถึงได้ (มี Admin API key) | CMS automation ต้องใช้ RSS/manual import แทน | เจ้าของ |
 | A-05 | ปริมาณงานระดับ 2 แบรนด์ ~10-20 บัญชี ~20-50 โพสต์/วัน และผู้ใช้พร้อมกัน ≤ 10 คน | ขนาด VPS และ NFR performance ต้องปรับ | เจ้าของ |
 | A-06 | ข้อมูล TCAS (มหาวิทยาลัย รอบ วันเปิด-ปิด) มีแหล่งที่ระบบดึงได้ (Ghost custom fields, Google Sheets หรือกรอกเอง) | TCAS automation ต้องกรอกมือทั้งหมด | เจ้าของ |
 | A-07 | เจ้าของมี ChatGPT แผนที่เพิ่ม custom MCP server ที่มี write action ได้ (เอกสารยืนยันเฉพาะ Business/Enterprise/Edu; Plus/Pro ยัง UNVERIFIED) | ต้องใช้ Claude หรืออัปเกรดแผน ChatGPT | เจ้าของ |
@@ -116,9 +118,9 @@ quadrantChart
 
 | ID | กฎ | ที่มา |
 | - | - | - |
-| BR-01 | ข้อมูลทุกอย่างแยกตาม Workspace และ Brand; ห้ามนำ content ของ Green4Living ไปเผยแพร่ใน social media ของ SunnyBooks | §6.2 |
+| BR-01 | ข้อมูลทุกอย่างแยกตาม Workspace และ Brand; ห้ามนำ content ของ แบรนด์ B ไปเผยแพร่ใน social media ของ แบรนด์ A | §6.2 |
 | BR-02 | ตรวจ Brand Ownership ที่ backend **ก่อนสร้างคิว** และ **ก่อนส่งโพสต์จริงทุกครั้ง** | §6.2 |
-| BR-03 | SunnyBooks: ระยะห่าง ≥ 2 ชม./บัญชี, Reels ต้องตั้งเวลาล่วงหน้า ≥ 45 นาที, ตรวจโพสต์ซ้ำ, ห้ามเผยแพร่ข่าวรับสมัครที่พ้นกำหนด | §6.6 |
+| BR-03 | แบรนด์ A: ระยะห่าง ≥ 2 ชม./บัญชี, Reels ต้องตั้งเวลาล่วงหน้า ≥ 45 นาที, ตรวจโพสต์ซ้ำ, ห้ามเผยแพร่ข่าวรับสมัครที่พ้นกำหนด | §6.6 |
 | BR-04 | การอนุมัติผูกกับ content version; การเปลี่ยนข้อความ รูป บัญชีปลายทาง หรือข้อมูลสำคัญหลังอนุมัติ ต้องผ่านการตรวจสิทธิ์อนุมัติใหม่ตาม policy | §6.9 |
 | BR-05 | AI Agent อนุมัติงานของตัวเองไม่ได้โดยค่าเริ่มต้น | §6.9 |
 | BR-06 | AI ห้ามสร้างข้อเท็จจริงที่ไม่มีหลักฐาน โดยเฉพาะวันที่ จำนวนรับ คุณสมบัติ ค่าใช้จ่าย | §7 |
@@ -148,7 +150,7 @@ quadrantChart
 
 ## 8. Out of Scope สำหรับ MVP
 
-MVP = Phase 1-4 core path สำหรับ SunnyBooks (ดู [PRD.md §6](PRD.md#6-mvp-definition)) รายการต่อไปนี้ **ไม่อยู่ใน MVP**:
+MVP = Phase 1-4 core path สำหรับ แบรนด์ A (ดู [PRD.md §6](PRD.md#6-mvp-definition)) รายการต่อไปนี้ **ไม่อยู่ใน MVP**:
 
 | รายการ | เหตุผล | Phase ที่วางแผน |
 | - | - | - |
@@ -168,7 +170,7 @@ MVP = Phase 1-4 core path สำหรับ SunnyBooks (ดู [PRD.md §6](PRD
 
 ## 9. Success Criteria ระดับธุรกิจ (Go-live ของ MVP)
 
-1. เจ้าของยกเลิก Buffer ได้โดยไม่มีโพสต์ของ SunnyBooks บน FB/IG/Threads หลุดจากแผน 2 สัปดาห์ติดต่อกัน
+1. เจ้าของยกเลิก Buffer ได้โดยไม่มีโพสต์ของ แบรนด์ A บน FB/IG/Threads หลุดจากแผน 2 สัปดาห์ติดต่อกัน
 2. ไม่มีโพสต์ข้ามแบรนด์ ไม่มีโพสต์ข่าวหมดเขต และไม่มีโพสต์ที่เผยแพร่โดยไม่มีการอนุมัติเวอร์ชันล่าสุด
 3. บทความใหม่บน Ghost กลายเป็น draft รายแพลตฟอร์มอัตโนมัติ และเจ้าของสั่งงานผ่าน ChatGPT (อ่าน/สร้าง draft/ตั้งเวลา) ได้
 4. ระบบกู้คืนได้เองหลัง restart ของ Redis/worker/VPS โดยไม่ส่งโพสต์ซ้ำในแพลตฟอร์มที่รองรับ dedupe และทุกกรณีที่ไม่แน่ใจเข้าสถานะ `UNKNOWN`

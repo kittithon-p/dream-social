@@ -80,13 +80,13 @@
 
 ```bash
 # login (เก็บ cookie)
-curl -c jar -H 'Content-Type: application/json' -d '{"email":"owner@example.com","password":"..."}' https://social.sunnybooks.com/api/v1/auth/login
+curl -c jar -H 'Content-Type: application/json' -d '{"email":"owner@example.com","password":"..."}' https://social.example.com/api/v1/auth/login
 # สร้างแบรนด์ (ต้องมี CSRF header + Origin)
-curl -b jar -H "X-CSRF-Token: $(awk '$6=="ds_csrf"{print $7}' jar)" -H 'Origin: https://social.sunnybooks.com' \
+curl -b jar -H "X-CSRF-Token: $(awk '$6=="ds_csrf"{print $7}' jar)" -H 'Origin: https://social.example.com' \
   -H 'Content-Type: application/json' -H 'Idempotency-Key: brand-2026-12-21-001' \
-  -d '{"name":"Green4Living","color":"#16A34A"}' https://social.sunnybooks.com/api/v1/workspaces/$WS/brands
+  -d '{"name":"แบรนด์ B","color":"#16A34A"}' https://social.example.com/api/v1/workspaces/$WS/brands
 # ใช้ API key
-curl -H "Authorization: Bearer $DS_API_KEY" https://social.sunnybooks.com/api/v1/workspaces/$WS/brands
+curl -H "Authorization: Bearer $DS_API_KEY" https://social.example.com/api/v1/workspaces/$WS/brands
 ```
 
 ## API ที่จะเพิ่มตาม Phase (⏳)

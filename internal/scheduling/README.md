@@ -7,7 +7,7 @@
 
 ## กฎ (ต่อ target = โพสต์หนึ่งบนบัญชีหนึ่ง)
 
-กฎของบัญชี (`posting_rules.social_account_id = บัญชี`) override กฎตั้งต้นของแบรนด์ (`social_account_id IS NULL`) ไม่มีทั้งสองแถว → ค่าเริ่มต้น SunnyBooks
+กฎของบัญชี (`posting_rules.social_account_id = บัญชี`) override กฎตั้งต้นของแบรนด์ (`social_account_id IS NULL`) ไม่มีทั้งสองแถว → ค่าเริ่มต้นของระบบ
 
 | Code | กฎ |
 |---|---|

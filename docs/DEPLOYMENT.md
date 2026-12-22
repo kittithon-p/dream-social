@@ -35,14 +35,14 @@ flowchart LR
 
 ## ขั้นตอนติดตั้งครั้งแรก
 
-1. DNS: สร้าง `A social.sunnybooks.com → <VPS IP>` ใน Cloudflare (Proxied) และตั้ง SSL/TLS = **Full (strict)**
+1. DNS: สร้าง `A social.example.com → <VPS IP>` ใน Cloudflare (Proxied) และตั้ง SSL/TLS = **Full (strict)**
 2. บน VPS:
    ```bash
    git clone <repo> /opt/dream-social && cd /opt/dream-social
    cp .env.example .env && chmod 600 .env
    ```
 3. แก้ `.env` อย่างน้อย:
-   - `APP_ENV=production`, `APP_URL=https://social.sunnybooks.com`, `COOKIE_SECURE=true`
+   - `APP_ENV=production`, `APP_URL=https://social.example.com`, `COOKIE_SECURE=true`
    - `POSTGRES_PASSWORD`, `REDIS_PASSWORD` (สุ่ม 32+ ตัวอักษร) และ `DATABASE_URL=postgres://dream_social:<pw>@postgres:5432/dream_social?sslmode=disable`, `REDIS_URL=redis://:<pw>@redis:6379/0`
    - `ENCRYPTION_KEYS=v1:$(openssl rand -base64 32)` — **สำรองค่านี้ไว้นอกเซิร์ฟเวอร์** (ถ้าหาย ข้อมูลที่เข้ารหัสอ่านไม่ได้)
    - `TRUSTED_PROXIES=172.16.0.0/12` (เครือข่าย Docker ที่ Caddy อยู่) เพื่อให้ IP ผู้ใช้ถูกต้อง
@@ -56,9 +56,9 @@ flowchart LR
    ```
 5. สร้างเจ้าของระบบ (ครั้งเดียว):
    ```bash
-   docker compose run --rm -e BOOTSTRAP_EMAIL=owner@sunnybooks.com -e BOOTSTRAP_PASSWORD='<passphrase>' api bootstrap
+   docker compose run --rm -e BOOTSTRAP_EMAIL=owner@example.com -e BOOTSTRAP_PASSWORD='<passphrase>' api bootstrap
    ```
-6. เข้า `https://social.sunnybooks.com` → เปิด 2FA ทันทีที่ Settings → Security
+6. เข้า `https://social.example.com` → เปิด 2FA ทันทีที่ Settings → Security
 
 ## อัปเดตเวอร์ชัน
 

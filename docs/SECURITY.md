@@ -46,7 +46,7 @@
 | Session / API key / OAuth token ของ MCP | สวมรอยผู้ใช้หรือ AI agent | `sessions.token_hash`, `api_keys.secret_hash` (✅ SHA-256), `oauth_*` (⏳) |
 | `ENCRYPTION_KEYS` | ถอดรหัสทุกอย่างที่เข้ารหัสไว้ | env / secret store นอก DB |
 | ความถูกต้องของโพสต์ (ข่าวรับสมัคร TCAS) | ข้อมูลผิดทำร้ายนักเรียนและชื่อเสียงแบรนด์ | `posts`, `post_versions`, approval |
-| การแยกแบรนด์ (SunnyBooks ↔ Green4Living) | โพสต์ผิดแบรนด์คือเหตุการณ์ร้ายแรงทางธุรกิจ (§6.2) | `brand_id` + composite FK + RBAC |
+| การแยกแบรนด์ (แบรนด์ A ↔ แบรนด์ B) | โพสต์ผิดแบรนด์คือเหตุการณ์ร้ายแรงทางธุรกิจ (§6.2) | `brand_id` + composite FK + RBAC |
 | ข้อมูลส่วนบุคคลของทีม (อีเมล, IP, user agent) | PDPA | `users`, `sessions`, `audit_logs` |
 | งบประมาณ (X API credits, AI budget, LINE ข้อความตามผู้รับ) | การใช้ผิดทำให้เสียเงินจริง | `api_usage`, `ai_usage` (⏳) |
 
@@ -398,7 +398,7 @@ Test ที่ต้องมี: ดูหัวข้อ 20 (SSRF ไป `127.
 
 ### 14.2 Ghost
 
-**สถานะของข้อเท็จจริง:** เอกสารทางการของ Ghost ([docs.ghost.org/webhooks](https://docs.ghost.org/webhooks), ตรวจ 2026-12-21) **ไม่ได้อธิบายรูปแบบลายเซ็น** รายละเอียดด้านล่างยืนยันจาก source code ทางการของ Ghost บน GitHub ([`ghost/core/server/services/webhooks/webhook-trigger.js`](https://github.com/TryGhost/Ghost/blob/main/ghost/core/server/services/webhooks/webhook-trigger.js) branch `main`, อ่านเมื่อ 2026-12-21) จึงถือเป็น **verified from source, not from docs** และต้องทดสอบกับ Ghost เวอร์ชันที่ SunnyBooks ใช้จริงก่อนเปิดใช้
+**สถานะของข้อเท็จจริง:** เอกสารทางการของ Ghost ([docs.ghost.org/webhooks](https://docs.ghost.org/webhooks), ตรวจ 2026-12-21) **ไม่ได้อธิบายรูปแบบลายเซ็น** รายละเอียดด้านล่างยืนยันจาก source code ทางการของ Ghost บน GitHub ([`ghost/core/server/services/webhooks/webhook-trigger.js`](https://github.com/TryGhost/Ghost/blob/main/ghost/core/server/services/webhooks/webhook-trigger.js) branch `main`, อ่านเมื่อ 2026-12-21) จึงถือเป็น **verified from source, not from docs** และต้องทดสอบกับ Ghost เวอร์ชันที่ แบรนด์ A ใช้จริงก่อนเปิดใช้
 
 - Ghost ส่ง header `X-Ghost-Signature` **เฉพาะเมื่อ webhook มี secret** (ตั้งใน Ghost Admin → Integrations → custom integration)
 - รูปแบบ: `sha256=<hex>, t=<timestamp>` โดย `<timestamp>` = `Date.now()` (**มิลลิวินาที**)
@@ -525,7 +525,7 @@ func VerifyGhostSignature(header string, rawBody []byte, secret []byte, now time
 
 ## 19. Vulnerability disclosure
 
-- ช่องทางรายงาน: **`security@sunnybooks.com` (placeholder — เจ้าของต้องสร้างกล่องอีเมลนี้ 🔑)**
+- ช่องทางรายงาน: **`security@example.com` (placeholder — เจ้าของต้องสร้างกล่องอีเมลนี้ 🔑)**
 - แนะนำให้เพิ่ม `/.well-known/security.txt` (RFC 9116) ที่ web พร้อม `Contact`, `Expires`, `Preferred-Languages: th, en` ⏳ Phase 7
 - นโยบาย: ตอบรับภายใน 3 วันทำการ, ไม่ดำเนินคดีกับผู้รายงานโดยสุจริตที่ไม่เข้าถึงข้อมูลเกินจำเป็น, ห้ามทดสอบโดยโพสต์ลงบัญชีโซเชียลจริงของแบรนด์
 

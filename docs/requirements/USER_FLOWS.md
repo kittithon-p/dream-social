@@ -1,5 +1,7 @@
 # User Flows & Screen Inventory — Dream Social
 
+> ในเอกสารนี้ “แบรนด์ A” และ “แบรนด์ B” เป็นชื่อสมมติ Dream Social ใช้ได้กับทุกแบรนด์ (ต้นฉบับ MASTER_PROMPT ยกแบรนด์ของเจ้าของ เช่น SunnyBooks มาเป็นตัวอย่าง)
+
 > UX flows ของงานหลัก · อัปเดต 2026-12-21 · อ้างอิง [FUNCTIONAL_REQUIREMENTS.md](../FUNCTIONAL_REQUIREMENTS.md), [PRD.md](../PRD.md), [MCP_SPECIFICATION.md](../MCP_SPECIFICATION.md), [api/openapi.yaml](../../api/openapi.yaml)
 >
 > ป้ายสถานะ: ✅ Implemented (Phase 1) · 🧪 Mock/Simulated · ⏳ Planned (Phase N) · 🔑 Waiting for credentials/approval — flow ที่เป็น ⏳ คือ **การออกแบบ** ยังไม่มีโค้ด
@@ -31,7 +33,7 @@ flowchart TD
   a4 -->|"ใช่"| a5["ปฏิเสธ: bootstrap refused"]
   a4 -->|"ไม่"| a6{"รหัสผ่านยาว 12 ตัวขึ้นไปและไม่ซ้ำอีเมล?"}
   a6 -->|"ไม่"| a7["ล้มเหลว: แจ้งเหตุผล"]
-  a6 -->|"ใช่"| a8["สร้าง owner + super admin, workspace, แบรนด์ SunnyBooks และ Green4Living พร้อม default rules ใน transaction เดียว"]
+  a6 -->|"ใช่"| a8["สร้าง owner + super admin, workspace, แบรนด์ตาม `BOOTSTRAP_BRANDS` (ถ้ามี) พร้อม default rules ใน transaction เดียว"]
   a8 --> a9["Owner เปิด /login"]
   a9 --> a10["POST /api/v1/auth/login"]
   a10 --> a11{"ผล"}
@@ -136,7 +138,7 @@ sequenceDiagram
   participant A as API
   participant DB as PostgreSQL
   participant P as Provider OAuth
-  U->>W: เลือกแบรนด์ SunnyBooks แล้วกด เชื่อม Instagram
+  U->>W: เลือกแบรนด์ A แล้วกด เชื่อม Instagram
   W->>A: POST connect request
   A->>A: ตรวจ social_accounts.manage และสิทธิ์แบรนด์
   alt ยังไม่ตั้งค่า Meta app ใน workspace
@@ -155,7 +157,7 @@ sequenceDiagram
       A->>P: แลก code เป็น token
       A->>P: ดึงรายการบัญชีหรือเพจที่ผู้ใช้จัดการได้
       A-->>W: ให้ผู้ใช้เลือกบัญชี
-      U->>W: เลือก IG Business ของ SunnyBooks
+      U->>W: เลือก IG Business ของ แบรนด์ A
       W->>A: confirm account
       A->>P: account validation - ประเภทบัญชี, scopes, สิทธิ์ CREATE_CONTENT, โควตา
       alt scope ไม่ครบ หรือเป็นบัญชีส่วนตัว
@@ -280,7 +282,7 @@ sequenceDiagram
     A->>DB: tx: บันทึก delivery (dedupe key) + outbox cms.article_received
     A-->>G: 200 ภายใน 2 วินาที
   end
-  K->>DB: map website ไปยังแบรนด์ SunnyBooks
+  K->>DB: map website ไปยังแบรนด์ A
   K->>G: Admin API ดึงบทความเต็ม
   K->>DB: ตรวจบทความซ้ำ และวันหมดอายุ
   alt ซ้ำหรือหมดอายุแล้ว
@@ -387,7 +389,7 @@ sequenceDiagram
   C->>M: tools/call list_social_accounts (social:read)
   M->>A: authn token aud และ scope, authz posts.read, brand filter
   A-->>M: บัญชีที่ผู้ใช้เข้าถึงได้
-  M-->>C: FB Page และ IG ของ SunnyBooks
+  M-->>C: FB Page และ IG ของ แบรนด์ A
   C->>U: ขอยืนยัน write action import_article
   U->>C: ยืนยัน
   C->>M: import_article url, idempotency_key
@@ -397,7 +399,7 @@ sequenceDiagram
     M-->>C: isError not_found
   else ผ่าน
     A->>DB: tx: article + audit tool call
-    M-->>C: article_id และ brand SunnyBooks
+    M-->>C: article_id และ brand แบรนด์ A
     C->>M: generate_social_posts article_id, targets FB และ IG, idempotency_key
     A->>DB: tx: drafts 2 targets + audit
     C->>M: submit_for_approval post_id, idempotency_key
@@ -408,7 +410,7 @@ sequenceDiagram
   Note over C,M: ถ้า model เรียกซ้ำด้วย idempotency_key เดิม ได้ผลเดิมพร้อม idempotent_replay true
 ```
 
-### 8.2 "หยุดโพสต์ของ SunnyBooks ทั้งหมดชั่วคราว"
+### 8.2 "หยุดโพสต์ของ แบรนด์ A ทั้งหมดชั่วคราว"
 
 ```mermaid
 sequenceDiagram
@@ -418,9 +420,9 @@ sequenceDiagram
   participant M as MCP server
   participant A as Core services
   participant DB as PostgreSQL
-  U->>C: หยุดโพสต์ของ SunnyBooks ทั้งหมดชั่วคราว
+  U->>C: หยุดโพสต์ของ แบรนด์ A ทั้งหมดชั่วคราว
   C->>M: list_brands
-  M-->>C: SunnyBooks brand_id
+  M-->>C: แบรนด์ A brand_id
   C->>M: pause_queue brand_id, dry_run true
   alt token มีแค่ social:read social:draft
     M-->>C: HTTP 403 insufficient_scope scope social:schedule
@@ -440,8 +442,8 @@ sequenceDiagram
     C->>M: pause_queue brand_id, confirmation_token, idempotency_key
     M->>M: ตรวจ confirmation_token: ผู้ใช้ client tool args เดิม ยังไม่หมดอายุและยังไม่ถูกใช้
     A->>DB: tx: queue paused + targets PAUSED + audit + outbox notification
-    M-->>C: paused 12 posts, Green4Living ไม่ได้รับผล
-    C-->>U: หยุดคิว SunnyBooks แล้ว ใช้คำสั่ง resume เพื่อเริ่มต่อ
+    M-->>C: paused 12 posts, แบรนด์ B ไม่ได้รับผล
+    C-->>U: หยุดคิว แบรนด์ A แล้ว ใช้คำสั่ง resume เพื่อเริ่มต่อ
   end
 ```
 

@@ -1,5 +1,7 @@
 # Dream Social — Project Overview
 
+> ในเอกสารนี้ “แบรนด์ A” และ “แบรนด์ B” เป็นชื่อสมมติ Dream Social ใช้ได้กับทุกแบรนด์ (ต้นฉบับ MASTER_PROMPT ยกแบรนด์ของเจ้าของ เช่น SunnyBooks มาเป็นตัวอย่าง)
+
 > เอกสารภาพรวมโครงการ (Product/BA) · อัปเดตล่าสุด 2026-12-21 (Asia/Bangkok) · ที่มาของ requirement: [MASTER_PROMPT.md](requirements/MASTER_PROMPT.md)
 >
 > **ป้ายสถานะที่ใช้ทุกเอกสาร:** ✅ Implemented (Phase 1) · 🧪 Mock/Simulated · ⏳ Planned (Phase N) · 🔑 Waiting for credentials/approval
@@ -15,9 +17,9 @@ Dream Social คือระบบจัดการ Social Media แบบ self
 | # | ปัญหาปัจจุบัน | ผลกระทบ | สิ่งที่ Dream Social แก้ |
 | - | - | - | - |
 | P1 | พึ่ง Buffer (SaaS รายเดือน) และข้อจำกัดของแพ็กเกจ | ต้นทุนต่อเนื่อง ปรับแต่ง workflow ไม่ได้ | ระบบของตัวเองบน VPS + S3 ที่มีอยู่แล้ว |
-| P2 | ข่าว TCAS ของ SunnyBooks มีวันหมดเขตชัดเจน โพสต์ผิดเวลา/โพสต์ข่าวที่หมดเขตแล้วทำให้เสียความน่าเชื่อถือ | ความเสี่ยงด้านชื่อเสียง | กฎตรวจวันหมดอายุ, แผนโพสต์เตือนตาม deadline, ยกเลิกอัตโนมัติเมื่อประกาศเปลี่ยน |
+| P2 | ข่าว TCAS มีวันหมดเขตชัดเจน โพสต์ผิดเวลา/โพสต์ข่าวที่หมดเขตแล้วทำให้เสียความน่าเชื่อถือ | ความเสี่ยงด้านชื่อเสียง | กฎตรวจวันหมดอายุ, แผนโพสต์เตือนตาม deadline, ยกเลิกอัตโนมัติเมื่อประกาศเปลี่ยน |
 | P3 | บทความใหม่ใน Ghost ต้องคัดลอกไปเขียนแคปชันทีละแพลตฟอร์มด้วยมือ | เสียเวลา 30-60 นาทีต่อบทความ | Ghost webhook → draft รายแพลตฟอร์มอัตโนมัติ → อนุมัติ → ตั้งเวลา |
-| P4 | มีหลายแบรนด์ (SunnyBooks, Green4Living) เสี่ยงโพสต์ผิดแบรนด์ | ความเสียหายร้ายแรงต่อแบรนด์ | แยกข้อมูลตาม Workspace/Brand และตรวจ Brand Ownership ที่ backend ก่อนเข้าคิวและก่อนส่งจริง |
+| P4 | มีหลายแบรนด์ (แบรนด์ A, แบรนด์ B) เสี่ยงโพสต์ผิดแบรนด์ | ความเสียหายร้ายแรงต่อแบรนด์ | แยกข้อมูลตาม Workspace/Brand และตรวจ Brand Ownership ที่ backend ก่อนเข้าคิวและก่อนส่งจริง |
 | P5 | อยากสั่งงานผ่าน ChatGPT แต่ต้องไม่ให้ AI เผยแพร่เองโดยไม่มีคนตรวจ | ความเสี่ยงด้านความปลอดภัย | MCP Server พร้อม scope แยก Read/Draft/Schedule/Approve/Publish/Delete, dry-run และ audit log |
 | P6 | ไม่รู้ว่าโพสต์ไหนได้ผล ตัวเลขกระจายอยู่หลายแพลตฟอร์ม | ตัดสินใจด้าน content ยาก | Analytics รวมศูนย์จาก Official API (แสดง N/A เมื่อ API ไม่ให้ข้อมูล) |
 
@@ -25,10 +27,10 @@ Dream Social คือระบบจัดการ Social Media แบบ self
 
 | Brand | ลักษณะ | เว็บไซต์ / CMS | แพลตฟอร์มที่คาดว่าใช้ (ต้องยืนยันกับเจ้าของ) | กฎพิเศษ |
 | - | - | - | - | - |
-| SunnyBooks | เว็บข่าวการรับสมัครมหาวิทยาลัย / TCAS | Ghost CMS (sunnybooks.com) | Facebook Page, Instagram, Threads (MVP) แล้วตามด้วย X, TikTok, YouTube Shorts, LINE OA | เว้นระยะ ≥ 2 ชม./บัญชี, Reels ล่วงหน้า ≥ 45 นาที, ห้ามโพสต์ข่าวรับสมัครที่พ้นกำหนด, ระบบ TCAS reminder |
-| Green4Living | แบรนด์สุขภาพ | ยังไม่ระบุ (ถามเจ้าของ) | ยังไม่ระบุ | ห้ามนำ content ไปโพสต์ในบัญชีของ SunnyBooks (และกลับกัน) |
+| แบรนด์ A (ตัวอย่าง) | เว็บข่าวการรับสมัครมหาวิทยาลัย / TCAS | Ghost CMS (example.com) | Facebook Page, Instagram, Threads (MVP) แล้วตามด้วย X, TikTok, YouTube Shorts, LINE OA | เว้นระยะ ≥ 2 ชม./บัญชี, Reels ล่วงหน้า ≥ 45 นาที, ห้ามโพสต์ข่าวรับสมัครที่พ้นกำหนด, ระบบ TCAS reminder |
+| แบรนด์ B (ตัวอย่าง) | แบรนด์สุขภาพ | ยังไม่ระบุ (ถามเจ้าของ) | ยังไม่ระบุ | ห้ามนำ content ไปโพสต์ในบัญชีของ แบรนด์ A (และกลับกัน) |
 
-ค่าเริ่มต้นของทั้งสองแบรนด์ถูกสร้างโดยคำสั่ง `api bootstrap` (ตัวแปร `BOOTSTRAP_BRANDS`, ค่าเริ่มต้น `SunnyBooks,Green4Living`) พร้อม `publishing_rules` = `min_interval_minutes: 120`, `reels_min_lead_minutes: 45`, `duplicate_check: true`, `block_expired_content: true` และ `approval_policy` = `manual`, 1 level ✅ (การ *เก็บ* ค่าทำแล้วใน Phase 1 ส่วนการ *บังคับใช้* กฎตอนตั้งเวลาเป็น ⏳ Phase 2) แบรนด์ เว็บไซต์ และบัญชีที่เพิ่มภายหลังสร้างจาก Dashboard ได้โดยไม่ต้องแก้ source code
+แบรนด์เริ่มต้น (ถ้าต้องการ) สร้างด้วยคำสั่ง `api bootstrap` ผ่านตัวแปร `BOOTSTRAP_BRANDS` (ค่าเริ่มต้นว่าง) หรือสร้างในหน้าเว็บ พร้อม `publishing_rules` = `min_interval_minutes: 120`, `reels_min_lead_minutes: 45`, `duplicate_check: true`, `block_expired_content: true` และ `approval_policy` = `manual`, 1 level ✅ (การ *เก็บ* ค่าทำแล้วใน Phase 1 ส่วนการ *บังคับใช้* กฎตอนตั้งเวลาเป็น ⏳ Phase 2) แบรนด์ เว็บไซต์ และบัญชีที่เพิ่มภายหลังสร้างจาก Dashboard ได้โดยไม่ต้องแก้ source code
 
 ## 4. Scope
 
@@ -62,7 +64,7 @@ flowchart LR
   ai["ChatGPT / Claude - MCP client"] -->|"Streamable HTTP + OAuth 2.1 - Phase 4"| mcp["mcp-server"]
   web -->|"REST /api/v1 + cookie session"| api["api - Go chi"]
   mcp --> api
-  ghost["Ghost CMS - SunnyBooks"] -->|"webhook - Phase 4"| api
+  ghost["Ghost CMS - แบรนด์ A"] -->|"webhook - Phase 4"| api
   api --> pg[("PostgreSQL 18 - source of truth")]
   api --> redis[("Redis 8 - Asynq + rate limit")]
   scheduler["scheduler - outbox relay, cron jobs"] --> pg
@@ -110,7 +112,7 @@ erDiagram
 | Stakeholder | บทบาท | ความสนใจหลัก |
 | - | - | - |
 | เจ้าของโครงการ (Solo Developer) | ผู้ตัดสินใจทุกเรื่อง ผู้พัฒนา ผู้ดูแลระบบ (Super Admin + Owner) | ต้นทุนต่ำ ดูแลง่าย ปลอดภัย ใช้แทน Buffer ได้เร็ว |
-| ทีม content ของ SunnyBooks / Green4Living | ผู้ใช้งานประจำวัน | สร้างโพสต์เร็ว ไม่ผิดแบรนด์ ไม่ผิดเวลา |
+| ทีม content ของ แบรนด์ A / แบรนด์ B | ผู้ใช้งานประจำวัน | สร้างโพสต์เร็ว ไม่ผิดแบรนด์ ไม่ผิดเวลา |
 | ผู้อ่าน / ผู้ติดตามบนโซเชียล | ผู้รับ content | ข้อมูลรับสมัครถูกต้อง ทันเวลา ไม่ใช่ข่าวหมดเขต |
 | แพลตฟอร์มโซเชียล (Meta, X, TikTok, Google, LINE ...) | ผู้กำหนดกติกา API, app review, ราคา | ปฏิบัติตาม policy, rate limit, data use |
 | AI providers (OpenAI, Anthropic, Google, local LLM) | ผู้ให้บริการโมเดล | ใช้ตามงบประมาณ ไม่ส่งข้อมูลเกินจำเป็น |

@@ -27,7 +27,7 @@ gantt
 
 ## Phase 0 — Discovery & Planning ✅
 
-- ✅ สำรวจ Workspace: ไม่มี repo เดิมของ Dream Social; มี `sunnybooks-api` (Go/gin/MySQL) และเว็บ Next.js ที่ใช้เป็นแนวทาง
+- ✅ สำรวจ Workspace: ไม่มี repo เดิมของ Dream Social; มีโปรเจกต์อื่นของเจ้าของ (Go/gin/MySQL และเว็บ Next.js) ที่ใช้เป็นแนวทาง
 - ✅ ตรวจ Official API 13 แพลตฟอร์ม + MCP (`docs/research/*`)
 - ✅ Capability Matrix, Cost estimation, PRD, FR/NFR, Architecture, ER, User flows, API contract, MCP spec, Security, Test plan
 

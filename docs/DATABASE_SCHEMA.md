@@ -386,7 +386,7 @@ erDiagram
 ความสัมพันธ์ที่สำคัญ:
 
 - `post_targets` มี composite FK สองตัวที่ใช้ `brand_id` คอลัมน์เดียวกัน: `(post_id, brand_id, workspace_id) → posts` และ `(social_account_id, brand_id, workspace_id) → social_accounts` ผลคือ **DB ไม่ยอมให้โพสต์ของแบรนด์หนึ่งมี target เป็นบัญชีของอีกแบรนด์** (§6.2)
-- `post_media` ใช้หลักเดียวกันกับ `media_assets` ทำให้ไฟล์ของ Green4Living แนบในโพสต์ของ SunnyBooks ไม่ได้
+- `post_media` ใช้หลักเดียวกันกับ `media_assets` ทำให้ไฟล์ของ แบรนด์ B แนบในโพสต์ของ แบรนด์ A ไม่ได้
 - การแก้เนื้อหาสร้าง `post_versions` แถวใหม่เสมอ (ไม่ UPDATE) และ approval ผูกกับ `post_version_id` + `content_hash` (§6.9)
 - `publishing_jobs` มี partial unique index "หนึ่งงานที่ยังเปิดต่อ target ต่อชนิด" ป้องกันการเข้าคิวซ้ำ ส่วน `publishing_attempts.idempotency_key` UNIQUE ป้องกันไม่ให้ worker สองตัวสร้าง attempt เดียวกัน
 
@@ -819,7 +819,7 @@ CREATE TABLE role_permissions (
 
 ### 4.10 `brands` ✅
 
-แบรนด์ภายใต้ workspace (SunnyBooks, Green4Living) `UNIQUE (id, workspace_id)` มีไว้ให้ตารางลูกอ้างอิงแบบ composite FK ค่าตั้งของแบรนด์เก็บใน `jsonb`: `ai_settings` (§7), `publishing_rules` (§6.6), `approval_policy` (§6.9) โครงสร้างกำหนดใน `internal/workspace/brands.go` ลบแบบ soft delete และตั้ง `status = archived`
+แบรนด์ภายใต้ workspace (แบรนด์ A, แบรนด์ B) `UNIQUE (id, workspace_id)` มีไว้ให้ตารางลูกอ้างอิงแบบ composite FK ค่าตั้งของแบรนด์เก็บใน `jsonb`: `ai_settings` (§7), `publishing_rules` (§6.6), `approval_policy` (§6.9) โครงสร้างกำหนดใน `internal/workspace/brands.go` ลบแบบ soft delete และตั้ง `status = archived`
 
 ที่มา: `db/migrations/00001_foundation.sql:129`
 
@@ -849,7 +849,7 @@ CREATE TRIGGER brands_set_updated_at BEFORE UPDATE ON brands FOR EACH ROW EXECUT
 
 ### 4.11 `websites` ✅
 
-เว็บไซต์ของแบรนด์ (เช่น sunnybooks.com บน Ghost) composite FK รับประกันว่าแบรนด์อยู่ใน workspace เดียวกัน
+เว็บไซต์ของแบรนด์ (เช่น example.com บน Ghost) composite FK รับประกันว่าแบรนด์อยู่ใน workspace เดียวกัน
 
 ที่มา: `db/migrations/00001_foundation.sql:151`
 
@@ -1867,7 +1867,7 @@ CREATE INDEX automation_runs_history_idx ON automation_runs (automation_id, star
 
 ### 7.7 `tcas_programs` และ `tcas_deadlines` ⏳ Phase 5
 
-ข้อมูล TCAS ของ SunnyBooks (§9) ข้อมูลทุกช่องต้องมาจากแหล่ง (`announcement_url`) และ `verification_status` ต้องเป็น `verified` ก่อน automation สร้างโพสต์ เวลาปิดรับที่ไม่ทราบเก็บเป็น NULL และห้ามเดา
+ข้อมูล TCAS (§9) ข้อมูลทุกช่องต้องมาจากแหล่ง (`announcement_url`) และ `verification_status` ต้องเป็น `verified` ก่อน automation สร้างโพสต์ เวลาปิดรับที่ไม่ทราบเก็บเป็น NULL และห้ามเดา
 
 ```sql
 CREATE TABLE tcas_programs (
@@ -2067,7 +2067,7 @@ CREATE TABLE oauth_grants (
   client_id     uuid NOT NULL REFERENCES oauth_clients (id) ON DELETE CASCADE,
   scopes        text[] NOT NULL CHECK (cardinality(scopes) > 0), -- social:read, social:draft, ...
   brand_ids     uuid[],                     -- NULL = all brands the user can access (still intersected at runtime)
-  resource      text NOT NULL,              -- https://social.sunnybooks.com/mcp
+  resource      text NOT NULL,              -- https://social.example.com/mcp
   created_at    timestamptz NOT NULL DEFAULT now(),
   last_used_at  timestamptz,
   revoked_at    timestamptz,

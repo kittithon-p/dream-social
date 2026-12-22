@@ -12,7 +12,7 @@ import { mkdirSync, writeFileSync } from 'node:fs'
 
 const API = process.env.API_URL ?? 'http://localhost:8080'
 const MAILPIT = process.env.MAILPIT_URL ?? 'http://localhost:8025'
-const OWNER_EMAIL = process.env.OWNER_EMAIL ?? process.env.BOOTSTRAP_EMAIL ?? 'owner@sunnybooks.com'
+const OWNER_EMAIL = process.env.OWNER_EMAIL ?? process.env.BOOTSTRAP_EMAIL
 const OWNER_PASSWORD = process.env.OWNER_PASSWORD ?? process.env.BOOTSTRAP_PASSWORD
 const TEST_PASSWORD = process.env.TEST_PASSWORD ?? 'Test-Password-2026'
 
@@ -22,8 +22,8 @@ for (const u of [API, MAILPIT]) {
     process.exit(2)
   }
 }
-if (!OWNER_PASSWORD) {
-  console.error('OWNER_PASSWORD (or BOOTSTRAP_PASSWORD from .env) is required')
+if (!OWNER_EMAIL || !OWNER_PASSWORD) {
+  console.error('OWNER_EMAIL and OWNER_PASSWORD (or BOOTSTRAP_EMAIL and BOOTSTRAP_PASSWORD from .env) are required')
   process.exit(2)
 }
 
@@ -31,7 +31,7 @@ const USERS = [
   { email: 'admin@dreamsocial.test', name: 'แอดมิน ทดสอบ', role: 'admin' },
   { email: 'manager@dreamsocial.test', name: 'ผู้จัดการ ทดสอบ', role: 'manager' },
   { email: 'editor@dreamsocial.test', name: 'บรรณาธิการ ทดสอบ', role: 'editor' },
-  { email: 'editor.g4l@dreamsocial.test', name: 'บรรณาธิการ Green4Living', role: 'editor', brands: ['green4living'] },
+  { email: 'editor.brand@dreamsocial.test', name: 'บรรณาธิการเฉพาะแบรนด์', role: 'editor', firstBrandOnly: true },
   { email: 'creator@dreamsocial.test', name: 'ครีเอเตอร์ ทดสอบ', role: 'content_creator' },
   { email: 'reviewer@dreamsocial.test', name: 'ผู้ตรวจ ทดสอบ', role: 'reviewer' },
   { email: 'analyst@dreamsocial.test', name: 'นักวิเคราะห์ ทดสอบ', role: 'analyst' },
@@ -126,14 +126,16 @@ async function main() {
   const ws = me.workspaces.find((w) => w.role_key === 'owner')?.id
   if (!ws) throw new Error('owner has no workspace')
   const roles = Object.fromEntries((await owner.must('GET', `/api/v1/workspaces/${ws}/roles`)).map((r) => [r.key, r.id]))
-  const brands = Object.fromEntries((await owner.must('GET', `/api/v1/workspaces/${ws}/brands`)).map((b) => [b.slug, b]))
+  // The brand-limited editor sees the first brand only; an empty workspace gets a test brand.
+  const brandList = await owner.must('GET', `/api/v1/workspaces/${ws}/brands`)
+  const firstBrand = brandList[0] ?? (await owner.must('POST', `/api/v1/workspaces/${ws}/brands`, { name: 'Test brand' }))
   const existing = new Set((await owner.must('GET', `/api/v1/workspaces/${ws}/members`)).map((m) => m.email))
 
   const report = []
   const secrets = []
   for (const u of USERS) {
     if (existing.has(u.email)) { report.push({ ...u, status: 'มีอยู่แล้ว' }); continue }
-    const brandIds = u.brands?.map((slug) => { const b = brands[slug]; if (!b) throw new Error(`brand ${slug} not found`); return b.id })
+    const brandIds = u.firstBrandOnly ? [firstBrand.id] : undefined
     const s = await inviteAndAccept(owner, ws, u, roles[u.role], brandIds)
     const access = (await s.must('GET', `/api/v1/workspaces/${ws}`)).access
     const visible = (await s.must('GET', `/api/v1/workspaces/${ws}/brands`)).map((b) => b.name)
@@ -168,7 +170,7 @@ async function main() {
   }
 
   console.log('\nรหัสผ่านของผู้ใช้ทดสอบทุกคน: ' + TEST_PASSWORD + '\n')
-  console.table(report.map((r) => ({ email: r.email, role: r.role, brands: r.brands?.join(',') ?? 'ทุกแบรนด์', '2FA': r.mfa ? 'เปิด' : '', status: r.status, 'เห็นแบรนด์': r.visible?.join(', ') ?? '' })))
+  console.table(report.map((r) => ({ email: r.email, role: r.role, brands: r.firstBrandOnly ? firstBrand.name : 'ทุกแบรนด์', '2FA': r.mfa ? 'เปิด' : '', status: r.status, 'เห็นแบรนด์': r.visible?.join(', ') ?? '' })))
   if (secrets.length) {
     mkdirSync('.dev', { recursive: true })
     const file = '.dev/test-users.md'

@@ -39,7 +39,7 @@ make run-scheduler          # terminal 3
 cd apps/web && npm install && npm run dev    # terminal 4, http://localhost:3000
 ```
 
-Sign in, create a brand, then add a **mock account** under Social Accounts to try the whole flow without posting anywhere. `make seed-test-users` adds test users for each role, on localhost only; it currently expects a brand named `Green4Living` (set `BOOTSTRAP_BRANDS`).
+Sign in, create a brand, then add a **mock account** under Social Accounts to try the whole flow without posting anywhere. `make seed-test-users` adds test users for each role, on localhost only; one editor is limited to your first brand (a test brand is created if the workspace has none).
 
 ## Run it on a server
 

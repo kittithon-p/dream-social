@@ -50,4 +50,4 @@ make dev-up        # postgres + redis + mailpit สำหรับพัฒน�
 
 ## graphify
 
-Workspace แม่ (`../`) มี knowledge graph ที่ `graphify-out/` ของ repo อื่น ๆ ของ SunnyBooks ถ้าต้องสำรวจโค้ด repo เหล่านั้น ให้เรียก `graphify query "<question>"` ก่อน grep (ดู `../AGENTS.md`) หลังแก้โค้ดใน workspace แม่ให้รัน `graphify update .`
+Workspace แม่ (`../`) มี knowledge graph ที่ `graphify-out/` ของ repo อื่น ๆ ของเจ้าของ ถ้าต้องสำรวจโค้ด repo เหล่านั้น ให้เรียก `graphify query "<question>"` ก่อน grep (ดู `../AGENTS.md`) หลังแก้โค้ดใน workspace แม่ให้รัน `graphify update .`
