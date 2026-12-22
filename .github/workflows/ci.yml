@@ -27,7 +27,7 @@ jobs:
         with:
           go-version-file: go.mod
       - name: sqlc diff (generated code is up to date)
-        run: go run github.com/sqlc-dev/sqlc/cmd/sqlc@v1.30.0 diff
+        run: go run github.com/sqlc-dev/sqlc/cmd/sqlc@v1.31.1 diff
       - run: gofmt -l cmd internal api db | tee /dev/stderr | (! read)
       - run: go vet ./cmd/... ./internal/... ./api/... ./db/...
       - uses: golangci/golangci-lint-action@v9
