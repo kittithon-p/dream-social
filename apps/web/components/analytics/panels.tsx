@@ -42,7 +42,7 @@ export function OverviewPanel({ filter }: { filter: AnalyticsFilter }) {
           <div className="space-y-4">
             <Excluded providers={excluded_providers} />
             <p className="text-sm text-muted-foreground">{t(copy.postsInPeriod, { count: current.posts_published })}</p>
-            {current.posts === 0 && previous.posts === 0 ? <EmptyState icon={ChartColumnIcon} title={copy.emptyTitle} description={copy.emptyBody} /> : null}
+            {current.posts === 0 && previous.posts === 0 ? <EmptyState art="analytics" icon={ChartColumnIcon} title={copy.emptyTitle} description={copy.emptyBody} /> : null}
             <ul className="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
               {METRICS.map((metric) => (
                 <li key={metric} className="space-y-1 rounded-lg border border-border bg-card p-4">

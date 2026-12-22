@@ -101,6 +101,7 @@ function QueueBoard() {
           <PauseList pauses={pauses} accounts={accounts.data ?? []} canControl={canControl} allBrands={allBrands} pending={resume.isPending} onResume={(id) => resume.mutate(id)} />
           {groups.length === 0 ? (
             <EmptyState
+              art="calendar"
               title={dict.queuePage.emptyTitle}
               description={dict.queuePage.emptyBody}
               action={

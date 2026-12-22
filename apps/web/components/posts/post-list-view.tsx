@@ -88,7 +88,13 @@ function PostList({ variant }: { variant: PostListVariant }) {
       ) : list.isError ? (
         <ErrorState error={list.error} onRetry={() => void list.refetch()} />
       ) : posts.length === 0 ? (
-        <EmptyState icon={FileTextIcon} title={copy.emptyTitle} description={copy.emptyBody} />
+        <EmptyState
+          // A filtered or searched list that is empty is a small thing: the picture is for the list itself.
+          art={q || filter !== 'all' ? undefined : variant === 'drafts' ? 'drafts' : variant === 'failed' ? 'nothing-failed' : 'first-post'}
+          icon={FileTextIcon}
+          title={copy.emptyTitle}
+          description={copy.emptyBody}
+        />
       ) : (
         <>
           <ul className="divide-y divide-border rounded-lg border border-border bg-card">

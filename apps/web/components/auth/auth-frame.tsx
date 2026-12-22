@@ -1,8 +1,12 @@
 'use client'
 
+import Image from 'next/image'
+import { useState } from 'react'
+
 import { BrandMark } from '@/components/app/brand-mark'
 import { LanguageSwitch } from '@/components/common/language-switch'
 import { useBranding } from '@/components/providers/branding-provider'
+import { useIllustrations } from '@/components/providers/branding-illustrations'
 import { useI18n } from '@/components/providers/i18n-provider'
 
 /** Split auth layout: form column + navy brand panel (lg and up). */
@@ -32,7 +36,7 @@ export function AuthFrame({ children }: { children: React.ReactNode }) {
         </nav>
       </div>
       <aside className="relative hidden overflow-hidden bg-sidebar text-sidebar-foreground lg:flex lg:flex-col lg:justify-end lg:p-12">
-        <AuthPanelGraphic />
+        <AuthPicture />
         <div className="relative max-w-md space-y-3">
           <p className="text-2xl leading-snug font-semibold text-sidebar-accent-foreground">{dict.auth.asideTitle}</p>
           <p className="text-sm text-sidebar-foreground">{dict.auth.asideBody}</p>
@@ -47,6 +51,19 @@ function FooterLink({ href, children }: { href: string; children: React.ReactNod
     <a href={href} target="_blank" rel="noreferrer noopener" className="underline underline-offset-2 hover:text-foreground">
       {children}
     </a>
+  )
+}
+
+/** The night picture behind the panel text; the week grid stands in when pictures are off or the file fails. */
+function AuthPicture() {
+  const pictures = useIllustrations()
+  const [failed, setFailed] = useState(false)
+  if (!pictures || failed) return <AuthPanelGraphic />
+  return (
+    // The picture's own night sky continues where it does not cover the panel.
+    <div className="absolute inset-0 bg-[rgb(21,27,55)]" aria-hidden>
+      <Image src="/art/auth.webp" alt="" fill unoptimized sizes="45vw" className="object-cover object-[50%_25%]" onError={() => setFailed(true)} />
+    </div>
   )
 }
 

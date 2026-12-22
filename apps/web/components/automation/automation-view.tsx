@@ -76,7 +76,7 @@ function Rules() {
       ) : query.isError ? (
         <ErrorState error={query.error} onRetry={() => void query.refetch()} />
       ) : rules.length === 0 ? (
-        <EmptyState icon={WorkflowIcon} title={copy.emptyTitle} description={copy.emptyBody} />
+        <EmptyState art="automation" icon={WorkflowIcon} title={copy.emptyTitle} description={copy.emptyBody} />
       ) : (
         <ul className="divide-y divide-border rounded-lg border border-border bg-card">
           {rules.map((rule) => (

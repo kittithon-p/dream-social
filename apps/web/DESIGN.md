@@ -78,7 +78,10 @@ Distribution ≈ 60 neutral / 30 navy / 10 primary blue. Primary ใช้กั
 - **States**: every data region has skeleton loading (`role=status`, `aria-busy`), empty (dashed border + copy), error (`role=alert` + request id + retry), success (sonner toasts, aria-live).
 - **Forms**: real `<label>`s, hints + errors wired via `aria-describedby`, `aria-invalid`; 422 `details` mapped onto fields; first invalid field focused.
 - **Iconography**: lucide 1.x at 16px, 2px stroke, one set only. Brand mark is a custom crescent + post-lines glyph.
-- **Imagery**: no stock/AI art. Auth aside uses an abstract week-grid drawn from the product's own calendar.
+- **Imagery**: one set of generated illustrations in `public/art`: a cut-paper night scene (navy sky, crescent, paper shapes), the same in light and dark theme. No stock photos, no other style.
+  - Shown like a small window (`components/common/illustration.tsx`): rounded corners, hairline border in dark mode, at most 360px wide, decorative (empty alt), size reserved before loading, lazy, never mirrored in RTL.
+  - Where: auth panel (text sits in the picture's empty lower third; the week grid is the fallback), not-found, error, no-access, and the empty states of whole pages (first post, queue/calendar, media, drafts, approvals, nothing failed, analytics, automation), and onboarding. Small empty spots keep an icon.
+  - White label can switch all of them off (`useIllustrations`).
 - **Dark mode**: designed, not inverted — near-black navy surfaces, elevation by lightness (bg < card < popover), primary desaturated to 0.70 L with dark text on buttons.
 - **Destructive actions**: confirm dialog (AlertDialog), stays open while pending; secrets (API token, recovery codes) require an explicit acknowledgement before dismissal.
 

@@ -37,7 +37,7 @@ function ApprovalList() {
       ) : query.isError ? (
         <ErrorState error={query.error} onRetry={() => void query.refetch()} />
       ) : requests.length === 0 ? (
-        <EmptyState icon={BadgeCheckIcon} title={dict.approvalsPage.emptyTitle} description={dict.approvalsPage.emptyBody} />
+        <EmptyState art="approvals" icon={BadgeCheckIcon} title={dict.approvalsPage.emptyTitle} description={dict.approvalsPage.emptyBody} />
       ) : (
         <ul className="divide-y divide-border rounded-lg border border-border bg-card">
           {requests.map((request) => {
