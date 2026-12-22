@@ -55,7 +55,7 @@ type ApprovalPolicy struct {
 	AllowAISelfApproval      bool   `json:"allow_ai_self_approval"`
 }
 
-// DefaultPublishingRules follow the SunnyBooks defaults in the master prompt.
+// DefaultPublishingRules apply to a new brand until it sets its own (master prompt §6.6).
 func DefaultPublishingRules() PublishingRules {
 	return PublishingRules{MinIntervalMinutes: 120, DailyPostLimit: 0, ReelsMinLeadMinutes: 45, DuplicateCheck: true, BlockExpiredContent: true}
 }

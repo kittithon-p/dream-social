@@ -126,7 +126,8 @@ services:
     restart: unless-stopped
     ports: ["80:80", "443:443"]
     environment:
-      DS_DOMAIN: ${DS_DOMAIN:-social.sunnybooks.com}
+      DS_DOMAIN: ${DS_DOMAIN:?set DS_DOMAIN in .env}
+      ACME_EMAIL: ${ACME_EMAIL:?set ACME_EMAIL in .env}
     volumes:
       - ./infrastructure/deployment/Caddyfile:/etc/caddy/Caddyfile:ro
       - caddydata:/data

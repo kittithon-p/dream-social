@@ -48,7 +48,7 @@ type Storage interface {
 	PresignPut(ctx context.Context, key, contentType string, size int64, ttl time.Duration) (string, map[string]string, error)
 }
 
-// Purposes map to the SunnyBooks bucket layout (master prompt §6.8).
+// Purposes map to the bucket layout (master prompt §6.8).
 var purposeDirs = map[string]string{"poster": "posters", "reel": "reels", "image": "images", "video": "videos", "thumbnail": "thumbnails"}
 
 // Key builds "<purpose>s/YYYY-MM/<uuid>.<ext>" with the month taken in loc (the brand time zone).

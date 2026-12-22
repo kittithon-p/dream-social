@@ -158,7 +158,7 @@ type Rules struct {
 	Holidays        map[string]bool // "2006-01-02" dates in Location
 }
 
-// DefaultRules are the SunnyBooks defaults (master prompt §6.6).
+// DefaultRules apply until a brand sets its own (master prompt §6.6).
 func DefaultRules() Rules {
 	loc, err := time.LoadLocation(DefaultTimezone)
 	if err != nil {

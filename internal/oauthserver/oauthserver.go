@@ -37,7 +37,7 @@ var (
 
 // Config configures the authorization server.
 type Config struct {
-	// Issuer is APP_URL without a trailing slash, e.g. https://social.sunnybooks.com.
+	// Issuer is APP_URL without a trailing slash, e.g. https://social.example.com.
 	Issuer string
 	// ConsentPath is the web page that renders the consent screen (default /oauth/consent).
 	ConsentPath string
@@ -67,7 +67,7 @@ func (c *Config) defaults() {
 	}
 }
 
-// Resource is the canonical MCP resource URI (token audience), e.g. https://social.sunnybooks.com/mcp.
+// Resource is the canonical MCP resource URI (token audience), e.g. https://social.example.com/mcp.
 func (c Config) Resource() string { return c.Issuer + MCPPath }
 
 // ResourceMetadataURL is the RFC 9728 metadata URL advertised in WWW-Authenticate challenges.

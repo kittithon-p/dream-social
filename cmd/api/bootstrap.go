@@ -17,9 +17,12 @@ import (
 	"github.com/kittithon-p/dream-social/internal/workspace/slug"
 )
 
-// bootstrap creates the first super-admin/owner, the first workspace and the brands listed in BOOTSTRAP_BRANDS
-// (default "SunnyBooks,Green4Living"). It refuses to run when any user exists, so it is safe to leave in scripts.
-// Brands added later are created from the dashboard without code changes.
+// brandColors gives each bootstrapped brand its own colour, so the calendar can tell them apart.
+var brandColors = []string{"#354FCC", "#0F8A5F", "#B4530A", "#A21CAF", "#0E7490", "#BE123C"}
+
+// bootstrap creates the first super-admin/owner, the first workspace and any brands listed in BOOTSTRAP_BRANDS (none by
+// default: they can be created in the dashboard). BOOTSTRAP_TIMEZONE and BOOTSTRAP_LOCALE (en or th) set the owner's and
+// the workspace's defaults. It refuses to run when any user exists, so it is safe to leave in scripts.
 func bootstrap(ctx context.Context, rt *app.Runtime, getenv func(string) string) error {
 	email := auth.NormalizeEmail(getenv("BOOTSTRAP_EMAIL"))
 	password := getenv("BOOTSTRAP_PASSWORD")
@@ -32,8 +35,18 @@ func bootstrap(ctx context.Context, rt *app.Runtime, getenv func(string) string)
 	if wsName == "" {
 		wsName = "Dream Social"
 	}
-	if brandList == "" {
-		brandList = "SunnyBooks,Green4Living"
+	tz, locale := strings.TrimSpace(getenv("BOOTSTRAP_TIMEZONE")), strings.TrimSpace(getenv("BOOTSTRAP_LOCALE"))
+	if tz == "" {
+		tz = "UTC"
+	}
+	if !auth.ValidTimezone(tz) {
+		return errors.New("BOOTSTRAP_TIMEZONE must be an IANA time zone such as Asia/Bangkok")
+	}
+	if locale == "" {
+		locale = "en"
+	}
+	if locale != "en" && locale != "th" {
+		return errors.New("BOOTSTRAP_LOCALE must be en or th")
 	}
 	if email == "" {
 		return errors.New("BOOTSTRAP_EMAIL must be a valid e-mail address")
@@ -52,22 +65,22 @@ func bootstrap(ctx context.Context, rt *app.Runtime, getenv func(string) string)
 			return errors.New("bootstrap refused: users already exist")
 		}
 		now := time.Now()
-		u, err := q.CreateUser(ctx, store.CreateUserParams{Email: email, PasswordHash: &hash, DisplayName: name, Locale: "th", Timezone: "Asia/Bangkok", IsSuperAdmin: true, EmailVerifiedAt: &now, PasswordChangedAt: &now})
+		u, err := q.CreateUser(ctx, store.CreateUserParams{Email: email, PasswordHash: &hash, DisplayName: name, Locale: locale, Timezone: tz, IsSuperAdmin: true, EmailVerifiedAt: &now, PasswordChangedAt: &now})
 		if err != nil {
 			return err
 		}
-		ws, err := auth.CreateWorkspaceWithOwner(ctx, q, wsName, slug.Make(wsName), "Asia/Bangkok", u.ID)
+		ws, err := auth.CreateWorkspaceWithOwner(ctx, q, wsName, slug.Make(wsName), tz, u.ID)
 		if err != nil {
 			return err
 		}
 		rules, _ := json.Marshal(workspace.DefaultPublishingRules())
 		policy, _ := json.Marshal(workspace.DefaultApprovalPolicy())
-		for _, b := range strings.Split(brandList, ",") {
+		for i, b := range strings.Split(brandList, ",") {
 			b = strings.TrimSpace(b)
 			if b == "" {
 				continue
 			}
-			if _, err := q.CreateBrand(ctx, store.CreateBrandParams{WorkspaceID: ws.ID, Name: b, Slug: slug.Make(b), Color: "#354FCC", Timezone: "Asia/Bangkok", DefaultLanguage: "th",
+			if _, err := q.CreateBrand(ctx, store.CreateBrandParams{WorkspaceID: ws.ID, Name: b, Slug: slug.Make(b), Color: brandColors[i%len(brandColors)], Timezone: tz, DefaultLanguage: locale,
 				AiSettings: json.RawMessage(`{"forbidden_words":[]}`), PublishingRules: rules, ApprovalPolicy: policy}); err != nil {
 				return fmt.Errorf("create brand %s: %w", b, err)
 			}

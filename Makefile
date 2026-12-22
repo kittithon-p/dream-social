@@ -51,17 +51,17 @@ web-install: ## install web dependencies
 web-check: ## lint, typecheck, test and build the web app
 	cd apps/web && npm run lint && npm run typecheck && npm test && npm run build
 
-migrate-up: ## apply migrations (reads DATABASE_URL)
-	go run ./cmd/api migrate up
+migrate-up: ## apply migrations (loads .env)
+	set -a; source ./.env; set +a; go run ./cmd/api migrate up
 
 migrate-down: ## revert one migration
-	go run ./cmd/api migrate down
+	set -a; source ./.env; set +a; go run ./cmd/api migrate down
 
 migrate-status: ## show migration state
-	go run ./cmd/api migrate status
+	set -a; source ./.env; set +a; go run ./cmd/api migrate status
 
-bootstrap: ## create first owner + workspace + default brands (BOOTSTRAP_EMAIL, BOOTSTRAP_PASSWORD)
-	go run ./cmd/api bootstrap
+bootstrap: ## create the first owner and workspace from BOOTSTRAP_* in .env
+	set -a; source ./.env; set +a; go run ./cmd/api bootstrap
 
 seed-test-users: ## create role-based test users via the invitation flow (dev only; needs api, worker, scheduler, Mailpit)
 	set -a; source ./.env; set +a; node scripts/dev/seed-test-users.mjs

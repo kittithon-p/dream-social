@@ -49,8 +49,8 @@ func (s *Service) now() time.Time {
 	return s.Now()
 }
 
-// Rules resolves the effective rules: the account row overrides the brand default row; without rows the SunnyBooks
-// defaults apply.
+// Rules resolves the effective rules: the account row overrides the brand default row; without rows
+// DefaultRules apply.
 func (s *Service) Rules(ctx context.Context, q *store.Queries, brandID, accountID uuid.UUID) (Rules, error) {
 	row, err := q.GetPostingRule(ctx, store.GetPostingRuleParams{BrandID: brandID, SocialAccountID: &accountID})
 	if errors.Is(err, pgx.ErrNoRows) {
