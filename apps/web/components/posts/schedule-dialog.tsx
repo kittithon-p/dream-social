@@ -1,0 +1,153 @@
+'use client'
+
+import { useMutation } from '@tanstack/react-query'
+import { Loader2 } from 'lucide-react'
+import { useId, useState } from 'react'
+import { toast } from 'sonner'
+
+import { useApp, useViewerTimeZone } from '@/components/app/app-context'
+import { FormError } from '@/components/common/field'
+import { useI18n } from '@/components/providers/i18n-provider'
+import { Button } from '@/components/ui/button'
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
+import { contentApi } from '@/lib/api/content-endpoints'
+import type { ScheduleResponse } from '@/lib/api/content-schemas'
+import { ruleViolations, type RuleViolation } from '@/lib/composer/errors'
+import { buildSchedulePayload, defaultScheduleSlot, utcToZonedLocal, type ScheduleMode } from '@/lib/composer/schedule'
+import { errorMessage } from '@/lib/errors'
+import { cn } from '@/lib/utils'
+
+import { RuleViolationList } from './rule-violations'
+import { useInvalidateContent } from './use-content-invalidate'
+
+export interface ScheduleDialogProps {
+  open: boolean
+  onOpenChange: (open: boolean) => void
+  postId: string
+  /** target id → account name, to label rule violations. */
+  accountNames: ReadonlyMap<string, string>
+  reschedule?: boolean
+  initialAt?: string | null
+  onScheduled?: (result: ScheduleResponse) => void
+}
+
+/** Schedule / reschedule: pick a local date-time (viewer IANA zone → UTC), next free slot, or append to the queue. */
+export function ScheduleDialog(props: ScheduleDialogProps) {
+  const { dict, t } = useI18n()
+  return (
+    <Dialog open={props.open} onOpenChange={props.onOpenChange}>
+      <DialogContent className="sm:max-w-lg">
+        <DialogHeader>
+          <DialogTitle>{props.reschedule ? dict.scheduleDialog.rescheduleTitle : dict.scheduleDialog.title}</DialogTitle>
+          <TimeZoneDescription render={(timezone) => t(dict.scheduleDialog.description, { timezone })} />
+        </DialogHeader>
+        {props.open ? <ScheduleForm {...props} /> : null}
+      </DialogContent>
+    </Dialog>
+  )
+}
+
+function TimeZoneDescription({ render }: { render: (timezone: string) => string }) {
+  const timeZone = useViewerTimeZone()
+  return <DialogDescription>{render(timeZone)}</DialogDescription>
+}
+
+function ScheduleForm({ postId, accountNames, initialAt, onOpenChange, onScheduled }: ScheduleDialogProps) {
+  const { dict, t } = useI18n()
+  const { workspaceId } = useApp()
+  const timeZone = useViewerTimeZone()
+  const invalidate = useInvalidateContent()
+  const baseId = useId()
+  const [initial] = useState(() => (initialAt ? utcToZonedLocal(initialAt, timeZone) : null) ?? defaultScheduleSlot(new Date(), timeZone))
+  const [mode, setMode] = useState<ScheduleMode>('at')
+  const [date, setDate] = useState(initial.date)
+  const [time, setTime] = useState(initial.time)
+  const [inputError, setInputError] = useState<string | null>(null)
+  const [violations, setViolations] = useState<RuleViolation[]>([])
+  const [serverError, setServerError] = useState<{ message: string; detail: string } | null>(null)
+
+  const preview = mode === 'at' ? buildSchedulePayload({ mode, date, time, timeZone }, new Date(0)) : null
+  const utcPreview = preview?.ok && preview.payload.mode === 'at' ? preview.payload.at : null
+
+  const mutation = useMutation({
+    mutationFn: (payload: Parameters<typeof contentApi.posts.schedule>[2]) => contentApi.posts.schedule(workspaceId, postId, payload),
+    onSuccess: async (result) => {
+      toast.success(t(dict.scheduleDialog.scheduled, { count: result.targets.length }))
+      await invalidate()
+      onScheduled?.(result)
+      onOpenChange(false)
+    },
+    onError: (error) => {
+      const found = ruleViolations(error)
+      setViolations(found)
+      setServerError({ message: errorMessage(error, dict), detail: found.length > 0 && error instanceof Error ? error.message : '' })
+    },
+  })
+
+  const submit = (event: React.FormEvent) => {
+    event.preventDefault()
+    setViolations([])
+    setServerError(null)
+    const built = buildSchedulePayload({ mode, date, time, timeZone })
+    if (!built.ok) {
+      setInputError(dict.scheduleDialog.errors[built.error])
+      return
+    }
+    setInputError(null)
+    mutation.mutate(built.payload)
+  }
+
+  const modes: ScheduleMode[] = ['at', 'next_slot', 'queue']
+  return (
+    <form onSubmit={submit} className="space-y-4" noValidate>
+      <fieldset className="grid gap-2">
+        <legend className="sr-only">{dict.scheduleDialog.title}</legend>
+        {modes.map((option) => (
+          <label
+            key={option}
+            className={cn(
+              'flex cursor-pointer items-start gap-3 rounded-md border px-3 py-2.5 text-sm transition-colors',
+              mode === option ? 'border-primary bg-accent text-accent-foreground' : 'border-border hover:bg-muted',
+            )}
+          >
+            <input type="radio" name={`${baseId}-mode`} value={option} checked={mode === option} onChange={() => setMode(option)} className="mt-1 size-4 accent-[var(--primary)]" />
+            <span className="grid gap-0.5">
+              <span className="font-medium">{dict.scheduleDialog.modes[option]}</span>
+              <span className="text-xs text-muted-foreground">{dict.scheduleDialog.modeHints[option]}</span>
+            </span>
+          </label>
+        ))}
+      </fieldset>
+      {mode === 'at' ? (
+        <div className="grid gap-3 sm:grid-cols-2">
+          <div className="grid gap-1.5">
+            <Label htmlFor={`${baseId}-date`}>{dict.scheduleDialog.date}</Label>
+            <Input id={`${baseId}-date`} type="date" value={date} onChange={(event) => setDate(event.target.value)} required aria-invalid={inputError ? true : undefined} />
+          </div>
+          <div className="grid gap-1.5">
+            <Label htmlFor={`${baseId}-time`}>{dict.scheduleDialog.time}</Label>
+            <Input id={`${baseId}-time`} type="time" step={60} value={time} onChange={(event) => setTime(event.target.value)} required aria-invalid={inputError ? true : undefined} />
+          </div>
+          <p className="text-xs text-muted-foreground sm:col-span-2">
+            {t(dict.scheduleDialog.timezone, { timezone: timeZone })}
+            {utcPreview ? <span className="font-mono"> · {t(dict.scheduleDialog.utcPreview, { utc: utcPreview })}</span> : null}
+          </p>
+        </div>
+      ) : null}
+      <FormError message={inputError} />
+      <RuleViolationList violations={violations} message={serverError?.detail} accountNames={accountNames} />
+      {serverError && violations.length === 0 ? <FormError message={serverError.message} /> : null}
+      <DialogFooter>
+        <Button type="button" variant="outline" onClick={() => onOpenChange(false)} disabled={mutation.isPending}>
+          {dict.common.cancel}
+        </Button>
+        <Button type="submit" disabled={mutation.isPending} aria-busy={mutation.isPending}>
+          {mutation.isPending ? <Loader2 className="animate-spin" aria-hidden /> : null}
+          {mutation.isPending ? dict.scheduleDialog.confirming : dict.scheduleDialog.confirm}
+        </Button>
+      </DialogFooter>
+    </form>
+  )
+}

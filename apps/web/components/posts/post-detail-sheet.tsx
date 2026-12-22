@@ -1,0 +1,360 @@
+'use client'
+
+import { useMutation } from '@tanstack/react-query'
+import { CalendarClock, Copy, ExternalLink, Pencil, RotateCw, Send, Trash2, XCircle } from 'lucide-react'
+import Link from 'next/link'
+import { useRouter } from 'next/navigation'
+import { useMemo, useState } from 'react'
+import { toast } from 'sonner'
+
+import { useApp } from '@/components/app/app-context'
+import { ConfirmDialog } from '@/components/common/confirm-dialog'
+import { ErrorState, LoadingState } from '@/components/common/states'
+import { Time } from '@/components/common/time'
+import { useI18n } from '@/components/providers/i18n-provider'
+import { Button, buttonVariants } from '@/components/ui/button'
+import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet'
+import { contentApi } from '@/lib/api/content-endpoints'
+import { usePost, usePostApprovals } from '@/lib/api/content-hooks'
+import type { PostDetail, PostTarget } from '@/lib/api/content-schemas'
+import { providerLabel } from '@/lib/composer/capabilities'
+import { contentIssues, isEngineUnavailable } from '@/lib/composer/errors'
+import { errorMessage } from '@/lib/errors'
+
+import { CANCELLABLE_STATUSES, canSchedule, EDITABLE_STATUSES, postLabel, SUBMITTABLE_STATUSES } from './post-labels'
+import { ResolveDialog } from './resolve-dialog'
+import { ContentIssueList } from './rule-violations'
+import { ScheduleDialog } from './schedule-dialog'
+import { BrandDot, ProviderMark, StatusBadge } from './status-badge'
+import { useInvalidateContent } from './use-content-invalidate'
+
+/** Slide-over with a post's current version, targets, approval history and every post action. */
+export function PostDetailSheet({ postId, onOpenChange }: { postId: string | null; onOpenChange: (open: boolean) => void }) {
+  const { dict } = useI18n()
+  return (
+    <Sheet open={postId !== null} onOpenChange={onOpenChange}>
+      <SheetContent side="right" className="w-full gap-0 overflow-y-auto sm:max-w-xl">
+        <SheetHeader className="border-b border-border">
+          <SheetTitle>{dict.postDetail.title}</SheetTitle>
+          <SheetDescription className="sr-only">{dict.postDetail.title}</SheetDescription>
+        </SheetHeader>
+        {postId ? <PostDetailBody postId={postId} onClose={() => onOpenChange(false)} /> : null}
+      </SheetContent>
+    </Sheet>
+  )
+}
+
+function PostDetailBody({ postId, onClose }: { postId: string; onClose: () => void }) {
+  const { workspaceId } = useApp()
+  const detail = usePost(workspaceId, postId)
+  if (detail.isPending) return <LoadingState className="p-4" rows={5} />
+  if (detail.isError) return <ErrorState className="m-4" error={detail.error} onRetry={() => void detail.refetch()} />
+  return <PostDetailContent detail={detail.data} onClose={onClose} />
+}
+
+export function PostDetailContent({ detail, onClose }: { detail: PostDetail; onClose: () => void }) {
+  const { dict, t } = useI18n()
+  const { workspaceId, brands, can } = useApp()
+  const router = useRouter()
+  const invalidate = useInvalidateContent()
+  const { post, version } = detail
+  const brand = brands.find((entry) => entry.id === post.brand_id)
+  const [scheduleOpen, setScheduleOpen] = useState(false)
+  const [confirm, setConfirm] = useState<'cancel' | 'delete' | null>(null)
+  const [resolving, setResolving] = useState<PostTarget | null>(null)
+  const [actionError, setActionError] = useState<unknown>(null)
+
+  const accountNames = useMemo(() => {
+    const map = new Map<string, string>()
+    for (const target of version.targets) {
+      map.set(target.id, target.account_name)
+      map.set(target.social_account_id, target.account_name)
+    }
+    return map
+  }, [version.targets])
+
+  const onError = (error: unknown) => {
+    setActionError(error)
+    toast.error(errorMessage(error, dict))
+  }
+
+  const submit = useMutation({
+    mutationFn: () => contentApi.approvals.submit(workspaceId, post.id),
+    onSuccess: async (result) => {
+      setActionError(null)
+      toast.success(result.auto_approved ? dict.composer.autoApproved : dict.composer.submitted)
+      await invalidate()
+    },
+    onError,
+  })
+  const cancel = useMutation({
+    mutationFn: () => contentApi.posts.cancel(workspaceId, post.id),
+    onSuccess: async (result) => {
+      toast.success(t(dict.postDetail.cancelled, { count: result.cancelled_targets }))
+      setConfirm(null)
+      await invalidate()
+    },
+    onError,
+  })
+  const remove = useMutation({
+    mutationFn: () => contentApi.posts.remove(workspaceId, post.id),
+    onSuccess: async () => {
+      toast.success(dict.postDetail.deleted)
+      setConfirm(null)
+      await invalidate()
+      onClose()
+    },
+    onError,
+  })
+  const duplicate = useMutation({
+    mutationFn: () => contentApi.posts.duplicate(workspaceId, post.id),
+    onSuccess: async (result) => {
+      toast.success(dict.postDetail.duplicated)
+      await invalidate()
+      router.push(`/posts/new?post=${result.post.id}`)
+    },
+    onError,
+  })
+  const retryFailed = useMutation({
+    mutationFn: () => contentApi.posts.retryFailed(workspaceId, post.id),
+    onSuccess: async (result) => {
+      toast.success(t(dict.postDetail.retried, { count: result.retried_targets }))
+      await invalidate()
+    },
+    onError,
+  })
+  const retryTarget = useMutation({
+    mutationFn: (targetId: string) => contentApi.posts.retryTarget(workspaceId, post.id, targetId),
+    onSuccess: async () => {
+      toast.success(dict.postDetail.retryTargetDone)
+      await invalidate()
+    },
+    onError,
+  })
+
+  const canDraft = can('posts.draft')
+  const canPublish = can('posts.publish')
+  const canScheduleNow = can('posts.schedule') && canSchedule(post)
+  const isScheduled = CANCELLABLE_STATUSES.has(post.status)
+  const hasRetryable = version.targets.some((target) => target.status === 'FAILED' || target.status === 'UNKNOWN')
+  const firstScheduled = version.targets.map((target) => target.scheduled_at).find(Boolean) ?? null
+  const busy = submit.isPending || cancel.isPending || remove.isPending || duplicate.isPending || retryFailed.isPending
+
+  return (
+    <div className="space-y-6 p-4">
+      <section className="space-y-2">
+        <div className="flex flex-wrap items-center gap-2">
+          <StatusBadge status={post.status} />
+          {brand ? (
+            <span className="inline-flex items-center gap-1.5 text-sm text-muted-foreground">
+              <BrandDot color={brand.color} />
+              {brand.name}
+            </span>
+          ) : null}
+          <span className="text-xs text-muted-foreground">{t(dict.postDetail.version, { version: version.version_no })}</span>
+        </div>
+        <h3 className="text-lg font-semibold">{postLabel({ title: post.title, caption: version.caption }, dict.postDetail.untitled)}</h3>
+        {post.status_reason ? <p className="text-sm text-muted-foreground">{post.status_reason}</p> : null}
+      </section>
+
+      <div className="flex flex-wrap gap-2">
+        {canDraft && EDITABLE_STATUSES.has(post.status) ? (
+          <Link href={`/posts/new?post=${post.id}`} className={buttonVariants({ size: 'sm', variant: 'outline' })}>
+            <Pencil aria-hidden />
+            {dict.postDetail.actions.edit}
+          </Link>
+        ) : null}
+        {canDraft ? (
+          <Button type="button" size="sm" variant="outline" onClick={() => duplicate.mutate()} disabled={busy}>
+            <Copy aria-hidden />
+            {dict.postDetail.actions.duplicate}
+          </Button>
+        ) : null}
+        {canDraft && SUBMITTABLE_STATUSES.has(post.status) ? (
+          <Button type="button" size="sm" onClick={() => submit.mutate()} disabled={busy}>
+            <Send aria-hidden />
+            {dict.postDetail.actions.submit}
+          </Button>
+        ) : null}
+        {canScheduleNow ? (
+          <Button type="button" size="sm" onClick={() => setScheduleOpen(true)} disabled={busy}>
+            <CalendarClock aria-hidden />
+            {isScheduled ? dict.postDetail.actions.reschedule : dict.postDetail.actions.schedule}
+          </Button>
+        ) : null}
+        {can('posts.schedule') && isScheduled ? (
+          <Button type="button" size="sm" variant="outline" onClick={() => setConfirm('cancel')} disabled={busy}>
+            <XCircle aria-hidden />
+            {dict.postDetail.actions.cancel}
+          </Button>
+        ) : null}
+        {canPublish && hasRetryable ? (
+          <Button type="button" size="sm" variant="outline" onClick={() => retryFailed.mutate()} disabled={busy}>
+            <RotateCw aria-hidden />
+            {dict.postDetail.actions.retryFailed}
+          </Button>
+        ) : null}
+        {can('posts.delete') ? (
+          <Button type="button" size="sm" variant="ghost" className="text-destructive hover:text-destructive" onClick={() => setConfirm('delete')} disabled={busy}>
+            <Trash2 aria-hidden />
+            {dict.postDetail.actions.delete}
+          </Button>
+        ) : null}
+      </div>
+      {isEngineUnavailable(actionError) ? (
+        <p role="alert" className="rounded-md border border-warning/30 bg-warning-subtle px-3 py-2 text-sm text-warning-subtle-foreground">
+          {dict.errors.codes.engine_unavailable}
+        </p>
+      ) : null}
+      <ContentIssueList issues={contentIssues(actionError)} accountNames={accountNames} />
+
+      <section aria-labelledby="pd-targets" className="space-y-2">
+        <h4 id="pd-targets" className="text-sm font-medium">
+          {dict.postDetail.targets}
+        </h4>
+        {version.targets.length === 0 ? (
+          <p className="text-sm text-muted-foreground">{dict.postDetail.noTargets}</p>
+        ) : (
+          <ul className="divide-y divide-border rounded-md border border-border">
+            {version.targets.map((target) => (
+              <li key={target.id} className="space-y-1.5 px-3 py-2.5 text-sm">
+                <div className="flex flex-wrap items-center gap-2">
+                  <ProviderMark provider={target.provider} />
+                  <span className="min-w-0 flex-1 truncate font-medium">{target.account_name}</span>
+                  <StatusBadge status={target.status} />
+                </div>
+                <div className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted-foreground">
+                  <span>{(dict.formats as Record<string, string>)[target.content_format] ?? target.content_format}</span>
+                  {target.scheduled_at ? <span>{t(dict.postDetail.scheduledFor, { time: '' })}<Time value={target.scheduled_at} className="tabular" /></span> : null}
+                  {target.published_at ? <span>{t(dict.postDetail.publishedAt, { time: '' })}<Time value={target.published_at} className="tabular" /></span> : null}
+                  {target.attempt_count > 0 ? <span>{t(dict.postDetail.attempts, { count: target.attempt_count })}</span> : null}
+                </div>
+                {target.last_error_message || target.status_reason ? (
+                  <p className="text-xs text-destructive">
+                    {dict.postDetail.lastError}: {target.last_error_message ?? target.status_reason}
+                    {target.last_error_code ? <span className="font-mono"> ({target.last_error_code})</span> : null}
+                  </p>
+                ) : null}
+                {target.status === 'UNKNOWN' ? <p className="text-xs text-warning">{dict.postDetail.unknownNote}</p> : null}
+                <div className="flex flex-wrap gap-2">
+                  {target.external_url ? (
+                    <a href={target.external_url} target="_blank" rel="noopener noreferrer" className={buttonVariants({ size: 'xs', variant: 'outline' })}>
+                      <ExternalLink aria-hidden />
+                      {t(dict.postDetail.openExternal, { platform: providerLabel(target.provider) })}
+                    </a>
+                  ) : null}
+                  {canPublish && target.status === 'FAILED' ? (
+                    <Button type="button" size="xs" variant="outline" onClick={() => retryTarget.mutate(target.id)} disabled={retryTarget.isPending}>
+                      <RotateCw aria-hidden />
+                      {dict.postDetail.actions.retryTarget}
+                    </Button>
+                  ) : null}
+                  {canPublish && target.status === 'UNKNOWN' ? (
+                    <Button type="button" size="xs" variant="outline" onClick={() => setResolving(target)}>
+                      {dict.postDetail.actions.resolve}
+                    </Button>
+                  ) : null}
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      <section aria-labelledby="pd-caption" className="space-y-2">
+        <h4 id="pd-caption" className="text-sm font-medium">
+          {dict.postDetail.caption}
+        </h4>
+        <p className="rounded-md border border-border bg-muted/40 px-3 py-2 text-sm whitespace-pre-wrap">{version.caption || dict.composer.previewNoText}</p>
+        {version.media.length > 0 ? (
+          <ul className="flex flex-wrap gap-2">
+            {version.media.map((media) => (
+              <li key={`${media.media_asset_id}-${media.position}`} className="size-16 overflow-hidden rounded border border-border bg-muted">
+                {media.url && media.kind !== 'video' ? (
+                  // eslint-disable-next-line @next/next/no-img-element -- signed storage URLs are not optimisable by next/image
+                  <img src={media.url} alt={media.alt_text} className="size-full object-cover" />
+                ) : (
+                  <span className="flex size-full items-center justify-center text-xs text-muted-foreground">{media.kind}</span>
+                )}
+              </li>
+            ))}
+          </ul>
+        ) : null}
+      </section>
+
+      <ApprovalHistory postId={post.id} />
+
+      <ScheduleDialog
+        open={scheduleOpen}
+        onOpenChange={setScheduleOpen}
+        postId={post.id}
+        accountNames={accountNames}
+        reschedule={isScheduled}
+        initialAt={firstScheduled}
+      />
+      <ConfirmDialog
+        open={confirm === 'cancel'}
+        onOpenChange={(open) => setConfirm(open ? 'cancel' : null)}
+        title={dict.postDetail.cancelConfirmTitle}
+        description={dict.postDetail.cancelConfirmBody}
+        confirmLabel={dict.postDetail.actions.cancel}
+        onConfirm={() => cancel.mutate()}
+        pending={cancel.isPending}
+      />
+      <ConfirmDialog
+        open={confirm === 'delete'}
+        onOpenChange={(open) => setConfirm(open ? 'delete' : null)}
+        title={dict.postDetail.deleteConfirmTitle}
+        description={dict.postDetail.deleteConfirmBody}
+        confirmLabel={dict.postDetail.actions.delete}
+        onConfirm={() => remove.mutate()}
+        pending={remove.isPending}
+      />
+      {resolving ? (
+        <ResolveDialog
+          open
+          onOpenChange={(open) => (open ? undefined : setResolving(null))}
+          postId={post.id}
+          targetId={resolving.id}
+          accountName={resolving.account_name}
+        />
+      ) : null}
+    </div>
+  )
+}
+
+export function ApprovalHistory({ postId }: { postId: string }) {
+  const { dict, t } = useI18n()
+  const { workspaceId } = useApp()
+  const approvals = usePostApprovals(workspaceId, postId)
+  const actions = dict.postDetail.historyActions as Record<string, string>
+  return (
+    <section aria-labelledby="pd-history" className="space-y-2">
+      <h4 id="pd-history" className="text-sm font-medium">
+        {dict.postDetail.approvals}
+      </h4>
+      {approvals.isPending ? (
+        <LoadingState rows={2} />
+      ) : approvals.isError ? (
+        <ErrorState compact error={approvals.error} onRetry={() => void approvals.refetch()} />
+      ) : approvals.data.history.length === 0 ? (
+        <p className="text-sm text-muted-foreground">{dict.postDetail.noHistory}</p>
+      ) : (
+        <ol className="space-y-2 border-l border-border pl-4">
+          {[...approvals.data.history]
+            .sort((a, b) => b.created_at.localeCompare(a.created_at))
+            .map((entry) => (
+              <li key={entry.id} className="text-sm">
+                <p>
+                  <span className="font-medium">{entry.actor_name ?? dict.postDetail.actorSystem}</span> · {actions[entry.action] ?? entry.action}
+                  {entry.level > 0 ? <span className="text-muted-foreground"> · {t(dict.postDetail.level, { level: entry.level })}</span> : null}
+                </p>
+                <Time value={entry.created_at} className="tabular text-xs text-muted-foreground" />
+                {entry.comment ? <p className="mt-1 rounded bg-muted/60 px-2 py-1 whitespace-pre-wrap">{entry.comment}</p> : null}
+              </li>
+            ))}
+        </ol>
+      )}
+    </section>
+  )
+}

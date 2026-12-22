@@ -1,0 +1,85 @@
+import { describe, expect, it } from 'vitest'
+
+import { buildLink, compactOverrides, insertAt, normalizeHashtags, parseHashtagInput, renderForProvider, type RenderInput } from '@/lib/composer/render'
+
+const base: RenderInput = {
+  caption: 'สรุปกำหนดการ TCAS รอบ 3',
+  firstComment: '',
+  linkUrl: '',
+  utm: {},
+  hashtags: [],
+  overrides: {},
+}
+
+describe('hashtags', () => {
+  it('normalizes and de-duplicates case-insensitively', () => {
+    expect(normalizeHashtags(['#TCAS69', 'tcas69', ' # dek 69 ', '', '##ม.6'])).toEqual(['TCAS69', 'dek69', 'ม.6'])
+    expect(parseHashtagInput('#tcas69, #dek69  admission')).toEqual(['tcas69', 'dek69', 'admission'])
+  })
+})
+
+describe('UTM builder', () => {
+  it('returns the link untouched without UTM or campaign value', () => {
+    expect(buildLink('https://sunnybooks.com/a?x=1', {}, 'facebook')).toBe('https://sunnybooks.com/a?x=1')
+  })
+
+  it('fills defaults, replaces {provider} and keeps other params', () => {
+    const link = buildLink('https://sunnybooks.com/a?x=1', { utm_content: 'post-{provider}' }, 'facebook', 'tcas69')
+    const url = new URL(link)
+    expect(url.searchParams.get('utm_source')).toBe('facebook')
+    expect(url.searchParams.get('utm_medium')).toBe('social')
+    expect(url.searchParams.get('utm_campaign')).toBe('tcas69')
+    expect(url.searchParams.get('utm_content')).toBe('post-facebook')
+    expect(url.searchParams.get('x')).toBe('1')
+  })
+
+  it('lets explicit values win over defaults and rejects invalid links', () => {
+    const url = new URL(buildLink('https://a.co', { utm_source: 'newsletter', utm_campaign: 'own' }, 'x', 'campaign'))
+    expect(url.searchParams.get('utm_source')).toBe('newsletter')
+    expect(url.searchParams.get('utm_campaign')).toBe('own')
+    expect(buildLink('ftp://a.co', { utm_source: 'x' }, 'x')).toBe('')
+    expect(buildLink('not a url', {}, 'x')).toBe('')
+  })
+})
+
+describe('renderForProvider', () => {
+  it('applies platform overrides and falls back to the main caption', () => {
+    const input = { ...base, overrides: { x: { caption: 'สั้น ๆ สำหรับ X' }, facebook: { caption: '' } } }
+    expect(renderForProvider(input, 'x', 'feed').caption).toBe('สั้น ๆ สำหรับ X')
+    expect(renderForProvider(input, 'facebook', 'feed').caption).toBe(base.caption)
+  })
+
+  it('appends hashtags that are not already in the caption', () => {
+    const input = { ...base, caption: 'อัปเดต #TCAS69', hashtags: ['tcas69', 'dek69'] }
+    const out = renderForProvider(input, 'facebook', 'feed')
+    expect(out.caption).toBe('อัปเดต #TCAS69\n\n#dek69')
+    expect(out.hashtagCount).toBe(2)
+  })
+
+  it('appends the UTM link inline only for providers without a link field', () => {
+    const input = { ...base, linkUrl: 'https://sunnybooks.com/tcas', utm: { utm_campaign: 'r3' } }
+    const x = renderForProvider(input, 'x', 'feed')
+    expect(x.caption.split('\n').at(-1)).toBe(x.linkUrl)
+    expect(x.linkUrl).toContain('utm_source=x')
+    // URL counts as 23 on X
+    expect(x.chars.count).toBe(renderForProvider({ ...input, linkUrl: '' }, 'x', 'feed').chars.count + 1 + 23)
+    const fb = renderForProvider(input, 'facebook', 'feed')
+    expect(fb.caption).toBe(base.caption)
+    expect(fb.linkUrl).toContain('utm_source=facebook')
+  })
+
+  it('normalizes CRLF and trims', () => {
+    expect(renderForProvider({ ...base, caption: '  a\r\nb  ' }, 'facebook', 'feed').caption).toBe('a\nb')
+  })
+})
+
+describe('editing helpers', () => {
+  it('drops empty overrides', () => {
+    expect(compactOverrides({ x: { caption: ' ' }, threads: { caption: 'hi', first_comment: '' } })).toEqual({ threads: { caption: 'hi' } })
+  })
+
+  it('inserts text at the caret', () => {
+    expect(insertAt('abcd', '😀', 2)).toEqual({ value: 'ab😀cd', caret: 4 })
+    expect(insertAt('abcd', 'X', 1, 3)).toEqual({ value: 'aXd', caret: 2 })
+  })
+})
