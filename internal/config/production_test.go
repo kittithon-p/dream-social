@@ -36,7 +36,7 @@ func TestProductionRefusesPlaceholderSecrets(t *testing.T) {
 // docker compose must run production whatever .env says; .env.example itself is for development.
 func TestComposeForcesProductionSettings(t *testing.T) {
 	compose := readRepoFile(t, "docker-compose.yml")
-	for _, want := range []string{"APP_ENV: production", `COOKIE_SECURE: "true"`, "TRUSTED_PROXIES: ${TRUSTED_PROXIES:-"} {
+	for _, want := range []string{"pg_isready -h 127.0.0.1", "APP_ENV: production", `COOKIE_SECURE: "true"`, "TRUSTED_PROXIES: ${TRUSTED_PROXIES:-"} {
 		if !strings.Contains(compose, want) {
 			t.Errorf("docker-compose.yml lacks %q", want)
 		}

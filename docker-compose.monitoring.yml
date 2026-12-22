@@ -2,10 +2,18 @@
 #   printf '%s' "$METRICS_TOKEN" > infrastructure/monitoring/metrics_token && chmod 600 infrastructure/monitoring/metrics_token
 #   docker compose -f docker-compose.yml -f docker-compose.monitoring.yml up -d prometheus grafana node-exporter
 # Grafana listens on 127.0.0.1:3001 only; reach it through an SSH tunnel, never expose it publicly.
+# Container logs are rotated: without a limit they fill the disk the database writes to.
+x-logging: &logging
+  driver: json-file
+  options:
+    max-size: ${LOG_MAX_SIZE:-10m}
+    max-file: "${LOG_MAX_FILE:-3}"
+
 services:
   prometheus:
     image: prom/prometheus:v3.17.0
     restart: unless-stopped
+    logging: *logging
     security_opt: ["no-new-privileges:true"]
     cap_drop: [ALL]
     mem_limit: ${PROMETHEUS_MEMORY:-512m}
@@ -20,6 +28,7 @@ services:
   node-exporter:
     image: prom/node-exporter:v1.13.1
     restart: unless-stopped
+    logging: *logging
     security_opt: ["no-new-privileges:true"]
     cap_drop: [ALL]
     mem_limit: ${NODE_EXPORTER_MEMORY:-128m}
@@ -33,6 +42,7 @@ services:
   grafana:
     image: grafana/grafana:13.4.0
     restart: unless-stopped
+    logging: *logging
     security_opt: ["no-new-privileges:true"]
     cap_drop: [ALL]
     mem_limit: ${GRAFANA_MEMORY:-512m}
