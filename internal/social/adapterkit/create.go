@@ -12,9 +12,20 @@ import (
 
 const keyCreateSent = social.StateCreateSent
 
-// Creating checkpoints that the post-creating request is about to be sent.
+// Creating checkpoints that the post-creating request is about to be sent. The time of the first request whose outcome
+// is still unknown is kept: platforms forget keys counting from then, and a later attempt must look the post up.
 func (s *State) Creating(ctx context.Context, now time.Time) error {
+	if s.Str(keyCreateSent) != "" {
+		return nil
+	}
 	return s.Save(ctx, map[string]any{keyCreateSent: now.UTC().Format(time.RFC3339Nano)})
+}
+
+// forgetUnsent removes the marker after a request that provably created nothing, unless an earlier request may have.
+func (s *State) forgetUnsent(ctx context.Context) {
+	if !s.earlier {
+		_ = s.Delete(ctx, keyCreateSent)
+	}
 }
 
 // ResendRequested reports that a person chose to send again after the create request recorded in the state.
@@ -25,6 +36,7 @@ func (s *State) ResendRequested() bool {
 
 // ForgetCreate drops the "request sent" marker and the given keys so the request is made afresh.
 func (s *State) ForgetCreate(ctx context.Context, keys ...string) error {
+	s.earlier = false
 	return s.Delete(ctx, append(keys, keyCreateSent, social.StateResendFor)...)
 }
 
@@ -35,7 +47,7 @@ func (s *State) CreateSent() (time.Time, bool) { return s.Time(keyCreateSent) }
 // err is returned unchanged; otherwise the error becomes Unknown so the engine reconciles instead of retrying.
 func (s *State) CreateFailed(ctx context.Context, err error) error {
 	if !MayHaveCreated(err) {
-		_ = s.Delete(ctx, keyCreateSent)
+		s.forgetUnsent(ctx)
 	}
 	return NonRepeatable(err)
 }
@@ -44,7 +56,7 @@ func (s *State) CreateFailed(ctx context.Context, err error) error {
 // key, chosen record key): the error keeps its kind, only the marker is removed when nothing was created.
 func (s *State) CreateFailedRepeatable(ctx context.Context, err error) error {
 	if !MayHaveCreated(err) {
-		_ = s.Delete(ctx, keyCreateSent)
+		s.forgetUnsent(ctx)
 	}
 	return err
 }

@@ -156,3 +156,27 @@ func TestUnsafeServersAreRefused(t *testing.T) {
 		pt.Kind(t, err, social.Permanent)
 	}
 }
+
+// The key is forgotten an hour after the first request. A later refusal must not erase when that was, or the next
+// attempt would post again without looking.
+func TestLostAnswerIsRememberedThroughLaterRefusals(t *testing.T) {
+	s, p := setup(t)
+	s.On("POST", statuses, pt.Seq(pt.Reply(500, map[string]any{}), pt.Reply(429, map[string]any{}), posted("2")))
+	cp := &pt.Checkpoints{}
+	r := req(social.FormatText, "hello", cp)
+	_, err := p.Publish(context.Background(), cred(), r)
+	pt.Kind(t, err, social.Retryable)
+	r.PriorState = cp.Last()
+	_, err = p.Publish(context.Background(), cred(), r)
+	pt.Kind(t, err, social.RateLimited)
+	r.PriorState = cp.Last()
+	now := time.Now()
+	p.cfg.Now = func() time.Time { return now.Add(2 * time.Hour) }
+	s.On("GET", "/api/v1/accounts/7/statuses", pt.Reply(200, []any{map[string]any{"id": "9", "content": "<p>hello</p>",
+		"created_at": now.UTC().Format(time.RFC3339Nano), "application": map[string]any{"name": AppName}}}))
+	res, err := p.Publish(context.Background(), cred(), r)
+	if err != nil || res.ExternalID != "9" {
+		t.Fatalf("not looked up first: %+v %v", res, err)
+	}
+	pt.Equal(t, "creates", s.Count("POST", statuses), 2)
+}

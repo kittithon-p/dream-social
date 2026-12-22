@@ -374,13 +374,17 @@ func Require(platform, capability string, allowed ...string) error {
 type State struct {
 	values map[string]any
 	save   func(context.Context, map[string]any) error
+	// earlier is true while the "request sent" marker comes from an earlier attempt, whose answer was lost.
+	earlier bool
 }
 
 // NewState starts from req.PriorState.
 func NewState(req social.PublishRequest) *State {
 	v := make(map[string]any, len(req.PriorState)+4)
 	maps.Copy(v, req.PriorState)
-	return &State{values: v, save: req.Checkpoint}
+	s := &State{values: v, save: req.Checkpoint}
+	s.earlier = s.Str(keyCreateSent) != ""
+	return s
 }
 
 // Str returns a string value ("" when absent).

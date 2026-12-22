@@ -262,6 +262,12 @@ func (p *Provider) Publish(ctx context.Context, cred social.Credential, req soci
 			return social.PublishResult{}, &social.Error{Kind: social.Unknown, Code: social.CodeResendNeedsConfirmation,
 				Message: "the status list does not reach back to the earlier attempt"}
 		}
+		if post.ID == "" && c.st.ResendRequested() {
+			// A person chose to send again: from here on this is a first request, and the choice is used up.
+			if err := c.st.ForgetCreate(ctx); err != nil {
+				return social.PublishResult{}, err
+			}
+		}
 	}
 	if post.ID == "" {
 		if post, err = c.create(ctx); err != nil {
