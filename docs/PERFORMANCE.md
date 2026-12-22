@@ -118,8 +118,21 @@ Through the API, builds alternating request by request (10 each, load 9–17):
 
 The jobs over 100 ms are many short statements, not a slow one (`pg_stat_statements`: the slowest is the snapshot retention delete, 39 ms on average). Dispatch costs about 11 ms per job, one transaction each.
 
+## One-year reports: aggregated in the database
+
+Period reports (overview, compare, top posts, export) need, for each published target and metric, only the last value before the period and the last one up to its end. The database now finds those (one row per target) instead of sending every snapshot to Go; a test compares the result with the computation over the full history on random data with gaps (`TestPostsMatchesTheFullHistory`). Best times still reads the history.
+
+One-year overview over all 50 brands (12,800 targets, 177,000 snapshots):
+
+| Measured | Time | Load average |
+|---|---:|---|
+| Report function, before this change | 1.3 s and 0.7 s | 9–17 |
+| Report function, after | 0.39 s and 0.40 s | 9–16 |
+| Through the API, after (p50 / p95 of 12) | 3.7 / 7.3 s | 29–20 |
+
+The last line shows how far a busy machine stretches these numbers; it is not comparable with the others. No roll-up table is used, so there is nothing to keep in step with the snapshots.
+
 ## Still slow, not changed
 
-- **One-year reports** (overview and top posts, roughly 0.5–1 s when the machine is calm, several seconds when it is busy) read every snapshot of the year and add them up in Go. A daily roll-up, or aggregating in SQL, is the next step if a year-long view matters. Until then the 30 s timeout can still be reached on a slow server with much more data.
 - The month calendar of 50 brands is 933 KB, and the MCP `get_calendar` tool refuses it as too large (it asks to narrow the filters).
 - Not measured: many users at once, uploads, publishing itself, the AI calls, and analytics collection.
