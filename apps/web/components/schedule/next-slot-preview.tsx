@@ -6,6 +6,7 @@ import { useI18n } from '@/components/providers/i18n-provider'
 import { usePost } from '@/lib/api/content-hooks'
 import { postingScheduleApi } from '@/lib/api/posting-schedule'
 import { formatDateTime } from '@/lib/datetime'
+import { errorMessage } from '@/lib/errors'
 
 /** The next free time of each account of a post, as it is now. Nothing is reserved until the post is scheduled. */
 export function NextSlotPreview({ workspaceId, postId, timeZone, accountNames }: { workspaceId: string; postId: string; timeZone: string; accountNames: ReadonlyMap<string, string> }) {
@@ -32,7 +33,8 @@ export function NextSlotPreview({ workspaceId, postId, timeZone, accountNames }:
               <bdi>{accountNames.get(target.id) ?? dict.postingSchedule.oneAccount}</bdi>
             </dt>
             <dd className="text-muted-foreground" aria-live="polite">
-              {at ? formatDateTime(at, { locale, timeZone }) : query?.isPending ? dict.common.loading : dict.postingSchedule.noFreeTime}
+              {/* A failed request (a disconnected account, say) is not the same as a full schedule. */}
+              {at ? formatDateTime(at, { locale, timeZone }) : query?.isPending ? dict.common.loading : query?.isError ? errorMessage(query.error, dict) : dict.postingSchedule.noFreeTime}
             </dd>
           </div>
         )
