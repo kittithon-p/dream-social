@@ -166,7 +166,7 @@
     "autosave": {
       "idle": "未保存",
       "saving": "自動保存中…",
-      "saved": "下書きを保存しました {time}",
+      "saved": "保存しました {time}",
       "dirty": "未保存の変更があります",
       "error": "自動保存に失敗しました",
       "paused": "この状態では自動保存しません（編集すると承認がリセットされます）。準備ができたら保存してください。"
@@ -206,7 +206,8 @@
       "accountsRequired": "投稿先アカウントを1つ以上選択してください",
       "linkInvalid": "リンクは http:// または https:// で始めてください",
       "captionRequired": "キャプションを入力するか、メディアを1件以上添付してください"
-    }
+    },
+    "awaitingApproval": "レビュー担当者を待っています。承認されると予約や公開ができます。"
   },
   "scheduleDialog": {
     "title": "投稿を予約",
@@ -371,7 +372,8 @@
     "notDraggable": "移動できるのは予約済みか一時停止中の投稿だけです",
     "keyboardHint": "キーボード操作：投稿を開き、詳細の「予約を変更」を使ってください。",
     "loadingRange": "この期間を読み込み中…",
-    "noEvents": "表示する投稿はありません"
+    "noEvents": "表示する投稿はありません",
+    "more": "ほか {count} 件"
   },
   "queuePage": {
     "title": "キュー",
@@ -451,6 +453,7 @@
   "mediaPage": {
     "title": "メディアライブラリ",
     "subtitle": "ブランドごとの画像と動画です。実際のファイル形式を確認し、サムネイルを作成して重複を知らせます。",
+    "chooseBrand": "ブランドを選択",
     "selectBrand": "上の絞り込みでブランドを選ぶと、そのメディアを管理できます。",
     "upload": "アップロード",
     "dropzone": "ここにファイルをドロップするか、押して選択",
@@ -647,7 +650,9 @@
       "reels_short": "リール／ショート",
       "stories": "ストーリーズ",
       "first_comment": "最初のコメント"
-    }
+    },
+    "testAccount": "テストアカウント",
+    "testAccountNote": "テストアカウントは {app} の中だけに公開します。実際のプラットフォームには何も届きません。"
   },
   "oauthCallback": {
     "title": "{platform} アカウントを接続",
@@ -745,7 +750,7 @@
   },
   "gettingStarted": {
     "title": "はじめに",
-    "intro": "3つのステップで投稿を始められます。",
+    "intro": "4ステップで最初の投稿を公開できます。",
     "done": "完了",
     "mockHint": "プラットフォームのアプリがまだない場合は、モックアカウントを作れば、どこにも投稿せずに全機能を試せます。",
     "askAdmin": "この手順はワークスペースの管理者に依頼してください。",
@@ -764,6 +769,11 @@
         "title": "最初の投稿を書く",
         "body": "一度書いて、プラットフォームごとに調整し、予約します。",
         "action": "投稿を書く"
+      },
+      "publish": {
+        "title": "最初の投稿を公開する",
+        "body": "投稿を開いてテストアカウントに公開し、一連の流れを確認しましょう。ブランドで承認が必要な場合は、先に申請して承認してください。",
+        "action": "自分の下書きを開く"
       }
     }
   },
@@ -1907,7 +1917,10 @@
     "mcp.tool": "AI アシスタントがツール {tool} を使用",
     "mcp.tool_dry_run": "AI アシスタントがツール {tool} を試行（変更なし）",
     "webhook.enable": "送信 webhook を再び有効化",
-    "webhook.rotate_secret": "送信 webhook のシークレットを再発行"
+    "webhook.rotate_secret": "送信 webhook のシークレットを再発行",
+    "brand.posting_schedule_update": "投稿スケジュールを変更",
+    "brand.posting_slot_create": "投稿時刻を追加",
+    "brand.posting_slot_delete": "投稿時刻を削除"
   },
   "languagePicker": {
     "search": "言語を検索",
@@ -2531,5 +2544,255 @@
     "revoke": "選択したキーを取り消す",
     "revoked": "取り消しました。{count, plural, =0 {ほかに表示するキーはありません。} other {# 件のキーがまだ有効です。}}",
     "later": "この一覧は30分間表示できます。それ以降はサインインして「API と MCP」ページで管理してください。"
+  },
+  "eventWebhooks": {
+    "tab": "イベント webhook",
+    "intro": "何かが起きたとき、{app} はお使いのシステムに知らせることができます。指定のアドレスに署名付きのメッセージを送ります。",
+    "add": "webhook を追加",
+    "formIntro": "選んだイベントごとに、このアドレスに署名付きの POST リクエストが届きます。",
+    "emptyTitle": "イベント webhook はまだありません",
+    "emptyBody": "追加すると、投稿の状況をウェブサイトやチャット、自動化ツールに知らせられます。",
+    "name": "名前",
+    "url": "アドレス（URL）",
+    "urlHint": "https:// で始まる必要があります",
+    "brand": "ブランド",
+    "allBrands": "すべてのブランド",
+    "events": "送信するイベント",
+    "create": "webhook を作成",
+    "secretTitle": "署名シークレット",
+    "secretBody": "今すぐコピーしてください。表示されるのは一度だけです。",
+    "signatureNote": "すべてのメッセージはこのシークレットで署名され、署名は次のヘッダーに入ります",
+    "secretSaved": "シークレットを保存しました",
+    "deliveries": "送信履歴",
+    "noDeliveries": "まだ何も送信していません",
+    "ping": "テストイベントを送る",
+    "pinged": "テストイベントを送信待ちにしました",
+    "enable": "有効にする",
+    "enabled": "webhook を有効にしました",
+    "rotate": "新しいシークレット",
+    "rotateTitle": "新しいシークレットを作成しますか？",
+    "rotateBody": "24時間は新旧両方のシークレットで署名するので、その間にシステムを更新できます。",
+    "delete": "削除",
+    "deleteTitle": "この webhook を削除しますか？",
+    "deleteBody": "「{name}」には今後何も届かず、送信履歴も削除されます。",
+    "deleted": "webhook を削除しました",
+    "disabledFailing": "送信の失敗が続いたため無効になりました。アドレスを直してから有効にしてください。",
+    "disabledAccess": "設定した人がアクセスできなくなったため無効になりました。有効にすると引き継ぎます。",
+    "failingCount": "失敗 {count, plural, other {# 回}}、開始",
+    "states": {
+      "on": "有効",
+      "failing": "失敗中",
+      "off": "無効"
+    },
+    "statuses": {
+      "pending": "待機中",
+      "delivered": "配信済み",
+      "failed": "失敗",
+      "ignored": "スキップ"
+    },
+    "redeliver": "再送信",
+    "redelivered": "再送信待ちにしました",
+    "attemptOk": "受信されました",
+    "attemptStatus": "サーバーの応答は {status} でした",
+    "attemptUnreachable": "サーバーに接続できませんでした",
+    "noAttempts": "まだ送信していません",
+    "payload": "メッセージの内容",
+    "refresh": "更新",
+    "eventNames": {
+      "ping": "テストイベント",
+      "post.published": "投稿を公開",
+      "post.failed": "投稿の公開に失敗",
+      "post.unknown": "公開結果が不明",
+      "post.review_requested": "承認の申請",
+      "approval.decided": "承認の結果"
+    }
+  },
+  "postingSchedule": {
+    "title": "投稿スケジュール",
+    "hint": "このブランドの投稿をいつ出すか、いつ出してはいけないか。",
+    "zone": "時刻はブランドのタイムゾーンです：{timezone}。",
+    "slots": "投稿時刻",
+    "slotsHint": "「次の空き枠」はこれらを使います。独自の時刻があるアカウントは、その時刻だけを使います。",
+    "noSlots": "投稿時刻はまだありません。次の空き枠は、ルール上可能な最も早い時刻です。",
+    "allAccounts": "すべてのアカウント",
+    "oneAccount": "このアカウント",
+    "days": "曜日",
+    "time": "時刻",
+    "account": "アカウント",
+    "contentKind": "コンテンツの種類",
+    "anyKind": "すべての種類",
+    "addSlot": "投稿時刻を追加",
+    "removeItem": "{item} を削除",
+    "blackouts": "投稿停止時間帯",
+    "blackoutsHint": "この時間帯には何も予約されません。",
+    "noBlackouts": "投稿停止時間帯はありません。",
+    "everyDay": "毎日",
+    "allDay": "終日",
+    "daysOrEvery": "曜日（未選択は毎日）",
+    "from": "開始",
+    "to": "終了",
+    "addBlackout": "時間帯を追加",
+    "sameTimes": "開始と終了が同じ時刻の場合は終日停止になります。",
+    "holidays": "休日",
+    "holidaysHint": "この日付には何も予約されません。",
+    "noHolidays": "休日はありません。",
+    "holidayDate": "日付",
+    "addHoliday": "休日を追加",
+    "savePeriods": "停止時間帯と休日を保存",
+    "saved": "投稿スケジュールを保存しました。",
+    "accountAction": "投稿ルール",
+    "accountTitle": "{name} の投稿ルール",
+    "accountHint": "このアカウントでは、ブランドの上限の代わりにこの上限を使います。ブランドの停止時間帯と休日も適用されます。",
+    "followsBrand": "このアカウントはブランドの設定に従います。",
+    "minInterval": "投稿の間隔（分）",
+    "dailyLimit": "1日の投稿数（0 = 無制限）",
+    "reelsLead": "ショート動画の準備時間（分）",
+    "duplicateDays": "同じ内容を再投稿できるまで（日、0 = 確認なし）",
+    "blockExpired": "期限切れの内容は公開しない",
+    "followBrand": "ブランドの設定に戻す",
+    "saveAccount": "このアカウントに保存",
+    "noFreeTime": "空き時間が見つかりません",
+    "affected": "{count, plural, other {# 件の予約投稿}}が停止時間帯か休日に当たります",
+    "affectedHint": "移動も取り消しもされません。変更しなければ予定どおりの時刻に公開されます。",
+    "untitled": "無題"
+  },
+  "setupPage": {
+    "tab": "サーバー設定",
+    "title": "このサーバーの設定状況",
+    "intro": "このページはこのインストールの運用者だけに表示されます。パスワードやキーは表示されません。サーバーの環境設定を変更して再起動してください。",
+    "address": "公開アドレス",
+    "states": {
+      "ok": "準備完了",
+      "warning": "要確認",
+      "missing": "未設定",
+      "off": "オフ"
+    },
+    "items": {
+      "public_address": "公開アドレス",
+      "mail": "送信メール",
+      "storage": "メディア保存先",
+      "backup": "バックアップ",
+      "worker": "公開ワーカー",
+      "publishing": "実際のプラットフォームへの公開"
+    },
+    "codes": {
+      "ok": "対応は不要です。",
+      "local_address": "このアドレスはこのマシンでしか使えません。メールのリンクやプラットフォームのサインインが動くよう、APP_URL を利用者が使うアドレスにしてください。",
+      "not_https": "アドレスが https ではありません。アプリの前に TLS プロキシを置いてください。",
+      "not_configured": "未設定です。招待、パスワード再設定、通知を届けられません。",
+      "test_server": "メールはテストサーバーに送られ、誰にも届きません。",
+      "unencrypted": "メールが暗号化されずに送信されます。",
+      "local_disk": "ファイルはこのサーバーのディスクに保存されます。バックアップに含めるか、S3 互換ストレージを使ってください。",
+      "storage_not_configured": "オブジェクトストレージが選ばれていますが、バケットが未設定です。",
+      "never": "バックアップの記録がまだありません。scripts/ops/backup.sh を定期実行してください。",
+      "stale": "最後のバックアップから2日以上経っています。",
+      "same_machine": "最後のバックアップはこのマシンに残ったままです。別の場所にコピーしてください（BACKUP_S3_URI）。",
+      "not_running": "ワーカーが動いていないため、何も公開されません。",
+      "unreachable": "ワーカーのキューを確認できませんでした。",
+      "test_only": "実際のプラットフォームへの公開はオフです。テストアカウントだけが公開します。",
+      "test_accounts_allowed": "本番サーバーでテストアカウントが許可されています。"
+    },
+    "lastBackup": "最終バックアップ",
+    "platforms": "プラットフォームのアプリ",
+    "platformsNote": "これらのプラットフォームは、アプリを登録する必要があります。その他は利用者自身のアカウント情報で接続します。",
+    "configured": "アプリキー設定済み",
+    "notConfigured": "アプリキーなし"
+  },
+  "templates": {
+    "title": "テンプレート",
+    "intro": "何度も使うキャプション。エディターでテンプレートから投稿を始められます。",
+    "use": "テンプレートを使う",
+    "useHint": "選ぶと、キャプション、ハッシュタグ、プラットフォーム別の文章が入力されます。",
+    "save": "テンプレートとして保存",
+    "saveHint": "テンプレートはキャプション、ハッシュタグ、プラットフォーム別の文章を保存します。",
+    "name": "テンプレート名",
+    "shareAll": "すべてのブランドで共有",
+    "saved": "テンプレートを保存しました",
+    "emptyTitle": "テンプレートはまだありません",
+    "emptyBody": "投稿をテンプレートとして保存すると、もう一度使えます。",
+    "replaceTitle": "キャプションを置き換えますか？",
+    "replaceBody": "入力したキャプションはテンプレートに置き換わります。",
+    "replace": "置き換える",
+    "create": "新しいテンプレート",
+    "edit": "テンプレートを編集",
+    "delete": "削除",
+    "deleteTitle": "このテンプレートを削除しますか？",
+    "deleteBody": "「{name}」を削除します。これから作った投稿はそのまま残ります。",
+    "deleted": "テンプレートを削除しました",
+    "body": "キャプション",
+    "allBrands": "すべてのブランド"
+  },
+  "planPage": {
+    "tab": "プラン",
+    "current": "ご利用のプラン：{name}",
+    "noPlan": "プランなし",
+    "sources": {
+      "default": "このインストールの標準プランです。",
+      "operator": "このインストールの管理者が設定しました。",
+      "subscription": "サブスクリプションによるものです。",
+      "lapsed": "サブスクリプションが終了したため、現在はこのプランが適用されます。",
+      "none": "このワークスペースに上限はありません。"
+    },
+    "unlimited": "このプランに上限はありません。",
+    "limitNames": {
+      "brands": "ブランド",
+      "social_accounts": "SNS アカウント",
+      "members": "メンバーと未承諾の招待",
+      "scheduled_posts_per_month": "今月の予約投稿（投稿先ごと）",
+      "storage_bytes": "メディア保存容量",
+      "ai_usd_per_month": "今月の AI 利用額",
+      "api_calls_per_month": "今月の API と AI クライアントのリクエスト",
+      "owned_free_workspaces": "支払いなしで所有するワークスペース"
+    },
+    "usedOf": "{used} / {limit}",
+    "full": "上限に達しました。今あるものが削除されたり停止されたりすることはありません。",
+    "notIncluded": "このプランには含まれません",
+    "featureNames": {
+      "ai": "AI アシスタント",
+      "automation": "自動化",
+      "integrations": "連携",
+      "api_access": "API アクセス"
+    },
+    "billing": "請求",
+    "subscribe": "{name} に申し込む",
+    "manage": "支払いと請求書を管理",
+    "statuses": {
+      "active": "サブスクリプションは有効です。",
+      "trialing": "試用期間です。",
+      "past_due": "前回の支払いに失敗しました。",
+      "canceled": "サブスクリプションは解約されました。",
+      "unpaid": "サブスクリプションが未払いです。",
+      "incomplete": "支払いが完了していません。",
+      "incomplete_expired": "支払いが期限内に完了しませんでした。",
+      "paused": "サブスクリプションは一時停止中です。"
+    },
+    "banner": {
+      "pastDue": "前回の支払いに失敗しました。プランを維持するには支払い情報を更新してください。",
+      "pastDueUntil": "前回の支払いに失敗しました。プランは {date} まで維持されます。それまでに支払い情報を更新してください。",
+      "lapsed": "サブスクリプションが終了しました。小さいプランが適用されています。今あるものは削除されていません。",
+      "action": "プランと請求を見る"
+    },
+    "operator": {
+      "tab": "プラン（運用者）",
+      "plans": "プラン",
+      "newPlan": "新しいプラン",
+      "edit": "プランを編集",
+      "formHint": "上限が空欄の場合は無制限です。",
+      "code": "コード",
+      "name": "名前",
+      "priceId": "決済サービスの価格 ID",
+      "limits": "上限",
+      "noLimit": "無制限",
+      "features": "機能",
+      "archive": "アーカイブ",
+      "archived": "アーカイブ済み",
+      "archiveTitle": "このプランをアーカイブしますか？",
+      "archiveBody": "「{name}」は今後選べなくなります。利用中のワークスペースはそのままです。",
+      "saved": "保存しました",
+      "workspaces": "ワークスペース",
+      "search": "ワークスペースを検索",
+      "override": "あなたが指定したプラン",
+      "noOverride": "指定なし"
+    }
   }
 }

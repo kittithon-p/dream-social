@@ -166,7 +166,7 @@
     "autosave": {
       "idle": "尚未保存",
       "saving": "正在自动保存…",
-      "saved": "草稿已保存 {time}",
+      "saved": "已保存 {time}",
       "dirty": "有未保存的更改",
       "error": "自动保存失败",
       "paused": "此状态下不自动保存（编辑会重置审批）。准备好后请手动保存。"
@@ -206,7 +206,8 @@
       "accountsRequired": "请至少选择一个目标账号",
       "linkInvalid": "链接必须以 http:// 或 https:// 开头",
       "captionRequired": "请撰写文案或至少添加一个媒体文件"
-    }
+    },
+    "awaitingApproval": "等待审核人处理。审核通过后即可定时或发布。"
   },
   "scheduleDialog": {
     "title": "定时发布",
@@ -371,7 +372,8 @@
     "notDraggable": "只能移动已定时或已暂停的帖子",
     "keyboardHint": "键盘用户：打开帖子，在详情中使用“重新定时”。",
     "loadingRange": "正在加载此时间范围…",
-    "noEvents": "没有可显示的帖子"
+    "noEvents": "没有可显示的帖子",
+    "more": "还有 {count} 条"
   },
   "queuePage": {
     "title": "队列",
@@ -451,6 +453,7 @@
   "mediaPage": {
     "title": "媒体库",
     "subtitle": "各品牌的图片和视频。会检查真实文件类型、生成缩略图并标记重复文件。",
+    "chooseBrand": "选择品牌",
     "selectBrand": "请在上方筛选器中选择一个品牌来管理它的媒体。",
     "upload": "上传",
     "dropzone": "将文件拖到这里，或点按选择文件",
@@ -647,7 +650,9 @@
       "reels_short": "Reels/短视频",
       "stories": "快拍",
       "first_comment": "首条评论"
-    }
+    },
+    "testAccount": "测试账号",
+    "testAccountNote": "测试账号只在 {app} 内部发布，不会有任何内容到达真实平台。"
   },
   "oauthCallback": {
     "title": "连接 {platform} 账号",
@@ -745,7 +750,7 @@
   },
   "gettingStarted": {
     "title": "入门指南",
-    "intro": "三步即可开始发帖。",
+    "intro": "四步即可发布第一篇帖子。",
     "done": "已完成",
     "mockHint": "还没有平台应用？创建一个模拟账号，不向任何地方发布即可体验全部功能。",
     "askAdmin": "请让工作区管理员完成这一步。",
@@ -764,6 +769,11 @@
         "title": "撰写第一条帖子",
         "body": "一次撰写，按平台调整，然后定时发布。",
         "action": "撰写帖子"
+      },
+      "publish": {
+        "title": "发布第一篇帖子",
+        "body": "打开帖子，发布到测试账号，走一遍完整流程。如果品牌要求审核，请先提交并通过审核。",
+        "action": "打开我的草稿"
       }
     }
   },
@@ -1907,7 +1917,10 @@
     "mcp.tool": "AI 助手使用了工具 {tool}",
     "mcp.tool_dry_run": "AI 助手试运行了工具 {tool}，未做任何更改",
     "webhook.enable": "重新启用了发出的 webhook",
-    "webhook.rotate_secret": "为发出的 webhook 生成了新密钥"
+    "webhook.rotate_secret": "为发出的 webhook 生成了新密钥",
+    "brand.posting_schedule_update": "更改了发布时间表",
+    "brand.posting_slot_create": "添加了发布时间",
+    "brand.posting_slot_delete": "删除了一个发布时间"
   },
   "languagePicker": {
     "search": "搜索语言",
@@ -2531,5 +2544,255 @@
     "revoke": "撤销所选",
     "revoked": "已撤销。{count, plural, =0 {没有列出其他密钥。} other {还有 # 个密钥有效。}}",
     "later": "此列表在 30 分钟内可用。之后请登录并在“API 和 MCP”页面管理密钥。"
+  },
+  "eventWebhooks": {
+    "tab": "事件 webhook",
+    "intro": "有事件发生时，{app} 可以通知您自己的系统：向您的地址发送一条带签名的消息。",
+    "add": "添加 webhook",
+    "formIntro": "您选择的每个事件发生时，该地址都会收到一个带签名的 POST 请求。",
+    "emptyTitle": "还没有事件 webhook",
+    "emptyBody": "添加一个，让您的网站、聊天工具或自动化工具了解帖子的动态。",
+    "name": "名称",
+    "url": "地址（URL）",
+    "urlHint": "必须以 https:// 开头",
+    "brand": "品牌",
+    "allBrands": "所有品牌",
+    "events": "要发送的事件",
+    "create": "创建 webhook",
+    "secretTitle": "签名密钥",
+    "secretBody": "请立即复制。它只显示这一次。",
+    "signatureNote": "每条消息都用此密钥签名，签名位于请求头",
+    "secretSaved": "我已保存密钥",
+    "deliveries": "发送记录",
+    "noDeliveries": "还没有发送过任何内容",
+    "ping": "发送测试事件",
+    "pinged": "测试事件已排队",
+    "enable": "启用",
+    "enabled": "webhook 已启用",
+    "rotate": "新密钥",
+    "rotateTitle": "创建新密钥？",
+    "rotateBody": "24 小时内消息会同时用新旧密钥签名，让您有时间更新系统。",
+    "delete": "删除",
+    "deleteTitle": "删除此 webhook？",
+    "deleteBody": "“{name}”将不再收到任何内容，其发送记录也会删除。",
+    "deleted": "webhook 已删除",
+    "disabledFailing": "因持续发送失败已停用。请修正地址后再启用。",
+    "disabledAccess": "因设置它的人已无访问权限而停用。启用即可由您接管。",
+    "failingCount": "自以下时间起已失败 {count, plural, other {# 次}}",
+    "states": {
+      "on": "启用中",
+      "failing": "发送失败",
+      "off": "已停用"
+    },
+    "statuses": {
+      "pending": "等待中",
+      "delivered": "已送达",
+      "failed": "失败",
+      "ignored": "已跳过"
+    },
+    "redeliver": "重新发送",
+    "redelivered": "已排队重新发送",
+    "attemptOk": "已接收",
+    "attemptStatus": "您的服务器返回 {status}",
+    "attemptUnreachable": "无法连接您的服务器",
+    "noAttempts": "尚未发送",
+    "payload": "消息内容",
+    "refresh": "刷新",
+    "eventNames": {
+      "ping": "测试事件",
+      "post.published": "帖子已发布",
+      "post.failed": "帖子发布失败",
+      "post.unknown": "发布结果未知",
+      "post.review_requested": "请求审核",
+      "approval.decided": "审核已有结果"
+    }
+  },
+  "postingSchedule": {
+    "title": "发布时间表",
+    "hint": "此品牌的帖子何时发出，以及何时不可发出。",
+    "zone": "时间按品牌时区显示：{timezone}。",
+    "slots": "发布时间",
+    "slotsHint": "“下一个可用时段”使用这些时间。设有专属时间的账号只使用自己的时间。",
+    "noSlots": "还没有发布时间。此时下一个空闲时段是规则允许的最早时间。",
+    "allAccounts": "所有账号",
+    "oneAccount": "此账号",
+    "days": "星期",
+    "time": "时间",
+    "account": "账号",
+    "contentKind": "内容类型",
+    "anyKind": "任何类型",
+    "addSlot": "添加发布时间",
+    "removeItem": "移除 {item}",
+    "blackouts": "禁发时段",
+    "blackoutsHint": "这些时段内不会安排任何发布。",
+    "noBlackouts": "没有禁发时段。",
+    "everyDay": "每天",
+    "allDay": "全天",
+    "daysOrEvery": "星期（不选表示每天）",
+    "from": "开始",
+    "to": "结束",
+    "addBlackout": "添加时段",
+    "sameTimes": "开始与结束时间相同表示全天禁发。",
+    "holidays": "节假日",
+    "holidaysHint": "这些日期不安排任何发布。",
+    "noHolidays": "没有节假日。",
+    "holidayDate": "日期",
+    "addHoliday": "添加节假日",
+    "savePeriods": "保存禁发时段和节假日",
+    "saved": "发布时间表已保存。",
+    "accountAction": "发布规则",
+    "accountTitle": "{name} 的发布规则",
+    "accountHint": "这些限制会替代品牌对此账号的限制。品牌的禁发时段和节假日同样适用。",
+    "followsBrand": "此账号沿用品牌设置。",
+    "minInterval": "两次发布间隔（分钟）",
+    "dailyLimit": "每天发布数（0 = 不限）",
+    "reelsLead": "短视频提前时间（分钟）",
+    "duplicateDays": "相同内容再次发布间隔（天，0 = 不检查）",
+    "blockExpired": "不发布过期内容",
+    "followBrand": "恢复沿用品牌设置",
+    "saveAccount": "为此账号保存",
+    "noFreeTime": "没有找到空闲时间",
+    "affected": "有 {count, plural, other {# 篇定时帖子}}落在禁发时段或节假日内",
+    "affectedHint": "它们不会被移动或取消：如不修改，仍按原时间发出。",
+    "untitled": "无标题"
+  },
+  "setupPage": {
+    "tab": "服务器设置",
+    "title": "此服务器上已配置的内容",
+    "intro": "只有运行此安装的人能看到本页。不会显示任何密码或密钥。请在服务器环境中修改，然后重启。",
+    "address": "公开地址",
+    "states": {
+      "ok": "就绪",
+      "warning": "请检查",
+      "missing": "缺失",
+      "off": "已关闭"
+    },
+    "items": {
+      "public_address": "公开地址",
+      "mail": "外发邮件",
+      "storage": "媒体存储",
+      "backup": "备份",
+      "worker": "发布工作进程",
+      "publishing": "向真实平台发布"
+    },
+    "codes": {
+      "ok": "无需任何操作。",
+      "local_address": "该地址只在本机可用。请将 APP_URL 设为用户实际使用的地址，邮件中的链接和平台登录才能正常工作。",
+      "not_https": "该地址未使用 https。请在应用前面放置 TLS 代理。",
+      "not_configured": "尚未配置。邀请、密码重置和通知无法送达。",
+      "test_server": "邮件发往测试服务器，任何人都收不到。",
+      "unencrypted": "邮件以未加密方式发送。",
+      "local_disk": "文件保存在本服务器磁盘上。请将其纳入备份，或使用兼容 S3 的存储。",
+      "storage_not_configured": "已选择对象存储，但未设置存储桶。",
+      "never": "还没有任何备份记录。请定时运行 scripts/ops/backup.sh。",
+      "stale": "最近一次备份已超过两天。",
+      "same_machine": "最近一次备份仍在本机。请将备份复制到别处（BACKUP_S3_URI）。",
+      "not_running": "没有运行中的工作进程，因此不会发布任何内容。",
+      "unreachable": "无法检查工作队列。",
+      "test_only": "向真实平台发布已关闭。只有测试账号会发布。",
+      "test_accounts_allowed": "生产服务器上允许使用测试账号。"
+    },
+    "lastBackup": "最近备份",
+    "platforms": "平台应用",
+    "platformsNote": "这些平台需要您向其注册一个应用。其他平台使用用户自己的账号信息连接。",
+    "configured": "应用密钥已设置",
+    "notConfigured": "没有应用密钥"
+  },
+  "templates": {
+    "title": "模板",
+    "intro": "反复使用的文案。在编辑器中从模板开始撰写帖子。",
+    "use": "使用模板",
+    "useHint": "选择后会填入文案、话题标签和各平台专用文字。",
+    "save": "存为模板",
+    "saveHint": "模板保存文案、话题标签和各平台专用文字。",
+    "name": "模板名称",
+    "shareAll": "与所有品牌共享",
+    "saved": "模板已保存",
+    "emptyTitle": "还没有模板",
+    "emptyBody": "将帖子存为模板以便再次使用。",
+    "replaceTitle": "替换您的文案？",
+    "replaceBody": "您写的文案将被模板替换。",
+    "replace": "替换",
+    "create": "新建模板",
+    "edit": "编辑模板",
+    "delete": "删除",
+    "deleteTitle": "删除此模板？",
+    "deleteBody": "“{name}”将被删除。用它创建的帖子保持不变。",
+    "deleted": "模板已删除",
+    "body": "文案",
+    "allBrands": "所有品牌"
+  },
+  "planPage": {
+    "tab": "套餐",
+    "current": "您的套餐：{name}",
+    "noPlan": "无套餐",
+    "sources": {
+      "default": "本安装的标准套餐。",
+      "operator": "由本安装的管理员设置。",
+      "subscription": "来自您的订阅。",
+      "lapsed": "您的订阅已结束，目前适用此套餐。",
+      "none": "此工作区没有任何限制。"
+    },
+    "unlimited": "此套餐没有限制。",
+    "limitNames": {
+      "brands": "品牌",
+      "social_accounts": "社交账号",
+      "members": "成员和未接受的邀请",
+      "scheduled_posts_per_month": "本月定时帖子（按发布目标计）",
+      "storage_bytes": "媒体存储",
+      "ai_usd_per_month": "本月 AI 支出",
+      "api_calls_per_month": "本月 API 和 AI 客户端请求",
+      "owned_free_workspaces": "您拥有的未付费工作区"
+    },
+    "usedOf": "{used} / {limit}",
+    "full": "已达上限。您现有的内容不会被删除或停止。",
+    "notIncluded": "此套餐不包含",
+    "featureNames": {
+      "ai": "AI 助手",
+      "automation": "自动化",
+      "integrations": "内容来源",
+      "api_access": "API 访问"
+    },
+    "billing": "账单",
+    "subscribe": "订阅 {name}",
+    "manage": "管理付款和发票",
+    "statuses": {
+      "active": "订阅有效。",
+      "trialing": "试用期。",
+      "past_due": "上次付款失败。",
+      "canceled": "订阅已取消。",
+      "unpaid": "订阅未付款。",
+      "incomplete": "付款尚未完成。",
+      "incomplete_expired": "付款未在期限内完成。",
+      "paused": "订阅已暂停。"
+    },
+    "banner": {
+      "pastDue": "上次付款失败。请更新付款信息以保留套餐。",
+      "pastDueUntil": "上次付款失败。套餐保留至 {date}；请在此之前更新付款信息。",
+      "lapsed": "您的订阅已结束。现在适用较小的套餐；您现有的内容未被删除。",
+      "action": "查看套餐和账单"
+    },
+    "operator": {
+      "tab": "套餐（运营者）",
+      "plans": "套餐",
+      "newPlan": "新建套餐",
+      "edit": "编辑套餐",
+      "formHint": "限额留空表示不限。",
+      "code": "代码",
+      "name": "名称",
+      "priceId": "支付服务商中的价格 ID",
+      "limits": "限额",
+      "noLimit": "不限",
+      "features": "功能",
+      "archive": "归档",
+      "archived": "已归档",
+      "archiveTitle": "归档此套餐？",
+      "archiveBody": "“{name}”将不能再被选择。已使用它的工作区保持不变。",
+      "saved": "已保存",
+      "workspaces": "工作区",
+      "search": "搜索工作区",
+      "override": "由您指定的套餐",
+      "noOverride": "未指定"
+    }
   }
 }

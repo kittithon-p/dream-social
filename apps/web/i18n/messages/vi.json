@@ -166,7 +166,7 @@
     "autosave": {
       "idle": "Chưa lưu",
       "saving": "Đang tự lưu…",
-      "saved": "Đã lưu nháp {time}",
+      "saved": "Đã lưu {time}",
       "dirty": "Có thay đổi chưa lưu",
       "error": "Tự lưu thất bại",
       "paused": "Không tự lưu ở trạng thái này (sửa sẽ đặt lại phê duyệt). Hãy lưu khi sẵn sàng."
@@ -206,7 +206,8 @@
       "accountsRequired": "Chọn ít nhất một tài khoản đăng",
       "linkInvalid": "Liên kết phải bắt đầu bằng http:// hoặc https://",
       "captionRequired": "Viết chú thích hoặc đính kèm ít nhất một phương tiện"
-    }
+    },
+    "awaitingApproval": "Đang chờ người duyệt. Bạn có thể lên lịch hoặc đăng sau khi bài được duyệt."
   },
   "scheduleDialog": {
     "title": "Lên lịch đăng",
@@ -371,7 +372,8 @@
     "notDraggable": "Chỉ di chuyển được bài đã lên lịch hoặc đang tạm dừng",
     "keyboardHint": "Người dùng bàn phím: mở bài và dùng “Đổi lịch” trong phần chi tiết.",
     "loadingRange": "Đang tải khoảng thời gian…",
-    "noEvents": "Không có bài để hiển thị"
+    "noEvents": "Không có bài để hiển thị",
+    "more": "+{count} nữa"
   },
   "queuePage": {
     "title": "Hàng đợi",
@@ -451,6 +453,7 @@
   "mediaPage": {
     "title": "Thư viện phương tiện",
     "subtitle": "Ảnh và video của từng thương hiệu, được kiểm tra loại tệp thật, tạo ảnh thu nhỏ và báo trùng lặp.",
+    "chooseBrand": "Chọn thương hiệu",
     "selectBrand": "Chọn một thương hiệu ở bộ lọc phía trên để quản lý phương tiện.",
     "upload": "Tải lên",
     "dropzone": "Thả tệp vào đây hoặc nhấn để chọn",
@@ -647,7 +650,9 @@
       "reels_short": "Reel/Short",
       "stories": "Tin",
       "first_comment": "Bình luận đầu"
-    }
+    },
+    "testAccount": "Tài khoản thử",
+    "testAccountNote": "Tài khoản thử chỉ đăng bên trong {app}. Không có gì đến nền tảng thật."
   },
   "oauthCallback": {
     "title": "Kết nối tài khoản {platform}",
@@ -745,7 +750,7 @@
   },
   "gettingStarted": {
     "title": "Bắt đầu",
-    "intro": "Ba bước để bắt đầu đăng bài.",
+    "intro": "Bốn bước đến bài đăng đầu tiên.",
     "done": "Xong",
     "mockHint": "Chưa có ứng dụng của nền tảng? Tạo tài khoản giả lập để thử mọi thứ mà không đăng đi đâu.",
     "askAdmin": "Hãy nhờ quản trị viên không gian làm việc thực hiện bước này.",
@@ -764,6 +769,11 @@
         "title": "Viết bài đầu tiên",
         "body": "Viết một lần, tùy chỉnh theo nền tảng rồi lên lịch.",
         "action": "Viết bài"
+      },
+      "publish": {
+        "title": "Đăng bài đầu tiên",
+        "body": "Mở bài và đăng lên một tài khoản thử để xem toàn bộ quy trình. Nếu thương hiệu yêu cầu duyệt, hãy gửi duyệt và duyệt trước.",
+        "action": "Mở bản nháp của tôi"
       }
     }
   },
@@ -1907,7 +1917,10 @@
     "mcp.tool": "Trợ lý AI đã dùng công cụ {tool}",
     "mcp.tool_dry_run": "Trợ lý AI đã chạy thử công cụ {tool}, không thay đổi gì",
     "webhook.enable": "Đã bật lại một webhook gửi đi",
-    "webhook.rotate_secret": "Đã tạo secret mới cho một webhook gửi đi"
+    "webhook.rotate_secret": "Đã tạo secret mới cho một webhook gửi đi",
+    "brand.posting_schedule_update": "Đã đổi lịch đăng bài",
+    "brand.posting_slot_create": "Đã thêm giờ đăng",
+    "brand.posting_slot_delete": "Đã xóa một giờ đăng"
   },
   "languagePicker": {
     "search": "Tìm ngôn ngữ",
@@ -2531,5 +2544,255 @@
     "revoke": "Thu hồi mục đã chọn",
     "revoked": "Đã thu hồi. {count, plural, =0 {Không còn khóa nào khác trong danh sách.} other {Còn # khóa hoạt động.}}",
     "later": "Danh sách này có trong 30 phút. Sau đó, hãy đăng nhập và quản lý khóa ở trang API và MCP."
+  },
+  "eventWebhooks": {
+    "tab": "Webhook sự kiện",
+    "intro": "{app} có thể báo cho hệ thống của bạn khi có việc xảy ra: một tin nhắn có chữ ký được gửi đến địa chỉ của bạn.",
+    "add": "Thêm webhook",
+    "formIntro": "Địa chỉ này nhận một yêu cầu POST có chữ ký cho mỗi sự kiện bạn chọn.",
+    "emptyTitle": "Chưa có webhook sự kiện",
+    "emptyBody": "Thêm một webhook để báo cho website, công cụ trò chuyện hoặc tự động hóa biết điều gì xảy ra với bài của bạn.",
+    "name": "Tên",
+    "url": "Địa chỉ (URL)",
+    "urlHint": "Phải bắt đầu bằng https://",
+    "brand": "Thương hiệu",
+    "allBrands": "Tất cả thương hiệu",
+    "events": "Sự kiện cần gửi",
+    "create": "Tạo webhook",
+    "secretTitle": "Secret ký",
+    "secretBody": "Hãy sao chép ngay. Secret chỉ hiện một lần này.",
+    "signatureNote": "Mọi tin nhắn được ký bằng secret này trong header",
+    "secretSaved": "Tôi đã lưu secret",
+    "deliveries": "Lịch sử gửi",
+    "noDeliveries": "Chưa gửi gì",
+    "ping": "Gửi sự kiện thử",
+    "pinged": "Đã đưa sự kiện thử vào hàng đợi",
+    "enable": "Bật",
+    "enabled": "Đã bật webhook",
+    "rotate": "Secret mới",
+    "rotateTitle": "Tạo secret mới?",
+    "rotateBody": "Trong 24 giờ, tin nhắn được ký bằng cả secret cũ và mới để bạn kịp cập nhật hệ thống.",
+    "delete": "Xóa",
+    "deleteTitle": "Xóa webhook này?",
+    "deleteBody": "“{name}” sẽ không nhận gì nữa, và nhật ký gửi của nó bị xóa.",
+    "deleted": "Đã xóa webhook",
+    "disabledFailing": "Đã tắt vì gửi liên tục thất bại. Hãy sửa địa chỉ rồi bật lại.",
+    "disabledAccess": "Đã tắt vì người thiết lập không còn quyền truy cập. Bật lại để bạn tiếp quản.",
+    "failingCount": "{count, plural, other {# lần thử thất bại}} từ",
+    "states": {
+      "on": "Đang bật",
+      "failing": "Đang lỗi",
+      "off": "Đã tắt"
+    },
+    "statuses": {
+      "pending": "Đang chờ",
+      "delivered": "Đã gửi đến",
+      "failed": "Thất bại",
+      "ignored": "Đã bỏ qua"
+    },
+    "redeliver": "Gửi lại",
+    "redelivered": "Đã đưa vào hàng đợi gửi lại",
+    "attemptOk": "Đã nhận",
+    "attemptStatus": "Máy chủ của bạn trả lời {status}",
+    "attemptUnreachable": "Không kết nối được máy chủ của bạn",
+    "noAttempts": "Chưa gửi",
+    "payload": "Nội dung tin nhắn",
+    "refresh": "Làm mới",
+    "eventNames": {
+      "ping": "Sự kiện thử",
+      "post.published": "Bài đã đăng",
+      "post.failed": "Đăng bài thất bại",
+      "post.unknown": "Chưa rõ kết quả đăng",
+      "post.review_requested": "Yêu cầu duyệt",
+      "approval.decided": "Đã có quyết định duyệt"
+    }
+  },
+  "postingSchedule": {
+    "title": "Lịch đăng bài",
+    "hint": "Khi nào bài của thương hiệu này được đăng, và khi nào không được.",
+    "zone": "Giờ tính theo múi giờ của thương hiệu: {timezone}.",
+    "slots": "Giờ đăng",
+    "slotsHint": "“Khung giờ trống tiếp theo” dùng các giờ này. Tài khoản có giờ riêng chỉ dùng giờ của nó.",
+    "noSlots": "Chưa có giờ đăng. Khi đó khung trống tiếp theo là thời điểm sớm nhất mà quy tắc cho phép.",
+    "allAccounts": "Tất cả tài khoản",
+    "oneAccount": "Tài khoản này",
+    "days": "Các ngày",
+    "time": "Giờ",
+    "account": "Tài khoản",
+    "contentKind": "Loại nội dung",
+    "anyKind": "Mọi loại",
+    "addSlot": "Thêm giờ đăng",
+    "removeItem": "Xóa {item}",
+    "blackouts": "Khoảng thời gian cấm đăng",
+    "blackoutsHint": "Không lên lịch gì trong các khoảng này.",
+    "noBlackouts": "Không có khoảng cấm đăng.",
+    "everyDay": "Mỗi ngày",
+    "allDay": "Cả ngày",
+    "daysOrEvery": "Ngày (không chọn nghĩa là mỗi ngày)",
+    "from": "Từ",
+    "to": "Đến",
+    "addBlackout": "Thêm khoảng",
+    "sameTimes": "Giờ bắt đầu và kết thúc trùng nhau sẽ chặn cả ngày.",
+    "holidays": "Ngày nghỉ",
+    "holidaysHint": "Những ngày không lên lịch gì.",
+    "noHolidays": "Không có ngày nghỉ.",
+    "holidayDate": "Ngày",
+    "addHoliday": "Thêm ngày nghỉ",
+    "savePeriods": "Lưu khoảng cấm và ngày nghỉ",
+    "saved": "Đã lưu lịch đăng bài.",
+    "accountAction": "Quy tắc đăng",
+    "accountTitle": "Quy tắc đăng của {name}",
+    "accountHint": "Các giới hạn này thay cho giới hạn của thương hiệu đối với tài khoản này. Khoảng cấm và ngày nghỉ của thương hiệu vẫn áp dụng.",
+    "followsBrand": "Tài khoản này theo thương hiệu.",
+    "minInterval": "Số phút giữa hai bài",
+    "dailyLimit": "Số bài mỗi ngày (0 = không giới hạn)",
+    "reelsLead": "Thời gian chuẩn bị video ngắn (phút)",
+    "duplicateDays": "Đăng lại cùng nội dung sau (ngày, 0 = không kiểm tra)",
+    "blockExpired": "Không đăng nội dung đã hết hạn",
+    "followBrand": "Theo lại thương hiệu",
+    "saveAccount": "Lưu cho tài khoản này",
+    "noFreeTime": "Không tìm thấy giờ trống",
+    "affected": "{count, plural, other {# bài đã lên lịch rơi}} vào khoảng cấm hoặc ngày nghỉ",
+    "affectedHint": "Các bài này không bị dời hay hủy: chúng vẫn đăng đúng giờ nếu bạn không thay đổi.",
+    "untitled": "Chưa có tiêu đề"
+  },
+  "setupPage": {
+    "tab": "Thiết lập máy chủ",
+    "title": "Những gì đã được thiết lập trên máy chủ này",
+    "intro": "Chỉ người vận hành bản cài đặt này thấy trang này. Không hiển thị mật khẩu hay khóa nào. Hãy đổi trong biến môi trường của máy chủ rồi khởi động lại.",
+    "address": "Địa chỉ công khai",
+    "states": {
+      "ok": "Sẵn sàng",
+      "warning": "Cần kiểm tra",
+      "missing": "Còn thiếu",
+      "off": "Đã tắt"
+    },
+    "items": {
+      "public_address": "Địa chỉ công khai",
+      "mail": "Email gửi đi",
+      "storage": "Lưu trữ media",
+      "backup": "Sao lưu",
+      "worker": "Tiến trình đăng bài",
+      "publishing": "Đăng lên nền tảng thật"
+    },
+    "codes": {
+      "ok": "Không cần làm gì.",
+      "local_address": "Địa chỉ này chỉ dùng được trên máy này. Đặt APP_URL thành địa chỉ mọi người dùng để liên kết trong email và đăng nhập nền tảng hoạt động.",
+      "not_https": "Địa chỉ không dùng https. Hãy đặt một proxy TLS trước ứng dụng.",
+      "not_configured": "Chưa thiết lập. Không gửi được lời mời, đặt lại mật khẩu và thông báo.",
+      "test_server": "Thư được gửi đến máy chủ thử và không đến tay ai.",
+      "unencrypted": "Thư được gửi không mã hóa.",
+      "local_disk": "Tệp được lưu trên đĩa của máy chủ này. Hãy đưa vào bản sao lưu, hoặc dùng kho lưu trữ tương thích S3.",
+      "storage_not_configured": "Đã chọn lưu trữ đối tượng nhưng chưa đặt bucket.",
+      "never": "Chưa ghi nhận bản sao lưu nào. Hãy lên lịch chạy scripts/ops/backup.sh.",
+      "stale": "Bản sao lưu gần nhất đã quá hai ngày.",
+      "same_machine": "Bản sao lưu gần nhất vẫn ở trên máy này. Hãy chép bản sao lưu đến nơi khác (BACKUP_S3_URI).",
+      "not_running": "Không có tiến trình nào đang chạy nên sẽ không có gì được đăng.",
+      "unreachable": "Không kiểm tra được hàng đợi công việc.",
+      "test_only": "Đăng lên nền tảng thật đang tắt. Chỉ tài khoản thử đăng bài.",
+      "test_accounts_allowed": "Máy chủ sản xuất đang cho phép tài khoản thử."
+    },
+    "lastBackup": "Sao lưu gần nhất",
+    "platforms": "Ứng dụng nền tảng",
+    "platformsNote": "Các nền tảng này cần một ứng dụng do bạn đăng ký. Những nền tảng khác kết nối bằng thông tin tài khoản của chính người dùng.",
+    "configured": "Đã đặt khóa ứng dụng",
+    "notConfigured": "Chưa có khóa ứng dụng"
+  },
+  "templates": {
+    "title": "Mẫu",
+    "intro": "Chú thích bạn dùng nhiều lần. Bắt đầu bài từ một mẫu trong trình soạn.",
+    "use": "Dùng mẫu",
+    "useHint": "Chọn một mẫu sẽ điền chú thích, hashtag và văn bản riêng cho từng nền tảng.",
+    "save": "Lưu làm mẫu",
+    "saveHint": "Mẫu lưu chú thích, hashtag và văn bản riêng cho từng nền tảng.",
+    "name": "Tên mẫu",
+    "shareAll": "Chia sẻ với mọi thương hiệu",
+    "saved": "Đã lưu mẫu",
+    "emptyTitle": "Chưa có mẫu",
+    "emptyBody": "Lưu một bài làm mẫu để dùng lại.",
+    "replaceTitle": "Thay chú thích của bạn?",
+    "replaceBody": "Chú thích bạn đã viết sẽ được thay bằng mẫu.",
+    "replace": "Thay thế",
+    "create": "Mẫu mới",
+    "edit": "Sửa mẫu",
+    "delete": "Xóa",
+    "deleteTitle": "Xóa mẫu này?",
+    "deleteBody": "“{name}” sẽ bị xóa. Các bài tạo từ mẫu vẫn giữ nguyên.",
+    "deleted": "Đã xóa mẫu",
+    "body": "Chú thích",
+    "allBrands": "Tất cả thương hiệu"
+  },
+  "planPage": {
+    "tab": "Gói",
+    "current": "Gói của bạn: {name}",
+    "noPlan": "Không có gói",
+    "sources": {
+      "default": "Gói tiêu chuẩn của bản cài đặt này.",
+      "operator": "Do quản trị viên của bản cài đặt này đặt.",
+      "subscription": "Theo đăng ký của bạn.",
+      "lapsed": "Đăng ký của bạn đã kết thúc nên tạm thời áp dụng gói này.",
+      "none": "Không gian làm việc này không bị giới hạn."
+    },
+    "unlimited": "Gói này không có giới hạn.",
+    "limitNames": {
+      "brands": "Thương hiệu",
+      "social_accounts": "Tài khoản mạng xã hội",
+      "members": "Thành viên và lời mời đang chờ",
+      "scheduled_posts_per_month": "Bài lên lịch trong tháng, theo nơi đăng",
+      "storage_bytes": "Dung lượng media",
+      "ai_usd_per_month": "Chi phí AI tháng này",
+      "api_calls_per_month": "Yêu cầu API và ứng dụng AI tháng này",
+      "owned_free_workspaces": "Không gian làm việc bạn sở hữu mà không trả phí"
+    },
+    "usedOf": "{used} / {limit}",
+    "full": "Đã đạt giới hạn. Không có gì bạn đang có bị xóa hay dừng lại.",
+    "notIncluded": "Không có trong gói này",
+    "featureNames": {
+      "ai": "Trợ lý AI",
+      "automation": "Tự động hóa",
+      "integrations": "Tích hợp",
+      "api_access": "Truy cập API"
+    },
+    "billing": "Thanh toán",
+    "subscribe": "Đăng ký {name}",
+    "manage": "Quản lý thanh toán và hóa đơn",
+    "statuses": {
+      "active": "Đăng ký đang hoạt động.",
+      "trialing": "Đang dùng thử.",
+      "past_due": "Lần thanh toán gần nhất thất bại.",
+      "canceled": "Đăng ký đã bị hủy.",
+      "unpaid": "Đăng ký chưa được thanh toán.",
+      "incomplete": "Thanh toán chưa hoàn tất.",
+      "incomplete_expired": "Thanh toán không hoàn tất đúng hạn.",
+      "paused": "Đăng ký đang tạm dừng."
+    },
+    "banner": {
+      "pastDue": "Lần thanh toán gần nhất thất bại. Hãy cập nhật thông tin thanh toán để giữ gói.",
+      "pastDueUntil": "Lần thanh toán gần nhất thất bại. Gói của bạn được giữ đến {date}; hãy cập nhật thông tin thanh toán trước đó.",
+      "lapsed": "Đăng ký của bạn đã kết thúc. Hiện áp dụng gói nhỏ hơn; không có gì bạn đang có bị xóa.",
+      "action": "Xem gói và thanh toán"
+    },
+    "operator": {
+      "tab": "Gói (người vận hành)",
+      "plans": "Gói",
+      "newPlan": "Gói mới",
+      "edit": "Sửa gói",
+      "formHint": "Để trống giới hạn nghĩa là không giới hạn.",
+      "code": "Mã",
+      "name": "Tên",
+      "priceId": "ID giá tại nhà cung cấp thanh toán",
+      "limits": "Giới hạn",
+      "noLimit": "Không giới hạn",
+      "features": "Tính năng",
+      "archive": "Lưu trữ",
+      "archived": "đã lưu trữ",
+      "archiveTitle": "Lưu trữ gói này?",
+      "archiveBody": "Không thể chọn “{name}” nữa. Không gian làm việc đang dùng gói vẫn giữ nguyên.",
+      "saved": "Đã lưu",
+      "workspaces": "Không gian làm việc",
+      "search": "Tìm không gian làm việc",
+      "override": "Gói do bạn đặt",
+      "noOverride": "Không đặt riêng"
+    }
   }
 }
