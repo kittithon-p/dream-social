@@ -1,5 +1,6 @@
 'use client'
 
+import { thaiFallback } from '@/lib/i18n'
 import { useI18n } from '@/components/providers/i18n-provider'
 import { Checkbox } from '@/components/ui/checkbox'
 import type { Permission } from '@/lib/api/schemas'
@@ -94,7 +95,7 @@ export function PermissionChecklist({
                 const id = `${idPrefix}-${permission.key}`
                 const enabled = canToggle(permission.key)
                 const reason = enabled ? undefined : disabledReason?.(permission.key)
-                const description = locale === 'th' ? permission.description_th || permission.description_en : permission.description_en || permission.description_th
+                const description = thaiFallback(locale, permission.description_th, permission.description_en || permission.description_th)
                 return (
                   <li key={permission.key} className={cn('flex items-start gap-3 px-4 py-2.5', !enabled && !readOnly && 'opacity-60')}>
                     <Checkbox

@@ -1,5 +1,7 @@
 # Functional Requirements — Dream Social
 
+> ในเอกสารนี้ “แบรนด์ A” และ “แบรนด์ B” เป็นชื่อสมมติ Dream Social ใช้ได้กับทุกแบรนด์ (ต้นฉบับ MASTER_PROMPT ยกแบรนด์ของเจ้าของ เช่น SunnyBooks มาเป็นตัวอย่าง)
+
 > เอกสารความต้องการเชิงฟังก์ชัน · อัปเดต 2026-12-21 (Asia/Bangkok) · ที่มา [MASTER_PROMPT.md](requirements/MASTER_PROMPT.md) §6.1-§12 · เกี่ยวข้อง: [PRD.md](PRD.md), [NON_FUNCTIONAL_REQUIREMENTS.md](NON_FUNCTIONAL_REQUIREMENTS.md), [requirements/USER_FLOWS.md](requirements/USER_FLOWS.md), [TEST_PLAN.md](TEST_PLAN.md), [SOCIAL_API_MATRIX.md](SOCIAL_API_MATRIX.md), [MCP_SPECIFICATION.md](MCP_SPECIFICATION.md)
 
 ## 1. วิธีอ่านเอกสาร
@@ -8,7 +10,7 @@
 | - | - |
 | รหัส | `FR-<MODULE>-NNN` เช่น `FR-SCH-004` รหัสคงที่ ห้ามนำกลับมาใช้ใหม่เมื่อยกเลิก (ให้ทำเครื่องหมาย Deprecated แทน) |
 | ที่มา | ข้อความ bullet/ประโยคใน MASTER_PROMPT ที่ requirement นี้ครอบคลุม (ถ้าว่าง = requirement ที่ทีมเพิ่มเพื่อให้ครบวงจร) |
-| Priority | **MVP** = ต้องมีก่อน go-live ของ MVP (Phase 1-4 core path ของ SunnyBooks) · **Should** = สำคัญ ทำต่อทันทีหลัง MVP หรือแทรกใน MVP ถ้ามีเวลา · **Later** = หลัง MVP ตาม roadmap |
+| Priority | **MVP** = ต้องมีก่อน go-live ของ MVP (Phase 1-4 core path ของ แบรนด์ A) · **Should** = สำคัญ ทำต่อทันทีหลัง MVP หรือแทรกใน MVP ถ้ามีเวลา · **Later** = หลัง MVP ตาม roadmap |
 | Phase | Phase ใน §17 ที่วางแผนส่งมอบ (`1 / 2` = ส่วนหนึ่งเสร็จใน Phase 1 ที่เหลือ Phase 2) |
 | สถานะ | ✅ Implemented (Phase 1) พร้อมชื่อ test ที่พิสูจน์ · 🧪 Mock/Simulated · ⏳ Planned (Phase N) · 🔑 Waiting for credentials/approval — FR ที่ขึ้นต้นด้วย ✅ แต่มี ⏳ ต่อท้ายคือเสร็จบางส่วน |
 | Acceptance criteria | รูปแบบ **Given / When / Then** ทุกข้อทดสอบได้ (อัตโนมัติหรือ manual) — TEST_PLAN อ้างรหัส FR เหล่านี้ |
@@ -33,7 +35,7 @@ Test ของ Phase 1 รันด้วย `make test` (integration test ต�
 | [ANL](#fr-anl) | Analytics Dashboard | §6.10 | 25 | 2 | 2 | 21 | 0 | 0 |
 | [AI](#fr-ai) | AI Content Management | §7 | 30 | 1 | 22 | 7 | 10 | 0 |
 | [CMS](#fr-cms) | CMS Integration | §8 | 24 | 19 | 3 | 2 | 0 | 0 |
-| [TCAS](#fr-tcas) | Special Automation for SunnyBooks (TCAS) | §9 | 16 | 0 | 16 | 0 | 0 | 0 |
+| [TCAS](#fr-tcas) | TCAS Automation (โมดูลเสริม) | §9 | 16 | 0 | 16 | 0 | 0 | 0 |
 | [MCP](#fr-mcp) | MCP Server for ChatGPT | §10 | 66 | 47 | 4 | 15 | 0 | 0 |
 | [AUTO](#fr-auto) | Automation Rule Engine | §11 | 37 | 0 | 0 | 37 | 0 | 0 |
 | [NOTI](#fr-noti) | Notifications | §6.9/§11/§12 (ข้ามโมดูล) | 7 | 4 | 2 | 1 | 0 | 0 |
@@ -173,7 +175,7 @@ Gap ที่พบระหว่างทำ traceability (ควรเพิ�
 - **รายละเอียด:** คำนวณ `rbac.Access` ทุก request จาก permission ของ role (30 keys) และ brand restriction (`workspace_member_brands`) ข้อมูลนอกสิทธิ์ตอบ 404 เพื่อไม่ให้เดา id ได้
 - **Acceptance criteria:**
   1. **Given** สมาชิก role `viewer` **When** สร้างแบรนด์ ดูสมาชิก หรือดู audit log **Then** ได้ 403 `forbidden`
-  2. **Given** `editor` ที่ถูกจำกัดให้เห็นเฉพาะ Green4Living **When** เรียกข้อมูลแบรนด์ SunnyBooks **Then** ได้ 404 และรายการแบรนด์มีเฉพาะ Green4Living
+  2. **Given** `editor` ที่ถูกจำกัดให้เห็นเฉพาะ แบรนด์ B **When** เรียกข้อมูลแบรนด์ A **Then** ได้ 404 และรายการแบรนด์มีเฉพาะ แบรนด์ B
   3. **Given** สมาชิกถูก suspend **When** เรียกข้อมูล workspace **Then** ได้ 404 ทันที
 
 #### FR-AUTH-008 · Custom roles & permissions
@@ -238,7 +240,7 @@ Gap ที่พบระหว่างทำ traceability (ควรเพิ�
 - **สถานะ:** ✅ Implemented (Phase 1) · คำเชิญทดสอบผ่าน helper `invite` ใน `TestRBACAndBrandScopedMembers`, `TestPrivilegeEscalationBlocked` · `api bootstrap` ยังไม่มี automated test (gap)
 - **รายละเอียด:** คำสั่ง `api bootstrap` สร้าง owner/super admin, workspace และแบรนด์เริ่มต้น (ปฏิเสธเมื่อมีผู้ใช้อยู่แล้ว) ผู้ใช้ใหม่เข้าระบบผ่านลิงก์เชิญ (อายุ 7 วัน ใช้ครั้งเดียว) โดย signup ปิดเป็นค่าเริ่มต้น
 - **Acceptance criteria:**
-  1. **Given** ฐานข้อมูลว่าง **When** รัน `api bootstrap` ด้วย `BOOTSTRAP_EMAIL`/`BOOTSTRAP_PASSWORD` **Then** ได้ owner, workspace และแบรนด์ SunnyBooks, Green4Living
+  1. **Given** ฐานข้อมูลว่าง **When** รัน `api bootstrap` ด้วย `BOOTSTRAP_EMAIL`/`BOOTSTRAP_PASSWORD` **Then** ได้ owner, workspace และแบรนด์ตามที่ระบุใน `BOOTSTRAP_BRANDS` (ว่าง = ไม่สร้างแบรนด์)
   2. **Given** มีผู้ใช้อยู่แล้ว **When** รัน bootstrap ซ้ำ **Then** คำสั่งล้มเหลวด้วย `bootstrap refused`
   3. **Given** ลิงก์เชิญที่ยอมรับไปแล้ว **When** ใช้ลิงก์ซ้ำ **Then** ได้ 404 `not_found`
 
@@ -346,7 +348,7 @@ Gap ที่พบระหว่างทำ traceability (ควรเพิ�
 - **สถานะ:** ✅ Implemented (Phase 1) · `TestBrandCRUDAndValidation`, `TestIdempotencyKey`
 - **รายละเอียด:** สร้าง/แก้ไข/archive/soft delete แบรนด์ได้ไม่จำกัดใน workspace slug ไม่ซ้ำภายใน workspace ค่าเริ่มต้น timezone `Asia/Bangkok` ภาษา `th`
 - **Acceptance criteria:**
-  1. **Given** Owner **When** สร้างแบรนด์ชื่อ SunnyBooks **Then** ได้ 201 slug `sunnybooks` timezone `Asia/Bangkok`
+  1. **Given** Owner **When** สร้างแบรนด์ชื่อ แบรนด์ A **Then** ได้ 201 slug `brand-a` timezone `Asia/Bangkok`
   2. **Given** มีแบรนด์ slug เดียวกันอยู่แล้ว **When** สร้างซ้ำ **Then** ได้ 422 `validation_failed`
   3. **Given** แบรนด์ถูกลบ **When** เรียก `GET` แบรนด์นั้น **Then** ได้ 404
 
@@ -356,7 +358,7 @@ Gap ที่พบระหว่างทำ traceability (ควรเพิ�
 - **สถานะ:** ✅ Implemented (Phase 1) · `TestBrandCRUDAndValidation`
 - **รายละเอียด:** แบรนด์มีหลายเว็บไซต์ แต่ละเว็บระบุ `cms_type` (`none`, `ghost`, `wordpress`, `custom`, `rss`) URL ต้องเป็น http(s) เท่านั้น
 - **Acceptance criteria:**
-  1. **Given** แบรนด์ SunnyBooks **When** เพิ่มเว็บไซต์ `https://sunnybooks.com` cms_type `ghost` **Then** ได้ 201
+  1. **Given** แบรนด์ A **When** เพิ่มเว็บไซต์ `https://example.com` cms_type `ghost` **Then** ได้ 201
   2. **Given** URL เป็น `javascript:alert(1)` **When** เพิ่มเว็บไซต์ **Then** ได้ 422 `validation_failed`
 
 #### FR-WS-004 · Multiple social accounts per brand
@@ -365,7 +367,7 @@ Gap ที่พบระหว่างทำ traceability (ควรเพิ�
 - **สถานะ:** ⏳ Planned (Phase 3)
 - **รายละเอียด:** แบรนด์เชื่อมได้หลายบัญชีต่อแพลตฟอร์ม (เช่น หลาย Facebook Page) บัญชีหนึ่งผูกกับแบรนด์เดียวใน workspace (composite FK `(brand_id, workspace_id)`)
 - **Acceptance criteria:**
-  1. **Given** บัญชี Facebook Page ที่เชื่อมกับ SunnyBooks แล้ว **When** พยายามผูกบัญชีเดียวกันกับ Green4Living ใน workspace เดียวกัน **Then** ระบบปฏิเสธพร้อมเหตุผล เว้นแต่ผู้ดูแลยืนยันการย้ายแบรนด์ (และบันทึก audit)
+  1. **Given** บัญชี Facebook Page ที่เชื่อมกับ แบรนด์ A แล้ว **When** พยายามผูกบัญชีเดียวกันกับ แบรนด์ B ใน workspace เดียวกัน **Then** ระบบปฏิเสธพร้อมเหตุผล เว้นแต่ผู้ดูแลยืนยันการย้ายแบรนด์ (และบันทึก audit)
   2. **Given** แบรนด์มี IG 2 บัญชี **When** เปิด composer **Then** เลือกได้ทีละบัญชีหรือทั้งสองบัญชี
 
 #### FR-WS-005 · Team management
@@ -374,7 +376,7 @@ Gap ที่พบระหว่างทำ traceability (ควรเพิ�
 - **สถานะ:** ✅ Implemented (Phase 1) · `TestRBACAndBrandScopedMembers`, `TestPrivilegeEscalationBlocked`, `TestSuspendedMemberLosesAccess`
 - **รายละเอียด:** เชิญสมาชิกทางอีเมล (กำหนด role และ brand restriction) ยกเลิกคำเชิญ เปลี่ยน role, suspend, นำออก ทั้งหมดอยู่ภายใต้ `members.manage` และกฎ role escalation
 - **Acceptance criteria:**
-  1. **Given** Owner เชิญ editor@example.com เป็น editor จำกัดแบรนด์ Green4Living **When** ผู้รับเปิดลิงก์และตั้งรหัสผ่าน **Then** เข้าระบบได้และเห็นเฉพาะ Green4Living
+  1. **Given** Owner เชิญ editor@example.com เป็น editor จำกัดแบรนด์ B **When** ผู้รับเปิดลิงก์และตั้งรหัสผ่าน **Then** เข้าระบบได้และเห็นเฉพาะ แบรนด์ B
   2. **Given** สมาชิกถูก suspend **When** สมาชิกเรียก API ของ workspace **Then** ได้ 404
 
 #### FR-WS-006 · Brand-specific settings
@@ -390,7 +392,7 @@ Gap ที่พบระหว่างทำ traceability (ควรเพิ�
 
 - **ที่มา:** "Brand-specific AI Instructions" · **Priority:** MVP · **Phase:** 1 / 5
 - **สถานะ:** ✅ Implemented (Phase 1) การจัดเก็บและ validate · `TestBrandCRUDAndValidation` · ⏳ Planned (Phase 5) การนำไปใช้กับ AI
-- **รายละเอียด:** เก็บ `ai_settings` ต่อแบรนด์ (system prompt, tone, audience, forbidden words, hashtag/CTA/logo rules, content guidelines, model, งบ THB/เดือน) รายละเอียดการใช้งานดู FR-AI-020..FR-AI-029
+- **รายละเอียด:** เก็บ `ai_settings` ต่อแบรนด์ (system prompt, tone, audience, forbidden words, hashtag/CTA/logo rules, content guidelines, model, งบ USD/เดือน) รายละเอียดการใช้งานดู FR-AI-020..FR-AI-029
 - **Acceptance criteria:**
   1. **Given** Owner **When** PATCH แบรนด์ด้วย `ai_settings.tone_of_voice = เป็นกันเอง` และ forbidden words **Then** ได้ 200 และค่าที่อ่านกลับตรงกัน
   2. **Given** `monthly_budget_thb` ติดลบหรือเกิน 10,000,000 **When** บันทึก **Then** ได้ 422
@@ -409,14 +411,14 @@ Gap ที่พบระหว่างทำ traceability (ควรเพิ�
 - **สถานะ:** ⏳ Planned (Phase 2)
 - **รายละเอียด:** แบรนด์มีชุด asset เช่น โลโก้หลายแบบ สี ฟอนต์ ลายน้ำ เก็บใน media library ของแบรนด์และติดแท็ก `brand_asset` ใช้ใน composer และงานสร้างโปสเตอร์
 - **Acceptance criteria:**
-  1. **Given** แบรนด์ SunnyBooks มีโลโก้ใน brand assets **When** ผู้ใช้ที่จำกัดเฉพาะ Green4Living ค้นหาสื่อ **Then** ไม่เห็นโลโก้ SunnyBooks
+  1. **Given** แบรนด์ A มีโลโก้ใน brand assets **When** ผู้ใช้ที่จำกัดเฉพาะ แบรนด์ B ค้นหาสื่อ **Then** ไม่เห็นโลโก้ แบรนด์ A
   2. **Given** ผู้ใช้เลือกโลโก้จาก brand assets **When** แทรกในโพสต์ **Then** บันทึก usage history ของ asset
 
 #### FR-WS-010 · Brand-specific publishing rules
 
 - **ที่มา:** "Brand-specific Publishing Rules" · **Priority:** MVP · **Phase:** 1 / 2
 - **สถานะ:** ✅ Implemented (Phase 1) การจัดเก็บ/validate (0-10080 นาที, limit 0-1000) · `TestBrandCRUDAndValidation` · ⏳ Planned (Phase 2) การบังคับใช้
-- **รายละเอียด:** เก็บ `publishing_rules` ต่อแบรนด์ (`min_interval_minutes`, `daily_post_limit`, `reels_min_lead_minutes`, `duplicate_check`, `block_expired_content`) ค่าเริ่มต้นตามกฎ SunnyBooks และจะถูกบังคับใช้โดย scheduling engine
+- **รายละเอียด:** เก็บ `publishing_rules` ต่อแบรนด์ (`min_interval_minutes`, `daily_post_limit`, `reels_min_lead_minutes`, `duplicate_check`, `block_expired_content`) ค่าเริ่มต้นตามกฎค่าเริ่มต้น และจะถูกบังคับใช้โดย scheduling engine
 - **Acceptance criteria:**
   1. **Given** Owner **When** ตั้ง `min_interval_minutes = 20000` **Then** ได้ 422
   2. **Given** แบรนด์ตั้ง `min_interval_minutes = 120` (Phase 2) **When** ตั้งเวลาโพสต์ห่างจากโพสต์ก่อนหน้าบนบัญชีเดียวกัน 60 นาที **Then** ระบบปฏิเสธพร้อมบอกเวลาที่เร็วที่สุดที่อนุญาต
@@ -441,12 +443,12 @@ Gap ที่พบระหว่างทำ traceability (ควรเพิ�
 
 #### FR-WS-013 · No cross-brand publishing
 
-- **ที่มา:** "ห้ามนำ Content ของ Green4Living ไปเผยแพร่ใน Social Media ของ SunnyBooks" · **Priority:** MVP · **Phase:** 2
+- **ที่มา:** "ห้ามนำ Content ของ แบรนด์ B ไปเผยแพร่ใน Social Media ของ แบรนด์ A" · **Priority:** MVP · **Phase:** 2
 - **สถานะ:** ⏳ Planned (Phase 2)
 - **รายละเอียด:** post target ต้องเป็นบัญชีโซเชียลของแบรนด์เดียวกับโพสต์ (บังคับทั้งใน service และ composite FK `(brand_id, workspace_id)`) สื่อที่แนบต้องอยู่ใน media library ของแบรนด์เดียวกัน
 - **Acceptance criteria:**
-  1. **Given** โพสต์ของ Green4Living **When** เพิ่ม target เป็น Facebook Page ของ SunnyBooks ผ่าน API หรือ MCP **Then** ได้ 422 `validation_failed` (ระบุว่าบัญชีไม่ใช่ของแบรนด์เดียวกัน) และไม่มีแถวใน `post_targets` (composite FK กันอีกชั้น)
-  2. **Given** สื่อของ SunnyBooks **When** แนบในโพสต์ Green4Living **Then** ได้ 422
+  1. **Given** โพสต์ของ แบรนด์ B **When** เพิ่ม target เป็น Facebook Page ของ แบรนด์ A ผ่าน API หรือ MCP **Then** ได้ 422 `validation_failed` (ระบุว่าบัญชีไม่ใช่ของแบรนด์เดียวกัน) และไม่มีแถวใน `post_targets` (composite FK กันอีกชั้น)
+  2. **Given** สื่อของ แบรนด์ A **When** แนบในโพสต์ แบรนด์ B **Then** ได้ 422
 
 #### FR-WS-014 · Brand ownership check before queueing and before publishing
 
@@ -475,7 +477,7 @@ Gap ที่พบระหว่างทำ traceability (ควรเพิ�
 - **สถานะ:** ⏳ Planned (Phase 3) · 🔑 Meta app (Standard Access) ของเจ้าของ
 - **รายละเอียด:** adapter ผ่าน Graph API (v27.0 ณ 2026-12-21): Facebook Login → Page access token (`GET /me/accounts`), รองรับ text/link, photo, multi-photo, video (resumable upload), Reels (จำกัด 30 โพสต์ API/24 ชม.), Stories, first comment, แก้ไขโพสต์ที่แอปสร้าง, insights และ native scheduling (`published=false` + `scheduled_publish_time`) ผู้เชื่อมต้องมี task `CREATE_CONTENT` บน Page
 - **Acceptance criteria:**
-  1. **Given** Meta app ของเจ้าของและผู้ใช้มี role บนแอป **When** เชื่อม Facebook Page ของ SunnyBooks **Then** บัญชีแสดงสถานะ `connected` พร้อมชื่อเพจ, scopes ที่ได้ และวันหมดอายุ token
+  1. **Given** Meta app ของเจ้าของและผู้ใช้มี role บนแอป **When** เชื่อม Facebook Page ของ แบรนด์ A **Then** บัญชีแสดงสถานะ `connected` พร้อมชื่อเพจ, scopes ที่ได้ และวันหมดอายุ token
   2. **Given** เจ้าของอนุญาตให้ทดสอบบนเพจทดสอบ **When** เผยแพร่โพสต์รูปเดียวพร้อม first comment **Then** เก็บ provider post id และ URL ใน post target และ comment ถูกสร้างหลังโพสต์สำเร็จ
   3. **Given** โควตา Reels 30/24 ชม. เต็ม **When** ตั้งเวลา Reel เพิ่ม **Then** ระบบเตือนก่อนตั้งเวลาและไม่ส่งจนกว่าโควตาว่าง
 
@@ -591,7 +593,7 @@ Gap ที่พบระหว่างทำ traceability (ควรเพิ�
 - **สถานะ:** ⏳ Planned (Phase 3) · 🔑 app credentials ของแต่ละแพลตฟอร์ม
 - **รายละเอียด:** เชื่อมบัญชีผ่าน OAuth ของแต่ละแพลตฟอร์ม (หรือ channel credentials สำหรับ LINE) ด้วย state ที่เข้ารหัส + PKCE เมื่อแพลตฟอร์มรองรับ ขอ scope น้อยที่สุดที่จำเป็น แสดง scope ที่ได้จริงหลังเชื่อม และจัดการกรณีผู้ใช้ปฏิเสธ/ได้ scope ไม่ครบ
 - **Acceptance criteria:**
-  1. **Given** ผู้ใช้มี `social_accounts.manage` ในแบรนด์ SunnyBooks **When** กดเชื่อม Facebook และอนุมัติครบ **Then** สร้าง `social_accounts` ผูกแบรนด์ SunnyBooks และ token เก็บเข้ารหัสใน `social_credentials` พร้อม audit `social_account.connect`
+  1. **Given** ผู้ใช้มี `social_accounts.manage` ในแบรนด์ A **When** กดเชื่อม Facebook และอนุมัติครบ **Then** สร้าง `social_accounts` ผูกแบรนด์ A และ token เก็บเข้ารหัสใน `social_credentials` พร้อม audit `social_account.connect`
   2. **Given** ผู้ใช้กดยกเลิกที่หน้า consent หรือได้ scope ไม่ครบ **When** callback กลับมา **Then** ไม่สร้างบัญชี (หรือสร้างเป็นสถานะ `needs_attention`) และแสดงข้อความภาษาไทยว่าขาด scope ใด
   3. **Given** `state` ไม่ตรงหรือหมดอายุ **When** callback กลับมา **Then** ปฏิเสธและบันทึก audit
 
@@ -701,7 +703,7 @@ Gap ที่พบระหว่างทำ traceability (ควรเพิ�
 
 - **ที่มา:** "Reels Publishing" · **Priority:** MVP · **Phase:** 3
 - **สถานะ:** ⏳ Planned (Phase 3)
-- **รายละเอียด:** รองรับ Reels บน Facebook (จำกัด 30 โพสต์ API/24 ชม.) และ Instagram พร้อมกฎ SunnyBooks ที่ต้องตั้งเวลาล่วงหน้า ≥ 45 นาที (FR-SCH-018)
+- **รายละเอียด:** รองรับ Reels บน Facebook (จำกัด 30 โพสต์ API/24 ชม.) และ Instagram พร้อมกฎค่าเริ่มต้น ที่ต้องตั้งเวลาล่วงหน้า ≥ 45 นาที (FR-SCH-018)
 - **Acceptance criteria:**
   1. **Given** Reel สำหรับ FB และ IG **When** ตั้งเวลา **Then** ระบบตรวจสัดส่วน 9:16, ความยาว และโควตา Reels ก่อนบันทึก
 
@@ -789,7 +791,7 @@ Gap ที่พบระหว่างทำ traceability (ควรเพิ�
 - **สถานะ:** ⏳ Planned (Phase 2)
 - **รายละเอียด:** เลือกบัญชีปลายทางหลายบัญชีจากแบรนด์เดียวกันในโพสต์เดียว แต่ละบัญชีกลายเป็น post target ที่มีสถานะของตัวเอง แสดงเฉพาะบัญชีของแบรนด์ที่ผู้ใช้มีสิทธิ์
 - **Acceptance criteria:**
-  1. **Given** ผู้ใช้ที่จำกัดเฉพาะ SunnyBooks **When** เปิดตัวเลือกบัญชี **Then** เห็นเฉพาะบัญชีของ SunnyBooks
+  1. **Given** ผู้ใช้ที่จำกัดเฉพาะ แบรนด์ A **When** เปิดตัวเลือกบัญชี **Then** เห็นเฉพาะบัญชีของ แบรนด์ A
   2. **Given** เลือก FB Page, IG และ Threads **When** บันทึก draft **Then** มี post target 3 รายการสถานะ `DRAFT`
 
 #### FR-CMP-002 · Central caption
@@ -847,7 +849,7 @@ Gap ที่พบระหว่างทำ traceability (ควรเพิ�
 - **สถานะ:** ⏳ Planned (Phase 2)
 - **รายละเอียด:** ดึง Open Graph ของลิงก์ (ผ่าน URL fetcher ที่ป้องกัน SSRF) แสดง preview ใน composer ตามลักษณะที่แต่ละแพลตฟอร์มจะแสดง
 - **Acceptance criteria:**
-  1. **Given** ลิงก์บทความ sunnybooks.com **When** วางในแคปชัน **Then** แสดงชื่อเรื่อง รูป และคำอธิบายจาก OG tags
+  1. **Given** ลิงก์บทความ example.com **When** วางในแคปชัน **Then** แสดงชื่อเรื่อง รูป และคำอธิบายจาก OG tags
   2. **Given** ลิงก์ชี้ไป `http://169.254.169.254/` **When** วางในแคปชัน **Then** ระบบปฏิเสธการดึง (SSRF protection) และไม่แสดง preview
 
 #### FR-CMP-009 · UTM builder
@@ -1159,7 +1161,7 @@ Gap ที่พบระหว่างทำ traceability (ควรเพิ�
 - **สถานะ:** ⏳ Planned (Phase 2)
 - **รายละเอียด:** กรองตามแบรนด์ (เฉพาะแบรนด์ที่ผู้ใช้มีสิทธิ์)
 - **Acceptance criteria:**
-  1. **Given** เลือกแบรนด์ Green4Living **When** ดูปฏิทิน **Then** เห็นเฉพาะโพสต์ของ Green4Living
+  1. **Given** เลือกแบรนด์ B **When** ดูปฏิทิน **Then** เห็นเฉพาะโพสต์ของ แบรนด์ B
 
 #### FR-CAL-012 · Filter by platform
 
@@ -1221,7 +1223,7 @@ Gap ที่พบระหว่างทำ traceability (ควรเพิ�
 
 ### 4.6 FR-SCH — Smart Scheduling Engine (§6.6)
 
-**Default rules ของ SunnyBooks** (ตั้งโดย `workspace.DefaultPublishingRules()` ✅ จัดเก็บ · ⏳ บังคับใช้ Phase 2):
+**Default rules ของแบรนด์** (ตั้งโดย `workspace.DefaultPublishingRules()` ✅ จัดเก็บ · ⏳ บังคับใช้ Phase 2):
 
 | กฎ | ค่า | FR |
 | - | - | - |
@@ -1264,7 +1266,7 @@ Gap ที่พบระหว่างทำ traceability (ควรเพิ�
 - **สถานะ:** ⏳ Planned (Phase 2)
 - **รายละเอียด:** บังคับระยะห่างขั้นต่ำระหว่างโพสต์บนบัญชีเดียวกัน (`min_interval_minutes` ของแบรนด์ หรือค่า override ต่อบัญชี) ทั้งตอนตั้งเวลาและตอน worker จะส่ง
 - **Acceptance criteria:**
-  1. **Given** SunnyBooks ตั้ง 120 นาที และมีโพสต์บน IG 10:00 **When** ตั้งเวลาโพสต์ใหม่บน IG 11:00 **Then** ถูกปฏิเสธพร้อมเสนอ 12:00
+  1. **Given** แบรนด์ A ตั้ง 120 นาที และมีโพสต์บน IG 10:00 **When** ตั้งเวลาโพสต์ใหม่บน IG 11:00 **Then** ถูกปฏิเสธพร้อมเสนอ 12:00
   2. **Given** โพสต์ใหม่บน FB 11:00 (คนละบัญชี) **When** ตั้งเวลา **Then** สำเร็จ เพราะกฎคิดต่อบัญชี
 
 #### FR-SCH-005 · Daily post limit
@@ -1338,7 +1340,7 @@ Gap ที่พบระหว่างทำ traceability (ควรเพิ�
 - **สถานะ:** ⏳ Planned (Phase 2)
 - **รายละเอียด:** หยุดคิวชั่วคราวระดับ workspace/แบรนด์/บัญชี (ต้องมี `queue.control`) target ที่ถึงเวลาระหว่างหยุดจะเป็น `PAUSED` ไม่ถูกส่ง (job ที่ `PROCESSING` แล้วทำต่อจนจบ)
 - **Acceptance criteria:**
-  1. **Given** คิวของ SunnyBooks ถูก pause **When** ถึงเวลาโพสต์ที่ตั้งไว้ **Then** ไม่มีการเรียก provider และ target เป็น `PAUSED`
+  1. **Given** คิวของ แบรนด์ A ถูก pause **When** ถึงเวลาโพสต์ที่ตั้งไว้ **Then** ไม่มีการเรียก provider และ target เป็น `PAUSED`
   2. **Given** editor ไม่มี `queue.control` **When** กด Pause **Then** ได้ 403
 
 #### FR-SCH-014 · Resume queue
@@ -1366,16 +1368,16 @@ Gap ที่พบระหว่างทำ traceability (ควรเพิ�
 - **Acceptance criteria:**
   1. **Given** แบรนด์ตั้ง min interval 120 นาที และบัญชี X override เป็น 60 นาที **When** ตั้งเวลาโพสต์ X ห่างกัน 90 นาที **Then** สำเร็จ และ UI แสดงว่ากฎมาจาก override ของบัญชี
 
-#### FR-SCH-017 · SunnyBooks default: 2-hour interval per account
+#### FR-SCH-017 · Brand default: 2-hour interval per account
 
 - **ที่มา:** "เว้นระยะห่างโพสต์อย่างน้อย 2 ชั่วโมงต่อบัญชี" · **Priority:** MVP · **Phase:** 1 / 2
 - **สถานะ:** ✅ Implemented (Phase 1) ค่าเริ่มต้น (`workspace.DefaultPublishingRules`) · ⏳ Planned (Phase 2) การบังคับใช้
-- **รายละเอียด:** ค่าเริ่มต้นของ SunnyBooks คือ `min_interval_minutes = 120` ต่อบัญชี (บังคับใช้ผ่าน FR-SCH-004)
+- **รายละเอียด:** ค่าเริ่มต้นของแบรนด์ คือ `min_interval_minutes = 120` ต่อบัญชี (บังคับใช้ผ่าน FR-SCH-004)
 - **Acceptance criteria:**
   1. **Given** แบรนด์ที่สร้างด้วย `api bootstrap` **When** อ่าน `publishing_rules` **Then** `min_interval_minutes = 120`
   2. **Given** Phase 2 **When** ตั้งเวลาโพสต์ห่าง 119 นาทีบนบัญชีเดียวกัน **Then** ถูกปฏิเสธ
 
-#### FR-SCH-018 · SunnyBooks default: Reels lead time ≥ 45 minutes
+#### FR-SCH-018 · Brand default: Reels lead time ≥ 45 minutes
 
 - **ที่มา:** "ตั้งเวลา Reels ล่วงหน้าอย่างน้อย 45 นาที" · **Priority:** MVP · **Phase:** 1 / 2
 - **สถานะ:** ✅ Implemented (Phase 1) ค่าเริ่มต้น `reels_min_lead_minutes = 45` · ⏳ Planned (Phase 2) การบังคับใช้
@@ -1405,7 +1407,7 @@ Gap ที่พบระหว่างทำ traceability (ควรเพิ�
 
 - **ที่มา:** "ห้ามเผยแพร่ข่าวรับสมัครที่พ้นกำหนดแล้ว" · **Priority:** MVP · **Phase:** 2
 - **สถานะ:** ⏳ Planned (Phase 2)
-- **รายละเอียด:** เมื่อ `block_expired_content = true` (ค่าเริ่มต้นของ SunnyBooks) โพสต์ที่เชื่อมกับข่าวรับสมัครที่พ้นกำหนดแล้วจะเผยแพร่ไม่ได้ทุกช่องทาง รวม Publish Now, retry และ MCP — ไม่มีการ override ยกเว้นเปลี่ยนวันหมดอายุพร้อมเหตุผลและ audit
+- **รายละเอียด:** เมื่อ `block_expired_content = true` (ค่าเริ่มต้นของแบรนด์) โพสต์ที่เชื่อมกับข่าวรับสมัครที่พ้นกำหนดแล้วจะเผยแพร่ไม่ได้ทุกช่องทาง รวม Publish Now, retry และ MCP — ไม่มีการ override ยกเว้นเปลี่ยนวันหมดอายุพร้อมเหตุผลและ audit
 - **Acceptance criteria:**
   1. **Given** โพสต์ที่ `FAILED` ของข่าวที่หมดเขตแล้ว **When** ผู้ใช้กด Retry **Then** ระบบปฏิเสธ และสถานะเป็น `EXPIRED`
   2. **Given** AI agent เรียก `publish_post` ของข่าวที่หมดเขต **When** ระบบตรวจ **Then** tool error `content_expired`
@@ -1416,7 +1418,7 @@ Gap ที่พบระหว่างทำ traceability (ควรเพิ�
 - **สถานะ:** ⏳ Planned (Phase 2)
 - **รายละเอียด:** หยุดเฉพาะบัญชีหรือแพลตฟอร์ม (เช่น หยุดเฉพาะ X) โดยบัญชีอื่นของแบรนด์ยังทำงานต่อ
 - **Acceptance criteria:**
-  1. **Given** หยุดเฉพาะ Instagram ของ SunnyBooks **When** ถึงเวลาโพสต์ที่มีปลายทาง FB + IG **Then** FB ถูกเผยแพร่ IG เป็น `PAUSED` และโพสต์เป็น `PARTIALLY_PUBLISHED` ชั่วคราวพร้อมเหตุผล
+  1. **Given** หยุดเฉพาะ Instagram ของ แบรนด์ A **When** ถึงเวลาโพสต์ที่มีปลายทาง FB + IG **Then** FB ถูกเผยแพร่ IG เป็น `PAUSED` และโพสต์เป็น `PARTIALLY_PUBLISHED` ชั่วคราวพร้อมเหตุผล
 
 #### FR-SCH-023 · Pause Reels only
 
@@ -1424,7 +1426,7 @@ Gap ที่พบระหว่างทำ traceability (ควรเพิ�
 - **สถานะ:** ⏳ Planned (Phase 2)
 - **รายละเอียด:** หยุดเฉพาะโพสต์ประเภท Reels (ระดับแบรนด์/บัญชี) โพสต์ประเภทอื่นทำงานต่อ
 - **Acceptance criteria:**
-  1. **Given** หยุด Reels ของ SunnyBooks **When** ถึงเวลาโพสต์รูปและ Reel **Then** โพสต์รูปถูกส่ง Reel เป็น `PAUSED`
+  1. **Given** หยุด Reels ของ แบรนด์ A **When** ถึงเวลาโพสต์รูปและ Reel **Then** โพสต์รูปถูกส่ง Reel เป็น `PAUSED`
 
 #### FR-SCH-024 · Pause posters only
 
@@ -1910,7 +1912,7 @@ stateDiagram-v2
 - **สถานะ:** ⏳ Planned (Phase 2)
 - **รายละเอียด:** คลังสื่อแยกต่อแบรนด์ (`media_assets.brand_id` + composite FK) ผู้ใช้เห็นเฉพาะแบรนด์ที่มีสิทธิ์ และโพสต์แนบได้เฉพาะสื่อของแบรนด์เดียวกัน
 - **Acceptance criteria:**
-  1. **Given** editor จำกัดเฉพาะ Green4Living **When** ขอสื่อของ SunnyBooks ด้วย id **Then** ได้ 404
+  1. **Given** editor จำกัดเฉพาะ แบรนด์ B **When** ขอสื่อของ แบรนด์ A ด้วย id **Then** ได้ 404
 
 #### FR-MED-019 · Preset size 1080×1350
 
@@ -1952,14 +1954,14 @@ stateDiagram-v2
 - **Acceptance criteria:**
   1. **Given** ระบุ 5000×5000 **When** สั่ง resize **Then** ได้ 422 พร้อมช่วงที่อนุญาต
 
-#### FR-MED-024 · Existing SunnyBooks bucket layout
+#### FR-MED-024 · Existing bucket layout
 
-- **ที่มา:** "รองรับโครงสร้าง Storage เดิมของ SunnyBooks" · **Priority:** MVP · **Phase:** 2
+- **ที่มา:** "รองรับโครงสร้าง Storage เดิมของเจ้าของ" · **Priority:** MVP · **Phase:** 2
 - **สถานะ:** ⏳ Planned (Phase 2) · 🔑 AWS credentials
 - **รายละเอียด:** ใช้ bucket `dream-social-media` และ path เดิม `posters/YYYY-MM/`, `reels/YYYY-MM/`, `images/YYYY-MM/`, `videos/YYYY-MM/`, `thumbnails/YYYY-MM/` (YYYY-MM ตามเวลา Asia/Bangkok ของการอัปโหลด) และนำเข้า (index) ไฟล์ที่มีอยู่แล้วเข้าคลังโดยไม่ย้ายไฟล์
 - **Acceptance criteria:**
   1. **Given** อัปโหลด Reel วันที่ 2026-12-21 **When** บันทึก **Then** object key ขึ้นต้นด้วย `reels/2026-12/`
-  2. **Given** มีไฟล์เดิมใน `posters/2026-11/` **When** รันคำสั่งนำเข้า **Then** ไฟล์ปรากฏในคลังของ SunnyBooks โดย object เดิมไม่ถูกย้ายหรือแก้ไข
+  2. **Given** มีไฟล์เดิมใน `posters/2026-11/` **When** รันคำสั่งนำเข้า **Then** ไฟล์ปรากฏในคลังของ แบรนด์ A โดย object เดิมไม่ถูกย้ายหรือแก้ไข
 
 #### FR-MED-025 · Signed URLs
 
@@ -1997,8 +1999,8 @@ stateDiagram-v2
 - **สถานะ:** ⏳ Planned (Phase 2)
 - **รายละเอียด:** reviewer (ผู้มี `posts.approve` ในแบรนด์นั้น) อนุมัติเวอร์ชันที่ส่งมาด้วยตนเอง เป็นโหมดเริ่มต้นของทุกแบรนด์
 - **Acceptance criteria:**
-  1. **Given** โพสต์ `PENDING_REVIEW` ของ SunnyBooks **When** reviewer ที่มีสิทธิ์แบรนด์นี้กดอนุมัติ **Then** สถานะเป็น `APPROVED` และ `approval_history` บันทึกผู้อนุมัติ เวลา และ version id
-  2. **Given** reviewer ที่ถูกจำกัดเฉพาะ Green4Living **When** พยายามอนุมัติโพสต์ SunnyBooks **Then** ได้ 404
+  1. **Given** โพสต์ `PENDING_REVIEW` ของ แบรนด์ A **When** reviewer ที่มีสิทธิ์แบรนด์นี้กดอนุมัติ **Then** สถานะเป็น `APPROVED` และ `approval_history` บันทึกผู้อนุมัติ เวลา และ version id
+  2. **Given** reviewer ที่ถูกจำกัดเฉพาะ แบรนด์ B **When** พยายามอนุมัติโพสต์ แบรนด์ A **Then** ได้ 404
 
 #### FR-APR-002 · Automatic approval
 
@@ -2031,7 +2033,7 @@ stateDiagram-v2
 - **สถานะ:** ⏳ Planned (Phase 2)
 - **รายละเอียด:** แต่ละแบรนด์มี approval policy ของตัวเอง (FR-WS-011) และรายชื่อผู้อนุมัติของแบรนด์
 - **Acceptance criteria:**
-  1. **Given** SunnyBooks = manual, Green4Living = automatic **When** สร้างโพสต์ของทั้งสองแบรนด์ **Then** โพสต์ SunnyBooks ต้องอนุมัติ ส่วน Green4Living ไม่ต้อง
+  1. **Given** แบรนด์ A = manual, แบรนด์ B = automatic **When** สร้างโพสต์ของทั้งสองแบรนด์ **Then** โพสต์ แบรนด์ A ต้องอนุมัติ ส่วน แบรนด์ B ไม่ต้อง
 
 #### FR-APR-006 · Approval rules by platform
 
@@ -2607,10 +2609,10 @@ stateDiagram-v2
 
 - **ที่มา:** "Monthly AI Budget" · **Priority:** Should · **Phase:** 1 / 5
 - **สถานะ:** ✅ Implemented (Phase 1) การจัดเก็บ/validate ใน `brands.ai_settings` · `TestBrandCRUDAndValidation` · ⏳ Planned (Phase 5) การใช้งานกับ AI
-- **รายละเอียด:** แต่ละแบรนด์กำหนด Monthly AI Budget ได้เอง (THB/เดือน, 0-10,000,000) ใช้บังคับใน AI Cost Tracking และ automation condition `Budget Remaining`
+- **รายละเอียด:** แต่ละแบรนด์กำหนด Monthly AI Budget ได้เอง (USD/เดือน, 0-1,000,000) ใช้บังคับใน AI Cost Tracking และ automation condition `Budget Remaining`
 - **Acceptance criteria:**
-  1. **Given** Owner/Manager ที่มี `brands.manage` **When** ตั้งค่า `ai_settings.monthly_budget_thb` ของแบรนด์ **Then** ค่าถูกบันทึกและอ่านกลับได้ (validate ตามข้อจำกัด)
-  2. **Given** งบ 500 THB และใช้ไป 500 THB แล้ว (Phase 5) **When** เรียก AI **Then** ถูกปฏิเสธ `ai_budget_exceeded` และ owner ได้รับแจ้ง
+  1. **Given** Owner/Manager ที่มี `brands.manage` **When** ตั้งค่า `ai_settings.monthly_budget_usd` ของแบรนด์ **Then** ค่าถูกบันทึกและอ่านกลับได้ (validate ตามข้อจำกัด)
+  2. **Given** งบ 15 USD และใช้ไป 15 USD แล้ว (Phase 5) **When** เรียก AI **Then** ถูกปฏิเสธ `ai_budget_exceeded` และ owner ได้รับแจ้ง
 
 #### FR-AI-030 · No fabricated facts (grounding & verification)
 
@@ -2709,7 +2711,7 @@ flowchart LR
 - **สถานะ:** ⏳ Planned (Phase 4)
 - **รายละเอียด:** ขั้นที่ 2 ของ flow บทความใหม่: map integration/เว็บไซต์ → แบรนด์ (จาก `websites.brand_id`) ถ้า map ไม่ได้หรือแบรนด์ archived ให้หยุดและแจ้งเตือน ทุกขั้นบันทึกใน `automation_runs` (สถานะ/เหตุผล) และ idempotent เมื่อประมวลผลซ้ำ
 - **Acceptance criteria:**
-  1. **Given** webhook มาจากเว็บไซต์ที่ผูกกับ SunnyBooks **When** ประมวลผล **Then** draft ทั้งหมดอยู่ในแบรนด์ SunnyBooks เท่านั้น
+  1. **Given** webhook มาจากเว็บไซต์ที่ผูกกับ แบรนด์ A **When** ประมวลผล **Then** draft ทั้งหมดอยู่ในแบรนด์ A เท่านั้น
 
 #### FR-CMS-010 · CMS flow step 3: ดึงรายละเอียดบทความ
 
@@ -2833,7 +2835,7 @@ flowchart LR
 
 <a id="fr-tcas"></a>
 
-### 4.13 FR-TCAS — Special Automation for SunnyBooks (TCAS) (§9)
+### 4.13 FR-TCAS — TCAS Automation (โมดูลเสริม) (§9)
 
 **แผนโพสต์เตือน (reminder plan offsets)** — เวลาเริ่มต้นของ offset รายวันคือ 09:00 Asia/Bangkok (ตั้งค่าต่อแบรนด์ได้)
 
@@ -2851,7 +2853,7 @@ flowchart LR
 
 - **ที่มา:** "University", "Faculty", "Program", "TCAS Year", "TCAS Round", "Application Start Date", "Application End Date", "Application End Time", "Announcement URL", "Article URL", "Verification Status", "Source Updated At" · **Priority:** Should · **Phase:** 5
 - **สถานะ:** ⏳ Planned (Phase 5)
-- **รายละเอียด:** เก็บรายการรับสมัคร TCAS ต่อแบรนด์ (เริ่มที่ SunnyBooks) ในตาราง `tcas_programs` + `tcas_deadlines` (ดู DATABASE_SCHEMA §7): `university`, `faculty`, `program`, `tcas_year` (ปี พ.ศ. ตามที่ประกาศ เช่น 2570), `tcas_round` (`1`-`4`, `other`), วันเริ่ม/วันสิ้นสุดการสมัคร (`starts_on`, `ends_on`), เวลาปิดรับ (`end_time` nullable = ไม่ทราบ), `announcement_url`, `article_url`, `verification_status` (`unverified`, `verified`, `changed`, `cancelled`), `source_updated_at` วัน/เวลาเป็น date + time ในเขต Asia/Bangkok และคำนวณ `ends_at` (UTC) เฉพาะเมื่อทราบเวลาปิด
+- **รายละเอียด:** เก็บรายการรับสมัคร TCAS ต่อแบรนด์ (เฉพาะ deployment ที่เปิดโมดูล TCAS) ในตาราง `tcas_programs` + `tcas_deadlines` (ดู DATABASE_SCHEMA §7): `university`, `faculty`, `program`, `tcas_year` (ปี พ.ศ. ตามที่ประกาศ เช่น 2570), `tcas_round` (`1`-`4`, `other`), วันเริ่ม/วันสิ้นสุดการสมัคร (`starts_on`, `ends_on`), เวลาปิดรับ (`end_time` nullable = ไม่ทราบ), `announcement_url`, `article_url`, `verification_status` (`unverified`, `verified`, `changed`, `cancelled`), `source_updated_at` วัน/เวลาเป็น date + time ในเขต Asia/Bangkok และคำนวณ `ends_at` (UTC) เฉพาะเมื่อทราบเวลาปิด
 - **Acceptance criteria:**
   1. **Given** รายการที่ไม่มีเวลาปิดรับ **When** บันทึก **Then** บันทึกได้ `end_time` และ `ends_at` เป็น NULL (ไม่เติม 23:59 ให้เอง)
   2. **Given** วันสิ้นสุดก่อนวันเริ่มรับสมัคร **When** บันทึก **Then** ได้ 422 (และ DB check constraint กันอีกชั้น)
@@ -3059,7 +3061,7 @@ Permission แยก Read / Draft / Schedule / Approve / Publish / Delete ด้
 - **สถานะ:** ⏳ Planned (Phase 4) · 🔑 ChatGPT แผนที่รองรับ custom MCP แบบ write (ยืนยันแล้วเฉพาะ Business/Enterprise/Edu)
 - **รายละเอียด:** รองรับ ChatGPT (OAuth 2.1 + PKCE เท่านั้น, CIMD/redirect ตามเอกสาร OpenAI), Claude (OAuth หรือ static header/API key สำหรับ custom connector) และ MCP agent อื่น (OAuth หรือ API key `dsk_` สำหรับงานอัตโนมัติภายใน) ทุกช่องทางเข้าสู่ชั้น authorization เดียวกัน
 - **Acceptance criteria:**
-  1. **Given** ChatGPT เพิ่ม custom MCP server ด้วย URL `https://social.sunnybooks.com/mcp` **When** ผู้ใช้ทำ OAuth สำเร็จ **Then** ChatGPT เรียก read tool ได้
+  1. **Given** ChatGPT เพิ่ม custom MCP server ด้วย URL `https://social.example.com/mcp` **When** ผู้ใช้ทำ OAuth สำเร็จ **Then** ChatGPT เรียก read tool ได้
   2. **Given** Claude custom connector ที่ใช้ static header API key แบบ AI agent **When** เรียก `approve_post` **Then** ได้ tool error `forbidden`
 
 #### FR-MCP-003 · MCP tool list_workspaces
@@ -3068,7 +3070,7 @@ Permission แยก Read / Draft / Schedule / Approve / Publish / Delete ด้
 - **สถานะ:** ⏳ Planned (Phase 4)
 - **รายละเอียด:** [Workspace] คืน workspace ที่ผู้เรียกเป็นสมาชิก (id, name, timezone, role) · scope: `social:read` · annotations: `readOnlyHint: true`, `openWorldHint: false`
 - **Acceptance criteria:**
-  1. **Given** ผู้ใช้ที่มี scope `social:read` และเข้าถึงได้เฉพาะแบรนด์ SunnyBooks **When** เรียก `list_workspaces` ด้วยอาร์กิวเมนต์ที่ถูกต้อง **Then** ได้ `structuredContent` ที่ตรง output schema และมีเฉพาะข้อมูลของแบรนด์ที่เข้าถึงได้
+  1. **Given** ผู้ใช้ที่มี scope `social:read` และเข้าถึงได้เฉพาะแบรนด์ A **When** เรียก `list_workspaces` ด้วยอาร์กิวเมนต์ที่ถูกต้อง **Then** ได้ `structuredContent` ที่ตรง output schema และมีเฉพาะข้อมูลของแบรนด์ที่เข้าถึงได้
   2. **Given** อาร์กิวเมนต์อ้าง `brand_id` ที่ผู้ใช้ไม่มีสิทธิ์ **When** เรียก `list_workspaces` **Then** ได้ tool error `not_found` (ไม่เปิดเผยว่ามีอยู่)
 
 #### FR-MCP-004 · MCP tool list_brands
@@ -3077,7 +3079,7 @@ Permission แยก Read / Draft / Schedule / Approve / Publish / Delete ด้
 - **สถานะ:** ⏳ Planned (Phase 4)
 - **รายละเอียด:** [Workspace] คืนแบรนด์ใน workspace ที่ผู้เรียกเข้าถึงได้ · scope: `social:read` · annotations: `readOnlyHint: true`, `openWorldHint: false`
 - **Acceptance criteria:**
-  1. **Given** ผู้ใช้ที่มี scope `social:read` และเข้าถึงได้เฉพาะแบรนด์ SunnyBooks **When** เรียก `list_brands` ด้วยอาร์กิวเมนต์ที่ถูกต้อง **Then** ได้ `structuredContent` ที่ตรง output schema และมีเฉพาะข้อมูลของแบรนด์ที่เข้าถึงได้
+  1. **Given** ผู้ใช้ที่มี scope `social:read` และเข้าถึงได้เฉพาะแบรนด์ A **When** เรียก `list_brands` ด้วยอาร์กิวเมนต์ที่ถูกต้อง **Then** ได้ `structuredContent` ที่ตรง output schema และมีเฉพาะข้อมูลของแบรนด์ที่เข้าถึงได้
   2. **Given** อาร์กิวเมนต์อ้าง `brand_id` ที่ผู้ใช้ไม่มีสิทธิ์ **When** เรียก `list_brands` **Then** ได้ tool error `not_found` (ไม่เปิดเผยว่ามีอยู่)
 
 #### FR-MCP-005 · MCP tool get_brand
@@ -3086,7 +3088,7 @@ Permission แยก Read / Draft / Schedule / Approve / Publish / Delete ด้
 - **สถานะ:** ⏳ Planned (Phase 4)
 - **รายละเอียด:** [Workspace] คืนรายละเอียดแบรนด์ รวม guidelines, publishing rules, approval policy (ไม่รวม secret) · scope: `social:read` · annotations: `readOnlyHint: true`, `openWorldHint: false`
 - **Acceptance criteria:**
-  1. **Given** ผู้ใช้ที่มี scope `social:read` และเข้าถึงได้เฉพาะแบรนด์ SunnyBooks **When** เรียก `get_brand` ด้วยอาร์กิวเมนต์ที่ถูกต้อง **Then** ได้ `structuredContent` ที่ตรง output schema และมีเฉพาะข้อมูลของแบรนด์ที่เข้าถึงได้
+  1. **Given** ผู้ใช้ที่มี scope `social:read` และเข้าถึงได้เฉพาะแบรนด์ A **When** เรียก `get_brand` ด้วยอาร์กิวเมนต์ที่ถูกต้อง **Then** ได้ `structuredContent` ที่ตรง output schema และมีเฉพาะข้อมูลของแบรนด์ที่เข้าถึงได้
   2. **Given** อาร์กิวเมนต์อ้าง `brand_id` ที่ผู้ใช้ไม่มีสิทธิ์ **When** เรียก `get_brand` **Then** ได้ tool error `not_found` (ไม่เปิดเผยว่ามีอยู่)
 
 #### FR-MCP-006 · MCP tool list_social_accounts
@@ -3095,7 +3097,7 @@ Permission แยก Read / Draft / Schedule / Approve / Publish / Delete ด้
 - **สถานะ:** ⏳ Planned (Phase 4)
 - **รายละเอียด:** [Workspace] คืนบัญชีโซเชียลของแบรนด์พร้อมแพลตฟอร์ม สถานะ และ capability สรุป (ไม่รวม token) · scope: `social:read` · annotations: `readOnlyHint: true`, `openWorldHint: false`
 - **Acceptance criteria:**
-  1. **Given** ผู้ใช้ที่มี scope `social:read` และเข้าถึงได้เฉพาะแบรนด์ SunnyBooks **When** เรียก `list_social_accounts` ด้วยอาร์กิวเมนต์ที่ถูกต้อง **Then** ได้ `structuredContent` ที่ตรง output schema และมีเฉพาะข้อมูลของแบรนด์ที่เข้าถึงได้
+  1. **Given** ผู้ใช้ที่มี scope `social:read` และเข้าถึงได้เฉพาะแบรนด์ A **When** เรียก `list_social_accounts` ด้วยอาร์กิวเมนต์ที่ถูกต้อง **Then** ได้ `structuredContent` ที่ตรง output schema และมีเฉพาะข้อมูลของแบรนด์ที่เข้าถึงได้
   2. **Given** อาร์กิวเมนต์อ้าง `brand_id` ที่ผู้ใช้ไม่มีสิทธิ์ **When** เรียก `list_social_accounts` **Then** ได้ tool error `not_found` (ไม่เปิดเผยว่ามีอยู่)
 
 #### FR-MCP-007 · MCP tool get_account_status
@@ -3104,7 +3106,7 @@ Permission แยก Read / Draft / Schedule / Approve / Publish / Delete ด้
 - **สถานะ:** ⏳ Planned (Phase 4)
 - **รายละเอียด:** [Workspace] คืน health, วันหมดอายุ token, โควตาคงเหลือ และสถานะ pause ของบัญชี · scope: `social:read` · annotations: `readOnlyHint: true`, `openWorldHint: false`
 - **Acceptance criteria:**
-  1. **Given** ผู้ใช้ที่มี scope `social:read` และเข้าถึงได้เฉพาะแบรนด์ SunnyBooks **When** เรียก `get_account_status` ด้วยอาร์กิวเมนต์ที่ถูกต้อง **Then** ได้ `structuredContent` ที่ตรง output schema และมีเฉพาะข้อมูลของแบรนด์ที่เข้าถึงได้
+  1. **Given** ผู้ใช้ที่มี scope `social:read` และเข้าถึงได้เฉพาะแบรนด์ A **When** เรียก `get_account_status` ด้วยอาร์กิวเมนต์ที่ถูกต้อง **Then** ได้ `structuredContent` ที่ตรง output schema และมีเฉพาะข้อมูลของแบรนด์ที่เข้าถึงได้
   2. **Given** อาร์กิวเมนต์อ้าง `brand_id` ที่ผู้ใช้ไม่มีสิทธิ์ **When** เรียก `get_account_status` **Then** ได้ tool error `not_found` (ไม่เปิดเผยว่ามีอยู่)
 
 #### FR-MCP-008 · MCP tool list_posts
@@ -3113,7 +3115,7 @@ Permission แยก Read / Draft / Schedule / Approve / Publish / Delete ด้
 - **สถานะ:** ⏳ Planned (Phase 4)
 - **รายละเอียด:** [Posts] ค้นหา/กรองโพสต์ (แบรนด์ สถานะ ช่วงเวลา แพลตฟอร์ม แคมเปญ) แบบ cursor pagination คืนเวลาทั้ง UTC และเวลาท้องถิ่น · scope: `social:read` · annotations: `readOnlyHint: true`, `openWorldHint: false`
 - **Acceptance criteria:**
-  1. **Given** ผู้ใช้ที่มี scope `social:read` และเข้าถึงได้เฉพาะแบรนด์ SunnyBooks **When** เรียก `list_posts` ด้วยอาร์กิวเมนต์ที่ถูกต้อง **Then** ได้ `structuredContent` ที่ตรง output schema และมีเฉพาะข้อมูลของแบรนด์ที่เข้าถึงได้
+  1. **Given** ผู้ใช้ที่มี scope `social:read` และเข้าถึงได้เฉพาะแบรนด์ A **When** เรียก `list_posts` ด้วยอาร์กิวเมนต์ที่ถูกต้อง **Then** ได้ `structuredContent` ที่ตรง output schema และมีเฉพาะข้อมูลของแบรนด์ที่เข้าถึงได้
   2. **Given** อาร์กิวเมนต์อ้าง `brand_id` ที่ผู้ใช้ไม่มีสิทธิ์ **When** เรียก `list_posts` **Then** ได้ tool error `not_found` (ไม่เปิดเผยว่ามีอยู่)
 
 #### FR-MCP-009 · MCP tool get_post
@@ -3122,7 +3124,7 @@ Permission แยก Read / Draft / Schedule / Approve / Publish / Delete ด้
 - **สถานะ:** ⏳ Planned (Phase 4)
 - **รายละเอียด:** [Posts] คืนโพสต์ เวอร์ชันล่าสุด targets และสถานะต่อปลายทาง (ใช้ติดตามผลหลัง publish) · scope: `social:read` · annotations: `readOnlyHint: true`, `openWorldHint: false`
 - **Acceptance criteria:**
-  1. **Given** ผู้ใช้ที่มี scope `social:read` และเข้าถึงได้เฉพาะแบรนด์ SunnyBooks **When** เรียก `get_post` ด้วยอาร์กิวเมนต์ที่ถูกต้อง **Then** ได้ `structuredContent` ที่ตรง output schema และมีเฉพาะข้อมูลของแบรนด์ที่เข้าถึงได้
+  1. **Given** ผู้ใช้ที่มี scope `social:read` และเข้าถึงได้เฉพาะแบรนด์ A **When** เรียก `get_post` ด้วยอาร์กิวเมนต์ที่ถูกต้อง **Then** ได้ `structuredContent` ที่ตรง output schema และมีเฉพาะข้อมูลของแบรนด์ที่เข้าถึงได้
   2. **Given** อาร์กิวเมนต์อ้าง `brand_id` ที่ผู้ใช้ไม่มีสิทธิ์ **When** เรียก `get_post` **Then** ได้ tool error `not_found` (ไม่เปิดเผยว่ามีอยู่)
 
 #### FR-MCP-010 · MCP tool create_draft
@@ -3161,7 +3163,7 @@ Permission แยก Read / Draft / Schedule / Approve / Publish / Delete ด้
 - **สถานะ:** ⏳ Planned (Phase 4)
 - **รายละเอียด:** [Posts] คืน preview ต่อแพลตฟอร์ม (ข้อความหลังตัด/นับตัวอักษร คำเตือน capability ผลตรวจกฎ) โดยไม่เปลี่ยนข้อมูล · scope: `social:read` · annotations: `readOnlyHint: true`, `openWorldHint: false`
 - **Acceptance criteria:**
-  1. **Given** ผู้ใช้ที่มี scope `social:read` และเข้าถึงได้เฉพาะแบรนด์ SunnyBooks **When** เรียก `preview_post` ด้วยอาร์กิวเมนต์ที่ถูกต้อง **Then** ได้ `structuredContent` ที่ตรง output schema และมีเฉพาะข้อมูลของแบรนด์ที่เข้าถึงได้
+  1. **Given** ผู้ใช้ที่มี scope `social:read` และเข้าถึงได้เฉพาะแบรนด์ A **When** เรียก `preview_post` ด้วยอาร์กิวเมนต์ที่ถูกต้อง **Then** ได้ `structuredContent` ที่ตรง output schema และมีเฉพาะข้อมูลของแบรนด์ที่เข้าถึงได้
   2. **Given** อาร์กิวเมนต์อ้าง `brand_id` ที่ผู้ใช้ไม่มีสิทธิ์ **When** เรียก `preview_post` **Then** ได้ tool error `not_found` (ไม่เปิดเผยว่ามีอยู่)
 
 #### FR-MCP-014 · MCP tool schedule_post
@@ -3229,7 +3231,7 @@ Permission แยก Read / Draft / Schedule / Approve / Publish / Delete ด้
 - **สถานะ:** ⏳ Planned (Phase 4)
 - **รายละเอียด:** [Calendar] คืนโพสต์ในช่วงวันที่ (เช่น วันนี้) ตาม timezone ที่ระบุหรือของผู้ใช้ · scope: `social:read` · annotations: `readOnlyHint: true`, `openWorldHint: false`
 - **Acceptance criteria:**
-  1. **Given** ผู้ใช้ที่มี scope `social:read` และเข้าถึงได้เฉพาะแบรนด์ SunnyBooks **When** เรียก `get_calendar` ด้วยอาร์กิวเมนต์ที่ถูกต้อง **Then** ได้ `structuredContent` ที่ตรง output schema และมีเฉพาะข้อมูลของแบรนด์ที่เข้าถึงได้
+  1. **Given** ผู้ใช้ที่มี scope `social:read` และเข้าถึงได้เฉพาะแบรนด์ A **When** เรียก `get_calendar` ด้วยอาร์กิวเมนต์ที่ถูกต้อง **Then** ได้ `structuredContent` ที่ตรง output schema และมีเฉพาะข้อมูลของแบรนด์ที่เข้าถึงได้
   2. **Given** อาร์กิวเมนต์อ้าง `brand_id` ที่ผู้ใช้ไม่มีสิทธิ์ **When** เรียก `get_calendar` **Then** ได้ tool error `not_found` (ไม่เปิดเผยว่ามีอยู่)
   3. **Given** คำสั่ง `ดูโพสต์ที่ตั้งเวลาไว้วันนี้` และผู้ใช้ timezone Asia/Bangkok **When** model เรียก `get_calendar` ช่วงวันนี้ **Then** ช่วงที่ใช้คือ 00:00-23:59 เวลาไทย และผลแสดงเวลาท้องถิ่น
 
@@ -3239,7 +3241,7 @@ Permission แยก Read / Draft / Schedule / Approve / Publish / Delete ด้
 - **สถานะ:** ⏳ Planned (Phase 4)
 - **รายละเอียด:** [Calendar] คืนคิวของแบรนด์/บัญชี พร้อมสถานะ pause และ slot ถัดไป · scope: `social:read` · annotations: `readOnlyHint: true`, `openWorldHint: false`
 - **Acceptance criteria:**
-  1. **Given** ผู้ใช้ที่มี scope `social:read` และเข้าถึงได้เฉพาะแบรนด์ SunnyBooks **When** เรียก `get_queue` ด้วยอาร์กิวเมนต์ที่ถูกต้อง **Then** ได้ `structuredContent` ที่ตรง output schema และมีเฉพาะข้อมูลของแบรนด์ที่เข้าถึงได้
+  1. **Given** ผู้ใช้ที่มี scope `social:read` และเข้าถึงได้เฉพาะแบรนด์ A **When** เรียก `get_queue` ด้วยอาร์กิวเมนต์ที่ถูกต้อง **Then** ได้ `structuredContent` ที่ตรง output schema และมีเฉพาะข้อมูลของแบรนด์ที่เข้าถึงได้
   2. **Given** อาร์กิวเมนต์อ้าง `brand_id` ที่ผู้ใช้ไม่มีสิทธิ์ **When** เรียก `get_queue` **Then** ได้ tool error `not_found` (ไม่เปิดเผยว่ามีอยู่)
 
 #### FR-MCP-021 · MCP tool get_available_slots
@@ -3248,7 +3250,7 @@ Permission แยก Read / Draft / Schedule / Approve / Publish / Delete ด้
 - **สถานะ:** ⏳ Planned (Phase 4)
 - **รายละเอียด:** [Calendar] คืน slot ว่าง N รายการที่ผ่านกฎ สำหรับบัญชี/แบรนด์ในช่วงเวลา · scope: `social:read` · annotations: `readOnlyHint: true`, `openWorldHint: false`
 - **Acceptance criteria:**
-  1. **Given** ผู้ใช้ที่มี scope `social:read` และเข้าถึงได้เฉพาะแบรนด์ SunnyBooks **When** เรียก `get_available_slots` ด้วยอาร์กิวเมนต์ที่ถูกต้อง **Then** ได้ `structuredContent` ที่ตรง output schema และมีเฉพาะข้อมูลของแบรนด์ที่เข้าถึงได้
+  1. **Given** ผู้ใช้ที่มี scope `social:read` และเข้าถึงได้เฉพาะแบรนด์ A **When** เรียก `get_available_slots` ด้วยอาร์กิวเมนต์ที่ถูกต้อง **Then** ได้ `structuredContent` ที่ตรง output schema และมีเฉพาะข้อมูลของแบรนด์ที่เข้าถึงได้
   2. **Given** อาร์กิวเมนต์อ้าง `brand_id` ที่ผู้ใช้ไม่มีสิทธิ์ **When** เรียก `get_available_slots` **Then** ได้ tool error `not_found` (ไม่เปิดเผยว่ามีอยู่)
 
 #### FR-MCP-022 · MCP tool get_next_available_slot
@@ -3257,7 +3259,7 @@ Permission แยก Read / Draft / Schedule / Approve / Publish / Delete ด้
 - **สถานะ:** ⏳ Planned (Phase 4)
 - **รายละเอียด:** [Calendar] คืน slot ว่างถัดไปของบัญชี/แบรนด์ · scope: `social:read` · annotations: `readOnlyHint: true`, `openWorldHint: false`
 - **Acceptance criteria:**
-  1. **Given** ผู้ใช้ที่มี scope `social:read` และเข้าถึงได้เฉพาะแบรนด์ SunnyBooks **When** เรียก `get_next_available_slot` ด้วยอาร์กิวเมนต์ที่ถูกต้อง **Then** ได้ `structuredContent` ที่ตรง output schema และมีเฉพาะข้อมูลของแบรนด์ที่เข้าถึงได้
+  1. **Given** ผู้ใช้ที่มี scope `social:read` และเข้าถึงได้เฉพาะแบรนด์ A **When** เรียก `get_next_available_slot` ด้วยอาร์กิวเมนต์ที่ถูกต้อง **Then** ได้ `structuredContent` ที่ตรง output schema และมีเฉพาะข้อมูลของแบรนด์ที่เข้าถึงได้
   2. **Given** อาร์กิวเมนต์อ้าง `brand_id` ที่ผู้ใช้ไม่มีสิทธิ์ **When** เรียก `get_next_available_slot` **Then** ได้ tool error `not_found` (ไม่เปิดเผยว่ามีอยู่)
 
 #### FR-MCP-023 · MCP tool pause_queue
@@ -3289,7 +3291,7 @@ Permission แยก Read / Draft / Schedule / Approve / Publish / Delete ด้
 - **สถานะ:** ⏳ Planned (Phase 4)
 - **รายละเอียด:** [Media] ค้นหาสื่อในคลังของแบรนด์ · scope: `social:read` · annotations: `readOnlyHint: true`, `openWorldHint: false`
 - **Acceptance criteria:**
-  1. **Given** ผู้ใช้ที่มี scope `social:read` และเข้าถึงได้เฉพาะแบรนด์ SunnyBooks **When** เรียก `list_media` ด้วยอาร์กิวเมนต์ที่ถูกต้อง **Then** ได้ `structuredContent` ที่ตรง output schema และมีเฉพาะข้อมูลของแบรนด์ที่เข้าถึงได้
+  1. **Given** ผู้ใช้ที่มี scope `social:read` และเข้าถึงได้เฉพาะแบรนด์ A **When** เรียก `list_media` ด้วยอาร์กิวเมนต์ที่ถูกต้อง **Then** ได้ `structuredContent` ที่ตรง output schema และมีเฉพาะข้อมูลของแบรนด์ที่เข้าถึงได้
   2. **Given** อาร์กิวเมนต์อ้าง `brand_id` ที่ผู้ใช้ไม่มีสิทธิ์ **When** เรียก `list_media` **Then** ได้ tool error `not_found` (ไม่เปิดเผยว่ามีอยู่)
 
 #### FR-MCP-026 · MCP tool upload_media
@@ -3308,7 +3310,7 @@ Permission แยก Read / Draft / Schedule / Approve / Publish / Delete ด้
 - **สถานะ:** ⏳ Planned (Phase 4)
 - **รายละเอียด:** [Media] คืน metadata และ URL preview อายุสั้นของสื่อ · scope: `social:read` · annotations: `readOnlyHint: true`, `openWorldHint: false`
 - **Acceptance criteria:**
-  1. **Given** ผู้ใช้ที่มี scope `social:read` และเข้าถึงได้เฉพาะแบรนด์ SunnyBooks **When** เรียก `get_media` ด้วยอาร์กิวเมนต์ที่ถูกต้อง **Then** ได้ `structuredContent` ที่ตรง output schema และมีเฉพาะข้อมูลของแบรนด์ที่เข้าถึงได้
+  1. **Given** ผู้ใช้ที่มี scope `social:read` และเข้าถึงได้เฉพาะแบรนด์ A **When** เรียก `get_media` ด้วยอาร์กิวเมนต์ที่ถูกต้อง **Then** ได้ `structuredContent` ที่ตรง output schema และมีเฉพาะข้อมูลของแบรนด์ที่เข้าถึงได้
   2. **Given** อาร์กิวเมนต์อ้าง `brand_id` ที่ผู้ใช้ไม่มีสิทธิ์ **When** เรียก `get_media` **Then** ได้ tool error `not_found` (ไม่เปิดเผยว่ามีอยู่)
 
 #### FR-MCP-028 · MCP tool validate_media
@@ -3317,7 +3319,7 @@ Permission แยก Read / Draft / Schedule / Approve / Publish / Delete ด้
 - **สถานะ:** ⏳ Planned (Phase 4)
 - **รายละเอียด:** [Media] ตรวจสื่อกับ spec ของปลายทางที่ระบุ คืนรายการปัญหา/คำแนะนำ · scope: `social:read` · annotations: `readOnlyHint: true`, `openWorldHint: false`
 - **Acceptance criteria:**
-  1. **Given** ผู้ใช้ที่มี scope `social:read` และเข้าถึงได้เฉพาะแบรนด์ SunnyBooks **When** เรียก `validate_media` ด้วยอาร์กิวเมนต์ที่ถูกต้อง **Then** ได้ `structuredContent` ที่ตรง output schema และมีเฉพาะข้อมูลของแบรนด์ที่เข้าถึงได้
+  1. **Given** ผู้ใช้ที่มี scope `social:read` และเข้าถึงได้เฉพาะแบรนด์ A **When** เรียก `validate_media` ด้วยอาร์กิวเมนต์ที่ถูกต้อง **Then** ได้ `structuredContent` ที่ตรง output schema และมีเฉพาะข้อมูลของแบรนด์ที่เข้าถึงได้
   2. **Given** อาร์กิวเมนต์อ้าง `brand_id` ที่ผู้ใช้ไม่มีสิทธิ์ **When** เรียก `validate_media` **Then** ได้ tool error `not_found` (ไม่เปิดเผยว่ามีอยู่)
 
 #### FR-MCP-029 · MCP tool list_pending_approvals
@@ -3326,7 +3328,7 @@ Permission แยก Read / Draft / Schedule / Approve / Publish / Delete ด้
 - **สถานะ:** ⏳ Planned (Phase 4)
 - **รายละเอียด:** [Approval] คืนโพสต์ที่รออนุมัติในแบรนด์ที่ผู้เรียกเข้าถึงได้ · scope: `social:read` · annotations: `readOnlyHint: true`, `openWorldHint: false`
 - **Acceptance criteria:**
-  1. **Given** ผู้ใช้ที่มี scope `social:read` และเข้าถึงได้เฉพาะแบรนด์ SunnyBooks **When** เรียก `list_pending_approvals` ด้วยอาร์กิวเมนต์ที่ถูกต้อง **Then** ได้ `structuredContent` ที่ตรง output schema และมีเฉพาะข้อมูลของแบรนด์ที่เข้าถึงได้
+  1. **Given** ผู้ใช้ที่มี scope `social:read` และเข้าถึงได้เฉพาะแบรนด์ A **When** เรียก `list_pending_approvals` ด้วยอาร์กิวเมนต์ที่ถูกต้อง **Then** ได้ `structuredContent` ที่ตรง output schema และมีเฉพาะข้อมูลของแบรนด์ที่เข้าถึงได้
   2. **Given** อาร์กิวเมนต์อ้าง `brand_id` ที่ผู้ใช้ไม่มีสิทธิ์ **When** เรียก `list_pending_approvals` **Then** ได้ tool error `not_found` (ไม่เปิดเผยว่ามีอยู่)
 
 #### FR-MCP-030 · MCP tool submit_for_approval
@@ -3378,7 +3380,7 @@ Permission แยก Read / Draft / Schedule / Approve / Publish / Delete ด้
 - **สถานะ:** ⏳ Planned (Phase 6)
 - **รายละเอียด:** [Analytics] คืน metric ของโพสต์ (N/A เมื่อ provider ไม่ให้) · scope: `social:read` · annotations: `readOnlyHint: true`, `openWorldHint: false`
 - **Acceptance criteria:**
-  1. **Given** ผู้ใช้ที่มี scope `social:read` และเข้าถึงได้เฉพาะแบรนด์ SunnyBooks **When** เรียก `get_post_analytics` ด้วยอาร์กิวเมนต์ที่ถูกต้อง **Then** ได้ `structuredContent` ที่ตรง output schema และมีเฉพาะข้อมูลของแบรนด์ที่เข้าถึงได้
+  1. **Given** ผู้ใช้ที่มี scope `social:read` และเข้าถึงได้เฉพาะแบรนด์ A **When** เรียก `get_post_analytics` ด้วยอาร์กิวเมนต์ที่ถูกต้อง **Then** ได้ `structuredContent` ที่ตรง output schema และมีเฉพาะข้อมูลของแบรนด์ที่เข้าถึงได้
   2. **Given** อาร์กิวเมนต์อ้าง `brand_id` ที่ผู้ใช้ไม่มีสิทธิ์ **When** เรียก `get_post_analytics` **Then** ได้ tool error `not_found` (ไม่เปิดเผยว่ามีอยู่)
 
 #### FR-MCP-035 · MCP tool get_account_analytics
@@ -3387,7 +3389,7 @@ Permission แยก Read / Draft / Schedule / Approve / Publish / Delete ด้
 - **สถานะ:** ⏳ Planned (Phase 6)
 - **รายละเอียด:** [Analytics] คืน metric ระดับบัญชีในช่วงเวลา · scope: `social:read` · annotations: `readOnlyHint: true`, `openWorldHint: false`
 - **Acceptance criteria:**
-  1. **Given** ผู้ใช้ที่มี scope `social:read` และเข้าถึงได้เฉพาะแบรนด์ SunnyBooks **When** เรียก `get_account_analytics` ด้วยอาร์กิวเมนต์ที่ถูกต้อง **Then** ได้ `structuredContent` ที่ตรง output schema และมีเฉพาะข้อมูลของแบรนด์ที่เข้าถึงได้
+  1. **Given** ผู้ใช้ที่มี scope `social:read` และเข้าถึงได้เฉพาะแบรนด์ A **When** เรียก `get_account_analytics` ด้วยอาร์กิวเมนต์ที่ถูกต้อง **Then** ได้ `structuredContent` ที่ตรง output schema และมีเฉพาะข้อมูลของแบรนด์ที่เข้าถึงได้
   2. **Given** อาร์กิวเมนต์อ้าง `brand_id` ที่ผู้ใช้ไม่มีสิทธิ์ **When** เรียก `get_account_analytics` **Then** ได้ tool error `not_found` (ไม่เปิดเผยว่ามีอยู่)
 
 #### FR-MCP-036 · MCP tool get_brand_analytics
@@ -3396,7 +3398,7 @@ Permission แยก Read / Draft / Schedule / Approve / Publish / Delete ด้
 - **สถานะ:** ⏳ Planned (Phase 6)
 - **รายละเอียด:** [Analytics] คืน metric รวมระดับแบรนด์ · scope: `social:read` · annotations: `readOnlyHint: true`, `openWorldHint: false`
 - **Acceptance criteria:**
-  1. **Given** ผู้ใช้ที่มี scope `social:read` และเข้าถึงได้เฉพาะแบรนด์ SunnyBooks **When** เรียก `get_brand_analytics` ด้วยอาร์กิวเมนต์ที่ถูกต้อง **Then** ได้ `structuredContent` ที่ตรง output schema และมีเฉพาะข้อมูลของแบรนด์ที่เข้าถึงได้
+  1. **Given** ผู้ใช้ที่มี scope `social:read` และเข้าถึงได้เฉพาะแบรนด์ A **When** เรียก `get_brand_analytics` ด้วยอาร์กิวเมนต์ที่ถูกต้อง **Then** ได้ `structuredContent` ที่ตรง output schema และมีเฉพาะข้อมูลของแบรนด์ที่เข้าถึงได้
   2. **Given** อาร์กิวเมนต์อ้าง `brand_id` ที่ผู้ใช้ไม่มีสิทธิ์ **When** เรียก `get_brand_analytics` **Then** ได้ tool error `not_found` (ไม่เปิดเผยว่ามีอยู่)
 
 #### FR-MCP-037 · MCP tool get_top_posts
@@ -3405,7 +3407,7 @@ Permission แยก Read / Draft / Schedule / Approve / Publish / Delete ด้
 - **สถานะ:** ⏳ Planned (Phase 6)
 - **รายละเอียด:** [Analytics] คืนโพสต์ที่ผลดีที่สุดตาม metric ที่ระบุ · scope: `social:read` · annotations: `readOnlyHint: true`, `openWorldHint: false`
 - **Acceptance criteria:**
-  1. **Given** ผู้ใช้ที่มี scope `social:read` และเข้าถึงได้เฉพาะแบรนด์ SunnyBooks **When** เรียก `get_top_posts` ด้วยอาร์กิวเมนต์ที่ถูกต้อง **Then** ได้ `structuredContent` ที่ตรง output schema และมีเฉพาะข้อมูลของแบรนด์ที่เข้าถึงได้
+  1. **Given** ผู้ใช้ที่มี scope `social:read` และเข้าถึงได้เฉพาะแบรนด์ A **When** เรียก `get_top_posts` ด้วยอาร์กิวเมนต์ที่ถูกต้อง **Then** ได้ `structuredContent` ที่ตรง output schema และมีเฉพาะข้อมูลของแบรนด์ที่เข้าถึงได้
   2. **Given** อาร์กิวเมนต์อ้าง `brand_id` ที่ผู้ใช้ไม่มีสิทธิ์ **When** เรียก `get_top_posts` **Then** ได้ tool error `not_found` (ไม่เปิดเผยว่ามีอยู่)
 
 #### FR-MCP-038 · MCP tool get_best_posting_times
@@ -3414,7 +3416,7 @@ Permission แยก Read / Draft / Schedule / Approve / Publish / Delete ด้
 - **สถานะ:** ⏳ Planned (Phase 6)
 - **รายละเอียด:** [Analytics] คืนช่วงเวลาที่ engagement สูง หรือ `insufficient_data` · scope: `social:read` · annotations: `readOnlyHint: true`, `openWorldHint: false`
 - **Acceptance criteria:**
-  1. **Given** ผู้ใช้ที่มี scope `social:read` และเข้าถึงได้เฉพาะแบรนด์ SunnyBooks **When** เรียก `get_best_posting_times` ด้วยอาร์กิวเมนต์ที่ถูกต้อง **Then** ได้ `structuredContent` ที่ตรง output schema และมีเฉพาะข้อมูลของแบรนด์ที่เข้าถึงได้
+  1. **Given** ผู้ใช้ที่มี scope `social:read` และเข้าถึงได้เฉพาะแบรนด์ A **When** เรียก `get_best_posting_times` ด้วยอาร์กิวเมนต์ที่ถูกต้อง **Then** ได้ `structuredContent` ที่ตรง output schema และมีเฉพาะข้อมูลของแบรนด์ที่เข้าถึงได้
   2. **Given** อาร์กิวเมนต์อ้าง `brand_id` ที่ผู้ใช้ไม่มีสิทธิ์ **When** เรียก `get_best_posting_times` **Then** ได้ tool error `not_found` (ไม่เปิดเผยว่ามีอยู่)
 
 #### FR-MCP-039 · MCP tool get_performance_report
@@ -3423,7 +3425,7 @@ Permission แยก Read / Draft / Schedule / Approve / Publish / Delete ด้
 - **สถานะ:** ⏳ Planned (Phase 6)
 - **รายละเอียด:** [Analytics] คืนรายงานสรุป (เช่น engagement ย้อนหลัง 7 วัน) แบบ structured · scope: `social:read` · annotations: `readOnlyHint: true`, `openWorldHint: false`
 - **Acceptance criteria:**
-  1. **Given** ผู้ใช้ที่มี scope `social:read` และเข้าถึงได้เฉพาะแบรนด์ SunnyBooks **When** เรียก `get_performance_report` ด้วยอาร์กิวเมนต์ที่ถูกต้อง **Then** ได้ `structuredContent` ที่ตรง output schema และมีเฉพาะข้อมูลของแบรนด์ที่เข้าถึงได้
+  1. **Given** ผู้ใช้ที่มี scope `social:read` และเข้าถึงได้เฉพาะแบรนด์ A **When** เรียก `get_performance_report` ด้วยอาร์กิวเมนต์ที่ถูกต้อง **Then** ได้ `structuredContent` ที่ตรง output schema และมีเฉพาะข้อมูลของแบรนด์ที่เข้าถึงได้
   2. **Given** อาร์กิวเมนต์อ้าง `brand_id` ที่ผู้ใช้ไม่มีสิทธิ์ **When** เรียก `get_performance_report` **Then** ได้ tool error `not_found` (ไม่เปิดเผยว่ามีอยู่)
 
 #### FR-MCP-040 · MCP tool get_api_costs
@@ -3432,7 +3434,7 @@ Permission แยก Read / Draft / Schedule / Approve / Publish / Delete ด้
 - **สถานะ:** ⏳ Planned (Phase 6)
 - **รายละเอียด:** [Analytics] คืนการใช้งาน/ค่าใช้จ่าย API และ AI ต่อแบรนด์/provider เป็น THB · scope: `social:read` · annotations: `readOnlyHint: true`, `openWorldHint: false`
 - **Acceptance criteria:**
-  1. **Given** ผู้ใช้ที่มี scope `social:read` และเข้าถึงได้เฉพาะแบรนด์ SunnyBooks **When** เรียก `get_api_costs` ด้วยอาร์กิวเมนต์ที่ถูกต้อง **Then** ได้ `structuredContent` ที่ตรง output schema และมีเฉพาะข้อมูลของแบรนด์ที่เข้าถึงได้
+  1. **Given** ผู้ใช้ที่มี scope `social:read` และเข้าถึงได้เฉพาะแบรนด์ A **When** เรียก `get_api_costs` ด้วยอาร์กิวเมนต์ที่ถูกต้อง **Then** ได้ `structuredContent` ที่ตรง output schema และมีเฉพาะข้อมูลของแบรนด์ที่เข้าถึงได้
   2. **Given** อาร์กิวเมนต์อ้าง `brand_id` ที่ผู้ใช้ไม่มีสิทธิ์ **When** เรียก `get_api_costs` **Then** ได้ tool error `not_found` (ไม่เปิดเผยว่ามีอยู่)
 
 #### FR-MCP-041 · MCP tool create_automation
@@ -3452,7 +3454,7 @@ Permission แยก Read / Draft / Schedule / Approve / Publish / Delete ด้
 - **สถานะ:** ⏳ Planned (Phase 5)
 - **รายละเอียด:** [Automation] คืน automation และสรุปผลการทำงานล่าสุด · scope: `social:read` · annotations: `readOnlyHint: true`, `openWorldHint: false`
 - **Acceptance criteria:**
-  1. **Given** ผู้ใช้ที่มี scope `social:read` และเข้าถึงได้เฉพาะแบรนด์ SunnyBooks **When** เรียก `list_automations` ด้วยอาร์กิวเมนต์ที่ถูกต้อง **Then** ได้ `structuredContent` ที่ตรง output schema และมีเฉพาะข้อมูลของแบรนด์ที่เข้าถึงได้
+  1. **Given** ผู้ใช้ที่มี scope `social:read` และเข้าถึงได้เฉพาะแบรนด์ A **When** เรียก `list_automations` ด้วยอาร์กิวเมนต์ที่ถูกต้อง **Then** ได้ `structuredContent` ที่ตรง output schema และมีเฉพาะข้อมูลของแบรนด์ที่เข้าถึงได้
   2. **Given** อาร์กิวเมนต์อ้าง `brand_id` ที่ผู้ใช้ไม่มีสิทธิ์ **When** เรียก `list_automations` **Then** ได้ tool error `not_found` (ไม่เปิดเผยว่ามีอยู่)
 
 #### FR-MCP-043 · MCP tool update_automation
@@ -3554,8 +3556,8 @@ Permission แยก Read / Draft / Schedule / Approve / Publish / Delete ด้
 - **สถานะ:** ⏳ Planned (Phase 4)
 - **รายละเอียด:** ทุก tool ที่เกี่ยวกับข้อมูลแบรนด์ต้องรับ `brand_id` (หรือ resolve จาก resource id) และตรวจว่าอยู่ใน workspace/แบรนด์ที่เข้าถึงได้ ผลลัพธ์ list ถูกกรองตามแบรนด์ ห้ามคืนข้อมูลข้ามแบรนด์แม้ model จะขอ
 - **Acceptance criteria:**
-  1. **Given** API key ที่จำกัดเฉพาะ SunnyBooks **When** เรียก `list_posts` โดยไม่ระบุแบรนด์ **Then** ได้เฉพาะโพสต์ SunnyBooks
-  2. **Given** `create_draft` ใช้ media ของ Green4Living ในโพสต์ SunnyBooks **When** เรียก tool **Then** ได้ tool error `not_found` (id ที่อยู่นอกแบรนด์ถือว่ามองไม่เห็น)
+  1. **Given** API key ที่จำกัดเฉพาะ แบรนด์ A **When** เรียก `list_posts` โดยไม่ระบุแบรนด์ **Then** ได้เฉพาะโพสต์ แบรนด์ A
+  2. **Given** `create_draft` ใช้ media ของ แบรนด์ B ในโพสต์ แบรนด์ A **When** เรียก tool **Then** ได้ tool error `not_found` (id ที่อยู่นอกแบรนด์ถือว่ามองไม่เห็น)
 
 #### FR-MCP-054 · MCP error handling and step-up
 
@@ -3589,7 +3591,7 @@ Permission แยก Read / Draft / Schedule / Approve / Publish / Delete ด้
 - **สถานะ:** ⏳ Planned (Phase 4)
 - **รายละเอียด:** tool สำคัญ (schedule, reschedule, cancel, publish, retry, approve, reject, pause/resume queue, create/update automation, import_article, generate_social_posts) รับ `dry_run: true` ที่ทำ validation ทั้งหมดแล้วคืน `would_change`/`warnings` โดยไม่เปลี่ยนข้อมูล (บันทึก audit `mcp.<tool>.dry_run`) และ tool ผลสูงตาม policy `mcp.require_confirmation` (ค่าเริ่มต้น `publish_post`, `retry_failed_post`, `cancel_post`, `pause_queue`) ต้องส่ง `confirmation_token` (HMAC, อายุ 5 นาที, ใช้ครั้งเดียว, ผูกกับ user/client/tool/args) ที่ได้จาก dry-run — รายละเอียดใน MCP_SPECIFICATION §5.2-5.3
 - **Acceptance criteria:**
-  1. **Given** `pause_queue` แบรนด์ SunnyBooks `dry_run: true` **When** เรียก tool **Then** คืนจำนวนโพสต์ที่จะถูกหยุดและรายการ โดยคิวยังทำงานปกติ
+  1. **Given** `pause_queue` แบรนด์ A `dry_run: true` **When** เรียก tool **Then** คืนจำนวนโพสต์ที่จะถูกหยุดและรายการ โดยคิวยังทำงานปกติ
   2. **Given** ได้ `confirmation_token` จาก dry-run ของ `pause_queue` แล้วเปลี่ยนอาร์กิวเมนต์ **When** เรียกจริงด้วย token เดิม **Then** ได้ tool error `confirmation_mismatch`
 
 #### FR-MCP-058 · Six non-overlapping MCP scopes
@@ -3641,13 +3643,13 @@ Permission แยก Read / Draft / Schedule / Approve / Publish / Delete ด้
 - **Acceptance criteria:**
   1. **Given** ผู้ใช้เชื่อม ChatGPT หรือ Claude ด้วยสิทธิ์ที่เพียงพอ และใช้ Mock Provider ใน staging **When** พิมพ์ "หาเวลาว่างสำหรับโพสต์อีก 5 เรื่อง" **Then** ได้ 5 slot ที่ผ่านกฎทั้งหมด (ระยะห่าง 2 ชม., daily limit, blackout) โดยไม่จองหรือเปลี่ยนข้อมูล
 
-#### FR-MCP-064 · Thai command: หยุดโพสต์ของ SunnyBooks ทั้งหมดชั่วคราว
+#### FR-MCP-064 · Thai command: หยุดโพสต์ของ แบรนด์ A ทั้งหมดชั่วคราว
 
-- **ที่มา:** "หยุดโพสต์ของ SunnyBooks ทั้งหมดชั่วคราว" · **Priority:** MVP · **Phase:** 4
+- **ที่มา:** "หยุดโพสต์ของ แบรนด์ A ทั้งหมดชั่วคราว" · **Priority:** MVP · **Phase:** 4
 - **สถานะ:** ⏳ Planned (Phase 4)
-- **รายละเอียด:** รองรับคำสั่งภาษาไทย "หยุดโพสต์ของ SunnyBooks ทั้งหมดชั่วคราว" — model เรียก `pause_queue` (brand = SunnyBooks) แบบ `dry_run` แสดงจำนวนโพสต์ที่ได้รับผล แล้วเรียกจริงหลังผู้ใช้ยืนยัน (การตีความภาษาไทยเป็นงานของ model ฝั่ง client; ฝั่งเราต้องมี tool/description/schema ที่ทำให้ทำได้ถูกต้องและปลอดภัย)
+- **รายละเอียด:** รองรับคำสั่งภาษาไทย "หยุดโพสต์ของ แบรนด์ A ทั้งหมดชั่วคราว" — model เรียก `pause_queue` (brand = แบรนด์ A) แบบ `dry_run` แสดงจำนวนโพสต์ที่ได้รับผล แล้วเรียกจริงหลังผู้ใช้ยืนยัน (การตีความภาษาไทยเป็นงานของ model ฝั่ง client; ฝั่งเราต้องมี tool/description/schema ที่ทำให้ทำได้ถูกต้องและปลอดภัย)
 - **Acceptance criteria:**
-  1. **Given** ผู้ใช้เชื่อม ChatGPT หรือ Claude ด้วยสิทธิ์ที่เพียงพอ และใช้ Mock Provider ใน staging **When** พิมพ์ "หยุดโพสต์ของ SunnyBooks ทั้งหมดชั่วคราว" **Then** คิวของ SunnyBooks ถูกหยุด โพสต์ที่รออยู่เป็น `PAUSED` และ Green4Living ไม่ได้รับผล; ถ้าผู้ใช้ไม่มี `queue.control` ได้ `forbidden`
+  1. **Given** ผู้ใช้เชื่อม ChatGPT หรือ Claude ด้วยสิทธิ์ที่เพียงพอ และใช้ Mock Provider ใน staging **When** พิมพ์ "หยุดโพสต์ของ แบรนด์ A ทั้งหมดชั่วคราว" **Then** คิวของ แบรนด์ A ถูกหยุด โพสต์ที่รออยู่เป็น `PAUSED` และ แบรนด์ B ไม่ได้รับผล; ถ้าผู้ใช้ไม่มี `queue.control` ได้ `forbidden`
 
 #### FR-MCP-065 · Thai command: สรุป Engagement ย้อนหลัง 7 วัน
 
@@ -3682,7 +3684,7 @@ Permission แยก Read / Draft / Schedule / Approve / Publish / Delete ด้
 - **สถานะ:** ⏳ Planned (Phase 5)
 - **รายละเอียด:** หน้าสร้าง automation แบบไม่ต้องเขียนโค้ด: เลือก trigger 1 ตัว, condition หลายตัว (AND/OR แบบกลุ่ม), action หลายขั้นตามลำดับ เก็บเป็น JSON ที่ validate ด้วย schema มีเวอร์ชัน มีสถานะ enabled/disabled ทดสอบแบบ dry-run กับข้อมูลตัวอย่างได้ และอยู่ภายใต้แบรนด์ (ต้องมี `automation.manage`)
 - **Acceptance criteria:**
-  1. **Given** ผู้ใช้มี `automation.manage` ในแบรนด์ SunnyBooks **When** สร้าง automation `Article Published → Category = TCAS → Create Draft + Request Approval` และกด Test (dry-run) **Then** เห็นผลลัพธ์จำลองของแต่ละขั้นโดยไม่มีการสร้าง draft จริง
+  1. **Given** ผู้ใช้มี `automation.manage` ในแบรนด์ A **When** สร้าง automation `Article Published → Category = TCAS → Create Draft + Request Approval` และกด Test (dry-run) **Then** เห็นผลลัพธ์จำลองของแต่ละขั้นโดยไม่มีการสร้าง draft จริง
   2. **Given** action อ้างอิงบัญชีของแบรนด์อื่น **When** บันทึก **Then** ได้ 422 `validation_failed`
 
 #### FR-AUTO-002 · Trigger: Article Published
@@ -3771,7 +3773,7 @@ Permission แยก Read / Draft / Schedule / Approve / Publish / Delete ด้
 - **สถานะ:** ⏳ Planned (Phase 5)
 - **รายละเอียด:** condition `Brand`: แบรนด์ของเหตุการณ์ (ปกติ automation ผูกแบรนด์อยู่แล้ว ใช้กับ automation ระดับ workspace) ประเมินแบบ deterministic และบันทึกผลการประเมินแต่ละเงื่อนไขใน `automation_runs`
 - **Acceptance criteria:**
-  1. **Given** automation มีเงื่อนไข Brand **When** เหตุการณ์จาก Green4Living กับเงื่อนไข Brand = SunnyBooks **Then** เงื่อนไขเป็นเท็จ action ไม่ทำงาน และ run บันทึกว่า `conditions_not_met` พร้อมเงื่อนไขที่ไม่ผ่าน
+  1. **Given** automation มีเงื่อนไข Brand **When** เหตุการณ์จาก แบรนด์ B กับเงื่อนไข Brand = แบรนด์ A **Then** เงื่อนไขเป็นเท็จ action ไม่ทำงาน และ run บันทึกว่า `conditions_not_met` พร้อมเงื่อนไขที่ไม่ผ่าน
 
 #### FR-AUTO-013 · Condition: Platform
 
@@ -3857,7 +3859,7 @@ Permission แยก Read / Draft / Schedule / Approve / Publish / Delete ด้
 
 - **ที่มา:** "Condition: Budget Remaining" · **Priority:** Later · **Phase:** 5
 - **สถานะ:** ⏳ Planned (Phase 5)
-- **รายละเอียด:** condition `Budget Remaining`: งบคงเหลือของแบรนด์ (AI THB/เดือน หรือ API ที่คิดเงิน เช่น X/LINE) ประเมินแบบ deterministic และบันทึกผลการประเมินแต่ละเงื่อนไขใน `automation_runs`
+- **รายละเอียด:** condition `Budget Remaining`: งบคงเหลือของแบรนด์ (AI USD/เดือน หรือ API ที่คิดเงิน เช่น X/LINE) ประเมินแบบ deterministic และบันทึกผลการประเมินแต่ละเงื่อนไขใน `automation_runs`
 - **Acceptance criteria:**
   1. **Given** automation มีเงื่อนไข Budget Remaining **When** งบ AI คงเหลือ 0 THB กับเงื่อนไข Budget Remaining > 0 **Then** เงื่อนไขเป็นเท็จ action ไม่ทำงาน และ run บันทึกว่า `conditions_not_met` พร้อมเงื่อนไขที่ไม่ผ่าน
 
@@ -3983,7 +3985,7 @@ Permission แยก Read / Draft / Schedule / Approve / Publish / Delete ด้
 - **สถานะ:** ⏳ Planned (Phase 2) (อีเมลผ่าน outbox ✅ Phase 1 สำหรับ auth)
 - **รายละเอียด:** ระบบแจ้งเตือนในแอป (กระดิ่ง + หน้า รายการ อ่าน/ยังไม่อ่าน) และอีเมล (ผ่าน outbox ที่เข้ารหัส) เก็บใน `notifications` ต่อผู้ใช้ ผู้รับต้องมีสิทธิ์ในแบรนด์ของเหตุการณ์
 - **Acceptance criteria:**
-  1. **Given** เหตุการณ์ของแบรนด์ SunnyBooks **When** ระบบสร้างแจ้งเตือน **Then** เฉพาะผู้ใช้ที่เข้าถึง SunnyBooks ได้รับ และ editor ที่จำกัดเฉพาะ Green4Living ไม่ได้รับ
+  1. **Given** เหตุการณ์ของแบรนด์ A **When** ระบบสร้างแจ้งเตือน **Then** เฉพาะผู้ใช้ที่เข้าถึง แบรนด์ A ได้รับ และ editor ที่จำกัดเฉพาะ แบรนด์ B ไม่ได้รับ
 
 #### FR-NOTI-002 · Pending approval notifications
 
@@ -4139,7 +4141,7 @@ Permission แยก Read / Draft / Schedule / Approve / Publish / Delete ด้
 | - | -: | -: |
 | §7 AI Content Management | 28 | 0 |
 | §8 CMS Integration | 22 | 0 |
-| §9 Special Automation for SunnyBooks | 19 | 0 |
+| §9 TCAS Automation (โมดูลเสริม) | 19 | 0 |
 | §10 MCP Server for ChatGPT | 61 | 0 |
 | §11 Automation Rule Engine | 33 | 0 |
 | §6.1 Authentication & Authorization | 20 | 0 |
@@ -4214,7 +4216,7 @@ Permission แยก Read / Draft / Schedule / Approve / Publish / Delete ด้
 | ขั้นที่ 14: อัปเดตสถานะกลับไปยัง CMS | FR-CMS-021 |
 | ขั้นที่ 15: เก็บ Analytics | FR-CMS-022 |
 
-#### §9 Special Automation for SunnyBooks
+#### §9 TCAS Automation (โมดูลเสริม)
 
 | Bullet ใน MASTER_PROMPT | FR |
 | - | - |
@@ -4300,7 +4302,7 @@ Permission แยก Read / Draft / Schedule / Approve / Publish / Delete ด้
 | สร้างโพสต์จากบทความนี้ลง Facebook และ Instagram | FR-MCP-061 |
 | ตั้งเวลาโพสต์พรุ่งนี้เวลา 09:00 น. | FR-MCP-062 |
 | หาเวลาว่างสำหรับโพสต์อีก 5 เรื่อง | FR-MCP-063 |
-| หยุดโพสต์ของ SunnyBooks ทั้งหมดชั่วคราว | FR-MCP-064 |
+| หยุดโพสต์ของ แบรนด์ A ทั้งหมดชั่วคราว | FR-MCP-064 |
 | สรุป Engagement ย้อนหลัง 7 วัน | FR-MCP-065 |
 | สร้างโพสต์เตือนก่อนหมดเขตรับสมัคร 3 วัน | FR-MCP-066 |
 
@@ -4633,7 +4635,7 @@ Permission แยก Read / Draft / Schedule / Approve / Publish / Delete ด้
 | - | - |
 | สามารถกำหนด Custom Role และ Permission ได้ | FR-AUTH-008 |
 | ทุกข้อมูลต้องแยกตาม Workspace และ Brand | FR-WS-012 |
-| ห้ามนำ Content ของ Green4Living ไปเผยแพร่ใน Social Media ของ SunnyBooks | FR-WS-013 |
+| ห้ามนำ Content ของ แบรนด์ B ไปเผยแพร่ใน Social Media ของ แบรนด์ A | FR-WS-013 |
 | ต้องตรวจสอบ Brand Ownership ที่ Backend ก่อนสร้างคิวและก่อนส่งโพสต์จริงทุกครั้ง | FR-WS-014 |
 | สร้าง Capability Matrix สำหรับแต่ละ Platform | FR-SOC-018 |
 | หาก API ไม่รองรับฟีเจอร์ใด ให้ปิดฟีเจอร์นั้นใน UI พร้อมแสดงเหตุผล | FR-SOC-019 |
@@ -4648,7 +4650,7 @@ Permission แยก Read / Draft / Schedule / Approve / Publish / Delete ด้
 | หาก Facebook สำเร็จ แต่ Instagram ล้มเหลว ให้ Retry เฉพาะ Instagram | FR-PUB-011 |
 | ห้ามรับประกัน Exactly-once หาก Provider ไม่รองรับ | FR-PUB-017 |
 | ใช้ FFmpeg สำหรับประมวลผลวิดีโอ | FR-MED-014 |
-| รองรับโครงสร้าง Storage เดิมของ SunnyBooks | FR-MED-024 |
+| รองรับโครงสร้าง Storage เดิมของเจ้าของ | FR-MED-024 |
 | ใช้ Signed URL ตามความเหมาะสม | FR-MED-025 |
 | ตรวจสอบว่า URL มีอายุเพียงพอสำหรับ Provider ดึงไฟล์ | FR-MED-026 |
 | Approval ต้องผูกกับ Content Version | FR-APR-013 |

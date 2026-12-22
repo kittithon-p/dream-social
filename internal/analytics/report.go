@@ -10,6 +10,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/kittithon-p/dream-social/internal/scheduling"
+	"github.com/kittithon-p/dream-social/internal/social"
 )
 
 // Snapshot values are cumulative. A period report is the last value up to the end of the period minus the last value
@@ -85,6 +86,8 @@ type Post struct {
 	// AsOf is the date of the newest numbers; collection stops 30 days after publishing.
 	AsOf    string `json:"as_of,omitempty"`
 	Metrics Values `json:"metrics"`
+	// ToDate marks numbers that are the platform's own counts to date instead of the change in the period.
+	ToDate bool `json:"counts_to_date,omitempty"`
 
 	zone        string
 	period      values
@@ -103,6 +106,18 @@ type snapshot struct {
 type Reports struct {
 	Pool *pgxpool.Pool
 	Now  func() time.Time
+	// YouTubeApproved says the operator has YouTube's permission for derived metrics. Without it YouTube posts show only
+	// the counts YouTube reports: no computed engagements, no period differences, and they stay out of totals,
+	// comparisons, rankings and best times.
+	YouTubeApproved bool
+}
+
+// excluded lists the platforms left out of anything that combines or derives numbers.
+func (r *Reports) excluded() []string {
+	if r.YouTubeApproved {
+		return []string{}
+	}
+	return []string{social.YouTube}
 }
 
 func (r *Reports) now() time.Time {
@@ -162,6 +177,7 @@ ORDER BY pt.published_at DESC, pt.id`,
 		if day(p.PublishedAt, p.zone).After(f.To) {
 			continue
 		}
+		p.ToDate = slices.Contains(r.excluded(), p.Provider)
 		out = append(out, p)
 		byID[p.TargetID], ids = p, append(ids, p.TargetID)
 	}
@@ -187,7 +203,9 @@ ORDER BY metric_date`, f.WorkspaceID, ids, f.To, f.Simulated)
 		if s.v[mEngagements] != nil {
 			byID[id].hasTotal = true
 		}
-		s.v[mEngagements] = engagement(s.v)
+		if !byID[id].ToDate {
+			s.v[mEngagements] = engagement(s.v)
+		}
 		byID[id].history = append(byID[id].history, s)
 	}
 	return out, snaps.Err()
@@ -207,7 +225,7 @@ func (p *Post) inPeriod(from time.Time) {
 			}
 			end = s.v[i]
 		}
-		if publishedInside {
+		if publishedInside || p.ToDate {
 			zero := int64(0)
 			base = &zero
 		}
@@ -291,7 +309,7 @@ func (r *Reports) Overview(ctx context.Context, f Filter) (Summary, error) {
 	}
 	s := Summary{Metrics: values{}.named(), from: f.From}
 	for _, p := range posts {
-		if p.hasSnapshot || !day(p.PublishedAt, p.zone).Before(f.From) {
+		if !p.ToDate && (p.hasSnapshot || !day(p.PublishedAt, p.zone).Before(f.From)) {
 			s.add(p)
 		}
 	}
@@ -309,7 +327,7 @@ func (r *Reports) Compare(ctx context.Context, f Filter, by string) ([]Summary, 
 	}
 	groups := map[string]*Summary{}
 	for _, p := range posts {
-		if !p.hasSnapshot && day(p.PublishedAt, p.zone).Before(f.From) {
+		if p.ToDate || (!p.hasSnapshot && day(p.PublishedAt, p.zone).Before(f.From)) {
 			continue
 		}
 		key, name := p.Provider, p.Provider
@@ -373,7 +391,7 @@ func (r *Reports) Top(ctx context.Context, f Filter, metric string, limit int) (
 	if err != nil {
 		return nil, err
 	}
-	posts = slices.DeleteFunc(posts, func(p *Post) bool { return p.period[i] == nil })
+	posts = slices.DeleteFunc(posts, func(p *Post) bool { return p.ToDate || p.period[i] == nil })
 	slices.SortStableFunc(posts, func(a, b *Post) int { return compareNil(b.period[i], a.period[i]) })
 	return posts[:min(limit, len(posts))], nil
 }

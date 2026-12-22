@@ -12,9 +12,11 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 	"github.com/redis/go-redis/v9"
 
+	"github.com/kittithon-p/dream-social/internal/ai"
 	"github.com/kittithon-p/dream-social/internal/analytics"
 	"github.com/kittithon-p/dream-social/internal/approval"
 	"github.com/kittithon-p/dream-social/internal/auth"
+	"github.com/kittithon-p/dream-social/internal/automation"
 	"github.com/kittithon-p/dream-social/internal/config"
 	"github.com/kittithon-p/dream-social/internal/integrations"
 	"github.com/kittithon-p/dream-social/internal/media"
@@ -54,6 +56,10 @@ type Deps struct {
 	Registry   *social.Registry
 	Engine     posts.Engine
 	TCAS       *tcas.Service // optional module, nil unless ENABLE_TCAS=true
+	AI         *ai.Service
+	Automation *automation.Service
+	// RequestTimeout bounds the context of every request; 0 means 30 seconds (tests shorten it).
+	RequestTimeout time.Duration
 }
 
 // New returns the root handler.
@@ -81,7 +87,13 @@ func New(d Deps) http.Handler {
 		approvalSvc.Routes(r)
 		notifier.Routes(r)
 		integrationsSvc.Routes(r)
-		(&analytics.Reports{Pool: d.Pool}).Routes(r)
+		(&analytics.Reports{Pool: d.Pool, YouTubeApproved: d.Cfg.Analytics.YouTubeApproved}).Routes(r)
+		if d.AI != nil {
+			d.AI.Routes(r)
+		}
+		if d.Automation != nil {
+			d.Automation.Routes(r)
+		}
 		if d.TCAS != nil {
 			d.TCAS.Routes(r)
 		}
@@ -95,7 +107,11 @@ func New(d Deps) http.Handler {
 		r.Use(d.Metrics.Middleware)
 	}
 	r.Use(httpx.SecurityHeaders(d.Cfg.IsProduction()))
-	r.Use(middleware.Timeout(30 * time.Second))
+	timeout := d.RequestTimeout
+	if timeout <= 0 {
+		timeout = 30 * time.Second
+	}
+	r.Use(middleware.Timeout(timeout))
 
 	checks := []health.Check{{Name: "postgres", Fn: d.Pool.Ping}}
 	if d.Redis != nil {

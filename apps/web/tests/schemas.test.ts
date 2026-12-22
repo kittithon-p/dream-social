@@ -22,7 +22,7 @@ import {
   parseWordList,
   slugify,
 } from '@/lib/forms/schemas'
-import { th } from '@/lib/i18n/th'
+import { thDict as th } from './dicts'
 
 const user = {
   id: 'u1',
@@ -58,7 +58,7 @@ const brand = {
     logo_rules: '',
     content_guidelines: '',
     model: '',
-    monthly_budget_thb: 500,
+    monthly_budget_usd: 500,
   },
   publishing_rules: { min_interval_minutes: 120, daily_post_limit: 0, reels_min_lead_minutes: 45, duplicate_check: true, block_expired_content: true },
   approval_policy: { mode: 'manual', levels: 1, allow_ai_self_approval: false },
@@ -73,10 +73,11 @@ describe('response schemas', () => {
     expect(parsed.user.locale).toBe('th')
   })
 
-  it('falls back to safe defaults for unknown locale and missing has_password', () => {
+  it('keeps any language code and defaults a missing has_password', () => {
     const { has_password: _omit, ...legacy } = user
     const parsed = userSchema.parse({ ...legacy, locale: 'fr' })
-    expect(parsed.locale).toBe('th')
+    // The interface falls back to English for codes it does not offer.
+    expect(parsed.locale).toBe('fr')
     expect(parsed.has_password).toBe(true)
   })
 

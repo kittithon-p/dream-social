@@ -14,6 +14,7 @@ import (
 	"github.com/kittithon-p/dream-social/internal/audit"
 	"github.com/kittithon-p/dream-social/internal/auth"
 	"github.com/kittithon-p/dream-social/internal/identity"
+	"github.com/kittithon-p/dream-social/internal/locales"
 	"github.com/kittithon-p/dream-social/internal/platform/db"
 	"github.com/kittithon-p/dream-social/internal/platform/httpx"
 	"github.com/kittithon-p/dream-social/internal/scheduling"
@@ -21,7 +22,7 @@ import (
 	"github.com/kittithon-p/dream-social/internal/workspace/slug"
 )
 
-// AISettings are per-brand AI instructions (master prompt §7). Budget is in THB per month.
+// AISettings are per-brand AI instructions (master prompt §7). Budget is in USD per month.
 type AISettings struct {
 	SystemPrompt      string   `json:"system_prompt"`
 	ToneOfVoice       string   `json:"tone_of_voice"`
@@ -32,7 +33,7 @@ type AISettings struct {
 	LogoRules         string   `json:"logo_rules"`
 	ContentGuidelines string   `json:"content_guidelines"`
 	Model             string   `json:"model"`
-	MonthlyBudgetTHB  float64  `json:"monthly_budget_thb"`
+	MonthlyBudgetUSD  float64  `json:"monthly_budget_usd"`
 }
 
 // PublishingRules are the per-brand scheduling guard rails (§6.6). Zero values mean "no limit".
@@ -152,7 +153,9 @@ func (req brandRequest) apply(dto *BrandDTO, creating bool) error {
 	v.Check(colorRe.MatchString(dto.Color), "color", "must be a hex colour like #354FCC")
 	v.Check(validText(dto.Description, 0, 2000), "description", "max 2000 characters")
 	v.Check(auth.ValidTimezone(dto.Timezone), "timezone", "must be an IANA time zone")
-	v.Check(dto.DefaultLanguage == "th" || dto.DefaultLanguage == "en", "default_language", "must be th or en")
+	language, ok := locales.ContentLanguage(dto.DefaultLanguage)
+	v.Check(ok, "default_language", "must be a language tag such as en, th or pt-BR")
+	dto.DefaultLanguage = language
 	v.Check(dto.Status == "active" || dto.Status == "archived", "status", "must be active or archived")
 	v.Check(validText(dto.Guidelines, 0, 20000), "guidelines", "max 20000 characters")
 	ai := &dto.AISettings
@@ -162,7 +165,7 @@ func (req brandRequest) apply(dto *BrandDTO, creating bool) error {
 	}
 	v.Check(validText(ai.Model, 0, 100), "ai_settings.model", "max 100 characters")
 	v.Check(len(ai.ForbiddenWords) <= 500, "ai_settings.forbidden_words", "max 500 entries")
-	v.Check(ai.MonthlyBudgetTHB >= 0 && ai.MonthlyBudgetTHB <= 10_000_000, "ai_settings.monthly_budget_thb", "must be between 0 and 10,000,000")
+	v.Check(ai.MonthlyBudgetUSD >= 0 && ai.MonthlyBudgetUSD <= 1_000_000, "ai_settings.monthly_budget_usd", "must be between 0 and 1,000,000")
 	if ai.ForbiddenWords == nil {
 		ai.ForbiddenWords = []string{}
 	}

@@ -12,6 +12,7 @@ import (
 	"github.com/kittithon-p/dream-social/internal/audit"
 	"github.com/kittithon-p/dream-social/internal/auth"
 	"github.com/kittithon-p/dream-social/internal/identity"
+	"github.com/kittithon-p/dream-social/internal/locales"
 	"github.com/kittithon-p/dream-social/internal/platform/db"
 	"github.com/kittithon-p/dream-social/internal/platform/httpx"
 	"github.com/kittithon-p/dream-social/internal/rbac"
@@ -86,6 +87,7 @@ type createWorkspaceRequest struct {
 	Name     string `json:"name"`
 	Slug     string `json:"slug"`
 	Timezone string `json:"timezone"`
+	Currency string `json:"currency"`
 }
 
 func (s *Service) handleCreateWorkspace(w http.ResponseWriter, r *http.Request) error {
@@ -105,7 +107,12 @@ func (s *Service) handleCreateWorkspace(w http.ResponseWriter, r *http.Request) 
 	if req.Timezone == "" {
 		req.Timezone = "UTC"
 	}
+	req.Currency = strings.ToUpper(strings.TrimSpace(req.Currency))
+	if req.Currency == "" {
+		req.Currency = "USD"
+	}
 	v := httpx.Validation{}
+	v.Check(currencyRe.MatchString(req.Currency), "currency", "must be an ISO 4217 code such as USD")
 	v.Check(validText(req.Name, 1, 120), "name", "must be 1-120 characters")
 	v.Check(slug.Valid(req.Slug), "slug", "lowercase letters, digits and single dashes, max 60")
 	v.Check(auth.ValidTimezone(req.Timezone), "timezone", "must be an IANA time zone")
@@ -118,7 +125,7 @@ func (s *Service) handleCreateWorkspace(w http.ResponseWriter, r *http.Request) 
 		if err != nil {
 			return err
 		}
-		ws, err = q.CreateWorkspace(ctx, store.CreateWorkspaceParams{Name: req.Name, Slug: req.Slug, Timezone: req.Timezone, Locale: "th", Currency: "THB", CreatedBy: &p.UserID})
+		ws, err = q.CreateWorkspace(ctx, store.CreateWorkspaceParams{Name: req.Name, Slug: req.Slug, Timezone: req.Timezone, Locale: locales.Normalize(p.Locale), Currency: req.Currency, CreatedBy: &p.UserID})
 		if db.IsNotFound(err) {
 			return httpx.Validation{"slug": "already taken"}.Err()
 		}
@@ -182,11 +189,13 @@ func (s *Service) handleUpdateWorkspace(w http.ResponseWriter, r *http.Request) 
 	}
 	if req.Locale != nil {
 		arg.Locale = *req.Locale
-		v.Check(arg.Locale == "th" || arg.Locale == "en", "locale", "must be th or en")
+		code, ok := locales.ResolveEnabled(arg.Locale)
+		v.Check(ok, "locale", "must be one of the supported languages")
+		arg.Locale = code
 	}
 	if req.Currency != nil {
 		arg.Currency = strings.ToUpper(*req.Currency)
-		v.Check(currencyRe.MatchString(arg.Currency), "currency", "must be an ISO 4217 code such as THB")
+		v.Check(currencyRe.MatchString(arg.Currency), "currency", "must be an ISO 4217 code such as USD")
 	}
 	if err := v.Err(); err != nil {
 		return err

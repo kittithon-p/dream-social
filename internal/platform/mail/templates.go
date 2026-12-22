@@ -1,33 +1,58 @@
 package mail
 
 import (
-	"fmt"
+	"log/slog"
+	"strings"
 	"time"
+
+	"github.com/kittithon-p/dream-social/internal/locales"
 )
 
-// PasswordReset renders the password-reset e-mail in the user's locale.
-func PasswordReset(locale, name, link string, ttl time.Duration) (subject, body string) {
-	mins := int(ttl.Minutes())
-	if locale == "en" {
-		return "Reset your Dream Social password", fmt.Sprintf("Hi %s,\n\nUse the link below to set a new password. It expires in %d minutes and works once.\n\n%s\n\nIf you did not request this, ignore this e-mail; your password stays unchanged.\n\n— Dream Social", name, mins, link)
+// render writes one e-mail from the catalogues in the recipient's language. Line breaks are removed from the values
+// used in the subject, which is a header.
+func render(locale, subjectKey, bodyKey string, params map[string]any, zone string) (subject, body string) {
+	clean := make(map[string]any, len(params))
+	for k, v := range params {
+		if s, ok := v.(string); ok {
+			v = strings.NewReplacer("\r", " ", "\n", " ").Replace(s)
+		}
+		clean[k] = v
 	}
-	return "ตั้งรหัสผ่านใหม่สำหรับ Dream Social", fmt.Sprintf("สวัสดีคุณ %s\n\nกดลิงก์ด้านล่างเพื่อตั้งรหัสผ่านใหม่ ลิงก์ใช้ได้ครั้งเดียวและหมดอายุใน %d นาที\n\n%s\n\nหากคุณไม่ได้ขอเปลี่ยนรหัสผ่าน ไม่ต้องดำเนินการใด ๆ รหัสผ่านเดิมยังใช้งานได้ตามปกติ\n\n— Dream Social", name, mins, link)
+	subject, ok := locales.T(locale, subjectKey, clean, zone)
+	if !ok || subject == "" {
+		slog.Error("mail: subject does not render", "key", subjectKey)
+		subject = "Dream Social"
+	}
+	// Links and names are kept as they are in the body.
+	body, ok = locales.T(locale, bodyKey, params, zone)
+	if !ok || body == "" {
+		slog.Error("mail: body does not render", "key", bodyKey)
+		body = subject
+		if link, has := params["link"].(string); has {
+			body += "\n\n" + link // an e-mail without its link would be useless
+		}
+	}
+	return subject, body
+}
+
+// PasswordReset renders the password-reset e-mail in the user's language.
+func PasswordReset(locale, name, link string, ttl time.Duration) (subject, body string) {
+	return render(locale, "mail.password_reset.subject", "mail.password_reset.body",
+		map[string]any{"name": name, "link": link, "minutes": int(ttl.Minutes())}, "")
 }
 
 // Invitation renders a workspace invitation.
 func Invitation(locale, inviter, workspace, role, link string, ttl time.Duration) (subject, body string) {
-	days := int(ttl.Hours() / 24)
-	if locale == "en" {
-		return "You are invited to " + workspace + " on Dream Social", fmt.Sprintf("%s invited you to join %s as %s.\n\nAccept the invitation (valid for %d days):\n%s\n\n— Dream Social", inviter, workspace, role, days, link)
-	}
-	return "คำเชิญเข้าร่วม " + workspace + " บน Dream Social", fmt.Sprintf("คุณ %s เชิญคุณเข้าร่วม %s ในบทบาท %s\n\nกดลิงก์เพื่อตอบรับคำเชิญ (ใช้ได้ %d วัน):\n%s\n\n— Dream Social", inviter, workspace, role, days, link)
+	return render(locale, "mail.invitation.subject", "mail.invitation.body",
+		map[string]any{"inviter": inviter, "workspace": workspace, "role": role, "link": link, "days": int(ttl.Hours() / 24)}, "")
 }
 
-// SecurityNotice renders a short security notification (password changed, 2FA disabled, ...).
-func SecurityNotice(locale, name, eventTH, eventEN string, at time.Time, tz *time.Location) (subject, body string) {
-	ts := at.In(tz).Format("2006-01-02 15:04 MST")
-	if locale == "en" {
-		return "Security alert: " + eventEN, fmt.Sprintf("Hi %s,\n\n%s on %s.\nIf this was not you, reset your password immediately and contact your workspace owner.\n\n— Dream Social", name, eventEN, ts)
+// SecurityNotice renders a short security notification; event is a catalogue key suffix such as "password_changed".
+func SecurityNotice(locale, name, event string, at time.Time, tz *time.Location) (subject, body string) {
+	what, ok := locales.T(locale, "security."+event, nil, "")
+	if !ok {
+		slog.Error("mail: unknown security event", "event", event)
+		what = event
 	}
-	return "แจ้งเตือนความปลอดภัย: " + eventTH, fmt.Sprintf("สวัสดีคุณ %s\n\nมีการ%s เมื่อ %s\nหากไม่ใช่คุณ กรุณาตั้งรหัสผ่านใหม่ทันทีและแจ้งเจ้าของ Workspace\n\n— Dream Social", name, eventTH, ts)
+	return render(locale, "mail.security.subject", "mail.security.body", map[string]any{"name": name, "event": what, "at": at}, tz.String())
 }

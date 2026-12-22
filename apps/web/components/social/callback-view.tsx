@@ -7,6 +7,7 @@ import { useParams, useRouter, useSearchParams } from 'next/navigation'
 import { useState } from 'react'
 import { toast } from 'sonner'
 
+import { Rich } from '@/lib/i18n/rich'
 import { PageHeader } from '@/components/common/page-header'
 import { ErrorState, LoadingState } from '@/components/common/states'
 import { Time } from '@/components/common/time'
@@ -120,8 +121,7 @@ function Candidates({ result }: { result: ConnectCallback }) {
       </fieldset>
       {result.expires_at ? (
         <p className="text-xs text-muted-foreground">
-          {t(copy.expires, { time: '' })}
-          <Time value={result.expires_at} />
+          <Rich template={copy.expires} values={{ time: <Time value={result.expires_at} /> }} />
         </p>
       ) : null}
       <Button type="submit" disabled={selected.length === 0 || finish.isPending}>

@@ -8,6 +8,7 @@ import { useApp } from '@/components/app/app-context'
 import { PageHeader } from '@/components/common/page-header'
 import { EmptyState, ErrorState, ForbiddenState, LoadingState } from '@/components/common/states'
 import { Time } from '@/components/common/time'
+import { languageName } from '@/lib/i18n/language'
 import { useI18n } from '@/components/providers/i18n-provider'
 import { Badge } from '@/components/ui/badge'
 import { buttonVariants } from '@/components/ui/button'
@@ -17,7 +18,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { cn } from '@/lib/utils'
 
 export function BrandsList() {
-  const { dict, t } = useI18n()
+  const { dict, t, locale } = useI18n()
   const { brands, brandsQuery, can } = useApp()
   const [showArchived, setShowArchived] = useState(false)
   const canManage = can('brands.manage')
@@ -86,7 +87,7 @@ export function BrandsList() {
                       </TableCell>
                       <TableCell className="hidden text-muted-foreground md:table-cell">{brand.timezone}</TableCell>
                       <TableCell className="hidden text-muted-foreground sm:table-cell">
-                        {brand.default_language === 'en' ? dict.brands.languages.en : dict.brands.languages.th}
+                        {languageName(brand.default_language, locale)}
                       </TableCell>
                       <TableCell className="hidden text-muted-foreground lg:table-cell">
                         {t(dict.brands.approvalSummary, {

@@ -181,3 +181,19 @@
     scroll-behavior: auto !important;
   }
 }
+
+/* Script-specific system fonts after the bundled Latin/Thai faces. */
+html:lang(ar) { --font-sans: var(--font-plex-sans), 'IBM Plex Sans Arabic', 'Noto Sans Arabic', 'Geeza Pro', 'Segoe UI', sans-serif; }
+html:lang(hi) { --font-sans: var(--font-plex-sans), 'Noto Sans Devanagari', 'Kohinoor Devanagari', 'Nirmala UI', sans-serif; }
+html:lang(ja) { --font-sans: var(--font-plex-sans), 'Hiragino Sans', 'Noto Sans JP', 'Yu Gothic UI', 'Meiryo', sans-serif; }
+html:lang(ko) { --font-sans: var(--font-plex-sans), 'Apple SD Gothic Neo', 'Noto Sans KR', 'Malgun Gothic', sans-serif; }
+html:lang(zh-Hans) { --font-sans: var(--font-plex-sans), 'PingFang SC', 'Noto Sans SC', 'Microsoft YaHei', sans-serif; }
+
+/* User content picks its own direction; code, keys and identifiers stay left-to-right. */
+[dir='rtl'] :is(code, pre, kbd, .font-mono) {
+  direction: ltr;
+  unicode-bidi: isolate;
+}
+:is(.truncate, .whitespace-pre-wrap, .break-words) {
+  unicode-bidi: plaintext;
+}

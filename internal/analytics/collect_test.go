@@ -19,12 +19,13 @@ type fakeSource struct {
 	likes int64
 	none  bool // report likes as not available
 	err   error
+	only  string // err applies to this external post id only
 	calls int
 }
 
-func (f *fakeSource) Post(context.Context, social.Credential, social.Account, analytics.PostRef) (analytics.Metrics, error) {
+func (f *fakeSource) Post(_ context.Context, _ social.Credential, _ social.Account, p analytics.PostRef) (analytics.Metrics, error) {
 	f.calls++
-	if f.err != nil {
+	if f.err != nil && (f.only == "" || f.only == p.ExternalID) {
 		return analytics.Metrics{}, f.err
 	}
 	v := f.likes
@@ -91,7 +92,8 @@ func (f *fx) likes(t *testing.T, target uuid.UUID) (likes *int64, rows int) {
 
 func TestCollectCadenceAndFailures(t *testing.T) {
 	f := newFx(t)
-	target := f.published(t, f.Account(t, f.brand, social.Facebook, "live"), 2*time.Hour)
+	account := f.Account(t, f.brand, social.Facebook, "live")
+	target := f.published(t, account, 2*time.Hour)
 	fb := f.sources[social.Facebook]
 	f.run(t)
 	if likes, rows := f.likes(t, target); rows != 1 || *likes != 5 {
@@ -119,11 +121,19 @@ func TestCollectCadenceAndFailures(t *testing.T) {
 	if likes, _ := f.likes(t, target); likes == nil || *likes != 5 {
 		t.Fatalf("likes erased: %v", likes)
 	}
-	// A post missing from several answers over more than two days is given up.
+	// A post missing from several answers over more than two days is given up, but only while the account still answers
+	// about other posts.
 	f.now = f.now.Add(24 * time.Hour)
-	fb.err = analytics.ErrPostGone
-	before := fb.calls
+	fb.err, fb.only = analytics.ErrPostGone, "ext-"+target.String()
 	start := f.now
+	for range 4 * 24 * 7 {
+		f.run(t)
+		f.now = f.now.Add(15 * time.Minute)
+	}
+	if _, rows := f.likes(t, target); rows == 0 {
+		t.Fatal("deleted without any other answer from the account")
+	}
+	f.published(t, account, 2*time.Hour)
 	for range 4 * 24 * 7 {
 		f.run(t)
 		f.now = f.now.Add(15 * time.Minute)
@@ -135,14 +145,35 @@ func TestCollectCadenceAndFailures(t *testing.T) {
 			break
 		}
 	}
-	if asked, spread := fb.calls-before, f.now.Sub(start); asked != 5 || spread < 48*time.Hour {
-		t.Fatalf("gave up after %d misses over %v", asked, spread)
+	var done bool
+	if err := f.Pool.QueryRow(context.Background(), "SELECT done FROM analytics_fetch_state WHERE subject_id = $1", target).Scan(&done); err != nil {
+		t.Fatal(err)
 	}
-	calls := fb.calls
-	f.now = f.now.Add(10 * 24 * time.Hour)
+	if _, rows := f.likes(t, target); !done || rows != 0 || f.now.Sub(start) < 48*time.Hour {
+		t.Fatalf("done %v, rows %d after %v", done, rows, f.now.Sub(start))
+	}
+}
+
+// A 404 for everything (retired API version, wrong server address) must never cost any history.
+func TestNotFoundEverywhereDeletesNothing(t *testing.T) {
+	f := newFx(t)
+	account := f.Account(t, f.brand, social.Facebook, "live")
+	a, b := f.published(t, account, 2*time.Hour), f.published(t, account, 3*time.Hour)
 	f.run(t)
-	if fb.calls != calls {
-		t.Fatal("a gone post was asked again")
+	f.sources[social.Facebook].err = &social.Error{Kind: social.Permanent, Code: "http_404", HTTPStatus: 404}
+	for range 4 * 24 * 6 {
+		f.now = f.now.Add(15 * time.Minute)
+		f.run(t)
+	}
+	f.cleanup(t)
+	for _, id := range []uuid.UUID{a, b} {
+		if _, rows := f.likes(t, id); rows == 0 {
+			t.Fatal("history deleted after 404s")
+		}
+	}
+	f.collector.Options.RetentionDays = 3
+	if _, err := f.collector.CleanupExpired(context.Background()); err == nil {
+		t.Fatal("a tiny retention was accepted")
 	}
 }
 

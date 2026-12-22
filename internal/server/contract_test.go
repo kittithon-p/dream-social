@@ -15,6 +15,8 @@ import (
 	"gopkg.in/yaml.v3"
 
 	"github.com/kittithon-p/dream-social/api"
+	"github.com/kittithon-p/dream-social/internal/ai"
+	"github.com/kittithon-p/dream-social/internal/automation"
 	"github.com/kittithon-p/dream-social/internal/config"
 	"github.com/kittithon-p/dream-social/internal/platform/metrics"
 	"github.com/kittithon-p/dream-social/internal/platform/ratelimit"
@@ -48,7 +50,8 @@ func TestOpenAPICoversEveryRoute(t *testing.T) {
 	appURL, _ := url.Parse("http://app.test")
 	cfg := &config.Config{AppURL: appURL, SessionTTL: time.Hour, SessionIdleTTL: time.Hour}
 	h := server.New(server.Deps{Cfg: cfg, Pool: &pgxpool.Pool{}, Keys: key, Limiter: ratelimit.NewMemory(), Log: slog.New(slog.NewTextHandler(io.Discard, nil)), Metrics: metrics.New("test"),
-		TCAS: tcas.New(&pgxpool.Pool{}, nil, nil, nil)} /* optional modules are documented too */)
+		TCAS: tcas.New(&pgxpool.Pool{}, nil, nil, nil), AI: ai.New(&pgxpool.Pool{}, key, nil, nil, nil),
+		Automation: automation.New(&pgxpool.Pool{}, key, nil, nil, nil, nil)} /* optional modules are documented too */)
 	var routed []string
 	err := chi.Walk(h.(chi.Routes), func(method, route string, _ http.Handler, _ ...func(http.Handler) http.Handler) error {
 		route = strings.TrimSuffix(strings.ReplaceAll(route, "/*", ""), "/")

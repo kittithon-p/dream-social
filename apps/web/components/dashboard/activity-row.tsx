@@ -14,8 +14,8 @@ export function actorLabel(entry: AuditLog, dict: { activity: { actorTypes: Reco
 }
 
 export function ActivityRow({ entry }: { entry: AuditLog }) {
-  const { dict, locale } = useI18n()
-  const label = actionLabel(entry.action, locale)
+  const { dict } = useI18n()
+  const label = actionLabel(entry.action, dict.audit)
   const name = targetName(entry.metadata)
   const Icon = entry.actor_type === 'api_key' ? KeyRound : entry.actor_type === 'system' ? Bot : UserRound
   return (

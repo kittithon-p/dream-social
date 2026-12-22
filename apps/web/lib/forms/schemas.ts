@@ -3,7 +3,8 @@ import { z } from 'zod'
 import type { BrandInput } from '@/lib/api/endpoints'
 import type { Brand } from '@/lib/api/schemas'
 import { DEFAULT_TIMEZONE, isValidTimeZone } from '@/lib/datetime'
-import type { Dictionary } from '@/lib/i18n'
+import { isLocaleCode, type Dictionary } from '@/lib/i18n'
+import { isLanguageTag } from '@/lib/i18n/language'
 import { format } from '@/lib/i18n'
 
 export const PASSWORD_MIN = 12
@@ -118,7 +119,7 @@ export const createInviteExistingSchema = (dict: Dictionary) =>
 export const createProfileSchema = (dict: Dictionary) =>
   z.object({
     display_name: requiredText(dict, 120),
-    locale: z.enum(['th', 'en']),
+    locale: z.string().refine(isLocaleCode, dict.validation.required),
     timezone: timezone(dict),
   })
 
@@ -146,7 +147,7 @@ export const createWorkspaceSettingsSchema = (dict: Dictionary) =>
   z.object({
     name: requiredText(dict, 120),
     timezone: timezone(dict),
-    locale: z.enum(['th', 'en']),
+    locale: z.string().refine(isLocaleCode, dict.validation.required),
     currency: z.string().trim().toUpperCase().regex(/^[A-Z]{3}$/, dict.validation.currency),
   })
 
@@ -159,7 +160,7 @@ export const createBrandSchema = (dict: Dictionary) =>
       color: z.string().regex(HEX_COLOR_PATTERN, dict.validation.color),
       description: optionalText(dict, 2000),
       timezone: timezone(dict),
-      default_language: z.enum(['th', 'en']),
+      default_language: z.string().trim().refine(isLanguageTag, dict.contentLanguage.invalid),
       status: z.enum(['active', 'archived']),
       guidelines: optionalText(dict, 20000),
       ai_settings: z.object({
@@ -174,7 +175,7 @@ export const createBrandSchema = (dict: Dictionary) =>
         logo_rules: optionalText(dict, 8000),
         content_guidelines: optionalText(dict, 8000),
         model: optionalText(dict, 100),
-        monthly_budget_thb: z
+        monthly_budget_usd: z
           .number({ error: dict.validation.number })
           .min(0, format(dict.validation.min, { min: 0 }))
           .max(10_000_000, format(dict.validation.max, { max: '10,000,000' })),
@@ -221,7 +222,7 @@ export const BRAND_FORM_FIELDS = [
   'ai_settings.logo_rules',
   'ai_settings.content_guidelines',
   'ai_settings.model',
-  'ai_settings.monthly_budget_thb',
+  'ai_settings.monthly_budget_usd',
   'publishing_rules.min_interval_minutes',
   'publishing_rules.daily_post_limit',
   'publishing_rules.reels_min_lead_minutes',
@@ -234,7 +235,7 @@ export const BRAND_FORM_FIELDS = [
 ] as const
 
 /** Defaults for a new brand (match the backend defaults); language follows the person creating it. */
-export function defaultBrandValues(timezoneValue: string = DEFAULT_TIMEZONE, language: 'th' | 'en' = 'th'): BrandFormValues {
+export function defaultBrandValues(timezoneValue: string = DEFAULT_TIMEZONE, language = 'en'): BrandFormValues {
   return {
     name: '',
     slug: '',
@@ -254,7 +255,7 @@ export function defaultBrandValues(timezoneValue: string = DEFAULT_TIMEZONE, lan
       logo_rules: '',
       content_guidelines: '',
       model: '',
-      monthly_budget_thb: 0,
+      monthly_budget_usd: 0,
     },
     publishing_rules: {
       min_interval_minutes: 120,
@@ -279,7 +280,7 @@ export function brandToFormValues(brand: Brand): BrandFormValues {
     color: HEX_COLOR_PATTERN.test(brand.color) ? brand.color.toUpperCase() : '#354FCC',
     description: brand.description,
     timezone: brand.timezone,
-    default_language: brand.default_language === 'en' ? 'en' : 'th',
+    default_language: brand.default_language,
     status: brand.status,
     guidelines: brand.guidelines,
     ai_settings: {
@@ -292,7 +293,7 @@ export function brandToFormValues(brand: Brand): BrandFormValues {
       logo_rules: brand.ai_settings.logo_rules,
       content_guidelines: brand.ai_settings.content_guidelines,
       model: brand.ai_settings.model,
-      monthly_budget_thb: brand.ai_settings.monthly_budget_thb,
+      monthly_budget_usd: brand.ai_settings.monthly_budget_usd,
     },
     publishing_rules: { ...brand.publishing_rules },
     approval_policy: {

@@ -85,3 +85,17 @@ func TestTrustedProxies(t *testing.T) {
 		t.Fatalf("got %v", c.TrustedProxies)
 	}
 }
+
+func TestAnalyticsDefaultsAndRetentionFloor(t *testing.T) {
+	c, err := Load(env(map[string]string{"DATABASE_URL": "x", "ENCRYPTION_KEYS": testKey}))
+	if err != nil {
+		t.Fatal(err)
+	}
+	if c.Analytics != (AnalyticsConfig{RetentionDays: 730}) {
+		t.Fatalf("collection must be off by default: %+v", c.Analytics)
+	}
+	_, err = Load(env(map[string]string{"DATABASE_URL": "x", "ENCRYPTION_KEYS": testKey, "ANALYTICS_RETENTION_DAYS": "29"}))
+	if err == nil || !strings.Contains(err.Error(), "ANALYTICS_RETENTION_DAYS") {
+		t.Fatalf("a short retention must be refused at startup: %v", err)
+	}
+}

@@ -36,8 +36,10 @@ type Config struct {
 	SessionIdleTTL time.Duration
 	AllowSignup    bool
 	EnableTCAS     bool // optional module: Thai university admission deadlines
-	TrustedProxies []netip.Prefix
-	MetricsToken   string
+	// AIAllowedPrivateHosts lists model servers on a private network that AI may call; others there stay blocked.
+	AIAllowedPrivateHosts []string
+	TrustedProxies        []netip.Prefix
+	MetricsToken          string
 
 	EncryptionKeys      map[string][]byte
 	EncryptionActiveKey string
@@ -70,10 +72,13 @@ type MediaConfig struct {
 	MaxVideoBytes  int64
 }
 
-// AnalyticsConfig controls metric collection. Collectors call real platforms, so both switches are off by default.
+// AnalyticsConfig controls metric collection. Collectors call real platforms, so every switch is off by default.
 type AnalyticsConfig struct {
-	Collect   bool // free reads
-	PaidReads bool // platforms that charge per read (X)
+	Collect         bool // free reads
+	PaidReads       bool // platforms that charge per read (X)
+	Pinterest       bool // Pinterest restricts storing API data; the operator decides that their use is covered
+	YouTubeApproved bool // YouTube allows derived metrics only to developers it has approved
+	RetentionDays   int
 }
 
 // PublishingConfig guards real publishing. Real (non-mock) providers are only called when AllowRealPublishing is
@@ -171,7 +176,12 @@ func Load(getenv func(string) string) (*Config, error) {
 		LogRetention:        r.duration("PUBLISHING_LOG_RETENTION", 90*24*time.Hour),
 		PriceOverrides:      r.str("API_PRICE_OVERRIDES", ""),
 	}
-	c.Analytics = AnalyticsConfig{Collect: r.boolean("ANALYTICS_COLLECT_ENABLED", false), PaidReads: r.boolean("ANALYTICS_COLLECT_X", false)}
+	c.Analytics = AnalyticsConfig{Collect: r.boolean("ANALYTICS_COLLECT_ENABLED", false), PaidReads: r.boolean("ANALYTICS_COLLECT_X", false),
+		Pinterest: r.boolean("ANALYTICS_COLLECT_PINTEREST", false), YouTubeApproved: r.boolean("ANALYTICS_YOUTUBE_APPROVED", false),
+		RetentionDays: r.integer("ANALYTICS_RETENTION_DAYS", 730)}
+	if c.Analytics.RetentionDays < 30 {
+		r.errs = append(r.errs, fmt.Errorf("ANALYTICS_RETENTION_DAYS: must be at least 30, got %d", c.Analytics.RetentionDays))
+	}
 	c.Providers = map[string]string{}
 	for _, k := range providerEnvKeys {
 		if v := r.str(k, ""); v != "" {
@@ -181,6 +191,7 @@ func Load(getenv func(string) string) (*Config, error) {
 	c.LogLevel = r.level("LOG_LEVEL", slog.LevelInfo)
 	c.AppURL = r.url("APP_URL", "http://localhost:3000")
 	c.TrustedProxies = r.prefixes("TRUSTED_PROXIES")
+	c.AIAllowedPrivateHosts = r.list("AI_ALLOWED_PRIVATE_HOSTS")
 	c.EncryptionKeys, c.EncryptionActiveKey = r.keyring("ENCRYPTION_KEYS", "ENCRYPTION_ACTIVE_KEY")
 	if err := errors.Join(r.errs...); err != nil {
 		return nil, err

@@ -3,8 +3,8 @@ import { describe, expect, it } from 'vitest'
 import { loginUrl, safeNextPath } from '@/lib/auth-redirect'
 import { applyFieldErrors, errorMessage } from '@/lib/errors'
 import { ApiError } from '@/lib/api/client'
-import { en } from '@/lib/i18n/en'
-import { th } from '@/lib/i18n/th'
+import { enDict as en } from './dicts'
+import { thDict as th } from './dicts'
 
 describe('safeNextPath', () => {
   it('accepts same-site paths', () => {

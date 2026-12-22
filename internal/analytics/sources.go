@@ -46,7 +46,8 @@ type Source interface {
 var (
 	// ErrNoMetrics means the platform offers nothing to read here.
 	ErrNoMetrics = errors.New("analytics: the platform reports no metrics for this")
-	// ErrPostGone means the platform no longer knows the post.
+	// ErrPostGone means the platform answered about this one post that it does not have it. Only this leads to deleting
+	// numbers: any other 404 may be a retired API version or a wrong server address.
 	ErrPostGone = errors.New("analytics: the platform does not return this post")
 )
 
@@ -498,6 +499,11 @@ func (s mastodonSource) Post(ctx context.Context, cred social.Credential, acct s
 	}
 	var v map[string]any
 	if _, err := s.c.bearer(cred).Get(ctx, host+"/api/v1/statuses/"+url.PathEscape(post.ExternalID), nil, &v, nil); err != nil {
+		// The documented answer for a status that no longer exists (docs.joinmastodon.org/methods/statuses).
+		var se *social.Error
+		if errors.As(err, &se) && se.HTTPStatus == http.StatusNotFound && strings.Contains(se.Message, "Record not found") {
+			return Metrics{}, ErrPostGone
+		}
 		return Metrics{}, err
 	}
 	return Metrics{Likes: count(v["favourites_count"]), Comments: count(v["replies_count"]),

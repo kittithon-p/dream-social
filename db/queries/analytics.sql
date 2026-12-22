@@ -26,6 +26,65 @@ FROM (
 WHERE n <= @per_account::int
 ORDER BY due_at LIMIT @row_limit;
 
+-- name: AnlDueRechecks :many
+-- YouTube requires stored statistics to be verified every 30 days: posts past the collection window whose newest
+-- snapshot is getting old.
+SELECT pt.id, pt.workspace_id, pt.brand_id, pt.social_account_id, a.provider, pt.external_post_id, pt.published_at, b.timezone AS brand_timezone,
+  a.external_account_id, a.instance_url, a.username, COALESCE(s.failure_count, 0)::int AS failure_count, s.last_error_code
+FROM post_targets pt
+JOIN social_accounts a ON a.id = pt.social_account_id
+JOIN brands b ON b.id = pt.brand_id
+LEFT JOIN analytics_fetch_state s ON s.subject_type = 'post' AND s.subject_id = pt.id
+WHERE pt.status = 'PUBLISHED' AND pt.external_post_id IS NOT NULL AND a.provider = 'youtube' AND pt.published_at < @published_before::timestamptz
+  AND a.deleted_at IS NULL AND b.deleted_at IS NULL AND a.status NOT IN ('needs_reconnect', 'disabled')
+  AND (a.rate_limited_until IS NULL OR a.rate_limited_until <= @now::timestamptz)
+  AND (s.subject_id IS NULL OR (NOT s.done AND s.next_attempt_at <= @now::timestamptz))
+  AND (SELECT max(v.fetched_at) FROM analytics_snapshots v WHERE v.post_target_id = pt.id) < @verified_before::timestamptz
+ORDER BY pt.published_at LIMIT @row_limit;
+
+-- name: AnlAccountAnswered :one
+-- Whether the account produced real numbers for something else since a moment.
+SELECT (EXISTS (SELECT 1 FROM analytics_snapshots p WHERE p.social_account_id = @social_account_id AND p.post_target_id <> @post_target_id
+          AND p.fetched_at >= @since::timestamptz)
+  OR EXISTS (SELECT 1 FROM account_analytics_snapshots a WHERE a.social_account_id = @social_account_id AND a.fetched_at >= @since::timestamptz))::boolean AS answered;
+
+-- name: AnlTouchSnapshots :exec
+-- A successful answer without numbers still verifies that the post exists.
+UPDATE analytics_snapshots s SET fetched_at = @fetched_at WHERE s.post_target_id = @post_target_id
+  AND s.metric_date = (SELECT max(m.metric_date) FROM analytics_snapshots m WHERE m.post_target_id = @post_target_id);
+
+-- name: AnlDeleteTargetSnapshots :exec
+DELETE FROM analytics_snapshots WHERE post_target_id = $1;
+
+-- name: AnlCleanupDisconnectedPosts :execrows
+DELETE FROM analytics_snapshots s USING social_accounts a, brands b
+WHERE a.id = s.social_account_id AND b.id = a.brand_id AND (a.deleted_at < @before::timestamptz OR b.deleted_at < @before::timestamptz);
+
+-- name: AnlCleanupDisconnectedAccounts :execrows
+DELETE FROM account_analytics_snapshots s USING social_accounts a, brands b
+WHERE a.id = s.social_account_id AND b.id = a.brand_id AND (a.deleted_at < @before::timestamptz OR b.deleted_at < @before::timestamptz);
+
+-- name: AnlCleanupGonePosts :execrows
+DELETE FROM analytics_snapshots s USING analytics_fetch_state st
+WHERE st.subject_type = 'post' AND st.subject_id = s.post_target_id AND st.done AND st.last_error_code = 'post_gone';
+
+-- name: AnlCleanupOldPosts :execrows
+DELETE FROM analytics_snapshots s USING social_accounts a
+WHERE a.id = s.social_account_id AND s.metric_date < CASE WHEN a.provider = 'linkedin' THEN @linkedin_before::date ELSE @before::date END;
+
+-- name: AnlCleanupOldAccounts :execrows
+DELETE FROM account_analytics_snapshots s USING social_accounts a
+WHERE a.id = s.social_account_id AND s.metric_date < CASE WHEN a.provider = 'linkedin' THEN @linkedin_before::date ELSE @before::date END;
+
+-- name: AnlCleanupUnverifiedYouTube :execrows
+-- Keeps every row of a post that was verified recently; deletes all rows of the others.
+DELETE FROM analytics_snapshots s USING social_accounts a
+WHERE a.id = s.social_account_id AND a.provider = 'youtube' AND NOT EXISTS (
+  SELECT 1 FROM analytics_snapshots v WHERE v.post_target_id = s.post_target_id AND v.fetched_at >= @verified_since::timestamptz);
+
+-- name: AnlCleanupPinterest :execrows
+DELETE FROM analytics_snapshots s USING social_accounts a WHERE a.id = s.social_account_id AND a.provider = 'pinterest';
+
 -- name: AnlDueAccounts :many
 SELECT a.id, a.workspace_id, a.brand_id, a.provider, a.external_account_id, a.instance_url, a.username, b.timezone AS brand_timezone,
   COALESCE(s.failure_count, 0)::int AS failure_count

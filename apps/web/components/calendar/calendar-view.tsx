@@ -4,7 +4,6 @@ import FullCalendar from '@fullcalendar/react'
 import dayGridPlugin from '@fullcalendar/react/daygrid'
 import interactionPlugin from '@fullcalendar/react/interaction'
 import listPlugin from '@fullcalendar/react/list'
-import thLocale from '@fullcalendar/react/locales/th'
 import classicTheme from '@fullcalendar/react/themes/classic'
 import timeGridPlugin from '@fullcalendar/react/timegrid'
 import { useMutation } from '@tanstack/react-query'
@@ -16,6 +15,7 @@ import '@fullcalendar/react/themes/classic/theme.css'
 import '@fullcalendar/react/themes/classic/palette.css'
 import './calendar.css'
 
+import { firstDayOfWeek, intlLocale } from '@/lib/i18n'
 import { useApp, useViewerTimeZone } from '@/components/app/app-context'
 import { GettingStarted } from '@/components/onboarding/getting-started'
 import { PageHeader } from '@/components/common/page-header'
@@ -58,7 +58,7 @@ export function CalendarView() {
 }
 
 function CalendarBoard() {
-  const { dict, t, locale } = useI18n()
+  const { dict, dir, t, locale } = useI18n()
   const { workspaceId, brands, selectedBrand, can } = useApp()
   const timeZone = useViewerTimeZone()
   const invalidate = useInvalidateContent()
@@ -176,9 +176,19 @@ function CalendarBoard() {
           plugins={PLUGINS}
           initialView={wide ? 'dayGridMonth' : 'listWeek'}
           headerToolbar={{ start: 'prev,next today', center: 'title', end: wide ? 'dayGridMonth,timeGridWeek,timeGridDay,listWeek' : 'listWeek,timeGridDay' }}
-          locale={locale === 'th' ? thLocale : 'en'}
+          locale={intlLocale(locale)}
+          direction={dir}
+          prevText={dict.calendarPage.prev}
+          nextText={dict.calendarPage.next}
+          todayText={dict.calendarPage.today}
+          monthText={dict.calendarPage.views.dayGridMonth}
+          weekTextLong={dict.calendarPage.views.timeGridWeek}
+          dayText={dict.calendarPage.views.timeGridDay}
+          listText={dict.calendarPage.views.listWeek}
+          noEventsText={dict.calendarPage.noEvents}
+          moreLinkText={(count: number) => `+${count}`}
           timeZone={timeZone}
-          firstDay={1}
+          firstDay={firstDayOfWeek(locale)}
           height="auto"
           dayMaxEvents={4}
           nowIndicator

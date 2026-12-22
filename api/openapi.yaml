@@ -33,6 +33,8 @@ tags:
   - {name: integrations, description: CMS connections, inbound webhooks and source articles}
   - {name: tcas, description: "Optional module (ENABLE_TCAS=true): Thai university admission deadlines and reminders"}
   - {name: analytics, description: 'Post and account metrics, reports and exports'}
+  - {name: ai, description: 'AI providers, text generation, budget and usage'}
+  - {name: automation, description: 'Rules that react to events, their runs and outbound webhooks'}
 security:
   - cookieAuth: []
   - bearerAuth: []
@@ -239,7 +241,7 @@ paths:
       operationId: createWorkspace
       security: [{cookieAuth: []}]
       parameters: [{$ref: '#/components/parameters/IdempotencyKey'}]
-      requestBody: {required: true, content: {application/json: {schema: {type: object, required: [name], additionalProperties: false, properties: {name: {type: string, maxLength: 120}, slug: {type: string, pattern: '^[a-z0-9]+(-[a-z0-9]+)*$', maxLength: 60}, timezone: {type: string, examples: [Asia/Bangkok]}}}}}}
+      requestBody: {required: true, content: {application/json: {schema: {type: object, required: [name], additionalProperties: false, properties: {name: {type: string, maxLength: 120}, slug: {type: string, pattern: '^[a-z0-9]+(-[a-z0-9]+)*$', maxLength: 60}, timezone: {type: string, examples: [Asia/Bangkok]}, currency: {type: string, pattern: '^[A-Z]{3}$', description: 'ISO 4217 code, USD when omitted'}}}}}}
       responses: {'201': {description: Created, content: {application/json: {schema: {type: object, properties: {data: {$ref: '#/components/schemas/Workspace'}}}}}}, '422': {$ref: '#/components/responses/ValidationFailed'}}
   /api/v1/workspaces/{workspaceID}:
     parameters: [{$ref: '#/components/parameters/WorkspaceID'}]
@@ -254,7 +256,7 @@ paths:
       tags: [workspaces]
       operationId: updateWorkspace
       x-permission: workspace.manage
-      requestBody: {required: true, content: {application/json: {schema: {type: object, additionalProperties: false, properties: {name: {type: string}, timezone: {type: string}, locale: {type: string, enum: [th, en]}, currency: {type: string, pattern: '^[A-Z]{3}$'}}}}}}
+      requestBody: {required: true, content: {application/json: {schema: {type: object, additionalProperties: false, properties: {name: {type: string}, timezone: {type: string}, locale: {type: string, description: 'Interface language, a code from the language registry, e.g. en, th or zh-Hans'}, currency: {type: string, pattern: '^[A-Z]{3}$'}}}}}}
       responses: {'200': {description: Updated, content: {application/json: {schema: {type: object, properties: {data: {$ref: '#/components/schemas/Workspace'}}}}}}, '403': {$ref: '#/components/responses/Forbidden'}, '422': {$ref: '#/components/responses/ValidationFailed'}}
 
   /api/v1/workspaces/{workspaceID}/brands:
@@ -636,6 +638,54 @@ paths:
   /api/v1/workspaces/{workspaceID}/analytics/export:
     parameters: [{$ref: '#/components/parameters/WorkspaceID'}]
     get: {tags: [analytics], operationId: exportAnalytics, x-permission: analytics.read, summary: 'Download the posts of a period', parameters: [{name: from, in: query, required: false, schema: {type: string, format: date}}, {name: to, in: query, required: false, schema: {type: string, format: date}}, {name: brand_id, in: query, required: false, schema: {type: string, format: uuid}}, {name: social_account_id, in: query, required: false, schema: {type: string, format: uuid}}, {name: provider, in: query, required: false, schema: {type: string}}, {name: simulated, in: query, required: false, schema: {type: boolean}}, {name: format, in: query, required: false, schema: {type: string, enum: [csv, xlsx, pdf]}}], responses: {'200': {description: File, content: {text/csv: {schema: {type: string}}, application/vnd.openxmlformats-officedocument.spreadsheetml.sheet: {schema: {type: string, format: binary}}, application/pdf: {schema: {type: string, format: binary}}}}, '403': {$ref: '#/components/responses/Forbidden'}, '404': {$ref: '#/components/responses/NotFound'}, '422': {$ref: '#/components/responses/ValidationFailed'}}}
+  /api/v1/workspaces/{workspaceID}/ai/providers:
+    parameters: [{$ref: '#/components/parameters/WorkspaceID'}]
+    get: {tags: [ai], operationId: listAiProviders, x-permission: settings.manage, responses: {'200': {description: OK, content: {application/json: {schema: {type: object, properties: {data: {type: array, items: {$ref: '#/components/schemas/AiProvider'}}}}}}}}}
+    post: {tags: [ai], operationId: createAiProvider, x-permission: settings.manage, requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/AiProviderInput'}}}}, responses: {'201': {description: OK, content: {application/json: {schema: {type: object, properties: {data: {$ref: '#/components/schemas/AiProvider'}}}}}}, '422': {$ref: '#/components/responses/ValidationFailed'}}}
+  /api/v1/workspaces/{workspaceID}/ai/providers/{providerID}:
+    parameters: [{$ref: '#/components/parameters/WorkspaceID'}, {name: providerID, in: path, required: true, schema: {type: string, format: uuid}}]
+    patch: {tags: [ai], operationId: updateAiProvider, x-permission: settings.manage, requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/AiProviderInput'}}}}, responses: {'200': {description: OK, content: {application/json: {schema: {type: object, properties: {data: {$ref: '#/components/schemas/AiProvider'}}}}}}, '404': {$ref: '#/components/responses/NotFound'}, '422': {$ref: '#/components/responses/ValidationFailed'}}}
+    delete: {tags: [ai], operationId: deleteAiProvider, x-permission: settings.manage, responses: {'204': {description: Deleted}, '404': {$ref: '#/components/responses/NotFound'}}}
+  /api/v1/workspaces/{workspaceID}/ai/status:
+    parameters: [{$ref: '#/components/parameters/WorkspaceID'}]
+    get: {tags: [ai], operationId: getAiStatus, x-permission: ai.use, responses: {'200': {description: OK, content: {application/json: {schema: {type: object, properties: {data: {type: object, properties: {configured: {type: boolean}}}}}}}}}}
+  /api/v1/workspaces/{workspaceID}/ai/generate:
+    parameters: [{$ref: '#/components/parameters/WorkspaceID'}]
+    post: {tags: [ai], operationId: generateAiText, x-permission: ai.use, requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/AiGenerate'}}}}, responses: {'200': {description: OK, content: {application/json: {schema: {type: object, properties: {data: {$ref: '#/components/schemas/AiResult'}}}}}}, '404': {$ref: '#/components/responses/NotFound'}, '409': {$ref: '#/components/responses/Conflict'}, '422': {$ref: '#/components/responses/ValidationFailed'}, '502': {description: ai_provider_error}}}
+  /api/v1/workspaces/{workspaceID}/ai/usage:
+    parameters: [{$ref: '#/components/parameters/WorkspaceID'}]
+    get: {tags: [ai], operationId: getAiUsage, x-permission: analytics.read, parameters: [{name: month, in: query, required: false, schema: {type: string}}, {name: brand_id, in: query, required: false, schema: {type: string}}], responses: {'200': {description: OK, content: {application/json: {schema: {type: object, properties: {data: {type: array, items: {$ref: '#/components/schemas/AiUsageRow'}}}}}}}, '422': {$ref: '#/components/responses/ValidationFailed'}}}
+  /api/v1/workspaces/{workspaceID}/automations:
+    parameters: [{$ref: '#/components/parameters/WorkspaceID'}]
+    get: {tags: [automation], operationId: listAutomations, x-permission: automation.read, responses: {'200': {description: OK, content: {application/json: {schema: {type: object, properties: {data: {type: array, items: {$ref: '#/components/schemas/Automation'}}}}}}}}}
+    post: {tags: [automation], operationId: createAutomation, x-permission: automation.manage, requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/AutomationRule'}}}}, responses: {'201': {description: OK, content: {application/json: {schema: {type: object, properties: {data: {$ref: '#/components/schemas/Automation'}}}}}}, '403': {$ref: '#/components/responses/Forbidden'}, '404': {$ref: '#/components/responses/NotFound'}, '422': {$ref: '#/components/responses/ValidationFailed'}}}
+  /api/v1/workspaces/{workspaceID}/automations/{automationID}:
+    parameters: [{$ref: '#/components/parameters/WorkspaceID'}, {name: automationID, in: path, required: true, schema: {type: string, format: uuid}}]
+    get: {tags: [automation], operationId: getAutomation, x-permission: automation.read, responses: {'200': {description: OK, content: {application/json: {schema: {type: object, properties: {data: {$ref: '#/components/schemas/Automation'}}}}}}, '404': {$ref: '#/components/responses/NotFound'}}}
+    put: {tags: [automation], operationId: replaceAutomation, x-permission: automation.manage, requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/AutomationRule'}}}}, responses: {'200': {description: OK, content: {application/json: {schema: {type: object, properties: {data: {$ref: '#/components/schemas/Automation'}}}}}}, '403': {$ref: '#/components/responses/Forbidden'}, '404': {$ref: '#/components/responses/NotFound'}, '422': {$ref: '#/components/responses/ValidationFailed'}}}
+    delete: {tags: [automation], operationId: deleteAutomation, x-permission: automation.manage, responses: {'204': {description: Done}, '404': {$ref: '#/components/responses/NotFound'}}}
+  /api/v1/workspaces/{workspaceID}/automations/{automationID}/pause:
+    parameters: [{$ref: '#/components/parameters/WorkspaceID'}, {name: automationID, in: path, required: true, schema: {type: string, format: uuid}}]
+    post: {tags: [automation], operationId: pauseAutomation, x-permission: automation.manage, responses: {'200': {description: OK, content: {application/json: {schema: {type: object, properties: {data: {$ref: '#/components/schemas/Automation'}}}}}}, '403': {$ref: '#/components/responses/Forbidden'}, '404': {$ref: '#/components/responses/NotFound'}}}
+  /api/v1/workspaces/{workspaceID}/automations/{automationID}/resume:
+    parameters: [{$ref: '#/components/parameters/WorkspaceID'}, {name: automationID, in: path, required: true, schema: {type: string, format: uuid}}]
+    post: {tags: [automation], operationId: resumeAutomation, x-permission: automation.manage, responses: {'200': {description: OK, content: {application/json: {schema: {type: object, properties: {data: {$ref: '#/components/schemas/Automation'}}}}}}, '403': {$ref: '#/components/responses/Forbidden'}, '404': {$ref: '#/components/responses/NotFound'}}}
+  /api/v1/workspaces/{workspaceID}/automations/{automationID}/dry-run:
+    parameters: [{$ref: '#/components/parameters/WorkspaceID'}, {name: automationID, in: path, required: true, schema: {type: string, format: uuid}}]
+    post: {tags: [automation], operationId: dryRunAutomation, x-permission: automation.manage, requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/AutomationSample'}}}}, responses: {'200': {description: OK, content: {application/json: {schema: {type: object, properties: {data: {$ref: '#/components/schemas/AutomationDryRun'}}}}}}, '404': {$ref: '#/components/responses/NotFound'}}}
+  /api/v1/workspaces/{workspaceID}/automations/{automationID}/runs:
+    parameters: [{$ref: '#/components/parameters/WorkspaceID'}, {name: automationID, in: path, required: true, schema: {type: string, format: uuid}}]
+    get: {tags: [automation], operationId: listAutomationRuns, x-permission: automation.read, parameters: [{name: cursor, in: query, required: false, schema: {type: string, format: uuid}}], responses: {'200': {description: OK, content: {application/json: {schema: {type: object, properties: {data: {type: array, items: {$ref: '#/components/schemas/AutomationRun'}}}}}}}, '404': {$ref: '#/components/responses/NotFound'}, '422': {$ref: '#/components/responses/ValidationFailed'}}}
+  /api/v1/workspaces/{workspaceID}/automations/{automationID}/runs/{runID}/retry:
+    parameters: [{$ref: '#/components/parameters/WorkspaceID'}, {name: automationID, in: path, required: true, schema: {type: string, format: uuid}}, {name: runID, in: path, required: true, schema: {type: string, format: uuid}}]
+    post: {tags: [automation], operationId: retryAutomationRun, x-permission: automation.manage, responses: {'202': {description: Retried}, '404': {$ref: '#/components/responses/NotFound'}, '409': {$ref: '#/components/responses/Conflict'}}}
+  /api/v1/workspaces/{workspaceID}/automation-webhooks:
+    parameters: [{$ref: '#/components/parameters/WorkspaceID'}]
+    get: {tags: [automation], operationId: listAutomationWebhooks, x-permission: automation.manage, responses: {'200': {description: OK, content: {application/json: {schema: {type: object, properties: {data: {type: array, items: {$ref: '#/components/schemas/AutomationWebhook'}}}}}}}}}
+    post: {tags: [automation], operationId: createAutomationWebhook, x-permission: automation.manage, requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/AutomationWebhookInput'}}}}, responses: {'201': {description: OK, content: {application/json: {schema: {type: object, properties: {data: {$ref: '#/components/schemas/AutomationWebhook'}}}}}}, '404': {$ref: '#/components/responses/NotFound'}, '422': {$ref: '#/components/responses/ValidationFailed'}}}
+  /api/v1/workspaces/{workspaceID}/automation-webhooks/{webhookID}:
+    parameters: [{$ref: '#/components/parameters/WorkspaceID'}, {name: webhookID, in: path, required: true, schema: {type: string, format: uuid}}]
+    delete: {tags: [automation], operationId: deleteAutomationWebhook, x-permission: automation.manage, responses: {'204': {description: Done}, '404': {$ref: '#/components/responses/NotFound'}}}
 components:
   securitySchemes:
     cookieAuth: {type: apiKey, in: cookie, name: ds_session, description: 'Browser session; unsafe methods also need X-CSRF-Token equal to the ds_csrf cookie.'}
@@ -666,7 +716,7 @@ components:
     LoginEnvelope: {type: object, properties: {data: {type: object, required: [mfa_required], properties: {mfa_required: {type: boolean}, user: {$ref: '#/components/schemas/User'}}}}}
     MFAVerifyRequest: {type: object, additionalProperties: false, properties: {code: {type: string, pattern: '^[0-9 ]{6,7}$'}, recovery_code: {type: string}}, description: 'Exactly one of code or recovery_code.'}
     RegisterRequest: {type: object, required: [email, password, display_name, workspace_name], additionalProperties: false, properties: {email: {type: string, format: email}, password: {type: string, minLength: 12, maxLength: 128}, display_name: {type: string, maxLength: 120}, workspace_name: {type: string, maxLength: 120}}}
-    UpdateMeRequest: {type: object, additionalProperties: false, properties: {display_name: {type: string, maxLength: 120}, locale: {type: string, enum: [th, en]}, timezone: {type: string}}}
+    UpdateMeRequest: {type: object, additionalProperties: false, properties: {display_name: {type: string, maxLength: 120}, locale: {type: string, description: 'Interface language, a code from the language registry, e.g. en, th or zh-Hans'}, timezone: {type: string}}}
     CodeRequest: {type: object, additionalProperties: false, properties: {code: {type: string}, password: {type: string}}}
     RecoveryCodesEnvelope: {type: object, properties: {data: {type: object, required: [recovery_codes], properties: {recovery_codes: {type: array, items: {type: string}, minItems: 10, maxItems: 10}}}}}
     AcceptInvitationRequest: {type: object, required: [token], additionalProperties: false, properties: {token: {type: string}, display_name: {type: string}, password: {type: string}}}
@@ -679,7 +729,7 @@ components:
         id: {type: string, format: uuid}
         email: {type: string, format: email}
         display_name: {type: string}
-        locale: {type: string, enum: [th, en]}
+        locale: {type: string, description: 'Interface language, a code from the language registry, e.g. en, th or zh-Hans'}
         timezone: {type: string}
         is_super_admin: {type: boolean}
         totp_enabled: {type: boolean}
@@ -716,7 +766,7 @@ components:
             access: {type: object, required: [role_key, role_name, permissions, all_brands, brand_ids], properties: {role_key: {type: string}, role_name: {type: string}, permissions: {type: array, items: {type: string}}, all_brands: {type: boolean}, brand_ids: {type: array, items: {type: string, format: uuid}}}}
     AISettings:
       type: object
-      properties: {system_prompt: {type: string}, tone_of_voice: {type: string}, target_audience: {type: string}, forbidden_words: {type: array, items: {type: string}, maxItems: 500}, hashtag_rules: {type: string}, cta_rules: {type: string}, logo_rules: {type: string}, content_guidelines: {type: string}, model: {type: string}, monthly_budget_thb: {type: number, minimum: 0}}
+      properties: {system_prompt: {type: string}, tone_of_voice: {type: string}, target_audience: {type: string}, forbidden_words: {type: array, items: {type: string}, maxItems: 500}, hashtag_rules: {type: string}, cta_rules: {type: string}, logo_rules: {type: string}, content_guidelines: {type: string}, model: {type: string}, monthly_budget_usd: {type: number, minimum: 0, maximum: 1000000}}
     PublishingRules:
       type: object
       properties: {min_interval_minutes: {type: integer, minimum: 0, maximum: 10080, default: 120}, daily_post_limit: {type: integer, minimum: 0, maximum: 1000}, reels_min_lead_minutes: {type: integer, minimum: 0, default: 45}, duplicate_check: {type: boolean, default: true}, block_expired_content: {type: boolean, default: true}}
@@ -732,7 +782,7 @@ components:
         color: {type: string, pattern: '^#[0-9A-Fa-f]{6}$'}
         description: {type: string, maxLength: 2000}
         timezone: {type: string}
-        default_language: {type: string, enum: [th, en]}
+        default_language: {type: string, description: 'Content language of the brand, any BCP 47 tag, e.g. en or pt-BR'}
         status: {type: string, enum: [active, archived], description: Update only}
         guidelines: {type: string, maxLength: 20000}
         ai_settings: {$ref: '#/components/schemas/AISettings'}
@@ -873,3 +923,17 @@ components:
     TcasRowResult: {type: object, properties: {row: {type: integer}, id: {type: [string, 'null']}, result: {type: string, enum: [created, updated, cancelled, unchanged, outdated, invalid]}, error: {type: object}}}
     TcasReminder: {type: object, properties: {offset: {type: string}, social_account_id: {type: string, format: uuid}, planned_at: {type: [string, 'null']}, status: {type: string, enum: [planned, needs_review, paused, cancelled]}, reason: {type: [string, 'null']}, post_id: {type: [string, 'null']}}}
     TcasProgram: {type: object, properties: {id: {type: string, format: uuid}, brand_id: {type: string, format: uuid}, university: {type: string}, faculty: {type: string}, program: {type: string}, tcas_year: {type: integer}, tcas_round: {type: string}, announcement_url: {type: string}, article_url: {type: [string, 'null']}, verification_status: {type: string, enum: [unverified, verified, changed, cancelled]}, source_updated_at: {type: [string, 'null']}, notes: {type: string}, data_version: {type: string}, application_start_date: {type: [string, 'null']}, application_end_date: {type: string}, application_end_time: {type: [string, 'null']}, reminders: {type: array, items: {$ref: '#/components/schemas/TcasReminder'}}}}
+    AiModel: {type: object, required: [name], properties: {name: {type: string}, input_usd_per_mtok: {type: number}, output_usd_per_mtok: {type: number}, usd_thb: {type: number}}}
+    AiProvider: {type: object, properties: {id: {type: string, format: uuid}, provider: {type: string, enum: [openai, anthropic, gemini, openai_compatible, local]}, name: {type: string}, base_url: {type: [string, 'null']}, has_api_key: {type: boolean}, models: {type: array, items: {$ref: '#/components/schemas/AiModel'}}, default_model: {type: string}, is_default: {type: boolean}, enabled: {type: boolean}}}
+    AiProviderInput: {type: object, properties: {provider: {type: string, enum: [openai, anthropic, gemini, openai_compatible, local]}, name: {type: string}, base_url: {type: string}, api_key: {type: string, writeOnly: true}, models: {type: array, items: {$ref: '#/components/schemas/AiModel'}}, default_model: {type: string}, is_default: {type: boolean}, enabled: {type: boolean}}}
+    AiGenerate: {type: object, required: [brand_id, task], properties: {brand_id: {type: string, format: uuid}, task: {type: string, enum: [caption, rewrite, shorten, expand, hashtags, cta, first_comment, image_prompt, reel_script, content_calendar, repurpose]}, text: {type: string}, instructions: {type: string}, platform: {type: string}, article_id: {type: string, format: uuid}}}
+    AiIssue: {type: object, properties: {kind: {type: string, enum: [date, time, number, url, forbidden_word]}, text: {type: string}}}
+    AiResult: {type: object, properties: {text: {type: string}, issues: {type: array, items: {$ref: '#/components/schemas/AiIssue'}}, needs_review: {type: boolean}, ai_generated: {type: boolean}, provider: {type: string}, model: {type: string}, truncated: {type: boolean}, cost_usd: {type: [number, 'null']}, cost_thb: {type: [number, 'null'], description: display only}, usage_id: {type: string, format: uuid}}}
+    AiUsageRow: {type: object, properties: {brand_id: {type: [string, 'null']}, provider: {type: string}, model: {type: string}, task: {type: string}, status: {type: string}, calls: {type: integer}, input_tokens: {type: integer}, output_tokens: {type: integer}, cost_usd: {type: [number, 'null']}, cost_thb: {type: [number, 'null']}, unknown_cost_calls: {type: integer}}}
+    AutomationRule: {type: object, required: [brand_id, name, trigger_type, actions], properties: {brand_id: {type: string, format: uuid}, name: {type: string}, description: {type: string}, trigger_type: {type: string, enum: [article_published, article_updated, article_unpublished, scheduled_time, deadline_approaching, post_published, post_failed, token_expiring]}, trigger_config: {type: object}, conditions: {type: array, items: {type: object}}, actions: {type: array, items: {type: object}}, max_runs_per_hour: {type: integer}, paused: {type: boolean}}}
+    Automation: {type: object, properties: {id: {type: string, format: uuid}, brand_id: {type: string, format: uuid}, name: {type: string}, description: {type: string}, trigger_type: {type: string, enum: [article_published, article_updated, article_unpublished, scheduled_time, deadline_approaching, post_published, post_failed, token_expiring]}, trigger_config: {type: object}, conditions: {type: array, items: {type: object}}, actions: {type: array, items: {type: object}}, status: {type: string}, max_runs_per_hour: {type: integer}, version: {type: integer}, last_run_at: {type: [string, 'null']}}}
+    AutomationSample: {type: object, properties: {article_id: {type: string, format: uuid}, post_id: {type: string, format: uuid}}}
+    AutomationDryRun: {type: object, properties: {would_run: {type: boolean}, reason: {type: string}, checks: {type: array, items: {type: object}}, steps: {type: array, items: {type: object}}}}
+    AutomationRun: {type: object, properties: {id: {type: string, format: uuid}, trigger: {type: string}, status: {type: string}, automation_version: {type: integer}, output: {type: object}, error: {type: [string, 'null']}, started_at: {type: string}, finished_at: {type: [string, 'null']}}}
+    AutomationWebhook: {type: object, properties: {id: {type: string, format: uuid}, brand_id: {type: [string, 'null']}, name: {type: string}, url: {type: string}, failure_count: {type: integer}, secret: {type: string, description: Only in the create response}}}
+    AutomationWebhookInput: {type: object, required: [brand_id, name, url], properties: {brand_id: {type: string, format: uuid}, name: {type: string}, url: {type: string}}}

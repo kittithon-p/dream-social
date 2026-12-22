@@ -7,6 +7,7 @@ import { useRouter } from 'next/navigation'
 import { useMemo, useState } from 'react'
 import { toast } from 'sonner'
 
+import { Rich } from '@/lib/i18n/rich'
 import { useApp } from '@/components/app/app-context'
 import { ConfirmDialog } from '@/components/common/confirm-dialog'
 import { ErrorState, LoadingState } from '@/components/common/states'
@@ -227,8 +228,8 @@ export function PostDetailContent({ detail, onClose }: { detail: PostDetail; onC
                 </div>
                 <div className="flex flex-wrap gap-x-3 gap-y-1 text-xs text-muted-foreground">
                   <span>{(dict.formats as Record<string, string>)[target.content_format] ?? target.content_format}</span>
-                  {target.scheduled_at ? <span>{t(dict.postDetail.scheduledFor, { time: '' })}<Time value={target.scheduled_at} className="tabular" /></span> : null}
-                  {target.published_at ? <span>{t(dict.postDetail.publishedAt, { time: '' })}<Time value={target.published_at} className="tabular" /></span> : null}
+                  {target.scheduled_at ? <span><Rich template={dict.postDetail.scheduledFor} values={{ time: <Time value={target.scheduled_at} className="tabular" /> }} /></span> : null}
+                  {target.published_at ? <span><Rich template={dict.postDetail.publishedAt} values={{ time: <Time value={target.published_at} className="tabular" /> }} /></span> : null}
                   {target.attempt_count > 0 ? <span>{t(dict.postDetail.attempts, { count: target.attempt_count })}</span> : null}
                 </div>
                 {target.last_error_message || target.status_reason ? (

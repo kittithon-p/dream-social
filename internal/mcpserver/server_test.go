@@ -717,7 +717,8 @@ func TestRetryNeverCarriesAHumanDecision(t *testing.T) {
 }
 
 func TestChangeLimitsAndAudit(t *testing.T) {
-	f := newMCPLimited(t, ratelimit.NewMemory())
+	start := time.Now() // a slow run must not cross into the next minute
+	f := newMCPLimited(t, ratelimit.NewMemoryAt(func() time.Time { return start }))
 	token, _ := f.token(allScopes, nil)
 	s := f.connect(token, "")
 	id := f.humanPost("limits")

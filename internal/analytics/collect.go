@@ -51,6 +51,11 @@ type CollectorOptions struct {
 	Enabled bool
 	// PaidReads also collects from platforms that bill per read (X).
 	PaidReads bool
+	// CollectPinterest collects and keeps Pinterest numbers. Pinterest's guidelines forbid storing API data except
+	// campaign analytics, so the operator has to decide that their use is covered.
+	CollectPinterest bool
+	// RetentionDays is how long snapshots are kept (0 means DefaultRetentionDays).
+	RetentionDays int
 	// SimulateMock fills mock accounts with invented numbers, stored with is_simulated=true.
 	SimulateMock bool
 	// DailyBudget overrides the daily call cap per provider.
@@ -118,6 +123,22 @@ func misses(lastCode *string, failures int32) int32 {
 // missWaits spreads the questions about a missing post over more than two days before giving up: an empty answer often
 // only means the platform is still processing or reviewing the post.
 var missWaits = []time.Duration{time.Hour, 6 * time.Hour, 24 * time.Hour, 24 * time.Hour}
+
+// missSpan is the shortest time between the first miss and the one that gives up.
+func missSpan() (total time.Duration) {
+	for _, w := range missWaits {
+		total += w
+	}
+	return total
+}
+
+func (c *Collector) accountAnswered(ctx context.Context, q *store.Queries, j job, since time.Time) bool {
+	ok, err := q.AnlAccountAnswered(ctx, store.AnlAccountAnsweredParams{SocialAccountID: j.accountID, PostTargetID: j.subject, Since: since})
+	if err != nil {
+		c.warn(ctx, j, "state_unreadable", err)
+	}
+	return err == nil && ok
+}
 
 type outcome struct {
 	next     time.Time
@@ -192,6 +213,12 @@ func (c *Collector) CollectDue(ctx context.Context) (CollectReport, error) {
 			Done: out.done}); err != nil {
 			return rep, err
 		}
+		if out.done && out.code == codePostGone {
+			// The platform no longer has the post: its numbers go too.
+			if err := q.AnlDeleteTargetSnapshots(context.WithoutCancel(ctx), j.subject); err != nil {
+				return rep, err
+			}
+		}
 	}
 	return rep, nil
 }
@@ -201,7 +228,7 @@ func (c *Collector) providers() (map[string]bool, []string) {
 	real := map[string]bool{}
 	if c.Options.Enabled {
 		for p := range c.Sources {
-			if p != social.X || c.Options.PaidReads {
+			if (p != social.X || c.Options.PaidReads) && (p != social.Pinterest || c.Options.CollectPinterest) {
 				real[p] = true
 			}
 		}
@@ -224,6 +251,16 @@ func (c *Collector) due(ctx context.Context, q *store.Queries, now time.Time, pr
 		Providers: providers, PerAccount: maxCallsPerAccount, RowLimit: 4 * maxCallsPerTick})
 	if err != nil {
 		return nil, err
+	}
+	if slices.Contains(providers, social.YouTube) {
+		rechecks, err := q.AnlDueRechecks(ctx, store.AnlDueRechecksParams{PublishedBefore: now.Add(-collectWindow), Now: now,
+			VerifiedBefore: now.Add(-youTubeRecheckAfter), RowLimit: maxCallsPerAccount})
+		if err != nil {
+			return nil, err
+		}
+		for _, r := range rechecks {
+			posts = append(posts, store.AnlDuePostsRow(r))
+		}
 	}
 	queues := map[uuid.UUID][]job{}
 	var order []uuid.UUID
@@ -319,19 +356,26 @@ func (c *Collector) run(ctx context.Context, q *store.Queries, j job, rep *Colle
 	if called && !j.simulated {
 		c.recordUsage(ctx, q, j, err, now)
 	}
-	// missing records one answer that did not list the post.
+	// missing records one answer that did not list the post. Giving up also deletes its numbers, so it additionally
+	// needs real data from the same account since the first miss.
 	missing := func() {
-		if int(j.misses) >= len(missWaits) {
+		if int(j.misses) >= len(missWaits) && c.accountAnswered(ctx, q, j, now.Add(-missSpan())) {
 			out.done, out.code, out.failures = true, codePostGone, j.misses+1
 			return
 		}
 		rep.Failed++
-		out.code, out.failures, out.next = codePostGone, j.misses+1, now.Add(missWaits[j.misses])
+		out.code, out.failures, out.next = codePostGone, j.misses+1, now.Add(missWaits[min(int(j.misses), len(missWaits)-1)])
 	}
 	var se *social.Error
 	switch {
 	case err == nil:
 		if empty {
+			// The post was seen, which is what YouTube's 30-day verification asks for.
+			if j.kind == "post" {
+				if err := q.AnlTouchSnapshots(context.WithoutCancel(ctx), store.AnlTouchSnapshotsParams{FetchedAt: now, PostTargetID: j.subject}); err != nil {
+					c.warn(ctx, j, "save_failed", err)
+				}
+			}
 			return out, called, nil
 		}
 		if err := c.save(context.WithoutCancel(ctx), q, j, post, acct, now); err != nil {
@@ -354,8 +398,6 @@ func (c *Collector) run(ctx context.Context, q *store.Queries, j job, rep *Colle
 			until := quotaReset(j.provider, se, now)
 			fail("rate_limited", until.Sub(now))
 			return out, called, &until
-		case se.HTTPStatus == 404 && j.kind == "post":
-			missing()
 		case se.Kind == social.AuthExpired:
 			fail("auth_expired", 6*time.Hour)
 		case se.Kind == social.Permanent:

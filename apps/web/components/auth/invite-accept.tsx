@@ -122,7 +122,7 @@ function InviteBody({ token, invitation, signedInEmail }: { token: string; invit
         </div>
         {invitation.expires_at ? (
           <div className="flex justify-between gap-4">
-            <dt className="text-muted-foreground">{t(dict.auth.inviteExpires, { date: '' }).trim()}</dt>
+            <dt className="text-muted-foreground">{dict.auth.inviteExpiresLabel}</dt>
             <dd>{formatDateTime(invitation.expires_at, { locale, timeZone: DEFAULT_TIMEZONE })}</dd>
           </div>
         ) : null}

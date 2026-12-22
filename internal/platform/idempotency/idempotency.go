@@ -5,6 +5,7 @@ package idempotency
 
 import (
 	"bytes"
+	"context"
 	"crypto/sha256"
 	"encoding/json"
 	"io"
@@ -41,6 +42,9 @@ type recorder struct {
 	sensitive bool
 	buf       bytes.Buffer
 }
+
+// Unwrap lets http.ResponseController reach the connection (deadlines, flushing).
+func (r *recorder) Unwrap() http.ResponseWriter { return r.ResponseWriter }
 
 func (r *recorder) WriteHeader(code int) {
 	if r.status == 0 {
@@ -106,6 +110,8 @@ func Middleware(pool *pgxpool.Pool) func(http.Handler) http.Handler {
 			}
 			rec := &recorder{ResponseWriter: w}
 			next.ServeHTTP(rec, r)
+			// A slow handler can outlive the request context; the key must still be completed or released.
+			ctx = context.WithoutCancel(ctx)
 			// Only definitive outcomes are cached; 5xx and 429 release the key so the client can retry.
 			if rec.status >= 500 || rec.status == http.StatusTooManyRequests || rec.status == 0 {
 				_ = q.DeleteIdempotencyKey(ctx, row.ID)

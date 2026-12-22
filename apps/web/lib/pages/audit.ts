@@ -1,11 +1,8 @@
-import type { AppLocale } from '@/lib/i18n'
-import { enAudit } from '@/lib/i18n/en-audit'
-import { thAudit } from '@/lib/i18n/th-audit'
+import type { Dictionary } from '@/lib/i18n'
 
 /** Human label of an action code, or null when this build does not know it (show the code). */
-export function actionLabel(action: string, locale: AppLocale): string | null {
-  const labels = locale === 'en' ? enAudit : thAudit
-  return Object.hasOwn(labels, action) ? (labels[action] ?? null) : null
+export function actionLabel(action: string, labels: Dictionary['audit']): string | null {
+  return Object.hasOwn(labels, action) ? ((labels as Record<string, string>)[action] ?? null) : null
 }
 
 const NAME_KEYS = ['name', 'title', 'filename', 'client_name', 'email'] as const

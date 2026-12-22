@@ -2,12 +2,14 @@ package publishing
 
 import (
 	"context"
+	"encoding/json"
 	"strconv"
 	"strings"
 	"sync"
 	"testing"
 	"time"
 
+	"github.com/kittithon-p/dream-social/internal/locales"
 	"github.com/kittithon-p/dream-social/internal/notify"
 	"github.com/kittithon-p/dream-social/internal/social"
 	"github.com/kittithon-p/dream-social/internal/store"
@@ -114,9 +116,21 @@ func TestExpiryWarningsOncePerDateAndLeadTime(t *testing.T) {
 	if n == 0 {
 		t.Fatal("no warning")
 	}
+	// Stored in English; each reader gets their own language when listing and by e-mail.
+	if !strings.HasPrefix(body, "Access to ") {
+		t.Fatalf("stored text = %q", body)
+	}
+	var raw []byte
+	if err := e.f.Pool.QueryRow(e.ctx, "SELECT data -> 'params' FROM notifications WHERE type = 'token_expiring' LIMIT 1").Scan(&raw); err != nil {
+		t.Fatal(err)
+	}
+	var params map[string]any
+	if err := json.Unmarshal(raw, &params); err != nil {
+		t.Fatal(err)
+	}
 	year := time.Now().Add(6*24*time.Hour).Year() + 543
-	if !strings.Contains(body, "/"+strconv.Itoa(year)) {
-		t.Fatalf("no Buddhist year: %q", body)
+	if thai, ok := locales.T("th", "notify.token_expiring.body", params, "Asia/Bangkok"); !ok || !strings.Contains(thai, "/"+strconv.Itoa(year)) {
+		t.Fatalf("no Buddhist year: %q", thai)
 	}
 	if _, refreshes := stub.counts(); refreshes != 0 {
 		t.Fatal("called Refresh without a refresh token while still valid: that would flag the account")

@@ -5,6 +5,7 @@ import { Loader2 } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from 'sonner'
 
+import { Rich } from '@/lib/i18n/rich'
 import { useApp } from '@/components/app/app-context'
 import { ConfirmDialog } from '@/components/common/confirm-dialog'
 import { GettingStarted } from '@/components/onboarding/getting-started'
@@ -135,14 +136,12 @@ function AccountRow({ account, canManage }: { account: SocialAccount; canManage:
           </span>
           {account.credential?.expires_at ? (
             <span>
-              {t(copy.tokenExpires, { time: '' })}
-              <Time value={account.credential.expires_at} />
+              <Rich template={copy.tokenExpires} values={{ time: <Time value={account.credential.expires_at} /> }} />
             </span>
           ) : null}
           {account.rate_limited_until ? (
             <span>
-              {t(copy.rateLimitedUntil, { time: '' })}
-              <Time value={account.rate_limited_until} />
+              <Rich template={copy.rateLimitedUntil} values={{ time: <Time value={account.rate_limited_until} /> }} />
             </span>
           ) : null}
         </p>

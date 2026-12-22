@@ -229,7 +229,7 @@ func TestBrandCRUDAndValidation(t *testing.T) {
 		t.Fatalf("brand = %v", b)
 	}
 	c.do("POST", wsPath(ws, "/brands"), brandBody("SunnyBooks")).expectErr(t, 422, "validation_failed") // duplicate slug
-	upd := data[map[string]any](t, c.do("PATCH", wsPath(ws, "/brands/"+id), map[string]any{"ai_settings": map[string]any{"tone_of_voice": "เป็นกันเอง", "forbidden_words": []string{"รับประกัน 100%"}, "monthly_budget_thb": 500}}).expect(t, 200))
+	upd := data[map[string]any](t, c.do("PATCH", wsPath(ws, "/brands/"+id), map[string]any{"ai_settings": map[string]any{"tone_of_voice": "เป็นกันเอง", "forbidden_words": []string{"รับประกัน 100%"}, "monthly_budget_usd": 500}}).expect(t, 200))
 	if upd["ai_settings"].(map[string]any)["tone_of_voice"] != "เป็นกันเอง" {
 		t.Fatalf("update = %v", upd)
 	}

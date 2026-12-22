@@ -7,6 +7,8 @@ import (
 	"context"
 	"encoding/json"
 	"fmt"
+	"log/slog"
+	"maps"
 	"net/http"
 	"slices"
 	"strings"
@@ -17,6 +19,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/kittithon-p/dream-social/internal/identity"
+	"github.com/kittithon-p/dream-social/internal/locales"
 	"github.com/kittithon-p/dream-social/internal/outbox"
 	"github.com/kittithon-p/dream-social/internal/platform/httpx"
 	"github.com/kittithon-p/dream-social/internal/platform/mail"
@@ -68,12 +71,29 @@ type Message struct {
 	Body        string
 	LinkPath    string
 	Data        map[string]any
+	// Code and Params name a catalogue message (notify.<code>.title/body). It is rendered again for every reader in
+	// their language; Title and Body are stored in English for anything that cannot render it. Codes and parameter
+	// names are stored data: add new ones, never rename or change their meaning.
+	Code   string
+	Params map[string]any
 }
 
 // Send creates one row per distinct recipient (skipping exclude) and queues e-mails for critical messages.
 func (n *Notifier) Send(ctx context.Context, q *store.Queries, m Message, recipients []uuid.UUID, exclude ...uuid.UUID) (int, error) {
 	if m.Severity == "" {
 		m.Severity = SeverityInfo
+	}
+	if m.Code != "" {
+		if title, body, ok := render(m.Code, m.Params, locales.Default, "UTC"); ok {
+			m.Title, m.Body = title, body
+		} else if m.Title == "" {
+			slog.WarnContext(ctx, "notification code does not render", "code", m.Code)
+			m.Title = m.Code
+		}
+		if m.Data == nil {
+			m.Data = map[string]any{}
+		}
+		m.Data["code"], m.Data["params"] = m.Code, m.Params
 	}
 	data, err := json.Marshal(m.Data)
 	if err != nil || m.Data == nil {
@@ -110,12 +130,18 @@ func (n *Notifier) email(ctx context.Context, q *store.Queries, row store.Notifi
 	if err != nil {
 		return err
 	}
-	body := m.Body
+	subject, body := m.Title, m.Body
+	if m.Code != "" {
+		if title, text, ok := render(m.Code, m.Params, u.Locale, u.Timezone); ok {
+			subject, body = title, text
+		}
+	}
+	subject = strings.NewReplacer("\r", " ", "\n", " ").Replace(subject)
 	if m.LinkPath != "" && n.AppURL != "" {
 		body += "\n\n" + n.AppURL + m.LinkPath
 	}
 	ws := m.WorkspaceID
-	if err := outbox.EnqueueEmail(ctx, q, n.Keys, &ws, mail.Message{To: u.Email, Subject: "[Dream Social] " + m.Title, Body: body}); err != nil {
+	if err := outbox.EnqueueEmail(ctx, q, n.Keys, &ws, mail.Message{To: u.Email, Subject: "[Dream Social] " + subject, Body: body}); err != nil {
 		return err
 	}
 	return q.MarkNotificationEmailed(ctx, row.ID)
@@ -128,6 +154,30 @@ func Members(ctx context.Context, q *store.Queries, workspaceID, brandID uuid.UU
 
 func postLink(postID uuid.UUID) string { return "/posts/" + postID.String() }
 
+// render writes the title and body of a catalogue message for one reader.
+func render(code string, params map[string]any, locale, zone string) (title, body string, ok bool) {
+	p := maps.Clone(params)
+	if v, has := p["title"]; has && v == "" {
+		p["title"], _ = locales.T(locale, "notify.untitled", nil, "")
+	}
+	title, ok = locales.T(locale, "notify."+code+".title", p, zone)
+	if !ok {
+		return "", "", false
+	}
+	if body, ok = locales.T(locale, "notify."+code+".body", p, zone); !ok {
+		return "", "", false
+	}
+	if body == "" {
+		body = title
+	}
+	if comment, _ := p["comment"].(string); comment != "" {
+		if line, found := locales.T(locale, "notify.approval_decided.comment", p, zone); found {
+			body += "\n" + line
+		}
+	}
+	return title, body, true
+}
+
 // ApprovalRequested notifies every reviewer of the brand (posts.approve) except the submitter.
 func (n *Notifier) ApprovalRequested(ctx context.Context, q *store.Queries, workspaceID, brandID, postID uuid.UUID, title string, submitter *uuid.UUID) (int, error) {
 	users, err := Members(ctx, q, workspaceID, brandID, rbac.PermPostsApprove)
@@ -139,38 +189,30 @@ func (n *Notifier) ApprovalRequested(ctx context.Context, q *store.Queries, work
 		exclude = append(exclude, *submitter)
 	}
 	b := brandID
-	return n.Send(ctx, q, Message{WorkspaceID: workspaceID, BrandID: &b, Type: TypeApprovalRequested, Severity: SeverityWarning,
-		Title: "มีโพสต์รออนุมัติ: " + titleOr(title), Body: "โพสต์ \"" + titleOr(title) + "\" ถูกส่งมาให้ตรวจและอนุมัติ", LinkPath: postLink(postID),
-		Data: map[string]any{"post_id": postID}}, users, exclude...)
+	return n.Send(ctx, q, Message{WorkspaceID: workspaceID, BrandID: &b, Type: TypeApprovalRequested, Severity: SeverityWarning, LinkPath: postLink(postID),
+		Code: "approval_requested", Params: map[string]any{"title": strings.TrimSpace(title)}, Data: map[string]any{"post_id": postID}}, users, exclude...)
 }
 
 // ApprovalDecided tells the submitter (and post creator) about a decision: approved, rejected, changes_requested,
 // revoked or auto_approved.
 func (n *Notifier) ApprovalDecided(ctx context.Context, q *store.Queries, workspaceID, brandID, postID uuid.UUID, title, decision, comment string, recipients []uuid.UUID, actor *uuid.UUID) (int, error) {
-	th := map[string]string{"approved": "อนุมัติแล้ว", "rejected": "ถูกปฏิเสธ", "changes_requested": "ขอให้แก้ไข", "revoked": "ถูกถอนการอนุมัติ", "auto_approved": "อนุมัติอัตโนมัติ"}[decision]
-	if th == "" {
-		th = decision
-	}
 	sev := SeverityInfo
 	if decision == "rejected" || decision == "changes_requested" || decision == "revoked" {
 		sev = SeverityWarning
-	}
-	body := "โพสต์ \"" + titleOr(title) + "\" " + th
-	if comment != "" {
-		body += "\nความเห็น: " + comment
 	}
 	var exclude []uuid.UUID
 	if actor != nil {
 		exclude = append(exclude, *actor)
 	}
 	b := brandID
-	return n.Send(ctx, q, Message{WorkspaceID: workspaceID, BrandID: &b, Type: TypeApprovalDecided, Severity: sev, Title: "ผลการอนุมัติ: " + th, Body: body,
-		LinkPath: postLink(postID), Data: map[string]any{"post_id": postID, "decision": decision}}, recipients, exclude...)
+	return n.Send(ctx, q, Message{WorkspaceID: workspaceID, BrandID: &b, Type: TypeApprovalDecided, Severity: sev, LinkPath: postLink(postID),
+		Code: "approval_decided." + decision, Params: map[string]any{"title": strings.TrimSpace(title), "comment": comment},
+		Data: map[string]any{"post_id": postID, "decision": decision}}, recipients, exclude...)
 }
 
 // PublishResult implements the publishing engine's Notifier interface. status is PUBLISHED, PARTIALLY_PUBLISHED,
-// FAILED or UNKNOWN; detail is a Thai message. Failures go to everyone who can schedule posts in the brand (critical,
-// e-mailed when enabled); successes only to the post's creator.
+// FAILED or UNKNOWN; detail is the stored status reason. Failures go to everyone who can schedule posts in the brand
+// (critical, e-mailed when enabled); successes only to the post's creator.
 func (n *Notifier) PublishResult(ctx context.Context, q *store.Queries, workspaceID, brandID, postID, targetID uuid.UUID, status, detail string) error {
 	post, err := q.GetPost(ctx, store.GetPostParams{WorkspaceID: workspaceID, ID: postID})
 	if err != nil {
@@ -181,18 +223,18 @@ func (n *Notifier) PublishResult(ctx context.Context, q *store.Queries, workspac
 		creator = append(creator, *post.CreatedByUserID)
 	}
 	b := brandID
-	m := Message{WorkspaceID: workspaceID, BrandID: &b, LinkPath: postLink(postID), Body: detail,
+	m := Message{WorkspaceID: workspaceID, BrandID: &b, LinkPath: postLink(postID), Params: map[string]any{"title": strings.TrimSpace(post.Title), "detail": detail},
 		Data: map[string]any{"post_id": postID, "target_id": targetID, "status": status}}
 	recipients := creator
 	switch status {
 	case "PUBLISHED":
-		m.Type, m.Severity, m.Title = TypePostPublished, SeverityInfo, "เผยแพร่สำเร็จ: "+titleOr(post.Title)
+		m.Type, m.Severity, m.Code = TypePostPublished, SeverityInfo, "post_published"
 	case "PARTIALLY_PUBLISHED":
-		m.Type, m.Severity, m.Title = TypePostFailed, SeverityWarning, "เผยแพร่ได้บางบัญชี: "+titleOr(post.Title)
+		m.Type, m.Severity, m.Code = TypePostFailed, SeverityWarning, "post_partial"
 	case "FAILED":
-		m.Type, m.Severity, m.Title = TypePostFailed, SeverityCritical, "เผยแพร่ไม่สำเร็จ: "+titleOr(post.Title)
+		m.Type, m.Severity, m.Code = TypePostFailed, SeverityCritical, "post_failed"
 	case "UNKNOWN":
-		m.Type, m.Severity, m.Title = TypePostUnknown, SeverityCritical, "ไม่ทราบผลการเผยแพร่ (ต้องตรวจสอบ): "+titleOr(post.Title)
+		m.Type, m.Severity, m.Code = TypePostUnknown, SeverityCritical, "post_unknown"
 	default:
 		return nil
 	}
@@ -203,62 +245,28 @@ func (n *Notifier) PublishResult(ctx context.Context, q *store.Queries, workspac
 		}
 		recipients = append(recipients, others...)
 	}
-	if m.Body == "" {
-		m.Body = m.Title
-	}
 	_, err = n.Send(ctx, q, m, recipients)
 	return err
-}
-
-// FormatDateTime writes t for one reader: in their time zone (UTC when unknown), with the Buddhist year in Thai only.
-func FormatDateTime(t time.Time, zone, locale string) string {
-	loc, err := time.LoadLocation(zone)
-	if err != nil || zone == "" || zone == "Local" {
-		loc = time.UTC
-	}
-	l := t.In(loc)
-	if locale == "th" {
-		return fmt.Sprintf("%02d/%02d/%d %02d:%02d น. (%s)", l.Day(), int(l.Month()), l.Year()+543, l.Hour(), l.Minute(), loc)
-	}
-	return l.Format("2 Jan 2006 15:04") + " (" + loc.String() + ")"
 }
 
 // ExpiryDate identifies the day of an expiry, whoever reads about it.
 func ExpiryDate(t time.Time) string { return t.UTC().Format(time.DateOnly) }
 
-// TokenExpiring warns account managers of the brand that a connection must be reconnected before expiresAt, each in
-// their own language and time zone.
+// TokenExpiring warns account managers of the brand that a connection must be reconnected before expiresAt.
 func (n *Notifier) TokenExpiring(ctx context.Context, q *store.Queries, workspaceID, brandID, accountID uuid.UUID, accountName, provider string, expiresAt time.Time, daysBefore int) (int, error) {
 	users, err := Members(ctx, q, workspaceID, brandID, rbac.PermSocialAccountsManage)
 	if err != nil {
 		return 0, err
 	}
 	b := brandID
-	sent := 0
-	for _, id := range users {
-		u, err := q.GetUserByID(ctx, id)
-		if err != nil {
-			return sent, err
-		}
-		when := FormatDateTime(expiresAt, u.Timezone, u.Locale)
-		title := "The connection of " + accountName + " is about to expire"
-		body := "Access to " + accountName + " (" + provider + ") expires on " + when + ". Please reconnect the account."
-		if u.Locale == "th" {
-			title = "การเชื่อมต่อ " + accountName + " ใกล้หมดอายุ"
-			body = "สิทธิ์เข้าถึงบัญชี " + accountName + " (" + provider + ") จะหมดอายุ " + when + " กรุณาเชื่อมต่อใหม่"
-		}
-		k, err := n.Send(ctx, q, Message{WorkspaceID: workspaceID, BrandID: &b, Type: TypeTokenExpiring, Severity: SeverityCritical, Title: title, Body: body,
-			LinkPath: "/social-accounts/" + accountID.String(), Data: map[string]any{"social_account_id": accountID, "expires_at": expiresAt,
-				"expiry_date": ExpiryDate(expiresAt), "days_before": daysBefore}}, []uuid.UUID{id})
-		sent += k
-		if err != nil {
-			return sent, err
-		}
-	}
-	return sent, nil
+	return n.Send(ctx, q, Message{WorkspaceID: workspaceID, BrandID: &b, Type: TypeTokenExpiring, Severity: SeverityCritical,
+		LinkPath: "/social-accounts/" + accountID.String(), Code: "token_expiring",
+		Params: map[string]any{"account": accountName, "provider": provider, "at": expiresAt.UTC().Format(time.RFC3339)},
+		Data:   map[string]any{"social_account_id": accountID, "expires_at": expiresAt, "expiry_date": ExpiryDate(expiresAt), "days_before": daysBefore}}, users)
 }
 
-// AccountDisconnected tells account managers that an account needs to be reconnected.
+// AccountDisconnected tells account managers that an account needs to be reconnected. reason is kept in the data; the
+// text is the same for every cause.
 func (n *Notifier) AccountDisconnected(ctx context.Context, q *store.Queries, workspaceID, brandID, accountID uuid.UUID, accountName, reason string) (int, error) {
 	users, err := Members(ctx, q, workspaceID, brandID, rbac.PermSocialAccountsManage)
 	if err != nil {
@@ -266,15 +274,8 @@ func (n *Notifier) AccountDisconnected(ctx context.Context, q *store.Queries, wo
 	}
 	b := brandID
 	return n.Send(ctx, q, Message{WorkspaceID: workspaceID, BrandID: &b, Type: TypeAccountDisconnected, Severity: SeverityCritical,
-		Title: "ต้องเชื่อมต่อบัญชี " + accountName + " ใหม่", Body: reason, LinkPath: "/social-accounts/" + accountID.String(),
-		Data: map[string]any{"social_account_id": accountID}}, users)
-}
-
-func titleOr(t string) string {
-	if strings.TrimSpace(t) == "" {
-		return "(ไม่มีชื่อ)"
-	}
-	return t
+		LinkPath: "/social-accounts/" + accountID.String(), Code: "account_disconnected", Params: map[string]any{"account": accountName},
+		Data: map[string]any{"social_account_id": accountID, "reason": reason}}, users)
 }
 
 func clip(s string, n int) string {
@@ -305,6 +306,21 @@ type DTO struct {
 	CreatedAt time.Time       `json:"created_at"`
 }
 
+// localized renders a stored notification in the reader's language; rows without a code (and codes or parameters this
+// version cannot render) show the stored text.
+func localized(x store.Notification, locale, zone string) (title, body string) {
+	var data struct {
+		Code   string         `json:"code"`
+		Params map[string]any `json:"params"`
+	}
+	if json.Unmarshal(x.Data, &data) == nil && data.Code != "" {
+		if t, b, ok := render(data.Code, data.Params, locale, zone); ok {
+			return t, b
+		}
+	}
+	return x.Title, x.Body
+}
+
 func (n *Notifier) handleList(w http.ResponseWriter, r *http.Request) error {
 	ctx := r.Context()
 	a := identity.AccessFrom(ctx)
@@ -324,7 +340,8 @@ func (n *Notifier) handleList(w http.ResponseWriter, r *http.Request) error {
 		if x.ReadAt == nil {
 			unreadCount++
 		}
-		out = append(out, DTO{ID: x.ID, BrandID: x.BrandID, Type: x.Type, Severity: x.Severity, Title: x.Title, Body: x.Body, LinkPath: x.LinkPath, Data: x.Data,
+		title, body := localized(x, p.Locale, p.Timezone)
+		out = append(out, DTO{ID: x.ID, BrandID: x.BrandID, Type: x.Type, Severity: x.Severity, Title: title, Body: body, LinkPath: x.LinkPath, Data: x.Data,
 			ReadAt: x.ReadAt, CreatedAt: x.CreatedAt})
 	}
 	total, err := q.CountUnreadNotifications(ctx, store.CountUnreadNotificationsParams{WorkspaceID: a.WorkspaceID, UserID: p.UserID})

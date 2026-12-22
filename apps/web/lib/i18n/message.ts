@@ -118,6 +118,7 @@ export function formatMessage(source: string, values: MessageValues, intl: strin
           if (Number.isNaN(date.getTime())) return String(value)
           return new Intl.DateTimeFormat(intl, node.type === 'date' ? { dateStyle: 'medium' } : { dateStyle: 'medium', timeStyle: 'short' }).format(date)
         }
+        if (!('cases' in node)) return String(value)
         if (node.type === 'select') return render(node.cases[String(value)] ?? node.cases.other ?? [], pound)
         const count = Number(value)
         const chosen = node.cases[`=${count}`] ?? node.cases[new Intl.PluralRules(intl).select(count)] ?? node.cases.other ?? []

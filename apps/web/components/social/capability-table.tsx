@@ -2,7 +2,7 @@
 
 import { useI18n } from '@/components/providers/i18n-provider'
 import type { CapabilityMatrix } from '@/lib/api/content-schemas'
-import { capabilityReason, providerLabel } from '@/lib/composer/capabilities'
+import { capabilityTitle, providerLabel } from '@/lib/composer/capabilities'
 import { formatPlainDate } from '@/lib/datetime'
 
 export function CapabilityTable({ matrix }: { matrix: CapabilityMatrix }) {
@@ -37,7 +37,7 @@ export function CapabilityTable({ matrix }: { matrix: CapabilityMatrix }) {
                 {keys.map((key) => {
                   const capability = platform.capabilities[key]
                   return (
-                    <td key={key} className="py-2 pe-3" title={capability ? capabilityReason(capability, locale, '') || undefined : undefined}>
+                    <td key={key} className="py-2 pe-3" title={capabilityTitle(capability, locale)}>
                       {copy.capabilityStatuses[capability?.status ?? 'unverified']}
                     </td>
                   )

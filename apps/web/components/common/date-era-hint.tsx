@@ -1,5 +1,6 @@
 'use client'
 
+import { intlLocale } from '@/lib/i18n'
 import { useI18n } from '@/components/providers/i18n-provider'
 import { formatPlainDate, isBuddhistEraInput } from '@/lib/datetime'
 
@@ -16,6 +17,7 @@ export function DateEraHint({ value, className }: { value: string; className?: s
       </span>
     )
   }
-  if (locale !== 'th' || !value) return null
+  // Only for interface languages whose calendar differs from the Gregorian one the input takes.
+  if (!value || new Intl.DateTimeFormat(intlLocale(locale)).resolvedOptions().calendar === 'gregory') return null
   return <span className={className ?? 'block text-xs text-muted-foreground'}>{t(dict.dates.eraHint, { date: formatPlainDate(value, locale, 'long-date') })}</span>
 }

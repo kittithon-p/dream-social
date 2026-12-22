@@ -13,6 +13,26 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+const anlAccountAnswered = `-- name: AnlAccountAnswered :one
+SELECT (EXISTS (SELECT 1 FROM analytics_snapshots p WHERE p.social_account_id = $1 AND p.post_target_id <> $2
+          AND p.fetched_at >= $3::timestamptz)
+  OR EXISTS (SELECT 1 FROM account_analytics_snapshots a WHERE a.social_account_id = $1 AND a.fetched_at >= $3::timestamptz))::boolean AS answered
+`
+
+type AnlAccountAnsweredParams struct {
+	SocialAccountID uuid.UUID `json:"social_account_id"`
+	PostTargetID    uuid.UUID `json:"post_target_id"`
+	Since           time.Time `json:"since"`
+}
+
+// Whether the account produced real numbers for something else since a moment.
+func (q *Queries) AnlAccountAnswered(ctx context.Context, arg AnlAccountAnsweredParams) (bool, error) {
+	row := q.db.QueryRow(ctx, anlAccountAnswered, arg.SocialAccountID, arg.PostTargetID, arg.Since)
+	var answered bool
+	err := row.Scan(&answered)
+	return answered, err
+}
+
 const anlCallsSince = `-- name: AnlCallsSince :many
 SELECT provider, COALESCE(sum(units), 0)::bigint AS calls FROM api_usage WHERE operation = 'analytics' AND occurred_at >= $1 GROUP BY provider
 `
@@ -40,6 +60,117 @@ func (q *Queries) AnlCallsSince(ctx context.Context, since time.Time) ([]AnlCall
 		return nil, err
 	}
 	return items, nil
+}
+
+const anlCleanupDisconnectedAccounts = `-- name: AnlCleanupDisconnectedAccounts :execrows
+DELETE FROM account_analytics_snapshots s USING social_accounts a, brands b
+WHERE a.id = s.social_account_id AND b.id = a.brand_id AND (a.deleted_at < $1::timestamptz OR b.deleted_at < $1::timestamptz)
+`
+
+func (q *Queries) AnlCleanupDisconnectedAccounts(ctx context.Context, before time.Time) (int64, error) {
+	result, err := q.db.Exec(ctx, anlCleanupDisconnectedAccounts, before)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const anlCleanupDisconnectedPosts = `-- name: AnlCleanupDisconnectedPosts :execrows
+DELETE FROM analytics_snapshots s USING social_accounts a, brands b
+WHERE a.id = s.social_account_id AND b.id = a.brand_id AND (a.deleted_at < $1::timestamptz OR b.deleted_at < $1::timestamptz)
+`
+
+func (q *Queries) AnlCleanupDisconnectedPosts(ctx context.Context, before time.Time) (int64, error) {
+	result, err := q.db.Exec(ctx, anlCleanupDisconnectedPosts, before)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const anlCleanupGonePosts = `-- name: AnlCleanupGonePosts :execrows
+DELETE FROM analytics_snapshots s USING analytics_fetch_state st
+WHERE st.subject_type = 'post' AND st.subject_id = s.post_target_id AND st.done AND st.last_error_code = 'post_gone'
+`
+
+func (q *Queries) AnlCleanupGonePosts(ctx context.Context) (int64, error) {
+	result, err := q.db.Exec(ctx, anlCleanupGonePosts)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const anlCleanupOldAccounts = `-- name: AnlCleanupOldAccounts :execrows
+DELETE FROM account_analytics_snapshots s USING social_accounts a
+WHERE a.id = s.social_account_id AND s.metric_date < CASE WHEN a.provider = 'linkedin' THEN $1::date ELSE $2::date END
+`
+
+type AnlCleanupOldAccountsParams struct {
+	LinkedinBefore pgtype.Date `json:"linkedin_before"`
+	Before         pgtype.Date `json:"before"`
+}
+
+func (q *Queries) AnlCleanupOldAccounts(ctx context.Context, arg AnlCleanupOldAccountsParams) (int64, error) {
+	result, err := q.db.Exec(ctx, anlCleanupOldAccounts, arg.LinkedinBefore, arg.Before)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const anlCleanupOldPosts = `-- name: AnlCleanupOldPosts :execrows
+DELETE FROM analytics_snapshots s USING social_accounts a
+WHERE a.id = s.social_account_id AND s.metric_date < CASE WHEN a.provider = 'linkedin' THEN $1::date ELSE $2::date END
+`
+
+type AnlCleanupOldPostsParams struct {
+	LinkedinBefore pgtype.Date `json:"linkedin_before"`
+	Before         pgtype.Date `json:"before"`
+}
+
+func (q *Queries) AnlCleanupOldPosts(ctx context.Context, arg AnlCleanupOldPostsParams) (int64, error) {
+	result, err := q.db.Exec(ctx, anlCleanupOldPosts, arg.LinkedinBefore, arg.Before)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const anlCleanupPinterest = `-- name: AnlCleanupPinterest :execrows
+DELETE FROM analytics_snapshots s USING social_accounts a WHERE a.id = s.social_account_id AND a.provider = 'pinterest'
+`
+
+func (q *Queries) AnlCleanupPinterest(ctx context.Context) (int64, error) {
+	result, err := q.db.Exec(ctx, anlCleanupPinterest)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const anlCleanupUnverifiedYouTube = `-- name: AnlCleanupUnverifiedYouTube :execrows
+DELETE FROM analytics_snapshots s USING social_accounts a
+WHERE a.id = s.social_account_id AND a.provider = 'youtube' AND NOT EXISTS (
+  SELECT 1 FROM analytics_snapshots v WHERE v.post_target_id = s.post_target_id AND v.fetched_at >= $1::timestamptz)
+`
+
+// Keeps every row of a post that was verified recently; deletes all rows of the others.
+func (q *Queries) AnlCleanupUnverifiedYouTube(ctx context.Context, verifiedSince time.Time) (int64, error) {
+	result, err := q.db.Exec(ctx, anlCleanupUnverifiedYouTube, verifiedSince)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const anlDeleteTargetSnapshots = `-- name: AnlDeleteTargetSnapshots :exec
+DELETE FROM analytics_snapshots WHERE post_target_id = $1
+`
+
+func (q *Queries) AnlDeleteTargetSnapshots(ctx context.Context, postTargetID uuid.UUID) error {
+	_, err := q.db.Exec(ctx, anlDeleteTargetSnapshots, postTargetID)
+	return err
 }
 
 const anlDueAccounts = `-- name: AnlDueAccounts :many
@@ -198,6 +329,85 @@ func (q *Queries) AnlDuePosts(ctx context.Context, arg AnlDuePostsParams) ([]Anl
 	return items, nil
 }
 
+const anlDueRechecks = `-- name: AnlDueRechecks :many
+SELECT pt.id, pt.workspace_id, pt.brand_id, pt.social_account_id, a.provider, pt.external_post_id, pt.published_at, b.timezone AS brand_timezone,
+  a.external_account_id, a.instance_url, a.username, COALESCE(s.failure_count, 0)::int AS failure_count, s.last_error_code
+FROM post_targets pt
+JOIN social_accounts a ON a.id = pt.social_account_id
+JOIN brands b ON b.id = pt.brand_id
+LEFT JOIN analytics_fetch_state s ON s.subject_type = 'post' AND s.subject_id = pt.id
+WHERE pt.status = 'PUBLISHED' AND pt.external_post_id IS NOT NULL AND a.provider = 'youtube' AND pt.published_at < $1::timestamptz
+  AND a.deleted_at IS NULL AND b.deleted_at IS NULL AND a.status NOT IN ('needs_reconnect', 'disabled')
+  AND (a.rate_limited_until IS NULL OR a.rate_limited_until <= $2::timestamptz)
+  AND (s.subject_id IS NULL OR (NOT s.done AND s.next_attempt_at <= $2::timestamptz))
+  AND (SELECT max(v.fetched_at) FROM analytics_snapshots v WHERE v.post_target_id = pt.id) < $3::timestamptz
+ORDER BY pt.published_at LIMIT $4
+`
+
+type AnlDueRechecksParams struct {
+	PublishedBefore time.Time `json:"published_before"`
+	Now             time.Time `json:"now"`
+	VerifiedBefore  time.Time `json:"verified_before"`
+	RowLimit        int32     `json:"row_limit"`
+}
+
+type AnlDueRechecksRow struct {
+	ID                uuid.UUID  `json:"id"`
+	WorkspaceID       uuid.UUID  `json:"workspace_id"`
+	BrandID           uuid.UUID  `json:"brand_id"`
+	SocialAccountID   uuid.UUID  `json:"social_account_id"`
+	Provider          string     `json:"provider"`
+	ExternalPostID    *string    `json:"external_post_id"`
+	PublishedAt       *time.Time `json:"published_at"`
+	BrandTimezone     string     `json:"brand_timezone"`
+	ExternalAccountID string     `json:"external_account_id"`
+	InstanceUrl       *string    `json:"instance_url"`
+	Username          *string    `json:"username"`
+	FailureCount      int32      `json:"failure_count"`
+	LastErrorCode     *string    `json:"last_error_code"`
+}
+
+// YouTube requires stored statistics to be verified every 30 days: posts past the collection window whose newest
+// snapshot is getting old.
+func (q *Queries) AnlDueRechecks(ctx context.Context, arg AnlDueRechecksParams) ([]AnlDueRechecksRow, error) {
+	rows, err := q.db.Query(ctx, anlDueRechecks,
+		arg.PublishedBefore,
+		arg.Now,
+		arg.VerifiedBefore,
+		arg.RowLimit,
+	)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []AnlDueRechecksRow{}
+	for rows.Next() {
+		var i AnlDueRechecksRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.WorkspaceID,
+			&i.BrandID,
+			&i.SocialAccountID,
+			&i.Provider,
+			&i.ExternalPostID,
+			&i.PublishedAt,
+			&i.BrandTimezone,
+			&i.ExternalAccountID,
+			&i.InstanceUrl,
+			&i.Username,
+			&i.FailureCount,
+			&i.LastErrorCode,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const anlInsertAPIUsage = `-- name: AnlInsertAPIUsage :exec
 INSERT INTO api_usage (workspace_id, brand_id, social_account_id, provider, operation, units, cost_usd_micros, publishing_attempt_id, http_status, occurred_at)
 VALUES ($1, $2, $3, $4, $5, $6, $7,
@@ -321,6 +531,22 @@ func (q *Queries) AnlSaveState(ctx context.Context, arg AnlSaveStateParams) erro
 		arg.LastErrorCode,
 		arg.Done,
 	)
+	return err
+}
+
+const anlTouchSnapshots = `-- name: AnlTouchSnapshots :exec
+UPDATE analytics_snapshots s SET fetched_at = $1 WHERE s.post_target_id = $2
+  AND s.metric_date = (SELECT max(m.metric_date) FROM analytics_snapshots m WHERE m.post_target_id = $2)
+`
+
+type AnlTouchSnapshotsParams struct {
+	FetchedAt    time.Time `json:"fetched_at"`
+	PostTargetID uuid.UUID `json:"post_target_id"`
+}
+
+// A successful answer without numbers still verifies that the post exists.
+func (q *Queries) AnlTouchSnapshots(ctx context.Context, arg AnlTouchSnapshotsParams) error {
+	_, err := q.db.Exec(ctx, anlTouchSnapshots, arg.FetchedAt, arg.PostTargetID)
 	return err
 }
 

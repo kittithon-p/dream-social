@@ -12,7 +12,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { useCalendar } from '@/lib/api/content-hooks'
 import { useAuditLogs, useMembers } from '@/lib/api/hooks'
 import { formatDateTime, monthGrid } from '@/lib/datetime'
-import { intlLocale, type Dictionary } from '@/lib/i18n'
+import { firstDayOfWeek, intlLocale, type Dictionary } from '@/lib/i18n'
 import { dayOfMonth, monthRange } from '@/lib/pages/dashboard'
 import { cn } from '@/lib/utils'
 
@@ -292,11 +292,12 @@ function MiniCalendar() {
     const day = dayOfMonth(item.at, user.timezone)
     postsPerDay.set(day, (postsPerDay.get(day) ?? 0) + 1)
   }
-  const grid = monthGrid(now, user.timezone)
+  const firstDay = firstDayOfWeek(locale)
+  const grid = monthGrid(now, user.timezone, firstDay)
   const monthLabel = formatDateTime(now, { locale, timeZone: user.timezone, style: 'month-year' })
   const weekdayFormatter = new Intl.DateTimeFormat(intlLocale(locale), { weekday: 'narrow', timeZone: 'UTC' })
-  // 2024-01-01 was a Monday: build Monday-first weekday initials.
-  const weekdays = Array.from({ length: 7 }, (_, index) => weekdayFormatter.format(new Date(Date.UTC(2024, 0, 1 + index))))
+  // 2023-12-31 was a Sunday.
+  const weekdays = Array.from({ length: 7 }, (_, index) => weekdayFormatter.format(new Date(Date.UTC(2023, 11, 31 + firstDay + index))))
 
   return (
     <article className="rounded-lg border border-border bg-card p-5 md:row-span-2">

@@ -77,6 +77,15 @@ func run() error {
 		_, err := content.Collector.CollectDue(ctx)
 		return err
 	})
+	// Runs even when collection is off: platform terms limit how long stored numbers may be kept.
+	sch.Every("analytics_cleanup", 24*time.Hour, func(ctx context.Context) error {
+		n, err := content.Collector.CleanupExpired(ctx)
+		if n > 0 {
+			rt.Log.Info("deleted expired metric snapshots", "count", n)
+		}
+		return err
+	})
+	sch.Every("automation", time.Minute, content.Automation.Tick)
 	if content.TCAS != nil {
 		sch.Every("tcas_reminders", time.Minute, content.TCAS.Tick)
 	}

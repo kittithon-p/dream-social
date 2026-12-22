@@ -75,7 +75,10 @@ type Memory struct {
 }
 
 // NewMemory returns an empty in-memory limiter.
-func NewMemory() *Memory { return &Memory{counts: map[string]int{}, now: time.Now} }
+func NewMemory() *Memory { return NewMemoryAt(time.Now) }
+
+// NewMemoryAt is NewMemory with its own clock, so a slow test cannot cross a window boundary.
+func NewMemoryAt(now func() time.Time) *Memory { return &Memory{counts: map[string]int{}, now: now} }
 
 // Allow implements Limiter.
 func (m *Memory) Allow(_ context.Context, rule Rule, key string) (Result, error) {

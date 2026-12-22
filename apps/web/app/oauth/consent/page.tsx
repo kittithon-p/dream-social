@@ -3,10 +3,10 @@ import { Suspense } from 'react'
 
 import { LanguageSwitch } from '@/components/common/language-switch'
 import { ConsentView } from '@/components/oauth/consent-view'
-import { localizedTitle } from '@/lib/server-locale'
+import { pageTitle } from '@/lib/server-locale'
 
 export async function generateMetadata(): Promise<Metadata> {
-  return { ...(await localizedTitle('อนุญาตแอป', 'Authorize application')), robots: { index: false }, referrer: 'no-referrer' }
+  return { ...(await pageTitle('consent')), robots: { index: false }, referrer: 'no-referrer' }
 }
 
 export default function Page() {

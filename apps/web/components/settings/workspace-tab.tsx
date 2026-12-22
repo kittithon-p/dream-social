@@ -8,6 +8,7 @@ import { Controller, useForm } from 'react-hook-form'
 import { toast } from 'sonner'
 
 import { useApp } from '@/components/app/app-context'
+import { LanguagePicker } from '@/components/common/language-picker'
 import { Field, FormError } from '@/components/common/field'
 import { ErrorState, LoadingState } from '@/components/common/states'
 import { Time } from '@/components/common/time'
@@ -16,7 +17,6 @@ import { useI18n } from '@/components/providers/i18n-provider'
 import { Alert, AlertDescription } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select'
 import { api } from '@/lib/api/endpoints'
 import { queryKeys } from '@/lib/api/query-keys'
 import type { Workspace, WorkspaceDetail } from '@/lib/api/schemas'
@@ -43,13 +43,13 @@ function WorkspaceForm({ workspace }: { workspace: Workspace }) {
     defaultValues: {
       name: workspace.name,
       timezone: workspace.timezone,
-      locale: workspace.locale === 'en' ? ('en' as const) : ('th' as const),
+      locale: workspace.locale,
       currency: workspace.currency,
     },
     disabled: !canManage,
   })
   const mutation = useMutation({
-    mutationFn: (values: { name: string; timezone: string; locale: 'th' | 'en'; currency: string }) => api.workspaces.update(workspaceId, values),
+    mutationFn: (values: { name: string; timezone: string; locale: string; currency: string }) => api.workspaces.update(workspaceId, values),
     onSuccess: async (updated) => {
       queryClient.setQueryData<WorkspaceDetail>(queryKeys.workspace(workspaceId), (previous) => (previous ? { ...previous, workspace: updated } : previous))
       await queryClient.invalidateQueries({ queryKey: queryKeys.me })
@@ -106,10 +106,11 @@ function WorkspaceForm({ workspace }: { workspace: Workspace }) {
             </Field>
             <Field label={dict.settings.workspace.locale} error={errors.locale?.message} required>
               {(props) => (
-                <NativeSelect {...props} className="w-full" {...form.register('locale')}>
-                  <NativeSelectOption value="th">{dict.settings.locales.th}</NativeSelectOption>
-                  <NativeSelectOption value="en">{dict.settings.locales.en}</NativeSelectOption>
-                </NativeSelect>
+                <Controller
+                  control={form.control}
+                  name="locale"
+                  render={({ field }) => <LanguagePicker id={props.id} value={field.value} onSelect={field.onChange} />}
+                />
               )}
             </Field>
             <Field label={dict.settings.workspace.currency} error={errors.currency?.message} required>

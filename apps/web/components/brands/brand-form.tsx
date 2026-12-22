@@ -31,6 +31,7 @@ import {
   type BrandFormOutput,
   type BrandFormValues,
 } from '@/lib/forms/schemas'
+import { CONTENT_LANGUAGES, languageName } from '@/lib/i18n/language'
 import { brandsUsingColor } from '@/lib/pages/brands'
 import { cn } from '@/lib/utils'
 
@@ -243,12 +244,18 @@ export function BrandForm({ mode, brand, workspaceId, workspaceTimezone, readOnl
               />
             )}
           </Field>
-          <Field label={dict.brands.fields.defaultLanguage} error={err('default_language')} required>
+          <Field label={dict.brands.fields.defaultLanguage} hint={dict.contentLanguage.hint} error={err('default_language')} required>
             {(props) => (
-              <NativeSelect {...props} className="w-full" {...form.register('default_language')}>
-                <NativeSelectOption value="th">{dict.brands.languages.th}</NativeSelectOption>
-                <NativeSelectOption value="en">{dict.brands.languages.en}</NativeSelectOption>
-              </NativeSelect>
+              <>
+                <Input {...props} list="content-languages" spellCheck={false} autoCapitalize="none" {...form.register('default_language')} />
+                <datalist id="content-languages">
+                  {CONTENT_LANGUAGES.map((tag) => (
+                    <option key={tag} value={tag}>
+                      {languageName(tag, locale)}
+                    </option>
+                  ))}
+                </datalist>
+              </>
             )}
           </Field>
         </div>
@@ -303,8 +310,8 @@ export function BrandForm({ mode, brand, workspaceId, workspaceTimezone, readOnl
           <Field label={dict.brands.fields.model} hint={dict.brands.fields.modelHint} error={err('ai_settings.model')} optional>
             {(props) => <Input {...props} className="font-mono" spellCheck={false} {...form.register('ai_settings.model')} />}
           </Field>
-          <Field label={dict.brands.fields.monthlyBudget} error={err('ai_settings.monthly_budget_thb')}>
-            {(props) => <NumberInput {...props} control={form.control} name="ai_settings.monthly_budget_thb" min={0} step="any" />}
+          <Field label={dict.brands.fields.monthlyBudget} hint={dict.brands.fields.monthlyBudgetHint} error={err('ai_settings.monthly_budget_usd')}>
+            {(props) => <NumberInput {...props} control={form.control} name="ai_settings.monthly_budget_usd" min={0} step="any" />}
           </Field>
         </div>
       </FormSection>

@@ -8,7 +8,8 @@
     "start": "next start",
     "lint": "eslint . --max-warnings=0",
     "typecheck": "next typegen && tsc --noEmit",
-    "test": "vitest run"
+    "test": "vitest run",
+    "i18n:check": "vitest run tests/i18n.test.ts"
   },
   "engines": {
     "node": ">=22.12.0"

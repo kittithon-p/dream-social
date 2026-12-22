@@ -164,9 +164,9 @@ export function ActivityView() {
 }
 
 function AuditRow({ entry }: { entry: AuditLog }) {
-  const { dict, locale } = useI18n()
+  const { dict } = useI18n()
   const [open, setOpen] = useState(false)
-  const label = actionLabel(entry.action, locale)
+  const label = actionLabel(entry.action, dict.audit)
   const name = targetName(entry.metadata)
   const metadataEntries = Object.keys(entry.metadata)
   const detailsId = `audit-${entry.id}`

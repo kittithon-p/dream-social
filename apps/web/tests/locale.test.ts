@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
+import { enDict } from './dicts'
 import { accountGate } from '@/lib/composer/capabilities'
 import { pickLocale } from '@/lib/locale'
 
@@ -17,14 +18,14 @@ describe('pickLocale', () => {
   })
 
   it('uses the product default without any hint', () => {
-    expect(pickLocale(null, null)).toBe('th')
-    expect(pickLocale(null, '*')).toBe('th')
+    expect(pickLocale(null, null)).toBe('en')
+    expect(pickLocale(null, '*')).toBe('en')
   })
 })
 
 describe('account gate wording', () => {
   it('has no Thai in English', () => {
-    const input = { matrix: null, kind: 'feed', mediaKinds: [], hasFirstComment: false, locale: 'en' } as const
+    const input = { matrix: null, kind: 'feed', mediaKinds: [], hasFirstComment: false, dict: enDict }
     for (const status of ['disabled', 'active'] as const) {
       const gate = accountGate({ provider: 'facebook', status, provider_available: true }, input)
       expect(gate.level).toBe('blocked')

@@ -1,11 +1,12 @@
 'use client'
 
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { Check, Languages, LogOut, Menu, Monitor, Moon, Settings, ShieldCheck, Sun, UserRound } from 'lucide-react'
+import { Languages, LogOut, Menu, Monitor, Moon, Settings, ShieldCheck, Sun, UserRound } from 'lucide-react'
 import Link from 'next/link'
 import { useTheme } from 'next-themes'
 import { toast } from 'sonner'
 
+import { LanguageList } from '@/components/common/language-picker'
 import { useI18n } from '@/components/providers/i18n-provider'
 import { Button } from '@/components/ui/button'
 import {
@@ -23,6 +24,7 @@ import { queryKeys } from '@/lib/api/query-keys'
 import type { Me } from '@/lib/api/schemas'
 import { errorMessage } from '@/lib/errors'
 import type { AppLocale } from '@/lib/i18n'
+import { loadDictionary } from '@/lib/i18n/load'
 import { useUiStore } from '@/lib/stores/ui-store'
 
 import { useApp } from './app-context'
@@ -90,7 +92,7 @@ function AccountMenu() {
     mutationFn: (next: AppLocale) => api.me.update({ locale: next }),
     onSuccess: ({ user: updated }) => {
       queryClient.setQueryData<Me>(queryKeys.me, (previous) => (previous ? { ...previous, user: updated } : previous))
-      toast.success(updated.locale === 'en' ? 'Language updated' : 'เปลี่ยนภาษาแล้ว')
+      void loadDictionary(updated.locale).then((next) => toast.success(next.shell.languageChanged))
     },
     onError: (error) => toast.error(errorMessage(error, dict)),
   })
@@ -135,22 +137,9 @@ function AccountMenu() {
           <Languages className="size-3.5" aria-hidden />
           {dict.shell.language}
         </DropdownMenuLabel>
-        {(['th', 'en'] as const).map((option) => (
-          <DropdownMenuItem
-            key={option}
-            lang={option}
-            disabled={localeMutation.isPending}
-            onSelect={(event) => {
-              event.preventDefault()
-              if (option !== locale) localeMutation.mutate(option)
-            }}
-            className="gap-2"
-          >
-            <span className="flex size-4 items-center justify-center">{option === locale ? <Check className="size-4 text-primary" aria-hidden /> : null}</span>
-            {option === 'th' ? 'ไทย' : 'English'}
-            {option === locale ? <span className="sr-only">(✓)</span> : null}
-          </DropdownMenuItem>
-        ))}
+        <div className="px-1 pb-1" onKeyDown={(event) => event.stopPropagation()}>
+          <LanguageList value={locale} onSelect={(next) => (next === locale ? undefined : localeMutation.mutate(next))} />
+        </div>
         <DropdownMenuSeparator />
         <DropdownMenuItem
           onSelect={(event) => {

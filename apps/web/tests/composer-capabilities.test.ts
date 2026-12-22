@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { capabilityMatrixSchema } from '@/lib/api/content-schemas'
+import { thDict } from './dicts'
 import { accountGate, canConnectProvider, capabilityGate, formatCapability, formatFor, groupByProvider } from '@/lib/composer/capabilities'
 
 const matrix = capabilityMatrixSchema.parse({
@@ -47,26 +48,26 @@ describe('format mapping', () => {
 
 describe('capability gating', () => {
   it('blocks unsupported capabilities with the Thai reason', () => {
-    expect(capabilityGate(matrix, 'instagram', 'text')).toEqual({ level: 'blocked', capability: 'text', reason: 'Instagram ต้องมีรูปหรือวิดีโอทุกโพสต์' })
+    expect(capabilityGate(matrix, 'instagram', 'text', 'feed', thDict)).toEqual({ level: 'blocked', capability: 'text', reason: 'Instagram ต้องมีรูปหรือวิดีโอทุกโพสต์' })
   })
 
   it('warns on partial capabilities and passes supported ones', () => {
-    expect(capabilityGate(matrix, 'instagram', 'stories').level).toBe('warning')
-    expect(capabilityGate(matrix, 'instagram', 'image').level).toBe('ok')
-    expect(capabilityGate(matrix, 'mock', 'anything').level).toBe('ok')
+    expect(capabilityGate(matrix, 'instagram', 'stories', 'feed', thDict).level).toBe('warning')
+    expect(capabilityGate(matrix, 'instagram', 'image', 'feed', thDict).level).toBe('ok')
+    expect(capabilityGate(matrix, 'mock', 'anything', 'feed', thDict).level).toBe('ok')
   })
 
   it('uses the youtube_shorts row for Shorts', () => {
-    expect(capabilityGate(matrix, 'youtube', 'reels_short', 'short')).toMatchObject({ level: 'warning', reason: 'แนวตั้ง ≤ 3 นาที' })
+    expect(capabilityGate(matrix, 'youtube', 'reels_short', 'short', thDict)).toMatchObject({ level: 'warning', reason: 'แนวตั้ง ≤ 3 นาที' })
   })
 
   it('blocks missing capability rows', () => {
-    expect(capabilityGate(matrix, 'youtube', 'carousel').level).toBe('blocked')
-    expect(capabilityGate(null, 'facebook', 'text').level).toBe('blocked')
+    expect(capabilityGate(matrix, 'youtube', 'carousel', 'feed', thDict).level).toBe('blocked')
+    expect(capabilityGate(null, 'facebook', 'text', 'feed', thDict).level).toBe('blocked')
   })
 
   it('gates accounts by content, health and provider availability', () => {
-    const text = { matrix, kind: 'feed', mediaKinds: [], hasFirstComment: false }
+    const text = { dict: thDict, matrix, kind: 'feed', mediaKinds: [], hasFirstComment: false }
     expect(accountGate(account('instagram'), text).level).toBe('blocked')
     expect(accountGate(account('instagram'), { ...text, mediaKinds: ['image'] }).level).toBe('ok')
     expect(accountGate(account('instagram', { status: 'needs_reconnect' }), { ...text, mediaKinds: ['image'] }).level).toBe('warning')

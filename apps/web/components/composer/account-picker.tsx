@@ -35,7 +35,7 @@ export function AccountPicker({
   disabled?: boolean
   error?: string
 }) {
-  const { dict, t, locale } = useI18n()
+  const { dict, t } = useI18n()
   const legendId = useId()
   if (accounts.length === 0) {
     return (
@@ -66,7 +66,7 @@ export function AccountPicker({
           </p>
           <ul className="grid gap-1 sm:grid-cols-2">
             {group.accounts.map((account) => {
-              const gate = accountGate(account, { matrix, kind, mediaKinds, hasFirstComment, locale })
+              const gate = accountGate(account, { matrix, kind, mediaKinds, hasFirstComment, dict })
               const checked = selected.includes(account.id)
               return (
                 <AccountOption

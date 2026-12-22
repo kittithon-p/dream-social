@@ -34,9 +34,9 @@ SELECT id, workspace_id, name, timezone, ai_settings, status FROM brands WHERE w
 SELECT id, workspace_id, name, timezone, ai_settings, status FROM brands WHERE workspace_id = @workspace_id AND id = @id AND deleted_at IS NULL;
 
 -- name: AISpentThisMonth :one
-SELECT COALESCE(SUM(cost_thb_micros), 0)::bigint AS spent_thb_micros,
-  COUNT(*) FILTER (WHERE cost_thb_micros IS NULL)::bigint AS unknown_cost_calls
-FROM ai_usage WHERE brand_id = @brand_id AND usage_month = @usage_month AND status IN ('reserved', 'succeeded');
+SELECT COALESCE(SUM(cost_usd_micros), 0)::bigint AS spent_usd_micros,
+  COUNT(*) FILTER (WHERE cost_usd_micros IS NULL)::bigint AS unknown_cost_calls
+FROM ai_usage WHERE brand_id = @brand_id AND usage_month = @usage_month AND status IN ('reserved', 'succeeded', 'failed');
 
 -- name: AIInsertUsage :one
 INSERT INTO ai_usage (workspace_id, brand_id, ai_provider_id, provider, model, task, actor_type, actor_user_id, input_tokens, output_tokens,
@@ -61,3 +61,6 @@ WHERE workspace_id = @workspace_id AND usage_month = @usage_month
   AND (sqlc.narg(brand_id)::uuid IS NULL OR brand_id = sqlc.narg(brand_id)::uuid)
 GROUP BY brand_id, provider, model, task, status
 ORDER BY brand_id, provider, model, task, status;
+
+-- name: AIBudgetAlreadyBlocked :one
+SELECT EXISTS (SELECT 1 FROM ai_usage WHERE brand_id = @brand_id::uuid AND usage_month = @usage_month AND status = 'blocked_budget');

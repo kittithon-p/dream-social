@@ -42,6 +42,7 @@ type BestTimes struct {
 	Weekdays []TimeSlot `json:"weekdays"`
 	Posts    int        `json:"posts_analysed"`
 	Message  string     `json:"message"`
+	Excluded []string   `json:"excluded_providers"`
 }
 
 type scored struct {
@@ -238,6 +239,6 @@ func (r *Reports) Best(ctx context.Context, f Filter, lookbackDays int) (BestTim
 	if err != nil {
 		return BestTimes{}, err
 	}
-	posts = slices.DeleteFunc(posts, func(p *Post) bool { return now.Sub(p.PublishedAt) < bestMinAge })
+	posts = slices.DeleteFunc(posts, func(p *Post) bool { return p.ToDate || now.Sub(p.PublishedAt) < bestMinAge })
 	return analyse(scores(posts)), nil
 }

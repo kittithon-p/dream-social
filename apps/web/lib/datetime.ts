@@ -124,12 +124,12 @@ export interface MonthCell {
   isToday: boolean
 }
 
-/** Monday-first grid of the month containing `now` in `timeZone` (for the mini calendar). */
-export function monthGrid(now: Date, timeZone: string): { year: number; month: number; cells: MonthCell[] } {
+/** Grid of the month containing `now` in `timeZone` (for the mini calendar); weeks start on `firstDay` (0 = Sunday). */
+export function monthGrid(now: Date, timeZone: string, firstDay = 1): { year: number; month: number; cells: MonthCell[] } {
   const today = zonedDateParts(now, timeZone)
   const firstWeekday = new Date(Date.UTC(today.year, today.month - 1, 1)).getUTCDay()
   const daysInMonth = new Date(Date.UTC(today.year, today.month, 0)).getUTCDate()
-  const leading = (firstWeekday + 6) % 7
+  const leading = (firstWeekday - firstDay + 7) % 7
   const cells: MonthCell[] = []
   for (let i = 0; i < leading; i += 1) cells.push({ day: null, isToday: false })
   for (let day = 1; day <= daysInMonth; day += 1) cells.push({ day, isToday: day === today.day })

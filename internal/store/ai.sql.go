@@ -13,6 +13,22 @@ import (
 	"github.com/jackc/pgx/v5/pgtype"
 )
 
+const aIBudgetAlreadyBlocked = `-- name: AIBudgetAlreadyBlocked :one
+SELECT EXISTS (SELECT 1 FROM ai_usage WHERE brand_id = $1::uuid AND usage_month = $2 AND status = 'blocked_budget')
+`
+
+type AIBudgetAlreadyBlockedParams struct {
+	BrandID    uuid.UUID   `json:"brand_id"`
+	UsageMonth pgtype.Date `json:"usage_month"`
+}
+
+func (q *Queries) AIBudgetAlreadyBlocked(ctx context.Context, arg AIBudgetAlreadyBlockedParams) (bool, error) {
+	row := q.db.QueryRow(ctx, aIBudgetAlreadyBlocked, arg.BrandID, arg.UsageMonth)
+	var exists bool
+	err := row.Scan(&exists)
+	return exists, err
+}
+
 const aIClearDefaultProvider = `-- name: AIClearDefaultProvider :exec
 UPDATE ai_providers SET is_default = false WHERE workspace_id = $1 AND is_default AND id <> $2
 `
@@ -336,9 +352,9 @@ func (q *Queries) AISoftDeleteProvider(ctx context.Context, arg AISoftDeleteProv
 }
 
 const aISpentThisMonth = `-- name: AISpentThisMonth :one
-SELECT COALESCE(SUM(cost_thb_micros), 0)::bigint AS spent_thb_micros,
-  COUNT(*) FILTER (WHERE cost_thb_micros IS NULL)::bigint AS unknown_cost_calls
-FROM ai_usage WHERE brand_id = $1 AND usage_month = $2 AND status IN ('reserved', 'succeeded')
+SELECT COALESCE(SUM(cost_usd_micros), 0)::bigint AS spent_usd_micros,
+  COUNT(*) FILTER (WHERE cost_usd_micros IS NULL)::bigint AS unknown_cost_calls
+FROM ai_usage WHERE brand_id = $1 AND usage_month = $2 AND status IN ('reserved', 'succeeded', 'failed')
 `
 
 type AISpentThisMonthParams struct {
@@ -347,14 +363,14 @@ type AISpentThisMonthParams struct {
 }
 
 type AISpentThisMonthRow struct {
-	SpentThbMicros   int64 `json:"spent_thb_micros"`
+	SpentUsdMicros   int64 `json:"spent_usd_micros"`
 	UnknownCostCalls int64 `json:"unknown_cost_calls"`
 }
 
 func (q *Queries) AISpentThisMonth(ctx context.Context, arg AISpentThisMonthParams) (AISpentThisMonthRow, error) {
 	row := q.db.QueryRow(ctx, aISpentThisMonth, arg.BrandID, arg.UsageMonth)
 	var i AISpentThisMonthRow
-	err := row.Scan(&i.SpentThbMicros, &i.UnknownCostCalls)
+	err := row.Scan(&i.SpentUsdMicros, &i.UnknownCostCalls)
 	return i, err
 }
 

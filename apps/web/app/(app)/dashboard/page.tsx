@@ -1,8 +1,11 @@
 import type { Metadata } from 'next'
 
+import { navTitle } from '@/lib/server-locale'
 import { DashboardView } from '@/components/dashboard/dashboard-view'
 
-export const metadata: Metadata = { title: 'Dashboard' }
+export function generateMetadata(): Promise<Metadata> {
+  return navTitle('dashboard')
+}
 
 export default function Page() {
   return <DashboardView />

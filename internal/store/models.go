@@ -242,6 +242,8 @@ type Automation struct {
 	CreatedAt       time.Time       `json:"created_at"`
 	UpdatedAt       time.Time       `json:"updated_at"`
 	DeletedAt       *time.Time      `json:"deleted_at"`
+	UpdatedByUserID *uuid.UUID      `json:"updated_by_user_id"`
+	AiAuthored      bool            `json:"ai_authored"`
 }
 
 type AutomationRun struct {

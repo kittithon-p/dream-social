@@ -3,10 +3,10 @@ import { Suspense } from 'react'
 
 import { LoginForm } from '@/components/auth/login-form'
 import { AuthFallback } from '@/components/auth/auth-fallback'
-import { localizedTitle } from '@/lib/server-locale'
+import { pageTitle } from '@/lib/server-locale'
 
 export function generateMetadata(): Promise<Metadata> {
-  return localizedTitle('เข้าสู่ระบบ', 'Sign in')
+  return pageTitle('login')
 }
 
 export default function Page() {

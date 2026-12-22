@@ -301,7 +301,7 @@ func CreateWorkspaceWithOwner(ctx contextLike, q *store.Queries, name, baseSlug,
 	var ws store.Workspace
 	for i := 0; ; i++ {
 		candidate := slug.WithSuffix(baseSlug, i)
-		ws, err = q.CreateWorkspace(ctx, store.CreateWorkspaceParams{Name: name, Slug: candidate, Timezone: tz, Locale: locale, Currency: "THB", CreatedBy: &userID})
+		ws, err = q.CreateWorkspace(ctx, store.CreateWorkspaceParams{Name: name, Slug: candidate, Timezone: tz, Locale: locale, Currency: "USD", CreatedBy: &userID})
 		if db.IsNotFound(err) && i < 50 {
 			continue // slug taken: try the next suffix
 		}
@@ -415,7 +415,7 @@ func (s *Service) handleResetPassword(w http.ResponseWriter, r *http.Request) er
 		if err := q.MarkUserEmailVerified(ctx, u.ID); err != nil {
 			return err
 		}
-		if err := s.securityNotice(ctx, q, u, "เปลี่ยนรหัสผ่านผ่านลิงก์รีเซ็ต", "Your password was reset"); err != nil {
+		if err := s.securityNotice(ctx, q, u, "password_reset"); err != nil {
 			return err
 		}
 		return s.record(ctx, q, r, audit.Entry{Action: "auth.password_reset", ActorUserID: &u.ID, TargetType: "user", TargetID: u.ID.String()})
@@ -428,12 +428,12 @@ func (s *Service) handleResetPassword(w http.ResponseWriter, r *http.Request) er
 	return nil
 }
 
-func (s *Service) securityNotice(ctx contextLike, q *store.Queries, u store.User, eventTH, eventEN string) error {
+func (s *Service) securityNotice(ctx contextLike, q *store.Queries, u store.User, event string) error {
 	loc, err := time.LoadLocation(u.Timezone)
 	if err != nil {
 		loc = time.UTC
 	}
-	subject, body := mail.SecurityNotice(u.Locale, u.DisplayName, eventTH, eventEN, s.now(), loc)
+	subject, body := mail.SecurityNotice(u.Locale, u.DisplayName, event, s.now(), loc)
 	return outbox.EnqueueEmail(ctx, q, s.Keys, nil, mail.Message{To: u.Email, Subject: subject, Body: body})
 }
 

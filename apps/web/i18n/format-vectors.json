@@ -1,0 +1,14 @@
+[
+  { "locale": "en", "template": "Hello {name}", "params": { "name": "Ann" }, "expected": "Hello Ann" },
+  { "locale": "en", "template": "Hello {name}", "params": {}, "expected": "Hello {name}", "web_only": true },
+  { "locale": "en", "template": "{n, plural, =0 {none} one {# file} other {# files}}", "params": { "n": 0 }, "expected": "none" },
+  { "locale": "en", "template": "{n, plural, one {# file} other {# files}}", "params": { "n": 1234 }, "expected": "1,234 files" },
+  { "locale": "en", "template": "{n, number}", "params": { "n": 1000000 }, "expected": "1,000,000" },
+  { "locale": "en", "template": "{kind, select, post {{n, plural, one {# post} other {# posts}}} other {other}}", "params": { "kind": "post", "n": 2 }, "expected": "2 posts" },
+  { "locale": "en", "template": "it's {name}'s turn", "params": { "name": "Bo" }, "expected": "it's Bo's turn" },
+  { "locale": "en", "template": "#{n}", "params": { "n": 3 }, "expected": "#3" },
+  { "locale": "ru", "template": "{n, plural, one {# файл} few {# файла} many {# файлов} other {# файла}}", "params": { "n": 21 }, "expected": "21 файл" },
+  { "locale": "ru", "template": "{n, plural, one {# файл} few {# файла} many {# файлов} other {# файла}}", "params": { "n": 5 }, "expected": "5 файлов" },
+  { "locale": "ar", "template": "{n, plural, zero {z} one {o} two {t} few {f} many {m} other {x}}", "params": { "n": 2 }, "expected": "t" },
+  { "locale": "ar", "template": "{n, plural, zero {z} one {o} two {t} few {f} many {m} other {x}}", "params": { "n": 11 }, "expected": "m" }
+]

@@ -10,6 +10,7 @@ import (
 
 	"github.com/kittithon-p/dream-social/internal/audit"
 	"github.com/kittithon-p/dream-social/internal/identity"
+	"github.com/kittithon-p/dream-social/internal/locales"
 	"github.com/kittithon-p/dream-social/internal/oauthserver"
 	"github.com/kittithon-p/dream-social/internal/platform/db"
 	"github.com/kittithon-p/dream-social/internal/platform/httpx"
@@ -97,7 +98,9 @@ func (s *Service) handleUpdateMe(w http.ResponseWriter, r *http.Request) error {
 	}
 	if req.Locale != nil {
 		arg.Locale = *req.Locale
-		v.Check(arg.Locale == "th" || arg.Locale == "en", "locale", "must be th or en")
+		code, ok := locales.ResolveEnabled(arg.Locale)
+		v.Check(ok, "locale", "must be one of the supported languages")
+		arg.Locale = code
 	}
 	if req.Timezone != nil {
 		arg.Timezone = *req.Timezone
@@ -163,7 +166,7 @@ func (s *Service) handleChangePassword(w http.ResponseWriter, r *http.Request) e
 		if _, err := oauthserver.RevokeAllForUser(ctx, q, u.ID, "password_changed"); err != nil {
 			return err
 		}
-		if err := s.securityNotice(ctx, q, u, "เปลี่ยนรหัสผ่าน", "Your password was changed"); err != nil {
+		if err := s.securityNotice(ctx, q, u, "password_changed"); err != nil {
 			return err
 		}
 		if err := s.record(ctx, q, r, audit.Entry{Action: "user.password_change", TargetType: "user", TargetID: u.ID.String()}); err != nil {
@@ -323,7 +326,7 @@ func (s *Service) handleTOTPEnable(w http.ResponseWriter, r *http.Request) error
 		if err := replaceRecoveryCodes(r, q, u.ID, codes); err != nil {
 			return err
 		}
-		if err := s.securityNotice(ctx, q, u, "เปิดใช้การยืนยันตัวตนสองขั้นตอน", "Two-factor authentication was enabled"); err != nil {
+		if err := s.securityNotice(ctx, q, u, "two_factor_enabled"); err != nil {
 			return err
 		}
 		return s.record(ctx, q, r, audit.Entry{Action: "user.2fa_enable", TargetType: "user", TargetID: u.ID.String()})
@@ -384,7 +387,7 @@ func (s *Service) handleTOTPDisable(w http.ResponseWriter, r *http.Request) erro
 		if _, err := oauthserver.RevokeAllForUser(ctx, q, u.ID, "2fa_disabled"); err != nil {
 			return err
 		}
-		if err := s.securityNotice(ctx, q, u, "ปิดการยืนยันตัวตนสองขั้นตอน", "Two-factor authentication was disabled"); err != nil {
+		if err := s.securityNotice(ctx, q, u, "two_factor_disabled"); err != nil {
 			return err
 		}
 		if err := s.record(ctx, q, r, audit.Entry{Action: "user.2fa_disable", TargetType: "user", TargetID: u.ID.String()}); err != nil {

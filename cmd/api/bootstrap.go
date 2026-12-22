@@ -10,6 +10,7 @@ import (
 
 	"github.com/kittithon-p/dream-social/internal/app"
 	"github.com/kittithon-p/dream-social/internal/auth"
+	"github.com/kittithon-p/dream-social/internal/locales"
 	"github.com/kittithon-p/dream-social/internal/platform/db"
 	"github.com/kittithon-p/dream-social/internal/platform/security"
 	"github.com/kittithon-p/dream-social/internal/scheduling"
@@ -46,8 +47,9 @@ func bootstrap(ctx context.Context, rt *app.Runtime, getenv func(string) string)
 	if locale == "" {
 		locale = "en"
 	}
-	if locale != "en" && locale != "th" {
-		return errors.New("BOOTSTRAP_LOCALE must be en or th")
+	locale, ok := locales.ResolveEnabled(locale)
+	if !ok {
+		return errors.New("BOOTSTRAP_LOCALE must be a supported language code such as en or th")
 	}
 	if email == "" {
 		return errors.New("BOOTSTRAP_EMAIL must be a valid e-mail address")

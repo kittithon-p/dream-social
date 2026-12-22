@@ -5,7 +5,7 @@ import { toCalendarEvents } from '@/lib/composer/calendar'
 import { buildSchedulePayload } from '@/lib/composer/schedule'
 import { formatDateTime, formatPlainDate, isBuddhistEraInput } from '@/lib/datetime'
 import { createCampaignSchema } from '@/lib/forms/content-schemas'
-import { getDictionary } from '@/lib/i18n'
+import { enDict, thDict } from './dicts'
 import { actionLabel, targetName } from '@/lib/pages/audit'
 import { ambiguousBrandNames, brandShortName, brandsUsingColor } from '@/lib/pages/brands'
 
@@ -33,17 +33,17 @@ describe('displayed years', () => {
     expect(buildSchedulePayload(value)).toEqual({ ok: false, error: 'buddhist_year' })
     const ok = buildSchedulePayload({ ...value, date: '2026-12-23' }, new Date('2026-12-22T00:00:00Z'))
     expect(ok).toEqual({ ok: true, payload: { mode: 'at', at: '2026-12-23T02:00:00Z' } })
-    const campaign = createCampaignSchema(getDictionary('th')).safeParse({ brand_id: 'b', name: 'n', description: '', color: '#354FCC', status: 'active', starts_on: '2569-01-01', ends_on: '', utm_campaign: '' })
+    const campaign = createCampaignSchema(thDict).safeParse({ brand_id: 'b', name: 'n', description: '', color: '#354FCC', status: 'active', starts_on: '2569-01-01', ends_on: '', utm_campaign: '' })
     expect(campaign.success).toBe(false)
   })
 })
 
 describe('activity labels', () => {
   it('labels known codes and leaves unknown ones to the caller', () => {
-    expect(actionLabel('post.schedule', 'th')).toBe('ตั้งเวลาโพสต์')
-    expect(actionLabel('brand.delete', 'en')).toBe('Deleted a brand')
-    expect(actionLabel('mcp.create_post', 'en')).toBeNull()
-    expect(actionLabel('toString', 'en')).toBeNull()
+    expect(actionLabel('post.schedule', thDict.audit)).toBe('ตั้งเวลาโพสต์')
+    expect(actionLabel('brand.delete', enDict.audit)).toBe('Deleted a brand')
+    expect(actionLabel('mcp.create_post', enDict.audit)).toBeNull()
+    expect(actionLabel('toString', enDict.audit)).toBeNull()
     expect(targetName({ title: 'Post A' })).toBe('Post A')
     expect(targetName({ count: 2 })).toBeNull()
   })

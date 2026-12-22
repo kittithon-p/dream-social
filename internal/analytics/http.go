@@ -109,8 +109,9 @@ func periodOf(f Filter) period {
 // Overview is the totals of a period and of the period of the same length before it.
 type Overview struct {
 	period
-	Current  Summary `json:"current"`
-	Previous Summary `json:"previous"`
+	Excluded []string `json:"excluded_providers"`
+	Current  Summary  `json:"current"`
+	Previous Summary  `json:"previous"`
 }
 
 func (r *Reports) handleOverview(w http.ResponseWriter, req *http.Request) error {
@@ -118,7 +119,7 @@ func (r *Reports) handleOverview(w http.ResponseWriter, req *http.Request) error
 	if err != nil {
 		return err
 	}
-	out := Overview{period: periodOf(f)}
+	out := Overview{period: periodOf(f), Excluded: r.excluded()}
 	if out.Current, err = r.Overview(req.Context(), f); err != nil {
 		return err
 	}
@@ -149,7 +150,7 @@ func (r *Reports) handleCompare(w http.ResponseWriter, req *http.Request) error 
 	if err != nil {
 		return err
 	}
-	httpx.Data(w, http.StatusOK, map[string]any{"period": periodOf(f), "by": by, "groups": groups})
+	httpx.Data(w, http.StatusOK, map[string]any{"period": periodOf(f), "by": by, "groups": groups, "excluded_providers": r.excluded()})
 	return nil
 }
 
@@ -173,7 +174,7 @@ func (r *Reports) handleTop(w http.ResponseWriter, req *http.Request) error {
 	if err != nil {
 		return err
 	}
-	httpx.Data(w, http.StatusOK, map[string]any{"period": periodOf(f), "metric": metric, "posts": nonNil(posts)})
+	httpx.Data(w, http.StatusOK, map[string]any{"period": periodOf(f), "metric": metric, "posts": nonNil(posts), "excluded_providers": r.excluded()})
 	return nil
 }
 
@@ -190,6 +191,7 @@ func (r *Reports) handleBest(w http.ResponseWriter, req *http.Request) error {
 	if err != nil {
 		return err
 	}
+	best.Excluded = r.excluded()
 	httpx.Data(w, http.StatusOK, best)
 	return nil
 }

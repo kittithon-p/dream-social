@@ -8,17 +8,17 @@ import { Controller, useForm } from 'react-hook-form'
 import { toast } from 'sonner'
 
 import { useApp } from '@/components/app/app-context'
+import { LanguagePicker } from '@/components/common/language-picker'
 import { Field, FormError } from '@/components/common/field'
 import { Time } from '@/components/common/time'
 import { TimezoneSelect } from '@/components/common/timezone-select'
 import { useI18n } from '@/components/providers/i18n-provider'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select'
 import { api } from '@/lib/api/endpoints'
 import { queryKeys } from '@/lib/api/query-keys'
 import type { Me } from '@/lib/api/schemas'
-import { getDictionary } from '@/lib/i18n'
+import { loadDictionary } from '@/lib/i18n/load'
 import { applyFieldErrors, errorMessage } from '@/lib/errors'
 import { createProfileSchema } from '@/lib/forms/schemas'
 
@@ -38,7 +38,7 @@ export function ProfileTab() {
     onSuccess: ({ user: updated }) => {
       queryClient.setQueryData<Me>(queryKeys.me, (previous) => (previous ? { ...previous, user: updated } : previous))
       form.reset({ display_name: updated.display_name, locale: updated.locale, timezone: updated.timezone })
-      toast.success(getDictionary(updated.locale).settings.profile.saved)
+      void loadDictionary(updated.locale).then((next) => toast.success(next.settings.profile.saved))
     },
     onError: (error) => {
       const { applied } = applyFieldErrors(error, form.setError, ['display_name', 'locale', 'timezone'])
@@ -81,14 +81,11 @@ export function ProfileTab() {
         <div className="grid gap-5 sm:grid-cols-2">
           <Field label={dict.settings.profile.locale} error={errors.locale?.message} required>
             {(props) => (
-              <NativeSelect {...props} className="w-full" {...form.register('locale')}>
-                <NativeSelectOption value="th" lang="th">
-                  {dict.settings.locales.th}
-                </NativeSelectOption>
-                <NativeSelectOption value="en" lang="en">
-                  {dict.settings.locales.en}
-                </NativeSelectOption>
-              </NativeSelect>
+              <Controller
+                control={form.control}
+                name="locale"
+                render={({ field }) => <LanguagePicker id={props.id} value={field.value} onSelect={field.onChange} />}
+              />
             )}
           </Field>
           <Field label={dict.settings.profile.timezone} hint={dict.settings.profile.timezoneHint} error={errors.timezone?.message} required>

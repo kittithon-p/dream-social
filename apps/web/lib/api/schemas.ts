@@ -12,14 +12,15 @@ const timestamp = z.string().min(1)
 const nullableTimestamp = z.string().nullish().transform((value) => value ?? null)
 const text = z.string().nullish().transform((value) => value ?? '')
 
-export const localeSchema = z.enum(['th', 'en'])
+/** An interface language code, or a BCP 47 tag for content. */
+export const localeSchema = z.string()
 export type Locale = z.infer<typeof localeSchema>
 
 export const userSchema = z.object({
   id: z.string(),
   email: z.string(),
   display_name: text,
-  locale: localeSchema.catch('th'),
+  locale: localeSchema.catch('en'),
   timezone: z.string().catch('Asia/Bangkok'),
   is_super_admin: z.boolean(),
   totp_enabled: z.boolean(),
@@ -139,7 +140,7 @@ export const aiSettingsSchema = z.object({
   logo_rules: text,
   content_guidelines: text,
   model: text,
-  monthly_budget_thb: z.number().nullish().transform((value) => value ?? 0),
+  monthly_budget_usd: z.number().nullish().transform((value) => value ?? 0),
 })
 export type AISettings = z.infer<typeof aiSettingsSchema>
 

@@ -6,6 +6,7 @@ import (
 	"encoding/csv"
 	"encoding/xml"
 	"io"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -29,6 +30,9 @@ func PostTable(posts []*Post, from, to time.Time, simulated bool) Table {
 			"impressions", "reach", "views", "likes", "comments", "shares", "saves", "link clicks", "video views", "watch time (ms)", "engagements"}}
 	if simulated {
 		t.Notes = append(t.Notes, "ข้อมูลจำลอง (SIMULATED) จากบัญชี mock ไม่ใช่ผลจริง")
+	}
+	if slices.ContainsFunc(posts, func(p *Post) bool { return p.ToDate }) {
+		t.Notes = append(t.Notes, "แถว YouTube แสดงตัวเลขสะสมตามที่ YouTube รายงาน ไม่ใช่ส่วนต่างของช่วงเวลา และไม่คำนวณ engagements")
 	}
 	for _, p := range posts {
 		loc, err := time.LoadLocation(p.zone)

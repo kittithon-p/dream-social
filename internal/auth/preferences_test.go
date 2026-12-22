@@ -9,7 +9,8 @@ func TestClientPreferences(t *testing.T) {
 	for _, c := range []struct{ zone, language, fz, fl, wantZone, wantLocale string }{
 		{"Europe/Berlin", "de-DE,de;q=0.9,en;q=0.8", "UTC", "en", "Europe/Berlin", "en"},
 		{"Asia/Bangkok", "th-TH,th;q=0.9", "UTC", "en", "Asia/Bangkok", "th"},
-		{"Not/AZone", "fr", "America/Lima", "th", "America/Lima", "th"},
+		{"Not/AZone", "da", "America/Lima", "th", "America/Lima", "th"},
+		{"Europe/Paris", "de, th;q=0.8", "UTC", "en", "Europe/Paris", "th"}, // German is not enabled yet
 		{"", "", "", "", "UTC", "en"},
 	} {
 		r := httptest.NewRequest("POST", "/", nil)

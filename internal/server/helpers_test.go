@@ -50,7 +50,9 @@ func newEnv(t *testing.T) *env {
 	appURL, _ := url.Parse("http://app.test")
 	cfg := &config.Config{Env: config.EnvTest, AppURL: appURL, CookieSecure: false, SessionTTL: 24 * time.Hour, SessionIdleTTL: 12 * time.Hour,
 		EncryptionKeys: map[string][]byte{"v1": key}, EncryptionActiveKey: "v1", AuditRetention: 24 * time.Hour}
-	h := server.New(server.Deps{Cfg: cfg, Pool: pool, Keys: keys, Limiter: ratelimit.NewMemory(), Log: slog.New(slog.NewTextHandler(io.Discard, nil)), Version: "test"})
+	start := time.Now()
+	frozen := func() time.Time { return start }
+	h := server.New(server.Deps{Cfg: cfg, Pool: pool, Keys: keys, Limiter: ratelimit.NewMemoryAt(frozen), Log: slog.New(slog.NewTextHandler(io.Discard, nil)), Version: "test"})
 	srv := httptest.NewServer(h)
 	t.Cleanup(srv.Close)
 	return &env{t: t, pool: pool, keys: keys, srv: srv}

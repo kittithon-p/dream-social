@@ -3,10 +3,10 @@ import { Suspense } from 'react'
 
 import { ForgotPasswordForm } from '@/components/auth/forgot-password-form'
 import { AuthFallback } from '@/components/auth/auth-fallback'
-import { localizedTitle } from '@/lib/server-locale'
+import { pageTitle } from '@/lib/server-locale'
 
 export function generateMetadata(): Promise<Metadata> {
-  return localizedTitle('ลืมรหัสผ่าน', 'Forgot password')
+  return pageTitle('forgotPassword')
 }
 
 export default function Page() {
