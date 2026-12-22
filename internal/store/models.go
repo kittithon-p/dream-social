@@ -338,6 +338,15 @@ type Invitation struct {
 	CreatedAt   time.Time   `json:"created_at"`
 }
 
+type McpPostOrigin struct {
+	PostID        uuid.UUID  `json:"post_id"`
+	WorkspaceID   uuid.UUID  `json:"workspace_id"`
+	OauthClientID string     `json:"oauth_client_id"`
+	UserID        *uuid.UUID `json:"user_id"`
+	Tool          string     `json:"tool"`
+	CreatedAt     time.Time  `json:"created_at"`
+}
+
 type MediaAsset struct {
 	ID              uuid.UUID       `json:"id"`
 	WorkspaceID     uuid.UUID       `json:"workspace_id"`
@@ -398,6 +407,41 @@ type Notification struct {
 	CreatedAt   time.Time       `json:"created_at"`
 }
 
+type OauthAuthorizationCode struct {
+	ID                  uuid.UUID   `json:"id"`
+	CodeHash            []byte      `json:"code_hash"`
+	ClientID            string      `json:"client_id"`
+	UserID              uuid.UUID   `json:"user_id"`
+	WorkspaceID         uuid.UUID   `json:"workspace_id"`
+	BrandIds            []uuid.UUID `json:"brand_ids"`
+	Scopes              []string    `json:"scopes"`
+	Resource            string      `json:"resource"`
+	RedirectUri         string      `json:"redirect_uri"`
+	CodeChallenge       string      `json:"code_challenge"`
+	CodeChallengeMethod string      `json:"code_challenge_method"`
+	TokenFamilyID       *uuid.UUID  `json:"token_family_id"`
+	ExpiresAt           time.Time   `json:"expires_at"`
+	UsedAt              *time.Time  `json:"used_at"`
+	CreatedAt           time.Time   `json:"created_at"`
+}
+
+type OauthClient struct {
+	ID                uuid.UUID       `json:"id"`
+	ClientID          string          `json:"client_id"`
+	ClientName        string          `json:"client_name"`
+	RedirectUris      []string        `json:"redirect_uris"`
+	MetadataUrl       *string         `json:"metadata_url"`
+	CreatedVia        string          `json:"created_via"`
+	ClientUri         *string         `json:"client_uri"`
+	LogoUri           *string         `json:"logo_uri"`
+	Metadata          json.RawMessage `json:"metadata"`
+	MetadataExpiresAt *time.Time      `json:"metadata_expires_at"`
+	RegistrationIp    *netip.Addr     `json:"registration_ip"`
+	DisabledAt        *time.Time      `json:"disabled_at"`
+	CreatedAt         time.Time       `json:"created_at"`
+	UpdatedAt         time.Time       `json:"updated_at"`
+}
+
 type OauthIdentity struct {
 	ID        uuid.UUID `json:"id"`
 	UserID    uuid.UUID `json:"user_id"`
@@ -405,6 +449,26 @@ type OauthIdentity struct {
 	Subject   string    `json:"subject"`
 	Email     string    `json:"email"`
 	CreatedAt time.Time `json:"created_at"`
+}
+
+type OauthToken struct {
+	ID               uuid.UUID   `json:"id"`
+	FamilyID         uuid.UUID   `json:"family_id"`
+	ClientID         string      `json:"client_id"`
+	UserID           uuid.UUID   `json:"user_id"`
+	WorkspaceID      uuid.UUID   `json:"workspace_id"`
+	BrandIds         []uuid.UUID `json:"brand_ids"`
+	Scopes           []string    `json:"scopes"`
+	Resource         string      `json:"resource"`
+	AccessHash       []byte      `json:"access_hash"`
+	RefreshHash      []byte      `json:"refresh_hash"`
+	AccessExpiresAt  time.Time   `json:"access_expires_at"`
+	RefreshExpiresAt *time.Time  `json:"refresh_expires_at"`
+	RotatedAt        *time.Time  `json:"rotated_at"`
+	RevokedAt        *time.Time  `json:"revoked_at"`
+	RevokedReason    *string     `json:"revoked_reason"`
+	LastUsedAt       *time.Time  `json:"last_used_at"`
+	CreatedAt        time.Time   `json:"created_at"`
 }
 
 type OutboxEvent struct {

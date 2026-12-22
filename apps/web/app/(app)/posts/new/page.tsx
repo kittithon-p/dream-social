@@ -1,9 +1,15 @@
 import type { Metadata } from 'next'
+import { Suspense } from 'react'
 
-import { PhasePlaceholder } from '@/components/common/phase-placeholder'
+import { LoadingState } from '@/components/common/states'
+import { ComposerPage } from '@/components/composer/composer-form'
 
-export const metadata: Metadata = { title: 'Create Post' }
+export const metadata: Metadata = { title: 'Create post' }
 
 export default function Page() {
-  return <PhasePlaceholder navKey="createPost" contentKey="createPost" />
+  return (
+    <Suspense fallback={<LoadingState rows={8} />}>
+      <ComposerPage />
+    </Suspense>
+  )
 }

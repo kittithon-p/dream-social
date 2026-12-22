@@ -228,8 +228,14 @@ func opener(data []byte) func(context.Context) (io.ReadCloser, error) {
 	return func(context.Context) (io.ReadCloser, error) { return io.NopCloser(bytes.NewReader(data)), nil }
 }
 
-// Kind asserts err is a *social.Error of kind and returns it.
-func Kind(t testing.TB, err error, kind social.ErrorKind) *social.Error {
+// Kind asserts err is a *social.Error of kind.
+func Kind(t testing.TB, err error, kind social.ErrorKind) {
+	t.Helper()
+	_ = KindError(t, err, kind)
+}
+
+// KindError asserts err is a *social.Error of kind and returns it.
+func KindError(t testing.TB, err error, kind social.ErrorKind) *social.Error {
 	t.Helper()
 	if err == nil {
 		t.Fatalf("expected %s error, got nil", kind)
@@ -247,7 +253,7 @@ func Kind(t testing.TB, err error, kind social.ErrorKind) *social.Error {
 // NotSupported asserts err is the Permanent not_supported error with a Thai reason.
 func NotSupported(t testing.TB, err error) {
 	t.Helper()
-	e := Kind(t, err, social.Permanent)
+	e := KindError(t, err, social.Permanent)
 	if e.Code != "not_supported" || e.Message == "" {
 		t.Fatalf("expected not_supported with a reason, got %v", e)
 	}
@@ -316,7 +322,7 @@ func ErrorMapping(t *testing.T, method, path string, setup func(s *Server), call
 				s.Client.Timeout = 100 * time.Millisecond
 			}
 			err := call(s)
-			e := Kind(t, err, c.kind)
+			e := KindError(t, err, c.kind)
 			if c.retry > 0 && e.RetryAfter != c.retry {
 				t.Fatalf("RetryAfter = %s, want %s", e.RetryAfter, c.retry)
 			}

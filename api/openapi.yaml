@@ -616,7 +616,7 @@ components:
       properties: {min_interval_minutes: {type: integer, minimum: 0, maximum: 10080, default: 120}, daily_post_limit: {type: integer, minimum: 0, maximum: 1000}, reels_min_lead_minutes: {type: integer, minimum: 0, default: 45}, duplicate_check: {type: boolean, default: true}, block_expired_content: {type: boolean, default: true}}
     ApprovalPolicy:
       type: object
-      properties: {mode: {type: string, enum: [manual, automatic, risk_based]}, levels: {type: integer, minimum: 0, maximum: 5}, allow_ai_self_approval: {type: boolean, default: false}}
+      properties: {mode: {type: string, enum: [manual, automatic, risk_based]}, levels: {type: integer, minimum: 0, maximum: 5}, require_different_approver: {type: boolean, default: false}, allow_ai_self_approval: {type: boolean, default: false}}
     BrandInput:
       type: object
       additionalProperties: false

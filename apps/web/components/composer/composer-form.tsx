@@ -1,0 +1,587 @@
+'use client'
+
+import { useMutation, useQuery } from '@tanstack/react-query'
+import { CalendarClock, Copy, Loader2, Plus, Save, Send, Zap } from 'lucide-react'
+import Link from 'next/link'
+import { useRouter, useSearchParams } from 'next/navigation'
+import { useCallback, useEffect, useMemo, useState } from 'react'
+import { toast } from 'sonner'
+
+import { useApp, useViewerTimeZone } from '@/components/app/app-context'
+import { ConfirmDialog } from '@/components/common/confirm-dialog'
+import { Field, FormError } from '@/components/common/field'
+import { PageHeader } from '@/components/common/page-header'
+import { ErrorState, ForbiddenState, LoadingState } from '@/components/common/states'
+import { useI18n } from '@/components/providers/i18n-provider'
+import {
+  AlertDialog,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog'
+import { Button, buttonVariants } from '@/components/ui/button'
+import { Input } from '@/components/ui/input'
+import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select'
+import { isApiError } from '@/lib/api/client'
+import { contentApi } from '@/lib/api/content-endpoints'
+import { useCampaigns, useCapabilities, usePost, useSocialAccounts } from '@/lib/api/content-hooks'
+import { CONTENT_KINDS, type ContentKind, type Post, type PostDetail, type PostVersion } from '@/lib/api/content-schemas'
+import { contentIssues, isEngineUnavailable, isVersionConflict, ruleViolations, validationDetails } from '@/lib/composer/errors'
+import { buildContentInput, composerSignature, emptyComposerState, hasContent, stateFromDetail, type ComposerMedia, type ComposerState } from '@/lib/composer/payload'
+import { formatDateTime } from '@/lib/datetime'
+import { errorMessage } from '@/lib/errors'
+import { createComposerSchema, createSubmitSchema } from '@/lib/forms/content-schemas'
+import { useDebouncedValue } from '@/lib/hooks/use-debounced-value'
+import { cn } from '@/lib/utils'
+
+import { AUTOSAVE_STATUSES, canSchedule, EDITABLE_STATUSES, RESET_ON_EDIT_STATUSES, SUBMITTABLE_STATUSES } from '../posts/post-labels'
+import { ContentIssueList, RuleViolationList } from '../posts/rule-violations'
+import { ScheduleDialog } from '../posts/schedule-dialog'
+import { StatusBadge } from '../posts/status-badge'
+import { useInvalidateContent } from '../posts/use-content-invalidate'
+import { AccountPicker } from './account-picker'
+import { CaptionEditor } from './caption-editor'
+import { HashtagInput } from './hashtag-input'
+import { LinkSection, useLinkPreview } from './link-section'
+import { MediaSection } from './media-section'
+import { PreviewPanel } from './preview-panel'
+
+interface Saved {
+  post: Post
+  version: PostVersion
+  signature: string
+  savedAt: string
+}
+
+/** /posts/new[?post=<id>]: the composer. A post created by autosave keeps the same form instance. */
+export function ComposerPage() {
+  const { dict } = useI18n()
+  const { workspaceId, can } = useApp()
+  const params = useSearchParams()
+  const postParam = params.get('post')
+  const nonce = params.get('n') ?? ''
+  const [owned, setOwned] = useState<string | null>(null)
+  const editingId = postParam && postParam !== owned ? postParam : null
+  const detail = usePost(workspaceId, editingId)
+  if (!can('posts.read')) return <ForbiddenState permission="posts.read" />
+  if (!editingId && !can('posts.draft')) return <ForbiddenState permission="posts.draft" />
+  if (editingId) {
+    if (detail.isPending) return <LoadingState label={dict.composer.loadingPost} rows={8} />
+    if (detail.isError) return <ErrorState error={detail.error} onRetry={() => void detail.refetch()} />
+    return <ComposerForm key={editingId} initialDetail={detail.data} onCreated={setOwned} />
+  }
+  return <ComposerForm key={`new-${nonce}`} initialDetail={null} onCreated={setOwned} />
+}
+
+interface SaveVars {
+  snapshot: ComposerState
+  base: Saved | null
+  lockOverride?: number
+  silent?: boolean
+}
+
+function ComposerForm({ initialDetail, onCreated }: { initialDetail: PostDetail | null; onCreated: (id: string) => void }) {
+  const { dict, t, locale } = useI18n()
+  const { workspaceId, brands, selectedBrand, can } = useApp()
+  const timeZone = useViewerTimeZone()
+  const router = useRouter()
+  const invalidate = useInvalidateContent()
+  const activeBrands = brands.filter((brand) => brand.status === 'active')
+
+  const [state, setState] = useState<ComposerState>(() => (initialDetail ? stateFromDetail(initialDetail, timeZone) : emptyComposerState(selectedBrand?.id ?? '')))
+  const [saved, setSaved] = useState<Saved | null>(() =>
+    initialDetail
+      ? { post: initialDetail.post, version: initialDetail.version, signature: composerSignature(stateFromDetail(initialDetail, timeZone)), savedAt: initialDetail.post.updated_at }
+      : null,
+  )
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({})
+  const [actionError, setActionError] = useState<unknown>(null)
+  const [conflict, setConflict] = useState<string | null>(null)
+  const [scheduleOpen, setScheduleOpen] = useState(false)
+  const [confirm, setConfirm] = useState<'publish' | 'save-reset' | null>(null)
+
+  const fallbackBrand = selectedBrand?.id ?? (activeBrands.length === 1 ? (activeBrands[0]?.id ?? '') : '')
+  const view = useMemo<ComposerState>(() => (state.brandId || saved ? state : { ...state, brandId: fallbackBrand }), [state, saved, fallbackBrand])
+  const patch = useCallback((value: Partial<ComposerState>) => setState((current) => ({ ...current, ...value })), [])
+  const setMedia = useCallback((updater: (current: ComposerMedia[]) => ComposerMedia[]) => setState((current) => ({ ...current, media: updater(current.media) })), [])
+
+  const canReadAccounts = can('social_accounts.read')
+  const accountsQuery = useSocialAccounts(workspaceId, view.brandId || undefined, canReadAccounts && Boolean(view.brandId))
+  const capabilities = useCapabilities(workspaceId, canReadAccounts)
+  const campaigns = useCampaigns(workspaceId, view.brandId || undefined, Boolean(view.brandId))
+  const accounts = useMemo(() => accountsQuery.data ?? [], [accountsQuery.data])
+  const selectedAccounts = accounts.filter((account) => view.accountIds.includes(account.id))
+  const providers = Array.from(new Set(selectedAccounts.map((account) => account.provider)))
+  const campaignUtm = campaigns.data?.find((campaign) => campaign.id === view.campaignId)?.utm_campaign ?? ''
+  const mediaKinds = view.media.map((item) => item.kind)
+  const hasFirstComment = Boolean(view.firstComment.trim() || Object.values(view.overrides).some((override) => override.first_comment?.trim()))
+
+  const status = saved?.post.status ?? 'DRAFT'
+  const readOnly = !can('posts.draft') || (saved !== null && !EDITABLE_STATUSES.has(status))
+  const resetOnEdit = saved !== null && RESET_ON_EDIT_STATUSES.has(status)
+  const autosaveAllowed = !readOnly && (!saved || AUTOSAVE_STATUSES.has(status)) && Boolean(view.brandId)
+  const signature = composerSignature(view)
+  const dirty = saved ? signature !== saved.signature : hasContent(view)
+
+  // Server-side validation preview (authoritative counts + capability issues).
+  const previewBody = useMemo(() => buildContentInput(view, { accounts, timeZone, mode: 'create' }), [view, accounts, timeZone])
+  const debouncedPreviewBody = useDebouncedValue(JSON.stringify(previewBody), 900)
+  const serverPreview = useQuery({
+    queryKey: ['workspaces', workspaceId, 'posts', 'preview-draft', debouncedPreviewBody],
+    queryFn: ({ signal }) => contentApi.posts.previewDraft(workspaceId, JSON.parse(debouncedPreviewBody) as typeof previewBody, signal),
+    enabled: can('posts.draft') && Boolean(view.brandId) && view.accountIds.length > 0,
+    placeholderData: (previous) => previous,
+    retry: false,
+  })
+  const linkPreview = useLinkPreview(view.linkUrl)
+
+  const accountNames = useMemo(() => {
+    const map = new Map<string, string>()
+    for (const account of accounts) map.set(account.id, account.display_name)
+    for (const target of saved?.version.targets ?? []) map.set(target.id, target.account_name)
+    return map
+  }, [accounts, saved])
+
+  const save = useMutation({
+    mutationFn: async ({ snapshot, base, lockOverride }: SaveVars) => {
+      if (!base) {
+        const created = await contentApi.posts.create(workspaceId, buildContentInput(snapshot, { accounts, timeZone, mode: 'create' }))
+        return { ...created, created: true, approval_reset: false, requires_reschedule: false }
+      }
+      const updated = await contentApi.posts.update(
+        workspaceId,
+        base.post.id,
+        buildContentInput(snapshot, { accounts, timeZone, mode: 'update', lockVersion: lockOverride ?? base.post.lock_version }),
+      )
+      return { ...updated, created: false }
+    },
+    onSuccess: async (result, vars) => {
+      setSaved({ post: result.post, version: result.version, signature: composerSignature(vars.snapshot), savedAt: new Date().toISOString() })
+      setFieldErrors({})
+      setConflict(null)
+      if (result.created) {
+        onCreated(result.post.id)
+        router.replace(`/posts/new?post=${result.post.id}`, { scroll: false })
+        if (!vars.silent) toast.success(dict.composer.created)
+      } else if (result.requires_reschedule) {
+        toast.warning(dict.composer.requiresReschedule)
+      } else if (result.approval_reset) {
+        toast.info(dict.composer.approvalReset)
+      } else if (!vars.silent) {
+        toast.success(dict.composer.saved)
+      }
+      await invalidate()
+    },
+    onError: (error, vars) => {
+      if (isVersionConflict(error)) {
+        setConflict(isApiError(error) ? (error.details.lock_version ?? '?') : '?')
+        return
+      }
+      const details = validationDetails(error)
+      if (Object.keys(details).length > 0) setFieldErrors(details)
+      if (!vars.silent) toast.error(errorMessage(error, dict))
+    },
+  })
+
+  const debouncedSignature = useDebouncedValue(signature, 2500)
+  const lastFailed = save.isError && save.variables ? composerSignature(save.variables.snapshot) : null
+  // Autosave (debounced PATCH) only for drafts/rejected posts: editing approved/scheduled posts resets approval.
+  const shouldAutosave =
+    autosaveAllowed &&
+    !conflict &&
+    !save.isPending &&
+    debouncedSignature === signature &&
+    lastFailed !== signature &&
+    (saved ? saved.signature !== signature : hasContent(view))
+  const mutateSave = save.mutate
+  useEffect(() => {
+    if (shouldAutosave) mutateSave({ snapshot: view, base: saved, silent: true })
+  }, [shouldAutosave, mutateSave, view, saved])
+
+  const refreshPost = async (postId: string) => {
+    const detail = await contentApi.posts.get(workspaceId, postId)
+    setSaved((previous) => (previous ? { ...previous, post: detail.post, version: detail.version } : previous))
+  }
+
+  const validate = (forSubmit: boolean): boolean => {
+    const schema = forSubmit ? createSubmitSchema(dict) : createComposerSchema(dict)
+    const parsed = schema.safeParse(view)
+    const errors: Record<string, string> = {}
+    if (!parsed.success) for (const issue of parsed.error.issues) errors[String(issue.path[0] ?? 'form')] ??= issue.message
+    if (forSubmit && !view.caption.trim() && view.media.length === 0) errors.caption ??= dict.composer.validation.captionRequired
+    setFieldErrors(errors)
+    return Object.keys(errors).length === 0
+  }
+
+  const submit = useMutation({
+    mutationFn: async () => {
+      let postId = saved?.post.id ?? null
+      if (!saved || dirty) {
+        const result = await save.mutateAsync({ snapshot: view, base: saved, silent: true })
+        postId = result.post.id
+      }
+      if (!postId) throw new Error('missing post')
+      const result = await contentApi.approvals.submit(workspaceId, postId, view.changeNote.trim() || undefined)
+      return { result, postId }
+    },
+    onSuccess: async ({ result, postId }) => {
+      setActionError(null)
+      toast.success(result.auto_approved ? dict.composer.autoApproved : dict.composer.submitted)
+      await refreshPost(postId)
+      await invalidate()
+    },
+    onError: (error) => {
+      setActionError(error)
+      toast.error(errorMessage(error, dict))
+    },
+  })
+
+  const publishNow = useMutation({
+    mutationFn: (postId: string) => contentApi.posts.publishNow(workspaceId, postId),
+    onSuccess: async (_result, postId) => {
+      setActionError(null)
+      setConfirm(null)
+      toast.success(dict.composer.publishQueued)
+      await refreshPost(postId)
+      await invalidate()
+    },
+    onError: (error) => {
+      setActionError(error)
+      setConfirm(null)
+      toast.error(errorMessage(error, dict))
+    },
+  })
+
+  const reloadLatest = async () => {
+    if (!saved) return
+    const detail = await contentApi.posts.get(workspaceId, saved.post.id)
+    const next = stateFromDetail(detail, timeZone)
+    setState(next)
+    setSaved({ post: detail.post, version: detail.version, signature: composerSignature(next), savedAt: detail.post.updated_at })
+    setConflict(null)
+  }
+  const overwrite = async () => {
+    if (!saved) return
+    const detail = await contentApi.posts.get(workspaceId, saved.post.id)
+    save.mutate({ snapshot: view, base: { ...saved, post: detail.post }, lockOverride: detail.post.lock_version })
+  }
+
+  const doSave = () => {
+    if (!validate(false)) return
+    if (resetOnEdit && dirty) setConfirm('save-reset')
+    else save.mutate({ snapshot: view, base: saved })
+  }
+  const doSubmit = () => {
+    if (validate(true)) submit.mutate()
+  }
+
+  const busy = save.isPending || submit.isPending || publishNow.isPending
+  const schedulable = saved !== null && !dirty && canSchedule(saved.post)
+  const autosaveText = save.isPending
+    ? dict.composer.autosave.saving
+    : conflict
+      ? dict.composer.autosave.error
+      : save.isError
+        ? dict.composer.autosave.error
+        : dirty
+          ? dict.composer.autosave.dirty
+          : saved
+            ? t(dict.composer.autosave.saved, { time: formatDateTime(saved.savedAt, { locale, timeZone, style: 'time' }) })
+            : dict.composer.autosave.idle
+  const fieldError = (key: string) => fieldErrors[key] ?? Object.entries(fieldErrors).find(([k]) => k.startsWith(`${key}.`))?.[1]
+  const unmatched = Object.entries(fieldErrors).filter(
+    ([key]) => !['caption', 'link_url', 'linkUrl', 'targets', 'accountIds', 'brand_id', 'brandId', 'title', 'media', 'expires_at'].some((known) => key === known || key.startsWith(`${known}.`)),
+  )
+
+  return (
+    <div className="space-y-6">
+      <PageHeader
+        title={saved ? dict.composer.editTitle : dict.composer.title}
+        description={dict.composer.subtitle}
+        eyebrow={
+          <span className="flex flex-wrap items-center gap-2">
+            {saved ? <StatusBadge status={status} /> : null}
+            <span role="status" aria-live="polite">
+              {autosaveText}
+            </span>
+          </span>
+        }
+        actions={
+          saved ? (
+            <Link href={`/posts/new?n=${saved.post.id.slice(0, 8)}`} className={buttonVariants({ variant: 'outline', size: 'sm' })}>
+              <Plus aria-hidden />
+              {dict.composer.actions.newPost}
+            </Link>
+          ) : null
+        }
+      />
+
+      {saved && !EDITABLE_STATUSES.has(status) ? (
+        <ReadOnlyBanner postId={saved.post.id} status={status} />
+      ) : resetOnEdit ? (
+        <p className="rounded-md border border-warning/30 bg-warning-subtle px-3 py-2 text-sm text-warning-subtle-foreground">{dict.composer.autosave.paused}</p>
+      ) : null}
+
+      <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,24rem)]">
+        <fieldset disabled={readOnly} className="min-w-0 space-y-6">
+          <legend className="sr-only">{dict.composer.title}</legend>
+          <Section title={dict.composer.sections.setup}>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Field label={dict.composer.brand} error={fieldError('brandId') ?? fieldError('brand_id')} hint={saved ? dict.composer.brandLocked : undefined} required>
+                {(props) => (
+                  <NativeSelect
+                    {...props}
+                    className="w-full"
+                    value={view.brandId}
+                    disabled={saved !== null}
+                    onChange={(event) => patch({ brandId: event.target.value, accountIds: [], media: [], campaignId: '' })}
+                  >
+                    <NativeSelectOption value="">{dict.composer.validation.brandRequired}</NativeSelectOption>
+                    {activeBrands.map((brand) => (
+                      <NativeSelectOption key={brand.id} value={brand.id}>
+                        {brand.name}
+                      </NativeSelectOption>
+                    ))}
+                  </NativeSelect>
+                )}
+              </Field>
+              <Field label={dict.composer.postTitle} hint={dict.composer.postTitleHint} error={fieldError('title')} optional>
+                {(props) => <Input {...props} value={view.title} maxLength={200} onChange={(event) => patch({ title: event.target.value })} />}
+              </Field>
+            </div>
+            <fieldset className="grid gap-2">
+              <legend className="mb-1 text-sm font-medium">{dict.composer.contentKind}</legend>
+              <div className="flex flex-wrap gap-2">
+                {CONTENT_KINDS.map((kind) => (
+                  <label
+                    key={kind}
+                    className={cn(
+                      'cursor-pointer rounded-md border px-3 py-1.5 text-sm has-[:focus-visible]:ring-[3px] has-[:focus-visible]:ring-ring/50',
+                      view.contentKind === kind ? 'border-primary bg-accent font-medium text-accent-foreground' : 'border-border hover:bg-muted',
+                    )}
+                  >
+                    <input type="radio" name="content-kind" value={kind} checked={view.contentKind === kind} onChange={() => patch({ contentKind: kind as ContentKind })} className="sr-only" />
+                    {dict.contentKinds[kind]}
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+            {!view.brandId ? (
+              <p className="text-sm text-muted-foreground">{activeBrands.length === 0 ? dict.composer.noBrands : dict.composer.validation.brandRequired}</p>
+            ) : !canReadAccounts ? (
+              <ForbiddenState permission="social_accounts.read" />
+            ) : accountsQuery.isPending ? (
+              <LoadingState rows={2} />
+            ) : accountsQuery.isError ? (
+              <ErrorState error={accountsQuery.error} onRetry={() => void accountsQuery.refetch()} compact />
+            ) : (
+              <AccountPicker
+                accounts={accounts}
+                matrix={capabilities.data?.matrix ?? null}
+                selected={view.accountIds}
+                onChange={(accountIds) => patch({ accountIds })}
+                kind={view.contentKind}
+                mediaKinds={mediaKinds}
+                hasFirstComment={hasFirstComment}
+                error={fieldError('accountIds') ?? fieldError('targets')}
+              />
+            )}
+          </Section>
+
+          <Section title={dict.composer.sections.content}>
+            <CaptionEditor state={view} providers={providers} campaignUtm={campaignUtm} onPatch={patch} disabled={readOnly} captionError={fieldError('caption')} />
+            <HashtagInput value={view.hashtags} onChange={(hashtags) => patch({ hashtags })} disabled={readOnly} />
+          </Section>
+
+          <Section title={dict.composer.sections.media} description={dict.composer.mediaHint}>
+            <MediaSection
+              brandId={view.brandId}
+              contentKind={view.contentKind}
+              media={view.media}
+              onChange={setMedia}
+              disabled={readOnly}
+              canUpload={can('media.manage')}
+              canBrowse={can('media.read')}
+            />
+            {fieldError('media') ? <p className="text-sm text-destructive">{fieldError('media')}</p> : null}
+          </Section>
+
+          <Section title={dict.composer.sections.link}>
+            <LinkSection state={view} providers={providers} campaignUtm={campaignUtm} onPatch={patch} disabled={readOnly} linkError={fieldError('linkUrl') ?? fieldError('link_url')} />
+          </Section>
+
+          <Section title={dict.composer.sections.details}>
+            <div className="grid gap-4 sm:grid-cols-2">
+              <Field label={dict.composer.expiresAt} hint={t(dict.composer.expiresAtHint, { timezone: timeZone })} error={fieldError('expires_at')} optional>
+                {(props) => <Input {...props} type="datetime-local" value={view.expiresAt} onChange={(event) => patch({ expiresAt: event.target.value })} />}
+              </Field>
+              <Field label={dict.composer.campaign} optional>
+                {(props) => (
+                  <NativeSelect {...props} className="w-full" value={view.campaignId} onChange={(event) => patch({ campaignId: event.target.value })}>
+                    <NativeSelectOption value="">{dict.composer.noCampaign}</NativeSelectOption>
+                    {(campaigns.data ?? [])
+                      .filter((campaign) => campaign.status !== 'archived' || campaign.id === view.campaignId)
+                      .map((campaign) => (
+                        <NativeSelectOption key={campaign.id} value={campaign.id}>
+                          {campaign.name}
+                        </NativeSelectOption>
+                      ))}
+                  </NativeSelect>
+                )}
+              </Field>
+              {saved ? (
+                <Field label={dict.composer.changeNote} hint={dict.composer.changeNoteHint} className="sm:col-span-2" optional>
+                  {(props) => <Input {...props} value={view.changeNote} maxLength={500} onChange={(event) => patch({ changeNote: event.target.value })} />}
+                </Field>
+              ) : null}
+            </div>
+          </Section>
+        </fieldset>
+
+        <aside className="min-w-0 lg:sticky lg:top-20 lg:max-h-[calc(100dvh-6rem)] lg:self-start lg:overflow-y-auto">
+          <PreviewPanel
+            state={view}
+            accounts={selectedAccounts}
+            campaignUtm={campaignUtm}
+            serverPreview={view.accountIds.length > 0 ? serverPreview.data : undefined}
+            checking={serverPreview.isFetching}
+            linkPreview={linkPreview.data ?? null}
+          />
+        </aside>
+      </div>
+
+      <div className="space-y-3">
+        {unmatched.length > 0 ? <FormError message={unmatched.map(([key, message]) => `${key}: ${message}`).join(' · ')} /> : null}
+        {isEngineUnavailable(actionError) ? (
+          <p role="alert" className="rounded-md border border-warning/30 bg-warning-subtle px-3 py-2 text-sm text-warning-subtle-foreground">
+            {dict.errors.codes.engine_unavailable}
+          </p>
+        ) : null}
+        <RuleViolationList violations={ruleViolations(actionError)} accountNames={accountNames} />
+        <ContentIssueList issues={contentIssues(actionError)} accountNames={accountNames} />
+        {actionError && !isEngineUnavailable(actionError) && ruleViolations(actionError).length === 0 && contentIssues(actionError).length === 0 ? (
+          <FormError message={errorMessage(actionError, dict)} />
+        ) : null}
+      </div>
+
+      {readOnly ? null : (
+        <div className="sticky bottom-0 z-10 -mx-4 flex flex-wrap items-center justify-end gap-2 border-t border-border bg-background/95 px-4 py-3 backdrop-blur sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8">
+          {saved && !canSchedule(saved.post) && (can('posts.schedule') || can('posts.publish')) ? (
+            <p className="mr-auto text-xs text-muted-foreground">{dict.composer.needsApproval}</p>
+          ) : saved && dirty && canSchedule(saved.post) ? (
+            <p className="mr-auto text-xs text-muted-foreground">{dict.composer.needsSave}</p>
+          ) : null}
+          <Button type="button" variant="outline" onClick={doSave} disabled={busy || !dirty || !view.brandId} aria-busy={save.isPending}>
+            {save.isPending ? <Loader2 className="animate-spin" aria-hidden /> : <Save aria-hidden />}
+            {save.isPending ? dict.composer.actions.saving : dict.composer.actions.saveDraft}
+          </Button>
+          {!saved || SUBMITTABLE_STATUSES.has(status) || dirty ? (
+            <Button type="button" variant={schedulable ? 'outline' : 'default'} onClick={doSubmit} disabled={busy || !view.brandId} aria-busy={submit.isPending}>
+              {submit.isPending ? <Loader2 className="animate-spin" aria-hidden /> : <Send aria-hidden />}
+              {submit.isPending ? dict.composer.actions.submitting : dict.composer.actions.submit}
+            </Button>
+          ) : null}
+          {can('posts.schedule') ? (
+            <Button type="button" onClick={() => setScheduleOpen(true)} disabled={busy || !schedulable}>
+              <CalendarClock aria-hidden />
+              {dict.composer.actions.schedule}
+            </Button>
+          ) : null}
+          {can('posts.publish') ? (
+            <Button type="button" variant="destructive" onClick={() => setConfirm('publish')} disabled={busy || !schedulable}>
+              <Zap aria-hidden />
+              {dict.composer.actions.publishNow}
+            </Button>
+          ) : null}
+        </div>
+      )}
+
+      {saved ? (
+        <ScheduleDialog
+          open={scheduleOpen}
+          onOpenChange={setScheduleOpen}
+          postId={saved.post.id}
+          accountNames={accountNames}
+          onScheduled={() => void refreshPost(saved.post.id)}
+        />
+      ) : null}
+      <ConfirmDialog
+        open={confirm === 'publish'}
+        onOpenChange={(open) => setConfirm(open ? 'publish' : null)}
+        title={dict.composer.publishConfirmTitle}
+        description={t(dict.composer.publishConfirmBody, { count: saved?.version.targets.length ?? view.accountIds.length })}
+        confirmLabel={dict.composer.publishConfirm}
+        onConfirm={() => (saved ? publishNow.mutate(saved.post.id) : undefined)}
+        pending={publishNow.isPending}
+      />
+      <ConfirmDialog
+        open={confirm === 'save-reset'}
+        onOpenChange={(open) => setConfirm(open ? 'save-reset' : null)}
+        title={dict.composer.actions.saveDraft}
+        description={dict.composer.approvalWillReset}
+        confirmLabel={dict.common.save}
+        destructive={false}
+        onConfirm={() => {
+          setConfirm(null)
+          save.mutate({ snapshot: view, base: saved })
+        }}
+      />
+      <AlertDialog open={conflict !== null}>
+        <AlertDialogContent>
+          <AlertDialogHeader>
+            <AlertDialogTitle>{dict.composer.conflict.title}</AlertDialogTitle>
+            <AlertDialogDescription>{t(dict.composer.conflict.body, { version: conflict ?? '' })}</AlertDialogDescription>
+          </AlertDialogHeader>
+          <AlertDialogFooter>
+            <Button type="button" variant="outline" onClick={() => void reloadLatest().catch((error: unknown) => toast.error(errorMessage(error, dict)))} disabled={save.isPending}>
+              {dict.composer.conflict.reload}
+            </Button>
+            <Button type="button" onClick={() => void overwrite().catch((error: unknown) => toast.error(errorMessage(error, dict)))} disabled={save.isPending}>
+              {dict.composer.conflict.overwrite}
+            </Button>
+          </AlertDialogFooter>
+        </AlertDialogContent>
+      </AlertDialog>
+    </div>
+  )
+}
+
+function Section({ title, description, children }: { title: string; description?: string; children: React.ReactNode }) {
+  return (
+    <section className="space-y-4 rounded-lg border border-border bg-card p-4 sm:p-5">
+      <div className="space-y-0.5">
+        <h2 className="font-semibold">{title}</h2>
+        {description ? <p className="text-sm text-muted-foreground">{description}</p> : null}
+      </div>
+      {children}
+    </section>
+  )
+}
+
+function ReadOnlyBanner({ postId, status }: { postId: string; status: string }) {
+  const { dict, t } = useI18n()
+  const { workspaceId, can } = useApp()
+  const router = useRouter()
+  const duplicate = useMutation({
+    mutationFn: () => contentApi.posts.duplicate(workspaceId, postId),
+    onSuccess: (result) => {
+      toast.success(dict.postDetail.duplicated)
+      router.push(`/posts/new?post=${result.post.id}`)
+    },
+    onError: (error) => toast.error(errorMessage(error, dict)),
+  })
+  return (
+    <div className="flex flex-wrap items-center gap-3 rounded-md border border-border bg-muted/50 px-4 py-3 text-sm">
+      <p className="flex-1">{t(dict.composer.readOnly, { status: (dict.statuses as Record<string, string>)[status] ?? status })}</p>
+      {can('posts.draft') ? (
+        <Button type="button" size="sm" variant="outline" onClick={() => duplicate.mutate()} disabled={duplicate.isPending}>
+          <Copy aria-hidden />
+          {dict.composer.actions.duplicate}
+        </Button>
+      ) : null}
+    </div>
+  )
+}
+
