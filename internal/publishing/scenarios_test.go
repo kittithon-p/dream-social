@@ -904,3 +904,37 @@ func TestApprovalRequired(t *testing.T) {
 		}
 	}
 }
+
+// A platform that only promises to recognise a repeated request was never asked whether the post exists. When the
+// attempts run out the target must not be called unpublished: a person has to look, or they would send it twice.
+func TestRepeatSafeUnknownNeverBecomesNotPublished(t *testing.T) {
+	stub := &stubProvider{key: social.Facebook, publishErr: &social.Error{Kind: social.Unknown, Code: "timeout", Message: "no response"},
+		reconcile: social.ReconcileResult{Definitive: true, RepeatSafe: true}}
+	e := newEnv(t, Options{RealPublishingEnabled: true}, stub)
+	acct := e.account(social.Facebook, "live")
+	if err := (KeyringCredentials{Keys: e.keys}).SaveCredential(e.ctx, e.q, e.f.WorkspaceID, acct.ID, "oauth2", social.Credential{AccessToken: "tok-123456"}); err != nil {
+		t.Fatal(err)
+	}
+	p := e.f.Post(t, e.spec(acct))
+	id := p.Targets[0].ID
+	e.publishNow(p)
+	e.process(id)
+	e.expectTarget(id, StatusQueued)
+	if job := e.job(id); job.RunAt.Sub(job.UpdatedAt) < 10*time.Second {
+		t.Fatalf("the repeat is due at once: %s after %s", job.RunAt, job.UpdatedAt)
+	}
+	for range 20 {
+		if e.job(id).Status == JobFailed {
+			break
+		}
+		e.makeDue(id)
+		e.process(id)
+	}
+	got := e.expectTarget(id, StatusUnknown)
+	if deref(got.LastErrorCode) != CodeReconcileInconclusive {
+		t.Fatalf("code %s", deref(got.LastErrorCode))
+	}
+	if pub, _ := stub.counts(); pub != int(e.job(id).MaxAttempts) {
+		t.Fatalf("%d sends, want every attempt used", pub)
+	}
+}

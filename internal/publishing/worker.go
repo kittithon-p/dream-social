@@ -937,7 +937,15 @@ func (e *Engine) reconcile(ctx context.Context, r *run) error {
 		}
 		return e.finishTx(ctx, r, finish{targetStatus: StatusUnknown, reason: "not_listed_recheck", jobStatus: JobRetryWait, runAt: &runAt,
 			errKind: "unknown", level: "info", step: "reconcile", logMsg: "not listed yet, checking again before any retry", data: map[string]any{"recheck_at": runAt}})
-	case res.Definitive:
+	case res.RepeatSafe && attempts < maxAttempts:
+		// Spread the repeats out, with a floor under the jitter: a platform whose answers are lost for a minute must not
+		// use up every attempt.
+		half := min(e.opt.BackoffBase<<min(attempts-1, 10), e.opt.BackoffCap) / 2
+		runAt := now.Add(half + e.backoff(attempts)/2)
+		return e.finishTx(ctx, r, finish{targetStatus: StatusQueued, reason: "retrying", reasonParams: map[string]any{"attempt": attempts, "max": maxAttempts},
+			jobStatus: JobRetryWait, runAt: &runAt, errKind: "unknown", attemptOutcome: "reconciled_not_found", level: "warn", step: "reconcile",
+			logMsg: "outcome unknown, sending the same request again later", data: map[string]any{"retry_at": runAt}})
+	case res.Definitive && !res.RepeatSafe:
 		if attempts >= maxAttempts {
 			return e.finishTx(ctx, r, finish{targetStatus: StatusFailed, reason: "attempts_exhausted", reasonParams: map[string]any{"max": maxAttempts}, code: CodeNotPublished,
 				// No automatic attempt follows, so nothing may say that one does.

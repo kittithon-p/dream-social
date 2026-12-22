@@ -417,8 +417,11 @@ func (p *Provider) Reconcile(ctx context.Context, cred social.Credential, req so
 		return r, nil
 	}
 	sent, ok := c.st.CreateSent()
-	if !ok || p.cfg.Clock().Sub(sent) < keyWindow {
-		return adapterkit.NotFound(), nil
+	if !ok {
+		return adapterkit.NotFound(), nil // nothing was sent
+	}
+	if p.cfg.Clock().Sub(sent) < keyWindow {
+		return adapterkit.SafeToRepeat(), nil
 	}
 	s, complete, err := c.find(ctx, sent)
 	if err != nil {

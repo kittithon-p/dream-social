@@ -303,8 +303,12 @@ func (p *Provider) Reconcile(_ context.Context, _ social.Credential, req social.
 	if r, ok := st.Found(); ok {
 		return r, nil
 	}
-	if sent, ok := st.CreateSent(); ok && p.cfg.Clock().Sub(sent) >= retryWindow {
+	sent, ok := st.CreateSent()
+	switch {
+	case !ok:
+		return adapterkit.NotFound(), nil // nothing was sent
+	case p.cfg.Clock().Sub(sent) >= retryWindow:
 		return adapterkit.Inconclusive(), nil
 	}
-	return adapterkit.NotFound(), nil
+	return adapterkit.SafeToRepeat(), nil
 }

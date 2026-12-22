@@ -49,6 +49,11 @@ func (s *State) Found() (social.ReconcileResult, bool) {
 // NotFound is the definitive "not published, safe to retry" reconcile answer.
 func NotFound() social.ReconcileResult { return social.ReconcileResult{Definitive: true} }
 
+// SafeToRepeat is the answer for a request that carries a key the platform remembers: repeating it cannot post twice.
+func SafeToRepeat() social.ReconcileResult {
+	return social.ReconcileResult{Definitive: true, RepeatSafe: true}
+}
+
 // NotListed is the not-found answer for a post that is missing from a list of recent posts: the list may lag, so the
 // engine re-checks for a while before retrying.
 func NotListed() social.ReconcileResult {

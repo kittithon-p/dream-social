@@ -145,6 +145,10 @@ type ReconcileResult struct {
 	// Listed marks a definitive not-found that was inferred from a list of recent posts. Lists can lag behind a publish,
 	// so the engine keeps checking for its settling window before it sends the post again.
 	Listed bool
+	// RepeatSafe means the platform was not asked whether the post exists: it may, and only sending the very same
+	// request again is harmless (the platform recognises it). Running out of attempts therefore says nothing about
+	// whether the post is online.
+	RepeatSafe bool
 }
 
 // AccountInfo is returned when connecting or validating an account.
