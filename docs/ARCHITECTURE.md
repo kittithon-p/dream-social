@@ -480,7 +480,7 @@ sequenceDiagram
     Q->>WK: deliver
     WK->>DB: acquire lease on social_account_locks (fencing token)
     alt lock held by another worker
-        WK->>DB: job back to queued, run_at = now + 15-60s jitter
+        WK->>DB: job back to queued, run_at = now + 30s (account lease busy)
     end
     WK->>DB: RE-CHECK: post.brand_id = account.brand_id, same workspace, account active, brand active,<br/>version approved (hash match), not expired, no queue pause, ALLOW_REAL_PUBLISHING for real providers
     alt re-check fails
@@ -512,7 +512,7 @@ sequenceDiagram
 
 | ประเภท error | การจัดการ | ค่าเริ่มต้น (ปรับต่อ provider ได้) |
 |---|---|---|
-| `Retryable` (5xx, network ก่อนส่ง request สำเร็จ, media ยังไม่พร้อม) | retry target เดิม exponential backoff + full jitter | base 60s, ×2, cap 60 นาที, สูงสุด 6 attempts |
+| `Retryable` (5xx, network ก่อนส่ง request สำเร็จ, media ยังไม่พร้อม) | retry target เดิม exponential backoff + full jitter | base 30s, ×2, cap 60 นาที, สูงสุด 6 attempts (`PUBLISH_MAX_ATTEMPTS`) ✅ `TestBackoffFullJitter` |
 | `RateLimited(retryAfter)` | ไม่นับเป็นความผิดพลาดของเนื้อหา, เลื่อน run_at ตาม `Retry-After`/header usage ของแพลตฟอร์ม, ตั้ง `rate_limited_until` ที่บัญชี เพื่อให้ target อื่นของบัญชีเดียวกันรอด้วย | ไม่นับรวม max attempts จนกว่าจะเกิน 24 ชั่วโมง |
 | `AuthExpired` | refresh token ครั้งเดียวภายใต้ lock ถ้าไม่ได้ → `needs_reconnect` + แจ้งเตือน, target `FAILED` (retry ด้วยมือหลังเชื่อมต่อใหม่) | - |
 | `Permanent` (validation ของแพลตฟอร์ม, policy reject, เนื้อหาผิดสเปก) | `FAILED` ทันที แสดงข้อความแพลตฟอร์มใน Failed Posts | - |

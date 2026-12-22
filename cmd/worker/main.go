@@ -1,5 +1,6 @@
-// Command worker processes background jobs from Asynq (Redis). Job state lives in PostgreSQL; Redis only transports
-// event ids, so a Redis or worker restart never loses work (the scheduler re-relays unprocessed outbox events).
+// Command worker processes background jobs from Asynq (Redis): outbox events and publishing jobs. Job state lives in
+// PostgreSQL; Redis only transports ids, so a Redis or worker restart never loses work (the scheduler re-relays
+// unprocessed outbox events and recovers publishing jobs whose lease expired).
 package main
 
 import (
@@ -41,7 +42,15 @@ func run() error {
 	if err != nil {
 		return err
 	}
-	proc := &outbox.Processor{Pool: rt.Pool, Log: rt.Log, Handlers: jobs.Handlers(rt.Keys, mailer)}
+	// Storage, provider registry (mock only when ALLOW_MOCK_PROVIDER), media, notifier and publishing engine are built
+	// exactly as in the api. Real providers only publish when ALLOW_REAL_PUBLISHING=true and publish_mode is "live".
+	content, err := rt.BuildContent(ctx)
+	if err != nil {
+		return err
+	}
+	rt.Log.Info("publishing engine ready", "worker_id", content.Engine.WorkerID(), "providers", content.Registry.Keys(),
+		"allow_real_publishing", rt.Cfg.Publishing.AllowRealPublishing)
+	proc := &outbox.Processor{Pool: rt.Pool, Log: rt.Log, Handlers: jobs.Handlers(rt.Keys, mailer, content.Media)}
 	srv := asynq.NewServer(rt.RedisOpt, asynq.Config{
 		Concurrency:     rt.Cfg.WorkerConcurrency,
 		Queues:          map[string]int{"critical": 6, "default": 3, "low": 1},
@@ -50,7 +59,7 @@ func run() error {
 		RetryDelayFunc:  jobs.RetryDelay,
 	})
 	mux := asynq.NewServeMux()
-	mux.HandleFunc(outbox.TaskType, proc.ProcessTask)
+	jobs.Register(mux, proc, content.Engine)
 
 	m := metrics.New("worker")
 	r := chi.NewRouter()

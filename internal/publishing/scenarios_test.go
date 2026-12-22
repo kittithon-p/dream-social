@@ -1,7 +1,6 @@
 package publishing
 
 import (
-	"context"
 	"encoding/json"
 	"errors"
 	"slices"
@@ -522,9 +521,7 @@ func TestScenario10CrossBrand(t *testing.T) {
 	if e.mock.PublishCalls(ProviderKey(tg.ID)) != 0 {
 		t.Fatal("provider called across brands")
 	}
-	// Scheduling is refused too.
-	p2 := e.f.Post(t, pubtest.PostSpec{Brand: e.brand, Accounts: nil})
-	_ = p2
+	// The failed target cannot be rescheduled either.
 	err := e.tx(func(q *store.Queries) error {
 		_, err := e.eng.RescheduleTargets(e.ctx, q, e.f.WorkspaceID, []uuid.UUID{tg.ID}, time.Now().Add(time.Hour))
 		return err
@@ -861,5 +858,3 @@ func TestApprovalRequired(t *testing.T) {
 		}
 	}
 }
-
-var _ = context.Background

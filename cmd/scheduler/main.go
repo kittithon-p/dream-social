@@ -1,6 +1,7 @@
 // Command scheduler runs periodic work: relaying the transactional outbox to Asynq, re-queuing events lost in Redis,
-// and data-retention cleanup. Every tick takes a PostgreSQL advisory lock, so several scheduler instances can run
-// for availability without doing the same work twice.
+// dispatching due publishing jobs, recovering stale ones, resuming expired queue pauses and data-retention cleanup.
+// Every tick takes a PostgreSQL advisory lock, so several scheduler instances can run for availability without doing
+// the same work twice.
 package main
 
 import (
@@ -54,6 +55,13 @@ func run() error {
 		return err
 	})
 	sch.Every("retention_cleanup", time.Hour, scheduler.Retention(rt.Pool, rt.Cfg.AuditRetention, rt.Log))
+	// Publishing: dispatch due jobs to Asynq (5s), recover jobs whose worker lease expired (30s), resume expired queue
+	// pauses (1m) and publishing-log retention (1h). The scheduler never calls a provider.
+	content, err := rt.BuildContent(ctx)
+	if err != nil {
+		return err
+	}
+	content.Engine.Periodic(sch, client)
 
 	m := metrics.New("scheduler")
 	r := chi.NewRouter()
