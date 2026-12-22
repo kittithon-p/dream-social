@@ -140,6 +140,16 @@ func TestLostInitIsNeverRepeated(t *testing.T) {
 	_, err = p.Publish(context.Background(), cred(), r)
 	pt.Kind(t, err, social.Unknown)
 	pt.Equal(t, "one init", s.Count("POST", initPath), 1)
+
+	// A person chose to send again: exactly one new init; if that one is lost too, automatic retries refuse again.
+	r.PriorState[social.StateResendFor] = r.PriorState[social.StateCreateSent]
+	_, err = p.Publish(context.Background(), cred(), r)
+	pt.Kind(t, err, social.Unknown)
+	pt.Equal(t, "second init", s.Count("POST", initPath), 2)
+	r.PriorState = cp.Last()
+	_, err = p.Publish(context.Background(), cred(), r)
+	pt.Kind(t, err, social.Unknown)
+	pt.Equal(t, "no third init", s.Count("POST", initPath), 2)
 }
 
 func TestReconcileByStatusAndFailures(t *testing.T) {

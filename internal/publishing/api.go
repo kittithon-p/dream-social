@@ -623,6 +623,10 @@ func (e *Engine) RetryTarget(ctx context.Context, q *store.Queries, workspaceID,
 		return err
 	}
 	now := e.now().UTC()
+	// A person's retry lets an adapter repeat a request it must never repeat on its own.
+	if err := stampResend(ctx, q, t.ID); err != nil {
+		return err
+	}
 	if err := q.SetTargetStatus(ctx, store.SetTargetStatusParams{Status: StatusQueued, StatusReason: strPtr("ส่งใหม่ด้วยมือ"), ScheduledAt: &now, ID: t.ID}); err != nil {
 		return err
 	}
@@ -676,6 +680,7 @@ func (e *Engine) RetryFailedTargets(ctx context.Context, q *store.Queries, works
 		return 0, err
 	}
 	n := 0
+	ctx = withoutHumanDecision(ctx)
 	for _, t := range rows {
 		if t.Status == StatusFailed || t.Status == StatusUnknown {
 			if err := e.RetryTarget(ctx, q, workspaceID, t.ID); err != nil {
@@ -729,6 +734,10 @@ func (e *Engine) ResolveTarget(ctx context.Context, q *store.Queries, workspaceI
 	if published {
 		err = q.MarkTargetPublished(ctx, store.MarkTargetPublishedParams{ExternalUrl: &externalURL, ID: t.ID})
 	} else {
+		// The person states it was not published: scheduling it again may send.
+		if err := stampResend(ctx, q, t.ID); err != nil {
+			return err
+		}
 		err = q.SetTargetStatus(ctx, store.SetTargetStatusParams{Status: StatusFailed, StatusReason: strPtr("ผู้ใช้ยืนยันว่าไม่ได้เผยแพร่"),
 			LastErrorCode: strPtr(CodeResolvedNotPublished), LastErrorMessage: strPtr("ผู้ใช้ยืนยันว่าโพสต์ไม่ได้ถูกเผยแพร่"), ID: t.ID})
 	}

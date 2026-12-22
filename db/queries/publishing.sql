@@ -59,7 +59,7 @@ ORDER BY j.finished_at DESC NULLS LAST LIMIT 100;
 INSERT INTO publishing_attempts (workspace_id, publishing_job_id, attempt_no, idempotency_key, worker_id, fencing_token, request_hash, provider_state)
 VALUES (@workspace_id, @publishing_job_id, @attempt_no, @idempotency_key, @worker_id, @fencing_token, @request_hash, @provider_state) RETURNING *;
 
--- name: CheckpointAttempt :exec
+-- name: CheckpointAttempt :execrows
 UPDATE publishing_attempts SET provider_state = @provider_state WHERE id = @id AND outcome = 'in_flight';
 
 -- name: FinishAttempt :exec
@@ -75,7 +75,7 @@ SELECT a.* FROM publishing_attempts a JOIN publishing_jobs j ON j.id = a.publish
 
 -- name: LatestProviderState :one
 SELECT a.provider_state FROM publishing_attempts a JOIN publishing_jobs j ON j.id = a.publishing_job_id
-WHERE j.post_target_id = @post_target_id AND j.kind = 'publish' AND a.provider_state <> '{}'::jsonb ORDER BY a.started_at DESC LIMIT 1;
+WHERE j.post_target_id = @post_target_id AND j.kind = 'publish' AND a.provider_state <> '{}'::jsonb ORDER BY a.started_at DESC, a.id DESC LIMIT 1;
 
 -- name: InsertPublishingLog :exec
 INSERT INTO publishing_logs (workspace_id, publishing_job_id, publishing_attempt_id, level, step, message, data)

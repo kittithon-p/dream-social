@@ -19,6 +19,7 @@ import (
 	"github.com/kittithon-p/dream-social/internal/platform/httpx"
 	"github.com/kittithon-p/dream-social/internal/platform/safehttp"
 	"github.com/kittithon-p/dream-social/internal/posts/compose"
+	"github.com/kittithon-p/dream-social/internal/publishing"
 	"github.com/kittithon-p/dream-social/internal/store"
 )
 
@@ -295,11 +296,21 @@ func loadTarget(r *http.Request, q *store.Queries, post store.Post) (store.PostT
 	return t, err
 }
 
+// humanDecision marks only a signed-in browser session: scripts, AI agents and MCP clients can never authorise the
+// repeat of a request whose outcome nobody checked.
+func humanDecision(ctx context.Context) context.Context {
+	if identity.PrincipalFrom(ctx).IsSessionUser() {
+		return publishing.WithHumanDecision(ctx)
+	}
+	return ctx
+}
+
 func (s *Service) handleRetryTarget(w http.ResponseWriter, r *http.Request) error {
 	if s.Engine == nil {
 		return errEngine
 	}
 	ctx := r.Context()
+	ctx = humanDecision(ctx)
 	a := identity.AccessFrom(ctx)
 	var out store.PostTarget
 	err := db.InTx(ctx, s.Pool, func(q *store.Queries) error {
@@ -354,7 +365,7 @@ func (s *Service) handleResolveTarget(w http.ResponseWriter, r *http.Request) er
 	if identity.PrincipalFrom(r.Context()).IsAIAgent {
 		return httpx.Forbidden("ai_agent_forbidden", "AI Agent ไม่สามารถยืนยันผลการเผยแพร่แทนคนได้")
 	}
-	ctx := r.Context()
+	ctx := humanDecision(r.Context()) // an API key may resolve, but never authorises a resend
 	a := identity.AccessFrom(ctx)
 	var out store.PostTarget
 	err := db.InTx(ctx, s.Pool, func(q *store.Queries) error {

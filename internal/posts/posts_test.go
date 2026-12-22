@@ -11,10 +11,12 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/kittithon-p/dream-social/internal/approval"
+	"github.com/kittithon-p/dream-social/internal/identity"
 	"github.com/kittithon-p/dream-social/internal/notify"
 	"github.com/kittithon-p/dream-social/internal/posts"
 	"github.com/kittithon-p/dream-social/internal/posts/apitest"
 	"github.com/kittithon-p/dream-social/internal/posts/compose"
+	"github.com/kittithon-p/dream-social/internal/publishing"
 	"github.com/kittithon-p/dream-social/internal/store"
 )
 
@@ -87,7 +89,10 @@ func (f *fakeEngine) CancelTargets(ctx context.Context, q *store.Queries, _ uuid
 	return q.SetPostStatus(ctx, store.SetPostStatusParams{Status: "CANCELLED", ID: postID})
 }
 
-func (f *fakeEngine) RetryTarget(context.Context, *store.Queries, uuid.UUID, uuid.UUID) error {
+func (f *fakeEngine) RetryTarget(ctx context.Context, _ *store.Queries, _, _ uuid.UUID) error {
+	if publishing.HumanDecision(ctx) {
+		f.log("human")
+	}
 	f.log("retry")
 	return nil
 }
@@ -97,7 +102,10 @@ func (f *fakeEngine) RetryFailedTargets(context.Context, *store.Queries, uuid.UU
 	return 0, nil
 }
 
-func (f *fakeEngine) ResolveTarget(context.Context, *store.Queries, uuid.UUID, uuid.UUID, bool, string) error {
+func (f *fakeEngine) ResolveTarget(ctx context.Context, _ *store.Queries, _, _ uuid.UUID, _ bool, _ string) error {
+	if publishing.HumanDecision(ctx) {
+		f.log("human")
+	}
 	f.log("resolve")
 	return nil
 }
@@ -604,6 +612,9 @@ func TestQueueCalendarCampaignsTemplatesAndLinkPreview(t *testing.T) {
 	det := apitest.Data[posts.DetailDTO](o.C.Do("GET", postPath(o.WS, cr.Post.ID, ""), nil).Expect(200))
 	tid := det.Version.Targets[0].ID
 	o.C.Do("POST", postPath(o.WS, cr.Post.ID, "/targets/"+tid.String()+"/retry"), nil).Expect(200)
+	if pe.engine.called("human") != 1 {
+		t.Fatal("a person's single retry must carry the human decision")
+	}
 	o.C.Do("POST", postPath(o.WS, cr.Post.ID, "/targets/"+tid.String()+"/resolve"), map[string]any{"published": true}).ExpectErr(422, "validation_failed")
 	o.C.Do("POST", postPath(o.WS, cr.Post.ID, "/targets/"+tid.String()+"/resolve"), map[string]any{"published": true, "external_url": "https://facebook.com/p/1"}).Expect(200)
 	other := pe.create(o.C, o.WS, map[string]any{"brand_id": o.BrandA, "caption": "y"})
@@ -627,4 +638,45 @@ func TestQueueCalendarCampaignsTemplatesAndLinkPreview(t *testing.T) {
 	o.C.Do("GET", apitest.WS(o.WS, "/link-preview?url="+pe.URL), nil).ExpectErr(422, "url_blocked")
 	o.C.Do("GET", apitest.WS(o.WS, "/link-preview?url=http://169.254.169.254/latest/meta-data/"), nil).ExpectErr(422, "url_blocked")
 	o.C.Do("GET", apitest.WS(o.WS, "/link-preview?url=file:///etc/passwd"), nil).ExpectErr(422, "url_blocked")
+}
+
+// Only a person signed in with a browser may let an adapter repeat a request whose outcome nobody checked.
+func TestOnlyASessionUserAuthorisesAResend(t *testing.T) {
+	pe := newPostEnv(t)
+	o := pe.NewOwner("owner@example.com", nil)
+	acct := pe.account(o.WS, o.BrandA, "mock", "Mock")
+	cr := pe.create(o.C, o.WS, map[string]any{"brand_id": o.BrandA, "caption": "x", "targets": []map[string]any{{"social_account_id": acct}}})
+	det := apitest.Data[posts.DetailDTO](o.C.Do("GET", postPath(o.WS, cr.Post.ID, ""), nil).Expect(200))
+	target := postPath(o.WS, cr.Post.ID, "/targets/"+det.Version.Targets[0].ID.String())
+	scopes := []string{"posts.read", "posts.draft", "posts.publish"}
+	mcp := pe.As(o.UserID)
+	mcp.P.Kind, mcp.P.MCPClientID = identity.KindMCP, "client-1"
+	published := map[string]any{"published": true, "external_url": "https://facebook.com/p/1"}
+
+	for name, c := range map[string]*apitest.Client{"api key": pe.AsKey(o.WS, o.UserID, scopes, false), "ai agent key": pe.AsKey(o.WS, o.UserID, scopes, true), "mcp": mcp} {
+		for action, body := range map[string]any{"/retry": nil, "/resolve": map[string]any{"published": false}} {
+			before := pe.engine.called("retry") + pe.engine.called("resolve")
+			res := c.Do("POST", target+action, body)
+			// Refused outright is fine too; reaching the engine must never carry the decision.
+			if res.Status != 200 && res.Status != 403 {
+				t.Fatalf("%s %s: %d %s", name, action, res.Status, res.Body)
+			}
+			if reached := pe.engine.called("retry") + pe.engine.called("resolve") - before; (res.Status == 200) != (reached == 1) {
+				t.Fatalf("%s %s: status %d, engine calls %d", name, action, res.Status, reached)
+			}
+			if pe.engine.called("human") != 0 {
+				t.Fatalf("%s %s carried a human decision", name, action)
+			}
+		}
+	}
+	// An ordinary key may still record that the post is published.
+	pe.AsKey(o.WS, o.UserID, scopes, false).Do("POST", target+"/resolve", published).Expect(200)
+	if pe.engine.called("human") != 0 {
+		t.Fatal("key resolve carried a human decision")
+	}
+	o.C.Do("POST", target+"/retry", nil).Expect(200)
+	o.C.Do("POST", target+"/resolve", map[string]any{"published": false}).Expect(200)
+	if n := pe.engine.called("human"); n != 2 {
+		t.Fatalf("session user decisions = %d, want 2", n)
+	}
 }

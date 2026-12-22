@@ -163,6 +163,9 @@ func messages(req social.PublishRequest) ([]any, error) {
 			return nil, err
 		}
 		preview := adapterkit.OptString(req.Options, "preview_image_url")
+		if preview == "" {
+			preview = m.PreviewURL
+		}
 		kind := "image"
 		switch {
 		case m.Kind == "video":
@@ -171,7 +174,8 @@ func messages(req social.PublishRequest) ([]any, error) {
 			preview = u
 		}
 		if preview == "" {
-			return nil, adapterkit.Permanent("preview_image_required", "LINE needs a preview image of at most 1 MB for a video or a large picture", nil)
+			return nil, adapterkit.Permanent("preview_image_required",
+				"LINE ต้องใช้ภาพตัวอย่างของวิดีโอหรือรูปขนาดใหญ่ (ไม่เกิน 1 MB) แต่ไฟล์นี้ยังไม่มี: ติดตั้ง ffmpeg ให้ระบบสร้างภาพปกวิดีโอ หรือระบุ preview_image_url", nil)
 		}
 		out = append(out, map[string]any{"type": kind, "originalContentUrl": u, "previewImageUrl": preview})
 	}
@@ -223,9 +227,22 @@ func (p *Provider) Publish(ctx context.Context, cred social.Credential, req soci
 	if err != nil {
 		return social.PublishResult{}, err
 	}
+	if sent, ok := st.CreateSent(); ok && st.ResendRequested() && p.cfg.Clock().Sub(sent) >= retryWindow {
+		// The window has passed and a person decided to send. The key is kept: if LINE still knows it, it answers 409.
+		if err := st.ForgetCreate(ctx); err != nil {
+			return social.PublishResult{}, err
+		}
+	}
 	sent, again := st.CreateSent()
+	if again && st.ResendRequested() {
+		// Inside the window the same key is sent anyway: use up the permission now, so it cannot authorise another send
+		// after the window.
+		if err := st.Delete(ctx, social.StateResendFor); err != nil {
+			return social.PublishResult{}, err
+		}
+	}
 	if again && p.cfg.Clock().Sub(sent) >= retryWindow {
-		return social.PublishResult{}, adapterkit.Unknown("retry_window_passed", "LINE no longer remembers this request; check the chat before sending again")
+		return social.PublishResult{}, adapterkit.Unknown(social.CodeResendNeedsConfirmation, "LINE no longer remembers this request; check the chat before sending again")
 	}
 	token, err := p.token(ctx, cred)
 	if err != nil {

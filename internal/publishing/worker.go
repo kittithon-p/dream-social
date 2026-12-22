@@ -600,6 +600,9 @@ func (e *Engine) loadMedia(ctx context.Context, q *store.Queries, r *run) ([]soc
 		key, resolver := m.StorageKey, e.media
 		md := social.Media{AssetID: m.MediaAssetID.String(), Kind: m.Kind, MimeType: m.MimeType, URL: signed, SizeBytes: m.SizeBytes, AltText: m.AltText}
 		md.Open = func(ctx context.Context) (io.ReadCloser, error) { return resolver.Open(ctx, key) }
+		if md.PreviewURL, err = e.previewURL(ctx, q, m.MediaAssetID); err != nil {
+			return nil, &social.Error{Kind: social.Retryable, Code: CodeMediaUnavailable, Message: "สร้างลิงก์ภาพตัวอย่างไม่สำเร็จ", Err: err}
+		}
 		if m.Width != nil {
 			md.Width = int(*m.Width)
 		}
@@ -613,6 +616,27 @@ func (e *Engine) loadMedia(ctx context.Context, q *store.Queries, r *run) ([]soc
 		out = append(out, md)
 	}
 	return out, nil
+}
+
+// previewURL signs the thumbnail variant of an asset (the poster of a video); "" when it has none.
+func (e *Engine) previewURL(ctx context.Context, q *store.Queries, assetID uuid.UUID) (string, error) {
+	raw, err := q.GetMediaVariants(ctx, assetID)
+	if err != nil {
+		return "", err
+	}
+	var variants map[string]struct {
+		Key string `json:"key"`
+	}
+	if json.Unmarshal(raw, &variants) != nil || variants["thumbnail"].Key == "" {
+		return "", nil
+	}
+	// Only a few platforms use a preview, so a signing failure must not stop the post.
+	u, err := e.media.SignedURL(ctx, variants["thumbnail"].Key, e.opt.MediaURLTTL)
+	if err != nil {
+		e.log.WarnContext(ctx, "could not sign the media preview", "asset_id", assetID, "err", err)
+		return "", nil
+	}
+	return u, nil
 }
 
 func appendHashtags(caption string, tags []string) string {
@@ -740,7 +764,12 @@ func (e *Engine) callPublish(ctx context.Context, r *run) (social.PublishResult,
 		if err != nil {
 			return err
 		}
-		return store.New(pool).CheckpointAttempt(ctx, store.CheckpointAttemptParams{ProviderState: raw, ID: attemptID})
+		n, err := store.New(pool).CheckpointAttempt(ctx, store.CheckpointAttemptParams{ProviderState: raw, ID: attemptID})
+		if err == nil && n == 0 {
+			// The attempt was closed by someone else: nothing is saved, so the adapter must not send the next request.
+			err = errAttemptClosed
+		}
+		return err
 	}
 	stop := e.heartbeat(ctx, r)
 	defer stop()
@@ -854,6 +883,8 @@ func (e *Engine) settledAt(r *run) time.Time {
 	return t.Add(e.opt.ReconcileSettle)
 }
 
+const msgResendNeedsConfirmation = "ไม่ทราบผล และระบบจะไม่ส่งซ้ำเอง: ตรวจสอบบนแพลตฟอร์ม แล้วกด \"ส่งใหม่\" ที่บัญชีนี้โดยตรง หรือยืนยันผล"
+
 // reconcile asks the provider whether the post of an unknown/in-flight attempt exists. It never re-publishes.
 func (e *Engine) reconcile(ctx context.Context, r *run) error {
 	stop := e.heartbeat(ctx, r)
@@ -895,7 +926,12 @@ func (e *Engine) reconcile(ctx context.Context, r *run) error {
 			jobStatus: JobQueued, runAt: &now, errKind: "unknown", attemptOutcome: "reconciled_not_found", level: "warn", step: "reconcile",
 			logMsg: "reconcile: definitively not published, safe to retry"})
 	default:
-		return e.finishTx(ctx, r, finish{targetStatus: StatusUnknown, reason: msgInconclusive, code: CodeReconcileInconclusive, message: msgInconclusive,
+		code, message := CodeReconcileInconclusive, msgInconclusive
+		if r.attempt.ErrorCode != nil && *r.attempt.ErrorCode == social.CodeResendNeedsConfirmation {
+			// Keep the code that tells the UI to offer a retry of this one target.
+			code, message = social.CodeResendNeedsConfirmation, msgResendNeedsConfirmation
+		}
+		return e.finishTx(ctx, r, finish{targetStatus: StatusUnknown, reason: message, code: code, message: message,
 			jobStatus: JobFailed, errKind: "unknown", attemptOutcome: "unknown", level: "warn", step: "reconcile", logMsg: "reconcile inconclusive, needs a human", notify: true})
 	}
 }

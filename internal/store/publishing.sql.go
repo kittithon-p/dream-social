@@ -26,7 +26,7 @@ func (q *Queries) CancelOpenJobsForTargets(ctx context.Context, targetIds []uuid
 	return result.RowsAffected(), nil
 }
 
-const checkpointAttempt = `-- name: CheckpointAttempt :exec
+const checkpointAttempt = `-- name: CheckpointAttempt :execrows
 UPDATE publishing_attempts SET provider_state = $1 WHERE id = $2 AND outcome = 'in_flight'
 `
 
@@ -35,9 +35,12 @@ type CheckpointAttemptParams struct {
 	ID            uuid.UUID       `json:"id"`
 }
 
-func (q *Queries) CheckpointAttempt(ctx context.Context, arg CheckpointAttemptParams) error {
-	_, err := q.db.Exec(ctx, checkpointAttempt, arg.ProviderState, arg.ID)
-	return err
+func (q *Queries) CheckpointAttempt(ctx context.Context, arg CheckpointAttemptParams) (int64, error) {
+	result, err := q.db.Exec(ctx, checkpointAttempt, arg.ProviderState, arg.ID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
 }
 
 const claimDueJobs = `-- name: ClaimDueJobs :many
@@ -480,7 +483,7 @@ func (q *Queries) LatestAttempt(ctx context.Context, publishingJobID uuid.UUID) 
 
 const latestProviderState = `-- name: LatestProviderState :one
 SELECT a.provider_state FROM publishing_attempts a JOIN publishing_jobs j ON j.id = a.publishing_job_id
-WHERE j.post_target_id = $1 AND j.kind = 'publish' AND a.provider_state <> '{}'::jsonb ORDER BY a.started_at DESC LIMIT 1
+WHERE j.post_target_id = $1 AND j.kind = 'publish' AND a.provider_state <> '{}'::jsonb ORDER BY a.started_at DESC, a.id DESC LIMIT 1
 `
 
 func (q *Queries) LatestProviderState(ctx context.Context, postTargetID uuid.UUID) (json.RawMessage, error) {

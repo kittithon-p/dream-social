@@ -187,3 +187,26 @@ func TestOAuthRefreshValidateDelete(t *testing.T) {
 	}
 	pt.Equal(t, "deleted id", s.Last("DELETE", "/youtube/v3/videos").Query.Get("id"), "vid1")
 }
+
+func TestHumanResendOnlyAfterTheSessionIsGone(t *testing.T) {
+	s, p := setup(t)
+	s.On("PUT", "/session", pt.Seq(pt.Reply(200, map[string]any{"id": "vid1"}), pt.Reply(404, map[string]any{})))
+	mark := time.Now().UTC().Format(time.RFC3339Nano)
+	r := video(nil)
+	r.PriorState = map[string]any{"session_uri": s.URL + "/session", social.StateCreateSent: mark, social.StateResendFor: mark}
+	// A live session still answers: the finished video is used, nothing is uploaded again.
+	res, err := p.Publish(context.Background(), cred(), r)
+	if err != nil || res.ExternalID != "vid1" {
+		t.Fatalf("live session: %+v %v", res, err)
+	}
+	cp := &pt.Checkpoints{}
+	r.Checkpoint = cp.Func()
+	_, err = p.Publish(context.Background(), cred(), r)
+	pt.Kind(t, err, social.Retryable)
+	for _, k := range []string{"session_uri", social.StateCreateSent, social.StateResendFor} {
+		if _, ok := cp.Last()[k]; ok {
+			t.Fatalf("%s kept", k)
+		}
+	}
+	pt.Equal(t, "no new session yet", s.Count("POST", initURL), 0)
+}

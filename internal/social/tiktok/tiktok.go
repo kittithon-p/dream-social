@@ -199,7 +199,7 @@ func (p *Provider) newCall(cred social.Credential, req social.PublishRequest) *c
 }
 
 func initUnknown() *social.Error {
-	return adapterkit.Unknown("init_outcome_unknown", "TikTok did not confirm the upload request and returned no publish_id; check the account before posting again")
+	return adapterkit.Unknown(social.CodeResendNeedsConfirmation, "TikTok did not confirm the upload request and returned no publish_id; check the account before posting again")
 }
 
 // Publish implements social.Provider.
@@ -217,7 +217,12 @@ func (p *Provider) Publish(ctx context.Context, cred social.Credential, req soci
 	}
 	photo := req.Media[0].Kind != "video"
 	if c.st.Str("publish_id") == "" {
-		if _, sent := c.st.CreateSent(); sent {
+		if c.st.ResendRequested() {
+			// A person checked the account and asked to send again: start a new upload.
+			if err := c.st.ForgetCreate(ctx, "publish_id"); err != nil {
+				return social.PublishResult{}, err
+			}
+		} else if _, sent := c.st.CreateSent(); sent {
 			return social.PublishResult{}, initUnknown()
 		}
 		if err := c.st.Begin(ctx, p.cfg.Clock(), req.Caption); err != nil {
@@ -350,7 +355,7 @@ func (c *call) start(ctx context.Context, photo bool) error {
 		return c.st.CreateFailed(ctx, err)
 	}
 	if out.PublishID == "" {
-		return initUnknown()
+		return adapterkit.Unknown("no_publish_id", "TikTok returned no publish_id; check the account before posting again")
 	}
 	return c.st.Save(ctx, map[string]any{"publish_id": out.PublishID, "upload_url": out.UploadURL, "uploaded_chunks": 0})
 }

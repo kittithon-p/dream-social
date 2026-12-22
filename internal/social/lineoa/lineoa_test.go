@@ -65,6 +65,14 @@ func TestBroadcastMessages(t *testing.T) {
 
 	_, err = p.Publish(context.Background(), cred(), req(nil, pt.Video("https://cdn.example/v.mp4", nil)))
 	pt.Equal(t, "code", pt.KindError(t, err, social.Permanent).Code, "preview_image_required")
+
+	video := pt.Video("https://cdn.example/v.mp4", nil)
+	video.PreviewURL = "https://cdn.example/poster.jpg"
+	if _, err := p.Publish(context.Background(), cred(), req(nil, video)); err != nil {
+		t.Fatal(err)
+	}
+	last := s.Last("POST", bcast).JSON(t)["messages"].([]any)[1].(map[string]any)
+	pt.Equal(t, "poster", last["previewImageUrl"].(string), "https://cdn.example/poster.jpg")
 }
 
 func TestRetryWithSameKeyDoesNotSendTwice(t *testing.T) {
@@ -97,6 +105,14 @@ func TestRetryWithSameKeyDoesNotSendTwice(t *testing.T) {
 		t.Fatalf("after the window: %+v %v", rec, err)
 	}
 	pt.Equal(t, "sends", s.Count("POST", bcast), 2)
+
+	// After the window only a person can ask to send again; the key stays.
+	r.PriorState[social.StateResendFor] = r.PriorState[social.StateCreateSent]
+	s.On("POST", bcast, accepted)
+	if _, err := p.Publish(context.Background(), cred(), r); err != nil {
+		t.Fatal(err)
+	}
+	pt.Equal(t, "key kept", s.Last("POST", bcast).Header.Get("X-Line-Retry-Key"), sends[0].Header.Get("X-Line-Retry-Key"))
 }
 
 func TestQuota(t *testing.T) {
@@ -137,4 +153,23 @@ func TestConnectAndTokenIssue(t *testing.T) {
 	_, err = p.Refresh(context.Background(), c)
 	pt.Kind(t, err, social.AuthExpired)
 	pt.NoSecret(t, err, secret)
+}
+
+func TestResendPermissionUsedInsideTheWindowIsSpent(t *testing.T) {
+	s, p := setup(t)
+	s.On("POST", bcast, pt.Reply(500, map[string]any{}))
+	mark := time.Now().Add(-time.Hour).UTC().Format(time.RFC3339Nano)
+	cp := &pt.Checkpoints{}
+	r := req(cp)
+	r.PriorState = map[string]any{"retry_key": "11111111-1111-8111-8111-111111111111", social.StateCreateSent: mark, social.StateResendFor: mark}
+	_, err := p.Publish(context.Background(), cred(), r)
+	pt.Kind(t, err, social.Retryable)
+	r.PriorState = cp.Last()
+	if _, kept := r.PriorState[social.StateResendFor]; kept || r.PriorState[social.StateCreateSent] != mark {
+		t.Fatalf("state = %v", r.PriorState)
+	}
+	later := New(Config{BaseURL: s.URL, Now: func() time.Time { return time.Now().Add(30 * time.Hour) }}, s.Client)
+	_, err = later.Publish(context.Background(), cred(), r)
+	pt.Kind(t, err, social.Unknown)
+	pt.Equal(t, "sends", s.Count("POST", bcast), 1)
 }

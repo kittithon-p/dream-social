@@ -358,8 +358,15 @@ func (c *call) sessionError(ctx context.Context, err error) error {
 	if social.AsError(err).HTTPStatus != http.StatusNotFound {
 		return err
 	}
+	if c.st.ResendRequested() {
+		// A person checked the channel and asked to send again.
+		if err := c.st.ForgetCreate(ctx, "session_uri"); err != nil {
+			return err
+		}
+		return adapterkit.Retryable("upload_session_expired", "the upload session expired; a new upload will be started")
+	}
 	if _, sent := c.st.CreateSent(); sent {
-		return adapterkit.Unknown("upload_session_expired", "the upload session expired after the whole video was sent; check the channel")
+		return adapterkit.Unknown(social.CodeResendNeedsConfirmation, "the upload session expired after the whole video was sent; check the channel")
 	}
 	_ = c.st.Delete(ctx, "session_uri")
 	return adapterkit.Retryable("upload_session_expired", "the upload session expired; a new upload will be started")

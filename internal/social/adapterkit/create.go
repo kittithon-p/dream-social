@@ -10,11 +10,22 @@ import (
 // Platforms without a reliable idempotency key need a marker saved before the request that creates the post: a later
 // attempt that finds it must look the post up before creating it again.
 
-const keyCreateSent = "create_sent_at"
+const keyCreateSent = social.StateCreateSent
 
 // Creating checkpoints that the post-creating request is about to be sent.
 func (s *State) Creating(ctx context.Context, now time.Time) error {
 	return s.Save(ctx, map[string]any{keyCreateSent: now.UTC().Format(time.RFC3339Nano)})
+}
+
+// ResendRequested reports that a person chose to send again after the create request recorded in the state.
+func (s *State) ResendRequested() bool {
+	sent := s.Str(keyCreateSent)
+	return sent != "" && s.Str(social.StateResendFor) == sent
+}
+
+// ForgetCreate drops the "request sent" marker and the given keys so the request is made afresh.
+func (s *State) ForgetCreate(ctx context.Context, keys ...string) error {
+	return s.Delete(ctx, append(keys, keyCreateSent, social.StateResendFor)...)
 }
 
 // CreateSent reports when the post-creating request was sent without a known outcome.

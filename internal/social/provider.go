@@ -86,6 +86,7 @@ type Media struct {
 	Kind       string // image | video | gif
 	MimeType   string
 	URL        string
+	PreviewURL string // small JPEG still (image thumbnail or video poster) behind the same kind of signed URL; may be empty
 	SizeBytes  int64
 	Width      int
 	Height     int
@@ -111,6 +112,18 @@ type PublishRequest struct {
 	// reconciled without re-creating the post.
 	Checkpoint func(ctx context.Context, state map[string]any) error
 }
+
+// PriorState keys shared by the adapters and the engine. StateCreateSent marks that the post-creating request was sent
+// without a known outcome. When a person chooses to send the target again, the engine copies that marker to
+// StateResendFor: an adapter that otherwise refuses to repeat the request may repeat it while the two are equal.
+const (
+	StateCreateSent = "create_sent_at"
+	StateResendFor  = "resend_for"
+)
+
+// CodeResendNeedsConfirmation is the error code of an adapter that will not repeat a request with an unknown outcome:
+// a person has to check the platform and then retry that one target (or resolve it).
+const CodeResendNeedsConfirmation = "resend_needs_confirmation"
 
 // PublishResult describes a published post.
 type PublishResult struct {
