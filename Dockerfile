@@ -9,9 +9,14 @@ COPY cmd ./cmd
 COPY db ./db
 COPY internal ./internal
 COPY apps/web/i18n ./apps/web/i18n
+COPY scripts/licences ./scripts/licences
 ARG VERSION=dev
 RUN --mount=type=cache,target=/go/pkg/mod --mount=type=cache,target=/root/.cache/go-build \
     CGO_ENABLED=0 go build -trimpath -ldflags="-s -w -X github.com/kittithon-p/dream-social/internal/app.Version=${VERSION}" -o /out/ ./cmd/...
+# Third-party notices; the build fails when a linked module has a licence that is not allowed.
+RUN --mount=type=cache,target=/go/pkg/mod --mount=type=cache,target=/root/.cache/go-build \
+    mkdir -p /out-licenses && go run ./scripts/licences -out /out-licenses/THIRD_PARTY_NOTICES \
+    && cp internal/analytics/fonts/Sarabun-OFL.txt /out-licenses/
 
 # Fonts for PDF export in other scripts (SIL OFL 1.1, licence texts beside them), pinned to one google/fonts commit.
 FROM alpine:3.23 AS fonts
@@ -43,13 +48,18 @@ FROM alpine:3.23 AS transcoder
 RUN apk add --no-cache ffmpeg ca-certificates tzdata
 COPY --from=build /out/ /app/
 COPY LICENSE.md NOTICE /app/
+COPY LICENSE.md NOTICE /licenses/
+COPY --from=build /out-licenses/ /licenses/
 USER 65532:65532
 ENTRYPOINT ["/app/worker"]
 
 FROM gcr.io/distroless/static-debian12:nonroot
 COPY --from=build /out/ /app/
 COPY LICENSE.md NOTICE /app/
+COPY LICENSE.md NOTICE /licenses/
+COPY --from=build /out-licenses/ /licenses/
 COPY --from=fonts /fonts /usr/share/fonts/dreamsocial
+COPY --from=fonts /fonts/*-OFL.txt /licenses/
 ENV ANALYTICS_FONT_DIR=/usr/share/fonts/dreamsocial
 USER nonroot:nonroot
 EXPOSE 8080 8081 8082 8083

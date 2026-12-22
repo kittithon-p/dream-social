@@ -26,3 +26,13 @@ LinkedIn and Google Business Profile are not in Simple Icons; a neutral mark is 
 
 Illustrations (apps/web/public/art)
 Generated with an OpenAI image model for this project.
+
+Third-party software
+Each container image carries the licences of what it contains in /licenses (THIRD_PARTY_NOTICES and the texts beside
+it). "make notices" writes the same files from a checkout. Those components keep their own licences.
+  - PDF export fonts Sarabun and Noto, and the web fonts IBM Plex: SIL Open Font License 1.1.
+  - The web image uses libvips (LGPL-3.0-or-later) through sharp, as a separate shared library that may be replaced;
+    /licenses/THIRD_PARTY_NOTICES says how, and where its source is.
+  - The base images (Debian-based distroless, Alpine Linux) contain packages under their own licences, among them GPL
+    ones (base-files, netbase, BusyBox, apk-tools) that are not linked with Dream Social; their sources are published
+    by Debian (https://sources.debian.org) and Alpine (https://gitlab.alpinelinux.org/alpine/aports).

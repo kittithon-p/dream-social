@@ -2,7 +2,7 @@
 SHELL := /bin/bash
 TEST_DATABASE_URL ?= postgres://test:test@127.0.0.1:55432/postgres?sslmode=disable
 # Explicit package roots: ./... would also walk apps/web/node_modules (some npm packages ship Go files).
-GO_PKGS := ./cmd/... ./internal/... ./api/... ./db/... ./apps/web/i18n
+GO_PKGS := ./cmd/... ./internal/... ./api/... ./db/... ./apps/web/i18n ./scripts/licences
 VERSION ?= $(shell git describe --tags --always --dirty 2>/dev/null || echo dev)
 LDFLAGS := -s -w -X github.com/kittithon-p/dream-social/internal/app.Version=$(VERSION)
 
@@ -44,6 +44,12 @@ sqlc: ## regenerate internal/store from db/queries
 
 build: ## build all Go binaries into bin/
 	CGO_ENABLED=0 go build -trimpath -ldflags='$(LDFLAGS)' -o bin/ ./cmd/...
+
+notices: ## write the third-party notices of both images into var/licenses and refresh the web copies of LICENSE/NOTICE
+	cp LICENSE.md NOTICE apps/web/licenses/
+	mkdir -p var/licenses
+	go run ./scripts/licences -out var/licenses/THIRD_PARTY_NOTICES-go
+	cd apps/web && node scripts/notices.mjs ../../var/licenses/THIRD_PARTY_NOTICES-web
 
 web-install: ## install web dependencies
 	cd apps/web && npm ci

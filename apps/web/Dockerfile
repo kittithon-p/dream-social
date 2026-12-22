@@ -21,6 +21,8 @@ COPY --from=deps /app/node_modules ./node_modules
 COPY . .
 # next/font downloads IBM Plex from Google Fonts at build time (network required during build only).
 RUN npm run build
+# Third-party notices; the build fails when a shipped dependency has a licence that is not allowed.
+RUN node scripts/notices.mjs /app/THIRD_PARTY_NOTICES
 
 FROM ${NODE_IMAGE} AS runner
 WORKDIR /app
@@ -34,6 +36,9 @@ COPY --from=builder --chown=nextjs:nodejs /app/.next/standalone ./
 COPY --from=builder --chown=nextjs:nodejs /app/.next/static ./.next/static
 # Copies of the repository's licence files (this build context is apps/web; a test keeps them equal).
 COPY LICENSE.md NOTICE ./
+# Licences of everything in this image: the project, the npm packages, fonts, libvips and Node.js itself.
+COPY --from=builder /app/licenses/LICENSE.md /app/licenses/NOTICE /app/THIRD_PARTY_NOTICES /licenses/
+RUN wget -q -O /licenses/NODE-LICENSE "https://raw.githubusercontent.com/nodejs/node/v${NODE_VERSION}/LICENSE"
 USER nextjs
 EXPOSE 3000
 HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
