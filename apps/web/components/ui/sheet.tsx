@@ -5,6 +5,7 @@ import { cn } from "@/lib/utils"
 import { XIcon } from "lucide-react"
 import { Dialog as SheetPrimitive } from "radix-ui"
 import { useI18n } from "@/components/providers/i18n-provider"
+import { useRestoreFocus } from '@/lib/hooks/use-restore-focus'
 
 function Sheet({ ...props }: React.ComponentProps<typeof SheetPrimitive.Root>) {
   return <SheetPrimitive.Root data-slot="sheet" {...props} />
@@ -55,6 +56,7 @@ function SheetContent({
   showCloseButton?: boolean
 }) {
   const { dict } = useI18n()
+  const focusHandlers = useRestoreFocus(props)
   return (
     <SheetPortal>
       <SheetOverlay />
@@ -73,6 +75,7 @@ function SheetContent({
           className
         )}
         {...props}
+        {...focusHandlers}
       >
         {children}
         {showCloseButton && (

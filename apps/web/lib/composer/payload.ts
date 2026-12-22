@@ -30,6 +30,8 @@ export interface ComposerState {
   overrides: Record<string, OverrideText>
   /** Per-account overrides kept from existing versions (not edited in the UI, preserved on save). */
   targetOverrides: Record<string, OverrideText>
+  /** Provider-specific target options (e.g. Pinterest board_id), preserved on save. */
+  targetOptions: Record<string, Record<string, unknown>>
   accountIds: string[]
   media: ComposerMedia[]
   /** datetime-local value (YYYY-MM-DDTHH:MM) in the viewer's time zone; '' = no expiry. */
@@ -50,6 +52,7 @@ export function emptyComposerState(brandId = ''): ComposerState {
     hashtags: [],
     overrides: {},
     targetOverrides: {},
+    targetOptions: {},
     accountIds: [],
     media: [],
     expiresAt: '',
@@ -84,6 +87,8 @@ export function buildContentInput(state: ComposerState, options: BuildOptions): 
     const own = state.targetOverrides[id]
     if (own?.caption) target.caption = own.caption
     if (own?.first_comment) target.first_comment = own.first_comment
+    const extra = state.targetOptions[id]
+    if (extra && Object.keys(extra).length > 0) target.options = extra
     return target
   })
   const body: PostContentInput = {
@@ -110,7 +115,9 @@ export function buildContentInput(state: ComposerState, options: BuildOptions): 
 export function stateFromDetail(detail: PostDetail, timeZone: string): ComposerState {
   const { post, version } = detail
   const targetOverrides: Record<string, OverrideText> = {}
+  const targetOptions: Record<string, Record<string, unknown>> = {}
   for (const target of version.targets) {
+    if (Object.keys(target.options).length > 0) targetOptions[target.social_account_id] = { ...target.options }
     const own: OverrideText = {}
     if (target.caption) own.caption = target.caption
     if (target.first_comment) own.first_comment = target.first_comment
@@ -129,6 +136,7 @@ export function stateFromDetail(detail: PostDetail, timeZone: string): ComposerS
     hashtags: [...version.hashtags],
     overrides: Object.fromEntries(Object.entries(version.platform_overrides).map(([provider, value]) => [provider, { ...value }])),
     targetOverrides,
+    targetOptions,
     accountIds: Array.from(new Set(version.targets.map((target) => target.social_account_id))),
     media: [...version.media]
       .filter((item) => item.target_social_account_id === null)

@@ -127,6 +127,8 @@ export const accountValidationSchema = z.object({
 })
 export type AccountValidation = z.infer<typeof accountValidationSchema>
 
+export const pinterestBoardListSchema = list(z.object({ id: z.string(), name: z.string(), privacy: text }))
+
 export const connectStartSchema = z.object({ authorize_url: z.string().min(1), redirect_uri: text, expires_at: nullableTimestamp })
 export type ConnectStart = z.infer<typeof connectStartSchema>
 

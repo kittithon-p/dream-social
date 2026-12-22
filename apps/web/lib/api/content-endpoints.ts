@@ -21,6 +21,7 @@ import {
   mediaUploadResponseSchema,
   mediaUsageListSchema,
   notificationsEnvelopeSchema,
+  pinterestBoardListSchema,
   pauseResponseSchema,
   postApprovalsSchema,
   postDetailSchema,
@@ -57,6 +58,7 @@ export interface PostTargetInput {
   content_format?: string
   caption?: string
   first_comment?: string
+  options?: Record<string, unknown>
 }
 
 export interface PostMediaInput {
@@ -169,6 +171,14 @@ export const contentApi = {
       apiData(`${ws(workspaceId)}/social-accounts/connect/${enc(provider)}/start`, connectStartSchema, { query: { brand_id: brandId } }),
     connectFinish: (workspaceId: string, provider: string, body: { connection_token: string; external_account_ids: string[] }) =>
       apiData(`${ws(workspaceId)}/social-accounts/connect/${enc(provider)}/finish`, socialAccountListSchema, { method: 'POST', body }),
+    connectLine: (workspaceId: string, body: { brand_id: string; channel_id: string; channel_secret: string }) =>
+      apiData(`${ws(workspaceId)}/social-accounts/connect/line_oa`, socialAccountSchema, { method: 'POST', body }),
+    connectBluesky: (workspaceId: string, body: { brand_id: string; server?: string; handle: string; app_password: string }) =>
+      apiData(`${ws(workspaceId)}/social-accounts/connect/bluesky`, socialAccountSchema, { method: 'POST', body }),
+    connectMastodon: (workspaceId: string, body: { brand_id: string; instance: string }) =>
+      apiData(`${ws(workspaceId)}/social-accounts/connect/mastodon/start`, connectStartSchema, { method: 'POST', body }),
+    pinterestBoards: (workspaceId: string, accountId: string) =>
+      apiData(`${ws(workspaceId)}/social-accounts/${enc(accountId)}/pinterest-boards`, pinterestBoardListSchema),
     /** Non-workspace OAuth callback: forwards ?code&state (or ?error) from the platform redirect. */
     callback: (provider: string, params: { code?: string; state?: string; error?: string }) =>
       apiData(`/social-accounts/callback/${enc(provider)}`, connectCallbackSchema, { query: params }),

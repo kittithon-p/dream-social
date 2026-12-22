@@ -3,7 +3,7 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Loader2 } from 'lucide-react'
-import { useMemo } from 'react'
+import { useMemo, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { toast } from 'sonner'
 
@@ -19,7 +19,9 @@ import type { CapabilitiesResponse } from '@/lib/api/content-schemas'
 import { canConnectProvider, providerLabel } from '@/lib/composer/capabilities'
 import { errorMessage } from '@/lib/errors'
 import { createMockAccountSchema, type MockAccountFormValues } from '@/lib/forms/content-schemas'
-import { isSafeAuthorizeUrl } from '@/lib/pages/social'
+import { isDirectProvider, isSafeAuthorizeUrl, type DirectProvider } from '@/lib/pages/social'
+
+import { DirectConnectDialog } from './direct-connect-dialog'
 
 export function ConnectPanel({ capabilities }: { capabilities: CapabilitiesResponse }) {
   const { dict, t } = useI18n()
@@ -27,6 +29,7 @@ export function ConnectPanel({ capabilities }: { capabilities: CapabilitiesRespo
   const copy = dict.socialAccounts
   const providers = Object.keys(capabilities.matrix.platforms).filter((provider) => provider !== 'mock').sort()
 
+  const [direct, setDirect] = useState<DirectProvider | null>(null)
   const connect = useMutation({
     mutationFn: ({ provider, brandId }: { provider: string; brandId: string }) => contentApi.socialAccounts.connectStart(workspaceId, provider, brandId),
     onSuccess: (result, { provider }) => {
@@ -53,7 +56,11 @@ export function ConnectPanel({ capabilities }: { capabilities: CapabilitiesRespo
             const ready = canConnectProvider(provider, capabilities.registered_providers)
             return (
               <li key={provider} className="flex flex-wrap items-center justify-between gap-2">
-                <Button type="button" variant="outline" size="sm" disabled={!ready || !selectedBrand || connect.isPending} onClick={() => selectedBrand && connect.mutate({ provider, brandId: selectedBrand.id })}>
+                <Button type="button" variant="outline" size="sm" disabled={!ready || !selectedBrand || connect.isPending} onClick={() => {
+                  if (!selectedBrand) return
+                  if (isDirectProvider(provider)) setDirect(provider)
+                  else connect.mutate({ provider, brandId: selectedBrand.id })
+                }}>
                   {t(copy.connect.button, { platform: providerLabel(provider) })}
                 </Button>
                 {!ready ? <span className="text-xs text-muted-foreground">{copy.connect.notConfigured}</span> : null}
@@ -61,6 +68,7 @@ export function ConnectPanel({ capabilities }: { capabilities: CapabilitiesRespo
             )
           })}
         </ul>
+        {selectedBrand ? <DirectConnectDialog provider={direct} brandId={selectedBrand.id} onClose={() => setDirect(null)} /> : null}
       </section>
       <section aria-labelledby="connect-mock" className="space-y-3 rounded-lg border border-border bg-card p-5">
         <h2 id="connect-mock" className="font-semibold">

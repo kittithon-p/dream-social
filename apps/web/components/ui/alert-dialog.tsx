@@ -5,6 +5,7 @@ import { cn } from "@/lib/utils"
 import { AlertDialog as AlertDialogPrimitive } from "radix-ui"
 
 import { Button } from "@/components/ui/button"
+import { useRestoreFocus } from '@/lib/hooks/use-restore-focus'
 
 function AlertDialog({
   ...props
@@ -51,6 +52,7 @@ function AlertDialogContent({
 }: React.ComponentProps<typeof AlertDialogPrimitive.Content> & {
   size?: "default" | "sm"
 }) {
+  const focusHandlers = useRestoreFocus(props)
   return (
     <AlertDialogPortal>
       <AlertDialogOverlay />
@@ -62,6 +64,7 @@ function AlertDialogContent({
           className
         )}
         {...props}
+        {...focusHandlers}
       />
     </AlertDialogPortal>
   )

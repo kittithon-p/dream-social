@@ -6,3 +6,27 @@ export function isSafeAuthorizeUrl(value: string): boolean {
     return false
   }
 }
+
+export type DirectProvider = 'line_oa' | 'bluesky' | 'mastodon'
+export type DirectField = 'channel_id' | 'channel_secret' | 'server' | 'handle' | 'app_password' | 'instance'
+
+export const DIRECT_CONNECT_FIELDS: Record<DirectProvider, readonly { name: DirectField; required: boolean; secret?: boolean; placeholder?: string }[]> = {
+  line_oa: [
+    { name: 'channel_id', required: true },
+    { name: 'channel_secret', required: true, secret: true },
+  ],
+  bluesky: [
+    { name: 'handle', required: true, placeholder: 'name.bsky.social' },
+    { name: 'app_password', required: true, secret: true },
+    { name: 'server', required: false, placeholder: 'https://bsky.social' },
+  ],
+  mastodon: [{ name: 'instance', required: true, placeholder: 'mastodon.social' }],
+}
+
+export function isDirectProvider(provider: string): provider is DirectProvider {
+  return Object.hasOwn(DIRECT_CONNECT_FIELDS, provider)
+}
+
+export function missingFields(provider: DirectProvider, values: Record<string, string>): DirectField[] {
+  return DIRECT_CONNECT_FIELDS[provider].filter((field) => field.required && !values[field.name]?.trim()).map((field) => field.name)
+}

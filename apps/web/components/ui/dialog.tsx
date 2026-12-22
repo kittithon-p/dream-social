@@ -7,6 +7,7 @@ import { Dialog as DialogPrimitive } from "radix-ui"
 
 import { Button } from "@/components/ui/button"
 import { useI18n } from "@/components/providers/i18n-provider"
+import { useRestoreFocus } from '@/lib/hooks/use-restore-focus'
 
 function Dialog({
   ...props
@@ -57,6 +58,7 @@ function DialogContent({
   showCloseButton?: boolean
 }) {
   const { dict } = useI18n()
+  const focusHandlers = useRestoreFocus(props)
   return (
     <DialogPortal data-slot="dialog-portal">
       <DialogOverlay />
@@ -67,6 +69,7 @@ function DialogContent({
           className
         )}
         {...props}
+        {...focusHandlers}
       >
         {children}
         {showCloseButton && (

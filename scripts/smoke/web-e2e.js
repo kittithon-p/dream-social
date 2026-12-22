@@ -1,5 +1,7 @@
 // Browser E2E against a RUNNING stack (web + api + worker + scheduler + Postgres). Never point it at production.
 // Usage: cd <dir with playwright installed> && BASE_URL=http://127.0.0.1:3000 E2E_PASSWORD=... node scripts/smoke/web-e2e.js
+// It creates a brand, a mock account and a post (approved, scheduled, then cancelled). E2E_APPROVER_EMAIL approves
+// when the brand forbids self-approval.
 // The API's APP_URL must equal BASE_URL's origin (Origin check), and the web build's API_ORIGIN must reach the API.
 
 const { chromium } = require('playwright');
@@ -55,6 +57,62 @@ const log = (k, v) => { out.push(k + ': ' + v); };
   await page.goto(BASE + '/activity');
   await page.waitForLoadState('networkidle');
   log('activity has brand.create', (await page.getByText(/brand\.create/).count()) > 0);
+  // 6b) publishing flow on a throw-away mock account: create → submit → approve → schedule → cancel
+  const apiGet = (path) => page.evaluate(async (p) => (await (await fetch('/api/v1' + p)).json()).data, path);
+  const wsId = (await apiGet('/me')).workspaces[0].id;
+  const account = 'E2E Mock ' + SUFFIX, title = 'E2E โพสต์ ' + SUFFIX;
+  await page.goto(BASE + '/social-accounts');
+  const mock = page.locator('section[aria-labelledby=connect-mock]');
+  await mock.locator('select').selectOption({ label: 'SunnyBooks' });
+  await mock.locator('input[name=display_name]').fill(account);
+  await mock.locator('button[type=submit]').click();
+  await page.locator('main li', { hasText: account }).waitFor({ timeout: 15000 });
+  log('mock account', account);
+  await page.goto(BASE + '/posts/new');
+  await page.locator('main select').first().selectOption({ label: 'SunnyBooks' });
+  await page.locator('main input').first().fill(title);
+  await page.locator('main label', { hasText: account }).click();
+  await page.locator('main textarea').first().fill('ทดสอบอัตโนมัติ ' + SUFFIX);
+  await page.waitForURL(/\?post=/, { timeout: 20000 }); // autosave created the draft
+  const postId = new URL(page.url()).searchParams.get('post');
+  await page.getByRole('button', { name: 'ส่งอนุมัติ' }).click();
+  const postStatus = async () => (await apiGet('/workspaces/' + wsId + '/posts/' + postId)).post.status;
+  const waitStatus = async (wanted) => {
+    for (let i = 0; i < 40; i++) { const s = await postStatus(); if (wanted.includes(s)) return s; await page.waitForTimeout(500); }
+    throw new Error('post did not reach ' + wanted.join('/') + ', is ' + await postStatus());
+  };
+  if (await waitStatus(['PENDING_REVIEW', 'APPROVED']) === 'PENDING_REVIEW') {
+    // A brand may forbid self-approval: pass E2E_APPROVER_EMAIL (same password unless E2E_APPROVER_PASSWORD).
+    let reviewer = page, reviewerCtx = null;
+    if (process.env.E2E_APPROVER_EMAIL) {
+      reviewerCtx = await browser.newContext({ locale: 'th-TH', timezoneId: 'Asia/Bangkok' });
+      reviewer = await reviewerCtx.newPage();
+      await reviewer.goto(BASE + '/login');
+      await reviewer.locator('input[type=email]').fill(process.env.E2E_APPROVER_EMAIL);
+      await reviewer.locator('input[type=password]').fill(process.env.E2E_APPROVER_PASSWORD || PASSWORD);
+      await Promise.all([reviewer.waitForURL((u) => !u.pathname.startsWith('/login'), { timeout: 15000 }), reviewer.locator('button[type=submit]').click()]);
+    }
+    await reviewer.goto(BASE + '/approvals');
+    await reviewer.getByRole('button', { name: new RegExp('ตรวจ.*' + SUFFIX) }).click();
+    await reviewer.getByRole('dialog').getByRole('button', { name: 'อนุมัติ', exact: true }).click();
+    await waitStatus(['APPROVED']);
+    if (reviewerCtx) await reviewerCtx.close();
+  }
+  log('approved', true);
+  await page.goto(BASE + '/posts/new?post=' + postId);
+  await page.getByRole('button', { name: /^ตั้งเวลา/ }).click();
+  const dialog = page.getByRole('dialog');
+  const tomorrow = new Date(Date.now() + 86400000).toLocaleDateString('en-CA', { timeZone: 'Asia/Bangkok' });
+  await dialog.locator('input[type=date]').fill(tomorrow);
+  await dialog.locator('input[type=time]').fill('09:00');
+  await dialog.locator('button[type=submit]').click();
+  log('scheduled status', await waitStatus(['SCHEDULED']));
+  await page.goto(BASE + '/queue');
+  await page.locator('main').getByText(title).first().waitFor({ timeout: 15000 });
+  log('visible in queue', true);
+  // Leave nothing waiting to publish.
+  const cancelled = await page.evaluate(async (p) => { const c = document.cookie.split('; ').find((x) => x.startsWith('ds_csrf=')); const r = await fetch(p, { method: 'POST', headers: { 'X-CSRF-Token': c ? c.split('=')[1] : '', 'Content-Type': 'application/json' }, body: '{}' }); return r.status; }, '/api/v1/workspaces/' + wsId + '/posts/' + postId + '/cancel');
+  log('cancelled', cancelled);
   // 7) security settings: sessions
   await page.goto(BASE + '/settings?tab=security');
   await page.waitForLoadState('networkidle');

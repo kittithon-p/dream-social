@@ -4,7 +4,8 @@ import type { QueueItem, SocialAccount } from '@/lib/api/content-schemas'
 import { needsResendConfirmation } from '@/components/posts/post-labels'
 import { byTokenExpiry, monthRange, nextScheduled, unhealthyAccounts } from '@/lib/pages/dashboard'
 import { internalPath } from '@/lib/pages/notifications'
-import { isSafeAuthorizeUrl } from '@/lib/pages/social'
+import { buildContentInput, emptyComposerState } from '@/lib/composer/payload'
+import { isDirectProvider, isSafeAuthorizeUrl, missingFields } from '@/lib/pages/social'
 
 describe('internalPath', () => {
   it('follows only paths inside the app', () => {
@@ -44,5 +45,21 @@ describe('needsResendConfirmation', () => {
     expect(needsResendConfirmation({ status: 'UNKNOWN', last_error_code: 'resend_needs_confirmation' })).toBe(true)
     expect(needsResendConfirmation({ status: 'UNKNOWN', last_error_code: 'timeout' })).toBe(false)
     expect(needsResendConfirmation({ status: 'FAILED', last_error_code: 'resend_needs_confirmation' })).toBe(false)
+  })
+})
+
+describe('direct connect', () => {
+  it('requires every mandatory field but not the optional server', () => {
+    expect(missingFields('bluesky', { handle: 'a.test', app_password: ' ' })).toEqual(['app_password'])
+    expect(missingFields('mastodon', { instance: 'social.test' })).toEqual([])
+    expect(isDirectProvider('threads')).toBe(false)
+  })
+})
+
+describe('target options', () => {
+  it('keeps the board and other options when building the request', () => {
+    const state = { ...emptyComposerState('b'), accountIds: ['p'], targetOptions: { p: { board_id: 'x1', title: 'kept' } } }
+    const body = buildContentInput(state, { accounts: [{ id: 'p', provider: 'pinterest' }], timeZone: 'Asia/Bangkok', mode: 'create' })
+    expect(body.targets?.[0]?.options).toEqual({ board_id: 'x1', title: 'kept' })
   })
 })

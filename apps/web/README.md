@@ -13,6 +13,25 @@ npm test           # vitest (api client, i18n parity, datetime, permissions, sch
 npm run build      # production build (output: standalone)
 ```
 
+## หน้าที่ใช้งานได้ (Phase 2)
+
+สร้างโพสต์, ปฏิทิน (ลากเลื่อนเวลา + มุมมองรายการ), คิว (หยุด/หยุดฉุกเฉิน), แบบร่าง, รออนุมัติ, เผยแพร่แล้ว, ล้มเหลว,
+คลังสื่อ, แคมเปญ, บัญชีโซเชียล (Mock, OAuth, LINE/Bluesky/Mastodon), แดชบอร์ด, การแจ้งเตือน, แอปที่เชื่อมต่อ
+
+เมนูที่เหลือแสดง placeholder บอก Phase ตรง ๆ (`CURRENT_PHASE` ใน `lib/navigation.ts`)
+
+## Smoke test ในเบราว์เซอร์
+
+ต้องเปิด web + api + worker + scheduler กับฐานข้อมูลสำหรับพัฒนาเท่านั้น (สคริปต์สร้างแบรนด์ บัญชีจำลอง และโพสต์จริงในฐานข้อมูลนั้น)
+รันจากโฟลเดอร์ที่ติดตั้ง `playwright`:
+
+```bash
+BASE_URL=http://localhost:3000 E2E_EMAIL=admin@dreamsocial.test E2E_PASSWORD=... \
+E2E_APPROVER_EMAIL=reviewer@dreamsocial.test node <repo>/scripts/smoke/web-e2e.js
+```
+
+`BASE_URL` ต้องตรง origin กับ `APP_URL` ของ API, ใส่ `CHROME_PATH` ได้ถ้าไม่มีเบราว์เซอร์ของ Playwright
+
 ## Environment
 
 | Name | Used at | Default | Notes |
@@ -27,6 +46,10 @@ Cookie `ds_session` (HttpOnly) + `ds_csrf` ต้องเป็น `Path=/`; lo
 |---|---|
 | `app/(auth)` | login, login/mfa, forgot-password, reset-password, invite, register |
 | `app/(app)` | หน้าหลังเข้าสู่ระบบ (auth guard ใน `components/app/app-shell.tsx`) |
+| `app/oauth/consent` | หน้าอนุญาตแอป/AI Agent (MCP OAuth) — production ต้อง route `/oauth/consent` มาที่เว็บ ส่วน `/oauth/authorize|token|register` ไปที่ API |
+| `components/<feature>` | composer, posts, calendar, queue, approvals, media, campaigns, social, dashboard, oauth |
+| `lib/composer` | ตรรกะของตัวเขียนโพสต์ (นับตัวอักษร, payload, ตั้งเวลา, diff) |
+| `lib/pages` | ฟังก์ชันล้วนของแต่ละหน้า (มี test ใน `tests/`) |
 | `proxy.ts` | redirect ไป `/login?next=` เมื่อไม่มี cookie `ds_session` |
 | `lib/api` | `client.ts` (fetch + CSRF + ApiError), `schemas.ts` (zod), `endpoints.ts`, `hooks.ts`, `query-keys.ts` |
 | `lib/i18n` | พจนานุกรม th (หลัก) / en — test บังคับให้ key ตรงกัน |
@@ -36,3 +59,5 @@ Cookie `ds_session` (HttpOnly) + `ds_csrf` ต้องเป็น `Path=/`; lo
 | `DESIGN.md` | ระบบออกแบบ (tokens, contrast, a11y) |
 
 ห้ามใช้ข้อมูลจำลองใน production code — หน้าของ Phase ถัดไปแสดง empty state ที่บอก Phase ตรง ๆ
+
+Secret ที่ผู้ใช้กรอก (LINE channel secret, Bluesky app password) อยู่ใน state ของฟอร์มเท่านั้น ห้ามใส่ URL, query cache, storage หรือ log

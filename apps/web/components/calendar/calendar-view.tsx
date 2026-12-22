@@ -109,7 +109,7 @@ function CalendarBoard() {
 
   return (
     <div className="space-y-4">
-      <fieldset className="grid gap-2 *:w-full sm:grid-cols-2 lg:grid-cols-4">
+      <fieldset className="grid gap-2 [&>*:not(legend)]:w-full sm:grid-cols-2 lg:grid-cols-4">
         <legend className="sr-only">{dict.calendarPage.filters}</legend>
         <Input
           type="search"

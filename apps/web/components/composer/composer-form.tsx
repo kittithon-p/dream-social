@@ -47,6 +47,7 @@ import { CaptionEditor } from './caption-editor'
 import { HashtagInput } from './hashtag-input'
 import { LinkSection, useLinkPreview } from './link-section'
 import { MediaSection } from './media-section'
+import { PinterestBoards } from './pinterest-boards'
 import { PreviewPanel } from './preview-panel'
 
 interface Saved {
@@ -135,7 +136,8 @@ function ComposerForm({ initialDetail, onCreated }: { initialDetail: PostDetail 
   const serverPreview = useQuery({
     queryKey: ['workspaces', workspaceId, 'posts', 'preview-draft', debouncedPreviewBody],
     queryFn: ({ signal }) => contentApi.posts.previewDraft(workspaceId, JSON.parse(debouncedPreviewBody) as typeof previewBody, signal),
-    enabled: can('posts.draft') && Boolean(view.brandId) && view.accountIds.length > 0,
+    // Wait for the debounce to catch up: a stale body (no brand or targets yet) is rejected with 400.
+    enabled: can('posts.draft') && Boolean(view.brandId) && view.accountIds.length > 0 && debouncedPreviewBody === JSON.stringify(previewBody),
     placeholderData: (previous) => previous,
     retry: false,
   })
@@ -392,6 +394,16 @@ function ComposerForm({ initialDetail, onCreated }: { initialDetail: PostDetail 
                 error={fieldError('accountIds') ?? fieldError('targets')}
               />
             )}
+            <PinterestBoards
+              accounts={selectedAccounts.filter((account) => account.provider === 'pinterest')}
+              values={Object.fromEntries(Object.entries(view.targetOptions).map(([id, options]) => [id, String(options.board_id ?? '')]))}
+              onChange={(accountId, boardId) => {
+                const rest = { ...view.targetOptions[accountId] }
+                if (boardId) rest.board_id = boardId
+                else delete rest.board_id
+                patch({ targetOptions: { ...view.targetOptions, [accountId]: rest } })
+              }}
+            />
           </Section>
 
           <Section title={dict.composer.sections.content}>

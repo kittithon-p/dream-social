@@ -663,6 +663,15 @@ export const contentEn: typeof contentTh = {
     revokeBody: 'The app stops working immediately and has to ask again.',
     revoked: 'Access revoked',
   },
+  directConnect: {
+    help: { line_oa: 'LINE: enter the Channel ID and secret from LINE Developers. They are stored encrypted.', bluesky: 'Bluesky: use an app password (Settings, App passwords), never your main password.', mastodon: 'Mastodon: enter your server, then approve on that server.' },
+    fields: { channel_id: 'Channel ID', channel_secret: 'Channel secret', server: 'Server', handle: 'Handle', app_password: 'App password', instance: 'Server' },
+    submit: 'Connect',
+    connected: 'Account connected',
+    board: 'Board for {account}',
+    pickBoard: 'Choose a board',
+    noBoards: 'No boards found on this account',
+  },
   notifications: {
     title: 'Notifications',
     open: 'Notifications ({count} unread)',

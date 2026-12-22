@@ -1,0 +1,119 @@
+'use client'
+
+import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { Loader2 } from 'lucide-react'
+import { useState } from 'react'
+import { toast } from 'sonner'
+
+import { useApp } from '@/components/app/app-context'
+import { Field, FormError } from '@/components/common/field'
+import { useI18n } from '@/components/providers/i18n-provider'
+import { Button } from '@/components/ui/button'
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { Input } from '@/components/ui/input'
+import { contentApi } from '@/lib/api/content-endpoints'
+import { contentKeys } from '@/lib/api/content-keys'
+import { providerLabel } from '@/lib/composer/capabilities'
+import { hasErrorCode, validationDetails } from '@/lib/composer/errors'
+import { errorMessage } from '@/lib/errors'
+import { DIRECT_CONNECT_FIELDS, isSafeAuthorizeUrl, missingFields, type DirectProvider } from '@/lib/pages/social'
+
+/** LINE, Bluesky and Mastodon do not start from a plain OAuth redirect: they need a few values first. */
+export function DirectConnectDialog({ provider, brandId, onClose }: { provider: DirectProvider | null; brandId: string; onClose: () => void }) {
+  const { dict, t } = useI18n()
+  return (
+    <Dialog open={provider !== null} onOpenChange={(open) => (open ? undefined : onClose())}>
+      <DialogContent className="sm:max-w-md">
+        {provider ? (
+          <>
+            <DialogHeader>
+              <DialogTitle>{t(dict.socialAccounts.connect.button, { platform: providerLabel(provider) })}</DialogTitle>
+              <DialogDescription>{dict.directConnect.help[provider]}</DialogDescription>
+            </DialogHeader>
+            <ConnectForm key={provider} provider={provider} brandId={brandId} onDone={onClose} />
+          </>
+        ) : null}
+      </DialogContent>
+    </Dialog>
+  )
+}
+
+function ConnectForm({ provider, brandId, onDone }: { provider: DirectProvider; brandId: string; onDone: () => void }) {
+  const { dict, t } = useI18n()
+  const { workspaceId } = useApp()
+  const queryClient = useQueryClient()
+  const copy = dict.directConnect
+  // Secrets live only in this component and vanish when the dialog closes.
+  const [values, setValues] = useState<Record<string, string>>({})
+  const [errors, setErrors] = useState<Record<string, string>>({})
+  const [failure, setFailure] = useState<string | null>(null)
+  const value = (name: string) => (values[name] ?? '').trim()
+
+  const connect = useMutation({
+    mutationFn: async () => {
+      const api = contentApi.socialAccounts
+      if (provider === 'mastodon') return { redirect: await api.connectMastodon(workspaceId, { brand_id: brandId, instance: value('instance') }) }
+      if (provider === 'line_oa') await api.connectLine(workspaceId, { brand_id: brandId, channel_id: value('channel_id'), channel_secret: value('channel_secret') })
+      else await api.connectBluesky(workspaceId, { brand_id: brandId, handle: value('handle'), app_password: value('app_password'), ...(value('server') ? { server: value('server') } : {}) })
+      return { redirect: null }
+    },
+    onSuccess: async ({ redirect }) => {
+      if (redirect) {
+        if (!isSafeAuthorizeUrl(redirect.authorize_url)) {
+          setFailure(dict.states.errorTitle)
+          return
+        }
+        toast.info(t(dict.socialAccounts.connect.redirecting, { platform: providerLabel(provider) }))
+        window.location.assign(redirect.authorize_url)
+        return
+      }
+      toast.success(copy.connected)
+      await queryClient.invalidateQueries({ queryKey: contentKeys.socialAccountsRoot(workspaceId) })
+      onDone()
+    },
+    // Secrets are dropped as soon as the request is over, whatever its outcome.
+    onSettled: () =>
+      setValues((current) => Object.fromEntries(Object.entries(current).filter(([name]) => !DIRECT_CONNECT_FIELDS[provider].some((field) => field.name === name && field.secret)))),
+    onError: (error) => {
+      setErrors(validationDetails(error))
+      // connect_failed carries a Thai explanation from the platform adapter.
+      setFailure(hasErrorCode(error, 'connect_failed') && error instanceof Error ? error.message : errorMessage(error, dict))
+    },
+  })
+
+  return (
+    <form
+      noValidate
+      className="grid gap-4"
+      onSubmit={(event) => {
+        event.preventDefault()
+        setFailure(null)
+        const missing = missingFields(provider, values)
+        setErrors(Object.fromEntries(missing.map((name) => [name, dict.validation.required])))
+        if (missing.length === 0) connect.mutate()
+      }}
+    >
+      <p className="rounded-md border border-border bg-muted/50 px-3 py-2 text-sm">{dict.socialAccounts.modeHint}</p>
+      <FormError message={failure} />
+      {DIRECT_CONNECT_FIELDS[provider].map((field) => (
+        <Field key={field.name} label={copy.fields[field.name]} error={errors[field.name]} required={field.required} optional={!field.required}>
+          {(control) => (
+            <Input
+              {...control}
+              type={field.secret ? 'password' : 'text'}
+              autoComplete="off"
+              spellCheck={false}
+              placeholder={field.placeholder}
+              value={values[field.name] ?? ''}
+              onChange={(event) => setValues((current) => ({ ...current, [field.name]: event.target.value }))}
+            />
+          )}
+        </Field>
+      ))}
+      <Button type="submit" disabled={connect.isPending} aria-busy={connect.isPending} className="justify-self-end">
+        {connect.isPending ? <Loader2 className="animate-spin" aria-hidden /> : null}
+        {copy.submit}
+      </Button>
+    </form>
+  )
+}

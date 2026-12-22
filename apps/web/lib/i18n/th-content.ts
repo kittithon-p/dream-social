@@ -661,6 +661,15 @@ export const contentTh = {
     revokeBody: 'แอปจะใช้งานไม่ได้ทันที และต้องขออนุญาตใหม่',
     revoked: 'เพิกถอนสิทธิ์แล้ว',
   },
+  directConnect: {
+    help: { line_oa: 'LINE: ใส่ Channel ID และ Channel secret จาก LINE Developers ระบบเก็บแบบเข้ารหัส', bluesky: 'Bluesky: ใช้ App password (Settings แล้ว App passwords) อย่าใช้รหัสผ่านหลัก', mastodon: 'Mastodon: ใส่ชื่อเซิร์ฟเวอร์ของคุณ แล้วกดอนุญาตบนเซิร์ฟเวอร์นั้น' },
+    fields: { channel_id: 'Channel ID', channel_secret: 'Channel secret', server: 'เซิร์ฟเวอร์', handle: 'Handle', app_password: 'App password', instance: 'เซิร์ฟเวอร์' },
+    submit: 'เชื่อมต่อ',
+    connected: 'เชื่อมต่อบัญชีแล้ว',
+    board: 'บอร์ดของ {account}',
+    pickBoard: 'เลือกบอร์ด',
+    noBoards: 'ไม่พบบอร์ดในบัญชีนี้',
+  },
   notifications: {
     title: 'การแจ้งเตือน',
     open: 'การแจ้งเตือน ({count} ยังไม่อ่าน)',
