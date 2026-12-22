@@ -1,0 +1,41 @@
+# Paths and schemas to merge into api/openapi.yaml.
+paths:
+  /api/v1/workspaces/{workspaceID}/social-accounts/connect/{provider}:
+    parameters: [{$ref: '#/components/parameters/WorkspaceID'}, {name: provider, in: path, required: true, schema: {type: string, enum: [line_oa, bluesky]}}]
+    post: {tags: [social-accounts], operationId: connectSocialAccountManually, x-permission: social_accounts.manage, summary: 'Session only, rate limited. LINE channel credentials or a Bluesky app password; the secrets are never returned', requestBody: {required: true, content: {application/json: {schema: {oneOf: [{$ref: '#/components/schemas/ConnectLineRequest'}, {$ref: '#/components/schemas/ConnectBlueskyRequest'}]}}}}, responses: {'201': {description: 'Created or reconnected', content: {application/json: {schema: {type: object, properties: {data: {$ref: '#/components/schemas/SocialAccount'}}}}}}, '403': {$ref: '#/components/responses/Forbidden'}, '404': {$ref: '#/components/responses/NotFound'}, '409': {$ref: '#/components/responses/Conflict'}, '422': {$ref: '#/components/responses/ValidationFailed'}, '429': {description: Too many attempts}}}
+  /api/v1/workspaces/{workspaceID}/social-accounts/connect/{provider}/start:
+    # Add this post operation next to the existing get (OAuth start) of the same path.
+    post: {tags: [social-accounts], operationId: startInstanceConnect, x-permission: social_accounts.manage, summary: 'Session only, rate limited. Mastodon: registers on the server and sets the state cookie; then the OAuth callback and finish', requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/ConnectInstanceRequest'}}}}, responses: {'200': {description: OK, content: {application/json: {schema: {type: object, properties: {data: {type: object, required: [authorize_url, redirect_uri, expires_at], properties: {authorize_url: {type: string}, redirect_uri: {type: string}, expires_at: {type: string, format: date-time}}}}}}}}, '403': {$ref: '#/components/responses/Forbidden'}, '404': {$ref: '#/components/responses/NotFound'}, '422': {$ref: '#/components/responses/ValidationFailed'}, '429': {description: Too many attempts}}}
+  /api/v1/workspaces/{workspaceID}/social-accounts/{accountID}/pinterest-boards:
+    parameters: [{$ref: '#/components/parameters/WorkspaceID'}, {name: accountID, in: path, required: true, schema: {type: string, format: uuid}}]
+    get: {tags: [social-accounts], operationId: listPinterestBoards, x-permission: social_accounts.read, responses: {'200': {description: OK, content: {application/json: {schema: {type: object, properties: {data: {type: array, items: {$ref: '#/components/schemas/PinterestBoard'}}}}}}}, '404': {$ref: '#/components/responses/NotFound'}, '422': {$ref: '#/components/responses/ValidationFailed'}}}
+components:
+  schemas:
+    ConnectLineRequest:
+      type: object
+      required: [brand_id, channel_id, channel_secret]
+      properties:
+        brand_id: {type: string, format: uuid}
+        channel_id: {type: string, maxLength: 64}
+        channel_secret: {type: string, maxLength: 256, writeOnly: true}
+    ConnectBlueskyRequest:
+      type: object
+      required: [brand_id, handle, app_password]
+      properties:
+        brand_id: {type: string, format: uuid}
+        server: {type: string, maxLength: 253, description: 'PDS address; empty means https://bsky.social'}
+        handle: {type: string, maxLength: 253}
+        app_password: {type: string, maxLength: 128, writeOnly: true}
+    ConnectInstanceRequest:
+      type: object
+      required: [brand_id, instance]
+      properties:
+        brand_id: {type: string, format: uuid}
+        instance: {type: string, maxLength: 253, description: 'e.g. mastodon.social'}
+    PinterestBoard:
+      type: object
+      required: [id, name]
+      properties:
+        id: {type: string}
+        name: {type: string}
+        privacy: {type: string}

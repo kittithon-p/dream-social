@@ -67,6 +67,7 @@ func New(d Deps) http.Handler {
 	// OAuth 2.1 authorization server for MCP clients (ChatGPT, Claude). Client metadata documents are user-supplied URLs,
 	// so they are fetched with the SSRF-safe client.
 	oauthSvc := oauthserver.New(d.Pool, oauthserver.Config{Issuer: d.Cfg.AppURL.String()}, d.Limiter, safehttp.New(safehttp.Options{MaxBodyBytes: 64 << 10}))
+	accountsSvc.Limiter = d.Limiter
 	wsSvc.Extra = func(r chi.Router) {
 		mediaSvc.Routes(r)
 		accountsSvc.Routes(r)

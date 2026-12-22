@@ -415,6 +415,7 @@ paths:
   /api/v1/workspaces/{workspaceID}/social-accounts/connect/{provider}/start:
     parameters: [{$ref: '#/components/parameters/WorkspaceID'}, {name: provider, in: path, required: true, schema: {type: string}}]
     get: {tags: [social-accounts], operationId: startSocialConnect, x-permission: social_accounts.manage, summary: 'Session only. Sets HttpOnly cookie ds_oauth_state (encrypted state + PKCE verifier)', parameters: [{name: brand_id, in: query, required: true, schema: {type: string, format: uuid}}], responses: {'200': {description: OK, content: {application/json: {schema: {type: object, properties: {data: {$ref: '#/components/schemas/ConnectStartResponse'}}}}}}, '403': {$ref: '#/components/responses/Forbidden'}, '404': {$ref: '#/components/responses/NotFound'}, '422': {$ref: '#/components/responses/ValidationFailed'}}}
+    post: {tags: [social-accounts], operationId: startInstanceConnect, x-permission: social_accounts.manage, summary: 'Session only, rate limited. Mastodon: registers on the server and sets the state cookie; then the OAuth callback and finish', requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/ConnectInstanceRequest'}}}}, responses: {'200': {description: OK, content: {application/json: {schema: {type: object, properties: {data: {type: object, required: [authorize_url, redirect_uri, expires_at], properties: {authorize_url: {type: string}, redirect_uri: {type: string}, expires_at: {type: string, format: date-time}}}}}}}}, '403': {$ref: '#/components/responses/Forbidden'}, '404': {$ref: '#/components/responses/NotFound'}, '422': {$ref: '#/components/responses/ValidationFailed'}, '429': {description: Too many attempts}}}
   /api/v1/workspaces/{workspaceID}/social-accounts/connect/{provider}/finish:
     parameters: [{$ref: '#/components/parameters/WorkspaceID'}, {name: provider, in: path, required: true, schema: {type: string}}]
     post: {tags: [social-accounts], operationId: finishSocialConnect, x-permission: social_accounts.manage, summary: 'Session only. Creates/reconnects the chosen accounts and stores encrypted credentials', requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/ConnectFinishRequest'}}}}, responses: {'201': {description: Created, content: {application/json: {schema: {type: object, properties: {data: {type: array, items: {$ref: '#/components/schemas/SocialAccount'}}}}}}}, '400': {$ref: '#/components/responses/BadRequest'}, '403': {$ref: '#/components/responses/Forbidden'}, '404': {$ref: '#/components/responses/NotFound'}, '409': {$ref: '#/components/responses/Conflict'}, '422': {$ref: '#/components/responses/ValidationFailed'}}}
@@ -554,6 +555,12 @@ paths:
   /api/v1/oauth/grants/{familyID}:
     parameters: [{name: familyID, in: path, required: true, schema: {type: string, format: uuid}}]
     delete: {tags: [oauth], operationId: revokeOAuthGrant, summary: Session only, responses: {'204': {description: Revoked}, '403': {$ref: '#/components/responses/Forbidden'}, '404': {$ref: '#/components/responses/NotFound'}}}
+  /api/v1/workspaces/{workspaceID}/social-accounts/connect/{provider}:
+    parameters: [{$ref: '#/components/parameters/WorkspaceID'}, {name: provider, in: path, required: true, schema: {type: string, enum: [line_oa, bluesky]}}]
+    post: {tags: [social-accounts], operationId: connectSocialAccountManually, x-permission: social_accounts.manage, summary: 'Session only, rate limited. LINE channel credentials or a Bluesky app password; the secrets are never returned', requestBody: {required: true, content: {application/json: {schema: {oneOf: [{$ref: '#/components/schemas/ConnectLineRequest'}, {$ref: '#/components/schemas/ConnectBlueskyRequest'}]}}}}, responses: {'201': {description: 'Created or reconnected', content: {application/json: {schema: {type: object, properties: {data: {$ref: '#/components/schemas/SocialAccount'}}}}}}, '403': {$ref: '#/components/responses/Forbidden'}, '404': {$ref: '#/components/responses/NotFound'}, '409': {$ref: '#/components/responses/Conflict'}, '422': {$ref: '#/components/responses/ValidationFailed'}, '429': {description: Too many attempts}}}
+  /api/v1/workspaces/{workspaceID}/social-accounts/{accountID}/pinterest-boards:
+    parameters: [{$ref: '#/components/parameters/WorkspaceID'}, {name: accountID, in: path, required: true, schema: {type: string, format: uuid}}]
+    get: {tags: [social-accounts], operationId: listPinterestBoards, x-permission: social_accounts.read, responses: {'200': {description: OK, content: {application/json: {schema: {type: object, properties: {data: {type: array, items: {$ref: '#/components/schemas/PinterestBoard'}}}}}}}, '404': {$ref: '#/components/responses/NotFound'}, '422': {$ref: '#/components/responses/ValidationFailed'}}}
 components:
   securitySchemes:
     cookieAuth: {type: apiKey, in: cookie, name: ds_session, description: 'Browser session; unsafe methods also need X-CSRF-Token equal to the ds_csrf cookie.'}
@@ -750,3 +757,31 @@ components:
     OAuthDecision: {type: object, properties: {response_type: {type: string}, client_id: {type: string}, redirect_uri: {type: string}, code_challenge: {type: string}, code_challenge_method: {type: string}, scope: {type: string}, state: {type: string}, resource: {type: string}, approve: {type: boolean}, workspace_id: {type: string, format: uuid}, brand_ids: {type: [array, 'null'], items: {type: string, format: uuid}}, scopes: {type: [array, 'null'], items: {type: string}}}}
     OAuthRedirect: {type: object, properties: {redirect_to: {type: string}}}
     OAuthGrant: {type: object, properties: {id: {type: string, format: uuid}, client_id: {type: string}, client_name: {type: string}, workspace_id: {type: string, format: uuid}, brand_ids: {type: [array, 'null'], items: {type: string, format: uuid}}, scopes: {type: array, items: {type: string}}, created_at: {type: string, format: date-time}, last_used_at: {type: [string, 'null'], format: date-time}, expires_at: {type: [string, 'null'], format: date-time}}}
+    ConnectLineRequest:
+      type: object
+      required: [brand_id, channel_id, channel_secret]
+      properties:
+        brand_id: {type: string, format: uuid}
+        channel_id: {type: string, maxLength: 64}
+        channel_secret: {type: string, maxLength: 256, writeOnly: true}
+    ConnectBlueskyRequest:
+      type: object
+      required: [brand_id, handle, app_password]
+      properties:
+        brand_id: {type: string, format: uuid}
+        server: {type: string, maxLength: 253, description: 'PDS address; empty means https://bsky.social'}
+        handle: {type: string, maxLength: 253}
+        app_password: {type: string, maxLength: 128, writeOnly: true}
+    ConnectInstanceRequest:
+      type: object
+      required: [brand_id, instance]
+      properties:
+        brand_id: {type: string, format: uuid}
+        instance: {type: string, maxLength: 253, description: 'e.g. mastodon.social'}
+    PinterestBoard:
+      type: object
+      required: [id, name]
+      properties:
+        id: {type: string}
+        name: {type: string}
+        privacy: {type: string}

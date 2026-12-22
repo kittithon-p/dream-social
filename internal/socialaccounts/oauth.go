@@ -16,6 +16,7 @@ import (
 	"github.com/kittithon-p/dream-social/internal/platform/httpx"
 	"github.com/kittithon-p/dream-social/internal/platform/security"
 	"github.com/kittithon-p/dream-social/internal/social"
+	"github.com/kittithon-p/dream-social/internal/social/mastodon"
 	"github.com/kittithon-p/dream-social/internal/store"
 )
 
@@ -44,6 +45,8 @@ type oauthState struct {
 	BrandID     uuid.UUID `json:"b"`
 	UserID      uuid.UUID `json:"u"`
 	Exp         int64     `json:"e"`
+	// App is set for Mastodon, whose OAuth client is registered per server.
+	App *instanceApp `json:"m,omitempty"`
 }
 
 type pendingConnection struct {
@@ -119,10 +122,24 @@ func (s *Service) connector(key string) (social.OAuthConnector, error) {
 	return c, nil
 }
 
+func (s *Service) newState(r *http.Request, provider string, brandID uuid.UUID) oauthState {
+	return oauthState{State: randToken(24), Verifier: randToken(48), Provider: provider, WorkspaceID: identity.AccessFrom(r.Context()).WorkspaceID,
+		BrandID: brandID, UserID: identity.PrincipalFrom(r.Context()).UserID, Exp: s.now().Add(connectTTL).Unix()}
+}
+
+func (s *Service) setStateCookie(w http.ResponseWriter, st oauthState) error {
+	sealed, err := sealJSON(s.Keys, st, "oauth_state:"+st.UserID.String())
+	if err != nil {
+		return err
+	}
+	http.SetCookie(w, &http.Cookie{ //nolint:gosec // G124: Secure follows COOKIE_SECURE (true in production, enforced by config)
+		Name: StateCookie, Value: sealed, Path: "/api/v1/social-accounts/callback", MaxAge: int(connectTTL.Seconds()),
+		HttpOnly: true, Secure: s.CookieSecure, SameSite: http.SameSiteLaxMode})
+	return nil
+}
+
 func (s *Service) handleConnectStart(w http.ResponseWriter, r *http.Request) error {
 	ctx := r.Context()
-	a := identity.AccessFrom(ctx)
-	p := identity.PrincipalFrom(ctx)
 	key := chi.URLParam(r, "provider")
 	conn, err := s.connector(key)
 	if err != nil {
@@ -135,15 +152,13 @@ func (s *Service) handleConnectStart(w http.ResponseWriter, r *http.Request) err
 	if _, err := loadBrand(r, s.q(), brandID); err != nil {
 		return err
 	}
-	st := oauthState{State: randToken(24), Verifier: randToken(48), Provider: key, WorkspaceID: a.WorkspaceID, BrandID: brandID, UserID: p.UserID,
-		Exp: s.now().Add(connectTTL).Unix()}
-	sealed, err := sealJSON(s.Keys, st, "oauth_state:"+p.UserID.String())
-	if err != nil {
+	if err := s.limitConnect(ctx); err != nil {
 		return err
 	}
-	http.SetCookie(w, &http.Cookie{ //nolint:gosec // G124: Secure follows COOKIE_SECURE (true in production, enforced by config)
-		Name: StateCookie, Value: sealed, Path: "/api/v1/social-accounts/callback", MaxAge: int(connectTTL.Seconds()),
-		HttpOnly: true, Secure: s.CookieSecure, SameSite: http.SameSiteLaxMode})
+	st := s.newState(r, key, brandID)
+	if err := s.setStateCookie(w, st); err != nil {
+		return err
+	}
 	httpx.Data(w, http.StatusOK, map[string]any{"authorize_url": conn.AuthorizeURL(st.State, st.Verifier, s.redirectURI(key)), "redirect_uri": s.redirectURI(key),
 		"expires_at": time.Unix(st.Exp, 0).UTC()})
 	return nil
@@ -158,9 +173,14 @@ func (s *Service) handleCallback(w http.ResponseWriter, r *http.Request) error {
 		return httpx.Unauthorized("unauthenticated", "sign in to connect an account")
 	}
 	key := chi.URLParam(r, "provider")
-	conn, err := s.connector(key)
+	provider, err := s.adapter(key)
 	if err != nil {
 		return err
+	}
+	conn, isOAuth := provider.(social.OAuthConnector)
+	instance, perInstance := provider.(instanceConnector)
+	if !isOAuth && !perInstance {
+		return httpx.Unprocessable("oauth_not_supported", "แพลตฟอร์มนี้ไม่ได้เชื่อมต่อผ่าน OAuth")
 	}
 	qs := r.URL.Query()
 	if e := qs.Get("error"); e != "" {
@@ -185,7 +205,21 @@ func (s *Service) handleCallback(w http.ResponseWriter, r *http.Request) error {
 	http.SetCookie(w, &http.Cookie{ //nolint:gosec // G124: Secure follows COOKIE_SECURE (true in production, enforced by config)
 		Name: StateCookie, Value: "", Path: "/api/v1/social-accounts/callback", MaxAge: -1, HttpOnly: true, Secure: s.CookieSecure, SameSite: http.SameSiteLaxMode})
 	xctx, cancel := context.WithTimeout(ctx, 30*time.Second)
-	cred, accounts, err := conn.Exchange(xctx, code, st.Verifier, s.redirectURI(key))
+	var cred social.Credential
+	var accounts []social.AccountInfo
+	switch {
+	case isOAuth:
+		cred, accounts, err = conn.Exchange(xctx, code, st.Verifier, s.redirectURI(key))
+	case st.App == nil:
+		cancel()
+		return errBadState
+	default:
+		app := mastodon.App{Instance: st.App.Instance, ClientID: st.App.ClientID, ClientSecret: st.App.ClientSecret, Scopes: st.App.Scopes}
+		var info social.AccountInfo
+		if cred, info, err = instance.ExchangeFor(xctx, app, code, st.Verifier, s.redirectURI(key)); err == nil {
+			accounts = []social.AccountInfo{info}
+		}
+	}
 	cancel()
 	if err != nil {
 		pe := social.AsError(err)
@@ -224,7 +258,7 @@ func authTypeFor(provider string) string {
 	case social.LineOA:
 		return AuthChannelToken
 	case social.Bluesky:
-		return AuthOAuth2DPoP
+		return AuthAppPassword
 	}
 	return AuthOAuth2
 }

@@ -24,6 +24,7 @@ import (
 	"github.com/kittithon-p/dream-social/internal/notify"
 	"github.com/kittithon-p/dream-social/internal/platform/db"
 	"github.com/kittithon-p/dream-social/internal/platform/httpx"
+	"github.com/kittithon-p/dream-social/internal/platform/ratelimit"
 	"github.com/kittithon-p/dream-social/internal/platform/security"
 	"github.com/kittithon-p/dream-social/internal/rbac"
 	"github.com/kittithon-p/dream-social/internal/social"
@@ -41,12 +42,15 @@ type Service struct {
 	// (a web page that forwards code+state to GET /api/v1/social-accounts/callback/<provider>).
 	AppURL       string
 	CookieSecure bool
-	now          func() time.Time
+	// Limiter bounds connection attempts per user; New installs an in-process one, the server can share Redis.
+	Limiter ratelimit.Limiter
+	now     func() time.Time
 }
 
 // New builds the service. registry and notifier may be nil.
 func New(pool *pgxpool.Pool, keys *security.Keyring, registry *social.Registry, notifier *notify.Notifier, appURL string, cookieSecure bool) *Service {
-	return &Service{Pool: pool, Keys: keys, Registry: registry, Notifier: notifier, AppURL: strings.TrimRight(appURL, "/"), CookieSecure: cookieSecure, now: time.Now}
+	return &Service{Pool: pool, Keys: keys, Registry: registry, Notifier: notifier, AppURL: strings.TrimRight(appURL, "/"), CookieSecure: cookieSecure,
+		Limiter: ratelimit.NewMemory(), now: time.Now}
 }
 
 func (s *Service) q() *store.Queries { return store.New(s.Pool) }
@@ -65,6 +69,9 @@ func (s *Service) Routes(r chi.Router) {
 	r.With(workspace.Require(rbac.PermSocialAccountsManage)).Post("/social-accounts/mock", httpx.Handle(s.handleCreateMock))
 	r.With(workspace.Require(rbac.PermSocialAccountsManage), workspace.RequireSession).Get("/social-accounts/connect/{provider}/start", httpx.Handle(s.handleConnectStart))
 	r.With(workspace.Require(rbac.PermSocialAccountsManage), workspace.RequireSession).Post("/social-accounts/connect/{provider}/finish", httpx.Handle(s.handleConnectFinish))
+	r.With(workspace.Require(rbac.PermSocialAccountsManage), workspace.RequireSession).Post("/social-accounts/connect/{provider}", httpx.Handle(s.handleConnectManual))
+	r.With(workspace.Require(rbac.PermSocialAccountsManage), workspace.RequireSession).Post("/social-accounts/connect/{provider}/start", httpx.Handle(s.handleInstanceStart))
+	r.With(workspace.Require(rbac.PermSocialAccountsRead)).Get("/social-accounts/{accountID}/pinterest-boards", httpx.Handle(s.handlePinterestBoards))
 	r.With(workspace.Require(rbac.PermSocialAccountsRead)).Get("/social-accounts/{accountID}", httpx.Handle(s.handleGet))
 	r.With(workspace.Require(rbac.PermSocialAccountsManage)).Patch("/social-accounts/{accountID}", httpx.Handle(s.handleUpdate))
 	r.With(workspace.Require(rbac.PermSocialAccountsManage)).Delete("/social-accounts/{accountID}", httpx.Handle(s.handleDelete))
