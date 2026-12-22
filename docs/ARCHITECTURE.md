@@ -931,6 +931,7 @@ ADR บันทึกการตัดสินใจที่ย้อนก�
 | [ADR-018](#adr-018-oauth-21-authorization-server-ในตัวสำหรับ-mcp) | OAuth 2.1 AS ในตัวสำหรับ MCP | Proposed ⏳ Phase 4 |
 | [ADR-019](#adr-019-sqlc--goose-แบบ-embed-migration-ต้องย้อนกลับได้) | sqlc + goose embed | Accepted ✅ |
 | [ADR-020](#adr-020-rate-limiter-แบบ-fail-open) | Rate limiter fail-open | Accepted ✅ |
+| [ADR-021](#adr-021-oauth-access-token-แบบ-opaque) | OAuth access token แบบ opaque และกติกา refresh ที่เข้มกว่ามาตรฐาน | Accepted ✅ |
 
 ### ADR-001: Repository layout แบบ Go idiomatic แทน /apps/api, /apps/worker
 
@@ -1092,3 +1093,15 @@ ADR บันทึกการตัดสินใจที่ย้อนก�
 - **Decision:** ถ้า Redis error การตรวจ rate limit จะปล่อยผ่านและ log warning (`internal/auth/service.go:243`)
 - **Consequences:** ระบบยังใช้งานได้ระหว่าง Redis ล่ม แต่ช่วงนั้นไม่มีการจำกัด brute force (argon2id ยังทำให้ช้า) ต้องมี alert เมื่อ Redis down (Phase 7)
 
+### ADR-021: OAuth access token แบบ opaque
+
+**สถานะ:** Accepted ✅ (แทนที่แบบ JWT ES256/JWKS และ `private_key_jwt` ที่ร่างไว้ใน [MCP_SPECIFICATION.md](MCP_SPECIFICATION.md))
+
+- **Context:** ผู้ออก token และผู้ตรวจ token ใช้ฐานข้อมูลเดียวกัน และการถอนสิทธิ์แอป AI ต้องมีผลทันที JWT จะใช้ได้จนหมดอายุแม้ถอนสิทธิ์แล้ว และต้องดูแล signing key เพิ่ม
+- **Decision:**
+  - access/refresh token เป็นค่าสุ่ม เก็บเฉพาะ hash และตรวจกับฐานข้อมูลทุกครั้ง access token อายุ 1 ชั่วโมง refresh token เลื่อนได้ครั้งละ 30 วัน แต่ grant หนึ่งอยู่ได้ไม่เกิน 180 วันนับจากวันที่ผู้ใช้ยินยอม
+  - client เป็นแบบ public (`none` + PKCE S256) เท่านั้น
+  - ใช้ refresh token ซ้ำ รวมถึงการ refresh พร้อมกันสองครั้ง จะยกเลิกทั้ง grant
+  - การขอ scope แคบลงตอน refresh มีผลถาวร ต่างจาก RFC 6749 §6 ที่ให้ขอกลับมาได้ภายในขอบเขตเดิม โดยยังเก็บ scope ที่ผู้ใช้ยินยอมไว้ใน `grant_scopes`
+  - เปลี่ยนหรือรีเซ็ตรหัสผ่าน ปิด 2FA ระงับหรือลบสมาชิก จะยกเลิก grant ที่เกี่ยวข้องใน transaction เดียวกัน
+- **Consequences:** ถอนสิทธิ์ได้ทันทีและไม่มี signing key ให้หมุน แลกกับการอ่านฐานข้อมูลหนึ่งครั้งต่อคำขอ client ที่ refresh ซ้อนกันต้องให้ผู้ใช้เชื่อมต่อใหม่ `/oauth/token` จำกัดอัตราตาม IP อย่างเดียว เพราะ `client_id` ผู้เรียกปลอมได้

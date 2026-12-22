@@ -16,11 +16,13 @@ import (
 	"github.com/kittithon-p/dream-social/internal/config"
 	"github.com/kittithon-p/dream-social/internal/media"
 	"github.com/kittithon-p/dream-social/internal/notify"
+	"github.com/kittithon-p/dream-social/internal/oauthserver"
 	"github.com/kittithon-p/dream-social/internal/platform/health"
 	"github.com/kittithon-p/dream-social/internal/platform/httpx"
 	"github.com/kittithon-p/dream-social/internal/platform/idempotency"
 	"github.com/kittithon-p/dream-social/internal/platform/metrics"
 	"github.com/kittithon-p/dream-social/internal/platform/ratelimit"
+	"github.com/kittithon-p/dream-social/internal/platform/safehttp"
 	"github.com/kittithon-p/dream-social/internal/platform/security"
 	"github.com/kittithon-p/dream-social/internal/platform/storage"
 	"github.com/kittithon-p/dream-social/internal/posts"
@@ -62,6 +64,9 @@ func New(d Deps) http.Handler {
 	approvalSvc := approval.New(d.Pool, notifier, d.Engine)
 	postsSvc := posts.New(d.Pool, approvalSvc, d.Engine, mediaSvc)
 	accountsSvc := socialaccounts.New(d.Pool, d.Keys, registry, notifier, d.Cfg.AppURL.String(), d.Cfg.CookieSecure)
+	// OAuth 2.1 authorization server for MCP clients (ChatGPT, Claude). Client metadata documents are user-supplied URLs,
+	// so they are fetched with the SSRF-safe client.
+	oauthSvc := oauthserver.New(d.Pool, oauthserver.Config{Issuer: d.Cfg.AppURL.String()}, d.Limiter, safehttp.New(safehttp.Options{MaxBodyBytes: 64 << 10}))
 	wsSvc.Extra = func(r chi.Router) {
 		mediaSvc.Routes(r)
 		accountsSvc.Routes(r)
@@ -92,6 +97,8 @@ func New(d Deps) http.Handler {
 	r.Get("/api/openapi.yaml", serveOpenAPI)
 	// Signed local-storage URLs (HMAC token, no session/CSRF); answers 404 when the S3 driver is used.
 	mediaSvc.FileRoutes(r)
+	// Token, registration and metadata endpoints carry their own client authentication: no session cookie, no CSRF.
+	oauthSvc.PublicRoutes(r)
 
 	r.Route("/api/v1", func(r chi.Router) {
 		r.Use(authSvc.Authenticate)
@@ -101,6 +108,7 @@ func New(d Deps) http.Handler {
 			r.Use(authSvc.RequireUser)
 			authSvc.MeRoutes(r)
 			accountsSvc.CallbackRoutes(r)
+			oauthSvc.SessionRoutes(r)
 			wsSvc.Routes(r)
 		})
 	})

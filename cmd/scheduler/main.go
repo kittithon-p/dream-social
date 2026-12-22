@@ -18,6 +18,7 @@ import (
 	"golang.org/x/sync/errgroup"
 
 	"github.com/kittithon-p/dream-social/internal/app"
+	"github.com/kittithon-p/dream-social/internal/oauthserver"
 	"github.com/kittithon-p/dream-social/internal/outbox"
 	"github.com/kittithon-p/dream-social/internal/platform/health"
 	"github.com/kittithon-p/dream-social/internal/platform/metrics"
@@ -55,6 +56,14 @@ func run() error {
 		return err
 	})
 	sch.Every("retention_cleanup", time.Hour, scheduler.Retention(rt.Pool, rt.Cfg.AuditRetention, rt.Log))
+	oauthSvc := oauthserver.New(rt.Pool, oauthserver.Config{Issuer: rt.Cfg.AppURL.String()}, nil, nil)
+	sch.Every("oauth_cleanup", time.Hour, func(ctx context.Context) error {
+		n, err := oauthSvc.CleanupExpired(ctx)
+		if n > 0 {
+			rt.Log.Info("deleted expired OAuth codes and tokens", "count", n)
+		}
+		return err
+	})
 	// Publishing: dispatch due jobs to Asynq (5s), recover jobs whose worker lease expired (30s), resume expired queue
 	// pauses (1m) and publishing-log retention (1h). The scheduler never calls a provider.
 	content, err := rt.BuildContent(ctx)

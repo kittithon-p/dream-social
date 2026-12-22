@@ -11,6 +11,8 @@
 | ⏳ Planned (Phase 4) | ทุกอย่างที่เป็น MCP/OAuth ในเอกสารนี้ |
 | 🔑 Waiting | การทดสอบกับ ChatGPT ต้องใช้บัญชีที่รองรับ custom MCP (Business/Enterprise/Edu ยืนยันแล้ว, Plus/Pro ยัง UNVERIFIED) และโดเมน HTTPS สาธารณะ |
 
+> **เปลี่ยนแล้วตาม [ADR-021](ARCHITECTURE.md#adr-021-oauth-access-token-แบบ-opaque):** ระบบใช้ access token แบบ opaque ที่ตรวจกับฐานข้อมูล ไม่ใช้ JWT, JWKS หรือ `private_key_jwt` ข้อความในเอกสารนี้ที่ยังกล่าวถึงสามอย่างนี้เป็นแบบร่างเดิม
+
 ## สารบัญ
 
 1. [ภาพรวม](#1-ภาพรวม)
@@ -383,7 +385,7 @@ sequenceDiagram
 | `publish_post`, `retry_failed_post` | 10 ครั้ง/ชั่วโมง | `user_id + workspace_id` |
 | `generate_social_posts` | 20 ครั้ง/ชั่วโมง และต้องผ่าน AI budget | `brand_id` |
 | `upload_media`, `import_article` (URL) | 30 ครั้ง/ชั่วโมง | `grant_id` |
-| `/oauth/token` | 30 ครั้ง/นาที | `client_id + IP` |
+| `/oauth/token` | 30 ครั้ง/นาที | `IP` |
 | `/oauth/authorize` | 20 ครั้ง/นาที | IP |
 | `/oauth/register` (DCR) | 10 ครั้ง/ชั่วโมง | IP |
 
