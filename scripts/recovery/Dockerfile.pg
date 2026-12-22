@@ -1,0 +1,3 @@
+# PostgreSQL whose clock the test can move (libfaketime); everything else is the stock image.
+FROM postgres:18-alpine
+RUN apk add --no-cache libfaketime
