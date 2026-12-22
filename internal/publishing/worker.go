@@ -841,6 +841,19 @@ func (e *Engine) handleOutcome(ctx context.Context, r *run, res social.PublishRe
 	}
 }
 
+// settledAt is when a list-based "not found" may be trusted: ReconcileSettle after the attempt ended (or started, when the
+// worker died before recording the end).
+func (e *Engine) settledAt(r *run) time.Time {
+	if r.attempt.ID == uuid.Nil {
+		return time.Time{}
+	}
+	t := r.attempt.StartedAt
+	if r.attempt.FinishedAt != nil && r.attempt.FinishedAt.After(t) {
+		t = *r.attempt.FinishedAt
+	}
+	return t.Add(e.opt.ReconcileSettle)
+}
+
 // reconcile asks the provider whether the post of an unknown/in-flight attempt exists. It never re-publishes.
 func (e *Engine) reconcile(ctx context.Context, r *run) error {
 	stop := e.heartbeat(ctx, r)
@@ -864,6 +877,14 @@ func (e *Engine) reconcile(ctx context.Context, r *run) error {
 	case res.Found:
 		return e.finishTx(ctx, r, finish{targetStatus: StatusPublished, jobStatus: JobSucceeded, attemptOutcome: "reconciled_published", externalID: res.ExternalID,
 			externalURL: res.URL, level: "info", step: "reconcile", logMsg: "reconcile found the post", notify: true, data: map[string]any{"external_post_id": res.ExternalID}})
+	case res.Definitive && res.Listed && now.Before(e.settledAt(r)):
+		// The list of recent posts may not show the post yet; publishing again now could duplicate it.
+		runAt := now.Add(e.opt.ReconcileRecheck)
+		if settled := e.settledAt(r); settled.Before(runAt) {
+			runAt = settled
+		}
+		return e.finishTx(ctx, r, finish{targetStatus: StatusUnknown, reason: "ยังไม่พบโพสต์บนแพลตฟอร์ม จะตรวจสอบอีกครั้งก่อนส่งใหม่", jobStatus: JobRetryWait, runAt: &runAt,
+			errKind: "unknown", level: "info", step: "reconcile", logMsg: "not listed yet, checking again before any retry", data: map[string]any{"recheck_at": runAt}})
 	case res.Definitive:
 		if attempts >= maxAttempts {
 			return e.finishTx(ctx, r, finish{targetStatus: StatusFailed, reason: fmt.Sprintf("ลองส่งครบ %d ครั้งแล้วยังไม่สำเร็จ", maxAttempts), code: CodeNotPublished,

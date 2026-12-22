@@ -534,6 +534,7 @@ Partial success: ถ้า Facebook สำเร็จแต่ Instagram ล้
 
 1. ใช้ identifier ที่บันทึกไว้แล้วใน `publishing_attempts.provider_state` (container id, upload session URI, publish_id, rkey) ถ้ามี ให้ query สถานะตรง
 2. ถ้าไม่มี ให้ list โพสต์ล่าสุดของบัญชีในช่วง `started_at − 2 นาที` ถึง `started_at + 15 นาที` แล้ว match จาก caption hash ที่ normalize แล้ว, media fingerprint และ `application` ของแอปเรา
+   ถ้าไม่พบจากการ list ระบบยังไม่ส่งซ้ำทันที แต่คง `UNKNOWN` แล้วตรวจซ้ำทุก 2 นาทีจนครบ 15 นาทีหลัง attempt (`ReconcileSettle`) เพราะรายการโพสต์อาจอัปเดตช้า ✅ `TestScenario04ProviderTimeoutUnknownReconcile`
 3. พบ → `PUBLISHED` (บันทึก external id/url) · ไม่พบ และ provider รองรับการค้นหาที่เชื่อถือได้ และพ้น window แล้ว → `QUEUED` (นับเป็น attempt ใหม่) · ตรวจไม่ได้ (เช่น TikTok `SELF_ONLY`, LinkedIn โพสต์ในนามบุคคล) → คง `UNKNOWN` และแจ้งให้คนตรวจในแอปแล้วกด "ยืนยันว่าเผยแพร่แล้ว" (ใส่ URL) / "ส่งใหม่" / "ทำเครื่องหมายล้มเหลว" ทุกการตัดสินใจบันทึก audit
 
 ### 8.6 Lock ต่อบัญชีและ token refresh

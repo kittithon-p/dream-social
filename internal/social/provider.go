@@ -129,6 +129,9 @@ type ReconcileResult struct {
 	// Definitive is false when the provider gives no reliable way to tell (e.g. TikTok private posts); the target
 	// then stays UNKNOWN for a human to resolve instead of being retried blindly.
 	Definitive bool
+	// Listed marks a definitive not-found that was inferred from a list of recent posts. Lists can lag behind a publish,
+	// so the engine keeps checking for its settling window before it sends the post again.
+	Listed bool
 }
 
 // AccountInfo is returned when connecting or validating an account.

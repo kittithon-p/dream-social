@@ -503,5 +503,5 @@ func (p *Provider) Reconcile(ctx context.Context, cred social.Credential, req so
 			return social.ReconcileResult{Found: true, ExternalID: it.ID, URL: c.postURL(it.ID), Definitive: true}, nil
 		}
 	}
-	return adapterkit.NotFound(), nil
+	return adapterkit.NotListed(), nil
 }

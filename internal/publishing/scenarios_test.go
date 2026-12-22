@@ -292,6 +292,50 @@ func TestScenario04ProviderTimeoutUnknownReconcile(t *testing.T) {
 			t.Fatalf("attempts %+v", a)
 		}
 	})
+	t.Run("a post missing from a list is re-checked before it is sent again", func(t *testing.T) {
+		stub := &stubProvider{key: social.Facebook, publishErr: &social.Error{Kind: social.Unknown, Code: "timeout", Message: "no response"},
+			reconcile: social.ReconcileResult{Definitive: true, Listed: true}}
+		e := newEnv(t, Options{RealPublishingEnabled: true}, stub)
+		acct := e.account(social.Facebook, "live")
+		if err := (KeyringCredentials{Keys: e.keys}).SaveCredential(e.ctx, e.q, e.f.WorkspaceID, acct.ID, "oauth2", social.Credential{AccessToken: "tok-123456"}); err != nil {
+			t.Fatal(err)
+		}
+		late, missing := e.f.Post(t, e.spec(acct)), e.f.Post(t, e.spec(acct))
+		check := func(id uuid.UUID, wantPublishes int, status, job string) {
+			t.Helper()
+			e.makeDue(id)
+			e.process(id)
+			e.expectTarget(id, status)
+			e.expectJob(id, job)
+			if pub, _ := stub.counts(); pub != wantPublishes {
+				t.Fatalf("publishes %d, want %d", pub, wantPublishes)
+			}
+		}
+		// The post shows up in the list on the third check: published once.
+		id := late.Targets[0].ID
+		if err := e.tx(func(q *store.Queries) error {
+			_, err := e.eng.ScheduleTargets(e.ctx, q, late.Post, []uuid.UUID{id}, time.Now(), "user", nil)
+			return err
+		}); err != nil {
+			t.Fatal(err)
+		}
+		check(id, 1, StatusUnknown, JobRetryWait)
+		check(id, 1, StatusUnknown, JobRetryWait)
+		stub.reconcile = social.ReconcileResult{Found: true, ExternalID: "1_2", Definitive: true}
+		check(id, 1, StatusPublished, JobSucceeded)
+		// Still missing after the settling window: safe to queue another attempt.
+		stub.reconcile = social.ReconcileResult{Definitive: true, Listed: true}
+		id = missing.Targets[0].ID
+		if err := e.tx(func(q *store.Queries) error {
+			_, err := e.eng.ScheduleTargets(e.ctx, q, missing.Post, []uuid.UUID{id}, time.Now(), "user", nil)
+			return err
+		}); err != nil {
+			t.Fatal(err)
+		}
+		check(id, 2, StatusUnknown, JobRetryWait)
+		e.f.Exec(t, "UPDATE publishing_attempts SET started_at = started_at - interval '16 minutes', finished_at = finished_at - interval '16 minutes' WHERE publishing_job_id = $1", e.job(id).ID)
+		check(id, 2, StatusQueued, JobQueued)
+	})
 	t.Run("inconclusive reconcile waits for a human", func(t *testing.T) {
 		stub := &stubProvider{key: social.TikTok, publishErr: &social.Error{Kind: social.Unknown, Code: "timeout", Message: "no response"},
 			reconcile: social.ReconcileResult{Found: false, Definitive: false}}

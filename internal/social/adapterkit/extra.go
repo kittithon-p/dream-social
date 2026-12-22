@@ -49,6 +49,12 @@ func (s *State) Found() (social.ReconcileResult, bool) {
 // NotFound is the definitive "not published, safe to retry" reconcile answer.
 func NotFound() social.ReconcileResult { return social.ReconcileResult{Definitive: true} }
 
+// NotListed is the not-found answer for a post that is missing from a list of recent posts: the list may lag, so the
+// engine re-checks for a while before retrying.
+func NotListed() social.ReconcileResult {
+	return social.ReconcileResult{Definitive: true, Listed: true}
+}
+
 // Inconclusive is the reconcile answer when the platform cannot tell (a human resolves the target).
 func Inconclusive() social.ReconcileResult { return social.ReconcileResult{} }
 

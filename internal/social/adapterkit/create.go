@@ -1,0 +1,50 @@
+package adapterkit
+
+import (
+	"context"
+	"time"
+
+	"github.com/kittithon-p/dream-social/internal/social"
+)
+
+// Platforms without a reliable idempotency key need a marker saved before the request that creates the post: a later
+// attempt that finds it must look the post up before creating it again.
+
+const keyCreateSent = "create_sent_at"
+
+// Creating checkpoints that the post-creating request is about to be sent.
+func (s *State) Creating(ctx context.Context, now time.Time) error {
+	return s.Save(ctx, map[string]any{keyCreateSent: now.UTC().Format(time.RFC3339Nano)})
+}
+
+// CreateSent reports when the post-creating request was sent without a known outcome.
+func (s *State) CreateSent() (time.Time, bool) { return s.Time(keyCreateSent) }
+
+// CreateFailed handles a failed create request. When err proves that nothing was created the marker is removed and
+// err is returned unchanged; otherwise the error becomes Unknown so the engine reconciles instead of retrying.
+func (s *State) CreateFailed(ctx context.Context, err error) error {
+	if !MayHaveCreated(err) {
+		_ = s.Delete(ctx, keyCreateSent)
+		return err
+	}
+	cp := *social.AsError(err)
+	cp.Kind = social.Unknown
+	return &cp
+}
+
+// MayHaveCreated reports whether a failed create request may still have created the post.
+func MayHaveCreated(err error) bool {
+	e := social.AsError(err)
+	return e.Kind == social.Unknown || (e.Kind == social.Retryable && e.HTTPStatus >= 500)
+}
+
+// LookupError keeps a failed "was it created?" lookup from failing the target for good: the post may exist.
+func LookupError(err error) error {
+	e := social.AsError(err)
+	if e.Kind != social.Permanent {
+		return e
+	}
+	cp := *e
+	cp.Kind = social.Unknown
+	return &cp
+}
