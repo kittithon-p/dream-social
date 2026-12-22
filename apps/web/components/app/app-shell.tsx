@@ -5,6 +5,7 @@ import { Loader2 } from 'lucide-react'
 import { useCallback, useEffect, useMemo, useSyncExternalStore } from 'react'
 
 import { ErrorState } from '@/components/common/states'
+import { BillingBanner } from '@/components/billing/billing-banner'
 import { useI18n } from '@/components/providers/i18n-provider'
 import { useBrands, useMe, useWorkspaceDetail } from '@/lib/api/hooks'
 import { isApiError } from '@/lib/api/client'
@@ -162,6 +163,7 @@ function ShellChrome({ children }: { children: React.ReactNode }) {
       <Sidebar />
       <div className="flex min-w-0 flex-1 flex-col">
         <Topbar />
+        <BillingBanner />
         <main id="main-content" tabIndex={-1} className="flex-1 px-4 py-6 outline-none sm:px-6 lg:px-8 lg:py-8">
           <div className="mx-auto w-full max-w-6xl">{children}</div>
         </main>

@@ -2717,5 +2717,78 @@
     "deleted": "Template deleted",
     "body": "Caption",
     "allBrands": "All brands"
+  },
+  "planPage": {
+    "tab": "Plan",
+    "current": "Your plan: {name}",
+    "noPlan": "No plan",
+    "sources": {
+      "default": "The standard plan of this installation.",
+      "operator": "Set by the administrator of this installation.",
+      "subscription": "From your subscription.",
+      "lapsed": "Your subscription ended, so this plan applies for now.",
+      "none": "No limits apply to this workspace."
+    },
+    "unlimited": "This plan has no limits.",
+    "limitNames": {
+      "brands": "Brands",
+      "social_accounts": "Social accounts",
+      "members": "Members and open invitations",
+      "scheduled_posts_per_month": "Posts scheduled this month, by destination",
+      "storage_bytes": "Media storage",
+      "ai_usd_per_month": "AI spend this month",
+      "api_calls_per_month": "API and AI client requests this month",
+      "owned_free_workspaces": "Workspaces you own without paying"
+    },
+    "usedOf": "{used} of {limit}",
+    "full": "The limit is reached. Nothing you have is removed or stopped.",
+    "notIncluded": "Not included in this plan",
+    "featureNames": {
+      "ai": "AI assistant",
+      "automation": "Automation",
+      "integrations": "Integrations",
+      "api_access": "API access"
+    },
+    "billing": "Billing",
+    "subscribe": "Subscribe to {name}",
+    "manage": "Manage payment and invoices",
+    "statuses": {
+      "active": "Subscription active.",
+      "trialing": "Trial period.",
+      "past_due": "The last payment failed.",
+      "canceled": "The subscription was cancelled.",
+      "unpaid": "The subscription is unpaid.",
+      "incomplete": "The payment is not finished.",
+      "incomplete_expired": "The payment was not finished in time.",
+      "paused": "The subscription is paused."
+    },
+    "banner": {
+      "pastDue": "The last payment failed. Update your payment details to keep your plan.",
+      "pastDueUntil": "The last payment failed. Your plan stays until {date}; update your payment details before then.",
+      "lapsed": "Your subscription ended. A smaller plan applies now; nothing you have was removed.",
+      "action": "See plan and billing"
+    },
+    "operator": {
+      "tab": "Plans (operator)",
+      "plans": "Plans",
+      "newPlan": "New plan",
+      "edit": "Edit plan",
+      "formHint": "An empty limit means no limit.",
+      "code": "Code",
+      "name": "Name",
+      "priceId": "Price ID at the payment provider",
+      "limits": "Limits",
+      "noLimit": "No limit",
+      "features": "Features",
+      "archive": "Archive",
+      "archived": "archived",
+      "archiveTitle": "Archive this plan?",
+      "archiveBody": "“{name}” can no longer be chosen. Workspaces that have it keep it.",
+      "saved": "Saved",
+      "workspaces": "Workspaces",
+      "search": "Search workspaces",
+      "override": "Plan set by you",
+      "noOverride": "No override"
+    }
   }
 }
