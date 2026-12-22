@@ -2,6 +2,7 @@ import { z } from 'zod'
 
 import { CAMPAIGN_STATUSES, CONTENT_KINDS } from '@/lib/api/content-schemas'
 import { isHttpUrl } from '@/lib/composer/render'
+import { isBuddhistEraInput } from '@/lib/datetime'
 import { format, type Dictionary } from '@/lib/i18n'
 
 import { HEX_COLOR_PATTERN } from './schemas'
@@ -35,8 +36,14 @@ export const createCampaignSchema = (dict: Dictionary) =>
       description: z.string().max(2000, format(dict.validation.maxLength, { max: 2000 })),
       color: z.string().regex(HEX_COLOR_PATTERN, dict.validation.color),
       status: z.enum(CAMPAIGN_STATUSES),
-      starts_on: z.string().refine((value) => value === '' || DATE_PATTERN.test(value), dict.campaigns.validation.date),
-      ends_on: z.string().refine((value) => value === '' || DATE_PATTERN.test(value), dict.campaigns.validation.date),
+      starts_on: z
+        .string()
+        .refine((value) => value === '' || DATE_PATTERN.test(value), dict.campaigns.validation.date)
+        .refine((value) => !isBuddhistEraInput(value), dict.dates.buddhistYear),
+      ends_on: z
+        .string()
+        .refine((value) => value === '' || DATE_PATTERN.test(value), dict.campaigns.validation.date)
+        .refine((value) => !isBuddhistEraInput(value), dict.dates.buddhistYear),
       utm_campaign: z
         .string()
         .trim()

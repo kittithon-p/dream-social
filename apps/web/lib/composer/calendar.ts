@@ -71,7 +71,7 @@ export function eventTitle(item: CalendarItem, untitled: string): string {
 export function toCalendarEvents(
   items: readonly CalendarItem[],
   brands: readonly BrandColor[],
-  options: { filters?: CalendarFilters; canReschedule: boolean; untitled: string },
+  options: { filters?: CalendarFilters; canReschedule: boolean; untitled: string; shortNames?: ReadonlyMap<string, string> },
 ): CalendarEventInput[] {
   const brandMap = new Map(brands.map((brand) => [brand.id, brand]))
   const filters = options.filters ?? EMPTY_FILTERS
@@ -82,7 +82,8 @@ export function toCalendarEvents(
       const color = brand?.color && /^#[0-9a-f]{6}$/i.test(brand.color) ? brand.color : FALLBACK_COLOR
       return {
         id: item.target_id,
-        title: eventTitle(item, options.untitled),
+        // Brands that share a colour are also named on the event.
+        title: `${options.shortNames?.has(item.brand_id) ? `[${options.shortNames.get(item.brand_id)}] ` : ''}${eventTitle(item, options.untitled)}`,
         start: item.at,
         allDay: false as const,
         color,

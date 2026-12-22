@@ -16,6 +16,7 @@ import { Input } from '@/components/ui/input'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { useAuditLogs } from '@/lib/api/hooks'
 import type { AuditLog } from '@/lib/api/schemas'
+import { actionLabel, targetName } from '@/lib/pages/audit'
 import { cn } from '@/lib/utils'
 
 const QUICK_FILTERS = ['auth.', 'user.', 'workspace.', 'brand.', 'website.', 'member.', 'invitation.', 'role.', 'api_key.'] as const
@@ -163,8 +164,10 @@ export function ActivityView() {
 }
 
 function AuditRow({ entry }: { entry: AuditLog }) {
-  const { dict } = useI18n()
+  const { dict, locale } = useI18n()
   const [open, setOpen] = useState(false)
+  const label = actionLabel(entry.action, locale)
+  const name = targetName(entry.metadata)
   const metadataEntries = Object.keys(entry.metadata)
   const detailsId = `audit-${entry.id}`
   const actorType = entry.actor_type as keyof typeof dict.activity.actorTypes
@@ -182,7 +185,14 @@ function AuditRow({ entry }: { entry: AuditLog }) {
           </p>
         </TableCell>
         <TableCell>
-          <code className="rounded bg-muted px-1.5 py-0.5 font-mono text-xs">{entry.action}</code>
+          {label ? (
+            <span className="text-sm" title={entry.action}>
+              {label}
+            </span>
+          ) : (
+            <code className="rounded bg-muted px-1.5 py-0.5 font-mono text-xs">{entry.action}</code>
+          )}
+          {name ? <p className="max-w-52 truncate text-xs text-muted-foreground">{name}</p> : null}
         </TableCell>
         <TableCell className="hidden md:table-cell">
           {entry.target_type ? (
@@ -204,7 +214,7 @@ function AuditRow({ entry }: { entry: AuditLog }) {
             size="icon-sm"
             aria-expanded={open}
             aria-controls={detailsId}
-            aria-label={`${dict.activity.details}: ${entry.action}`}
+            aria-label={`${dict.activity.details}: ${label ?? entry.action}`}
             onClick={() => setOpen((value) => !value)}
           >
             <ChevronDown className={cn('transition-transform', open && 'rotate-180')} aria-hidden />
@@ -215,6 +225,8 @@ function AuditRow({ entry }: { entry: AuditLog }) {
         <TableRow id={detailsId} className="bg-muted/40 hover:bg-muted/40">
           <TableCell colSpan={6} className="px-5 py-3">
             <dl className="grid gap-x-6 gap-y-1 text-xs sm:grid-cols-[10rem_minmax(0,1fr)]">
+              <dt className="text-muted-foreground">{dict.activity.columns.action}</dt>
+              <dd className="font-mono break-all">{entry.action}</dd>
               <dt className="text-muted-foreground">{dict.activity.columns.target}</dt>
               <dd className="font-mono break-all">{entry.target_type ? `${entry.target_type} ${entry.target_id}` : dict.common.dash}</dd>
               <dt className="text-muted-foreground">{dict.activity.columns.ip}</dt>

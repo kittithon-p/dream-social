@@ -119,7 +119,8 @@ export function PostDetailContent({ detail, onClose }: { detail: PostDetail; onC
   const retryFailed = useMutation({
     mutationFn: () => contentApi.posts.retryFailed(workspaceId, post.id),
     onSuccess: async (result) => {
-      toast.success(t(dict.postDetail.retried, { count: result.retried_targets }))
+      const checking = result.checking_targets > 0 ? t(dict.postDetail.checking, { count: result.checking_targets }) : undefined
+      toast.success(t(dict.postDetail.retried, { count: result.retried_targets }), { description: checking, duration: checking ? 10_000 : undefined })
       await invalidate()
     },
     onError,

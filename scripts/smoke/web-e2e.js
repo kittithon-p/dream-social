@@ -1,7 +1,7 @@
 // Browser E2E against a RUNNING stack (web + api + worker + scheduler + Postgres). Never point it at production.
 // Usage: cd <dir with playwright installed> && BASE_URL=http://127.0.0.1:3000 E2E_PASSWORD=... node scripts/smoke/web-e2e.js
 // It creates a brand, a mock account and a post (approved, scheduled, then cancelled). E2E_APPROVER_EMAIL approves
-// when the brand forbids self-approval.
+// when the brand forbids self-approval. Everything it creates is deleted at the end, also when a step fails.
 // The API's APP_URL must equal BASE_URL's origin (Origin check), and the web build's API_ORIGIN must reach the API.
 
 const { chromium } = require('playwright');
@@ -12,6 +12,7 @@ if (!PASSWORD) { console.error('E2E_PASSWORD is required'); process.exit(2); }
 const SUFFIX = Date.now().toString(36);
 const out = [];
 const log = (k, v) => { out.push(k + ': ' + v); };
+let cleanup = async () => {}; // set once signed in; removes what this run created, also after a failed step
 (async () => {
   const browser = await chromium.launch(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : {});
   const ctx = await browser.newContext({ locale: 'th-TH', timezoneId: 'Asia/Bangkok', viewport: { width: 1366, height: 900 } });
@@ -31,6 +32,27 @@ const log = (k, v) => { out.push(k + ': ' + v); };
   await page.locator('main').getByText('SunnyBooks', { exact: true }).first().waitFor({ timeout: 10000 });
   log('brands visible', (await page.locator('main').getByText('Green4Living', { exact: true }).count()) > 0);
   await page.screenshot({ path: (process.env.SHOT_DIR || '/tmp') + '/e2e-brands.png', fullPage: true });
+  let cleaned = false;
+  cleanup = async () => {
+    if (cleaned) return;
+    cleaned = true;
+    await page.goto(BASE + '/dashboard');
+    const result = await page.evaluate(async (suffix) => {
+      const csrf = () => (document.cookie.split('; ').find((c) => c.startsWith('ds_csrf=')) || '=').split('=')[1];
+      const get = async (path) => (await (await fetch('/api/v1' + path)).json()).data || [];
+      const send = async (method, path) => (await fetch('/api/v1' + path, { method, headers: { 'X-CSRF-Token': csrf(), 'Content-Type': 'application/json' }, body: method === 'POST' ? '{}' : undefined })).status;
+      const ws = '/workspaces/' + (await (await fetch('/api/v1/me')).json()).data.workspaces[0].id;
+      const done = [];
+      for (const post of await get(ws + '/posts?q=' + encodeURIComponent(suffix))) {
+        if (['SCHEDULED', 'QUEUED', 'PAUSED'].includes(post.status)) await send('POST', ws + '/posts/' + post.id + '/cancel');
+        done.push('post ' + await send('DELETE', ws + '/posts/' + post.id));
+      }
+      for (const account of (await get(ws + '/social-accounts')).filter((a) => a.display_name.includes(suffix))) done.push('account ' + await send('DELETE', ws + '/social-accounts/' + account.id));
+      for (const brand of (await get(ws + '/brands')).filter((b) => b.name.includes(suffix))) done.push('brand ' + await send('DELETE', ws + '/brands/' + brand.id));
+      return done;
+    }, SUFFIX);
+    log('cleanup', result.join(', ') || 'nothing to remove');
+  };
   // 3) dashboard
   await page.goto(BASE + '/dashboard');
   await page.waitForLoadState('networkidle');
@@ -56,7 +78,7 @@ const log = (k, v) => { out.push(k + ': ' + v); };
   // 6) activity log
   await page.goto(BASE + '/activity');
   await page.waitForLoadState('networkidle');
-  log('activity has brand.create', (await page.getByText(/brand\.create/).count()) > 0);
+  log('activity has brand.create', (await page.locator('[title="brand.create"]').count()) > 0);
   // 6b) publishing flow on a throw-away mock account: create → submit → approve → schedule → cancel
   const apiGet = (path) => page.evaluate(async (p) => (await (await fetch('/api/v1' + p)).json()).data, path);
   const wsId = (await apiGet('/me')).workspaces[0].id;
@@ -123,6 +145,7 @@ const log = (k, v) => { out.push(k + ': ' + v); };
   await mp.goto(BASE + '/dashboard');
   await mp.waitForLoadState('networkidle');
   await mp.screenshot({ path: (process.env.SHOT_DIR || '/tmp') + '/e2e-mobile-dark.png' });
+  await cleanup();
   // 9) logout
   const status = await page.evaluate(async () => { const c = document.cookie.split('; ').find(x => x.startsWith('ds_csrf=')); const r = await fetch('/api/v1/auth/logout', { method: 'POST', headers: { 'X-CSRF-Token': c ? c.split('=')[1] : '' } }); return r.status; });
   log('logout', status);
@@ -132,4 +155,9 @@ const log = (k, v) => { out.push(k + ': ' + v); };
   log('js errors', JSON.stringify(errors.filter(e => !/401/.test(e)).slice(0, 5)));
   await browser.close();
   console.log(out.join('\n'));
-})().catch(e => { console.log(out.join('\n')); console.log('FAILED: ' + e.message.split('\n')[0]); process.exit(1); });
+})().catch(async (e) => {
+  try { await cleanup(); } catch (cleanupError) { log('cleanup failed', cleanupError.message.split('\n')[0]); }
+  console.log(out.join('\n'));
+  console.log('FAILED: ' + e.message.split('\n')[0]);
+  process.exit(1);
+});

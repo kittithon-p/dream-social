@@ -1,6 +1,6 @@
 import { Temporal } from 'temporal-polyfill'
 
-import { safeTimeZone } from '@/lib/datetime'
+import { isBuddhistEraInput, safeTimeZone } from '@/lib/datetime'
 
 /** Scheduling helpers: local wall-clock time in the viewer's IANA zone ⇄ RFC 3339 UTC sent to the API. */
 
@@ -47,7 +47,7 @@ export function defaultScheduleSlot(now: Date, timeZone: string): { date: string
   return utcToZonedLocal(target, timeZone) ?? { date: '', time: '' }
 }
 
-export type ScheduleInputError = 'date_required' | 'time_required' | 'invalid' | 'in_past'
+export type ScheduleInputError = 'date_required' | 'time_required' | 'invalid' | 'in_past' | 'buddhist_year'
 
 export interface ScheduleFormValue {
   mode: ScheduleMode
@@ -65,6 +65,7 @@ export function buildSchedulePayload(
   if (value.mode === 'next_slot') return { ok: true, payload: { mode: 'next_slot' } }
   if (!value.date) return { ok: false, error: 'date_required' }
   if (!value.time) return { ok: false, error: 'time_required' }
+  if (isBuddhistEraInput(value.date)) return { ok: false, error: 'buddhist_year' }
   const at = zonedLocalToUtc(value.date, value.time, value.timeZone)
   if (!at) return { ok: false, error: 'invalid' }
   if (Date.parse(at) <= now.getTime()) return { ok: false, error: 'in_past' }

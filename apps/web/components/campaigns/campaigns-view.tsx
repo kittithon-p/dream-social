@@ -19,6 +19,7 @@ import { contentApi } from '@/lib/api/content-endpoints'
 import { useCampaigns, usePosts } from '@/lib/api/content-hooks'
 import { contentKeys } from '@/lib/api/content-keys'
 import type { Campaign } from '@/lib/api/content-schemas'
+import { formatPlainDate } from '@/lib/datetime'
 import { errorMessage } from '@/lib/errors'
 
 import { CampaignForm } from './campaign-form'
@@ -30,7 +31,7 @@ export function CampaignsView() {
 }
 
 function Campaigns() {
-  const { dict, t } = useI18n()
+  const { dict, t, locale } = useI18n()
   const { workspaceId, brands, selectedBrand, can } = useApp()
   const canManage = can('campaigns.manage')
   const queryClient = useQueryClient()
@@ -69,7 +70,7 @@ function Campaigns() {
         <ul className="divide-y divide-border rounded-lg border border-border bg-card">
           {query.data.map((campaign) => {
             const brand = brands.find((entry) => entry.id === campaign.brand_id)
-            const period = campaign.starts_on || campaign.ends_on ? `${campaign.starts_on ?? '…'} – ${campaign.ends_on ?? '…'}` : dict.campaigns.noPeriod
+            const period = campaign.starts_on || campaign.ends_on ? `${campaign.starts_on ? formatPlainDate(campaign.starts_on, locale) : '…'} – ${campaign.ends_on ? formatPlainDate(campaign.ends_on, locale) : '…'}` : dict.campaigns.noPeriod
             return (
               <li key={campaign.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 text-sm">
                 <div className="min-w-0 flex-1 basis-64 space-y-1">

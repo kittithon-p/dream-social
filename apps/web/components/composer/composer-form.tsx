@@ -9,6 +9,7 @@ import { toast } from 'sonner'
 
 import { useApp, useViewerTimeZone } from '@/components/app/app-context'
 import { ConfirmDialog } from '@/components/common/confirm-dialog'
+import { DateEraHint } from '@/components/common/date-era-hint'
 import { Field, FormError } from '@/components/common/field'
 import { PageHeader } from '@/components/common/page-header'
 import { ErrorState, ForbiddenState, LoadingState } from '@/components/common/states'
@@ -30,7 +31,7 @@ import { useCampaigns, useCapabilities, usePost, useSocialAccounts } from '@/lib
 import { CONTENT_KINDS, type ContentKind, type Post, type PostDetail, type PostVersion } from '@/lib/api/content-schemas'
 import { contentIssues, isEngineUnavailable, isVersionConflict, ruleViolations, validationDetails } from '@/lib/composer/errors'
 import { buildContentInput, composerSignature, emptyComposerState, hasContent, stateFromDetail, type ComposerMedia, type ComposerState } from '@/lib/composer/payload'
-import { formatDateTime } from '@/lib/datetime'
+import { formatDateTime, isBuddhistEraInput } from '@/lib/datetime'
 import { errorMessage } from '@/lib/errors'
 import { createComposerSchema, createSubmitSchema } from '@/lib/forms/content-schemas'
 import { useDebouncedValue } from '@/lib/hooks/use-debounced-value'
@@ -126,7 +127,8 @@ function ComposerForm({ initialDetail, onCreated }: { initialDetail: PostDetail 
   const status = saved?.post.status ?? 'DRAFT'
   const readOnly = !can('posts.draft') || (saved !== null && !EDITABLE_STATUSES.has(status))
   const resetOnEdit = saved !== null && RESET_ON_EDIT_STATUSES.has(status)
-  const autosaveAllowed = !readOnly && (!saved || AUTOSAVE_STATUSES.has(status)) && Boolean(view.brandId)
+  const eraError = isBuddhistEraInput(view.expiresAt)
+  const autosaveAllowed = !readOnly && !eraError && (!saved || AUTOSAVE_STATUSES.has(status)) && Boolean(view.brandId)
   const signature = composerSignature(view)
   const dirty = saved ? signature !== saved.signature : hasContent(view)
 
@@ -217,6 +219,7 @@ function ComposerForm({ initialDetail, onCreated }: { initialDetail: PostDetail 
     const errors: Record<string, string> = {}
     if (!parsed.success) for (const issue of parsed.error.issues) errors[String(issue.path[0] ?? 'form')] ??= issue.message
     if (forSubmit && !view.caption.trim() && view.media.length === 0) errors.caption ??= dict.composer.validation.captionRequired
+    if (eraError) errors.expires_at = dict.dates.buddhistYear
     setFieldErrors(errors)
     return Object.keys(errors).length === 0
   }
@@ -430,7 +433,7 @@ function ComposerForm({ initialDetail, onCreated }: { initialDetail: PostDetail 
 
           <Section title={dict.composer.sections.details}>
             <div className="grid gap-4 sm:grid-cols-2">
-              <Field label={dict.composer.expiresAt} hint={t(dict.composer.expiresAtHint, { timezone: timeZone })} error={fieldError('expires_at')} optional>
+              <Field label={dict.composer.expiresAt} hint={<>{t(dict.composer.expiresAtHint, { timezone: timeZone })}<DateEraHint value={view.expiresAt} /></>} error={fieldError('expires_at')} optional>
                 {(props) => <Input {...props} type="datetime-local" value={view.expiresAt} onChange={(event) => patch({ expiresAt: event.target.value })} />}
               </Field>
               <Field label={dict.composer.campaign} optional>

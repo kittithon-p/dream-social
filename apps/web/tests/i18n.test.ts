@@ -79,6 +79,6 @@ describe('locale helpers', () => {
   })
 
   it('uses the Gregorian calendar for Thai formatting', () => {
-    expect(intlLocale('th')).toBe('th-TH-u-ca-gregory')
+    expect(intlLocale('th')).toBe('th-TH-u-ca-buddhist')
   })
 })

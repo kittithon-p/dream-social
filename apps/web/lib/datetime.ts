@@ -35,7 +35,7 @@ function toDate(value: string | Date): Date | null {
   return Number.isNaN(date.getTime()) ? null : date
 }
 
-export type DateTimeStyle = 'datetime' | 'date' | 'time' | 'long-date' | 'weekday-date'
+export type DateTimeStyle = 'datetime' | 'date' | 'time' | 'long-date' | 'weekday-date' | 'month-year'
 
 const STYLE_OPTIONS: Record<DateTimeStyle, Intl.DateTimeFormatOptions> = {
   datetime: { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' },
@@ -43,6 +43,7 @@ const STYLE_OPTIONS: Record<DateTimeStyle, Intl.DateTimeFormatOptions> = {
   time: { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' },
   'long-date': { day: 'numeric', month: 'long', year: 'numeric' },
   'weekday-date': { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' },
+  'month-year': { month: 'long', year: 'numeric' },
 }
 
 /**
@@ -150,4 +151,21 @@ export function listTimeZones(): string[] {
   const set = new Set([DEFAULT_TIMEZONE, 'UTC', ...zones])
   timeZoneList = Array.from(set).sort((a, b) => a.localeCompare(b))
   return timeZoneList
+}
+
+/**
+ * Displayed years follow the UI language (พ.ศ. in Thai, ค.ศ. in English). Values held in inputs and sent to
+ * the API are always Gregorian ISO strings; this formats such a date-only value for reading.
+ */
+export function formatPlainDate(value: string | null | undefined, locale: AppLocale, style: DateTimeStyle = 'date'): string {
+  const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(value ?? '')
+  if (!match) return value || '—'
+  const date = new Date(Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3])))
+  return formatDateTime(date, { locale, timeZone: 'UTC', style })
+}
+
+/** A year this large in a date input is a Buddhist year typed into a Gregorian field (2569 for 2026). */
+export function isBuddhistEraInput(value: string | null | undefined): boolean {
+  const year = /^(\d{4,6})-/.exec(value ?? '')?.[1]
+  return year !== undefined && Number(year) >= 2400
 }

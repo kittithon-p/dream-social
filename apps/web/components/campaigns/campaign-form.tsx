@@ -4,10 +4,11 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Loader2 } from 'lucide-react'
 import { useMemo, useState } from 'react'
-import { useForm } from 'react-hook-form'
+import { useForm, useWatch } from 'react-hook-form'
 import { toast } from 'sonner'
 
 import { useApp } from '@/components/app/app-context'
+import { DateEraHint } from '@/components/common/date-era-hint'
 import { Field, FormError } from '@/components/common/field'
 import { useI18n } from '@/components/providers/i18n-provider'
 import { Button } from '@/components/ui/button'
@@ -27,7 +28,7 @@ export function CampaignForm({ campaign, onDone }: { campaign: Campaign | null; 
   const queryClient = useQueryClient()
   const schema = useMemo(() => createCampaignSchema(dict), [dict])
   const [failure, setFailure] = useState<string | null>(null)
-  const { register, handleSubmit, formState, setError } = useForm<CampaignFormValues>({
+  const { register, handleSubmit, formState, setError, control: formControl } = useForm<CampaignFormValues>({
     resolver: zodResolver(schema),
     defaultValues: {
       brand_id: campaign?.brand_id ?? selectedBrand?.id ?? brands[0]?.id ?? '',
@@ -41,6 +42,7 @@ export function CampaignForm({ campaign, onDone }: { campaign: Campaign | null; 
     },
   })
   const errors = formState.errors
+  const [startsOn, endsOn] = useWatch({ control: formControl, name: ['starts_on', 'ends_on'] })
 
   const save = useMutation({
     mutationFn: (values: CampaignFormValues) => {
@@ -96,10 +98,10 @@ export function CampaignForm({ campaign, onDone }: { campaign: Campaign | null; 
         {(control) => <Textarea {...control} {...register('description')} />}
       </Field>
       <div className="grid gap-4 sm:grid-cols-2">
-        <Field label={fields.startsOn} error={errors.starts_on?.message} optional>
+        <Field label={fields.startsOn} error={errors.starts_on?.message} hint={<DateEraHint value={startsOn} />} optional>
           {(control) => <Input type="date" {...control} {...register('starts_on')} />}
         </Field>
-        <Field label={fields.endsOn} error={errors.ends_on?.message} optional>
+        <Field label={fields.endsOn} error={errors.ends_on?.message} hint={<DateEraHint value={endsOn} />} optional>
           {(control) => <Input type="date" {...control} {...register('ends_on')} />}
         </Field>
         <Field label={fields.status}>

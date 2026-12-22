@@ -290,7 +290,7 @@ function MiniCalendar() {
     postsPerDay.set(day, (postsPerDay.get(day) ?? 0) + 1)
   }
   const grid = monthGrid(now, user.timezone)
-  const monthLabel = new Intl.DateTimeFormat(intlLocale(locale), { month: 'long', year: 'numeric', timeZone: user.timezone }).format(now)
+  const monthLabel = formatDateTime(now, { locale, timeZone: user.timezone, style: 'month-year' })
   const weekdayFormatter = new Intl.DateTimeFormat(intlLocale(locale), { weekday: 'narrow', timeZone: 'UTC' })
   // 2024-01-01 was a Monday: build Monday-first weekday initials.
   const weekdays = Array.from({ length: 7 }, (_, index) => weekdayFormatter.format(new Date(Date.UTC(2024, 0, 1 + index))))

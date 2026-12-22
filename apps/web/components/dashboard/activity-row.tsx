@@ -5,6 +5,7 @@ import { Bot, KeyRound, UserRound } from 'lucide-react'
 import { Time } from '@/components/common/time'
 import { useI18n } from '@/components/providers/i18n-provider'
 import type { AuditLog } from '@/lib/api/schemas'
+import { actionLabel, targetName } from '@/lib/pages/audit'
 
 export function actorLabel(entry: AuditLog, dict: { activity: { actorTypes: Record<string, string> } }): string {
   if (entry.actor_type === 'api_key') return entry.actor_key_name ?? dict.activity.actorTypes.api_key ?? 'API key'
@@ -13,7 +14,9 @@ export function actorLabel(entry: AuditLog, dict: { activity: { actorTypes: Reco
 }
 
 export function ActivityRow({ entry }: { entry: AuditLog }) {
-  const { dict } = useI18n()
+  const { dict, locale } = useI18n()
+  const label = actionLabel(entry.action, locale)
+  const name = targetName(entry.metadata)
   const Icon = entry.actor_type === 'api_key' ? KeyRound : entry.actor_type === 'system' ? Bot : UserRound
   return (
     <li className="flex items-start gap-3 py-3">
@@ -22,9 +25,10 @@ export function ActivityRow({ entry }: { entry: AuditLog }) {
       </span>
       <div className="min-w-0 flex-1">
         <p className="text-sm">
-          <span className="font-medium">{actorLabel(entry, dict)}</span> <code className="rounded bg-muted px-1.5 py-0.5 font-mono text-xs">{entry.action}</code>
+          <span className="font-medium">{actorLabel(entry, dict)}</span>{' '}
+          {label ? <span title={entry.action}>{label}</span> : <code className="rounded bg-muted px-1.5 py-0.5 font-mono text-xs">{entry.action}</code>}
         </p>
-        {entry.target_type ? <p className="truncate font-mono text-xs text-muted-foreground">{entry.target_type}</p> : null}
+        {name ? <p className="truncate text-xs text-muted-foreground">{name}</p> : null}
       </div>
       <Time value={entry.created_at} relative className="shrink-0 text-xs text-muted-foreground" />
     </li>

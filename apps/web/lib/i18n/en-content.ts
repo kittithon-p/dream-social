@@ -259,6 +259,7 @@ export const contentEn: typeof contentTh = {
       date_required: 'Choose a date',
       time_required: 'Choose a time',
       invalid: 'Invalid date or time',
+      buddhist_year: 'This field uses the Gregorian year (for example 2026), not the Buddhist year.',
       in_past: 'The selected time is in the past',
     },
   },
@@ -299,8 +300,9 @@ export const contentEn: typeof contentTh = {
     retried: 'Retrying {count} destinations',
     retryTargetDone: 'Destination queued for retry',
     resendNeedsConfirmation: 'The platform could not confirm the first attempt, so “Retry failed” will not resend it. Check the platform first, then mark it as published (with its link) or resend this one account.',
-    resendTitle: 'Resend to {account}?',
+    resendTitle: 'Have you checked {account} on the platform?',
     resendBody: 'Only continue if you checked the platform and the post is not there. Otherwise it will be published twice.',
+    checking: '{count} destinations have an unknown result: they are only being re-checked with the platform, not sent again.',
     unknownNote: 'Unknown result: the request may have succeeded on the platform. Check there before retrying to avoid a duplicate post.',
     resolve: {
       title: 'Resolve an unknown destination',
@@ -671,6 +673,13 @@ export const contentEn: typeof contentTh = {
     board: 'Board for {account}',
     pickBoard: 'Choose a board',
     noBoards: 'No boards found on this account',
+  },
+  dates: {
+    buddhistYear: 'This field uses the Gregorian year (for example 2026), not the Buddhist year.',
+    eraHint: 'Gregorian year: {date}',
+  },
+  brandColor: {
+    shared: '{brands} already uses this colour. Pick another so the calendar can tell them apart.',
   },
   notifications: {
     title: 'Notifications',

@@ -6,6 +6,7 @@ import { useId, useState } from 'react'
 import { toast } from 'sonner'
 
 import { useApp, useViewerTimeZone } from '@/components/app/app-context'
+import { DateEraHint } from '@/components/common/date-era-hint'
 import { FormError } from '@/components/common/field'
 import { useI18n } from '@/components/providers/i18n-provider'
 import { Button } from '@/components/ui/button'
@@ -16,6 +17,7 @@ import { contentApi } from '@/lib/api/content-endpoints'
 import type { ScheduleResponse } from '@/lib/api/content-schemas'
 import { ruleViolations, type RuleViolation } from '@/lib/composer/errors'
 import { buildSchedulePayload, defaultScheduleSlot, utcToZonedLocal, type ScheduleMode } from '@/lib/composer/schedule'
+import { formatDateTime } from '@/lib/datetime'
 import { errorMessage } from '@/lib/errors'
 import { cn } from '@/lib/utils'
 
@@ -55,7 +57,7 @@ function TimeZoneDescription({ render }: { render: (timezone: string) => string 
 }
 
 function ScheduleForm({ postId, accountNames, initialAt, onOpenChange, onScheduled }: ScheduleDialogProps) {
-  const { dict, t } = useI18n()
+  const { dict, t, locale } = useI18n()
   const { workspaceId } = useApp()
   const timeZone = useViewerTimeZone()
   const invalidate = useInvalidateContent()
@@ -132,8 +134,9 @@ function ScheduleForm({ postId, accountNames, initialAt, onOpenChange, onSchedul
           </div>
           <p className="text-xs text-muted-foreground sm:col-span-2">
             {t(dict.scheduleDialog.timezone, { timezone: timeZone })}
-            {utcPreview ? <span className="font-mono"> · {t(dict.scheduleDialog.utcPreview, { utc: utcPreview })}</span> : null}
+            {utcPreview ? <span> · {t(dict.scheduleDialog.utcPreview, { utc: formatDateTime(utcPreview, { locale, timeZone: 'UTC' }) })}</span> : null}
           </p>
+          <DateEraHint value={date} className="text-xs text-muted-foreground sm:col-span-2" />
         </div>
       ) : null}
       <FormError message={inputError} />

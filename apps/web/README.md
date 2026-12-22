@@ -22,7 +22,7 @@ npm run build      # production build (output: standalone)
 
 ## Smoke test ในเบราว์เซอร์
 
-ต้องเปิด web + api + worker + scheduler กับฐานข้อมูลสำหรับพัฒนาเท่านั้น (สคริปต์สร้างแบรนด์ บัญชีจำลอง และโพสต์จริงในฐานข้อมูลนั้น)
+ต้องเปิด web + api + worker + scheduler กับฐานข้อมูลสำหรับพัฒนาเท่านั้น (สคริปต์สร้างแบรนด์ บัญชีจำลอง และโพสต์ในฐานข้อมูลนั้น แล้วลบออกเมื่อจบ แม้ขั้นตอนใดจะล้มเหลว)
 รันจากโฟลเดอร์ที่ติดตั้ง `playwright`:
 
 ```bash
@@ -59,5 +59,7 @@ Cookie `ds_session` (HttpOnly) + `ds_csrf` ต้องเป็น `Path=/`; lo
 | `DESIGN.md` | ระบบออกแบบ (tokens, contrast, a11y) |
 
 ห้ามใช้ข้อมูลจำลองใน production code — หน้าของ Phase ถัดไปแสดง empty state ที่บอก Phase ตรง ๆ
+
+ปีที่แสดงในภาษาไทยเป็น พ.ศ. (ผ่าน `lib/datetime.ts`); ช่องกรอกวันที่และค่าที่ส่ง API เป็น ค.ศ. เสมอ
 
 Secret ที่ผู้ใช้กรอก (LINE channel secret, Bluesky app password) อยู่ใน state ของฟอร์มเท่านั้น ห้ามใส่ URL, query cache, storage หรือ log

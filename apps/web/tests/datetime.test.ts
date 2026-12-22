@@ -3,13 +3,13 @@ import { describe, expect, it } from 'vitest'
 import { formatDateTime, formatRelative, isValidTimeZone, monthGrid, safeTimeZone, zonedDateParts } from '@/lib/datetime'
 
 describe('formatDateTime', () => {
-  it('converts UTC to Asia/Bangkok (UTC+7) in Thai with the Gregorian year', () => {
+  it('converts UTC to Asia/Bangkok (UTC+7) in Thai with the Buddhist year', () => {
     const value = '2026-12-21T17:30:00Z'
     const text = formatDateTime(value, { locale: 'th', timeZone: 'Asia/Bangkok' })
     expect(text).toContain('22')
-    expect(text).toContain('2026')
+    expect(text).toContain('2569')
     expect(text).toContain('00:30')
-    expect(text).not.toContain('2569')
+    expect(text).not.toContain('2026')
   })
 
   it('formats English in Asia/Bangkok', () => {

@@ -18,7 +18,7 @@ export function getDictionary(locale: string | null | undefined): Dictionary {
 
 /** BCP 47 tag used for Intl formatting. Thai uses the Gregorian calendar for unambiguous dates. */
 export function intlLocale(locale: AppLocale): string {
-  return locale === 'th' ? 'th-TH-u-ca-gregory' : 'en-GB'
+  return locale === 'th' ? 'th-TH-u-ca-buddhist' : 'en-GB'
 }
 
 /** Replaces `{name}` placeholders. Unknown placeholders are left untouched. */

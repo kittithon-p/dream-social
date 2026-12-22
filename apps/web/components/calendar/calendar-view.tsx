@@ -32,6 +32,7 @@ import { clampRange, EMPTY_FILTERS, facetValues, matchesFilters, toCalendarEvent
 import { providerLabel } from '@/lib/composer/capabilities'
 import { ruleViolations, type RuleViolation } from '@/lib/composer/errors'
 import { errorMessage } from '@/lib/errors'
+import { ambiguousBrandNames } from '@/lib/pages/brands'
 import { useMediaQuery } from '@/lib/hooks/use-media-query'
 
 const PLUGINS = [dayGridPlugin, timeGridPlugin, listPlugin, interactionPlugin, classicTheme]
@@ -71,14 +72,16 @@ function CalendarBoard() {
   const items = useMemo(() => query.data ?? [], [query.data])
   const facets = useMemo(() => facetValues(items), [items])
   const canReschedule = can('posts.schedule')
+  const shownBrands = useMemo(() => (selectedBrand ? [selectedBrand] : brands.filter((brand) => brand.status === 'active')), [brands, selectedBrand])
+  const shortNames = useMemo(() => ambiguousBrandNames(shownBrands), [shownBrands])
   const events = useMemo(
     () =>
       toCalendarEvents(
         items,
         brands.map((brand) => ({ id: brand.id, color: brand.color, name: brand.name })),
-        { filters, canReschedule, untitled: dict.postList.untitled },
+        { filters, canReschedule, untitled: dict.postList.untitled, shortNames },
       ),
-    [items, brands, filters, canReschedule, dict],
+    [items, brands, filters, canReschedule, dict, shortNames],
   )
   const visibleCount = useMemo(() => items.filter((item) => matchesFilters(item, filters)).length, [items, filters])
   const accountNames = useMemo(() => new Map(items.map((item) => [item.target_id, item.account_name])), [items])
@@ -148,12 +151,13 @@ function CalendarBoard() {
         <p role="status" aria-live="polite">
           {query.isPending || query.isFetching ? dict.calendarPage.loadingRange : visibleCount === 0 ? dict.calendarPage.empty : t(dict.calendarPage.count, { count: visibleCount })}
         </p>
-        {brands.length > 0 ? (
+        {shownBrands.length > 0 ? (
           <ul className="flex flex-wrap gap-3" aria-label={dict.calendarPage.legend}>
-            {brands.map((brand) => (
+            {shownBrands.map((brand) => (
               <li key={brand.id} className="flex items-center gap-1.5">
                 <BrandDot color={brand.color} />
                 {brand.name}
+                {shortNames.has(brand.id) ? <span className="font-mono text-xs">[{shortNames.get(brand.id)}]</span> : null}
               </li>
             ))}
           </ul>

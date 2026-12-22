@@ -446,7 +446,12 @@ export const scheduleResponseSchema = z.object({
 export type ScheduleResponse = z.infer<typeof scheduleResponseSchema>
 
 export const cancelResponseSchema = z.object({ post_id: z.string(), post_status: z.string(), cancelled_targets: z.number().int() })
-export const retryFailedSchema = z.object({ post_id: z.string(), retried_targets: z.number().int() })
+export const retryFailedSchema = z.object({
+  post_id: z.string(),
+  retried_targets: z.number().int(),
+  /** Outcome unknown: only re-checked with the platform, not sent again. */
+  checking_targets: z.number().int().default(0),
+})
 export const targetStatusSchema = z.object({
   target_id: z.string(),
   status: z.string(),

@@ -10,6 +10,7 @@ import { toast } from 'sonner'
 
 import { Field, FormError } from '@/components/common/field'
 import { TimezoneSelect } from '@/components/common/timezone-select'
+import { useApp } from '@/components/app/app-context'
 import { useI18n } from '@/components/providers/i18n-provider'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -30,6 +31,7 @@ import {
   type BrandFormOutput,
   type BrandFormValues,
 } from '@/lib/forms/schemas'
+import { brandsUsingColor } from '@/lib/pages/brands'
 import { cn } from '@/lib/utils'
 
 type BrandPath = FieldPath<BrandFormValues>
@@ -131,6 +133,8 @@ export function BrandForm({ mode, brand, workspaceId, workspaceTimezone, readOnl
   const err = (path: BrandPath) => getError(errors as Record<string, unknown>, path)
   const approvalMode = useWatch({ control: form.control, name: 'approval_policy.mode' })
   const color = useWatch({ control: form.control, name: 'color' })
+  const { brands } = useApp()
+  const sharing = brandsUsingColor(brands.filter((other) => other.status === 'active'), color ?? '', brand?.id)
 
   const mutation = useMutation({
     mutationFn: (values: BrandFormOutput) =>
@@ -190,7 +194,16 @@ export function BrandForm({ mode, brand, workspaceId, workspaceTimezone, readOnl
             )}
           </Field>
         </div>
-        <Field label={dict.brands.fields.color} hint={dict.brands.fields.colorHint} error={err('color')} required>
+        <Field
+          label={dict.brands.fields.color}
+          hint={
+            <>
+              {dict.brands.fields.colorHint}
+              {sharing.length > 0 ? (
+                <span className="block text-warning-subtle-foreground">{t(dict.brandColor.shared, { brands: sharing.map((other) => other.name).join(', ') })}</span>
+              ) : null}
+            </>
+          } error={err('color')} required>
           {(props) => (
             <div className="flex items-center gap-3">
               <Controller

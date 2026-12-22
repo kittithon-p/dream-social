@@ -3,16 +3,17 @@
 import { useI18n } from '@/components/providers/i18n-provider'
 import type { CapabilityMatrix } from '@/lib/api/content-schemas'
 import { providerLabel } from '@/lib/composer/capabilities'
+import { formatPlainDate } from '@/lib/datetime'
 
 export function CapabilityTable({ matrix }: { matrix: CapabilityMatrix }) {
-  const { dict, t } = useI18n()
+  const { dict, t, locale } = useI18n()
   const copy = dict.socialAccounts
   const keys = matrix.capability_keys.filter((key) => key in copy.capabilityKeys)
   const keyLabels = copy.capabilityKeys as Record<string, string>
   return (
     <details className="rounded-lg border border-border bg-card p-4">
       <summary className="cursor-pointer font-semibold">{copy.capabilityTitle}</summary>
-      <p className="mt-2 text-xs text-muted-foreground">{t(copy.capabilityNote, { date: matrix.verified_at })}</p>
+      <p className="mt-2 text-xs text-muted-foreground">{t(copy.capabilityNote, { date: formatPlainDate(matrix.verified_at, locale) })}</p>
       <div className="mt-3 overflow-x-auto">
         <table className="w-full min-w-[36rem] text-left text-xs">
           <thead>
