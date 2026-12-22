@@ -95,6 +95,7 @@ error permission_denied
 error person_required
 error plan_feature_off
 error plan_limit_reached
+error platform_check_needed
 error post_processing
 error preview_failed
 error provider_unavailable
@@ -105,6 +106,7 @@ error schedule_rule_violation
 error scope_escalation
 error self_approval_forbidden
 error self_change
+error service_unavailable
 error session_expired
 error session_required
 error sheet_access_denied
