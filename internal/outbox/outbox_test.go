@@ -6,6 +6,7 @@ import (
 	"errors"
 	"io"
 	"log/slog"
+	"slices"
 	"sync"
 	"sync/atomic"
 	"testing"
@@ -270,3 +271,37 @@ func (nopLogger) Info(...any)  {}
 func (nopLogger) Warn(...any)  {}
 func (nopLogger) Error(...any) {}
 func (nopLogger) Fatal(...any) {}
+
+// However many webhook deliveries are waiting, an e-mail queued after them goes out in the next pass, and a webhook
+// task leaves no finished copy behind that would stop the same event from being queued again.
+func TestWaitingWebhooksDoNotDelayEmail(t *testing.T) {
+	pool := testdb.New(t)
+	ctx := context.Background()
+	q := store.New(pool)
+	for range 300 {
+		if _, err := outbox.Enqueue(ctx, q, nil, "webhook.deliver", map[string]any{}, time.Time{}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	mailID, err := outbox.Enqueue(ctx, q, nil, outbox.TopicEmailSend, map[string]any{}, time.Time{})
+	if err != nil {
+		t.Fatal(err)
+	}
+	queue := &fakeQueue{}
+	relay := &outbox.Relay{Pool: pool, Queue: queue, Log: discard, BatchSize: 100, MaxAttempts: 20, TaskRetries: 8}
+	n, err := relay.RelayOnce(ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !slices.Contains(queue.ids, mailID.String()) || n != 21 {
+		t.Fatalf("%d relayed; e-mail included: %v", n, slices.Contains(queue.ids, mailID.String()))
+	}
+}
+
+func TestBackoffGrowsAndIsBounded(t *testing.T) {
+	for n, base := range map[int]time.Duration{-1: 10 * time.Second, 0: 10 * time.Second, 2: 40 * time.Second, 6: 10 * time.Minute, 99: 10 * time.Minute} {
+		if d := outbox.Backoff(n); d < base || d >= base+base/4 {
+			t.Errorf("Backoff(%d) = %s", n, d)
+		}
+	}
+}

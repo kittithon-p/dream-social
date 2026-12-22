@@ -136,7 +136,7 @@ func (q *Queries) IntgCreate(ctx context.Context, arg IntgCreateParams) (Integra
 const intgCreateWebhook = `-- name: IntgCreateWebhook :one
 INSERT INTO webhooks (id, workspace_id, brand_id, name, url, events, secret_enc, created_by)
 VALUES ($1, $2, $3, $4, $5, $6::text[], $7, $8)
-RETURNING id, workspace_id, brand_id, name, url, events, secret_enc, active, failure_count, created_by, created_at, updated_at, deleted_at, previous_secret_enc, previous_secret_expires_at, failing_since, disabled_at, disabled_reason
+RETURNING id, workspace_id, brand_id, name, url, events, secret_enc, active, failure_count, created_by, created_at, updated_at, deleted_at, previous_secret_enc, previous_secret_expires_at, failing_since, disabled_at, disabled_reason, retry_after
 `
 
 type IntgCreateWebhookParams struct {
@@ -181,6 +181,7 @@ func (q *Queries) IntgCreateWebhook(ctx context.Context, arg IntgCreateWebhookPa
 		&i.FailingSince,
 		&i.DisabledAt,
 		&i.DisabledReason,
+		&i.RetryAfter,
 	)
 	return i, err
 }
@@ -493,7 +494,7 @@ func (q *Queries) IntgGetPostSync(ctx context.Context, postID uuid.UUID) (Articl
 }
 
 const intgGetWebhook = `-- name: IntgGetWebhook :one
-SELECT id, workspace_id, brand_id, name, url, events, secret_enc, active, failure_count, created_by, created_at, updated_at, deleted_at, previous_secret_enc, previous_secret_expires_at, failing_since, disabled_at, disabled_reason FROM webhooks WHERE workspace_id = $1 AND id = $2 AND deleted_at IS NULL AND 'automation' = ANY(events)
+SELECT id, workspace_id, brand_id, name, url, events, secret_enc, active, failure_count, created_by, created_at, updated_at, deleted_at, previous_secret_enc, previous_secret_expires_at, failing_since, disabled_at, disabled_reason, retry_after FROM webhooks WHERE workspace_id = $1 AND id = $2 AND deleted_at IS NULL AND 'automation' = ANY(events)
 `
 
 type IntgGetWebhookParams struct {
@@ -523,6 +524,7 @@ func (q *Queries) IntgGetWebhook(ctx context.Context, arg IntgGetWebhookParams) 
 		&i.FailingSince,
 		&i.DisabledAt,
 		&i.DisabledReason,
+		&i.RetryAfter,
 	)
 	return i, err
 }
@@ -930,7 +932,7 @@ func (q *Queries) IntgListPostTargetStates(ctx context.Context, postID uuid.UUID
 }
 
 const intgListWebhooks = `-- name: IntgListWebhooks :many
-SELECT id, workspace_id, brand_id, name, url, events, secret_enc, active, failure_count, created_by, created_at, updated_at, deleted_at, previous_secret_enc, previous_secret_expires_at, failing_since, disabled_at, disabled_reason FROM webhooks WHERE workspace_id = $1 AND deleted_at IS NULL AND 'automation' = ANY(events)
+SELECT id, workspace_id, brand_id, name, url, events, secret_enc, active, failure_count, created_by, created_at, updated_at, deleted_at, previous_secret_enc, previous_secret_expires_at, failing_since, disabled_at, disabled_reason, retry_after FROM webhooks WHERE workspace_id = $1 AND deleted_at IS NULL AND 'automation' = ANY(events)
   AND ($2::uuid[] IS NULL OR brand_id IS NULL OR brand_id = ANY($2::uuid[]))
 ORDER BY created_at DESC
 `
@@ -968,6 +970,7 @@ func (q *Queries) IntgListWebhooks(ctx context.Context, arg IntgListWebhooksPara
 			&i.FailingSince,
 			&i.DisabledAt,
 			&i.DisabledReason,
+			&i.RetryAfter,
 		); err != nil {
 			return nil, err
 		}

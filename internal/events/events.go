@@ -54,7 +54,7 @@ type Body struct {
 	Event       string     `json:"event"`
 	Time        time.Time  `json:"time"`
 	WorkspaceID uuid.UUID  `json:"workspace_id"`
-	BrandID     uuid.UUID  `json:"brand_id"`
+	BrandID     uuid.UUID  `json:"brand_id,omitzero"` // absent in the test of a workspace-wide endpoint
 	PostID      *uuid.UUID `json:"post_id,omitempty"`
 	Status      string     `json:"status,omitempty"`
 	Decision    string     `json:"decision,omitempty"`

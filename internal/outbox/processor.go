@@ -6,6 +6,8 @@ import (
 	"errors"
 	"fmt"
 	"log/slog"
+	"math/rand/v2"
+	"time"
 
 	"github.com/hibiken/asynq"
 	"github.com/jackc/pgx/v5"
@@ -27,6 +29,21 @@ type Processor struct {
 
 // ProcessTask loads the event from PostgreSQL, skips already processed ones, runs the topic handler and records the
 // outcome. On the final failed attempt the event is marked dead (visible in the dead-letter view).
+// Later is what a handler returns to be run again for the same event after a while. It is not a failure.
+type Later struct{ After time.Duration }
+
+func (l *Later) Error() string { return "outbox: run again in " + l.After.String() }
+
+// Backoff is the wait before try n (from 0): ten seconds doubling up to ten minutes, spread so that many waiting
+// events do not come back at once.
+func Backoff(n int) time.Duration {
+	d := min(10*time.Second<<min(max(n, 0), 6), 10*time.Minute)
+	return d + rand.N(d/4) //nolint:gosec // G404: jitter, not a secret
+}
+
+// Again asks for the event to be run again after Backoff(n).
+func Again(n int) error { return &Later{After: Backoff(n)} }
+
 func (p *Processor) ProcessTask(ctx context.Context, t *asynq.Task) error {
 	var payload TaskPayload
 	if err := json.Unmarshal(t.Payload(), &payload); err != nil {
@@ -51,6 +68,10 @@ func (p *Processor) ProcessTask(ctx context.Context, t *asynq.Task) error {
 	ctx, span := tracing.Resume(ctx, ev.TraceParent, ev.CreatedAt, "outbox.event", tracing.EventID(ev.ID), tracing.Topic(ev.Topic))
 	defer span.End()
 	if err := h(ctx, ev); err != nil {
+		var later *Later
+		if errors.As(err, &later) {
+			return q.DeferOutbox(ctx, store.DeferOutboxParams{Seconds: later.After.Seconds(), ID: ev.ID})
+		}
 		span.Fail(err)
 		retried, ok1 := asynq.GetRetryCount(ctx)
 		maxRetry, ok2 := asynq.GetMaxRetry(ctx)

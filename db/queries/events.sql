@@ -40,7 +40,7 @@ INSERT INTO webhook_attempts (delivery_id, ok, response_status, duration_ms, err
 VALUES (@delivery_id, @ok, sqlc.narg(response_status), @duration_ms, sqlc.narg(error));
 
 -- name: EventsDeliveryOK :exec
-UPDATE webhooks SET failure_count = 0, failing_since = NULL WHERE id = @id;
+UPDATE webhooks SET failure_count = 0, failing_since = NULL, retry_after = NULL WHERE id = @id;
 
 -- name: EventsDeliveryFailed :one
 UPDATE webhooks SET failure_count = failure_count + 1, failing_since = COALESCE(failing_since, now()) WHERE id = @id
@@ -50,7 +50,7 @@ RETURNING failure_count, failing_since;
 UPDATE webhooks SET active = false, disabled_at = now(), disabled_reason = @reason WHERE id = @id AND active;
 
 -- name: EventsEnable :execrows
-UPDATE webhooks SET active = true, disabled_at = NULL, disabled_reason = NULL, failure_count = 0, failing_since = NULL,
+UPDATE webhooks SET active = true, disabled_at = NULL, disabled_reason = NULL, failure_count = 0, failing_since = NULL, retry_after = NULL,
   created_by = @created_by
 WHERE workspace_id = @workspace_id AND id = @id AND deleted_at IS NULL;
 
@@ -89,3 +89,6 @@ SELECT EXISTS (SELECT 1 FROM workspace_members m JOIN role_permissions rp ON rp.
 
 -- name: EventsDeliveryByKey :one
 SELECT * FROM webhook_deliveries WHERE webhook_id = @webhook_id AND dedupe_key = @dedupe_key AND direction = 'outbound';
+
+-- name: EventsPause :exec
+UPDATE webhooks SET retry_after = @retry_after WHERE id = @id;

@@ -27,7 +27,7 @@ func (q *Queries) EventsCountHooks(ctx context.Context, workspaceID uuid.UUID) (
 const eventsCreateHook = `-- name: EventsCreateHook :one
 INSERT INTO webhooks (id, workspace_id, brand_id, name, url, events, secret_enc, created_by)
 VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
-RETURNING id, workspace_id, brand_id, name, url, events, secret_enc, active, failure_count, created_by, created_at, updated_at, deleted_at, previous_secret_enc, previous_secret_expires_at, failing_since, disabled_at, disabled_reason
+RETURNING id, workspace_id, brand_id, name, url, events, secret_enc, active, failure_count, created_by, created_at, updated_at, deleted_at, previous_secret_enc, previous_secret_expires_at, failing_since, disabled_at, disabled_reason, retry_after
 `
 
 type EventsCreateHookParams struct {
@@ -72,6 +72,7 @@ func (q *Queries) EventsCreateHook(ctx context.Context, arg EventsCreateHookPara
 		&i.FailingSince,
 		&i.DisabledAt,
 		&i.DisabledReason,
+		&i.RetryAfter,
 	)
 	return i, err
 }
@@ -145,7 +146,7 @@ func (q *Queries) EventsDeliveryFailed(ctx context.Context, id uuid.UUID) (Event
 }
 
 const eventsDeliveryOK = `-- name: EventsDeliveryOK :exec
-UPDATE webhooks SET failure_count = 0, failing_since = NULL WHERE id = $1
+UPDATE webhooks SET failure_count = 0, failing_since = NULL, retry_after = NULL WHERE id = $1
 `
 
 func (q *Queries) EventsDeliveryOK(ctx context.Context, id uuid.UUID) error {
@@ -171,7 +172,7 @@ func (q *Queries) EventsDisable(ctx context.Context, arg EventsDisableParams) (i
 }
 
 const eventsEnable = `-- name: EventsEnable :execrows
-UPDATE webhooks SET active = true, disabled_at = NULL, disabled_reason = NULL, failure_count = 0, failing_since = NULL,
+UPDATE webhooks SET active = true, disabled_at = NULL, disabled_reason = NULL, failure_count = 0, failing_since = NULL, retry_after = NULL,
   created_by = $1
 WHERE workspace_id = $2 AND id = $3 AND deleted_at IS NULL
 `
@@ -242,7 +243,7 @@ func (q *Queries) EventsGetDelivery(ctx context.Context, id uuid.UUID) (WebhookD
 }
 
 const eventsGetHook = `-- name: EventsGetHook :one
-SELECT id, workspace_id, brand_id, name, url, events, secret_enc, active, failure_count, created_by, created_at, updated_at, deleted_at, previous_secret_enc, previous_secret_expires_at, failing_since, disabled_at, disabled_reason FROM webhooks WHERE id = $1 AND deleted_at IS NULL
+SELECT id, workspace_id, brand_id, name, url, events, secret_enc, active, failure_count, created_by, created_at, updated_at, deleted_at, previous_secret_enc, previous_secret_expires_at, failing_since, disabled_at, disabled_reason, retry_after FROM webhooks WHERE id = $1 AND deleted_at IS NULL
 `
 
 func (q *Queries) EventsGetHook(ctx context.Context, id uuid.UUID) (Webhook, error) {
@@ -267,6 +268,7 @@ func (q *Queries) EventsGetHook(ctx context.Context, id uuid.UUID) (Webhook, err
 		&i.FailingSince,
 		&i.DisabledAt,
 		&i.DisabledReason,
+		&i.RetryAfter,
 	)
 	return i, err
 }
@@ -410,7 +412,7 @@ func (q *Queries) EventsListDeliveries(ctx context.Context, arg EventsListDelive
 }
 
 const eventsListHooks = `-- name: EventsListHooks :many
-SELECT id, workspace_id, brand_id, name, url, events, secret_enc, active, failure_count, created_by, created_at, updated_at, deleted_at, previous_secret_enc, previous_secret_expires_at, failing_since, disabled_at, disabled_reason FROM webhooks WHERE workspace_id = $1 AND deleted_at IS NULL AND NOT ('automation' = ANY(events))
+SELECT id, workspace_id, brand_id, name, url, events, secret_enc, active, failure_count, created_by, created_at, updated_at, deleted_at, previous_secret_enc, previous_secret_expires_at, failing_since, disabled_at, disabled_reason, retry_after FROM webhooks WHERE workspace_id = $1 AND deleted_at IS NULL AND NOT ('automation' = ANY(events))
   AND ($2::uuid[] IS NULL OR brand_id = ANY($2::uuid[]))
 ORDER BY created_at DESC
 `
@@ -449,6 +451,7 @@ func (q *Queries) EventsListHooks(ctx context.Context, arg EventsListHooksParams
 			&i.FailingSince,
 			&i.DisabledAt,
 			&i.DisabledReason,
+			&i.RetryAfter,
 		); err != nil {
 			return nil, err
 		}
@@ -477,6 +480,20 @@ func (q *Queries) EventsMemberHasAllBrands(ctx context.Context, arg EventsMember
 	var exists bool
 	err := row.Scan(&exists)
 	return exists, err
+}
+
+const eventsPause = `-- name: EventsPause :exec
+UPDATE webhooks SET retry_after = $1 WHERE id = $2
+`
+
+type EventsPauseParams struct {
+	RetryAfter *time.Time `json:"retry_after"`
+	ID         uuid.UUID  `json:"id"`
+}
+
+func (q *Queries) EventsPause(ctx context.Context, arg EventsPauseParams) error {
+	_, err := q.db.Exec(ctx, eventsPause, arg.RetryAfter, arg.ID)
+	return err
 }
 
 const eventsRelease = `-- name: EventsRelease :exec
@@ -540,7 +557,7 @@ func (q *Queries) EventsSkipDelivery(ctx context.Context, id uuid.UUID) error {
 }
 
 const eventsSubscribers = `-- name: EventsSubscribers :many
-SELECT id, workspace_id, brand_id, name, url, events, secret_enc, active, failure_count, created_by, created_at, updated_at, deleted_at, previous_secret_enc, previous_secret_expires_at, failing_since, disabled_at, disabled_reason FROM webhooks WHERE workspace_id = $1 AND deleted_at IS NULL
+SELECT id, workspace_id, brand_id, name, url, events, secret_enc, active, failure_count, created_by, created_at, updated_at, deleted_at, previous_secret_enc, previous_secret_expires_at, failing_since, disabled_at, disabled_reason, retry_after FROM webhooks WHERE workspace_id = $1 AND deleted_at IS NULL
   AND (brand_id IS NULL OR brand_id = $2) AND $3::text = ANY(events)
 `
 
@@ -580,6 +597,7 @@ func (q *Queries) EventsSubscribers(ctx context.Context, arg EventsSubscribersPa
 			&i.FailingSince,
 			&i.DisabledAt,
 			&i.DisabledReason,
+			&i.RetryAfter,
 		); err != nil {
 			return nil, err
 		}

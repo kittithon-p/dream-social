@@ -20,8 +20,22 @@ INSERT INTO outbox_events (trace_parent, workspace_id, topic, payload, available
 VALUES (sqlc.narg(trace_parent), sqlc.narg(workspace_id), @topic, @payload, COALESCE(sqlc.narg(available_at)::timestamptz, now())) RETURNING *;
 
 -- ClaimOutboxBatch locks due rows; SKIP LOCKED lets several relays run without double-dispatching.
+-- Webhook work has a batch of its own, so that however much of it is waiting, e-mail and publishing are not queued
+-- behind it.
 -- name: ClaimOutboxBatch :many
-SELECT * FROM outbox_events WHERE status = 'pending' AND available_at <= now() ORDER BY available_at, id LIMIT $1 FOR UPDATE SKIP LOCKED;
+SELECT * FROM outbox_events WHERE status = 'pending' AND available_at <= now()
+  AND topic NOT IN ('webhook.event', 'webhook.deliver', 'automation.webhook')
+ORDER BY available_at, id LIMIT $1 FOR UPDATE SKIP LOCKED;
+
+-- name: ClaimOutboxWebhookBatch :many
+SELECT * FROM outbox_events WHERE status = 'pending' AND available_at <= now()
+  AND topic IN ('webhook.event', 'webhook.deliver', 'automation.webhook')
+ORDER BY available_at, id LIMIT $1 FOR UPDATE SKIP LOCKED;
+
+-- DeferOutbox puts the same event back for later. attempts is capped so that waiting never gets an event declared dead.
+-- name: DeferOutbox :exec
+UPDATE outbox_events SET status = 'pending', available_at = now() + make_interval(secs => @seconds), dispatched_at = NULL,
+  attempts = LEAST(attempts, 10) WHERE id = @id;
 
 -- name: MarkOutboxDispatched :exec
 UPDATE outbox_events SET status = 'dispatched', dispatched_at = now(), attempts = attempts + 1, last_error = NULL WHERE id = $1;

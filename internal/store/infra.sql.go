@@ -14,12 +14,55 @@ import (
 )
 
 const claimOutboxBatch = `-- name: ClaimOutboxBatch :many
-SELECT id, workspace_id, topic, payload, status, attempts, available_at, dispatched_at, processed_at, last_error, created_at, trace_parent FROM outbox_events WHERE status = 'pending' AND available_at <= now() ORDER BY available_at, id LIMIT $1 FOR UPDATE SKIP LOCKED
+SELECT id, workspace_id, topic, payload, status, attempts, available_at, dispatched_at, processed_at, last_error, created_at, trace_parent FROM outbox_events WHERE status = 'pending' AND available_at <= now()
+  AND topic NOT IN ('webhook.event', 'webhook.deliver', 'automation.webhook')
+ORDER BY available_at, id LIMIT $1 FOR UPDATE SKIP LOCKED
 `
 
 // ClaimOutboxBatch locks due rows; SKIP LOCKED lets several relays run without double-dispatching.
+// Webhook work has a batch of its own, so that however much of it is waiting, e-mail and publishing are not queued
+// behind it.
 func (q *Queries) ClaimOutboxBatch(ctx context.Context, limit int32) ([]OutboxEvent, error) {
 	rows, err := q.db.Query(ctx, claimOutboxBatch, limit)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []OutboxEvent{}
+	for rows.Next() {
+		var i OutboxEvent
+		if err := rows.Scan(
+			&i.ID,
+			&i.WorkspaceID,
+			&i.Topic,
+			&i.Payload,
+			&i.Status,
+			&i.Attempts,
+			&i.AvailableAt,
+			&i.DispatchedAt,
+			&i.ProcessedAt,
+			&i.LastError,
+			&i.CreatedAt,
+			&i.TraceParent,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const claimOutboxWebhookBatch = `-- name: ClaimOutboxWebhookBatch :many
+SELECT id, workspace_id, topic, payload, status, attempts, available_at, dispatched_at, processed_at, last_error, created_at, trace_parent FROM outbox_events WHERE status = 'pending' AND available_at <= now()
+  AND topic IN ('webhook.event', 'webhook.deliver', 'automation.webhook')
+ORDER BY available_at, id LIMIT $1 FOR UPDATE SKIP LOCKED
+`
+
+func (q *Queries) ClaimOutboxWebhookBatch(ctx context.Context, limit int32) ([]OutboxEvent, error) {
+	rows, err := q.db.Query(ctx, claimOutboxWebhookBatch, limit)
 	if err != nil {
 		return nil, err
 	}
@@ -99,6 +142,22 @@ func (q *Queries) CountOutboxByStatus(ctx context.Context) ([]CountOutboxByStatu
 		return nil, err
 	}
 	return items, nil
+}
+
+const deferOutbox = `-- name: DeferOutbox :exec
+UPDATE outbox_events SET status = 'pending', available_at = now() + make_interval(secs => $1), dispatched_at = NULL,
+  attempts = LEAST(attempts, 10) WHERE id = $2
+`
+
+type DeferOutboxParams struct {
+	Seconds float64   `json:"seconds"`
+	ID      uuid.UUID `json:"id"`
+}
+
+// DeferOutbox puts the same event back for later. attempts is capped so that waiting never gets an event declared dead.
+func (q *Queries) DeferOutbox(ctx context.Context, arg DeferOutboxParams) error {
+	_, err := q.db.Exec(ctx, deferOutbox, arg.Seconds, arg.ID)
+	return err
 }
 
 const deleteExpiredIdempotencyKeys = `-- name: DeleteExpiredIdempotencyKeys :execrows

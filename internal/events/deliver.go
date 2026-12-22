@@ -8,7 +8,6 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"errors"
-	"fmt"
 	"io"
 	"log/slog"
 	"net/http"
@@ -37,7 +36,10 @@ const (
 	// At most this many deliveries run at once in one worker, and at most perEndpoint of them to one endpoint.
 	inFlight    = 4
 	perEndpoint = 2
-	busyRetry   = 10 * time.Second
+	// A delivery is given up after this many failed tries (about an hour with the waits between them).
+	maxTries = 12
+	// After this many failures in a row an endpoint is left alone for a growing while.
+	pauseAfter = 5
 	// An endpoint is switched off only when it failed this often and has been failing this long.
 	disableAfterFailures = 50
 	disableAfter         = 3 * 24 * time.Hour
@@ -171,32 +173,36 @@ func (s *Service) deliver(ctx context.Context, ev store.OutboxEvent) error {
 			return q.EventsSkipDelivery(ctx, d.ID)
 		}
 	}
+	return s.attempt(ctx, q, hook, d, int(ev.Attempts))
+}
+
+// attempt sends a delivery now or puts the same event off: while the endpoint is paused or busy, and after a failure.
+// There is one outbox event per delivery, however long it waits. waits counts how often it was run before.
+func (s *Service) attempt(ctx context.Context, q *store.Queries, hook store.Webhook, d store.WebhookDelivery, waits int) error {
+	// A test by a person is not held back by the pause.
+	if d.Event != Ping && hook.RetryAfter != nil && hook.RetryAfter.After(s.Now()) {
+		return &outbox.Later{After: hook.RetryAfter.Sub(s.Now()) + outbox.Backoff(0)}
+	}
 	if !s.take(hook.ID) {
-		// Come back later instead of holding a worker.
-		_, err := outbox.Enqueue(ctx, q, &hook.WorkspaceID, TopicDeliver, call, s.Now().Add(busyRetry))
-		return err
+		return outbox.Again(waits - 1) // come back instead of holding a worker
 	}
 	defer s.release(hook.ID)
 	return s.send(ctx, q, hook, d)
 }
 
-// DeliverNow records a delivery to a live endpoint and sends it in this call, for callers with their own queue. The
-// same key is sent only once. busy reports that nothing was sent because too many deliveries are running.
-func (s *Service) DeliverNow(ctx context.Context, hook store.Webhook, key, event string, body json.RawMessage) (busy bool, err error) {
+// DeliverNow records a delivery to a live endpoint and tries to send it in this call, for callers whose outbox event
+// stands for it. The same key is sent only once; a *outbox.Later error asks to be called again.
+func (s *Service) DeliverNow(ctx context.Context, hook store.Webhook, key, event string, body json.RawMessage, waits int) error {
 	q := s.q()
 	if _, err := q.EventsInsertDelivery(ctx, store.EventsInsertDeliveryParams{WorkspaceID: hook.WorkspaceID, WebhookID: &hook.ID, Event: event,
 		DedupeKey: key, PayloadHash: digest(body), Payload: body, Status: "pending"}); err != nil && !isNoRows(err) {
-		return false, err
+		return err
 	}
 	d, err := q.EventsDeliveryByKey(ctx, store.EventsDeliveryByKeyParams{WebhookID: &hook.ID, DedupeKey: key})
-	if err != nil || d.Status == "delivered" {
-		return false, err
+	if err != nil || d.Status == "delivered" || d.Attempts >= maxTries {
+		return err
 	}
-	if !s.take(hook.ID) {
-		return true, nil
-	}
-	defer s.release(hook.ID)
-	return false, s.send(ctx, q, hook, d)
+	return s.attempt(ctx, q, hook, d, waits)
 }
 
 func (s *Service) sign(hook store.Webhook, body []byte) (string, error) {
@@ -272,11 +278,19 @@ func (s *Service) send(ctx context.Context, q *store.Queries, hook store.Webhook
 		return err
 	}
 	if health.FailureCount >= disableAfterFailures && health.FailingSince != nil && s.Now().Sub(*health.FailingSince) >= disableAfter {
-		if err := s.switchOff(ctx, hook, ReasonFailing); err != nil {
+		return s.switchOff(ctx, hook, ReasonFailing)
+	}
+	if health.FailureCount >= pauseAfter {
+		until := s.Now().Add(outbox.Backoff(int(health.FailureCount) - pauseAfter))
+		if err := q.EventsPause(ctx, store.EventsPauseParams{RetryAfter: &until, ID: hook.ID}); err != nil {
 			return err
 		}
 	}
-	return fmt.Errorf("events: delivery failed: %s", *failure) // the outbox retries with backoff
+	tries := int(d.Attempts) + 1 // d was read before this try was recorded
+	if tries >= maxTries {
+		return nil // given up: the delivery log shows it and a person can send it again
+	}
+	return outbox.Again(tries - 1)
 }
 
 // creatorStillAllowed reports whether the person who subscribed the endpoint may still receive this: a

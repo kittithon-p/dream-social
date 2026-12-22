@@ -73,12 +73,8 @@ func (s *Service) deliver(ctx context.Context, ev store.OutboxEvent) error {
 	if err != nil {
 		return err
 	}
-	// Signing, the record of attempts and switching off a dead endpoint are the same as for event webhooks.
-	busy, err := s.sender().DeliverNow(ctx, hook, call.Key, events.Automation, call.Body)
-	if busy {
-		_, err = outbox.Enqueue(ctx, q, &call.WorkspaceID, TopicWebhook, call, s.Now().Add(10*time.Second))
-	}
-	return err
+	// Signing, the record of attempts, waiting and switching off a dead endpoint are the same as for event webhooks.
+	return s.sender().DeliverNow(ctx, hook, call.Key, events.Automation, call.Body, int(ev.Attempts))
 }
 
 // sender is created once, so that its limit on running deliveries holds across calls.

@@ -14,6 +14,9 @@ import (
 	"github.com/kittithon-p/dream-social/internal/store"
 )
 
+// webhookBatch is how much webhook work one relay pass hands over.
+const webhookBatch = 20
+
 // Enqueuer is the subset of *asynq.Client the relay needs.
 type Enqueuer interface {
 	EnqueueContext(ctx context.Context, task *asynq.Task, opts ...asynq.Option) (*asynq.TaskInfo, error)
@@ -39,10 +42,21 @@ func (r *Relay) RelayOnce(ctx context.Context) (int, error) {
 		if err != nil {
 			return err
 		}
+		webhooks, err := q.ClaimOutboxWebhookBatch(ctx, min(r.BatchSize, webhookBatch))
+		if err != nil {
+			return err
+		}
+		events = append(events, webhooks...)
 		for _, ev := range events {
 			payload, _ := json.Marshal(TaskPayload{EventID: ev.ID})
-			_, err := r.Queue.EnqueueContext(ctx, asynq.NewTask(TaskType, payload), asynq.TaskID(ev.ID.String()), asynq.MaxRetry(r.TaskRetries),
-				asynq.Queue(QueueFor(ev.Topic)), asynq.Timeout(timeoutFor(ev.Topic)), asynq.Retention(24*time.Hour))
+			opts := []asynq.Option{asynq.TaskID(ev.ID.String()), asynq.MaxRetry(r.TaskRetries), asynq.Queue(QueueFor(ev.Topic)),
+				asynq.Timeout(timeoutFor(ev.Topic))}
+			// A webhook delivery can put itself off (Later) and is then queued again under the same id, which a
+			// retained finished task would block.
+			if QueueFor(ev.Topic) != QueueWebhooks {
+				opts = append(opts, asynq.Retention(24*time.Hour))
+			}
+			_, err := r.Queue.EnqueueContext(ctx, asynq.NewTask(TaskType, payload), opts...)
 			switch {
 			case err == nil, errors.Is(err, asynq.ErrTaskIDConflict):
 				if err := q.MarkOutboxDispatched(ctx, ev.ID); err != nil {
@@ -76,7 +90,7 @@ func QueueFor(topic string) string {
 		return "critical"
 	case TopicMediaTranscode:
 		return QueueMedia
-	case "webhook.deliver", "automation.webhook":
+	case "webhook.event", "webhook.deliver", "automation.webhook":
 		return QueueWebhooks
 	default:
 		return "default"

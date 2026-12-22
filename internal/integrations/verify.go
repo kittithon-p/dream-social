@@ -33,6 +33,17 @@ func matches(secret []byte, sig string, parts ...[]byte) bool {
 	return err == nil && hmac.Equal(mac.Sum(nil), got)
 }
 
+// headerValues are all values of a key: during a change of secret a sender gives one signature per secret.
+func headerValues(header, key string) []string {
+	var out []string
+	for _, part := range strings.Split(header, ",") {
+		if k, v, _ := strings.Cut(strings.TrimSpace(part), "="); k == key {
+			out = append(out, v)
+		}
+	}
+	return out
+}
+
 func headerParts(header string) map[string]string {
 	m := map[string]string{}
 	for _, part := range strings.Split(header, ",") {
@@ -64,15 +75,18 @@ func verifyGhost(header string, body []byte, secrets [][]byte, now time.Time) er
 func verifyGeneric(header string, body []byte, secrets [][]byte, now time.Time) (string, error) {
 	p := headerParts(header)
 	sec, err := strconv.ParseInt(p["t"], 10, 64)
-	if err != nil || p["v1"] == "" {
+	signatures := headerValues(header, "v1")
+	if err != nil || len(signatures) == 0 || len(signatures) > 4 {
 		return "", errBadSignature
 	}
 	for _, s := range secrets {
-		if len(s) > 0 && matches(s, p["v1"], []byte(p["t"]+"."), body) {
-			if !fresh(now, time.Unix(sec, 0)) {
-				return "", errStaleSignature
+		for _, signature := range signatures {
+			if len(s) > 0 && matches(s, signature, []byte(p["t"]+"."), body) {
+				if !fresh(now, time.Unix(sec, 0)) {
+					return "", errStaleSignature
+				}
+				return p["t"], nil
 			}
-			return p["t"], nil
 		}
 	}
 	return "", errBadSignature

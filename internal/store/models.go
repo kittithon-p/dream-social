@@ -986,6 +986,7 @@ type Webhook struct {
 	FailingSince            *time.Time `json:"failing_since"`
 	DisabledAt              *time.Time `json:"disabled_at"`
 	DisabledReason          *string    `json:"disabled_reason"`
+	RetryAfter              *time.Time `json:"retry_after"`
 }
 
 type WebhookAttempt struct {

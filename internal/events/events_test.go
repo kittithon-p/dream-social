@@ -6,6 +6,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"io"
 	"log/slog"
 	"net/http"
@@ -106,6 +107,13 @@ func (f *fixture) scalar(sql string, args ...any) string {
 	return s
 }
 
+func (f *fixture) exec(sql string, args ...any) {
+	f.t.Helper()
+	if _, err := f.env.Pool.Exec(context.Background(), sql, args...); err != nil {
+		f.t.Fatal(err)
+	}
+}
+
 // drain runs the queued events and deliveries until none is due; failed ones stay for their retry.
 func (f *fixture) drain() {
 	f.t.Helper()
@@ -120,8 +128,14 @@ func (f *fixture) drain() {
 		if err != nil {
 			f.t.Fatal(err)
 		}
-		if err := handlers[ev.Topic](context.Background(), ev); err != nil {
-			f.t.Log(ev.Topic, ": ", err)
+		err = handlers[ev.Topic](context.Background(), ev)
+		var later *outbox.Later
+		if errors.As(err, &later) { // the same event waits
+			f.exec("UPDATE outbox_events SET available_at = now() + make_interval(secs => $2), attempts = attempts + 1 WHERE id = $1", ev.ID, later.After.Seconds())
+			continue
+		}
+		if err != nil {
+			f.t.Fatal(ev.Topic, ": ", err)
 		}
 		if err := f.env.Q().MarkOutboxProcessed(context.Background(), ev.ID); err != nil {
 			f.t.Fatal(err)
@@ -241,11 +255,20 @@ func TestAFailingEndpointNeverStopsPublishingAndIsSwitchedOffOnlyAfterDays(t *te
 		t.Fatal("post", s)
 	}
 	base := apitest.WS(f.o.WS, "/event-webhooks/"+hook.ID.String())
-	exec := func(sql string) {
-		if _, err := f.env.Pool.Exec(context.Background(), sql); err != nil {
-			t.Fatal(err)
-		}
+	// One event waits, however often it is tried, and each wait is a future one.
+	if f.scalar("SELECT count(*) || ' ' || bool_and(available_at > now()) FROM outbox_events WHERE topic = 'webhook.deliver' AND status = 'pending'") != "1 true" {
+		t.Fatal(f.scalar("SELECT string_agg(topic || ' ' || status, ',') FROM outbox_events"))
 	}
+	// Failures in a row pause the endpoint: the waiting delivery is put off without a request.
+	sent := len(f.receiver.calls)
+	f.exec("UPDATE webhooks SET failure_count = 5, retry_after = now() + interval '5 minutes'")
+	f.exec("UPDATE outbox_events SET available_at = now() WHERE topic = 'webhook.deliver' AND status = 'pending'")
+	f.drain()
+	if len(f.receiver.calls) != sent {
+		t.Fatal("sent to a paused endpoint")
+	}
+	f.exec("UPDATE webhooks SET retry_after = NULL")
+	exec := func(sql string) { f.exec(sql) }
 	exec("UPDATE webhooks SET failure_count = 100") // many failures, but all just now
 	f.o.C.Do("POST", base+"/ping", nil).Expect(202)
 	f.drain()
