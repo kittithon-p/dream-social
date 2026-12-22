@@ -1945,7 +1945,12 @@
     "social_account.health": "La revisión diaria cambió un estado",
     "brand.hashtag_set_create": "Guardó un grupo de hashtags",
     "brand.hashtag_set_update": "Cambió un grupo de hashtags",
-    "brand.hashtag_set_delete": "Eliminó un grupo de hashtags"
+    "brand.hashtag_set_delete": "Eliminó un grupo de hashtags",
+    "post.series_create": "Configuró una publicación recurrente",
+    "post.series_pause": "Pausó una publicación recurrente",
+    "post.series_resume": "Reanudó una publicación recurrente",
+    "post.series_stop": "Detuvo una publicación recurrente",
+    "post.series_update": "Actualizó el contenido de una publicación recurrente"
   },
   "languagePicker": {
     "search": "Buscar idiomas",
@@ -2838,5 +2843,68 @@
       "noOverride": "Sin asignación"
     },
     "featureOff": "Tu plan no incluye esto: {name}."
+  },
+  "series": {
+    "repeat": "Repetir",
+    "title": "Publicación recurrente",
+    "hint": "Cada vez es una publicación propia, creada con unas semanas de antelación. Pide aprobación como cualquier otra.",
+    "repeatTitle": "Repetir esta publicación",
+    "repeatHint": "Elige varias fechas o una regla con final.",
+    "kind": "Frecuencia",
+    "kinds": {
+      "weekly": "Cada semana",
+      "daily": "Cada día",
+      "monthly": "Cada mes",
+      "dates": "En fechas elegidas"
+    },
+    "dateNumber": "Fecha {number}",
+    "removeDate": "Quitar fecha {number}",
+    "addDate": "Añadir fecha",
+    "start": "Empieza el",
+    "interval": {
+      "daily": "Cada (días)",
+      "weekly": "Cada (semanas)",
+      "monthly": "Cada (meses)"
+    },
+    "weekdays": "Días (ninguno significa el día de inicio)",
+    "end": "Termina",
+    "endCount": "Tras un número de publicaciones",
+    "endUntil": "En una fecha",
+    "willCreate": "{count, plural, one {Se creará # publicación} other {Se crearán # publicaciones}}",
+    "zone": "Las horas están en {timezone}.",
+    "showTimes": "Ver las horas",
+    "create": "Crear",
+    "created": "Publicación recurrente configurada",
+    "saved": "Guardado",
+    "cancelPosts": "Cancelar también las publicaciones que no han salido",
+    "pause": "Pausar",
+    "resume": "Continuar",
+    "stop": "Detener definitivamente",
+    "updateContent": "Usar el contenido editado",
+    "contentChanged": "Se editó la publicación original. Las que aún no se han creado pueden usar el contenido nuevo.",
+    "open": "Abrir la publicación recurrente",
+    "recurring": "Recurrente",
+    "states": {
+      "active": "Activa",
+      "paused": "En pausa",
+      "stopped": "Detenida",
+      "planned": "Aún no creada",
+      "waiting": "Esperando aprobación",
+      "scheduled": "Programada",
+      "skipped": "No programada",
+      "missed": "Perdida",
+      "cancelled": "Cancelada"
+    },
+    "reasons": {
+      "time_passed": "la hora ya había pasado",
+      "content_expired": "el contenido caduca antes",
+      "content_invalid": "el contenido incumple una regla de la plataforma",
+      "not_approved_in_time": "no se aprobó a tiempo",
+      "rejected": "rechazada",
+      "post_removed": "se eliminó la publicación",
+      "creator_lost_access": "quien la configuró perdió el acceso",
+      "source_removed": "se eliminó la publicación original",
+      "plan_limit_reached": "se alcanzó el límite del plan"
+    }
   }
 }

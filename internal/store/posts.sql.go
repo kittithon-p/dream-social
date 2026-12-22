@@ -1304,6 +1304,10 @@ const recentPublishedHashes = `-- name: RecentPublishedHashes :many
 SELECT v.content_hash, t.social_account_id, t.post_id FROM post_targets t JOIN post_versions v ON v.id = t.post_version_id
 WHERE t.social_account_id = ANY($1::uuid[]) AND t.post_id <> $2
   AND t.status IN ('SCHEDULED', 'QUEUED', 'PROCESSING', 'PUBLISHED', 'UNKNOWN') AND t.updated_at > $3
+  -- The posts of one series, its source included, repeat on purpose.
+  AND NOT EXISTS (SELECT 1 FROM post_occurrences me JOIN post_series s ON s.id = me.series_id
+    WHERE me.post_id = $2
+      AND (s.source_post_id = t.post_id OR EXISTS (SELECT 1 FROM post_occurrences o WHERE o.series_id = s.id AND o.post_id = t.post_id)))
 `
 
 type RecentPublishedHashesParams struct {

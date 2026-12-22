@@ -253,6 +253,27 @@ func (r *qaRun) prepare(op qaOp, who *principal, ids map[string]string) func(*qa
 				b["published"], b["external_url"] = true, "https://qa.invalid/p"
 			}
 		}
+	case "POST W/posts/{postID}/series", "POST W/posts/{postID}/series/preview", "GET W/series/{seriesID}",
+		"POST W/series/{seriesID}/pause", "POST W/series/{seriesID}/resume", "POST W/series/{seriesID}/stop", "POST W/series/{seriesID}/update-content":
+		ids["postID"] = approved()
+		rule := obj{"kind": "weekly", "start": time.Now().AddDate(0, 0, 1).UTC().Format(time.DateOnly), "time": "09:00", "count": 3}
+		if strings.Contains(op.path, "{seriesID}") {
+			ids["seriesID"] = q.mk(owner, base+"/posts/"+ids["postID"]+"/series", rule)
+		}
+		return func(req *qaReq) {
+			b := body(req)
+			switch {
+			case strings.HasSuffix(op.path, "/series") || strings.HasSuffix(op.path, "/preview"):
+				for k, v := range rule {
+					b[k] = v
+				}
+				for _, k := range []string{"dates", "interval", "weekdays", "until"} {
+					delete(b, k)
+				}
+			case strings.HasSuffix(op.path, "/pause") || strings.HasSuffix(op.path, "/stop"):
+				b["cancel_posts"] = false
+			}
+		}
 	case "POST W/queue/resume":
 		ids["pause_id"] = q.row(`INSERT INTO queue_pauses (workspace_id, brand_id, reason, paused_by_type, paused_by_user_id) VALUES ($1, $2, 'qa', 'user', $3) RETURNING id`,
 			ws, ids["brandID"], ids["userID"])

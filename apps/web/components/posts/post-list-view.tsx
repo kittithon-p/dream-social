@@ -13,6 +13,7 @@ import { useApp } from '@/components/app/app-context'
 import { PageHeader } from '@/components/common/page-header'
 import { EmptyState, ErrorState, ForbiddenState, LoadingState } from '@/components/common/states'
 import { Time } from '@/components/common/time'
+import { SeriesMark } from '@/components/series/series-mark'
 import { useI18n } from '@/components/providers/i18n-provider'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -202,6 +203,7 @@ function PostRow({ post, variant, links, onOpen, checked, onCheck }: { post: Pos
             </span>
           ) : null}
           <span>{kinds[post.content_kind] ?? post.content_kind}</span>
+          {post.series_id ? <SeriesMark seriesId={post.series_id} /> : null}
           {post.providers.length > 0 ? (
             <span role="group" aria-label={post.providers.map(providerLabel).join(', ')} className="flex items-center gap-1.5">
               {post.providers.map((provider) => (

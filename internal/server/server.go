@@ -39,6 +39,7 @@ import (
 	"github.com/kittithon-p/dream-social/internal/posts"
 	"github.com/kittithon-p/dream-social/internal/rbac"
 	schedulingapi "github.com/kittithon-p/dream-social/internal/scheduling/httpapi"
+	"github.com/kittithon-p/dream-social/internal/series"
 	"github.com/kittithon-p/dream-social/internal/setup"
 	"github.com/kittithon-p/dream-social/internal/social"
 	"github.com/kittithon-p/dream-social/internal/socialaccounts"
@@ -108,6 +109,7 @@ func New(d Deps) http.Handler {
 		accountsSvc.Routes(r)
 		postsSvc.Routes(r)
 		approvalSvc.Routes(r)
+		series.New(d.Pool, approvalSvc, d.Engine, notifier).Routes(r)
 		(&hashtags.API{Pool: d.Pool}).Routes(r)
 		schedulingapi.New(d.Pool).Routes(r)
 		notifier.Routes(r)

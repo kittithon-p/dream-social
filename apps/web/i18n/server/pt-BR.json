@@ -121,5 +121,9 @@
   "notify.ai_budget_80.title": "Orçamento de IA em 80%: {brand}",
   "notify.ai_budget_80.body": "Mais de 80% do orçamento de IA deste mês de {brand} foi usado. Em 100% novos pedidos são recusados.",
   "notify.posts_overdue.title": "Há publicações esperando sua decisão",
-  "notify.posts_overdue.body": "{count, plural, one {# publicação está atrasada} other {# publicações estão atrasadas}} demais para sair automaticamente. Publique agora, escolha outro horário ou cancele."
+  "notify.posts_overdue.body": "{count, plural, one {# publicação está atrasada} other {# publicações estão atrasadas}} demais para sair automaticamente. Publique agora, escolha outro horário ou cancele.",
+  "notify.series_paused.title": "Uma publicação recorrente foi pausada",
+  "notify.series_paused.body": "Quem a configurou não pode mais agendar publicações desta marca. Outra pessoa pode configurá-la de novo.",
+  "notify.series_missed.title": "Publicações recorrentes perderam o horário",
+  "notify.series_missed.body": "{count, plural, one {# publicação de uma série não foi aprovada a tempo e não foi publicada} other {# publicações de séries não foram aprovadas a tempo e não foram publicadas}}."
 }

@@ -13,7 +13,9 @@ import (
 	"github.com/kittithon-p/dream-social/internal/media"
 	"github.com/kittithon-p/dream-social/internal/notify"
 	"github.com/kittithon-p/dream-social/internal/platform/storage"
+	"github.com/kittithon-p/dream-social/internal/posts"
 	"github.com/kittithon-p/dream-social/internal/publishing"
+	"github.com/kittithon-p/dream-social/internal/series"
 	"github.com/kittithon-p/dream-social/internal/social"
 	"github.com/kittithon-p/dream-social/internal/social/mock"
 	"github.com/kittithon-p/dream-social/internal/social/pricing"
@@ -35,6 +37,7 @@ type Content struct {
 	Collector    *analytics.Collector
 	AI           *ai.Service
 	Automation   *automation.Service
+	Series       *series.Service
 	Billing      *billing.Service // nil unless BILLING_PROVIDER is set
 }
 
@@ -76,7 +79,7 @@ func (rt *Runtime) BuildContent(ctx context.Context) (*Content, error) {
 		Pool: rt.Pool, Registry: reg, Credentials: publishing.KeyringCredentials{Keys: rt.Keys}, Media: mediaSvc, Notifier: n, Log: rt.Log, Plans: guard,
 	}, publishing.Options{
 		RealPublishingEnabled: p.AllowRealPublishing, Timeout: p.Timeout, VideoTimeout: p.VideoTimeout, MaxAttempts: p.MaxAttempts,
-		LogRetention: p.LogRetention, Prices: prices, MediaURLTTL: rt.Cfg.Media.URLTTL,
+		LogRetention: p.LogRetention, OverdueAfter: p.OverdueAfter, Prices: prices, MediaURLTTL: rt.Cfg.Media.URLTTL,
 	})
 	if p.AllowRealPublishing {
 		rt.Log.Warn("ALLOW_REAL_PUBLISHING=true: accounts in publish_mode=live will post to real platforms")
@@ -93,6 +96,7 @@ func (rt *Runtime) BuildContent(ctx context.Context) (*Content, error) {
 	c.Automation = automation.New(rt.Pool, rt.Keys, eng, approvals, n, c.AI)
 	c.AI.Plans, c.Automation.Plans, c.Integrations.Plans = guard, guard, guard
 	c.Automation.Media = mediaSvc
+	c.Series = series.New(rt.Pool, approvals, posts.FromPublishing(eng), n)
 	c.Integrations.OnArticle(c.Automation.OnArticle)
 	if rt.Cfg.EnableTCAS {
 		c.TCAS = tcas.New(rt.Pool, eng, approvals, n)

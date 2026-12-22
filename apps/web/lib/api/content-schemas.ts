@@ -268,7 +268,7 @@ export const postSchema = z.object({
 })
 export type Post = z.infer<typeof postSchema>
 /** A post as GET /posts lists it: with the start of its caption and the platforms it goes to. */
-export const postListItemSchema = postSchema.extend({ caption_excerpt: text, providers: list(z.string()) })
+export const postListItemSchema = postSchema.extend({ caption_excerpt: text, providers: list(z.string()), series_id: nullableString })
 export type PostListItem = z.infer<typeof postListItemSchema>
 export const postListSchema = list(postListItemSchema)
 
@@ -494,6 +494,7 @@ export type DecisionResponse = z.infer<typeof decisionResponseSchema>
 // ---------- calendar & queue ----------
 
 export const calendarItemSchema = z.object({
+  series_id: nullableString,
   target_id: z.string(),
   post_id: z.string(),
   brand_id: z.string(),

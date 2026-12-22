@@ -1945,7 +1945,12 @@
     "social_account.health": "การตรวจบัญชีประจำวันเปลี่ยนสถานะ",
     "brand.hashtag_set_create": "บันทึกชุดแฮชแท็ก",
     "brand.hashtag_set_update": "แก้ชุดแฮชแท็ก",
-    "brand.hashtag_set_delete": "ลบชุดแฮชแท็ก"
+    "brand.hashtag_set_delete": "ลบชุดแฮชแท็ก",
+    "post.series_create": "ตั้งโพสต์ซ้ำ",
+    "post.series_pause": "พักโพสต์ซ้ำ",
+    "post.series_resume": "เดินโพสต์ซ้ำต่อ",
+    "post.series_stop": "หยุดโพสต์ซ้ำ",
+    "post.series_update": "อัปเดตเนื้อหาโพสต์ซ้ำ"
   },
   "languagePicker": {
     "search": "ค้นหาภาษา",
@@ -2888,5 +2893,68 @@
     "action": "ยกเลิกทุกโพสต์ของบทความนี้",
     "confirm": "{count} โพสต์นี้จะไม่ถูกเผยแพร่",
     "reason": "เหตุผล (ไม่บังคับ บันทึกไว้ในประวัติ)"
+  },
+  "series": {
+    "repeat": "ทำซ้ำ",
+    "title": "โพสต์ซ้ำ",
+    "hint": "แต่ละเวลาเป็นโพสต์แยกกัน สร้างล่วงหน้าไม่กี่สัปดาห์ และขออนุมัติเหมือนโพสต์ทั่วไป",
+    "repeatTitle": "ทำโพสต์นี้ซ้ำ",
+    "repeatHint": "เลือกหลายวัน หรือกฎที่มีวันสิ้นสุด",
+    "kind": "ความถี่",
+    "kinds": {
+      "weekly": "ทุกสัปดาห์",
+      "daily": "ทุกวัน",
+      "monthly": "ทุกเดือน",
+      "dates": "เลือกวันที่เอง"
+    },
+    "dateNumber": "วันที่ {number}",
+    "removeDate": "ลบวันที่ {number}",
+    "addDate": "เพิ่มวันที่",
+    "start": "เริ่มวันที่",
+    "interval": {
+      "daily": "ทุกกี่วัน",
+      "weekly": "ทุกกี่สัปดาห์",
+      "monthly": "ทุกกี่เดือน"
+    },
+    "weekdays": "วัน (ไม่เลือก = วันที่เริ่ม)",
+    "end": "สิ้นสุด",
+    "endCount": "เมื่อครบจำนวนโพสต์",
+    "endUntil": "เมื่อถึงวันที่",
+    "willCreate": "จะสร้าง {count} โพสต์",
+    "zone": "เวลาตามเขต {timezone}",
+    "showTimes": "ดูเวลา",
+    "create": "สร้าง",
+    "created": "ตั้งโพสต์ซ้ำแล้ว",
+    "saved": "บันทึกแล้ว",
+    "cancelPosts": "ยกเลิกโพสต์ที่ยังไม่ออกด้วย",
+    "pause": "พัก",
+    "resume": "เดินต่อ",
+    "stop": "หยุดถาวร",
+    "updateContent": "ใช้เนื้อหาที่แก้แล้ว",
+    "contentChanged": "โพสต์ต้นทางถูกแก้ โพสต์ที่ยังไม่สร้างใช้เนื้อหาใหม่ได้",
+    "open": "เปิดโพสต์ซ้ำ",
+    "recurring": "โพสต์ซ้ำ",
+    "states": {
+      "active": "ทำงาน",
+      "paused": "พักอยู่",
+      "stopped": "หยุดแล้ว",
+      "planned": "ยังไม่สร้าง",
+      "waiting": "รออนุมัติ",
+      "scheduled": "ตั้งเวลาแล้ว",
+      "skipped": "ไม่ได้ตั้งเวลา",
+      "missed": "พลาดเวลา",
+      "cancelled": "ยกเลิก"
+    },
+    "reasons": {
+      "time_passed": "เลยเวลาแล้ว",
+      "content_expired": "เนื้อหาหมดอายุก่อนถึงเวลา",
+      "content_invalid": "เนื้อหาผิดกฎแพลตฟอร์ม",
+      "not_approved_in_time": "อนุมัติไม่ทันเวลา",
+      "rejected": "ถูกปฏิเสธ",
+      "post_removed": "โพสต์ถูกลบ",
+      "creator_lost_access": "ผู้ตั้งไม่มีสิทธิ์แล้ว",
+      "source_removed": "โพสต์ต้นทางถูกลบ",
+      "plan_limit_reached": "ถึงเพดานของแพ็กเกจ"
+    }
   }
 }

@@ -42,6 +42,22 @@ func (n *Notifier) PostsOverdue(ctx context.Context, q *store.Queries, workspace
 	return n.queueAlert(ctx, q, workspaceID, &brandID, SeverityWarning, "posts_overdue", map[string]any{"count": count})
 }
 
+// SeriesPaused tells that a recurring post was paused because the person who set it up lost the right to schedule.
+func (n *Notifier) SeriesPaused(ctx context.Context, q *store.Queries, workspaceID, brandID uuid.UUID) error {
+	if n == nil {
+		return nil
+	}
+	return n.queueAlert(ctx, q, workspaceID, &brandID, SeverityWarning, "series_paused", map[string]any{})
+}
+
+// SeriesMissed tells how many posts of recurring posts were not approved in time.
+func (n *Notifier) SeriesMissed(ctx context.Context, q *store.Queries, workspaceID, brandID uuid.UUID, count int) error {
+	if n == nil {
+		return nil
+	}
+	return n.queueAlert(ctx, q, workspaceID, &brandID, SeverityWarning, "series_missed", map[string]any{"count": count})
+}
+
 // LongPauses reports, once each, the pauses that have lasted longer than after. The scheduler calls it.
 func (n *Notifier) LongPauses(ctx context.Context, after time.Duration, now time.Time) error {
 	return db.InTx(ctx, n.Pool, func(q *store.Queries) error {

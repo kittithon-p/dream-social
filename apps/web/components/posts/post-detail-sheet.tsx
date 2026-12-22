@@ -29,6 +29,7 @@ import { OVERDUE_REASON, OverdueNotice } from './overdue-notice'
 import { CANCELLABLE_STATUSES, canSchedule, needsResendConfirmation, EDITABLE_STATUSES, postLabel, SUBMITTABLE_STATUSES } from './post-labels'
 import { ResolveDialog } from './resolve-dialog'
 import { ContentIssueList } from './rule-violations'
+import { SeriesButtons } from '@/components/series/series-buttons'
 import { ScheduleDialog } from './schedule-dialog'
 import { BrandDot, ProviderMark, StatusBadge } from './status-badge'
 import { useInvalidateContent } from './use-content-invalidate'
@@ -219,6 +220,7 @@ export function PostDetailContent({ detail, onClose }: { detail: PostDetail; onC
             {dict.postDetail.actions.submit}
           </Button>
         ) : null}
+        <SeriesButtons postId={post.id} canCreate={can('posts.schedule')} />
         {canScheduleNow ? (
           <Button type="button" size="sm" onClick={() => setScheduleOpen(true)} disabled={busy}>
             <CalendarClock aria-hidden />

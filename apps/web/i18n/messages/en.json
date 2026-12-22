@@ -1945,7 +1945,12 @@
     "social_account.health": "Account health check changed a status",
     "brand.hashtag_set_create": "Saved a hashtag set",
     "brand.hashtag_set_update": "Changed a hashtag set",
-    "brand.hashtag_set_delete": "Deleted a hashtag set"
+    "brand.hashtag_set_delete": "Deleted a hashtag set",
+    "post.series_create": "Set up a recurring post",
+    "post.series_pause": "Paused a recurring post",
+    "post.series_resume": "Continued a recurring post",
+    "post.series_stop": "Stopped a recurring post",
+    "post.series_update": "Updated the content of a recurring post"
   },
   "languagePicker": {
     "search": "Search languages",
@@ -2888,5 +2893,68 @@
     "action": "Cancel all posts of this article",
     "confirm": "{count, plural, one {This post will not be published.} other {These # posts will not be published.}}",
     "reason": "Reason (optional, recorded in the history)"
+  },
+  "series": {
+    "repeat": "Repeat",
+    "title": "Recurring post",
+    "hint": "Each time is a post of its own, created a few weeks ahead. It asks for approval like any post.",
+    "repeatTitle": "Repeat this post",
+    "repeatHint": "Choose several dates or a rule with an end.",
+    "kind": "How often",
+    "kinds": {
+      "weekly": "Every week",
+      "daily": "Every day",
+      "monthly": "Every month",
+      "dates": "On chosen dates"
+    },
+    "dateNumber": "Date {number}",
+    "removeDate": "Remove date {number}",
+    "addDate": "Add date",
+    "start": "Starts on",
+    "interval": {
+      "daily": "Every (days)",
+      "weekly": "Every (weeks)",
+      "monthly": "Every (months)"
+    },
+    "weekdays": "Days (none means the day it starts)",
+    "end": "Ends",
+    "endCount": "After a number of posts",
+    "endUntil": "On a date",
+    "willCreate": "{count, plural, one {# post will be created} other {# posts will be created}}",
+    "zone": "Times are in {timezone}.",
+    "showTimes": "Show the times",
+    "create": "Create",
+    "created": "Recurring post set up",
+    "saved": "Saved",
+    "cancelPosts": "Also cancel posts that have not gone out",
+    "pause": "Pause",
+    "resume": "Continue",
+    "stop": "Stop for good",
+    "updateContent": "Use the edited content",
+    "contentChanged": "The original post was edited. Posts not yet created can use the new content.",
+    "open": "Open the recurring post",
+    "recurring": "Recurring",
+    "states": {
+      "active": "Active",
+      "paused": "Paused",
+      "stopped": "Stopped",
+      "planned": "Not created yet",
+      "waiting": "Waiting for approval",
+      "scheduled": "Scheduled",
+      "skipped": "Not scheduled",
+      "missed": "Missed",
+      "cancelled": "Cancelled"
+    },
+    "reasons": {
+      "time_passed": "the time had passed",
+      "content_expired": "the content expires before then",
+      "content_invalid": "the content breaks a platform rule",
+      "not_approved_in_time": "not approved in time",
+      "rejected": "rejected",
+      "post_removed": "the post was removed",
+      "creator_lost_access": "the person who set it up lost access",
+      "source_removed": "the original post was removed",
+      "plan_limit_reached": "the plan limit was reached"
+    }
   }
 }

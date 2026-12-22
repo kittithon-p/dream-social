@@ -1,0 +1,399 @@
+package series
+
+import (
+	"context"
+	"encoding/json"
+	"log/slog"
+	"net/http"
+	"time"
+
+	"github.com/go-chi/chi/v5"
+	"github.com/google/uuid"
+
+	"github.com/kittithon-p/dream-social/internal/approval"
+	"github.com/kittithon-p/dream-social/internal/audit"
+	"github.com/kittithon-p/dream-social/internal/identity"
+	"github.com/kittithon-p/dream-social/internal/platform/db"
+	"github.com/kittithon-p/dream-social/internal/platform/httpx"
+	"github.com/kittithon-p/dream-social/internal/rbac"
+	"github.com/kittithon-p/dream-social/internal/scheduling"
+	"github.com/kittithon-p/dream-social/internal/store"
+	"github.com/kittithon-p/dream-social/internal/workspace"
+)
+
+// previewShown is how many times the preview lists.
+const previewShown = 5
+
+// Routes are mounted under /api/v1/workspaces/{workspaceID}.
+func (s *Service) Routes(r chi.Router) {
+	read := workspace.Require(rbac.PermPostsRead)
+	schedule := workspace.Require(rbac.PermPostsSchedule)
+	r.With(schedule).Post("/posts/{postID}/series/preview", httpx.Handle(s.handlePreview))
+	r.With(schedule).Post("/posts/{postID}/series", httpx.Handle(s.handleCreate))
+	r.With(read).Get("/series", httpx.Handle(s.handleList))
+	r.With(read).Get("/series/{seriesID}", httpx.Handle(s.handleGet))
+	r.With(schedule).Post("/series/{seriesID}/pause", httpx.Handle(s.stateChange("paused", "post.series_pause")))
+	r.With(schedule).Post("/series/{seriesID}/resume", httpx.Handle(s.stateChange("active", "post.series_resume")))
+	r.With(schedule).Post("/series/{seriesID}/stop", httpx.Handle(s.stateChange("stopped", "post.series_stop")))
+	r.With(schedule).Post("/series/{seriesID}/update-content", httpx.Handle(s.handleUpdateContent))
+}
+
+// Preview tells how many posts a rule makes and when the first go out, before anything is saved.
+type Preview struct {
+	Timezone string          `json:"timezone"`
+	Count    int             `json:"count"`
+	First    []PreviewedTime `json:"first"`
+}
+
+// PreviewedTime is one of the first times, with the posting rules it would break today.
+type PreviewedTime struct {
+	Occurrence
+	Refused []string `json:"refused"`
+}
+
+// DTO is the API view of a series.
+type DTO struct {
+	ID           uuid.UUID      `json:"id"`
+	BrandID      uuid.UUID      `json:"brand_id"`
+	SourcePostID uuid.UUID      `json:"source_post_id"`
+	Timezone     string         `json:"timezone"`
+	Rule         Rule           `json:"rule"`
+	State        string         `json:"state"`
+	PauseReason  string         `json:"pause_reason"`
+	Counts       map[string]int `json:"counts"`
+	// ContentChanged: the source was edited since; "update content" uses the new text for posts not yet created.
+	ContentChanged bool      `json:"content_changed"`
+	CreatedAt      time.Time `json:"created_at"`
+	Occurrences    []Entry   `json:"occurrences,omitempty"`
+}
+
+// Entry is one time of a series and what became of it.
+type Entry struct {
+	Local      string     `json:"local"`
+	At         time.Time  `json:"at"`
+	State      string     `json:"state"`
+	ReasonCode string     `json:"reason_code"`
+	PostID     *uuid.UUID `json:"post_id"`
+}
+
+var errNotFound = httpx.NotFound("series not found")
+
+// source loads the post to repeat and checks that it can be.
+func (s *Service) source(r *http.Request, q *store.Queries) (store.Post, store.PostVersion, string, error) {
+	var v store.PostVersion
+	post, err := approval.LoadPost(r, q, false)
+	if err != nil {
+		return post, v, "", err
+	}
+	if post.CurrentVersionID == nil {
+		return post, v, "", httpx.Conflict("no_content", "post has no content")
+	}
+	if v, err = q.GetPostVersion(r.Context(), *post.CurrentVersionID); err != nil {
+		return post, v, "", err
+	}
+	targets, err := q.ListTargetsForVersion(r.Context(), v.ID)
+	if err != nil {
+		return post, v, "", err
+	}
+	if len(targets) == 0 {
+		return post, v, "", httpx.Validation{"targets": "choose the accounts of the post first"}.Err()
+	}
+	zone, err := q.BrandZone(r.Context(), post.BrandID)
+	return post, v, zone, err
+}
+
+func (s *Service) times(rule Rule, zone string) ([]Occurrence, error) {
+	out, err := rule.Times(zone, s.Now())
+	if err != nil {
+		return nil, httpx.Validation{"rule": err.Error()}.Err()
+	}
+	return out, nil
+}
+
+func (s *Service) handlePreview(w http.ResponseWriter, r *http.Request) error {
+	var rule Rule
+	if err := httpx.DecodeJSON(w, r, &rule); err != nil {
+		return err
+	}
+	ctx := r.Context()
+	q := store.New(s.Pool)
+	post, v, zone, err := s.source(r, q)
+	if err != nil {
+		return err
+	}
+	all, err := s.times(rule, zone)
+	if err != nil {
+		return err
+	}
+	targets, err := q.ListTargetsForVersion(ctx, v.ID)
+	if err != nil {
+		return err
+	}
+	out := Preview{Timezone: zone, Count: len(all), First: []PreviewedTime{}}
+	for _, o := range all[:min(len(all), previewShown)] {
+		p := PreviewedTime{Occurrence: o, Refused: []string{}}
+		for _, t := range targets {
+			vs, err := s.Sched.Validate(ctx, q, scheduling.Target{WorkspaceID: post.WorkspaceID, BrandID: post.BrandID, AccountID: t.SocialAccountID,
+				Format: t.ContentFormat, ContentKind: post.ContentKind, ExpiresAt: post.ExpiresAt, StrictExpiry: post.StrictExpiry}, o.At)
+			if err != nil {
+				return err
+			}
+			for _, x := range vs {
+				p.Refused = append(p.Refused, x.Code)
+			}
+		}
+		out.First = append(out.First, p)
+	}
+	httpx.Data(w, http.StatusOK, out)
+	return nil
+}
+
+func (s *Service) handleCreate(w http.ResponseWriter, r *http.Request) error {
+	var rule Rule
+	if err := httpx.DecodeJSON(w, r, &rule); err != nil {
+		return err
+	}
+	ctx := r.Context()
+	access := identity.AccessFrom(ctx)
+	p := identity.PrincipalFrom(ctx)
+	if p == nil {
+		return httpx.Forbidden("forbidden", "sign in")
+	}
+	var ser store.PostSeries
+	err := db.InTx(ctx, s.Pool, func(q *store.Queries) error {
+		post, v, zone, err := s.source(r, q)
+		if err != nil {
+			return err
+		}
+		all, err := s.times(rule, zone)
+		if err != nil {
+			return err
+		}
+		ser, err = q.CreateSeries(ctx, store.CreateSeriesParams{WorkspaceID: access.WorkspaceID, BrandID: post.BrandID, SourcePostID: post.ID, SourceVersionID: v.ID,
+			Timezone: zone, Rule: marshalRule(rule), CreatedBy: p.UserID, MadeByAi: p.IsAIAgent || p.IsMCP()})
+		if err != nil {
+			return err
+		}
+		for _, o := range all {
+			if err := q.CreateOccurrence(ctx, store.CreateOccurrenceParams{SeriesID: ser.ID, WorkspaceID: access.WorkspaceID, LocalAt: o.Local, DueAt: o.At}); err != nil {
+				return err
+			}
+		}
+		return audit.Record(ctx, q, r.UserAgent(), audit.Entry{WorkspaceID: &access.WorkspaceID, BrandID: &post.BrandID, Action: "post.series_create",
+			TargetType: "post", TargetID: post.ID.String(), Metadata: map[string]any{"series_id": ser.ID.String(), "posts": len(all)}})
+	})
+	if err != nil {
+		return err
+	}
+	// The posts of the next weeks appear at once; the scheduler makes them if this fails.
+	if err := s.materialize(context.WithoutCancel(ctx), ser.ID); err != nil {
+		slog.WarnContext(ctx, "series: posts not created yet", "series_id", ser.ID, "err", err)
+	}
+	return s.answer(w, r, ser.ID, http.StatusCreated)
+}
+
+// load returns a series the caller may see.
+func load(r *http.Request, q *store.Queries) (store.PostSeries, error) {
+	access := identity.AccessFrom(r.Context())
+	id, err := uuid.Parse(chi.URLParam(r, "seriesID"))
+	if err != nil {
+		return store.PostSeries{}, errNotFound
+	}
+	ser, err := q.GetSeries(r.Context(), store.GetSeriesParams{WorkspaceID: access.WorkspaceID, ID: id})
+	if db.IsNotFound(err) || (err == nil && !access.CanAccessBrand(ser.BrandID)) {
+		return ser, errNotFound
+	}
+	return ser, err
+}
+
+func toDTOs(ctx context.Context, q *store.Queries, rows []store.PostSeries) ([]DTO, error) {
+	out := make([]DTO, 0, len(rows))
+	ids := make([]uuid.UUID, 0, len(rows))
+	for _, s := range rows {
+		var rule Rule
+		if err := json.Unmarshal(s.Rule, &rule); err != nil {
+			return nil, err
+		}
+		src, err := q.GetPost(ctx, store.GetPostParams{WorkspaceID: s.WorkspaceID, ID: s.SourcePostID})
+		if err != nil && !db.IsNotFound(err) {
+			return nil, err
+		}
+		out = append(out, DTO{ID: s.ID, BrandID: s.BrandID, SourcePostID: s.SourcePostID, Timezone: s.Timezone, Rule: rule, State: s.State,
+			PauseReason: s.PauseReason, Counts: map[string]int{}, CreatedAt: s.CreatedAt,
+			ContentChanged: src.CurrentVersionID != nil && *src.CurrentVersionID != s.SourceVersionID})
+		ids = append(ids, s.ID)
+	}
+	counts, err := q.CountOccurrences(ctx, ids)
+	if err != nil {
+		return nil, err
+	}
+	for _, c := range counts {
+		for i := range out {
+			if out[i].ID == c.SeriesID {
+				out[i].Counts[c.State] = int(c.N)
+			}
+		}
+	}
+	return out, nil
+}
+
+func (s *Service) answer(w http.ResponseWriter, r *http.Request, id uuid.UUID, status int) error {
+	ctx := r.Context()
+	q := store.New(s.Pool)
+	ser, err := q.GetSeries(ctx, store.GetSeriesParams{WorkspaceID: identity.AccessFrom(ctx).WorkspaceID, ID: id})
+	if err != nil {
+		return err
+	}
+	out, err := toDTOs(ctx, q, []store.PostSeries{ser})
+	if err != nil {
+		return err
+	}
+	occ, err := q.ListOccurrences(ctx, id)
+	if err != nil {
+		return err
+	}
+	out[0].Occurrences = make([]Entry, 0, len(occ))
+	for _, o := range occ {
+		out[0].Occurrences = append(out[0].Occurrences, Entry{Local: o.LocalAt, At: o.DueAt, State: o.State, ReasonCode: o.ReasonCode, PostID: o.PostID})
+	}
+	httpx.Data(w, status, out[0])
+	return nil
+}
+
+func (s *Service) handleGet(w http.ResponseWriter, r *http.Request) error {
+	ser, err := load(r, store.New(s.Pool))
+	if err != nil {
+		return err
+	}
+	return s.answer(w, r, ser.ID, http.StatusOK)
+}
+
+func (s *Service) handleList(w http.ResponseWriter, r *http.Request) error {
+	ctx := r.Context()
+	access := identity.AccessFrom(ctx)
+	q := store.New(s.Pool)
+	arg := store.ListSeriesParams{WorkspaceID: access.WorkspaceID, BrandIds: access.BrandFilter()}
+	if raw := r.URL.Query().Get("post_id"); raw != "" {
+		id, err := uuid.Parse(raw)
+		if err != nil {
+			return httpx.Validation{"post_id": "invalid id"}.Err()
+		}
+		arg.PostID = &id
+	}
+	rows, err := q.ListSeries(ctx, arg)
+	if err != nil {
+		return err
+	}
+	out, err := toDTOs(ctx, q, rows)
+	if err != nil {
+		return err
+	}
+	httpx.Data(w, http.StatusOK, out)
+	return nil
+}
+
+type stopRequest struct {
+	CancelPosts bool `json:"cancel_posts"`
+}
+
+// stateChange pauses, resumes or stops a series. Pausing and stopping can cancel the posts that have not gone out.
+func (s *Service) stateChange(state, action string) httpx.HandlerFunc {
+	return func(w http.ResponseWriter, r *http.Request) error {
+		var req stopRequest
+		if r.ContentLength != 0 {
+			if err := httpx.DecodeJSON(w, r, &req); err != nil {
+				return err
+			}
+		}
+		ctx := r.Context()
+		var id uuid.UUID
+		err := db.InTx(ctx, s.Pool, func(q *store.Queries) error {
+			ser, err := load(r, q)
+			if err != nil {
+				return err
+			}
+			if ser, err = q.LockSeries(ctx, ser.ID); err != nil {
+				return err
+			}
+			id = ser.ID
+			if ser.State == "stopped" {
+				return httpx.Conflict("series_stopped", "a stopped series cannot be changed")
+			}
+			if err := q.SetSeriesState(ctx, store.SetSeriesStateParams{State: state, ID: ser.ID}); err != nil {
+				return err
+			}
+			if state == "stopped" {
+				if err := q.CancelPlannedOccurrences(ctx, ser.ID); err != nil {
+					return err
+				}
+			}
+			if req.CancelPosts && state != "active" {
+				if err := s.cancelPosts(ctx, q, ser); err != nil {
+					return err
+				}
+			}
+			return audit.Record(ctx, q, r.UserAgent(), audit.Entry{WorkspaceID: &ser.WorkspaceID, BrandID: &ser.BrandID, Action: action, TargetType: "post",
+				TargetID: ser.SourcePostID.String(), Metadata: map[string]any{"series_id": ser.ID.String(), "cancel_posts": req.CancelPosts}})
+		})
+		if err != nil {
+			return err
+		}
+		return s.answer(w, r, id, http.StatusOK)
+	}
+}
+
+// cancelPosts stops the posts of the series that have not gone out: scheduled ones are cancelled, copies still waiting
+// for approval are withdrawn.
+func (s *Service) cancelPosts(ctx context.Context, q *store.Queries, ser store.PostSeries) error {
+	open, err := q.OpenOccurrencePosts(ctx, ser.ID)
+	if err != nil {
+		return err
+	}
+	for _, o := range open {
+		post, err := q.GetPostByIDForUpdate(ctx, *o.PostID)
+		if err != nil {
+			return ignoreNoRows(err)
+		}
+		if err := s.Approval.StopScheduled(ctx, q, post, "cancelled_by_user"); err != nil {
+			return err
+		}
+		if o.State == stateWaiting {
+			if _, err := s.Approval.Supersede(ctx, q, post, "cancelled_by_user"); err != nil {
+				return err
+			}
+			if err := q.SoftDeletePost(ctx, post.ID); err != nil {
+				return err
+			}
+		}
+		if err := q.SetOccurrence(ctx, store.SetOccurrenceParams{State: stateCancelled, ID: o.ID}); err != nil {
+			return err
+		}
+	}
+	return nil
+}
+
+// handleUpdateContent makes posts not yet created use the source as it is now.
+func (s *Service) handleUpdateContent(w http.ResponseWriter, r *http.Request) error {
+	ctx := r.Context()
+	var id uuid.UUID
+	err := db.InTx(ctx, s.Pool, func(q *store.Queries) error {
+		ser, err := load(r, q)
+		if err != nil {
+			return err
+		}
+		id = ser.ID
+		src, err := q.GetPost(ctx, store.GetPostParams{WorkspaceID: ser.WorkspaceID, ID: ser.SourcePostID})
+		if err != nil || src.CurrentVersionID == nil {
+			return errNotFound
+		}
+		if err := q.SetSeriesSource(ctx, store.SetSeriesSourceParams{SourceVersionID: *src.CurrentVersionID, ID: ser.ID}); err != nil {
+			return err
+		}
+		return audit.Record(ctx, q, r.UserAgent(), audit.Entry{WorkspaceID: &ser.WorkspaceID, BrandID: &ser.BrandID, Action: "post.series_update",
+			TargetType: "post", TargetID: ser.SourcePostID.String(), Metadata: map[string]any{"series_id": ser.ID.String()}})
+	})
+	if err != nil {
+		return err
+	}
+	return s.answer(w, r, id, http.StatusOK)
+}

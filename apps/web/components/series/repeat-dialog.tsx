@@ -1,0 +1,187 @@
+'use client'
+
+import { useMutation } from '@tanstack/react-query'
+import { Loader2, Plus, Repeat, Trash2, X } from 'lucide-react'
+import { useId, useState } from 'react'
+import { toast } from 'sonner'
+
+import { useApp } from '@/components/app/app-context'
+import { FormError } from '@/components/common/field'
+import { IconButton } from '@/components/common/icon-button'
+import { useI18n } from '@/components/providers/i18n-provider'
+import { useInvalidateContent } from '@/components/posts/use-content-invalidate'
+import { WeekdayPicker } from '@/components/schedule/weekdays'
+import { Button } from '@/components/ui/button'
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
+import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select'
+import { seriesApi, type SeriesPreview, type SeriesRule } from '@/lib/api/series'
+import { formatDateTime } from '@/lib/datetime'
+import { errorMessage } from '@/lib/errors'
+
+interface Props {
+  open: boolean
+  onOpenChange: (open: boolean) => void
+  postId: string
+  onCreated: (seriesId: string) => void
+}
+
+/** Repeat a post: several dates, or a rule with an end. The number of posts and the first times are shown before saving. */
+export function RepeatDialog(props: Props) {
+  const { dict } = useI18n()
+  return (
+    <Dialog open={props.open} onOpenChange={props.onOpenChange}>
+      <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-lg">
+        <DialogHeader>
+          <DialogTitle>{dict.series.repeatTitle}</DialogTitle>
+          <DialogDescription>{dict.series.repeatHint}</DialogDescription>
+        </DialogHeader>
+        {props.open ? <RepeatForm {...props} /> : null}
+      </DialogContent>
+    </Dialog>
+  )
+}
+
+function RepeatForm({ postId, onOpenChange, onCreated }: Props) {
+  const { dict, t, locale } = useI18n()
+  const copy = dict.series
+  const { workspaceId } = useApp()
+  const invalidate = useInvalidateContent()
+  const id = useId()
+  const [kind, setKind] = useState<SeriesRule['kind']>('weekly')
+  const [dates, setDates] = useState<string[]>([''])
+  const [start, setStart] = useState('')
+  const [time, setTime] = useState('10:00')
+  const [interval, setEvery] = useState(1)
+  const [weekdays, setWeekdays] = useState<number[]>([])
+  const [endBy, setEndBy] = useState<'count' | 'until'>('count')
+  const [count, setCount] = useState(4)
+  const [until, setUntil] = useState('')
+  const [preview, setPreview] = useState<{ rule: SeriesRule; data: SeriesPreview } | null>(null)
+  const [error, setError] = useState<string | null>(null)
+
+  const rule: SeriesRule =
+    kind === 'dates'
+      ? { kind, dates: dates.filter(Boolean).map((d) => d.replace('T', ' ')) }
+      : { kind, start, time, interval, ...(kind === 'weekly' && weekdays.length > 0 ? { weekdays } : {}), ...(endBy === 'count' ? { count } : { until }) }
+  const fresh = preview !== null && JSON.stringify(preview.rule) === JSON.stringify(rule)
+
+  const check = useMutation({
+    mutationFn: () => seriesApi.preview(workspaceId, postId, rule),
+    onSuccess: (data) => {
+      setError(null)
+      setPreview({ rule, data })
+    },
+    onError: (e) => setError(errorMessage(e, dict)),
+  })
+  const create = useMutation({
+    mutationFn: () => seriesApi.create(workspaceId, postId, rule),
+    onSuccess: async (series) => {
+      toast.success(copy.created)
+      await invalidate()
+      onOpenChange(false)
+      onCreated(series.id)
+    },
+    onError: (e) => setError(errorMessage(e, dict)),
+  })
+  const ruleCodes = dict.ruleCodes as Record<string, string>
+
+  return (
+    <form
+      className="grid gap-4"
+      onSubmit={(event) => {
+        event.preventDefault()
+        if (fresh) create.mutate()
+        else check.mutate()
+      }}
+    >
+      <div className="grid gap-1.5">
+        <Label htmlFor={`${id}-kind`}>{copy.kind}</Label>
+        <NativeSelect id={`${id}-kind`} value={kind} onChange={(event) => setKind(event.target.value as SeriesRule['kind'])}>
+          {(['weekly', 'daily', 'monthly', 'dates'] as const).map((k) => (
+            <NativeSelectOption key={k} value={k}>
+              {copy.kinds[k]}
+            </NativeSelectOption>
+          ))}
+        </NativeSelect>
+      </div>
+      {kind === 'dates' ? (
+        <div className="grid gap-2">
+          {dates.map((value, index) => (
+            <div key={index} className="flex items-center gap-2">
+              <Input type="datetime-local" aria-label={t(copy.dateNumber, { number: index + 1 })} value={value} required onChange={(event) => setDates(dates.map((d, i) => (i === index ? event.target.value : d)))} />
+              {dates.length > 1 ? <IconButton label={t(copy.removeDate, { number: index + 1 })} icon={Trash2} destructive onClick={() => setDates(dates.filter((_, i) => i !== index))} /> : null}
+            </div>
+          ))}
+          <div>
+            <Button type="button" variant="outline" size="sm" disabled={dates.length >= 50} onClick={() => setDates([...dates, ''])}>
+              <Plus aria-hidden />
+              {copy.addDate}
+            </Button>
+          </div>
+        </div>
+      ) : (
+        <>
+          <div className="grid gap-3 sm:grid-cols-3">
+            <div className="grid gap-1.5">
+              <Label htmlFor={`${id}-start`}>{copy.start}</Label>
+              <Input id={`${id}-start`} type="date" required value={start} onChange={(event) => setStart(event.target.value)} />
+            </div>
+            <div className="grid gap-1.5">
+              <Label htmlFor={`${id}-time`}>{dict.scheduleDialog.time}</Label>
+              <Input id={`${id}-time`} type="time" required value={time} onChange={(event) => setTime(event.target.value)} />
+            </div>
+            <div className="grid gap-1.5">
+              <Label htmlFor={`${id}-every`}>{copy.interval[kind]}</Label>
+              <Input id={`${id}-every`} type="number" min={1} max={12} required value={interval} onChange={(event) => setEvery(Number(event.target.value))} />
+            </div>
+          </div>
+          {kind === 'weekly' ? <WeekdayPicker label={copy.weekdays} value={weekdays} onChange={setWeekdays} /> : null}
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div className="grid gap-1.5">
+              <Label htmlFor={`${id}-end`}>{copy.end}</Label>
+              <NativeSelect id={`${id}-end`} value={endBy} onChange={(event) => setEndBy(event.target.value as 'count' | 'until')}>
+                <NativeSelectOption value="count">{copy.endCount}</NativeSelectOption>
+                <NativeSelectOption value="until">{copy.endUntil}</NativeSelectOption>
+              </NativeSelect>
+            </div>
+            <div className="grid gap-1.5">
+              <Label htmlFor={`${id}-limit`}>{endBy === 'count' ? copy.endCount : copy.endUntil}</Label>
+              {endBy === 'count' ? (
+                <Input id={`${id}-limit`} type="number" min={1} max={100} required value={count} onChange={(event) => setCount(Number(event.target.value))} />
+              ) : (
+                <Input id={`${id}-limit`} type="date" required value={until} onChange={(event) => setUntil(event.target.value)} />
+              )}
+            </div>
+          </div>
+        </>
+      )}
+      <FormError message={error} />
+      {fresh ? (
+        <div className="grid gap-1 rounded-md border border-border p-3 text-sm" role="status">
+          <p className="font-medium">{t(copy.willCreate, { count: preview.data.count })}</p>
+          <ul className="grid gap-0.5">
+            {preview.data.first.map((item) => (
+              <li key={item.local}>
+                {formatDateTime(item.at, { locale, timeZone: preview.data.timezone })}
+                {item.refused.length > 0 ? <span className="text-warning-subtle-foreground"> · {item.refused.map((code) => ruleCodes[code]?.split('{')[0]?.trim() || code).join(', ')}</span> : null}
+              </li>
+            ))}
+          </ul>
+          <p className="text-xs text-muted-foreground">{t(copy.zone, { timezone: preview.data.timezone })}</p>
+        </div>
+      ) : null}
+      <DialogFooter>
+        <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
+          <X aria-hidden />
+          {dict.common.cancel}
+        </Button>
+        <Button type="submit" disabled={check.isPending || create.isPending}>
+          {check.isPending || create.isPending ? <Loader2 className="animate-spin" aria-hidden /> : <Repeat aria-hidden />}
+          {fresh ? copy.create : copy.showTimes}
+        </Button>
+      </DialogFooter>
+    </form>
+  )
+}

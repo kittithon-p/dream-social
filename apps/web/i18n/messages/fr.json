@@ -1945,7 +1945,12 @@
     "social_account.health": "La vérification quotidienne a changé un statut",
     "brand.hashtag_set_create": "A enregistré un groupe de hashtags",
     "brand.hashtag_set_update": "A modifié un groupe de hashtags",
-    "brand.hashtag_set_delete": "A supprimé un groupe de hashtags"
+    "brand.hashtag_set_delete": "A supprimé un groupe de hashtags",
+    "post.series_create": "A configuré une publication récurrente",
+    "post.series_pause": "A suspendu une publication récurrente",
+    "post.series_resume": "A repris une publication récurrente",
+    "post.series_stop": "A arrêté une publication récurrente",
+    "post.series_update": "A mis à jour le contenu d’une publication récurrente"
   },
   "languagePicker": {
     "search": "Rechercher une langue",
@@ -2838,5 +2843,68 @@
       "noOverride": "Aucune définition"
     },
     "featureOff": "Votre offre n’inclut pas ceci : {name}."
+  },
+  "series": {
+    "repeat": "Répéter",
+    "title": "Publication récurrente",
+    "hint": "Chaque date donne une publication à part, créée quelques semaines à l’avance. Elle demande une approbation comme les autres.",
+    "repeatTitle": "Répéter cette publication",
+    "repeatHint": "Choisissez plusieurs dates ou une règle avec une fin.",
+    "kind": "Fréquence",
+    "kinds": {
+      "weekly": "Chaque semaine",
+      "daily": "Chaque jour",
+      "monthly": "Chaque mois",
+      "dates": "À des dates choisies"
+    },
+    "dateNumber": "Date {number}",
+    "removeDate": "Supprimer la date {number}",
+    "addDate": "Ajouter une date",
+    "start": "Commence le",
+    "interval": {
+      "daily": "Tous les (jours)",
+      "weekly": "Toutes les (semaines)",
+      "monthly": "Tous les (mois)"
+    },
+    "weekdays": "Jours (aucun = le jour de départ)",
+    "end": "Se termine",
+    "endCount": "Après un nombre de publications",
+    "endUntil": "À une date",
+    "willCreate": "{count, plural, one {# publication sera créée} other {# publications seront créées}}",
+    "zone": "Les heures sont en {timezone}.",
+    "showTimes": "Voir les dates",
+    "create": "Créer",
+    "created": "Publication récurrente configurée",
+    "saved": "Enregistré",
+    "cancelPosts": "Annuler aussi les publications pas encore parties",
+    "pause": "Suspendre",
+    "resume": "Reprendre",
+    "stop": "Arrêter définitivement",
+    "updateContent": "Utiliser le contenu modifié",
+    "contentChanged": "La publication d’origine a été modifiée. Celles qui ne sont pas encore créées peuvent utiliser le nouveau contenu.",
+    "open": "Ouvrir la publication récurrente",
+    "recurring": "Récurrente",
+    "states": {
+      "active": "Active",
+      "paused": "Suspendue",
+      "stopped": "Arrêtée",
+      "planned": "Pas encore créée",
+      "waiting": "En attente d’approbation",
+      "scheduled": "Programmée",
+      "skipped": "Non programmée",
+      "missed": "Manquée",
+      "cancelled": "Annulée"
+    },
+    "reasons": {
+      "time_passed": "l’heure était passée",
+      "content_expired": "le contenu expire avant",
+      "content_invalid": "le contenu enfreint une règle de la plateforme",
+      "not_approved_in_time": "pas approuvée à temps",
+      "rejected": "refusée",
+      "post_removed": "la publication a été supprimée",
+      "creator_lost_access": "la personne qui l’a configurée a perdu l’accès",
+      "source_removed": "la publication d’origine a été supprimée",
+      "plan_limit_reached": "la limite de l’offre est atteinte"
+    }
   }
 }

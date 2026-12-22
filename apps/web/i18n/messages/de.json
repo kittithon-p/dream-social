@@ -1945,7 +1945,12 @@
     "social_account.health": "Die tägliche Prüfung hat einen Status geändert",
     "brand.hashtag_set_create": "Hashtag-Set gespeichert",
     "brand.hashtag_set_update": "Hashtag-Set geändert",
-    "brand.hashtag_set_delete": "Hashtag-Set gelöscht"
+    "brand.hashtag_set_delete": "Hashtag-Set gelöscht",
+    "post.series_create": "Wiederkehrenden Beitrag eingerichtet",
+    "post.series_pause": "Wiederkehrenden Beitrag pausiert",
+    "post.series_resume": "Wiederkehrenden Beitrag fortgesetzt",
+    "post.series_stop": "Wiederkehrenden Beitrag beendet",
+    "post.series_update": "Inhalt eines wiederkehrenden Beitrags aktualisiert"
   },
   "languagePicker": {
     "search": "Sprachen suchen",
@@ -2838,5 +2843,68 @@
       "noOverride": "Keine Festlegung"
     },
     "featureOff": "Dein Tarif enthält das nicht: {name}."
+  },
+  "series": {
+    "repeat": "Wiederholen",
+    "title": "Wiederkehrender Beitrag",
+    "hint": "Jeder Termin ist ein eigener Beitrag, der einige Wochen vorher erstellt wird. Er braucht wie jeder Beitrag eine Freigabe.",
+    "repeatTitle": "Diesen Beitrag wiederholen",
+    "repeatHint": "Wähle mehrere Termine oder eine Regel mit Ende.",
+    "kind": "Wie oft",
+    "kinds": {
+      "weekly": "Jede Woche",
+      "daily": "Jeden Tag",
+      "monthly": "Jeden Monat",
+      "dates": "An gewählten Terminen"
+    },
+    "dateNumber": "Termin {number}",
+    "removeDate": "Termin {number} entfernen",
+    "addDate": "Termin hinzufügen",
+    "start": "Beginnt am",
+    "interval": {
+      "daily": "Alle (Tage)",
+      "weekly": "Alle (Wochen)",
+      "monthly": "Alle (Monate)"
+    },
+    "weekdays": "Tage (keiner bedeutet der Starttag)",
+    "end": "Endet",
+    "endCount": "Nach einer Anzahl von Beiträgen",
+    "endUntil": "An einem Datum",
+    "willCreate": "{count, plural, one {# Beitrag wird erstellt} other {# Beiträge werden erstellt}}",
+    "zone": "Zeiten in {timezone}.",
+    "showTimes": "Zeiten anzeigen",
+    "create": "Erstellen",
+    "created": "Wiederkehrender Beitrag eingerichtet",
+    "saved": "Gespeichert",
+    "cancelPosts": "Auch noch nicht veröffentlichte Beiträge abbrechen",
+    "pause": "Pausieren",
+    "resume": "Fortsetzen",
+    "stop": "Endgültig beenden",
+    "updateContent": "Bearbeiteten Inhalt verwenden",
+    "contentChanged": "Der ursprüngliche Beitrag wurde bearbeitet. Noch nicht erstellte Beiträge können den neuen Inhalt nutzen.",
+    "open": "Wiederkehrenden Beitrag öffnen",
+    "recurring": "Wiederkehrend",
+    "states": {
+      "active": "Aktiv",
+      "paused": "Pausiert",
+      "stopped": "Beendet",
+      "planned": "Noch nicht erstellt",
+      "waiting": "Wartet auf Freigabe",
+      "scheduled": "Geplant",
+      "skipped": "Nicht geplant",
+      "missed": "Verpasst",
+      "cancelled": "Abgebrochen"
+    },
+    "reasons": {
+      "time_passed": "die Zeit war vorbei",
+      "content_expired": "der Inhalt läuft vorher ab",
+      "content_invalid": "der Inhalt verstößt gegen eine Plattformregel",
+      "not_approved_in_time": "nicht rechtzeitig freigegeben",
+      "rejected": "abgelehnt",
+      "post_removed": "der Beitrag wurde entfernt",
+      "creator_lost_access": "die einrichtende Person hat keinen Zugriff mehr",
+      "source_removed": "der ursprüngliche Beitrag wurde entfernt",
+      "plan_limit_reached": "die Tarifgrenze ist erreicht"
+    }
   }
 }

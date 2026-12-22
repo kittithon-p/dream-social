@@ -121,5 +121,9 @@
   "notify.ai_budget_80.title": "งบ AI ใช้ไปถึง 80%: {brand}",
   "notify.ai_budget_80.body": "งบ AI เดือนนี้ของ {brand} ใช้ไปเกิน 80% แล้ว เมื่อถึง 100% คำขอ AI ใหม่จะถูกปฏิเสธ",
   "notify.posts_overdue.title": "มีโพสต์รอคุณตัดสินใจ",
-  "notify.posts_overdue.body": "มี {count} โพสต์ที่เลยเวลานานเกินกว่าจะเผยแพร่อัตโนมัติ เลือกเผยแพร่เลย ตั้งเวลาใหม่ หรือยกเลิก"
+  "notify.posts_overdue.body": "มี {count} โพสต์ที่เลยเวลานานเกินกว่าจะเผยแพร่อัตโนมัติ เลือกเผยแพร่เลย ตั้งเวลาใหม่ หรือยกเลิก",
+  "notify.series_paused.title": "โพสต์ซ้ำถูกพัก",
+  "notify.series_paused.body": "ผู้ที่ตั้งไว้ไม่มีสิทธิ์ตั้งเวลาโพสต์ของแบรนด์นี้แล้ว ให้คนอื่นตั้งใหม่",
+  "notify.series_missed.title": "โพสต์ซ้ำพลาดเวลา",
+  "notify.series_missed.body": "มี {count} โพสต์ในชุดที่อนุมัติไม่ทันจึงไม่ได้เผยแพร่"
 }

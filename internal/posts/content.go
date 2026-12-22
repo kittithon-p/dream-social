@@ -404,6 +404,8 @@ type PostDTO struct {
 // PostListItem is a post as a list shows it.
 type PostListItem struct {
 	PostDTO
+	// SeriesID is set on the posts of a recurring post and on the post it repeats.
+	SeriesID *uuid.UUID `json:"series_id"`
 	// CaptionExcerpt is the start of the current caption, for posts without a title.
 	CaptionExcerpt string   `json:"caption_excerpt"`
 	Providers      []string `json:"providers"`
@@ -910,13 +912,17 @@ func (s *Service) handleList(w http.ResponseWriter, r *http.Request) error {
 	for _, row := range summaries {
 		byPost[row.PostID] = row
 	}
+	series, err := seriesOf(ctx, s.q(), ids)
+	if err != nil {
+		return err
+	}
 	out := make([]PostListItem, 0, len(rows))
 	for _, p := range rows {
 		row := byPost[p.ID]
 		if row.Providers == nil {
 			row.Providers = []string{}
 		}
-		out = append(out, PostListItem{PostDTO: toPostDTO(p), CaptionExcerpt: row.Caption, Providers: row.Providers})
+		out = append(out, PostListItem{PostDTO: toPostDTO(p), CaptionExcerpt: row.Caption, Providers: row.Providers, SeriesID: series[p.ID]})
 	}
 	httpx.WriteJSON(w, http.StatusOK, map[string]any{"data": out, "next_cursor": next})
 	return nil

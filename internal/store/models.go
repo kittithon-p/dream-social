@@ -638,6 +638,18 @@ type PostMedium struct {
 	CreatedAt             time.Time       `json:"created_at"`
 }
 
+type PostOccurrence struct {
+	ID          uuid.UUID  `json:"id"`
+	SeriesID    uuid.UUID  `json:"series_id"`
+	WorkspaceID uuid.UUID  `json:"workspace_id"`
+	LocalAt     string     `json:"local_at"`
+	DueAt       time.Time  `json:"due_at"`
+	State       string     `json:"state"`
+	ReasonCode  string     `json:"reason_code"`
+	PostID      *uuid.UUID `json:"post_id"`
+	NotifiedAt  *time.Time `json:"notified_at"`
+}
+
 type PostSchedule struct {
 	ID              uuid.UUID   `json:"id"`
 	WorkspaceID     uuid.UUID   `json:"workspace_id"`
@@ -656,6 +668,22 @@ type PostSchedule struct {
 	CreatedBy       *uuid.UUID  `json:"created_by"`
 	CreatedAt       time.Time   `json:"created_at"`
 	UpdatedAt       time.Time   `json:"updated_at"`
+}
+
+type PostSeries struct {
+	ID              uuid.UUID       `json:"id"`
+	WorkspaceID     uuid.UUID       `json:"workspace_id"`
+	BrandID         uuid.UUID       `json:"brand_id"`
+	SourcePostID    uuid.UUID       `json:"source_post_id"`
+	SourceVersionID uuid.UUID       `json:"source_version_id"`
+	Timezone        string          `json:"timezone"`
+	Rule            json.RawMessage `json:"rule"`
+	State           string          `json:"state"`
+	PauseReason     string          `json:"pause_reason"`
+	CreatedBy       uuid.UUID       `json:"created_by"`
+	MadeByAi        bool            `json:"made_by_ai"`
+	CreatedAt       time.Time       `json:"created_at"`
+	UpdatedAt       time.Time       `json:"updated_at"`
 }
 
 type PostTarget struct {

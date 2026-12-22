@@ -1,0 +1,73 @@
+-- Recurring posts.
+
+-- name: CreateSeries :one
+INSERT INTO post_series (workspace_id, brand_id, source_post_id, source_version_id, timezone, rule, created_by, made_by_ai)
+VALUES (@workspace_id, @brand_id, @source_post_id, @source_version_id, @timezone, @rule, @created_by, @made_by_ai) RETURNING *;
+
+-- name: CreateOccurrence :exec
+INSERT INTO post_occurrences (series_id, workspace_id, local_at, due_at) VALUES (@series_id, @workspace_id, @local_at, @due_at)
+ON CONFLICT (series_id, local_at) DO NOTHING;
+
+-- name: GetSeries :one
+SELECT * FROM post_series WHERE workspace_id = @workspace_id AND id = @id;
+
+-- name: LockSeries :one
+SELECT * FROM post_series WHERE id = @id FOR UPDATE;
+
+-- name: ListSeries :many
+SELECT * FROM post_series WHERE workspace_id = @workspace_id
+  AND (sqlc.narg(brand_ids)::uuid[] IS NULL OR brand_id = ANY(sqlc.narg(brand_ids)::uuid[]))
+  AND (sqlc.narg(post_id)::uuid IS NULL OR source_post_id = sqlc.narg(post_id)::uuid
+    OR EXISTS (SELECT 1 FROM post_occurrences o WHERE o.series_id = post_series.id AND o.post_id = sqlc.narg(post_id)::uuid))
+ORDER BY created_at DESC LIMIT 100;
+
+-- name: ListOccurrences :many
+SELECT * FROM post_occurrences WHERE series_id = @series_id ORDER BY due_at;
+
+-- name: CountOccurrences :many
+SELECT series_id, state, count(*) AS n, min(due_at)::timestamptz AS first_at FROM post_occurrences
+WHERE series_id = ANY(@series_ids::uuid[]) GROUP BY series_id, state;
+
+-- name: SetSeriesState :exec
+UPDATE post_series SET state = @state, pause_reason = @pause_reason WHERE id = @id;
+
+-- name: SetSeriesSource :exec
+UPDATE post_series SET source_version_id = @source_version_id WHERE id = @id;
+
+-- name: SetOccurrence :exec
+UPDATE post_occurrences SET state = @state, reason_code = @reason_code, post_id = COALESCE(sqlc.narg(post_id), post_id) WHERE id = @id;
+
+-- Series that may have something to create: the window is 28 days and at most 10 posts waiting to go out.
+-- name: SeriesWithDueOccurrences :many
+SELECT DISTINCT s.id FROM post_series s JOIN post_occurrences o ON o.series_id = s.id
+WHERE s.state = 'active' AND o.state = 'planned' AND o.due_at <= @until::timestamptz;
+
+-- name: CountOpenOccurrences :one
+SELECT count(*) FROM post_occurrences WHERE series_id = @series_id AND state IN ('waiting', 'scheduled') AND due_at > @at_time::timestamptz;
+
+-- name: PlannedOccurrences :many
+SELECT * FROM post_occurrences WHERE series_id = @series_id AND state = 'planned' AND due_at <= @until::timestamptz
+ORDER BY due_at LIMIT @row_limit;
+
+-- name: WaitingOccurrences :many
+SELECT o.id, o.series_id, o.due_at, o.post_id, s.workspace_id, s.brand_id, s.created_by, p.status AS post_status,
+  p.approved_version_id, p.current_version_id, p.deleted_at
+FROM post_occurrences o JOIN post_series s ON s.id = o.series_id LEFT JOIN posts p ON p.id = o.post_id
+WHERE o.state = 'waiting'
+ORDER BY o.due_at LIMIT 500;
+
+-- name: ClaimMissedOccurrences :many
+UPDATE post_occurrences o SET notified_at = now() FROM post_series s
+WHERE o.series_id = s.id AND o.state = 'missed' AND o.notified_at IS NULL
+RETURNING s.workspace_id, s.brand_id;
+
+-- name: CancelPlannedOccurrences :exec
+UPDATE post_occurrences SET state = 'cancelled' WHERE series_id = @series_id AND state = 'planned';
+
+-- name: OpenOccurrencePosts :many
+SELECT o.id, o.post_id, o.state FROM post_occurrences o
+WHERE o.series_id = @series_id AND o.state IN ('waiting', 'scheduled') AND o.due_at > now() AND o.post_id IS NOT NULL;
+
+-- name: SeriesOfPosts :many
+SELECT o.post_id, o.series_id FROM post_occurrences o WHERE o.post_id = ANY(@post_ids::uuid[])
+UNION SELECT s.source_post_id, s.id FROM post_series s WHERE s.source_post_id = ANY(@post_ids::uuid[]) AND s.state <> 'stopped';

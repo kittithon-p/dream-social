@@ -403,6 +403,7 @@ func (s *Service) handleResolveTarget(w http.ResponseWriter, r *http.Request) er
 
 // CalendarItem is one target in the calendar.
 type CalendarItem struct {
+	SeriesID        *uuid.UUID `json:"series_id"`
 	TargetID        uuid.UUID  `json:"target_id"`
 	PostID          uuid.UUID  `json:"post_id"`
 	BrandID         uuid.UUID  `json:"brand_id"`
@@ -504,6 +505,14 @@ func (s *Service) handleCalendar(w http.ResponseWriter, r *http.Request) error {
 	if err != nil {
 		return err
 	}
+	postIDs := make([]uuid.UUID, 0, len(rows))
+	for _, x := range rows {
+		postIDs = append(postIDs, x.PostID)
+	}
+	series, err := seriesOf(ctx, s.q(), postIDs)
+	if err != nil {
+		return err
+	}
 	out := make([]CalendarItem, 0, len(rows))
 	for _, x := range rows {
 		at := x.ScheduledAt
@@ -512,7 +521,7 @@ func (s *Service) handleCalendar(w http.ResponseWriter, r *http.Request) error {
 		}
 		item := CalendarItem{TargetID: x.ID, PostID: x.PostID, BrandID: x.BrandID, CampaignID: x.CampaignID, SocialAccountID: x.SocialAccountID, AccountName: x.AccountName,
 			Provider: x.Provider, ContentFormat: x.ContentFormat, ContentKind: x.ContentKind, Status: x.Status, Title: x.Title, CaptionExcerpt: clip(x.Caption, 140),
-			ScheduledAt: x.ScheduledAt, PublishedAt: x.PublishedAt, ExternalURL: x.ExternalUrl}
+			ScheduledAt: x.ScheduledAt, PublishedAt: x.PublishedAt, ExternalURL: x.ExternalUrl, SeriesID: series[x.PostID]}
 		if at != nil {
 			item.At = at.UTC()
 		}

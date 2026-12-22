@@ -94,6 +94,7 @@ func run() error {
 	})
 	content.Automation.Deferred = true
 	sch.Every("automation", time.Minute, content.Automation.Tick)
+	sch.Every("post_series", time.Minute, content.Series.Tick)
 	if content.TCAS != nil {
 		sch.Every("tcas_reminders", time.Minute, content.TCAS.Tick)
 	}
