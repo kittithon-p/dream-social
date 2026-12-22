@@ -125,10 +125,21 @@ func (p *Provider) pages(ctx context.Context, token string) ([]social.AccountInf
 		if e.State != "APPROVED" || !slices.Contains(publishingRoles, e.Role) {
 			continue
 		}
-		id := e.Organization[strings.LastIndex(e.Organization, ":")+1:]
-		pages = append(pages, social.AccountInfo{ExternalAccountID: e.Organization, DisplayName: "LinkedIn Page " + id, AccountType: "organization"})
+		pages = append(pages, social.AccountInfo{ExternalAccountID: e.Organization, DisplayName: p.pageName(ctx, token, e.Organization), AccountType: "organization"})
 	}
 	return pages, nil
+}
+
+// pageName reads the Page's localizedName (organization lookup API), falling back to its id.
+func (p *Provider) pageName(ctx context.Context, token, urn string) string {
+	id := urn[strings.LastIndex(urn, ":")+1:]
+	var out struct {
+		Name string `json:"localizedName"`
+	}
+	if _, err := p.http(token).Get(ctx, p.rest("/organizations/"+url.PathEscape(id)), nil, &out, nil); err != nil || out.Name == "" {
+		return "LinkedIn Page " + id
+	}
+	return out.Name
 }
 
 // ValidateAccount implements social.Provider (the member must still hold a publishing role on the Page).
@@ -268,7 +279,7 @@ func (c *call) create(ctx context.Context, capability string) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	body := map[string]any{"author": c.owner(), "commentary": c.commentary(), "visibility": "PUBLIC",
+	body := map[string]any{"author": c.owner(), "commentary": littleText(c.commentary()), "visibility": "PUBLIC",
 		"distribution":   map[string]any{"feedDistribution": "MAIN_FEED", "targetEntities": []any{}, "thirdPartyDistributionChannels": []any{}},
 		"lifecycleState": "PUBLISHED", "isReshareDisabledByAuthor": false}
 	if content != nil {
@@ -458,7 +469,7 @@ func (c *call) find(ctx context.Context, sent time.Time) (string, error) {
 			}
 			continue
 		}
-		if adapterkit.TextMatches(e.Commentary, c.commentary()) {
+		if adapterkit.TextMatches(plainText(e.Commentary), c.commentary()) {
 			return e.ID, nil
 		}
 	}

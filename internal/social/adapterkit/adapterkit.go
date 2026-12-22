@@ -24,6 +24,7 @@ import (
 	"strings"
 	"time"
 
+	"github.com/kittithon-p/dream-social/internal/platform/safehttp"
 	"github.com/kittithon-p/dream-social/internal/social"
 )
 
@@ -124,6 +125,9 @@ func (h HTTP) Do(req *http.Request, accept ...int) (social.Response, error) {
 	}
 	res, err := social.Do(h.Client, req)
 	if err != nil {
+		if errors.Is(err, safehttp.ErrBlocked) {
+			err = Permanent("blocked_address", "this server address is not allowed: it must be a public https host", err)
+		}
 		return res, Redacted(err, h.Secrets...)
 	}
 	if (res.Status >= 200 && res.Status < 300) || slices.Contains(accept, res.Status) {

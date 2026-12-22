@@ -29,6 +29,15 @@ func (s *State) CreateFailed(ctx context.Context, err error) error {
 	return NonRepeatable(err)
 }
 
+// CreateFailedRepeatable is CreateFailed for platforms where the same request may safely be sent again (idempotency
+// key, chosen record key): the error keeps its kind, only the marker is removed when nothing was created.
+func (s *State) CreateFailedRepeatable(ctx context.Context, err error) error {
+	if !MayHaveCreated(err) {
+		_ = s.Delete(ctx, keyCreateSent)
+	}
+	return err
+}
+
 // MayHaveCreated reports whether a failed create request may still have created the post.
 func MayHaveCreated(err error) bool {
 	e := social.AsError(err)

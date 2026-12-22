@@ -404,6 +404,11 @@ Source: https://learn.microsoft.com/en-us/linkedin/marketing/community-managemen
 - ไม่มี private sandbox; โพสต์ทดสอบเป็น public.
 - `r_member_social` ปิด → ดึงโพสต์ของบุคคลเพื่อ reconcile/analytics ไม่ได้ (นอกจาก memberCreatorPostAnalytics).
 
+### 4.9 ข้อมูลเพิ่มเติม (ตรวจ official docs 2026-12-22)
+
+- **little text format**: `commentary` ต้อง escape อักขระสงวน `| { } @ [ ] ( ) < > # \ * _ ~` ด้วย backslash ทุกตัว แม้ไม่ได้เป็นส่วนของ element ใด · hashtag เขียนด้วย template `{hashtag|\#|Tag}` · หน้าเอกสารไม่ระบุว่า backslash ถูกนับรวมในขีดจำกัดความยาวหรือไม่ — https://learn.microsoft.com/en-us/linkedin/marketing/community-management/shares/little-text-format
+- **ชื่อ Page**: `GET /rest/organizations/{id}` → `localizedName` · 3-legged token, scope `rw_organization_admin`, headers `Linkedin-Version` และ `X-Restli-Protocol-Version: 2.0.0` — https://learn.microsoft.com/en-us/linkedin/marketing/community-management/organizations/organization-lookup-api
+
 ---
 
 ## 5. Pinterest — API v5

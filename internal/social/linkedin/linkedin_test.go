@@ -145,11 +145,13 @@ func TestOAuthPagesRefreshDelete(t *testing.T) {
 		map[string]any{"organization": org, "role": "ADMINISTRATOR", "state": "APPROVED"},
 		map[string]any{"organization": "urn:li:organization:9", "role": "ANALYST", "state": "APPROVED"}}}))
 	s.On("DELETE", "/rest/posts/"+share, pt.Reply(204, nil))
+	s.On("GET", "/rest/organizations/42", pt.Reply(200, map[string]any{"localizedName": "SunnyBooks"}))
 	c, accts, err := p.Exchange(context.Background(), "code", "", "https://app.example/cb")
 	if err != nil {
 		t.Fatal(err)
 	}
 	pt.Equal(t, "pages", len(accts), 1)
+	pt.Equal(t, "page name", accts[0].DisplayName, "SunnyBooks")
 	next, err := p.Refresh(context.Background(), c)
 	if err != nil {
 		t.Fatal(err)
