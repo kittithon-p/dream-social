@@ -1945,7 +1945,12 @@
     "social_account.health": "账号健康检查更改了状态",
     "brand.hashtag_set_create": "保存了话题标签组",
     "brand.hashtag_set_update": "更改了话题标签组",
-    "brand.hashtag_set_delete": "删除了话题标签组"
+    "brand.hashtag_set_delete": "删除了话题标签组",
+    "post.series_create": "设置了重复帖子",
+    "post.series_pause": "暂停了重复帖子",
+    "post.series_resume": "继续了重复帖子",
+    "post.series_stop": "停止了重复帖子",
+    "post.series_update": "更新了重复帖子的内容"
   },
   "languagePicker": {
     "search": "搜索语言",
@@ -2888,5 +2893,68 @@
     "action": "取消本文章的所有帖子",
     "confirm": "{count, plural, one {此帖子不会发布。} other {这 # 篇帖子不会发布。}}",
     "reason": "原因（可选，会记录在历史中）"
+  },
+  "series": {
+    "repeat": "重复",
+    "title": "重复帖子",
+    "hint": "每一次都是一篇独立的帖子，会提前几周创建，并像其他帖子一样需要审核。",
+    "repeatTitle": "重复发布此帖子",
+    "repeatHint": "选择几个日期，或设置一条有结束条件的规则。",
+    "kind": "频率",
+    "kinds": {
+      "weekly": "每周",
+      "daily": "每天",
+      "monthly": "每月",
+      "dates": "指定日期"
+    },
+    "dateNumber": "日期 {number}",
+    "removeDate": "删除日期 {number}",
+    "addDate": "添加日期",
+    "start": "开始日期",
+    "interval": {
+      "daily": "间隔（天）",
+      "weekly": "间隔（周）",
+      "monthly": "间隔（月）"
+    },
+    "weekdays": "星期（不选表示开始当天的星期）",
+    "end": "结束方式",
+    "endCount": "发布若干篇后",
+    "endUntil": "到指定日期",
+    "willCreate": "{count, plural, other {将创建 # 篇帖子}}",
+    "zone": "时间按 {timezone} 时区。",
+    "showTimes": "显示时间",
+    "create": "创建",
+    "created": "重复帖子已设置",
+    "saved": "已保存",
+    "cancelPosts": "同时取消尚未发出的帖子",
+    "pause": "暂停",
+    "resume": "继续",
+    "stop": "永久停止",
+    "updateContent": "使用修改后的内容",
+    "contentChanged": "原帖子已修改。尚未创建的帖子可以使用新内容。",
+    "open": "打开重复帖子",
+    "recurring": "重复",
+    "states": {
+      "active": "进行中",
+      "paused": "已暂停",
+      "stopped": "已停止",
+      "planned": "尚未创建",
+      "waiting": "等待审核",
+      "scheduled": "已定时",
+      "skipped": "未定时",
+      "missed": "已错过",
+      "cancelled": "已取消"
+    },
+    "reasons": {
+      "time_passed": "时间已过",
+      "content_expired": "内容在那之前过期",
+      "content_invalid": "内容违反平台规则",
+      "not_approved_in_time": "未能及时通过审核",
+      "rejected": "已被驳回",
+      "post_removed": "帖子已删除",
+      "creator_lost_access": "设置它的人已无访问权限",
+      "source_removed": "原帖子已删除",
+      "plan_limit_reached": "已达到套餐上限"
+    }
   }
 }

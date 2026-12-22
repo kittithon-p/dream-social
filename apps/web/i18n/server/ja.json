@@ -121,5 +121,9 @@
   "notify.ai_budget_80.title": "AI 予算が 80% に到達：{brand}",
   "notify.ai_budget_80.body": "{brand} の今月の AI 予算の 80% 以上を使いました。100% になると新しい AI リクエストは拒否されます。",
   "notify.posts_overdue.title": "判断を待っている投稿があります",
-  "notify.posts_overdue.body": "{count, plural, other {# 件の投稿}}は遅れすぎたため、自動では公開されません。今すぐ公開するか、新しい時刻を選ぶか、取り消してください。"
+  "notify.posts_overdue.body": "{count, plural, other {# 件の投稿}}は遅れすぎたため、自動では公開されません。今すぐ公開するか、新しい時刻を選ぶか、取り消してください。",
+  "notify.series_paused.title": "繰り返し投稿を一時停止しました",
+  "notify.series_paused.body": "設定した人はこのブランドの投稿を予約できなくなりました。ほかの人が設定し直せます。",
+  "notify.series_missed.title": "繰り返し投稿が予定時刻を過ぎました",
+  "notify.series_missed.body": "シリーズの投稿 {count, plural, other {# 件}}が期限内に承認されず、公開されませんでした。"
 }

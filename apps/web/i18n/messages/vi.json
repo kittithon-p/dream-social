@@ -1945,7 +1945,12 @@
     "social_account.health": "Kiểm tra tình trạng tài khoản đã đổi trạng thái",
     "brand.hashtag_set_create": "Đã lưu bộ hashtag",
     "brand.hashtag_set_update": "Đã sửa bộ hashtag",
-    "brand.hashtag_set_delete": "Đã xóa bộ hashtag"
+    "brand.hashtag_set_delete": "Đã xóa bộ hashtag",
+    "post.series_create": "Đã thiết lập bài lặp lại",
+    "post.series_pause": "Đã tạm dừng bài lặp lại",
+    "post.series_resume": "Đã tiếp tục bài lặp lại",
+    "post.series_stop": "Đã dừng bài lặp lại",
+    "post.series_update": "Đã cập nhật nội dung bài lặp lại"
   },
   "languagePicker": {
     "search": "Tìm ngôn ngữ",
@@ -2888,5 +2893,68 @@
     "action": "Hủy mọi bài của bài viết này",
     "confirm": "{count, plural, other {# bài sẽ không được đăng.}}",
     "reason": "Lý do (không bắt buộc, được ghi vào lịch sử)"
+  },
+  "series": {
+    "repeat": "Lặp lại",
+    "title": "Bài lặp lại",
+    "hint": "Mỗi lần là một bài riêng, được tạo trước vài tuần. Bài vẫn cần duyệt như mọi bài khác.",
+    "repeatTitle": "Lặp lại bài này",
+    "repeatHint": "Chọn nhiều ngày hoặc một quy tắc có điểm kết thúc.",
+    "kind": "Tần suất",
+    "kinds": {
+      "weekly": "Hằng tuần",
+      "daily": "Hằng ngày",
+      "monthly": "Hằng tháng",
+      "dates": "Vào các ngày đã chọn"
+    },
+    "dateNumber": "Ngày {number}",
+    "removeDate": "Xóa ngày {number}",
+    "addDate": "Thêm ngày",
+    "start": "Bắt đầu từ",
+    "interval": {
+      "daily": "Cách (ngày)",
+      "weekly": "Cách (tuần)",
+      "monthly": "Cách (tháng)"
+    },
+    "weekdays": "Ngày (không chọn nghĩa là theo ngày bắt đầu)",
+    "end": "Kết thúc",
+    "endCount": "Sau một số bài",
+    "endUntil": "Vào một ngày",
+    "willCreate": "{count, plural, other {Sẽ tạo # bài}}",
+    "zone": "Giờ tính theo {timezone}.",
+    "showTimes": "Hiện các thời điểm",
+    "create": "Tạo",
+    "created": "Đã thiết lập bài lặp lại",
+    "saved": "Đã lưu",
+    "cancelPosts": "Hủy cả các bài chưa đăng",
+    "pause": "Tạm dừng",
+    "resume": "Tiếp tục",
+    "stop": "Dừng hẳn",
+    "updateContent": "Dùng nội dung đã sửa",
+    "contentChanged": "Bài gốc đã được sửa. Những bài chưa tạo có thể dùng nội dung mới.",
+    "open": "Mở bài lặp lại",
+    "recurring": "Lặp lại",
+    "states": {
+      "active": "Đang chạy",
+      "paused": "Tạm dừng",
+      "stopped": "Đã dừng",
+      "planned": "Chưa tạo",
+      "waiting": "Chờ duyệt",
+      "scheduled": "Đã lên lịch",
+      "skipped": "Không lên lịch",
+      "missed": "Đã lỡ",
+      "cancelled": "Đã hủy"
+    },
+    "reasons": {
+      "time_passed": "đã quá thời điểm",
+      "content_expired": "nội dung hết hạn trước thời điểm đó",
+      "content_invalid": "nội dung vi phạm quy tắc của nền tảng",
+      "not_approved_in_time": "không được duyệt kịp thời",
+      "rejected": "bị từ chối",
+      "post_removed": "bài đã bị xóa",
+      "creator_lost_access": "người thiết lập không còn quyền truy cập",
+      "source_removed": "bài gốc đã bị xóa",
+      "plan_limit_reached": "đã đạt giới hạn của gói"
+    }
   }
 }

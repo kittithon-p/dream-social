@@ -1945,7 +1945,12 @@
     "social_account.health": "계정 상태 점검으로 상태 변경",
     "brand.hashtag_set_create": "해시태그 모음 저장",
     "brand.hashtag_set_update": "해시태그 모음 변경",
-    "brand.hashtag_set_delete": "해시태그 모음 삭제"
+    "brand.hashtag_set_delete": "해시태그 모음 삭제",
+    "post.series_create": "반복 게시물 설정",
+    "post.series_pause": "반복 게시물 일시중지",
+    "post.series_resume": "반복 게시물 계속",
+    "post.series_stop": "반복 게시물 중단",
+    "post.series_update": "반복 게시물 내용 업데이트"
   },
   "languagePicker": {
     "search": "언어 검색",
@@ -2888,5 +2893,68 @@
     "action": "이 글의 게시물 모두 취소",
     "confirm": "{count, plural, other {게시물 #개는 게시되지 않습니다.}}",
     "reason": "사유(선택, 기록에 남음)"
+  },
+  "series": {
+    "repeat": "반복",
+    "title": "반복 게시물",
+    "hint": "매번 별도의 게시물로 몇 주 전에 만들어지며, 다른 게시물처럼 승인을 요청합니다.",
+    "repeatTitle": "이 게시물 반복하기",
+    "repeatHint": "여러 날짜를 고르거나 종료가 있는 규칙을 정하세요.",
+    "kind": "빈도",
+    "kinds": {
+      "weekly": "매주",
+      "daily": "매일",
+      "monthly": "매월",
+      "dates": "선택한 날짜"
+    },
+    "dateNumber": "날짜 {number}",
+    "removeDate": "날짜 {number} 삭제",
+    "addDate": "날짜 추가",
+    "start": "시작일",
+    "interval": {
+      "daily": "간격(일)",
+      "weekly": "간격(주)",
+      "monthly": "간격(개월)"
+    },
+    "weekdays": "요일(선택하지 않으면 시작하는 요일)",
+    "end": "종료",
+    "endCount": "정해진 게시물 수 이후",
+    "endUntil": "지정한 날짜",
+    "willCreate": "{count, plural, other {게시물 #개가 만들어집니다}}",
+    "zone": "시간은 {timezone} 기준입니다.",
+    "showTimes": "시간 보기",
+    "create": "만들기",
+    "created": "반복 게시물을 설정했습니다",
+    "saved": "저장했습니다",
+    "cancelPosts": "아직 게시되지 않은 게시물도 취소",
+    "pause": "일시중지",
+    "resume": "계속",
+    "stop": "완전히 중단",
+    "updateContent": "수정한 내용 사용",
+    "contentChanged": "원본 게시물이 수정되었습니다. 아직 만들어지지 않은 게시물에 새 내용을 사용할 수 있습니다.",
+    "open": "반복 게시물 열기",
+    "recurring": "반복",
+    "states": {
+      "active": "활성",
+      "paused": "일시중지됨",
+      "stopped": "중단됨",
+      "planned": "아직 만들지 않음",
+      "waiting": "승인 대기 중",
+      "scheduled": "예약됨",
+      "skipped": "예약하지 않음",
+      "missed": "놓침",
+      "cancelled": "취소됨"
+    },
+    "reasons": {
+      "time_passed": "시간이 지났습니다",
+      "content_expired": "그 전에 콘텐츠가 만료됩니다",
+      "content_invalid": "콘텐츠가 플랫폼 규칙에 어긋납니다",
+      "not_approved_in_time": "제때 승인되지 않았습니다",
+      "rejected": "반려됨",
+      "post_removed": "게시물이 삭제되었습니다",
+      "creator_lost_access": "설정한 사람의 접근 권한이 없어졌습니다",
+      "source_removed": "원본 게시물이 삭제되었습니다",
+      "plan_limit_reached": "요금제 한도에 도달했습니다"
+    }
   }
 }

@@ -121,5 +121,9 @@
   "notify.ai_budget_80.title": "AI 预算已达 80%：{brand}",
   "notify.ai_budget_80.body": "{brand} 本月的 AI 预算已使用超过 80%。达到 100% 时将拒绝新的 AI 请求。",
   "notify.posts_overdue.title": "有帖子在等待您决定",
-  "notify.posts_overdue.body": "{count, plural, other {# 篇帖子}}迟到太久，不会自动发出。请立即发布、另选时间或取消。"
+  "notify.posts_overdue.body": "{count, plural, other {# 篇帖子}}迟到太久，不会自动发出。请立即发布、另选时间或取消。",
+  "notify.series_paused.title": "一个重复帖子已暂停",
+  "notify.series_paused.body": "设置它的人已无法为此品牌定时发布。可由其他人重新设置。",
+  "notify.series_missed.title": "重复帖子错过了发布时间",
+  "notify.series_missed.body": "系列中有 {count, plural, other {# 篇帖子}}未及时通过审核，没有发布。"
 }

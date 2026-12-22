@@ -1945,7 +1945,12 @@
     "social_account.health": "アカウントの定期確認でステータスが変わりました",
     "brand.hashtag_set_create": "ハッシュタグセットを保存",
     "brand.hashtag_set_update": "ハッシュタグセットを変更",
-    "brand.hashtag_set_delete": "ハッシュタグセットを削除"
+    "brand.hashtag_set_delete": "ハッシュタグセットを削除",
+    "post.series_create": "繰り返し投稿を設定",
+    "post.series_pause": "繰り返し投稿を一時停止",
+    "post.series_resume": "繰り返し投稿を再開",
+    "post.series_stop": "繰り返し投稿を停止",
+    "post.series_update": "繰り返し投稿の内容を更新"
   },
   "languagePicker": {
     "search": "言語を検索",
@@ -2888,5 +2893,68 @@
     "action": "この記事の投稿をすべて取り消す",
     "confirm": "{count, plural, other {# 件の投稿は公開されません。}}",
     "reason": "理由（任意、履歴に記録されます）"
+  },
+  "series": {
+    "repeat": "繰り返し",
+    "title": "繰り返し投稿",
+    "hint": "毎回が独立した投稿で、数週間前に作成されます。通常の投稿と同じように承認を申請します。",
+    "repeatTitle": "この投稿を繰り返す",
+    "repeatHint": "複数の日付を選ぶか、終わりのあるルールを指定します。",
+    "kind": "頻度",
+    "kinds": {
+      "weekly": "毎週",
+      "daily": "毎日",
+      "monthly": "毎月",
+      "dates": "指定した日付"
+    },
+    "dateNumber": "日付 {number}",
+    "removeDate": "日付 {number} を削除",
+    "addDate": "日付を追加",
+    "start": "開始日",
+    "interval": {
+      "daily": "間隔（日）",
+      "weekly": "間隔（週）",
+      "monthly": "間隔（か月）"
+    },
+    "weekdays": "曜日（未選択は開始日の曜日）",
+    "end": "終了",
+    "endCount": "指定した投稿数の後",
+    "endUntil": "指定した日",
+    "willCreate": "{count, plural, other {# 件の投稿が作成されます}}",
+    "zone": "時刻は {timezone} です。",
+    "showTimes": "日時を表示",
+    "create": "作成",
+    "created": "繰り返し投稿を設定しました",
+    "saved": "保存しました",
+    "cancelPosts": "未公開の投稿も取り消す",
+    "pause": "一時停止",
+    "resume": "再開",
+    "stop": "完全に停止",
+    "updateContent": "編集後の内容を使う",
+    "contentChanged": "元の投稿が編集されました。まだ作成されていない投稿には新しい内容を使えます。",
+    "open": "繰り返し投稿を開く",
+    "recurring": "繰り返し",
+    "states": {
+      "active": "有効",
+      "paused": "一時停止中",
+      "stopped": "停止済み",
+      "planned": "未作成",
+      "waiting": "承認待ち",
+      "scheduled": "予約済み",
+      "skipped": "未予約",
+      "missed": "時間切れ",
+      "cancelled": "取消済み"
+    },
+    "reasons": {
+      "time_passed": "予定時刻を過ぎていました",
+      "content_expired": "その前に内容の期限が切れます",
+      "content_invalid": "内容がプラットフォームのルールに反しています",
+      "not_approved_in_time": "期限内に承認されませんでした",
+      "rejected": "却下されました",
+      "post_removed": "投稿が削除されました",
+      "creator_lost_access": "設定した人がアクセスできなくなりました",
+      "source_removed": "元の投稿が削除されました",
+      "plan_limit_reached": "プランの上限に達しました"
+    }
   }
 }

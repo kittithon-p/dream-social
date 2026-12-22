@@ -121,5 +121,9 @@
   "notify.ai_budget_80.title": "Ngân sách AI đạt 80%: {brand}",
   "notify.ai_budget_80.body": "Đã dùng hơn 80% ngân sách AI tháng này của {brand}. Khi đạt 100%, yêu cầu AI mới sẽ bị từ chối.",
   "notify.posts_overdue.title": "Có bài đang chờ bạn quyết định",
-  "notify.posts_overdue.body": "{count, plural, other {# bài}} đã quá trễ để tự động đăng. Hãy đăng ngay, chọn giờ mới hoặc hủy."
+  "notify.posts_overdue.body": "{count, plural, other {# bài}} đã quá trễ để tự động đăng. Hãy đăng ngay, chọn giờ mới hoặc hủy.",
+  "notify.series_paused.title": "Một bài lặp lại đã bị tạm dừng",
+  "notify.series_paused.body": "Người thiết lập không còn lên lịch bài cho thương hiệu này được. Người khác có thể thiết lập lại.",
+  "notify.series_missed.title": "Bài lặp lại đã lỡ giờ đăng",
+  "notify.series_missed.body": "{count, plural, other {# bài trong chuỗi}} không được duyệt kịp nên không được đăng."
 }
