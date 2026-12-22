@@ -749,7 +749,7 @@
   },
   "gettingStarted": {
     "title": "Getting started",
-    "intro": "Three steps and you are publishing.",
+    "intro": "Four steps to your first published post.",
     "done": "Done",
     "mockHint": "No platform app yet? Create a mock account to try everything without posting anywhere.",
     "askAdmin": "Ask a workspace admin to do this step.",
@@ -768,6 +768,11 @@
         "title": "Write your first post",
         "body": "Write once, adjust per platform, then schedule.",
         "action": "Write a post"
+      },
+      "publish": {
+        "title": "Publish your first post",
+        "body": "Open the post and publish it to a test account to see the whole journey. If the brand requires approval, submit and approve it first.",
+        "action": "Open my drafts"
       }
     }
   },
@@ -2646,5 +2651,47 @@
     "affected": "{count, plural, one {# scheduled post falls} other {# scheduled posts fall}} inside a blackout or holiday",
     "affectedHint": "They are not moved or cancelled: they go out at their time unless you change them.",
     "untitled": "Untitled"
+  },
+  "setupPage": {
+    "tab": "Server setup",
+    "title": "What is set up on this server",
+    "intro": "Only the person who runs this installation sees this page. No passwords or keys are shown. Change these in the server environment, then restart.",
+    "address": "Public address",
+    "states": {
+      "ok": "Ready",
+      "warning": "Check this",
+      "missing": "Missing",
+      "off": "Switched off"
+    },
+    "items": {
+      "public_address": "Public address",
+      "mail": "Outgoing e-mail",
+      "storage": "Media storage",
+      "backup": "Backups",
+      "worker": "Publishing worker",
+      "publishing": "Publishing to real platforms"
+    },
+    "codes": {
+      "ok": "Nothing to do.",
+      "local_address": "The address only works on this machine. Set APP_URL to the address people use, so links in e-mails and platform sign-ins work.",
+      "not_https": "The address does not use https. Put a TLS proxy in front of the app.",
+      "not_configured": "Not set up. Invitations, password resets and notices cannot be delivered.",
+      "test_server": "Mail goes to a test server and reaches nobody.",
+      "unencrypted": "Mail is sent without encryption.",
+      "local_disk": "Files are kept on this server’s disk. Include them in your backups, or use S3-compatible storage.",
+      "storage_not_configured": "Object storage is chosen but no bucket is set.",
+      "never": "No backup has been recorded yet. Schedule scripts/ops/backup.sh.",
+      "stale": "The last backup is older than two days.",
+      "same_machine": "The last backup stayed on this machine. Copy backups elsewhere (BACKUP_S3_URI).",
+      "not_running": "No worker is running, so nothing will be published.",
+      "unreachable": "The worker queue could not be checked.",
+      "test_only": "Posts to real platforms are switched off. Only test accounts publish.",
+      "test_accounts_allowed": "Test accounts are allowed on a production server."
+    },
+    "lastBackup": "Last backup",
+    "platforms": "Platform apps",
+    "platformsNote": "These platforms need an app that you register with them. The others connect with the user’s own account details.",
+    "configured": "App keys set",
+    "notConfigured": "No app keys"
   }
 }

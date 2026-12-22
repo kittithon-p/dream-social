@@ -4,6 +4,7 @@ import { Check } from 'lucide-react'
 import Link from 'next/link'
 
 import { useApp } from '@/components/app/app-context'
+import { Illustration } from '@/components/common/illustration'
 import { useI18n } from '@/components/providers/i18n-provider'
 import { buttonVariants } from '@/components/ui/button'
 import { useCapabilities, usePosts, useSocialAccounts } from '@/lib/api/content-hooks'
@@ -14,24 +15,30 @@ const STEP_LINKS: Record<SetupStep, { href: string; permission: string }> = {
   brand: { href: '/brands/new', permission: 'brands.manage' },
   account: { href: '/social-accounts', permission: 'social_accounts.manage' },
   post: { href: '/posts/new', permission: 'posts.draft' },
+  publish: { href: '/drafts', permission: 'posts.publish' },
 }
 
-/** First-run guide: create a brand, connect an account, write a post. Renders nothing once all three exist. */
-export function GettingStarted({ current }: { current?: SetupStep }) {
+/**
+ * First-run guide: create a brand, connect an account, write a post, publish it. Renders nothing once all four have
+ * happened.
+ */
+export function GettingStarted({ current, picture = false }: { current?: SetupStep; picture?: boolean }) {
   const { dict } = useI18n()
   const { workspaceId, brands, brandsQuery, can } = useApp()
   const readable = can('brands.read') && can('social_accounts.read') && can('posts.read')
   const hasBrand = brands.some((brand) => brand.status === 'active')
   const accounts = useSocialAccounts(workspaceId, undefined, readable && hasBrand)
   const posts = usePosts(workspaceId, { limit: 1 }, readable && hasBrand)
+  const published = usePosts(workspaceId, { status: 'PUBLISHED,PARTIALLY_PUBLISHED', limit: 1 }, readable && hasBrand)
   const capabilities = useCapabilities(workspaceId, readable)
   // Stay hidden until the answer is known, so a set-up workspace never flashes the guide.
-  if (!readable || !brandsQuery.isSuccess || (hasBrand && (!accounts.isSuccess || !posts.isSuccess))) return null
+  if (!readable || !brandsQuery.isSuccess || (hasBrand && (!accounts.isSuccess || !posts.isSuccess || !published.isSuccess))) return null
 
   const progress = setupProgress({
     brands: hasBrand ? 1 : 0,
     accounts: accounts.data?.length ?? 0,
     posts: posts.data?.pages[0]?.data.length ?? 0,
+    published: published.data?.pages[0]?.data.length ?? 0,
   })
   if (!progress.next) return null
   const copy = dict.gettingStarted
@@ -39,6 +46,7 @@ export function GettingStarted({ current }: { current?: SetupStep }) {
 
   return (
     <section aria-labelledby="getting-started" className="space-y-4 rounded-lg border border-primary/30 bg-card p-5">
+      {picture ? <Illustration name="onboarding" eager /> : null}
       <div className="space-y-1">
         <h2 id="getting-started" className="font-semibold">
           {copy.title}

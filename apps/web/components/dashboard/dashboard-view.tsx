@@ -36,7 +36,7 @@ export function DashboardView() {
         </p>
       </header>
 
-      <GettingStarted />
+      <GettingStarted picture />
 
       <section aria-labelledby="overview-heading" className="space-y-4">
         <h2 id="overview-heading" className="text-sm font-medium text-muted-foreground">
