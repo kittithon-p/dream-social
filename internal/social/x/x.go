@@ -85,7 +85,45 @@ func mapError(res social.Response) *social.Error {
 }
 
 func (p *Provider) http(token string) adapterkit.HTTP {
-	return adapterkit.HTTP{Client: p.client, Map: mapError, Secrets: []string{token, p.cfg.ClientSecret}, Header: adapterkit.Bearer(token)}
+	return adapterkit.HTTP{Client: p.client, Map: mapError, Secrets: []string{token, p.cfg.ClientSecret}, Header: adapterkit.Bearer(token), Observe: observe}
+}
+
+// observe reports each API call for cost tracking. A request that never reached X is not a call.
+func observe(req *http.Request, res social.Response, err error) {
+	if err != nil && social.AsError(err).Kind != social.Unknown {
+		return
+	}
+	u := social.Usage{Units: 1, HTTPStatus: res.Status}
+	switch path := req.URL.Path; {
+	case strings.Contains(path, "/2/media/"):
+		u.Operation = "media_upload"
+	case path == "/2/users/me":
+		u.Operation = "user_read"
+	case req.Method == http.MethodGet:
+		u.Operation = "read"
+		var out struct {
+			Data []json.RawMessage `json:"data"`
+		}
+		if json.Unmarshal(res.Body, &out) == nil && res.Status < 300 {
+			u.Units = len(out.Data)
+		}
+	case req.Method == http.MethodDelete:
+		u.Operation = "delete"
+	default:
+		u.Operation = "post_create"
+		if req.GetBody != nil {
+			if body, err := req.GetBody(); err == nil {
+				var post struct {
+					Text string `json:"text"`
+				}
+				if json.NewDecoder(body).Decode(&post) == nil && (strings.Contains(post.Text, "http://") || strings.Contains(post.Text, "https://")) {
+					u.Operation = "post_create_with_url"
+				}
+				_ = body.Close()
+			}
+		}
+	}
+	social.ReportUsage(req.Context(), u)
 }
 
 // AuthorizeURL implements social.OAuthConnector (authorization code with PKCE S256).

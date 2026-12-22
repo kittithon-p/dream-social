@@ -350,6 +350,18 @@ func (q *Queries) TcasInsertReminder(ctx context.Context, arg TcasInsertReminder
 	return i, err
 }
 
+const tcasIsReminderPost = `-- name: TcasIsReminderPost :one
+SELECT EXISTS (SELECT 1 FROM tcas_reminders WHERE post_id = $1::uuid)
+`
+
+// The publishing engine always enforces the expiry of reminder posts, whatever the brand rule says.
+func (q *Queries) TcasIsReminderPost(ctx context.Context, postID uuid.UUID) (bool, error) {
+	row := q.db.QueryRow(ctx, tcasIsReminderPost, postID)
+	var exists bool
+	err := row.Scan(&exists)
+	return exists, err
+}
+
 const tcasListActiveAccountIDs = `-- name: TcasListActiveAccountIDs :many
 SELECT id FROM social_accounts WHERE workspace_id = $1 AND brand_id = $2 AND deleted_at IS NULL AND status = 'active' ORDER BY id
 `
@@ -448,7 +460,7 @@ func (q *Queries) TcasListPrograms(ctx context.Context, arg TcasListProgramsPara
 
 const tcasListProgramsToSync = `-- name: TcasListProgramsToSync :many
 SELECT p.workspace_id, p.id FROM tcas_programs p JOIN tcas_deadlines d ON d.tcas_program_id = p.id AND d.kind = 'application'
-WHERE p.deleted_at IS NULL AND p.verification_status IN ('verified', 'cancelled') AND d.ends_on >= $1
+WHERE p.deleted_at IS NULL AND d.ends_on >= $1
 ORDER BY p.id LIMIT $2
 `
 
@@ -488,6 +500,45 @@ SELECT id, workspace_id, brand_id, tcas_program_id, offset_kind, social_account_
 
 func (q *Queries) TcasListReminders(ctx context.Context, tcasProgramID uuid.UUID) ([]TcasReminder, error) {
 	rows, err := q.db.Query(ctx, tcasListReminders, tcasProgramID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []TcasReminder{}
+	for rows.Next() {
+		var i TcasReminder
+		if err := rows.Scan(
+			&i.ID,
+			&i.WorkspaceID,
+			&i.BrandID,
+			&i.TcasProgramID,
+			&i.OffsetKind,
+			&i.SocialAccountID,
+			&i.DedupeKey,
+			&i.DeadlineRevision,
+			&i.PlannedAt,
+			&i.Status,
+			&i.Reason,
+			&i.PostID,
+			&i.CreatedAt,
+			&i.UpdatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const tcasRemindersByPost = `-- name: TcasRemindersByPost :many
+SELECT id, workspace_id, brand_id, tcas_program_id, offset_kind, social_account_id, dedupe_key, deadline_revision, planned_at, status, reason, post_id, created_at, updated_at FROM tcas_reminders WHERE post_id = $1
+`
+
+func (q *Queries) TcasRemindersByPost(ctx context.Context, postID *uuid.UUID) ([]TcasReminder, error) {
+	rows, err := q.db.Query(ctx, tcasRemindersByPost, postID)
 	if err != nil {
 		return nil, err
 	}
@@ -700,5 +751,16 @@ func (q *Queries) TcasUpdateReminder(ctx context.Context, arg TcasUpdateReminder
 		arg.PostID,
 		arg.ID,
 	)
+	return err
+}
+
+const tcasWithdrawReminderApprovals = `-- name: TcasWithdrawReminderApprovals :exec
+UPDATE posts SET approved_version_id = NULL
+WHERE id IN (SELECT post_id FROM tcas_reminders WHERE tcas_program_id = $1 AND post_id IS NOT NULL)
+  AND status IN ('APPROVED', 'SCHEDULED', 'QUEUED', 'PAUSED', 'FAILED')
+`
+
+func (q *Queries) TcasWithdrawReminderApprovals(ctx context.Context, tcasProgramID uuid.UUID) error {
+	_, err := q.db.Exec(ctx, tcasWithdrawReminderApprovals, tcasProgramID)
 	return err
 }

@@ -20,6 +20,7 @@ import (
 	"github.com/kittithon-p/dream-social/internal/platform/ratelimit"
 	"github.com/kittithon-p/dream-social/internal/platform/security"
 	"github.com/kittithon-p/dream-social/internal/server"
+	"github.com/kittithon-p/dream-social/internal/tcas"
 )
 
 // TestOpenAPICoversEveryRoute keeps api/openapi.yaml and the chi route tree in lock-step (API contract test).
@@ -46,7 +47,8 @@ func TestOpenAPICoversEveryRoute(t *testing.T) {
 	key, _ := security.NewKeyring(map[string][]byte{"v1": make([]byte, 32)}, "v1")
 	appURL, _ := url.Parse("http://app.test")
 	cfg := &config.Config{AppURL: appURL, SessionTTL: time.Hour, SessionIdleTTL: time.Hour}
-	h := server.New(server.Deps{Cfg: cfg, Pool: &pgxpool.Pool{}, Keys: key, Limiter: ratelimit.NewMemory(), Log: slog.New(slog.NewTextHandler(io.Discard, nil)), Metrics: metrics.New("test")})
+	h := server.New(server.Deps{Cfg: cfg, Pool: &pgxpool.Pool{}, Keys: key, Limiter: ratelimit.NewMemory(), Log: slog.New(slog.NewTextHandler(io.Discard, nil)), Metrics: metrics.New("test"),
+		TCAS: tcas.New(&pgxpool.Pool{}, nil, nil, nil)} /* optional modules are documented too */)
 	var routed []string
 	err := chi.Walk(h.(chi.Routes), func(method, route string, _ http.Handler, _ ...func(http.Handler) http.Handler) error {
 		route = strings.TrimSuffix(strings.ReplaceAll(route, "/*", ""), "/")

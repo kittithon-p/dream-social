@@ -65,13 +65,17 @@ func run() error {
 		return err
 	})
 	// Publishing: dispatch due jobs to Asynq (5s), recover jobs whose worker lease expired (30s), resume expired queue
-	// pauses (1m) and publishing-log retention (1h). The scheduler never calls a provider.
+	// pauses (1m) and publishing-log retention (1h). The scheduler never publishes;
+	// the only provider calls it makes are hourly token refreshes.
 	content, err := rt.BuildContent(ctx)
 	if err != nil {
 		return err
 	}
 	content.Engine.Periodic(sch, client)
 	sch.Every("rss_poll", time.Minute, content.Integrations.PollDue)
+	if content.TCAS != nil {
+		sch.Every("tcas_reminders", time.Minute, content.TCAS.Tick)
+	}
 	sch.Every("webhook_purge", 24*time.Hour, content.Integrations.Purge)
 
 	m := metrics.New("scheduler")

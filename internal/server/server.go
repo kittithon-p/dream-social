@@ -30,6 +30,7 @@ import (
 	"github.com/kittithon-p/dream-social/internal/posts"
 	"github.com/kittithon-p/dream-social/internal/social"
 	"github.com/kittithon-p/dream-social/internal/socialaccounts"
+	"github.com/kittithon-p/dream-social/internal/tcas"
 	"github.com/kittithon-p/dream-social/internal/workspace"
 )
 
@@ -51,6 +52,7 @@ type Deps struct {
 	MediaStore storage.Storage
 	Registry   *social.Registry
 	Engine     posts.Engine
+	TCAS       *tcas.Service // optional module, nil unless ENABLE_TCAS=true
 }
 
 // New returns the root handler.
@@ -78,6 +80,9 @@ func New(d Deps) http.Handler {
 		approvalSvc.Routes(r)
 		notifier.Routes(r)
 		integrationsSvc.Routes(r)
+		if d.TCAS != nil {
+			d.TCAS.Routes(r)
+		}
 	}
 
 	r := chi.NewRouter()

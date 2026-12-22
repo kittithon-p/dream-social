@@ -210,17 +210,52 @@ func (n *Notifier) PublishResult(ctx context.Context, q *store.Queries, workspac
 	return err
 }
 
-// TokenExpiring warns account managers of the brand that a connection must be refreshed or reconnected.
-func (n *Notifier) TokenExpiring(ctx context.Context, q *store.Queries, workspaceID, brandID, accountID uuid.UUID, accountName, provider string, expiresAt time.Time) (int, error) {
+// FormatDateTime writes t for one reader: in their time zone (UTC when unknown), with the Buddhist year in Thai only.
+func FormatDateTime(t time.Time, zone, locale string) string {
+	loc, err := time.LoadLocation(zone)
+	if err != nil || zone == "" || zone == "Local" {
+		loc = time.UTC
+	}
+	l := t.In(loc)
+	if locale == "th" {
+		return fmt.Sprintf("%02d/%02d/%d %02d:%02d น. (%s)", l.Day(), int(l.Month()), l.Year()+543, l.Hour(), l.Minute(), loc)
+	}
+	return l.Format("2 Jan 2006 15:04") + " (" + loc.String() + ")"
+}
+
+// ExpiryDate identifies the day of an expiry, whoever reads about it.
+func ExpiryDate(t time.Time) string { return t.UTC().Format(time.DateOnly) }
+
+// TokenExpiring warns account managers of the brand that a connection must be reconnected before expiresAt, each in
+// their own language and time zone.
+func (n *Notifier) TokenExpiring(ctx context.Context, q *store.Queries, workspaceID, brandID, accountID uuid.UUID, accountName, provider string, expiresAt time.Time, daysBefore int) (int, error) {
 	users, err := Members(ctx, q, workspaceID, brandID, rbac.PermSocialAccountsManage)
 	if err != nil {
 		return 0, err
 	}
 	b := brandID
-	bkk, _ := time.LoadLocation("Asia/Bangkok")
-	return n.Send(ctx, q, Message{WorkspaceID: workspaceID, BrandID: &b, Type: TypeTokenExpiring, Severity: SeverityCritical,
-		Title: "การเชื่อมต่อ " + accountName + " ใกล้หมดอายุ", Body: "สิทธิ์เข้าถึงบัญชี " + accountName + " (" + provider + ") จะหมดอายุ " + expiresAt.In(bkk).Format("02/01/2006 15:04") + " น. กรุณาเชื่อมต่อใหม่",
-		LinkPath: "/social-accounts/" + accountID.String(), Data: map[string]any{"social_account_id": accountID, "expires_at": expiresAt}}, users)
+	sent := 0
+	for _, id := range users {
+		u, err := q.GetUserByID(ctx, id)
+		if err != nil {
+			return sent, err
+		}
+		when := FormatDateTime(expiresAt, u.Timezone, u.Locale)
+		title := "The connection of " + accountName + " is about to expire"
+		body := "Access to " + accountName + " (" + provider + ") expires on " + when + ". Please reconnect the account."
+		if u.Locale == "th" {
+			title = "การเชื่อมต่อ " + accountName + " ใกล้หมดอายุ"
+			body = "สิทธิ์เข้าถึงบัญชี " + accountName + " (" + provider + ") จะหมดอายุ " + when + " กรุณาเชื่อมต่อใหม่"
+		}
+		k, err := n.Send(ctx, q, Message{WorkspaceID: workspaceID, BrandID: &b, Type: TypeTokenExpiring, Severity: SeverityCritical, Title: title, Body: body,
+			LinkPath: "/social-accounts/" + accountID.String(), Data: map[string]any{"social_account_id": accountID, "expires_at": expiresAt,
+				"expiry_date": ExpiryDate(expiresAt), "days_before": daysBefore}}, []uuid.UUID{id})
+		sent += k
+		if err != nil {
+			return sent, err
+		}
+	}
+	return sent, nil
 }
 
 // AccountDisconnected tells account managers that an account needs to be reconnected.

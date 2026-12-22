@@ -35,6 +35,7 @@ type Config struct {
 	SessionTTL     time.Duration
 	SessionIdleTTL time.Duration
 	AllowSignup    bool
+	EnableTCAS     bool // optional module: Thai university admission deadlines
 	TrustedProxies []netip.Prefix
 	MetricsToken   string
 
@@ -77,6 +78,7 @@ type PublishingConfig struct {
 	VideoTimeout        time.Duration
 	MaxAttempts         int
 	LogRetention        time.Duration
+	PriceOverrides      string // API call prices, see internal/social/pricing
 }
 
 // MailConfig configures outgoing e-mail. Driver "smtp" sends real mail, "memory" keeps messages in process (tests only).
@@ -121,6 +123,7 @@ func Load(getenv func(string) string) (*Config, error) {
 		SessionTTL:        r.duration("SESSION_TTL", 30*24*time.Hour),
 		SessionIdleTTL:    r.duration("SESSION_IDLE_TTL", 7*24*time.Hour),
 		AllowSignup:       r.boolean("ALLOW_SIGNUP", false),
+		EnableTCAS:        r.boolean("ENABLE_TCAS", false),
 		MetricsToken:      r.str("METRICS_TOKEN", ""),
 		AuditRetention:    r.duration("AUDIT_RETENTION", 365*24*time.Hour),
 		WorkerConcurrency: r.integer("WORKER_CONCURRENCY", 10),
@@ -159,6 +162,7 @@ func Load(getenv func(string) string) (*Config, error) {
 		VideoTimeout:        r.duration("PUBLISH_VIDEO_TIMEOUT", 10*time.Minute),
 		MaxAttempts:         r.integer("PUBLISH_MAX_ATTEMPTS", 6),
 		LogRetention:        r.duration("PUBLISHING_LOG_RETENTION", 90*24*time.Hour),
+		PriceOverrides:      r.str("API_PRICE_OVERRIDES", ""),
 	}
 	c.Providers = map[string]string{}
 	for _, k := range providerEnvKeys {

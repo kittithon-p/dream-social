@@ -1,0 +1,147 @@
+package publishing
+
+import (
+	"context"
+	"errors"
+	"time"
+
+	"github.com/google/uuid"
+	"github.com/jackc/pgx/v5"
+	"github.com/jackc/pgx/v5/pgxpool"
+
+	"github.com/kittithon-p/dream-social/internal/social"
+	"github.com/kittithon-p/dream-social/internal/store"
+)
+
+// TokenRefresher is the only code that refreshes platform tokens. Some refresh tokens work once (X, TikTok, Bluesky),
+// so every caller goes through the same credential row lock: whoever waits for it sees the new token and does not
+// refresh again.
+type TokenRefresher struct {
+	pool    *pgxpool.Pool
+	creds   CredentialStore
+	now     func() time.Time
+	timeout time.Duration
+}
+
+// NewTokenRefresher builds a refresher; timeout bounds the provider call (15s when zero).
+func NewTokenRefresher(pool *pgxpool.Pool, creds CredentialStore, timeout time.Duration) *TokenRefresher {
+	if timeout <= 0 {
+		timeout = 15 * time.Second
+	}
+	return &TokenRefresher{pool: pool, creds: creds, now: time.Now, timeout: timeout}
+}
+
+// FreshToken is what Fresh found.
+type FreshToken struct {
+	Credential social.Credential // the usable credential (the stored one when nothing was refreshed)
+	Refreshed  bool
+	Missing    bool // the account has no credential
+	// NeedsReconnect: the account was already flagged (nothing is refreshed then) or this refresh was rejected.
+	NeedsReconnect bool
+	Failure        *social.Error // the refresh was attempted and failed; already recorded
+}
+
+// expiringNow is the margin inside which even a token the platform cannot renew by itself is handed to Refresh, so
+// that the account is flagged for reconnection.
+const expiringNow = 5 * time.Minute
+
+// selfRenewing reports whether Refresh can produce a new token from what is stored.
+func selfRenewing(provider string, hasRefreshToken bool) bool {
+	// Threads renews the access token itself; LINE issues tokens from the channel secret.
+	return hasRefreshToken || provider == social.Threads || provider == social.LineOA
+}
+
+// Fresh returns the account's credential, refreshing it first when it expires within minTTL. inTx (optional) runs in
+// the same transaction, while the row lock is held. A refresh failure is not an error: it is reported in the result
+// after being recorded. The work is not cancelled with ctx, so a rotated token is never lost half way.
+func (t *TokenRefresher) Fresh(ctx context.Context, provider social.Provider, accountID uuid.UUID, minTTL time.Duration,
+	inTx func(ctx context.Context, tx pgx.Tx, res FreshToken) error) (FreshToken, error) {
+	ctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), t.timeout+30*time.Second)
+	defer cancel()
+	var res FreshToken
+	err := pgx.BeginFunc(ctx, t.pool, func(tx pgx.Tx) error {
+		res = FreshToken{}
+		q := store.New(tx)
+		row, err := q.LockSocialCredential(ctx, accountID)
+		switch {
+		case errors.Is(err, pgx.ErrNoRows):
+			res.Missing = true
+		case err != nil:
+			return err
+		default:
+			if err := t.refreshLocked(ctx, q, provider, row, minTTL, &res); err != nil {
+				return err
+			}
+		}
+		if inTx != nil {
+			return inTx(ctx, tx, res)
+		}
+		return nil
+	})
+	return res, err
+}
+
+func (t *TokenRefresher) refreshLocked(ctx context.Context, q *store.Queries, provider social.Provider, row store.SocialCredential, minTTL time.Duration, res *FreshToken) error {
+	acct, err := q.GetSocialAccountByID(ctx, row.SocialAccountID)
+	if err != nil {
+		return err
+	}
+	cred, err := t.creds.LoadCredential(ctx, q, acct.ID)
+	if err != nil {
+		return err
+	}
+	res.Credential = cred
+	if acct.Status == "needs_reconnect" || acct.Status == "disabled" {
+		res.NeedsReconnect = true
+		return nil
+	}
+	ref, ok := provider.(social.Refresher)
+	now := t.now()
+	if !ok || !cred.NeedsRefresh(now, minTTL) {
+		return nil
+	}
+	if !selfRenewing(provider.Key(), cred.RefreshToken != "") && !cred.NeedsRefresh(now, expiringNow) {
+		return nil // still valid and only a person can replace it
+	}
+	rctx, cancel := context.WithTimeout(ctx, t.timeout)
+	next, rerr := ref.Refresh(rctx, cred)
+	cancel()
+	if rerr == nil {
+		if err := t.creds.SaveCredential(ctx, q, acct.WorkspaceID, acct.ID, row.AuthType, next); err != nil {
+			return err
+		}
+		res.Credential, res.Refreshed = next, true
+		return nil
+	}
+	res.Failure = social.AsError(rerr)
+	if err := q.RecordCredentialRefreshFailure(ctx, acct.ID); err != nil {
+		return err
+	}
+	if res.Failure.Kind == social.AuthExpired || res.Failure.Kind == social.Permanent {
+		res.NeedsReconnect = true
+		return q.UpdateSocialAccountStatus(ctx, store.UpdateSocialAccountStatusParams{Status: "needs_reconnect", LastErrorCode: strPtr(CodeAuthExpired), ID: acct.ID})
+	}
+	return nil
+}
+
+// Invalidate marks the stored access token as expired after the platform rejected it, so the next Fresh renews it.
+// Nothing happens when the stored token is already a different one.
+func (t *TokenRefresher) Invalidate(ctx context.Context, accountID uuid.UUID, rejected string) error {
+	return pgx.BeginFunc(ctx, t.pool, func(tx pgx.Tx) error {
+		q := store.New(tx)
+		row, err := q.LockSocialCredential(ctx, accountID)
+		if errors.Is(err, pgx.ErrNoRows) {
+			return nil
+		}
+		if err != nil {
+			return err
+		}
+		cred, err := t.creds.LoadCredential(ctx, q, accountID)
+		if err != nil || cred.AccessToken != rejected {
+			return err
+		}
+		now := t.now()
+		cred.ExpiresAt = &now
+		return t.creds.SaveCredential(ctx, q, row.WorkspaceID, accountID, row.AuthType, cred)
+	})
+}

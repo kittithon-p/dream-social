@@ -114,6 +114,8 @@ type HTTP struct {
 	Map     Mapper
 	Secrets []string
 	Header  http.Header // added to every request (Authorization, version headers ...)
+	// Observe (optional) sees every request that was made and its outcome, for usage accounting.
+	Observe func(req *http.Request, res social.Response, err error)
 }
 
 // Do sends req. Statuses in accept (in addition to 2xx) are returned without error.
@@ -124,6 +126,9 @@ func (h HTTP) Do(req *http.Request, accept ...int) (social.Response, error) {
 		}
 	}
 	res, err := social.Do(h.Client, req)
+	if h.Observe != nil {
+		h.Observe(req, res, err)
+	}
 	if err != nil {
 		if errors.Is(err, safehttp.ErrBlocked) {
 			err = Permanent("blocked_address", "this server address is not allowed: it must be a public https host", err)

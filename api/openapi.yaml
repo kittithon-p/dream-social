@@ -31,6 +31,7 @@ tags:
   - {name: notifications, description: In-app notifications}
   - {name: oauth, description: OAuth 2.1 authorization server for MCP clients}
   - {name: integrations, description: CMS connections, inbound webhooks and source articles}
+  - {name: tcas, description: "Optional module (ENABLE_TCAS=true): Thai university admission deadlines and reminders"}
 security:
   - cookieAuth: []
   - bearerAuth: []
@@ -595,6 +596,21 @@ paths:
   /webhooks/inbound/{integrationID}:
     parameters: [{name: integrationID, in: path, required: true, schema: {type: string, format: uuid}}]
     post: {tags: [integrations], operationId: receiveWebhook, security: [], summary: 'Signed CMS webhook (X-Ghost-Signature, or X-DS-Signature for other types), body up to 1 MiB', requestBody: {required: true, content: {application/json: {schema: {type: object}}}}, responses: {'200': {description: Accepted or duplicate}, '401': {description: invalid_signature}, '404': {$ref: '#/components/responses/NotFound'}, '413': {description: payload_too_large}, '422': {$ref: '#/components/responses/ValidationFailed'}}}
+  /api/v1/workspaces/{workspaceID}/tcas/programs:
+    parameters: [{$ref: '#/components/parameters/WorkspaceID'}]
+    get: {tags: [tcas], operationId: listTcasPrograms, x-permission: posts.read, parameters: [{name: brand_id, in: query, required: false, schema: {type: string}}, {name: status, in: query, required: false, schema: {type: string}}, {name: cursor, in: query, required: false, schema: {type: string}}], responses: {'200': {description: OK, content: {application/json: {schema: {type: object, properties: {data: {type: array, items: {$ref: '#/components/schemas/TcasProgram'}}}}}}}, '422': {$ref: '#/components/responses/ValidationFailed'}}}
+  /api/v1/workspaces/{workspaceID}/tcas/programs/{programID}:
+    parameters: [{$ref: '#/components/parameters/WorkspaceID'}, {name: programID, in: path, required: true, schema: {type: string, format: uuid}}]
+    get: {tags: [tcas], operationId: getTcasProgram, x-permission: posts.read, responses: {'200': {description: OK, content: {application/json: {schema: {type: object, properties: {data: {$ref: '#/components/schemas/TcasProgram'}}}}}}, '404': {$ref: '#/components/responses/NotFound'}}}
+  /api/v1/workspaces/{workspaceID}/tcas/import:
+    parameters: [{$ref: '#/components/parameters/WorkspaceID'}]
+    post: {tags: [tcas], operationId: importTcas, x-permission: posts.draft, parameters: [{name: brand_id, in: query, required: false, schema: {type: string}}], requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/TcasImport'}}, text/csv: {schema: {type: string}}}}, responses: {'200': {description: OK, content: {application/json: {schema: {type: object, properties: {data: {type: array, items: {$ref: '#/components/schemas/TcasRowResult'}}}}}}}, '404': {$ref: '#/components/responses/NotFound'}, '422': {$ref: '#/components/responses/ValidationFailed'}}}
+  /api/v1/workspaces/{workspaceID}/tcas/programs/{programID}/verify:
+    parameters: [{$ref: '#/components/parameters/WorkspaceID'}, {name: programID, in: path, required: true, schema: {type: string, format: uuid}}]
+    post: {tags: [tcas], operationId: verifyTcasProgram, x-permission: posts.approve, requestBody: {required: true, content: {application/json: {schema: {type: object, required: [data_version], properties: {data_version: {type: string}, application_end_time: {type: string, description: empty string clears it}}}}}}, responses: {'200': {description: OK, content: {application/json: {schema: {type: object, properties: {data: {$ref: '#/components/schemas/TcasProgram'}}}}}}, '403': {$ref: '#/components/responses/Forbidden'}, '404': {$ref: '#/components/responses/NotFound'}, '409': {description: data_changed}, '422': {$ref: '#/components/responses/ValidationFailed'}}}
+  /api/v1/workspaces/{workspaceID}/tcas/programs/{programID}/cancel:
+    parameters: [{$ref: '#/components/parameters/WorkspaceID'}, {name: programID, in: path, required: true, schema: {type: string, format: uuid}}]
+    post: {tags: [tcas], operationId: cancelTcasProgram, x-permission: posts.approve, responses: {'200': {description: OK, content: {application/json: {schema: {type: object, properties: {data: {$ref: '#/components/schemas/TcasProgram'}}}}}}, '403': {$ref: '#/components/responses/Forbidden'}, '404': {$ref: '#/components/responses/NotFound'}}}
 components:
   securitySchemes:
     cookieAuth: {type: apiKey, in: cookie, name: ds_session, description: 'Browser session; unsafe methods also need X-CSRF-Token equal to the ds_csrf cookie.'}
@@ -827,3 +843,8 @@ components:
     IntegrationSyncResult: {type: object, properties: {new_or_changed: {type: integer}, failed: {type: integer}, error: {type: string}}}
     ArticleImport: {type: object, required: [brand_id, url], properties: {brand_id: {type: string, format: uuid}, url: {type: string}}}
     Article: {type: object, properties: {id: {type: string, format: uuid}, brand_id: {type: string, format: uuid}, integration_id: {type: [string, 'null']}, url: {type: string}, title: {type: string}, excerpt: {type: string}, body_text: {type: string}, feature_image_url: {type: [string, 'null']}, tags: {type: array, items: {type: string}}, status: {type: string}, published_at: {type: [string, 'null']}, expires_at: {type: [string, 'null']}, revision: {type: integer}, updated_at: {type: string}}}
+    TcasRecord: {type: object, required: [university, tcas_year, tcas_round, application_end_date, announcement_url], properties: {university: {type: string}, faculty: {type: string}, program: {type: string}, tcas_year: {type: integer, description: Buddhist era}, tcas_round: {type: string, enum: ['1','2','3','4',other]}, application_start_date: {type: string}, application_start_time: {type: string}, application_end_date: {type: string}, application_end_time: {type: string, description: empty when unknown}, announcement_url: {type: string}, article_url: {type: string}, article_published_at: {type: string}, verification_status: {type: string}, source_updated_at: {type: string}, notes: {type: string}}}
+    TcasImport: {type: object, required: [brand_id, records], properties: {brand_id: {type: string, format: uuid}, records: {type: array, maxItems: 500, items: {$ref: '#/components/schemas/TcasRecord'}}}}
+    TcasRowResult: {type: object, properties: {row: {type: integer}, id: {type: [string, 'null']}, result: {type: string, enum: [created, updated, cancelled, unchanged, outdated, invalid]}, error: {type: object}}}
+    TcasReminder: {type: object, properties: {offset: {type: string}, social_account_id: {type: string, format: uuid}, planned_at: {type: [string, 'null']}, status: {type: string, enum: [planned, needs_review, paused, cancelled]}, reason: {type: [string, 'null']}, post_id: {type: [string, 'null']}}}
+    TcasProgram: {type: object, properties: {id: {type: string, format: uuid}, brand_id: {type: string, format: uuid}, university: {type: string}, faculty: {type: string}, program: {type: string}, tcas_year: {type: integer}, tcas_round: {type: string}, announcement_url: {type: string}, article_url: {type: [string, 'null']}, verification_status: {type: string, enum: [unverified, verified, changed, cancelled]}, source_updated_at: {type: [string, 'null']}, notes: {type: string}, data_version: {type: string}, application_start_date: {type: [string, 'null']}, application_end_date: {type: string}, application_end_time: {type: [string, 'null']}, reminders: {type: array, items: {$ref: '#/components/schemas/TcasReminder'}}}}

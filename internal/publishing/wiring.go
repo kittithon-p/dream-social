@@ -40,6 +40,8 @@ func (c CredentialFuncs) SaveCredential(ctx context.Context, q *store.Queries, w
 // Periodic registers the engine's scheduler jobs, each under its own advisory lock: dispatch every 5s, stale-job
 // recovery every 30s, expired queue-pause resume every minute and publishing-log retention hourly.
 func (e *Engine) Periodic(s *scheduler.Scheduler, queue Enqueuer) {
+	// Renews tokens before they expire and warns about those only a person can renew.
+	s.Every("token_refresh", time.Hour, e.MaintainTokens)
 	s.Every("publishing_dispatch", 5*time.Second, func(ctx context.Context) error {
 		_, err := e.Dispatch(ctx, queue)
 		return err

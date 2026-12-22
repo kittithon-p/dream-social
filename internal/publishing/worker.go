@@ -333,7 +333,14 @@ func (e *Engine) recheck(ctx context.Context, tx pgx.Tx, r *run) (bool, error) {
 	}
 	r.rules = rules
 	// (d) content expiry
-	if rules.BlockExpired && post.ExpiresAt != nil && post.ExpiresAt.Before(e.now()) {
+	expired := post.ExpiresAt != nil && post.ExpiresAt.Before(e.now())
+	if expired && !rules.BlockExpired {
+		// Reminder posts say "today" or "7 days left": their expiry holds whatever the brand rule says.
+		if expired, err = q.TcasIsReminderPost(ctx, post.ID); err != nil {
+			return false, err
+		}
+	}
+	if expired {
 		f := finish{targetStatus: StatusExpired, reason: msgExpired, code: CodeContentExpired, message: msgExpired, jobStatus: JobCancelled,
 			level: "warn", step: "recheck", logMsg: "content expired", notify: false}
 		return true, e.applyFinish(ctx, tx, r, f)
@@ -402,8 +409,7 @@ func cancelTarget(code, msg string) finish {
 	return finish{targetStatus: StatusCancelled, reason: msg, code: code, message: msg, jobStatus: JobCancelled, level: "warn", step: "recheck", logMsg: code}
 }
 
-// prepareCredential loads the credential and refreshes it under the credential row lock when it is about to expire
-// (or force is set and the provider can refresh).
+// prepareCredential loads the credential, refreshing it through TokenRefresher when it is about to expire.
 func (e *Engine) prepareCredential(ctx context.Context, r *run) (bool, error) {
 	isMock := r.provider.Key() == social.Mock
 	if e.creds == nil {
@@ -412,59 +418,32 @@ func (e *Engine) prepareCredential(ctx context.Context, r *run) (bool, error) {
 		}
 		return false, e.finishTx(ctx, r, failTarget("permanent", CodeCredentialMissing, msgNoCredential, "token_refresh"))
 	}
-	proceed := false
-	err := pgx.BeginFunc(ctx, e.pool, func(tx pgx.Tx) error {
-		proceed = false
+	res, err := e.tokens.Fresh(ctx, r.provider, r.account.ID, e.opt.RefreshSkew, func(ctx context.Context, tx pgx.Tx, res FreshToken) error {
 		q := store.New(tx)
-		row, err := q.LockSocialCredential(ctx, r.account.ID)
-		if errors.Is(err, pgx.ErrNoRows) {
-			if isMock {
-				proceed = true
-				return nil
-			}
+		switch {
+		case res.Missing && !isMock:
 			return e.applyLocked(ctx, tx, r, failTarget("permanent", CodeCredentialMissing, msgNoCredential, "token_refresh"))
-		}
-		if err != nil {
-			return err
-		}
-		cred, err := e.creds.LoadCredential(ctx, q, r.account.ID)
-		if err != nil {
-			return err
-		}
-		ref, canRefresh := r.provider.(social.Refresher)
-		if canRefresh && cred.NeedsRefresh(e.now(), e.opt.RefreshSkew) {
-			rctx, cancel := context.WithTimeout(ctx, e.opt.RefreshTimeout)
-			next, rerr := ref.Refresh(rctx, cred)
-			cancel()
+		case res.Failure != nil:
 			r.refreshed = true
-			if rerr != nil {
-				se := social.AsError(rerr)
-				if ferr := q.RecordCredentialRefreshFailure(ctx, r.account.ID); ferr != nil {
-					return ferr
-				}
-				if se.Kind == social.AuthExpired || se.Kind == social.Permanent {
-					if err := q.UpdateSocialAccountStatus(ctx, store.UpdateSocialAccountStatusParams{Status: "needs_reconnect", LastErrorCode: strPtr(CodeAuthExpired), ID: r.account.ID}); err != nil {
-						return err
-					}
-					f := failTarget("auth_expired", CodeAuthExpired, msgAuthExpired, "token_refresh")
-					f.data = map[string]any{"refresh_error": se.Code}
-					return e.applyLocked(ctx, tx, r, f)
-				}
-				runAt := e.now().Add(e.backoff(int(r.job.AttemptCount)))
-				return e.applyLocked(ctx, tx, r, finish{targetStatus: StatusQueued, reason: "ต่ออายุสิทธิ์เข้าถึงไม่สำเร็จ จะลองใหม่", code: se.Code, message: se.Message,
-					jobStatus: JobRetryWait, runAt: &runAt, errKind: string(se.Kind), level: "warn", step: "token_refresh", logMsg: "token refresh failed, retrying"})
+			if res.NeedsReconnect {
+				f := failTarget("auth_expired", CodeAuthExpired, msgAuthExpired, "token_refresh")
+				f.data = map[string]any{"refresh_error": res.Failure.Code}
+				return e.applyLocked(ctx, tx, r, f)
 			}
-			if err := e.creds.SaveCredential(ctx, q, r.account.WorkspaceID, r.account.ID, row.AuthType, next); err != nil {
-				return err
-			}
-			e.logStep(ctx, q, r.job, nil, "info", "token_refresh", "access token refreshed", map[string]any{"expires_at": next.ExpiresAt})
-			cred = next
+			runAt := e.now().Add(e.backoff(int(r.job.AttemptCount)))
+			return e.applyLocked(ctx, tx, r, finish{targetStatus: StatusQueued, reason: "ต่ออายุสิทธิ์เข้าถึงไม่สำเร็จ จะลองใหม่", code: res.Failure.Code, message: res.Failure.Message,
+				jobStatus: JobRetryWait, runAt: &runAt, errKind: string(res.Failure.Kind), level: "warn", step: "token_refresh", logMsg: "token refresh failed, retrying"})
+		case res.Refreshed:
+			r.refreshed = true
+			e.logStep(ctx, q, r.job, nil, "info", "token_refresh", "access token refreshed", map[string]any{"expires_at": res.Credential.ExpiresAt})
 		}
-		r.cred = cred
-		proceed = true
 		return nil
 	})
-	return proceed, err
+	if err != nil {
+		return false, err
+	}
+	r.cred = res.Credential
+	return res.Failure == nil && (!res.Missing || isMock), nil
 }
 
 // applyLocked writes a finish inside a transaction that does not hold the post/target/job locks yet.
@@ -776,7 +755,7 @@ func (e *Engine) callPublish(ctx context.Context, r *run) (social.PublishResult,
 	defer stop()
 	pctx, cancel := context.WithTimeout(ctx, timeout)
 	defer cancel()
-	res, err := r.provider.Publish(pctx, r.cred, req)
+	res, err := r.provider.Publish(e.recordUsage(pctx, r), r.cred, req)
 	if err == nil && res.ExternalID == "" && res.URL == "" {
 		err = &social.Error{Kind: social.Unknown, Code: "empty_result", Message: "provider returned no post id"}
 	}
@@ -836,15 +815,13 @@ func (e *Engine) handleOutcome(ctx context.Context, r *run, res social.PublishRe
 	case social.AuthExpired:
 		_, canRefresh := r.provider.(social.Refresher)
 		dbCtx := context.WithoutCancel(ctx)
-		row, cerr := store.New(e.pool).GetSocialCredential(dbCtx, r.account.ID)
+		_, cerr := store.New(e.pool).GetSocialCredential(dbCtx, r.account.ID)
 		if cerr != nil && !errors.Is(cerr, pgx.ErrNoRows) {
 			return cerr
 		}
 		if canRefresh && cerr == nil && !r.refreshed && attempts < maxAttempts && e.creds != nil {
 			// The provider rejected a token we believed valid: mark it expired so the next run refreshes it first.
-			expired := r.cred
-			expired.ExpiresAt = &now
-			if err := e.creds.SaveCredential(dbCtx, store.New(e.pool), r.account.WorkspaceID, r.account.ID, row.AuthType, expired); err != nil {
+			if err := e.tokens.Invalidate(dbCtx, r.account.ID, r.cred.AccessToken); err != nil {
 				return err
 			}
 			f := base
@@ -890,7 +867,7 @@ const msgResendNeedsConfirmation = "ไม่ทราบผล และระ�
 func (e *Engine) reconcile(ctx context.Context, r *run) error {
 	stop := e.heartbeat(ctx, r)
 	rctx, cancel := context.WithTimeout(context.WithoutCancel(ctx), e.opt.ReconcileTimeout)
-	res, err := r.provider.Reconcile(rctx, r.cred, r.req)
+	res, err := r.provider.Reconcile(e.recordUsage(rctx, r), r.cred, r.req)
 	cancel()
 	stop()
 	now := e.now()

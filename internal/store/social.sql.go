@@ -208,7 +208,7 @@ func (q *Queries) GetSocialCredential(ctx context.Context, socialAccountID uuid.
 
 const listExpiringCredentials = `-- name: ListExpiringCredentials :many
 SELECT c.id, c.workspace_id, c.social_account_id, c.auth_type, c.access_token_enc, c.refresh_token_enc, c.extra_enc, c.scopes, c.expires_at, c.refresh_expires_at, c.last_refreshed_at, c.refresh_failures, c.created_at, c.updated_at, a.brand_id, a.provider, a.display_name FROM social_credentials c JOIN social_accounts a ON a.id = c.social_account_id
-WHERE c.expires_at IS NOT NULL AND c.expires_at < $1 AND a.deleted_at IS NULL AND a.status <> 'disabled'
+WHERE (c.expires_at < $1 OR c.refresh_expires_at < $1) AND a.deleted_at IS NULL AND a.status <> 'disabled'
 ORDER BY c.expires_at LIMIT $2
 `
 

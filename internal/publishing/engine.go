@@ -21,6 +21,7 @@ import (
 
 	"github.com/kittithon-p/dream-social/internal/scheduling"
 	"github.com/kittithon-p/dream-social/internal/social"
+	"github.com/kittithon-p/dream-social/internal/social/pricing"
 	"github.com/kittithon-p/dream-social/internal/store"
 )
 
@@ -128,6 +129,7 @@ type Options struct {
 	ReconcileSettle       time.Duration // distrust a list-based "not found" for this long after the attempt, default 15m
 	ReconcileRecheck      time.Duration // re-check interval inside ReconcileSettle, default 2m
 	ReconcileListedLimit  time.Duration // a list-based "not found" later than this after the attempt proves nothing, default 2h
+	Prices                pricing.Table // API call prices for api_usage, default pricing.Default()
 	MediaURLTTL           time.Duration // signed media URL lifetime, default 2h
 	DispatchBatch         int32         // jobs claimed per dispatcher tick, default 100
 	DispatchLease         time.Duration // dispatched-but-not-started lease, default 5m
@@ -157,6 +159,9 @@ func (o *Options) defaults() {
 	def(&o.ReconcileSettle, 15*time.Minute)
 	def(&o.ReconcileRecheck, 2*time.Minute)
 	def(&o.ReconcileListedLimit, 2*time.Hour)
+	if o.Prices == nil {
+		o.Prices = pricing.Default()
+	}
 	def(&o.MediaURLTTL, 2*time.Hour)
 	def(&o.DispatchLease, 5*time.Minute)
 	if o.MaxAttempts <= 0 {
@@ -195,6 +200,7 @@ type Engine struct {
 	pool     *pgxpool.Pool
 	reg      *social.Registry
 	creds    CredentialStore
+	tokens   *TokenRefresher
 	media    MediaResolver
 	notifier Notifier
 	log      *slog.Logger
@@ -219,8 +225,13 @@ func New(d Deps, opt Options) *Engine {
 	if d.Registry == nil {
 		d.Registry, _ = social.NewRegistry(false)
 	}
-	return &Engine{pool: d.Pool, reg: d.Registry, creds: d.Credentials, media: d.Media, notifier: d.Notifier, log: d.Log, sched: d.Scheduling, opt: opt}
+	tokens := NewTokenRefresher(d.Pool, d.Credentials, opt.RefreshTimeout)
+	tokens.now = opt.Now
+	return &Engine{pool: d.Pool, reg: d.Registry, creds: d.Credentials, tokens: tokens, media: d.Media, notifier: d.Notifier, log: d.Log, sched: d.Scheduling, opt: opt}
 }
+
+// Tokens returns the shared token refresher; analytics and other callers of platform APIs must use it.
+func (e *Engine) Tokens() *TokenRefresher { return e.tokens }
 
 // Scheduling returns the scheduling service (rules, free slots, pauses).
 func (e *Engine) Scheduling() *scheduling.Service { return e.sched }

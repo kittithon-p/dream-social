@@ -46,7 +46,7 @@ UPDATE social_credentials SET refresh_failures = refresh_failures + 1 WHERE soci
 
 -- name: ListExpiringCredentials :many
 SELECT c.*, a.brand_id, a.provider, a.display_name FROM social_credentials c JOIN social_accounts a ON a.id = c.social_account_id
-WHERE c.expires_at IS NOT NULL AND c.expires_at < @before AND a.deleted_at IS NULL AND a.status <> 'disabled'
+WHERE (c.expires_at < @before OR c.refresh_expires_at < @before) AND a.deleted_at IS NULL AND a.status <> 'disabled'
 ORDER BY c.expires_at LIMIT @row_limit;
 
 -- AcquireAccountLease takes (or steals an expired) per-account publishing lease and bumps the fencing token.

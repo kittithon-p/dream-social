@@ -41,7 +41,7 @@ ORDER BY id DESC LIMIT @row_limit;
 
 -- name: TcasListProgramsToSync :many
 SELECT p.workspace_id, p.id FROM tcas_programs p JOIN tcas_deadlines d ON d.tcas_program_id = p.id AND d.kind = 'application'
-WHERE p.deleted_at IS NULL AND p.verification_status IN ('verified', 'cancelled') AND d.ends_on >= @from_date
+WHERE p.deleted_at IS NULL AND d.ends_on >= @from_date
 ORDER BY p.id LIMIT @row_limit;
 
 -- name: TcasGetDeadline :one
@@ -74,3 +74,15 @@ WHERE id = @id;
 
 -- name: TcasListActiveAccountIDs :many
 SELECT id FROM social_accounts WHERE workspace_id = @workspace_id AND brand_id = @brand_id AND deleted_at IS NULL AND status = 'active' ORDER BY id;
+
+-- name: TcasRemindersByPost :many
+SELECT * FROM tcas_reminders WHERE post_id = @post_id;
+
+-- name: TcasIsReminderPost :one
+-- The publishing engine always enforces the expiry of reminder posts, whatever the brand rule says.
+SELECT EXISTS (SELECT 1 FROM tcas_reminders WHERE post_id = @post_id::uuid);
+
+-- name: TcasWithdrawReminderApprovals :exec
+UPDATE posts SET approved_version_id = NULL
+WHERE id IN (SELECT post_id FROM tcas_reminders WHERE tcas_program_id = @tcas_program_id AND post_id IS NOT NULL)
+  AND status IN ('APPROVED', 'SCHEDULED', 'QUEUED', 'PAUSED', 'FAILED');

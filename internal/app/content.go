@@ -12,7 +12,9 @@ import (
 	"github.com/kittithon-p/dream-social/internal/publishing"
 	"github.com/kittithon-p/dream-social/internal/social"
 	"github.com/kittithon-p/dream-social/internal/social/mock"
+	"github.com/kittithon-p/dream-social/internal/social/pricing"
 	"github.com/kittithon-p/dream-social/internal/social/providers"
+	"github.com/kittithon-p/dream-social/internal/tcas"
 )
 
 // Content bundles the Phase 2 services shared by api, worker and scheduler so every binary builds them identically.
@@ -24,6 +26,7 @@ type Content struct {
 	Engine   *publishing.Engine
 	// Integrations receives CMS webhooks, polls RSS and keeps posts in step with their source articles.
 	Integrations *integrations.Service
+	TCAS         *tcas.Service // nil unless ENABLE_TCAS=true
 }
 
 // realProviders builds the platform adapters whose app settings are present. LINE, Bluesky and Mastodon need no app keys, so
@@ -51,16 +54,24 @@ func (rt *Runtime) BuildContent(ctx context.Context) (*Content, error) {
 	n := notify.New(rt.Pool, rt.Keys, rt.Cfg.AppURL.String(), true)
 	mediaSvc := media.New(rt.Pool, st, media.ConfigFrom(rt.Cfg.Media), nil, rt.Log)
 	p := rt.Cfg.Publishing
+	prices, err := pricing.Parse(p.PriceOverrides)
+	if err != nil {
+		return nil, fmt.Errorf("API_PRICE_OVERRIDES: %w", err)
+	}
 	eng := publishing.New(publishing.Deps{
 		Pool: rt.Pool, Registry: reg, Credentials: publishing.KeyringCredentials{Keys: rt.Keys}, Media: mediaSvc, Notifier: n, Log: rt.Log,
 	}, publishing.Options{
 		RealPublishingEnabled: p.AllowRealPublishing, Timeout: p.Timeout, VideoTimeout: p.VideoTimeout, MaxAttempts: p.MaxAttempts,
-		LogRetention: p.LogRetention, MediaURLTTL: rt.Cfg.Media.URLTTL,
+		LogRetention: p.LogRetention, Prices: prices, MediaURLTTL: rt.Cfg.Media.URLTTL,
 	})
 	if p.AllowRealPublishing {
 		rt.Log.Warn("ALLOW_REAL_PUBLISHING=true: accounts in publish_mode=live will post to real platforms")
 	}
 	approvals := approval.New(rt.Pool, n, eng)
-	return &Content{Storage: st, Registry: reg, Media: mediaSvc, Notifier: n, Engine: eng,
-		Integrations: integrations.New(rt.Pool, rt.Keys, nil, eng, approvals, n)}, nil
+	c := &Content{Storage: st, Registry: reg, Media: mediaSvc, Notifier: n, Engine: eng,
+		Integrations: integrations.New(rt.Pool, rt.Keys, nil, eng, approvals, n)}
+	if rt.Cfg.EnableTCAS {
+		c.TCAS = tcas.New(rt.Pool, eng, approvals, n)
+	}
+	return c, nil
 }
