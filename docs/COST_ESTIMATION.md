@@ -337,6 +337,8 @@
 
 ## 6. ฟีเจอร์ควบคุมต้นทุนที่ระบบต้องมี
 
+> สถานะโค้ด (2026-12-22): มีแล้ว — บันทึก `api_usage` และ `ai_usage`, ราคา API ที่แก้ได้ด้วย `API_PRICE_OVERRIDES`, งบ AI พร้อมเตือน 80%, `ALLOW_REAL_PUBLISHING`, Emergency Stop ที่เหลือในตารางเป็นข้อเสนอ สถานะรายข้อดู [REQUIREMENTS_STATUS.md](REQUIREMENTS_STATUS.md) ตัวเลขราคาในเอกสารนี้ตรวจเมื่อ 2026-12-21 ต้องตรวจซ้ำก่อนตัดสินใจ
+
 | ฟีเจอร์ | รายละเอียด (ข้อเสนอ) | อ้างอิง requirement |
 | --- | --- | --- |
 | ตาราง `api_usage` | บันทึกทุก call ที่มีต้นทุน: `workspace_id`, `brand_id`, `social_account_id`, `provider`, `operation` (เช่น `x.post_create_with_url`, `x.posts_read`, `line.broadcast`), `units`, `unit_cost_usd`, `cost_usd`, `cost_thb`, `fx_rate`, `price_version`, `occurred_at` · เขียนใน transaction เดียวกับ publishing attempt | §13 `api_usage`, §6.10 API Usage/API Cost |
@@ -373,7 +375,7 @@ MASTER_PROMPT §19 ข้อ 16: *ห้ามเปิดใช้บริก�
 | 13 | **AWS Budgets / CloudWatch / บริการ AWS อื่น** ที่ไม่ใช่ S3 | UNVERIFIED | การเปิดใช้ |
 | 14 | **บริการ Meta ที่อาจมีค่าใช้จ่ายในอนาคต** | ปัจจุบันฟรี (Terms 11.f ไม่รับประกัน) | ถ้า Meta ประกาศราคา ต้องขออนุมัติใหม่ |
 
-**(ข้อเสนอ)** ระบบควรมี feature flag `billing.<service>.approved` ที่ค่าเริ่มต้นเป็น `false` และ adapter ที่มีต้นทุน (X, LINE, AI) ต้องปฏิเสธการเรียกจริงจนกว่าเจ้าของจะเปิด flag พร้อมงบประมาณ
+ในโค้ด การเผยแพร่จริงถูกปิดด้วย `ALLOW_REAL_PUBLISHING=false` และโหมด `validate_only` ต่อบัญชี ส่วน AI ใช้ได้เมื่อมีคนใส่ API key และตั้งงบเอง
 
 ## 8. รายการ UNVERIFIED และสิ่งที่ต้องอัปเดต
 
