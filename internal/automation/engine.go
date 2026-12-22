@@ -61,6 +61,10 @@ type Service struct {
 	Now      func() time.Time
 	// Plans holds the limits of a hosted installation; nil (the normal case) allows everything.
 	Plans *plans.Guard
+	// Deferred makes Tick queue runs for the worker instead of running them (set in the scheduler).
+	Deferred bool
+	// Media takes the picture of an article into the brand library for drafts; optional.
+	Media MediaImporter
 
 	senderOnce sync.Once
 	events     *events.Service
@@ -73,6 +77,41 @@ func New(pool *pgxpool.Pool, keys *security.Keyring, engine Engine, approvalSvc 
 }
 
 func (s *Service) q() *store.Queries { return store.New(s.Pool) }
+
+const pictureTimeout = 20 * time.Second
+
+// MediaImporter downloads a picture into a brand library; *media.Service implements it.
+type MediaImporter interface {
+	ImportImage(ctx context.Context, workspaceID, brandID uuid.UUID, rawURL, altText string) (store.MediaAsset, error)
+}
+
+// picture is the article's picture as an attachment, or why there is none. It is fetched before the transaction of
+// the run; a picture that cannot be had leaves a draft without one, never a failed run.
+type picture struct {
+	media  []compose.Media
+	detail string
+}
+
+func (s *Service) articlePicture(ctx context.Context, a store.Automation, sit situation) picture {
+	if s.Media == nil || sit.article == nil || sit.article.FeatureImageUrl == nil || *sit.article.FeatureImageUrl == "" {
+		return picture{}
+	}
+	// The picture has its own short time: the run, and an AI text already paid for, must not be lost to it.
+	ictx, cancel := context.WithTimeout(ctx, pictureTimeout)
+	defer cancel()
+	asset, err := s.Media.ImportImage(ictx, a.WorkspaceID, a.BrandID, *sit.article.FeatureImageUrl, sit.article.Title)
+	if err != nil {
+		// The error can name internal addresses: it goes to the log, the run says only what it means.
+		slog.WarnContext(ctx, "automation: article picture not used", "automation_id", a.ID, "err", err)
+		return picture{detail: "article picture not used: it could not be fetched or is not a usable picture"}
+	}
+	m := compose.Media{AssetID: asset.ID, Kind: asset.Kind, Status: asset.Status, MimeType: asset.MimeType, SizeBytes: asset.SizeBytes, AltText: asset.AltText,
+		Crop: map[string]any{}}
+	if asset.Width != nil && asset.Height != nil {
+		m.Width, m.Height = int(*asset.Width), int(*asset.Height)
+	}
+	return picture{media: []compose.Media{m}}
+}
 
 // Event is one occurrence of a trigger. Key identifies it: the same key never runs twice for an automation.
 type Event struct {
@@ -426,13 +465,17 @@ func targetsOf(act Action, sit situation) []store.SocialAccount {
 // FormatOf is the format a text post takes on a platform.
 func FormatOf(provider string) string { return compose.DefaultFormat(provider) }
 
-func (s *Service) createDraft(ctx context.Context, q *store.Queries, a store.Automation, act Action, sit situation, w *written) (store.Post, Step, error) {
+func (s *Service) createDraft(ctx context.Context, q *store.Queries, a store.Automation, act Action, sit situation, w *written, pic picture) (store.Post, Step, error) {
 	step := Step{Type: act.Type, Status: "done"}
 	tmpl := act.Template
 	if tmpl == "" {
 		tmpl = "{{title}}\n{{url}}"
 	}
 	content := compose.Content{Caption: expand(tmpl, sit), ContentKind: "feed"}
+	if !act.AttachPicture {
+		pic = picture{}
+	}
+	var withPicture, without []uuid.UUID
 	author := posts.AuthorSystem
 	if w != nil || a.AiAuthored {
 		author = posts.AuthorAutomation // AI wrote the text: the approval rules treat the post as AI-created
@@ -454,14 +497,42 @@ func (s *Service) createDraft(ctx context.Context, q *store.Queries, a store.Aut
 		}
 		probe := content
 		probe.Targets = []compose.Target{t}
-		if _, issues := compose.Check(probe, "", true); compose.HasErrors(issues) {
+		fits := func(media []compose.Media) bool {
+			probe.Media = media
+			_, issues := compose.Check(probe, "", true)
+			return !compose.HasErrors(issues)
+		}
+		switch {
+		case len(pic.media) > 0 && fits(pic.media):
+			withPicture = append(withPicture, acct.ID)
+		case fits(nil):
+			// The picture breaks a rule of this platform: the text goes without it.
+			without = append(without, acct.ID)
+		default:
 			skipped = append(skipped, acct.Provider)
 			continue
 		}
 		content.Targets = append(content.Targets, t)
 	}
+	switch {
+	case len(without) == 0:
+		if len(withPicture) > 0 {
+			content.Media = pic.media
+		}
+	default: // only the platforms that take it get the picture
+		for _, id := range withPicture {
+			for _, m := range pic.media {
+				target := id
+				m.TargetAccountID = &target
+				content.Media = append(content.Media, m)
+			}
+		}
+	}
 	if len(skipped) > 0 {
 		step.Detail = "skipped (media or length rules): " + strings.Join(skipped, ", ")
+	}
+	if pic.detail != "" {
+		step.Detail = strings.TrimPrefix(step.Detail+"; "+pic.detail, "; ")
 	}
 	if len(content.Targets) == 0 {
 		step.Status = "skipped"
@@ -586,6 +657,10 @@ func (s *Service) execute(ctx context.Context, a store.Automation, run store.Aut
 			w, out.Issues = &res, res.issues
 		}
 	}
+	var pic picture
+	if slices.ContainsFunc(actions, func(act Action) bool { return act.Type == ActionCreateDraft && act.AttachPicture }) {
+		pic = s.articlePicture(ctx, a, sit)
+	}
 	err = db.InTx(ctx, s.Pool, func(q *store.Queries) error {
 		out.Steps, out.PostID, out.PendingSchedule = nil, nil, false
 		status := "succeeded"
@@ -613,7 +688,7 @@ func (s *Service) execute(ctx context.Context, a store.Automation, run store.Aut
 				if act.UseAI {
 					text = w
 				}
-				post, st, err := s.createDraft(ctx, q, a, act, sit, text)
+				post, st, err := s.createDraft(ctx, q, a, act, sit, text, pic)
 				if err != nil {
 					return err
 				}

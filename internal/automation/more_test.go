@@ -145,7 +145,7 @@ func TestReminderBeforeDeadline(t *testing.T) {
 		}
 	}
 	got := f.scalar("SELECT count(*)::text || '|' || min(p.status) || '|' || min(to_char(t.scheduled_at AT TIME ZONE 'Asia/Bangkok', 'HH24:MI')) || '|' || " +
-		"bool_and(p.expires_at < a.expires_at)::text || '|' || min((a.expires_at::date - t.scheduled_at::date)::text) FROM posts p JOIN post_targets t ON t.post_id = p.id JOIN articles a ON a.id = p.article_id")
+		"bool_and(p.expires_at < a.expires_at)::text || '|' || min(((a.expires_at AT TIME ZONE 'Asia/Bangkok')::date - (t.scheduled_at AT TIME ZONE 'Asia/Bangkok')::date)::text) FROM posts p JOIN post_targets t ON t.post_id = p.id JOIN articles a ON a.id = p.article_id")
 	if got != "1|SCHEDULED|09:00|true|3" {
 		t.Fatalf("reminder = %s (%s)", got, f.scalar("SELECT output FROM automation_runs WHERE automation_id = $1 LIMIT 1", rule.ID))
 	}

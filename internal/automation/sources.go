@@ -14,6 +14,7 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/kittithon-p/dream-social/internal/locales"
+	"github.com/kittithon-p/dream-social/internal/outbox"
 	"github.com/kittithon-p/dream-social/internal/platform/db"
 	"github.com/kittithon-p/dream-social/internal/platform/httpx"
 	"github.com/kittithon-p/dream-social/internal/rbac"
@@ -133,7 +134,7 @@ func (s *Service) tickOne(ctx context.Context, a store.Automation) error {
 	}
 	var errs []error
 	for _, ev := range events {
-		errs = append(errs, s.Fire(ctx, a, ev))
+		errs = append(errs, s.dispatch(ctx, a, ev))
 	}
 	return errors.Join(errs...)
 }
@@ -236,4 +237,17 @@ func (s *Service) tellNotScheduled(ctx context.Context, q *store.Queries, run st
 		params["detail_code"] = detail
 	}
 	return s.send(ctx, q, a, "automation_failed", "automation_not_scheduled", params, "/posts/"+postID.String(), rbac.PermPostsSchedule)
+}
+
+// dispatch runs a rule that time or a state set off. In the scheduler it only queues the run: a run may download and
+// decode pictures and call AI, which belongs in the worker, not next to what sends due posts.
+func (s *Service) dispatch(ctx context.Context, a store.Automation, ev Event) error {
+	if !s.Deferred {
+		return s.Fire(ctx, a, ev)
+	}
+	if _, err := s.q().AutoGetRunByKey(ctx, store.AutoGetRunByKeyParams{AutomationID: a.ID, DedupeKey: ev.Key}); !db.IsNotFound(err) {
+		return err // already run, or the lookup failed
+	}
+	_, err := outbox.Enqueue(ctx, s.q(), &a.WorkspaceID, TopicFire, fireTask{AutomationID: a.ID, Event: ev}, time.Time{})
+	return err
 }

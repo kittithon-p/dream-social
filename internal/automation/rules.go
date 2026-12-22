@@ -69,6 +69,9 @@ type Action struct {
 	Message    string      `json:"message,omitempty"`     // send_notification
 	WebhookID  *uuid.UUID  `json:"webhook_id,omitempty"`  // call_webhook
 	DaysBefore int         `json:"days_before,omitempty"` // create_reminder: days before the article's deadline
+	// AttachPicture puts the picture of the article on the draft (create_draft). Off unless chosen: the picture may
+	// belong to someone else.
+	AttachPicture bool `json:"attach_picture,omitempty"`
 }
 
 // Facts is what conditions are evaluated against.

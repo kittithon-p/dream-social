@@ -159,7 +159,7 @@ func (s *Service) handleFire(ctx context.Context, ev store.OutboxEvent) error {
 		return err
 	}
 	a, err := s.q().AutoGet(ctx, store.AutoGetParams{WorkspaceID: t.Event.WorkspaceID, ID: t.AutomationID})
-	if db.IsNotFound(err) || (err == nil && a.TriggerType != TriggerWebhook) {
+	if db.IsNotFound(err) || (err == nil && a.TriggerType != t.Event.Trigger) {
 		return nil
 	}
 	if err != nil {

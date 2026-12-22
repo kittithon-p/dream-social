@@ -92,6 +92,7 @@ func (rt *Runtime) BuildContent(ctx context.Context) (*Content, error) {
 	c.AI = ai.NewWithAllowlist(rt.Pool, rt.Keys, n, rt.Cfg.AIAllowedPrivateHosts)
 	c.Automation = automation.New(rt.Pool, rt.Keys, eng, approvals, n, c.AI)
 	c.AI.Plans, c.Automation.Plans, c.Integrations.Plans = guard, guard, guard
+	c.Automation.Media = mediaSvc
 	c.Integrations.OnArticle(c.Automation.OnArticle)
 	if rt.Cfg.EnableTCAS {
 		c.TCAS = tcas.New(rt.Pool, eng, approvals, n)

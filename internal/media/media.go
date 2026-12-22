@@ -23,6 +23,7 @@ import (
 	"github.com/kittithon-p/dream-social/internal/outbox"
 	"github.com/kittithon-p/dream-social/internal/plans"
 	"github.com/kittithon-p/dream-social/internal/platform/httpx"
+	"github.com/kittithon-p/dream-social/internal/platform/safehttp"
 	"github.com/kittithon-p/dream-social/internal/platform/storage"
 	"github.com/kittithon-p/dream-social/internal/rbac"
 	"github.com/kittithon-p/dream-social/internal/store"
@@ -78,7 +79,9 @@ type Service struct {
 	// Plans holds the limits of a hosted installation; nil (the normal case) allows everything.
 	Plans *plans.Guard
 	now   func() time.Time
-	slot  chan struct{} // held while converting
+	// Fetcher downloads imported pictures; nil uses the protected defaults. Tests set it.
+	Fetcher *safehttp.Client
+	slot    chan struct{} // held while converting
 	// imageSlot is held while a picture is decoded; decoding is a test hook called while it is held.
 	imageSlot chan struct{}
 	decoding  func() (done func())
