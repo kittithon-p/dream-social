@@ -166,7 +166,7 @@
     "autosave": {
       "idle": "Belum disimpan",
       "saving": "Menyimpan otomatis…",
-      "saved": "Draf disimpan {time}",
+      "saved": "Disimpan {time}",
       "dirty": "Ada perubahan belum disimpan",
       "error": "Simpan otomatis gagal",
       "paused": "Simpan otomatis mati untuk status ini (mengedit akan mengulang persetujuan). Simpan jika sudah siap."
@@ -206,7 +206,8 @@
       "accountsRequired": "Pilih minimal satu akun tujuan",
       "linkInvalid": "Tautan harus diawali http:// atau https://",
       "captionRequired": "Tulis keterangan atau lampirkan minimal satu media"
-    }
+    },
+    "awaitingApproval": "Menunggu peninjau. Anda bisa menjadwalkan atau menerbitkan setelah disetujui."
   },
   "scheduleDialog": {
     "title": "Jadwalkan postingan",
@@ -371,7 +372,8 @@
     "notDraggable": "Hanya postingan terjadwal atau dijeda yang bisa dipindahkan",
     "keyboardHint": "Pengguna keyboard: buka postingan lalu pakai “Jadwalkan ulang” di detailnya.",
     "loadingRange": "Memuat rentang ini…",
-    "noEvents": "Tidak ada postingan untuk ditampilkan"
+    "noEvents": "Tidak ada postingan untuk ditampilkan",
+    "more": "+{count} lagi"
   },
   "queuePage": {
     "title": "Antrean",
@@ -451,6 +453,7 @@
   "mediaPage": {
     "title": "Pustaka media",
     "subtitle": "Gambar dan video per merek. Jenis file asli diperiksa, gambar mini dibuat, dan duplikat ditandai.",
+    "chooseBrand": "Pilih merek",
     "selectBrand": "Pilih merek di filter atas untuk mengelola medianya.",
     "upload": "Unggah",
     "dropzone": "Seret file ke sini, atau tekan untuk memilih file",
@@ -519,7 +522,9 @@
     "warnings": {
       "transcoder_not_responding": "Video ini menunggu dikonversi, tetapi tidak ada transcoder yang berjalan. Jalankan dengan: docker compose --profile video up -d"
     },
-    "needsAttention": "Perlu perhatian"
+    "needsAttention": "Perlu perhatian",
+    "purgeDays": "File dihapus permanen setelah {days, plural, other {# hari}}.",
+    "purgeHours": "File dihapus permanen setelah {hours, plural, other {# jam}}."
   },
   "campaigns": {
     "title": "Kampanye",
@@ -645,7 +650,9 @@
       "reels_short": "Reels/Shorts",
       "stories": "Stories",
       "first_comment": "Komentar pertama"
-    }
+    },
+    "testAccount": "Akun uji",
+    "testAccountNote": "Akun uji hanya menerbitkan di dalam {app}. Tidak ada yang sampai ke platform asli."
   },
   "oauthCallback": {
     "title": "Hubungkan akun {platform}",
@@ -743,7 +750,7 @@
   },
   "gettingStarted": {
     "title": "Memulai",
-    "intro": "Tiga langkah dan Anda sudah bisa menerbitkan.",
+    "intro": "Empat langkah menuju postingan pertama Anda yang terbit.",
     "done": "Selesai",
     "mockHint": "Belum punya aplikasi platform? Buat akun simulasi untuk mencoba semuanya tanpa memposting ke mana pun.",
     "askAdmin": "Minta admin ruang kerja melakukan langkah ini.",
@@ -762,6 +769,11 @@
         "title": "Tulis postingan pertama",
         "body": "Tulis sekali, sesuaikan per platform, lalu jadwalkan.",
         "action": "Tulis postingan"
+      },
+      "publish": {
+        "title": "Terbitkan postingan pertama Anda",
+        "body": "Buka postingan dan terbitkan ke akun uji untuk melihat seluruh alurnya. Jika merek mewajibkan persetujuan, ajukan dan setujui dulu.",
+        "action": "Buka draf saya"
       }
     }
   },
@@ -796,14 +808,16 @@
       "wordpress": "WordPress",
       "custom_cms": "CMS khusus",
       "rss": "Feed RSS / Atom",
-      "generic_webhook": "Webhook"
+      "generic_webhook": "Webhook",
+      "google_sheets": "Google Sheets"
     },
     "typeHints": {
       "ghost": "Memakai Ghost Admin API dan webhook Ghost.",
       "wordpress": "Membaca postingan lewat WordPress REST API; webhook ditandatangani oleh Anda.",
       "custom_cms": "CMS Anda mengirim webhook bertanda tangan.",
       "rss": "Diperiksa berkala. Pemeriksaan pertama hanya mencatat yang sudah ada.",
-      "generic_webhook": "Sistem apa pun yang bisa mengirim permintaan bertanda tangan."
+      "generic_webhook": "Sistem apa pun yang bisa mengirim permintaan bertanda tangan.",
+      "google_sheets": "Membaca baris sheet dan membuat draf dari baris baru. Tidak ada yang terbit sendiri."
     },
     "fields": {
       "name": "Nama",
@@ -811,7 +825,10 @@
       "admin_api_key": "Admin API key",
       "username": "Nama pengguna",
       "app_password": "Application password",
-      "poll_minutes": "Periksa setiap (menit)"
+      "poll_minutes": "Periksa setiap (menit)",
+      "spreadsheet_id": "Alamat atau ID sheet",
+      "range": "Tab atau rentang",
+      "service_account": "Kunci akun layanan (JSON)"
     },
     "keepSecret": "Kosongkan untuk mempertahankan nilai tersimpan.",
     "created": "Sumber ditambahkan",
@@ -866,7 +883,52 @@
     "article": "Artikel",
     "openOriginal": "Buka asli",
     "writePost": "Tulis postingan",
-    "notLinked": "Postingan baru tidak terhubung ke artikel ini, jadi perubahan artikel nanti tidak memengaruhinya."
+    "notLinked": "Postingan baru tidak terhubung ke artikel ini, jadi perubahan artikel nanti tidak memengaruhinya.",
+    "fieldHints": {
+      "spreadsheet_id": "Tempel alamat dari browser Anda.",
+      "range": "Kosongkan untuk tab pertama.",
+      "service_account": "Buat di Google Cloud, lalu bagikan sheet ke alamat e-mailnya."
+    },
+    "keyFile": "Pilih file kunci",
+    "shareWith": "Bagikan sheet (akses lihat) ke",
+    "draftAccounts": "Buat draf untuk akun ini",
+    "draftAccountsHint": "Jika tidak ada yang dipilih, baris hanya ditambahkan ke Artikel.",
+    "syncSheet": "Periksa sheet sekarang",
+    "sheet": {
+      "turnOn": "Pratinjau dan aktifkan",
+      "look": "Pratinjau",
+      "title": "Pratinjau Google Sheet",
+      "intro": "Melihat tidak mengubah apa pun. Tentukan arti tiap kolom, periksa barisnya, lalu aktifkan.",
+      "mapping": "Kolom",
+      "none": "Tidak dipakai",
+      "fields": {
+        "key": "ID unik",
+        "title": "Judul",
+        "text": "Teks",
+        "url": "Tautan",
+        "tags": "Tag",
+        "expires_at": "Tanggal kedaluwarsa",
+        "image_url": "Alamat gambar"
+      },
+      "check": "Simpan kolom dan pratinjau",
+      "needKeyTitle": "Pilih kolom untuk ID unik dan judul.",
+      "summary": "{total, plural, other {# baris}} · {new} baru · {changed} berubah · {invalid} dilewati",
+      "row": "Baris",
+      "state": "Yang terjadi",
+      "states": {
+        "new": "Baru",
+        "changed": "Berubah",
+        "unchanged": "Sudah diimpor",
+        "invalid": "Dilewati"
+      },
+      "firstRows": "Baris-baris pertama ditampilkan.",
+      "which": "Baris mana yang harus jadi draf?",
+      "later": "Hanya baris yang ditambahkan mulai sekarang",
+      "existing": "Juga {count, plural, other {# baris}} yang sudah ada",
+      "perCheck": "Paling banyak {count} draf dibuat per pemeriksaan; sisanya menyusul.",
+      "activate": "Aktifkan",
+      "activated": "Sheet sudah aktif"
+    }
   },
   "notifications": {
     "title": "Notifikasi",
@@ -1142,7 +1204,10 @@
       "invalid_idempotency_key": "Idempotency-Key harus 8 sampai 255 karakter.",
       "no_content": "Postingan tidak punya konten.",
       "person_required": "Data penerimaan harus diperiksa oleh orang yang sudah masuk.",
-      "data_changed": "Data berubah setelah Anda membukanya. Silakan periksa lagi."
+      "data_changed": "Data berubah setelah Anda membukanya. Silakan periksa lagi.",
+      "all_brands_required": "Hanya orang dengan akses ke semua merek yang dapat berlangganan untuk semua merek.",
+      "webhook_limit": "Satu ruang kerja paling banyak punya {max} webhook peristiwa.",
+      "webhook_disabled": "Webhook ini dimatikan. Aktifkan dulu."
     },
     "google": {
       "google_disabled": "Masuk dengan Google tidak diaktifkan.",
@@ -1811,7 +1876,51 @@
     "website.update": "Memperbarui situs web",
     "website.delete": "Menghapus situs web",
     "workspace.create": "Membuat ruang kerja",
-    "workspace.update": "Memperbarui ruang kerja"
+    "workspace.update": "Memperbarui ruang kerja",
+    "ai_provider.create": "Menambah penyedia AI",
+    "ai_provider.update": "Mengubah penyedia AI",
+    "ai_provider.delete": "Menghapus penyedia AI",
+    "apikey.revoke": "Mencabut kunci API",
+    "article.published": "Sebuah artikel terbit",
+    "article.updated": "Sebuah artikel diubah",
+    "article.unpublished": "Sebuah artikel ditarik",
+    "article.deleted": "Sebuah artikel dihapus",
+    "article.import": "Mengimpor artikel",
+    "auth.register_requested": "Meminta mendaftar",
+    "automation.create": "Membuat aturan otomatisasi",
+    "automation.update": "Mengubah aturan otomatisasi",
+    "automation.delete": "Menghapus aturan otomatisasi",
+    "automation.active": "Melanjutkan aturan otomatisasi",
+    "automation.paused": "Menjeda aturan otomatisasi",
+    "automation.run": "Aturan otomatisasi berjalan",
+    "automation.rotate_secret": "Membuat rahasia webhook baru untuk aturan",
+    "automation.update_post": "Aturan menulis ulang postingan",
+    "automation.webhook_received": "Aturan menerima webhook",
+    "integration.create": "Menambah sumber konten",
+    "integration.update": "Mengubah sumber konten",
+    "integration.delete": "Menghapus sumber konten",
+    "integration.activate": "Mengaktifkan sumber konten",
+    "integration.rotate_secret": "Membuat rahasia webhook baru untuk sumber",
+    "integration.revoke_secret": "Mencabut rahasia lama sumber",
+    "integration.webhook_rejected": "Menolak webhook",
+    "tcas.created": "Menambah program TCAS",
+    "tcas.updated": "Mengubah program TCAS",
+    "tcas.cancelled": "Program TCAS dibatalkan",
+    "tcas.cancel": "Membatalkan program TCAS",
+    "tcas.verify": "Memeriksa program TCAS",
+    "tcas.reconcile": "Memperbarui pengingat TCAS",
+    "tcas.invalid": "Sebuah data TCAS tidak valid",
+    "user.2fa_recovery_regenerate": "Membuat kode pemulihan baru",
+    "user.2fa_reset_by_operator": "Operator mengatur ulang masuk dua faktor",
+    "webhook.create": "Menambah webhook keluar",
+    "webhook.delete": "Menghapus webhook keluar",
+    "mcp.tool": "Asisten AI memakai alat {tool}",
+    "mcp.tool_dry_run": "Asisten AI mencoba alat {tool} tanpa mengubah apa pun",
+    "webhook.enable": "Mengaktifkan kembali webhook keluar",
+    "webhook.rotate_secret": "Membuat rahasia baru untuk webhook keluar",
+    "brand.posting_schedule_update": "Mengubah jadwal posting",
+    "brand.posting_slot_create": "Menambah jam posting",
+    "brand.posting_slot_delete": "Menghapus jam posting"
   },
   "languagePicker": {
     "search": "Cari bahasa",
@@ -2425,5 +2534,265 @@
     "unverifiedNotice": "Alamat email Anda belum dikonfirmasi. Atur ulang kata sandi untuk mengonfirmasinya.",
     "unverifiedAction": "Atur ulang kata sandi",
     "notYou": "Bukan alamat Anda? Tutup halaman ini dan tidak ada yang dibuat."
+  },
+  "remainingKeys": {
+    "title": "Kunci API ini masih berfungsi",
+    "body": "Mengganti kata sandi tidak menghentikan kunci API. Cabut yang tidak Anda kenali.",
+    "meta": "{workspace} · diawali {prefix}",
+    "lastUsed": "Terakhir dipakai {at, datetime}",
+    "neverUsed": "Belum pernah dipakai",
+    "revoke": "Cabut yang dipilih",
+    "revoked": "Dicabut. {count, plural, =0 {Tidak ada kunci lain.} other {# kunci masih berfungsi.}}",
+    "later": "Daftar ini tersedia selama 30 menit. Setelahnya, kelola kunci di halaman API & MCP setelah masuk."
+  },
+  "eventWebhooks": {
+    "tab": "Webhook peristiwa",
+    "intro": "{app} dapat memberi tahu sistem Anda saat sesuatu terjadi: pesan bertanda tangan dikirim ke alamat Anda.",
+    "add": "Tambah webhook",
+    "formIntro": "Alamat menerima permintaan POST bertanda tangan untuk tiap peristiwa yang Anda pilih.",
+    "emptyTitle": "Belum ada webhook peristiwa",
+    "emptyBody": "Tambahkan satu agar situs, obrolan, atau alat otomatisasi Anda tahu apa yang terjadi pada postingan Anda.",
+    "name": "Nama",
+    "url": "Alamat (URL)",
+    "urlHint": "Harus diawali https://",
+    "brand": "Merek",
+    "allBrands": "Semua merek",
+    "events": "Peristiwa yang dikirim",
+    "create": "Buat webhook",
+    "secretTitle": "Rahasia tanda tangan",
+    "secretBody": "Salin sekarang. Hanya ditampilkan sekali ini.",
+    "signatureNote": "Setiap pesan ditandatangani dengan rahasia ini di header",
+    "secretSaved": "Saya sudah menyimpan rahasia",
+    "deliveries": "Pengiriman",
+    "noDeliveries": "Belum ada yang dikirim",
+    "ping": "Kirim peristiwa uji",
+    "pinged": "Peristiwa uji masuk antrean",
+    "enable": "Aktifkan",
+    "enabled": "Webhook diaktifkan",
+    "rotate": "Rahasia baru",
+    "rotateTitle": "Buat rahasia baru?",
+    "rotateBody": "Selama 24 jam pesan ditandatangani dengan rahasia lama dan baru, jadi Anda sempat memperbarui sistem.",
+    "delete": "Hapus",
+    "deleteTitle": "Hapus webhook ini?",
+    "deleteBody": "“{name}” tidak akan menerima apa pun lagi, dan log pengirimannya dihapus.",
+    "deleted": "Webhook dihapus",
+    "disabledFailing": "Dimatikan karena pengiriman terus gagal. Perbaiki alamatnya, lalu aktifkan.",
+    "disabledAccess": "Dimatikan karena orang yang menyiapkannya tidak lagi punya akses. Aktifkan untuk mengambil alih.",
+    "failingCount": "{count, plural, other {# percobaan gagal}} sejak",
+    "states": {
+      "on": "Aktif",
+      "failing": "Gagal",
+      "off": "Mati"
+    },
+    "statuses": {
+      "pending": "Menunggu",
+      "delivered": "Terkirim",
+      "failed": "Gagal",
+      "ignored": "Dilewati"
+    },
+    "redeliver": "Kirim ulang",
+    "redelivered": "Masuk antrean kirim ulang",
+    "attemptOk": "Diterima",
+    "attemptStatus": "Server Anda menjawab {status}",
+    "attemptUnreachable": "Server Anda tidak bisa dihubungi",
+    "noAttempts": "Belum dikirim",
+    "payload": "Isi pesan",
+    "refresh": "Muat ulang",
+    "eventNames": {
+      "ping": "Peristiwa uji",
+      "post.published": "Postingan terbit",
+      "post.failed": "Postingan gagal",
+      "post.unknown": "Hasil penerbitan tidak diketahui",
+      "post.review_requested": "Tinjauan diminta",
+      "approval.decided": "Persetujuan diputuskan"
+    }
+  },
+  "postingSchedule": {
+    "title": "Jadwal penerbitan",
+    "hint": "Kapan postingan merek ini keluar, dan kapan tidak boleh.",
+    "zone": "Waktu mengikuti zona waktu merek: {timezone}.",
+    "slots": "Jam posting",
+    "slotsHint": "“Slot kosong berikutnya” memakai ini. Akun yang punya jam sendiri hanya memakai jamnya.",
+    "noSlots": "Belum ada jam posting. Slot kosong berikutnya adalah waktu pertama yang diizinkan aturan.",
+    "allAccounts": "Semua akun",
+    "oneAccount": "Akun ini",
+    "days": "Hari",
+    "time": "Jam",
+    "account": "Akun",
+    "contentKind": "Jenis konten",
+    "anyKind": "Semua jenis",
+    "addSlot": "Tambah jam posting",
+    "removeItem": "Hapus {item}",
+    "blackouts": "Periode larangan",
+    "blackoutsHint": "Tidak ada yang dijadwalkan di dalam periode ini.",
+    "noBlackouts": "Tidak ada periode larangan.",
+    "everyDay": "Setiap hari",
+    "allDay": "Sepanjang hari",
+    "daysOrEvery": "Hari (kosong berarti setiap hari)",
+    "from": "Dari",
+    "to": "Sampai",
+    "addBlackout": "Tambah periode",
+    "sameTimes": "Jam mulai dan selesai yang sama memblokir sepanjang hari.",
+    "holidays": "Hari libur",
+    "holidaysHint": "Tanggal tanpa jadwal apa pun.",
+    "noHolidays": "Tidak ada hari libur.",
+    "holidayDate": "Tanggal",
+    "addHoliday": "Tambah hari libur",
+    "savePeriods": "Simpan periode dan hari libur",
+    "saved": "Jadwal penerbitan disimpan.",
+    "accountAction": "Aturan posting",
+    "accountTitle": "Aturan posting {name}",
+    "accountHint": "Batas ini menggantikan batas merek untuk akun ini. Periode larangan dan hari libur merek tetap berlaku.",
+    "followsBrand": "Akun ini mengikuti merek.",
+    "minInterval": "Menit antarpostingan",
+    "dailyLimit": "Postingan per hari (0 = tanpa batas)",
+    "reelsLead": "Waktu persiapan video pendek (menit)",
+    "duplicateDays": "Konten sama boleh lagi setelah (hari, 0 = tanpa cek)",
+    "blockExpired": "Jangan terbitkan konten kedaluwarsa",
+    "followBrand": "Ikuti merek lagi",
+    "saveAccount": "Simpan untuk akun ini",
+    "noFreeTime": "Tidak ditemukan waktu kosong",
+    "affected": "{count, plural, other {# postingan terjadwal jatuh}} di dalam periode larangan atau hari libur",
+    "affectedHint": "Tidak dipindahkan atau dibatalkan: tetap keluar pada waktunya kecuali Anda ubah.",
+    "untitled": "Tanpa judul"
+  },
+  "setupPage": {
+    "tab": "Pengaturan server",
+    "title": "Apa yang sudah disiapkan di server ini",
+    "intro": "Hanya orang yang menjalankan instalasi ini yang melihat halaman ini. Kata sandi atau kunci tidak ditampilkan. Ubah di lingkungan server, lalu mulai ulang.",
+    "address": "Alamat publik",
+    "states": {
+      "ok": "Siap",
+      "warning": "Periksa ini",
+      "missing": "Belum ada",
+      "off": "Dimatikan"
+    },
+    "items": {
+      "public_address": "Alamat publik",
+      "mail": "E-mail keluar",
+      "storage": "Penyimpanan media",
+      "backup": "Cadangan",
+      "worker": "Worker penerbitan",
+      "publishing": "Penerbitan ke platform asli"
+    },
+    "codes": {
+      "ok": "Tidak perlu apa-apa.",
+      "local_address": "Alamat ini hanya berfungsi di mesin ini. Setel APP_URL ke alamat yang dipakai orang agar tautan e-mail dan masuk platform berfungsi.",
+      "not_https": "Alamat tidak memakai https. Pasang proxy TLS di depan aplikasi.",
+      "not_configured": "Belum disiapkan. Undangan, atur ulang kata sandi, dan pemberitahuan tidak bisa dikirim.",
+      "test_server": "E-mail masuk ke server uji dan tidak sampai ke siapa pun.",
+      "unencrypted": "E-mail dikirim tanpa enkripsi.",
+      "local_disk": "File disimpan di disk server ini. Sertakan dalam cadangan, atau gunakan penyimpanan kompatibel S3.",
+      "storage_not_configured": "Penyimpanan objek dipilih tetapi bucket belum disetel.",
+      "never": "Belum ada cadangan tercatat. Jadwalkan scripts/ops/backup.sh.",
+      "stale": "Cadangan terakhir lebih dari dua hari.",
+      "same_machine": "Cadangan terakhir masih di mesin ini. Salin cadangan ke tempat lain (BACKUP_S3_URI).",
+      "not_running": "Tidak ada worker yang berjalan, jadi tidak ada yang akan terbit.",
+      "unreachable": "Antrean worker tidak bisa diperiksa.",
+      "test_only": "Posting ke platform asli dimatikan. Hanya akun uji yang menerbitkan.",
+      "test_accounts_allowed": "Akun uji diizinkan di server produksi."
+    },
+    "lastBackup": "Cadangan terakhir",
+    "platforms": "Aplikasi platform",
+    "platformsNote": "Platform ini memerlukan aplikasi yang Anda daftarkan di sana. Lainnya tersambung dengan data akun pengguna sendiri.",
+    "configured": "Kunci aplikasi disetel",
+    "notConfigured": "Tanpa kunci aplikasi"
+  },
+  "templates": {
+    "title": "Template",
+    "intro": "Caption yang Anda pakai berulang kali. Mulai postingan dari template di penyusun.",
+    "use": "Pakai template",
+    "useHint": "Memilih template mengisi caption, tagar, dan teks per platform.",
+    "save": "Simpan sebagai template",
+    "saveHint": "Template menyimpan caption, tagar, dan teks per platform.",
+    "name": "Nama template",
+    "shareAll": "Bagikan ke semua merek",
+    "saved": "Template disimpan",
+    "emptyTitle": "Belum ada template",
+    "emptyBody": "Simpan postingan sebagai template untuk dipakai lagi.",
+    "replaceTitle": "Ganti caption Anda?",
+    "replaceBody": "Caption yang sudah Anda tulis akan diganti dengan template.",
+    "replace": "Ganti",
+    "create": "Template baru",
+    "edit": "Ubah template",
+    "delete": "Hapus",
+    "deleteTitle": "Hapus template ini?",
+    "deleteBody": "“{name}” akan dihapus. Postingan yang dibuat darinya tidak berubah.",
+    "deleted": "Template dihapus",
+    "body": "Caption",
+    "allBrands": "Semua merek"
+  },
+  "planPage": {
+    "tab": "Paket",
+    "current": "Paket Anda: {name}",
+    "noPlan": "Tanpa paket",
+    "sources": {
+      "default": "Paket standar instalasi ini.",
+      "operator": "Ditetapkan oleh administrator instalasi ini.",
+      "subscription": "Dari langganan Anda.",
+      "lapsed": "Langganan Anda berakhir, jadi paket ini berlaku untuk sementara.",
+      "none": "Tidak ada batas untuk ruang kerja ini."
+    },
+    "unlimited": "Paket ini tanpa batas.",
+    "limitNames": {
+      "brands": "Merek",
+      "social_accounts": "Akun sosial",
+      "members": "Anggota dan undangan terbuka",
+      "scheduled_posts_per_month": "Postingan terjadwal bulan ini, per tujuan",
+      "storage_bytes": "Penyimpanan media",
+      "ai_usd_per_month": "Belanja AI bulan ini",
+      "api_calls_per_month": "Permintaan API dan klien AI bulan ini",
+      "owned_free_workspaces": "Ruang kerja milik Anda tanpa membayar"
+    },
+    "usedOf": "{used} dari {limit}",
+    "full": "Batas tercapai. Tidak ada yang dihapus atau dihentikan.",
+    "notIncluded": "Tidak termasuk dalam paket ini",
+    "featureNames": {
+      "ai": "Asisten AI",
+      "automation": "Otomatisasi",
+      "integrations": "Integrasi",
+      "api_access": "Akses API"
+    },
+    "billing": "Penagihan",
+    "subscribe": "Berlangganan {name}",
+    "manage": "Kelola pembayaran dan faktur",
+    "statuses": {
+      "active": "Langganan aktif.",
+      "trialing": "Masa uji coba.",
+      "past_due": "Pembayaran terakhir gagal.",
+      "canceled": "Langganan dibatalkan.",
+      "unpaid": "Langganan belum dibayar.",
+      "incomplete": "Pembayaran belum selesai.",
+      "incomplete_expired": "Pembayaran tidak diselesaikan tepat waktu.",
+      "paused": "Langganan dijeda."
+    },
+    "banner": {
+      "pastDue": "Pembayaran terakhir gagal. Perbarui data pembayaran agar paket Anda tetap berlaku.",
+      "pastDueUntil": "Pembayaran terakhir gagal. Paket Anda berlaku sampai {date}; perbarui data pembayaran sebelum itu.",
+      "lapsed": "Langganan Anda berakhir. Paket yang lebih kecil berlaku; tidak ada yang dihapus.",
+      "action": "Lihat paket dan tagihan"
+    },
+    "operator": {
+      "tab": "Paket (operator)",
+      "plans": "Paket",
+      "newPlan": "Paket baru",
+      "edit": "Ubah paket",
+      "formHint": "Batas kosong berarti tanpa batas.",
+      "code": "Kode",
+      "name": "Nama",
+      "priceId": "ID harga di penyedia pembayaran",
+      "limits": "Batas",
+      "noLimit": "Tanpa batas",
+      "features": "Fitur",
+      "archive": "Arsipkan",
+      "archived": "diarsipkan",
+      "archiveTitle": "Arsipkan paket ini?",
+      "archiveBody": "“{name}” tidak bisa dipilih lagi. Ruang kerja yang memakainya tetap memakainya.",
+      "saved": "Disimpan",
+      "workspaces": "Ruang kerja",
+      "search": "Cari ruang kerja",
+      "override": "Paket yang Anda tetapkan",
+      "noOverride": "Tanpa penetapan"
+    }
   }
 }
