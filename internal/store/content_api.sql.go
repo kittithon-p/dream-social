@@ -253,7 +253,7 @@ func (q *Queries) GetQueuePause(ctx context.Context, arg GetQueuePauseParams) (Q
 }
 
 const getSocialAccountByExternal = `-- name: GetSocialAccountByExternal :one
-SELECT id, workspace_id, brand_id, provider, external_account_id, instance_url, display_name, username, avatar_url, account_type, status, publish_mode, capability_flags, timezone, rate_limited_until, last_validated_at, last_error_code, connected_by, created_at, updated_at, deleted_at, next_health_check_at FROM social_accounts WHERE workspace_id = $1 AND provider = $2 AND external_account_id = $3 AND deleted_at IS NULL
+SELECT id, workspace_id, brand_id, provider, external_account_id, instance_url, display_name, username, avatar_url, account_type, status, publish_mode, capability_flags, timezone, rate_limited_until, last_validated_at, last_error_code, connected_by, created_at, updated_at, deleted_at, next_health_check_at, health_failures, health_failed_at FROM social_accounts WHERE workspace_id = $1 AND provider = $2 AND external_account_id = $3 AND deleted_at IS NULL
 `
 
 type GetSocialAccountByExternalParams struct {
@@ -288,6 +288,8 @@ func (q *Queries) GetSocialAccountByExternal(ctx context.Context, arg GetSocialA
 		&i.UpdatedAt,
 		&i.DeletedAt,
 		&i.NextHealthCheckAt,
+		&i.HealthFailures,
+		&i.HealthFailedAt,
 	)
 	return i, err
 }
@@ -687,8 +689,8 @@ func (q *Queries) UpdateMediaFolder(ctx context.Context, arg UpdateMediaFolderPa
 
 const updateSocialAccountProfile = `-- name: UpdateSocialAccountProfile :one
 UPDATE social_accounts SET display_name = $1, username = $2, avatar_url = $3,
-  account_type = $4, status = 'active', last_error_code = NULL, last_validated_at = now()
-WHERE workspace_id = $5 AND id = $6 AND deleted_at IS NULL RETURNING id, workspace_id, brand_id, provider, external_account_id, instance_url, display_name, username, avatar_url, account_type, status, publish_mode, capability_flags, timezone, rate_limited_until, last_validated_at, last_error_code, connected_by, created_at, updated_at, deleted_at, next_health_check_at
+  account_type = $4, status = 'active', last_error_code = NULL, last_validated_at = now(), health_failures = 0, health_failed_at = NULL
+WHERE workspace_id = $5 AND id = $6 AND deleted_at IS NULL RETURNING id, workspace_id, brand_id, provider, external_account_id, instance_url, display_name, username, avatar_url, account_type, status, publish_mode, capability_flags, timezone, rate_limited_until, last_validated_at, last_error_code, connected_by, created_at, updated_at, deleted_at, next_health_check_at, health_failures, health_failed_at
 `
 
 type UpdateSocialAccountProfileParams struct {
@@ -733,6 +735,8 @@ func (q *Queries) UpdateSocialAccountProfile(ctx context.Context, arg UpdateSoci
 		&i.UpdatedAt,
 		&i.DeletedAt,
 		&i.NextHealthCheckAt,
+		&i.HealthFailures,
+		&i.HealthFailedAt,
 	)
 	return i, err
 }

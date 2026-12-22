@@ -23,8 +23,31 @@ RETURNING social_accounts.id;
 SELECT EXISTS (SELECT 1 FROM queue_pauses WHERE social_account_id = @social_account_id::uuid AND paused_by_type = 'system'
   AND reason = 'account_health' AND resumed_at IS NULL AND resume_at IS NULL);
 
--- An account that works again (checked, or connected anew) gets its pause lifted; the pause job reschedules what it held.
--- name: LiftRecoveredHealthPauses :execrows
-UPDATE queue_pauses p SET resume_at = now() FROM social_accounts a
+-- An account that works again (checked, or connected anew) ends its pause; the caller reschedules what it held in the
+-- same transaction, so no held post goes out before the posting rules were applied again.
+-- name: EndRecoveredHealthPauses :many
+UPDATE queue_pauses p SET resumed_at = now() FROM social_accounts a
 WHERE p.social_account_id = a.id AND p.paused_by_type = 'system' AND p.reason = 'account_health' AND p.resumed_at IS NULL
-  AND p.resume_at IS NULL AND a.status = 'active';
+  AND a.status = 'active' AND a.deleted_at IS NULL
+RETURNING p.*;
+
+-- name: CloseHealthPauses :exec
+UPDATE queue_pauses SET resumed_at = now() WHERE social_account_id = @social_account_id::uuid AND paused_by_type = 'system'
+  AND reason = 'account_health' AND resumed_at IS NULL;
+
+-- name: LockSocialAccount :one
+SELECT * FROM social_accounts WHERE id = @id AND deleted_at IS NULL FOR UPDATE;
+
+-- name: RecordHealthFailure :one
+UPDATE social_accounts SET health_failures = LEAST(health_failures + 1, 100), health_failed_at = sqlc.arg(at_time)::timestamptz,
+  next_health_check_at = sqlc.arg(retry_at)::timestamptz
+WHERE id = @id RETURNING health_failures;
+
+-- name: ClearHealthFailures :exec
+UPDATE social_accounts SET health_failures = 0, health_failed_at = NULL WHERE id = @id;
+
+-- How one platform does right now: accounts that failed and accounts that worked since the given time.
+-- name: HealthOfProvider :one
+SELECT count(*) FILTER (WHERE health_failed_at >= sqlc.arg(since)::timestamptz) AS failing,
+  count(*) FILTER (WHERE health_failed_at IS NULL AND status = 'active' AND last_validated_at >= sqlc.arg(since)::timestamptz) AS working
+FROM social_accounts WHERE provider = @provider AND deleted_at IS NULL;

@@ -123,7 +123,7 @@ func (t *TokenRefresher) refreshLocked(ctx context.Context, q *store.Queries, pr
 	}
 	if res.Failure.Kind == social.AuthExpired || res.Failure.Kind == social.Permanent {
 		res.NeedsReconnect = true
-		return q.UpdateSocialAccountStatus(ctx, store.UpdateSocialAccountStatusParams{Status: "needs_reconnect", LastErrorCode: strPtr(CodeAuthExpired), ID: acct.ID})
+		return MarkNeedsReconnect(ctx, q, acct.ID, CodeAuthExpired)
 	}
 	return nil
 }

@@ -876,8 +876,9 @@ func (e *Engine) handleOutcome(ctx context.Context, r *run, res social.PublishRe
 			f.reason = "token_rejected_refreshing"
 			return e.finishTx(ctx, r, f)
 		}
-		if err := store.New(e.pool).UpdateSocialAccountStatus(context.WithoutCancel(ctx), store.UpdateSocialAccountStatusParams{Status: "needs_reconnect",
-			LastErrorCode: strPtr(CodeAuthExpired), ID: r.account.ID}); err != nil {
+		if err := pgx.BeginFunc(context.WithoutCancel(ctx), e.pool, func(tx pgx.Tx) error {
+			return MarkNeedsReconnect(context.WithoutCancel(ctx), store.New(tx), r.account.ID, CodeAuthExpired)
+		}); err != nil {
 			return err
 		}
 		f := base

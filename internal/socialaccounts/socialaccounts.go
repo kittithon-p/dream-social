@@ -28,6 +28,7 @@ import (
 	"github.com/kittithon-p/dream-social/internal/platform/httpx"
 	"github.com/kittithon-p/dream-social/internal/platform/ratelimit"
 	"github.com/kittithon-p/dream-social/internal/platform/security"
+	"github.com/kittithon-p/dream-social/internal/publishing"
 	"github.com/kittithon-p/dream-social/internal/rbac"
 	"github.com/kittithon-p/dream-social/internal/social"
 	"github.com/kittithon-p/dream-social/internal/store"
@@ -338,6 +339,9 @@ func (s *Service) handleDelete(w http.ResponseWriter, r *http.Request) error {
 			e := apiError(http.StatusConflict, "account_in_use", nil)
 			return e
 		}
+		if err := q.CloseHealthPauses(ctx, acct.ID); err != nil {
+			return err
+		}
 		if err := q.DeleteSocialCredential(ctx, acct.ID); err != nil {
 			return err
 		}
@@ -432,10 +436,7 @@ func (s *Service) handleValidate(w http.ResponseWriter, r *http.Request) error {
 			if err != nil {
 				return err
 			}
-			// An account that works again stops holding its posts.
-			if _, err := q.LiftRecoveredHealthPauses(ctx); err != nil {
-				return err
-			}
+			// The health job resumes what this account held, by the posting rules.
 			res.Account = s.toDTO(upd)
 		} else {
 			pe := social.AsError(verr)
@@ -458,6 +459,11 @@ func (s *Service) handleValidate(w http.ResponseWriter, r *http.Request) error {
 			if err := q.UpdateSocialAccountStatus(ctx, store.UpdateSocialAccountStatusParams{Status: status, LastErrorCode: &code, RateLimitedUntil: until,
 				LastValidatedAt: &now, ID: acct.ID}); err != nil {
 				return err
+			}
+			if status == "needs_reconnect" {
+				if err := publishing.MarkNeedsReconnect(ctx, q, acct.ID, code); err != nil {
+					return err
+				}
 			}
 			if status == "needs_reconnect" && acct.Status != "needs_reconnect" && s.Notifier != nil {
 				if _, err := s.Notifier.AccountDisconnected(ctx, q, a.WorkspaceID, acct.BrandID, acct.ID, acct.DisplayName, string(pe.Kind)); err != nil {

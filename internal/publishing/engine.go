@@ -14,6 +14,7 @@ import (
 	"log/slog"
 	"math/big"
 	"os"
+	"sync"
 	"time"
 
 	"github.com/google/uuid"
@@ -211,10 +212,12 @@ type Engine struct {
 	tokens   *TokenRefresher
 	media    MediaResolver
 	notifier Notifier
-	log      *slog.Logger
-	sched    *scheduling.Service
-	plans    *plans.Guard
-	opt      Options
+	// outages remembers which platform refusals were already reported (provider and day).
+	outages sync.Map
+	log     *slog.Logger
+	sched   *scheduling.Service
+	plans   *plans.Guard
+	opt     Options
 	// Test hooks: beforeProvider runs after the attempt is written, afterProvider right after the provider returned
 	// (a panic there simulates a worker crash mid-publish).
 	beforeProvider func(r *run) error

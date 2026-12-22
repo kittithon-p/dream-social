@@ -81,10 +81,24 @@ func TestAccountHealthCheck(t *testing.T) {
 	p := e.f.Post(t, e.spec(acct))
 	e.publishNow(p) // queued, not yet sent
 
-	// The permission is gone: flagged, held, and told once.
+	// One refusal, then fine: nothing happens.
+	answer = &social.Error{Kind: social.AuthExpired, Code: "token_invalid"}
+	due()
+	run()
+	answer = nil
+	due()
+	run()
+	if status(acct.ID) != "active" || count("SELECT count(*) FROM queue_pauses") != 0 || count("SELECT count(*) FROM notifications") != 0 {
+		t.Fatal("one refusal flagged the account")
+	}
+
+	// The permission is gone: flagged after the second refusal in a row, held, and told once.
 	answer = &social.Error{Kind: social.Permanent, Code: "missing_permission"}
 	due()
 	run()
+	if status(acct.ID) != "active" {
+		t.Fatal("flagged by the first refusal")
+	}
 	due()
 	run()
 	if status(acct.ID) != "error" {
@@ -118,5 +132,63 @@ func TestAccountHealthCheck(t *testing.T) {
 	}
 	if status(paid.ID) != "active" || count("SELECT count(*) FROM social_accounts WHERE provider = 'x' AND last_validated_at IS NOT NULL") != 0 {
 		t.Fatal("a paid platform was checked")
+	}
+}
+
+func TestAPlatformThatRefusesEveryoneFlagsNobody(t *testing.T) {
+	var answer error = &social.Error{Kind: social.Permanent, Code: "http_403"}
+	calls := 0
+	e := newEnv(t, Options{}, checked{err: &answer, calls: &calls})
+	for range 5 {
+		a := e.account(social.Mastodon, "validate_only")
+		if err := (KeyringCredentials{Keys: e.keys}).SaveCredential(e.ctx, e.q, e.f.WorkspaceID, a.ID, "oauth2", social.Credential{AccessToken: "t"}); err != nil {
+			t.Fatal(err)
+		}
+	}
+	for range 3 {
+		e.f.Exec(t, "UPDATE social_accounts SET next_health_check_at = $1", e.eng.now().Add(-time.Minute))
+		if err := e.eng.CheckAccounts(e.ctx); err != nil {
+			t.Fatal(err)
+		}
+	}
+	var flagged, pauses int
+	err := e.f.Pool.QueryRow(e.ctx, "SELECT (SELECT count(*) FROM social_accounts WHERE status <> 'active'), (SELECT count(*) FROM queue_pauses)").Scan(&flagged, &pauses)
+	if err != nil || flagged != 0 || pauses != 0 || calls != 15 {
+		t.Fatalf("flagged %d, pauses %d, calls %d, %v", flagged, pauses, calls, err)
+	}
+}
+
+// replaced answers that the token is refused, after the account was connected anew.
+type replaced struct {
+	checked
+	reconnect func()
+}
+
+func (r replaced) ValidateAccount(context.Context, social.Credential, social.Account) (social.AccountInfo, error) {
+	r.reconnect()
+	return social.AccountInfo{}, &social.Error{Kind: social.AuthExpired, Code: "token_invalid"}
+}
+
+func TestAnAnswerAboutAReplacedConnectionIsDropped(t *testing.T) {
+	var e *env
+	var id uuid.UUID
+	e = newEnv(t, Options{}, replaced{reconnect: func() {
+		if err := (KeyringCredentials{Keys: e.keys}).SaveCredential(e.ctx, e.q, e.f.WorkspaceID, id, "oauth2", social.Credential{AccessToken: "new"}); err != nil {
+			t.Error(err)
+		}
+	}})
+	id = e.account(social.Mastodon, "validate_only").ID
+	for range 2 {
+		if err := (KeyringCredentials{Keys: e.keys}).SaveCredential(e.ctx, e.q, e.f.WorkspaceID, id, "oauth2", social.Credential{AccessToken: "old"}); err != nil {
+			t.Fatal(err)
+		}
+		e.f.Exec(t, "UPDATE social_accounts SET next_health_check_at = $1", e.eng.now().Add(-time.Minute))
+		if err := e.eng.CheckAccounts(e.ctx); err != nil {
+			t.Fatal(err)
+		}
+	}
+	var failures int
+	if err := e.f.Pool.QueryRow(e.ctx, "SELECT health_failures FROM social_accounts WHERE id = $1", id).Scan(&failures); err != nil || failures != 0 {
+		t.Fatalf("an old answer was kept: %d %v", failures, err)
 	}
 }

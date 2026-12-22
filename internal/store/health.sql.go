@@ -53,6 +53,68 @@ func (q *Queries) ClaimDueHealthChecks(ctx context.Context, arg ClaimDueHealthCh
 	return items, nil
 }
 
+const clearHealthFailures = `-- name: ClearHealthFailures :exec
+UPDATE social_accounts SET health_failures = 0, health_failed_at = NULL WHERE id = $1
+`
+
+func (q *Queries) ClearHealthFailures(ctx context.Context, id uuid.UUID) error {
+	_, err := q.db.Exec(ctx, clearHealthFailures, id)
+	return err
+}
+
+const closeHealthPauses = `-- name: CloseHealthPauses :exec
+UPDATE queue_pauses SET resumed_at = now() WHERE social_account_id = $1::uuid AND paused_by_type = 'system'
+  AND reason = 'account_health' AND resumed_at IS NULL
+`
+
+func (q *Queries) CloseHealthPauses(ctx context.Context, socialAccountID uuid.UUID) error {
+	_, err := q.db.Exec(ctx, closeHealthPauses, socialAccountID)
+	return err
+}
+
+const endRecoveredHealthPauses = `-- name: EndRecoveredHealthPauses :many
+UPDATE queue_pauses p SET resumed_at = now() FROM social_accounts a
+WHERE p.social_account_id = a.id AND p.paused_by_type = 'system' AND p.reason = 'account_health' AND p.resumed_at IS NULL
+  AND a.status = 'active' AND a.deleted_at IS NULL
+RETURNING p.id, p.workspace_id, p.brand_id, p.social_account_id, p.content_kind, p.reason, p.is_emergency, p.paused_by_type, p.paused_by_user_id, p.paused_at, p.resume_at, p.resumed_at, p.resumed_by
+`
+
+// An account that works again (checked, or connected anew) ends its pause; the caller reschedules what it held in the
+// same transaction, so no held post goes out before the posting rules were applied again.
+func (q *Queries) EndRecoveredHealthPauses(ctx context.Context) ([]QueuePause, error) {
+	rows, err := q.db.Query(ctx, endRecoveredHealthPauses)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []QueuePause{}
+	for rows.Next() {
+		var i QueuePause
+		if err := rows.Scan(
+			&i.ID,
+			&i.WorkspaceID,
+			&i.BrandID,
+			&i.SocialAccountID,
+			&i.ContentKind,
+			&i.Reason,
+			&i.IsEmergency,
+			&i.PausedByType,
+			&i.PausedByUserID,
+			&i.PausedAt,
+			&i.ResumeAt,
+			&i.ResumedAt,
+			&i.ResumedBy,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const hasHealthPause = `-- name: HasHealthPause :one
 SELECT EXISTS (SELECT 1 FROM queue_pauses WHERE social_account_id = $1::uuid AND paused_by_type = 'system'
   AND reason = 'account_health' AND resumed_at IS NULL AND resume_at IS NULL)
@@ -65,19 +127,64 @@ func (q *Queries) HasHealthPause(ctx context.Context, socialAccountID uuid.UUID)
 	return exists, err
 }
 
-const liftRecoveredHealthPauses = `-- name: LiftRecoveredHealthPauses :execrows
-UPDATE queue_pauses p SET resume_at = now() FROM social_accounts a
-WHERE p.social_account_id = a.id AND p.paused_by_type = 'system' AND p.reason = 'account_health' AND p.resumed_at IS NULL
-  AND p.resume_at IS NULL AND a.status = 'active'
+const healthOfProvider = `-- name: HealthOfProvider :one
+SELECT count(*) FILTER (WHERE health_failed_at >= $1::timestamptz) AS failing,
+  count(*) FILTER (WHERE health_failed_at IS NULL AND status = 'active' AND last_validated_at >= $1::timestamptz) AS working
+FROM social_accounts WHERE provider = $2 AND deleted_at IS NULL
 `
 
-// An account that works again (checked, or connected anew) gets its pause lifted; the pause job reschedules what it held.
-func (q *Queries) LiftRecoveredHealthPauses(ctx context.Context) (int64, error) {
-	result, err := q.db.Exec(ctx, liftRecoveredHealthPauses)
-	if err != nil {
-		return 0, err
-	}
-	return result.RowsAffected(), nil
+type HealthOfProviderParams struct {
+	Since    time.Time `json:"since"`
+	Provider string    `json:"provider"`
+}
+
+type HealthOfProviderRow struct {
+	Failing int64 `json:"failing"`
+	Working int64 `json:"working"`
+}
+
+// How one platform does right now: accounts that failed and accounts that worked since the given time.
+func (q *Queries) HealthOfProvider(ctx context.Context, arg HealthOfProviderParams) (HealthOfProviderRow, error) {
+	row := q.db.QueryRow(ctx, healthOfProvider, arg.Since, arg.Provider)
+	var i HealthOfProviderRow
+	err := row.Scan(&i.Failing, &i.Working)
+	return i, err
+}
+
+const lockSocialAccount = `-- name: LockSocialAccount :one
+SELECT id, workspace_id, brand_id, provider, external_account_id, instance_url, display_name, username, avatar_url, account_type, status, publish_mode, capability_flags, timezone, rate_limited_until, last_validated_at, last_error_code, connected_by, created_at, updated_at, deleted_at, next_health_check_at, health_failures, health_failed_at FROM social_accounts WHERE id = $1 AND deleted_at IS NULL FOR UPDATE
+`
+
+func (q *Queries) LockSocialAccount(ctx context.Context, id uuid.UUID) (SocialAccount, error) {
+	row := q.db.QueryRow(ctx, lockSocialAccount, id)
+	var i SocialAccount
+	err := row.Scan(
+		&i.ID,
+		&i.WorkspaceID,
+		&i.BrandID,
+		&i.Provider,
+		&i.ExternalAccountID,
+		&i.InstanceUrl,
+		&i.DisplayName,
+		&i.Username,
+		&i.AvatarUrl,
+		&i.AccountType,
+		&i.Status,
+		&i.PublishMode,
+		&i.CapabilityFlags,
+		&i.Timezone,
+		&i.RateLimitedUntil,
+		&i.LastValidatedAt,
+		&i.LastErrorCode,
+		&i.ConnectedBy,
+		&i.CreatedAt,
+		&i.UpdatedAt,
+		&i.DeletedAt,
+		&i.NextHealthCheckAt,
+		&i.HealthFailures,
+		&i.HealthFailedAt,
+	)
+	return i, err
 }
 
 const planNewHealthChecks = `-- name: PlanNewHealthChecks :execrows
@@ -94,4 +201,23 @@ func (q *Queries) PlanNewHealthChecks(ctx context.Context, atTime time.Time) (in
 		return 0, err
 	}
 	return result.RowsAffected(), nil
+}
+
+const recordHealthFailure = `-- name: RecordHealthFailure :one
+UPDATE social_accounts SET health_failures = LEAST(health_failures + 1, 100), health_failed_at = $1::timestamptz,
+  next_health_check_at = $2::timestamptz
+WHERE id = $3 RETURNING health_failures
+`
+
+type RecordHealthFailureParams struct {
+	AtTime  time.Time `json:"at_time"`
+	RetryAt time.Time `json:"retry_at"`
+	ID      uuid.UUID `json:"id"`
+}
+
+func (q *Queries) RecordHealthFailure(ctx context.Context, arg RecordHealthFailureParams) (int16, error) {
+	row := q.db.QueryRow(ctx, recordHealthFailure, arg.AtTime, arg.RetryAt, arg.ID)
+	var health_failures int16
+	err := row.Scan(&health_failures)
+	return health_failures, err
 }

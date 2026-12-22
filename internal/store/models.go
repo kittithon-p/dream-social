@@ -870,6 +870,8 @@ type SocialAccount struct {
 	UpdatedAt         time.Time       `json:"updated_at"`
 	DeletedAt         *time.Time      `json:"deleted_at"`
 	NextHealthCheckAt *time.Time      `json:"next_health_check_at"`
+	HealthFailures    int16           `json:"health_failures"`
+	HealthFailedAt    *time.Time      `json:"health_failed_at"`
 }
 
 type SocialAccountLock struct {
