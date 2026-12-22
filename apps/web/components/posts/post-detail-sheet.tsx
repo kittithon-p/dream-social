@@ -259,7 +259,7 @@ export function PostDetailContent({ detail, onClose }: { detail: PostDetail; onC
 
       {overdue ? (
         <OverdueNotice
-          text={codeText(dict.statusReasons, overdue.status_reason_code, overdue.status_reason_params, dict) ?? overdue.status_reason ?? ''}
+          text={codeText(dict.statusReasons, overdue.status_reason_code, overdue.status_reason_params, dict) ?? overdue.status_reason ?? dict.overdue.waiting}
           busy={busy}
           onPublish={() => setConfirm('publish')}
           onReschedule={() => setScheduleOpen(true)}

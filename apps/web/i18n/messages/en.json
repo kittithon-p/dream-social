@@ -2873,7 +2873,8 @@
     }
   },
   "overdue": {
-    "newTime": "Give it a new time"
+    "newTime": "Give it a new time",
+    "waiting": "This post is late and waits for your decision."
   },
   "deletePublished": {
     "action": "Delete from {platform}",

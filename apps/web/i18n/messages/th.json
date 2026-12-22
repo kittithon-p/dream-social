@@ -2873,7 +2873,8 @@
     }
   },
   "overdue": {
-    "newTime": "ตั้งเวลาใหม่"
+    "newTime": "ตั้งเวลาใหม่",
+    "waiting": "โพสต์นี้เลยเวลาแล้ว รอให้คุณตัดสินใจ"
   },
   "deletePublished": {
     "action": "ลบจาก {platform}",
