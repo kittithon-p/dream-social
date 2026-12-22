@@ -745,7 +745,7 @@ func (s *Service) handleResume(w http.ResponseWriter, r *http.Request) error {
 					return err
 				}
 			}
-			if affected, err = s.Engine.ApplyResume(ctx, q, pause, req.Overdue == "publish_now"); err != nil {
+			if affected, err = s.Engine.ApplyResume(humanDecision(ctx), q, pause, req.Overdue == "publish_now"); err != nil {
 				return err
 			}
 		}

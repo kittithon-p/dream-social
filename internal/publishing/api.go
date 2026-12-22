@@ -976,7 +976,10 @@ func (e *Engine) OverduePosts(ctx context.Context, q *store.Queries, pause store
 // queue_pauses row, in the same transaction). Targets still covered by another active pause stay PAUSED; targets
 // whose time passed during the pause get the next rule-compliant time; expired content becomes EXPIRED.
 func (e *Engine) ApplyResume(ctx context.Context, q *store.Queries, pause store.QueuePause, publishNow ...bool) (int, error) {
-	return e.applyResume(ctx, q, pause, false, publishNow...)
+	// Only a person's resume decides about late posts: an API key or an AI client that resumes the queue does not.
+	// "Publish now" is an explicit choice (and needs the permission to publish).
+	direct := len(publishNow) > 0 && publishNow[0]
+	return e.applyResume(ctx, q, pause, !direct && !HumanDecision(ctx), publishNow...)
 }
 
 // LockHeldPosts locks the posts the pause holds, in id order. A caller that changes some of them before ApplyResume

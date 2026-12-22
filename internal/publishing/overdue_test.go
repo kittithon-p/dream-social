@@ -71,6 +71,23 @@ func TestAPostMoreThanADayLateWaitsForAPerson(t *testing.T) {
 	e.process(second.Targets[0].ID)
 	e.expectTarget(second.Targets[0].ID, StatusPublished)
 
+	// A resume that no person made (an API key, an AI client) decides nothing about late posts.
+	byKey := e.f.Post(t, e.spec(acct))
+	e.publishNow(byKey)
+	pause = e.pause(&acct)
+	e.process(byKey.Targets[0].ID)
+	late(byKey.Targets[0].ID, 48)
+	if err := e.tx(func(q *store.Queries) error {
+		if _, err := q.ResumeQueuePause(e.ctx, store.ResumeQueuePauseParams{WorkspaceID: e.f.WorkspaceID, ID: pause.ID}); err != nil {
+			return err
+		}
+		_, err := e.eng.ApplyResume(e.ctx, q, pause)
+		return err
+	}); err != nil {
+		t.Fatal(err)
+	}
+	held(byKey.Targets[0].ID)
+
 	// A person who resumes the queue has decided: the post gets a new time.
 	third := e.f.Post(t, e.spec(acct))
 	e.publishNow(third)
@@ -81,7 +98,7 @@ func TestAPostMoreThanADayLateWaitsForAPerson(t *testing.T) {
 		if _, err := q.ResumeQueuePause(e.ctx, store.ResumeQueuePauseParams{WorkspaceID: e.f.WorkspaceID, ID: pause.ID}); err != nil {
 			return err
 		}
-		_, err := e.eng.ApplyResume(e.ctx, q, pause)
+		_, err := e.eng.ApplyResume(WithHumanDecision(e.ctx), q, pause)
 		return err
 	}); err != nil {
 		t.Fatal(err)
@@ -99,7 +116,7 @@ func TestAPostMoreThanADayLateWaitsForAPerson(t *testing.T) {
 		if _, err := q.ResumeQueuePause(e.ctx, store.ResumeQueuePauseParams{WorkspaceID: e.f.WorkspaceID, ID: pause.ID}); err != nil {
 			return err
 		}
-		_, err := e.eng.ApplyResume(e.ctx, q, pause)
+		_, err := e.eng.ApplyResume(WithHumanDecision(e.ctx), q, pause)
 		return err
 	}); err != nil {
 		t.Fatal(err)

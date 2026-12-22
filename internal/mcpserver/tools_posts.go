@@ -421,7 +421,7 @@ func (s *Server) registerCalendarTools() {
 		run: func(ctx context.Context, g *grant, in pauseArgs) (Result, error) {
 			return s.post(ctx, g, "/queue/pause", in.body())
 		}})
-	register(s, tool[resumeArgs]{spec: queue("resume_queue", "Resume queue", "End a queue pause, including an emergency stop; overdue posts get new times."+noHuman),
+	register(s, tool[resumeArgs]{spec: queue("resume_queue", "Resume queue", "End a queue pause, including an emergency stop; posts overdue by less than a day get new times, older ones keep waiting for a person."+noHuman),
 		needsToken: always[resumeArgs], preview: s.previewResume,
 		run: func(ctx context.Context, g *grant, in resumeArgs) (Result, error) {
 			id, err := parseID("pause_id", in.PauseID)
