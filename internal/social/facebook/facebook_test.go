@@ -8,6 +8,7 @@ import (
 	"time"
 
 	"github.com/kittithon-p/dream-social/internal/social"
+	"github.com/kittithon-p/dream-social/internal/social/metagraph"
 	pt "github.com/kittithon-p/dream-social/internal/social/providertest"
 )
 
@@ -260,7 +261,8 @@ func TestOAuthExchangeReturnsPagesWithPageTokens(t *testing.T) {
 		map[string]any{"id": "2", "name": "Read only", "access_token": "pt2", "tasks": []any{"ANALYZE"}},
 	}}))
 	u := p.AuthorizeURL("st", "verifier", "https://app.example/cb")
-	if !strings.Contains(u, "/v27.0/dialog/oauth?") || !strings.Contains(u, "pages_manage_posts") || !strings.Contains(u, "state=st") {
+	if !strings.Contains(u, "/v27.0/dialog/oauth?") || !strings.Contains(u, "pages_manage_posts") || !strings.Contains(u, "state=st") ||
+		!strings.Contains(u, "business_management") || !strings.Contains(u, "auth_type=rerequest") {
 		t.Fatalf("authorize url %s", u)
 	}
 	user, accts, err := p.Exchange(context.Background(), "code1", "verifier", "https://app.example/cb")
@@ -271,6 +273,32 @@ func TestOAuthExchangeReturnsPagesWithPageTokens(t *testing.T) {
 	pt.Equal(t, "accounts", len(accts), 1)
 	pt.Equal(t, "page token", accts[0].Credential.AccessToken, "pt1")
 	pt.Equal(t, "name", accts[0].DisplayName, "SunnyBooks")
+}
+
+// Meta hides Pages of a business portfolio without business_management: the person has to learn what is missing.
+func TestExchangeSaysWhyThereIsNoPage(t *testing.T) {
+	perm := func(name, status string) map[string]any { return map[string]any{"permission": name, "status": status} }
+	for _, tc := range []struct {
+		name, code, message string
+		pages, permissions  []any
+	}{
+		{"permission declined", metagraph.NoPagesPermission, "business_management", nil, []any{perm("pages_show_list", "granted"), perm("business_management", "declined")}},
+		{"nothing granted", metagraph.NoPagesPermission, "pages_show_list, business_management", nil, nil},
+		{"no page chosen", metagraph.NoPages, "", nil, []any{perm("pages_show_list", "granted"), perm("business_management", "granted")}},
+		{"no right to post", metagraph.NoPagesRole, "", []any{map[string]any{"id": "2", "name": "Read only", "access_token": "pt2", "tasks": []any{"ANALYZE"}}}, nil},
+	} {
+		t.Run(tc.name, func(t *testing.T) {
+			s, p := setup(t)
+			s.On("GET", "/v27.0/oauth/access_token", pt.Reply(200, map[string]any{"access_token": "user", "expires_in": 3600}))
+			s.On("GET", "/v27.0/me/accounts", pt.Reply(200, map[string]any{"data": tc.pages}))
+			s.On("GET", "/v27.0/me/permissions", pt.Reply(200, map[string]any{"data": tc.permissions}))
+			_, _, err := p.Exchange(context.Background(), "code1", "", "https://app.example/cb")
+			pe := social.AsError(err)
+			if pe == nil || pe.Code != tc.code || (tc.message != "" && pe.Message != tc.message) {
+				t.Fatalf("%+v", err)
+			}
+		})
+	}
 }
 
 func TestValidateAccount(t *testing.T) {

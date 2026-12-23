@@ -120,7 +120,7 @@
 
 - ผู้ใช้ที่มี role บนแอป (Admin/Developer/Tester) ใช้ **Standard Access** ได้โดยไม่ต้องผ่าน App Review (โหมด bring-your-own-app ของเจ้าของระบบ)
 - บัญชีภายนอกต้องใช้ **Advanced Access** = App Review ทีละ permission + **Business Verification** · Meta ระบุว่าควรได้ผล *within a week* · ส่งพร้อมกันได้ไม่เกิน 3 คำขอ และไม่เกิน 15 คำขอต่อ 30 วัน (developer)
-- Permission ที่ต้องขอ: `pages_show_list`, `pages_read_engagement`, `pages_manage_posts`, `pages_manage_engagement`, `read_insights`, `pages_manage_metadata` (อาจรวม `publish_video`, `business_management`) · screencast ของ `pages_manage_posts` ต้องแสดงการสร้าง แก้ไข และลบโพสต์
+- Permission ที่ต้องขอ: `business_management` (เพจที่ผูกกับ business portfolio จะไม่ถูกส่งมาถ้าไม่มี), `pages_show_list`, `pages_read_engagement`, `pages_manage_posts`, `pages_manage_engagement`, `read_insights`, `pages_manage_metadata` (อาจรวม `publish_video`, `business_management`) · screencast ของ `pages_manage_posts` ต้องแสดงการสร้าง แก้ไข และลบโพสต์
 - ระยะเวลา Business Verification: **UNVERIFIED**
 
 **Test strategy (ไม่โพสต์สาธารณะ)**

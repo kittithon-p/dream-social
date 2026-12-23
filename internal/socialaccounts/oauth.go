@@ -5,6 +5,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"log/slog"
 	"net/http"
 	"slices"
 	"strings"
@@ -22,6 +23,7 @@ import (
 	"github.com/kittithon-p/dream-social/internal/platformapps"
 	"github.com/kittithon-p/dream-social/internal/social"
 	"github.com/kittithon-p/dream-social/internal/social/mastodon"
+	"github.com/kittithon-p/dream-social/internal/social/metagraph"
 	"github.com/kittithon-p/dream-social/internal/store"
 )
 
@@ -265,12 +267,21 @@ func (s *Service) handleCallback(w http.ResponseWriter, r *http.Request) error {
 	cancel()
 	if err != nil {
 		pe := social.AsError(err)
+		// The reason only, never the code or a token: without it nobody can tell later why a connection failed.
+		slog.WarnContext(ctx, "connecting an account failed", "provider", key, "reason", pe.Code)
+		switch pe.Code {
+		case metagraph.NoPages, metagraph.NoPagesRole, metagraph.NoInstagram:
+			return apiError(http.StatusUnprocessableEntity, pe.Code, nil)
+		case metagraph.NoPagesPermission:
+			return apiError(http.StatusUnprocessableEntity, pe.Code, map[string]any{"permissions": pe.Message})
+		}
 		e := apiError(http.StatusUnprocessableEntity, "oauth_exchange_failed", nil)
 		e.Details = map[string]string{"code": pe.Code}
 		return e
 	}
 	if len(accounts) == 0 {
-		return apiError(http.StatusUnprocessableEntity, "no_accounts", nil)
+		slog.WarnContext(ctx, "connecting an account failed", "provider", key, "reason", "no_accounts_found")
+		return apiError(http.StatusUnprocessableEntity, "no_accounts_found", nil)
 	}
 	pc := pendingConnection{Provider: key, WorkspaceID: st.WorkspaceID, BrandID: st.BrandID, UserID: p.UserID, Exp: s.now().Add(connectTTL).Unix(),
 		Credential: fromCredential(cred), Accounts: accounts, AppID: st.AppID}

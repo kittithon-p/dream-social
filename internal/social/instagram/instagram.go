@@ -23,7 +23,7 @@ import (
 type Config = adapterkit.Config
 
 // Scopes requested with Facebook Login (meta-apis.md §3.6).
-var Scopes = []string{"instagram_basic", "instagram_content_publish", "instagram_manage_comments", "instagram_manage_insights", "pages_show_list", "pages_read_engagement"}
+var Scopes = []string{"instagram_basic", "instagram_content_publish", "instagram_manage_comments", "instagram_manage_insights", "pages_show_list", "pages_read_engagement", "business_management"}
 
 // Provider is the Instagram adapter.
 type Provider struct {
@@ -51,7 +51,8 @@ func (p *Provider) graph() metagraph.Graph {
 
 // AuthorizeURL implements social.OAuthConnector (Facebook Login dialog; config_id replaces scope for Unified Login).
 func (p *Provider) AuthorizeURL(state, _ /* codeVerifier */, redirectURI string) string {
-	q := url.Values{"client_id": {p.cfg.ClientID}, "redirect_uri": {redirectURI}, "state": {state}, "response_type": {"code"}}
+	q := url.Values{"client_id": {p.cfg.ClientID}, "redirect_uri": {redirectURI}, "state": {state}, "response_type": {"code"},
+		"auth_type": {"rerequest"}} // ask again for what was declined before
 	if id := p.cfg.Extra["config_id"]; id != "" {
 		q.Set("config_id", id)
 	} else {
@@ -72,6 +73,9 @@ func (p *Provider) Exchange(ctx context.Context, code, _, redirectURI string) (s
 	if err != nil {
 		return social.Credential{}, nil, err
 	}
+	if len(pages) == 0 {
+		return social.Credential{}, nil, g.NoPagesError(ctx, user.AccessToken)
+	}
 	var out []social.AccountInfo
 	for _, pg := range pages {
 		var node struct {
@@ -91,6 +95,9 @@ func (p *Provider) Exchange(ctx context.Context, code, _, redirectURI string) (s
 		}
 		cred := social.Credential{AccessToken: token, Scopes: user.Scopes, Extra: map[string]string{"page_id": pg.ID}}
 		out = append(out, social.AccountInfo{ExternalAccountID: node.IG.ID, DisplayName: pg.Name, AccountType: "business", Credential: &cred})
+	}
+	if len(out) == 0 {
+		return social.Credential{}, nil, adapterkit.Permanent(metagraph.NoInstagram, "no Page has a professional Instagram account", nil)
 	}
 	return user, out, nil
 }

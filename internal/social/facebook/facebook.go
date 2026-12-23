@@ -24,7 +24,7 @@ import (
 type Config = adapterkit.Config
 
 // Scopes requested by Facebook Login (meta-apis.md §5.2).
-var Scopes = []string{"pages_show_list", "pages_read_engagement", "pages_manage_posts", "pages_manage_engagement", "read_insights", "pages_manage_metadata"}
+var Scopes = []string{"pages_show_list", "pages_read_engagement", "pages_manage_posts", "pages_manage_engagement", "read_insights", "pages_manage_metadata", "business_management"}
 
 const defaultVersion = "v27.0"
 
@@ -60,7 +60,8 @@ func (p *Provider) rupload(videoID string) string {
 // research notes, so the verifier is unused and the state protects the callback). With Config.Extra["config_id"]
 // (Facebook Login for Business) config_id replaces scope.
 func (p *Provider) AuthorizeURL(state, _ /* codeVerifier */, redirectURI string) string {
-	q := url.Values{"client_id": {p.cfg.ClientID}, "redirect_uri": {redirectURI}, "state": {state}, "response_type": {"code"}}
+	q := url.Values{"client_id": {p.cfg.ClientID}, "redirect_uri": {redirectURI}, "state": {state}, "response_type": {"code"},
+		"auth_type": {"rerequest"}} // ask again for what was declined before
 	if id := p.cfg.Extra["config_id"]; id != "" {
 		q.Set("config_id", id)
 		q.Set("override_default_response_type", "true")
@@ -82,6 +83,9 @@ func (p *Provider) Exchange(ctx context.Context, code, _, redirectURI string) (s
 	if err != nil {
 		return social.Credential{}, nil, err
 	}
+	if len(pages) == 0 {
+		return social.Credential{}, nil, g.NoPagesError(ctx, user.AccessToken)
+	}
 	var out []social.AccountInfo
 	for _, pg := range pages {
 		if !pg.CanCreateContent() || pg.AccessToken == "" {
@@ -89,6 +93,9 @@ func (p *Provider) Exchange(ctx context.Context, code, _, redirectURI string) (s
 		}
 		cred := social.Credential{AccessToken: pg.AccessToken, Scopes: user.Scopes}
 		out = append(out, social.AccountInfo{ExternalAccountID: pg.ID, DisplayName: pg.Name, AccountType: "page", Credential: &cred})
+	}
+	if len(out) == 0 {
+		return social.Credential{}, nil, adapterkit.Permanent(metagraph.NoPagesRole, "no Page this person may create content on", nil)
 	}
 	return user, out, nil
 }

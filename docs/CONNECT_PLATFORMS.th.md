@@ -44,8 +44,9 @@ Facebook, Instagram, Threads, X, TikTok, YouTube, LinkedIn, Pinterest และ 
 
 1. กด **Create App** เลือก use case **Manage everything on your Page** และถ้าใช้ Instagram ให้เลือก **Manage messaging and content on Instagram** ด้วย (เพิ่มแล้วลบออกไม่ได้)
 2. เปิด **Dashboard** เลือกแต่ละ use case (**Customize**) แล้วเพิ่มสิทธิ์:
-   - Facebook: `pages_show_list`, `pages_read_engagement`, `pages_manage_posts`, `pages_manage_engagement`, `pages_manage_metadata`, `read_insights`
-   - Instagram: `instagram_basic`, `instagram_content_publish`, `instagram_manage_comments`, `instagram_manage_insights`, `pages_show_list`, `pages_read_engagement`
+   - Facebook: `pages_show_list`, `pages_read_engagement`, `pages_manage_posts`, `pages_manage_engagement`, `pages_manage_metadata`, `read_insights`, `business_management`
+   - `business_management` จำเป็นถ้าเพจอยู่ใน Meta Business เพราะ[ถ้าไม่มีสิทธิ์นี้ Meta จะไม่ส่งเพจกลับมา](https://developers.facebook.com/docs/graph-api/changelog/non-versioned-changes/nvc-2023) ให้เพิ่มสิทธิ์นี้ในแอป**ก่อน**เชื่อมต่อหรือเชื่อมต่อใหม่ เพราะ Meta อาจไม่ยอมให้เข้าสู่ระบบถ้าแอปขอสิทธิ์ที่ยังไม่มี สิทธิ์นี้เข้าถึงบัญชีธุรกิจได้กว้างกว่าแค่เพจ Dream Social ใช้เพื่อหาเพจของคุณเท่านั้น ในหน้าต่างของ Meta จึงควรเลือกแบ่งปันเฉพาะธุรกิจและเพจที่ต้องใช้ ถ้าแอปจะเชื่อมบัญชีของคนอื่น อาจต้องให้ Meta ตรวจสิทธิ์นี้ด้วย
+   - Instagram: `instagram_basic`, `instagram_content_publish`, `instagram_manage_comments`, `instagram_manage_insights`, `pages_show_list`, `pages_read_engagement`, `business_management`
 3. เมนูซ้าย **Facebook Login for Business → Settings** เพิ่มที่อยู่ callback **ทั้งสองอัน** (`.../callback/facebook` และ `.../callback/instagram`) กด **Check URI** แล้ว **Save changes** ต้องตรงกันทุกตัวอักษร และแอปใหม่ต้องเป็น https
 4. เปิด **App settings → Basic** จะเห็น **App ID** และ **App Secret** วางทั้งสองใน Dream Social
 5. ใน Dream Social กดเชื่อม Facebook แล้วติ๊กเพจของคุณ

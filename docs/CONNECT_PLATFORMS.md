@@ -44,8 +44,9 @@ The platform usually remembers who is signed in in your browser.
 
 1. **Create App**. Choose the use cases **Manage everything on your Page** and, for Instagram, **Manage messaging and content on Instagram**. A use case cannot be removed later.
 2. Open **Dashboard**, select each use case (**Customize**) and add the permissions:
-   - Facebook: `pages_show_list`, `pages_read_engagement`, `pages_manage_posts`, `pages_manage_engagement`, `pages_manage_metadata`, `read_insights`
-   - Instagram: `instagram_basic`, `instagram_content_publish`, `instagram_manage_comments`, `instagram_manage_insights`, `pages_show_list`, `pages_read_engagement`
+   - Facebook: `pages_show_list`, `pages_read_engagement`, `pages_manage_posts`, `pages_manage_engagement`, `pages_manage_metadata`, `read_insights`, `business_management`
+   - `business_management` is needed for Pages that belong to a business portfolio: [without it Meta does not return them](https://developers.facebook.com/docs/graph-api/changelog/non-versioned-changes/nvc-2023). Add it **before** you connect or reconnect: Meta may refuse the sign-in when an app asks for a permission it does not have. The permission reaches the whole business portfolio, not only Pages. Dream Social uses it only to find your Pages; in Meta's window, share only the businesses and Pages you need. An app that connects other people's accounts may need Meta's review for it.
+   - Instagram: `instagram_basic`, `instagram_content_publish`, `instagram_manage_comments`, `instagram_manage_insights`, `pages_show_list`, `pages_read_engagement`, `business_management`
 3. In the left menu open **Facebook Login for Business → Settings**. Add **both** callback addresses (`.../callback/facebook` and `.../callback/instagram`), press **Check URI**, then **Save changes**. Meta requires an exact match and, for new apps, https.
 4. Open **App settings → Basic**. **App ID** and **App Secret** are there. Paste both into Dream Social.
 5. In Dream Social connect Facebook and tick your Pages.

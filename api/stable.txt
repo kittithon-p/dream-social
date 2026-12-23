@@ -79,11 +79,16 @@ error mfa_session_missing
 error mock_disabled
 error network_error
 error no_accounts
+error no_accounts_found
 error no_approval_request
 error no_article
 error no_available_slot
 error no_content
 error no_grantable_scope
+error no_instagram
+error no_pages
+error no_pages_permission
+error no_pages_role
 error no_password
 error no_pending_approval
 error no_scope_selected

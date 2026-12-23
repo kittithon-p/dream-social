@@ -13,6 +13,7 @@ import (
 	"net/url"
 	"slices"
 	"strconv"
+	"strings"
 	"time"
 
 	"github.com/kittithon-p/dream-social/internal/social"
@@ -194,6 +195,47 @@ func (g Graph) Pages(ctx context.Context, userToken string) ([]Page, error) {
 		after = page.Paging.Cursors.After
 	}
 	return out, nil
+}
+
+// Reasons for a sign-in that leaves nothing to connect; the web app has a text for each.
+const (
+	NoPages           = "no_pages"            // Facebook returned no Page at all
+	NoPagesPermission = "no_pages_permission" // permissions are missing; the message names them
+	NoPagesRole       = "no_pages_role"       // Pages, but none this person may create content on
+	NoInstagram       = "no_instagram"        // Pages, but none with a professional Instagram account
+)
+
+// ListPermissions are the permissions without which GET /me/accounts hides Pages. Pages linked to a business portfolio
+// are only returned with business_management
+// (https://developers.facebook.com/docs/graph-api/changelog/non-versioned-changes/nvc-2023, 15 September 2023).
+var ListPermissions = []string{"pages_show_list", "business_management"}
+
+// NoPagesError explains an empty list of Pages: it asks which permissions the person granted (GET /me/permissions).
+func (g Graph) NoPagesError(ctx context.Context, userToken string) error {
+	var out struct {
+		Data []struct {
+			Permission string `json:"permission"`
+			Status     string `json:"status"`
+		} `json:"data"`
+	}
+	if _, err := g.HTTP(userToken).Get(ctx, g.URL("/me/permissions"), g.Auth(nil, userToken), &out, nil); err != nil {
+		return adapterkit.Permanent(NoPages, "no Page was returned", err)
+	}
+	var granted, missing []string
+	for _, p := range out.Data {
+		if p.Status == "granted" {
+			granted = append(granted, p.Permission)
+		}
+	}
+	for _, want := range ListPermissions {
+		if !slices.Contains(granted, want) {
+			missing = append(missing, want)
+		}
+	}
+	if len(missing) > 0 {
+		return adapterkit.Permanent(NoPagesPermission, strings.Join(missing, ", "), nil)
+	}
+	return adapterkit.Permanent(NoPages, "no Page was returned", nil)
 }
 
 // DebugData is the data of GET /debug_token.

@@ -29,6 +29,12 @@ func (p pages) AuthorizeURL(state, _, _ string) string {
 	return "https://fb.invalid/oauth?client_id=" + p.app + "&state=" + url.QueryEscape(state)
 }
 func (p pages) Exchange(_ context.Context, code, _, _ string) (social.Credential, []social.AccountInfo, error) {
+	if reason, ok := strings.CutPrefix(code, "fail."); ok {
+		return social.Credential{}, nil, adapterkit.Permanent(reason, "business_management", nil)
+	}
+	if code == "empty" {
+		return social.Credential{AccessToken: "user"}, nil, nil
+	}
 	var out []social.AccountInfo
 	for _, id := range strings.Split(code, "-") {
 		// The same name under other ids: "1", "901" and "801" are all called page1.
@@ -103,6 +109,16 @@ func (e *appConnect) login(o apitest.Owner, code string, between func()) (pendin
 
 func (e *appConnect) loginTo(provider string, o apitest.Owner, code string, between func()) (pending, string) {
 	e.T.Helper()
+	res, choice, client := e.answer(provider, o, code, between)
+	if choice != "log_out_first" {
+		e.T.Fatal("login choice", choice)
+	}
+	return apitest.Data[pending](res.Expect(200)), client
+}
+
+// answer runs a connection up to our answer to the platform's redirect.
+func (e *appConnect) answer(provider string, o apitest.Owner, code string, between func()) (apitest.Resp, string, string) {
+	e.T.Helper()
 	start := o.C.Do("GET", apitest.WS(o.WS, "/social-accounts/connect/"+provider+"/start?brand_id="+o.BrandA.String()), nil).Expect(200)
 	out := apitest.Data[struct {
 		URL    string `json:"authorize_url"`
@@ -118,11 +134,23 @@ func (e *appConnect) loginTo(provider string, o apitest.Owner, code string, betw
 	if between != nil {
 		between()
 	}
-	res := o.C.Do("GET", "/api/v1/social-accounts/callback/"+provider+"?code="+code+"&state="+url.QueryEscape(u.Query().Get("state")), nil, "Cookie", socialaccounts.StateCookie+"="+cookie).Expect(200)
-	if out.Choice != "log_out_first" {
-		e.T.Fatal("login choice", out.Choice)
+	res := o.C.Do("GET", "/api/v1/social-accounts/callback/"+provider+"?code="+code+"&state="+url.QueryEscape(u.Query().Get("state")), nil, "Cookie", socialaccounts.StateCookie+"="+cookie)
+	return res, out.Choice, u.Query().Get("client_id")
+}
+
+// Somebody whose sign-in worked but gave no account has to read why, not "nothing selected".
+func TestASignInWithoutAccountsSaysWhy(t *testing.T) {
+	e := newAppConnect(t)
+	o := e.NewOwner("owner@example.com", nil)
+	e.app(o.WS, "app1")
+	for code, want := range map[string]string{"fail.no_pages": "no_pages", "fail.no_pages_role": "no_pages_role", "fail.no_instagram": "no_instagram",
+		"fail.no_pages_permission": "no_pages_permission", "fail.something_else": "oauth_exchange_failed", "empty": "no_accounts_found"} {
+		res, _, _ := e.answer(social.Facebook, o, code, nil)
+		res.ExpectErr(422, want)
+		if want == "no_pages_permission" && !strings.Contains(string(res.Body), "business_management") {
+			t.Fatal("the missing permission is not named", string(res.Body))
+		}
 	}
-	return apitest.Data[pending](res), u.Query().Get("client_id")
 }
 
 // used is the app and token publishing and refreshing would use for an account.
