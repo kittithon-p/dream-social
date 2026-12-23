@@ -14,6 +14,12 @@ updates:
       # The types must describe the Node.js we ship (24): move both together.
       - dependency-name: "@types/node"
         update-types: [version-update:semver-major]
+      # Wait for eslint-config-next: its plugins (react, jsx-a11y, import) do not declare ESLint 10, and
+      # typescript-eslint does not run on TypeScript 7. Remove these two when a release says otherwise.
+      - dependency-name: eslint
+        update-types: [version-update:semver-major]
+      - dependency-name: typescript
+        update-types: [version-update:semver-major]
   - package-ecosystem: github-actions
     directory: /
     schedule: {interval: weekly}

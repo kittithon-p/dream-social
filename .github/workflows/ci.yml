@@ -39,13 +39,17 @@ jobs:
       - name: Formatting
         run: test -z "$(gofmt -l cmd internal api db scripts apps/web/i18n | tee /dev/stderr)"
       - name: Vet
-        run: go vet $GO_PACKAGES
+        run: |
+          # shellcheck disable=SC2086 # one argument per package pattern
+          go vet $GO_PACKAGES
       - uses: golangci/golangci-lint-action@7ea8a6a1a5d2fe712d3dd4b2c555144a110eb5b6 # v10.0.0
         with:
           version: ${{ env.GOLANGCI_LINT_VERSION }}
           args: ${{ env.GO_PACKAGES }}
       - name: Known vulnerabilities in code that is called
-        run: go run "golang.org/x/vuln/cmd/govulncheck@${GOVULNCHECK_VERSION}" $GO_PACKAGES
+        run: |
+          # shellcheck disable=SC2086 # one argument per package pattern
+          go run "golang.org/x/vuln/cmd/govulncheck@${GOVULNCHECK_VERSION}" $GO_PACKAGES
 
   go-test:
     name: Go tests
@@ -66,7 +70,7 @@ jobs:
           docker run -d --name s3 -p 127.0.0.1:9000:8333 \
             -e AWS_ACCESS_KEY_ID=devaccess -e AWS_SECRET_ACCESS_KEY=devsecret123 \
             chrislusf/seaweedfs:4.59 server -s3 -dir=/data
-          for i in $(seq 1 60); do
+          for _ in $(seq 1 60); do
             [ "$(curl -s -o /dev/null -w '%{http_code}' http://127.0.0.1:9000/)" = 403 ] && exit 0
             sleep 1
           done
