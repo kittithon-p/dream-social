@@ -153,7 +153,7 @@ The containers are read-only, so pictures and videos need S3-compatible storage 
 - **CORS**, or uploads from the browser fail: allowed origin `APP_URL`, methods `GET`, `HEAD`, `PUT`, headers `Content-Type` and `Range`.
 - A lifecycle rule that deletes objects under `incoming/` after a day.
 - Files of deleted media are removed after `MEDIA_DELETED_RETENTION` (7 days).
-- Storage reached over `http://` must be listed in `CSP_MEDIA_ORIGINS`.
+- **Set `CSP_MEDIA_ORIGINS`** to the address the browser loads media from, for example `https://<account>.r2.cloudflarestorage.com` (several: separate with spaces). Without it the web app lets pictures and videos load from any https site; in production the Server setup page says so. Storage reached over `http://` must be listed.
 
 ## Backup & Restore
 

@@ -2727,7 +2727,8 @@
       "storage": "Media storage",
       "backup": "Backups",
       "worker": "Publishing worker",
-      "publishing": "Publishing to real platforms"
+      "publishing": "Publishing to real platforms",
+      "media_policy": "Media security policy"
     },
     "codes": {
       "ok": "Nothing to do.",
@@ -2744,7 +2745,8 @@
       "not_running": "No worker is running, so nothing will be published.",
       "unreachable": "The worker queue could not be checked.",
       "test_only": "Posts to real platforms are switched off. Only test accounts publish.",
-      "test_accounts_allowed": "Test accounts are allowed on a production server."
+      "test_accounts_allowed": "Test accounts are allowed on a production server.",
+      "media_origins_open": "CSP_MEDIA_ORIGINS is not set, so pictures and videos may load from any https site. List your storage address there."
     },
     "lastBackup": "Last backup",
     "platforms": "Platform apps",

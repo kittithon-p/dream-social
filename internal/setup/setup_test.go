@@ -76,6 +76,30 @@ func TestStatusSaysWhatIsMissingWithoutSecrets(t *testing.T) {
 	}
 }
 
+// Production with S3 storage should name where media may come from; the item appears only when it does not.
+func TestProductionIsToldToNameItsMediaOrigins(t *testing.T) {
+	pool := testdb.New(t)
+	app, _ := url.Parse("https://social.example.test")
+	cfg := &config.Config{AppURL: app, Env: config.EnvProduction}
+	cfg.Media = config.MediaConfig{Driver: "s3", Bucket: "media"}
+	a := &setup.API{Cfg: cfg, Pool: pool}
+	for origins, want := range map[string]string{"": "warning:media_origins_open", "*": "warning:media_origins_open",
+		"https://media.example.test": "", "http://s3.localhost:9000, https://cdn.example.test": ""} {
+		cfg.CSPMediaOrigins = origins
+		got, err := a.Status(context.Background())
+		if err != nil {
+			t.Fatal(err)
+		}
+		if states(got)["media_policy"] != want {
+			t.Errorf("CSP_MEDIA_ORIGINS=%q: %q, want %q", origins, states(got)["media_policy"], want)
+		}
+	}
+	cfg.Env, cfg.CSPMediaOrigins = config.EnvDevelopment, ""
+	if got, err := a.Status(context.Background()); err != nil || states(got)["media_policy"] != "" {
+		t.Errorf("development: %v %q", err, states(got)["media_policy"])
+	}
+}
+
 func TestOnlyASignedInSuperAdminSeesIt(t *testing.T) {
 	app, _ := url.Parse("https://social.example.test")
 	a := &setup.API{Cfg: &config.Config{AppURL: app}, Pool: testdb.New(t)}

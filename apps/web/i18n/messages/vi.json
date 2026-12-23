@@ -2727,7 +2727,8 @@
       "storage": "Lưu trữ media",
       "backup": "Sao lưu",
       "worker": "Tiến trình đăng bài",
-      "publishing": "Đăng lên nền tảng thật"
+      "publishing": "Đăng lên nền tảng thật",
+      "media_policy": "Chính sách bảo mật media"
     },
     "codes": {
       "ok": "Không cần làm gì.",
@@ -2744,7 +2745,8 @@
       "not_running": "Không có tiến trình nào đang chạy nên sẽ không có gì được đăng.",
       "unreachable": "Không kiểm tra được hàng đợi công việc.",
       "test_only": "Đăng lên nền tảng thật đang tắt. Chỉ tài khoản thử đăng bài.",
-      "test_accounts_allowed": "Máy chủ sản xuất đang cho phép tài khoản thử."
+      "test_accounts_allowed": "Máy chủ sản xuất đang cho phép tài khoản thử.",
+      "media_origins_open": "Chưa đặt CSP_MEDIA_ORIGINS nên ảnh và video có thể tải từ bất kỳ trang https nào. Hãy liệt kê địa chỉ lưu trữ của bạn."
     },
     "lastBackup": "Sao lưu gần nhất",
     "platforms": "Ứng dụng nền tảng",

@@ -8,8 +8,10 @@ import (
 	"context"
 	"net"
 	"net/http"
+	"net/url"
 	"strings"
 	"time"
+	"unicode"
 
 	"github.com/go-chi/chi/v5"
 	"github.com/hibiken/asynq"
@@ -123,6 +125,10 @@ func (a *API) Status(ctx context.Context) (Status, error) {
 		out.Items = append(out.Items, item)
 	}
 	out.Items = append(out.Items, publishing(cfg))
+	// Only listed when it needs attention: with S3 and no list of origins the web app lets media load from any https site.
+	if cfg.IsProduction() && cfg.Media.Driver == "s3" && !namesAnOrigin(cfg.CSPMediaOrigins) {
+		out.Items = append(out.Items, Item{Key: "media_policy", State: Warning, Code: "media_origins_open"})
+	}
 	for _, key := range appPlatforms {
 		configured := false
 		if a.Registry != nil {
@@ -206,6 +212,16 @@ func (a *API) backup(ctx context.Context) (Item, error) {
 		item.State, item.Code = Warning, "same_machine"
 	}
 	return item, nil
+}
+
+// namesAnOrigin reads CSP_MEDIA_ORIGINS like the web app does (apps/web/lib/csp.ts): spaces or commas, http(s) only.
+func namesAnOrigin(list string) bool {
+	for _, entry := range strings.FieldsFunc(list, func(r rune) bool { return r == ',' || unicode.IsSpace(r) }) {
+		if u, err := url.Parse(entry); err == nil && (u.Scheme == "http" || u.Scheme == "https") && u.Host != "" {
+			return true
+		}
+	}
+	return false
 }
 
 // publishing says whether posts can reach real platforms at all.

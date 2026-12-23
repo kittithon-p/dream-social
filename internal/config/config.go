@@ -42,8 +42,10 @@ type Config struct {
 	EnableTCAS            bool // optional module: Thai university admission deadlines
 	// AIAllowedPrivateHosts lists model servers on a private network that AI may call; others there stay blocked.
 	AIAllowedPrivateHosts []string
-	TrustedProxies        []netip.Prefix
-	MetricsToken          string
+	// CSPMediaOrigins is CSP_MEDIA_ORIGINS, which the web app reads; the API only reports when production leaves it open.
+	CSPMediaOrigins string
+	TrustedProxies  []netip.Prefix
+	MetricsToken    string
 	// APIKeyRateLimit is how many requests one API key may make each minute (API_KEY_RATE_LIMIT).
 	APIKeyRateLimit int
 
@@ -240,6 +242,7 @@ func Load(getenv func(string) string) (*Config, error) {
 	c.AppURL = r.url("APP_URL", "http://localhost:3000")
 	c.TrustedProxies = r.prefixes("TRUSTED_PROXIES")
 	c.AIAllowedPrivateHosts = r.list("AI_ALLOWED_PRIVATE_HOSTS")
+	c.CSPMediaOrigins = r.str("CSP_MEDIA_ORIGINS", "")
 	c.EncryptionKeys, c.EncryptionActiveKey = r.keyring("ENCRYPTION_KEYS", "ENCRYPTION_ACTIVE_KEY")
 	if c.APIKeyRateLimit < 1 {
 		r.errs = append(r.errs, errors.New("API_KEY_RATE_LIMIT must be at least 1: a key is always limited"))

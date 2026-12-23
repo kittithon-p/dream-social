@@ -2727,7 +2727,8 @@
       "storage": "媒体存储",
       "backup": "备份",
       "worker": "发布工作进程",
-      "publishing": "向真实平台发布"
+      "publishing": "向真实平台发布",
+      "media_policy": "媒体安全策略"
     },
     "codes": {
       "ok": "无需任何操作。",
@@ -2744,7 +2745,8 @@
       "not_running": "没有运行中的工作进程，因此不会发布任何内容。",
       "unreachable": "无法检查工作队列。",
       "test_only": "向真实平台发布已关闭。只有测试账号会发布。",
-      "test_accounts_allowed": "生产服务器上允许使用测试账号。"
+      "test_accounts_allowed": "生产服务器上允许使用测试账号。",
+      "media_origins_open": "未设置 CSP_MEDIA_ORIGINS，图片和视频可从任意 https 网站加载。请在此列出您的存储地址。"
     },
     "lastBackup": "最近备份",
     "platforms": "平台应用",
