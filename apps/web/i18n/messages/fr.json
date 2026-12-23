@@ -1231,7 +1231,8 @@
       "series_stopped": "Cette publication récurrente a été arrêtée et ne peut plus être modifiée.",
       "app_check_failed": "La plateforme a refusé cet identifiant et ce secret d’application. Vérifiez-les et réessayez.",
       "workspace_apps_off": "Cette installation ne permet pas aux espaces de travail d’utiliser leurs propres applications. Demandez à la personne qui la gère.",
-      "account_maybe_same": "On dirait « {name} », connecté auparavant avec une autre application. Indiquez s’il s’agit du même compte."
+      "account_maybe_same": "On dirait « {name} », connecté auparavant avec une autre application. Indiquez s’il s’agit du même compte.",
+      "account_maybe_same_hidden": "Ce compte est peut-être déjà connecté dans une marque que vous ne voyez pas. Demandez à une personne ayant accès à toutes les marques de le connecter."
     },
     "google": {
       "google_disabled": "La connexion avec Google n’est pas activée.",

@@ -1231,7 +1231,8 @@
       "series_stopped": "Dieser wiederkehrende Beitrag wurde beendet und kann nicht mehr geändert werden.",
       "app_check_failed": "Die Plattform hat diese App-ID und dieses Secret abgelehnt. Prüfe beides und versuche es erneut.",
       "workspace_apps_off": "Diese Installation erlaubt Arbeitsbereichen keine eigenen Plattform-Apps. Frag die Person, die sie betreibt.",
-      "account_maybe_same": "Das sieht nach „{name}“ aus, früher über eine andere App verbunden. Gib an, ob es dasselbe Konto ist."
+      "account_maybe_same": "Das sieht nach „{name}“ aus, früher über eine andere App verbunden. Gib an, ob es dasselbe Konto ist.",
+      "account_maybe_same_hidden": "Dieses Konto ist vielleicht schon in einer Marke verbunden, die du nicht siehst. Bitte jemanden mit Zugriff auf alle Marken, es zu verbinden."
     },
     "google": {
       "google_disabled": "Die Google-Anmeldung ist nicht aktiviert.",

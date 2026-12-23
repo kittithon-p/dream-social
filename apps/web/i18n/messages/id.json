@@ -1231,7 +1231,8 @@
       "series_stopped": "Postingan berulang ini sudah dihentikan dan tidak dapat diubah lagi.",
       "app_check_failed": "Platform menolak ID dan secret aplikasi ini. Periksa keduanya lalu coba lagi.",
       "workspace_apps_off": "Instalasi ini tidak mengizinkan ruang kerja memakai aplikasi sendiri. Tanyakan pengelolanya.",
-      "account_maybe_same": "Ini tampak seperti “{name}”, yang sebelumnya terhubung lewat aplikasi lain. Tentukan apakah ini akun yang sama."
+      "account_maybe_same": "Ini tampak seperti “{name}”, yang sebelumnya terhubung lewat aplikasi lain. Tentukan apakah ini akun yang sama.",
+      "account_maybe_same_hidden": "Akun ini mungkin sudah terhubung di merek yang tidak bisa Anda lihat. Minta orang dengan akses ke semua merek untuk menghubungkannya."
     },
     "google": {
       "google_disabled": "Masuk dengan Google tidak diaktifkan.",

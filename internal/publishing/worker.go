@@ -479,6 +479,8 @@ func (e *Engine) prepareCredential(ctx context.Context, r *run) (bool, error) {
 			return e.holdForApp(ctx, tx, r)
 		case res.Missing && !isMock:
 			return e.applyLocked(ctx, tx, r, failTarget("permanent", CodeCredentialMissing, msgNoCredential, "token_refresh"))
+		case res.Failure != nil && res.NeedsReconnect && res.Credential.AppID != nil && appRefused(res.Failure.Code):
+			return e.holdForApp(ctx, tx, r)
 		case res.Failure != nil:
 			r.refreshed = true
 			if res.NeedsReconnect {

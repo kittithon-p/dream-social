@@ -113,6 +113,18 @@ func (q *Queries) CountEnvironmentAccounts(ctx context.Context, arg CountEnviron
 	return count, err
 }
 
+const countTikTokAuditedOfApp = `-- name: CountTikTokAuditedOfApp :one
+SELECT count(*) FROM social_accounts a JOIN social_credentials c ON c.social_account_id = a.id
+WHERE c.platform_app_id = $1::uuid AND a.provider = 'tiktok' AND a.deleted_at IS NULL AND a.capability_flags->>'tiktok.direct_post_audited' = 'true'
+`
+
+func (q *Queries) CountTikTokAuditedOfApp(ctx context.Context, appID uuid.UUID) (int64, error) {
+	row := q.db.QueryRow(ctx, countTikTokAuditedOfApp, appID)
+	var count int64
+	err := row.Scan(&count)
+	return count, err
+}
+
 const countYouTubeWithoutApproval = `-- name: CountYouTubeWithoutApproval :one
 SELECT count(*) FROM social_accounts a LEFT JOIN social_credentials c ON c.social_account_id = a.id LEFT JOIN platform_apps p ON p.id = c.platform_app_id
 WHERE a.workspace_id = $1 AND a.provider = 'youtube'
@@ -515,6 +527,15 @@ type SetAccountTikTokAuditedParams struct {
 
 func (q *Queries) SetAccountTikTokAudited(ctx context.Context, arg SetAccountTikTokAuditedParams) error {
 	_, err := q.db.Exec(ctx, setAccountTikTokAudited, arg.Audited, arg.ID)
+	return err
+}
+
+const setAccountValidateOnly = `-- name: SetAccountValidateOnly :exec
+UPDATE social_accounts SET publish_mode = 'validate_only' WHERE id = $1
+`
+
+func (q *Queries) SetAccountValidateOnly(ctx context.Context, id uuid.UUID) error {
+	_, err := q.db.Exec(ctx, setAccountValidateOnly, id)
 	return err
 }
 

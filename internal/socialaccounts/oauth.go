@@ -320,7 +320,7 @@ func (s *Service) candidates(r *http.Request, st oauthState, key string, account
 			}
 		}
 		if !c.AlreadyConnected {
-			if h, ok := sameName(have, a, st.AppID); ok && visible(h.BrandID) {
+			if h, ok := sameName(key, have, a, st.AppID); ok && visible(h.BrandID) {
 				c.SameAs = &sameAccount{AccountID: h.ID, DisplayName: h.DisplayName, BrandID: h.BrandID}
 			}
 		}
@@ -329,12 +329,22 @@ func (s *Service) candidates(r *http.Request, st oauthState, key string, account
 	return out, nil
 }
 
+// idsPerApp lists the platforms that give each app its own id for the same account (TikTok's open_id). Everywhere
+// else another id is another account, whatever its name: pages, channels and organisations keep one id for all apps.
+func idsPerApp(provider string) bool { return provider == social.TikTok }
+
+func sameApp(a, b *uuid.UUID) bool {
+	return (a == nil && b == nil) || (a != nil && b != nil && *a == *b)
+}
+
 // sameName finds a connected account that looks like this one but was connected through another app. It is only ever
 // offered to the person: nothing is merged or duplicated without an answer.
-func sameName(have []store.ListAccountsWithAppRow, a social.AccountInfo, app *uuid.UUID) (store.ListAccountsWithAppRow, bool) {
+func sameName(provider string, have []store.ListAccountsWithAppRow, a social.AccountInfo, app *uuid.UUID) (store.ListAccountsWithAppRow, bool) {
+	if !idsPerApp(provider) {
+		return store.ListAccountsWithAppRow{}, false
+	}
 	for _, h := range have {
-		sameApp := (h.AppID == nil && app == nil) || (h.AppID != nil && app != nil && *h.AppID == *app)
-		if sameApp || h.ExternalAccountID == a.ExternalAccountID {
+		if sameApp(h.AppID, app) || h.ExternalAccountID == a.ExternalAccountID {
 			continue
 		}
 		if a.Username != "" && h.Username != nil && strings.EqualFold(*h.Username, a.Username) ||
@@ -397,7 +407,7 @@ func (s *Service) handleConnectFinish(w http.ResponseWriter, r *http.Request) er
 	if len(items) == 0 || len(items) > 50 {
 		return httpx.Validation{field: "choose 1-50 accounts"}.Err()
 	}
-	seen := map[string]bool{}
+	seen, replacing := map[string]bool{}, map[uuid.UUID]bool{}
 	var brands []uuid.UUID
 	for i := range items {
 		if items[i].BrandID == uuid.Nil {
@@ -407,6 +417,12 @@ func (s *Service) handleConnectFinish(w http.ResponseWriter, r *http.Request) er
 			return httpx.Validation{field: "each account once"}.Err()
 		}
 		seen[items[i].ExternalAccountID] = true
+		if id := items[i].ReplacesAccountID; id != nil {
+			if replacing[*id] {
+				return httpx.Validation{field: "an account can be replaced only once"}.Err()
+			}
+			replacing[*id] = true
+		}
 		brands = append(brands, items[i].BrandID)
 	}
 	slices.SortFunc(brands, func(x, y uuid.UUID) int { return bytes.Compare(x[:], y[:]) })
@@ -464,6 +480,10 @@ func (s *Service) finishOne(r *http.Request, q *store.Queries, pc pendingConnect
 	if err != nil && !db.IsNotFound(err) {
 		return none, err
 	}
+	if item.ReplacesAccountID != nil && !idsPerApp(key) {
+		return none, httpx.Validation{"accounts": "replaces_account_id is not used for this platform"}.Err()
+	}
+	replaced := false
 	if !found && item.ReplacesAccountID != nil {
 		old, err := q.GetSocialAccount(ctx, store.GetSocialAccountParams{WorkspaceID: a.WorkspaceID, ID: *item.ReplacesAccountID})
 		if db.IsNotFound(err) || (err == nil && (old.Provider != key || !a.CanAccessBrand(old.BrandID))) {
@@ -472,14 +492,28 @@ func (s *Service) finishOne(r *http.Request, q *store.Queries, pc pendingConnect
 		if err != nil {
 			return none, err
 		}
-		existing, found = old, true
+		have, err := q.ListAccountsWithApp(ctx, store.ListAccountsWithAppParams{WorkspaceID: a.WorkspaceID, Provider: key})
+		if err != nil {
+			return none, err
+		}
+		// Only an account connected through another app can have had another id.
+		i := slices.IndexFunc(have, func(h store.ListAccountsWithAppRow) bool { return h.ID == old.ID })
+		if i < 0 || sameApp(have[i].AppID, pc.AppID) {
+			return none, httpx.Validation{"accounts": "that account was connected through the same app"}.Err()
+		}
+		existing, found, replaced = old, true, true
 	}
 	if !found && !item.Separate {
 		have, err := q.ListAccountsWithApp(ctx, store.ListAccountsWithAppParams{WorkspaceID: a.WorkspaceID, Provider: key})
 		if err != nil {
 			return none, err
 		}
-		if h, ok := sameName(have, info, pc.AppID); ok && a.CanAccessBrand(h.BrandID) {
+		if h, ok := sameName(key, have, info, pc.AppID); ok {
+			if !a.CanAccessBrand(h.BrandID) {
+				e := apiError(http.StatusConflict, "account_maybe_same_hidden", nil)
+				e.Details = map[string]string{"external_account_id": info.ExternalAccountID}
+				return none, e
+			}
 			e := apiError(http.StatusConflict, "account_maybe_same", map[string]any{"name": h.DisplayName})
 			e.Details = map[string]string{"external_account_id": info.ExternalAccountID, "account_id": h.ID.String()}
 			return none, e
@@ -507,6 +541,13 @@ func (s *Service) finishOne(r *http.Request, q *store.Queries, pc pendingConnect
 	acct, reconnect, err := s.upsertAccount(ctx, q, a.WorkspaceID, item.BrandID, key, info, userPtr(r))
 	if err != nil {
 		return none, err
+	}
+	// Another id is another address to post to: a person switches real posting on again.
+	if replaced {
+		if err := q.SetAccountValidateOnly(ctx, acct.ID); err != nil {
+			return none, err
+		}
+		acct.PublishMode = "validate_only"
 	}
 	cred := pc.Credential.credential()
 	if info.Credential != nil { // e.g. a Facebook Page token issued per page

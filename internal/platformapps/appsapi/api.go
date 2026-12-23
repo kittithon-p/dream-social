@@ -448,6 +448,18 @@ func (a *API) save(of func(*http.Request) scope) httpx.HandlerFunc {
 					return err
 				}
 			}
+			// Accounts that bring the audit with them: the row takes it over, or the next reconnect would drop it.
+			if adopt && family == "tiktok" && req.TikTokAudited == nil && !audited {
+				n, err := q.CountTikTokAuditedOfApp(ctx, id)
+				if err != nil {
+					return err
+				}
+				if n > 0 {
+					if err := q.SetPlatformAppApprovals(ctx, store.SetPlatformAppApprovalsParams{TiktokAudited: true, YoutubeAnalyticsApproved: approved, ID: id}); err != nil {
+						return err
+					}
+				}
+			}
 			if family == "tiktok" && req.TikTokAudited != nil {
 				if err := q.SetTikTokAuditedOfApp(ctx, store.SetTikTokAuditedOfAppParams{Audited: audited, AppID: id}); err != nil {
 					return err

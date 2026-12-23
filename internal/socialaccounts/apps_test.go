@@ -18,20 +18,21 @@ import (
 	"github.com/kittithon-p/dream-social/internal/store"
 )
 
-// pages is a Facebook adapter built for one app: the code says which login it was, the tokens say which app.
+// pages is an adapter built for one app: the code says which login it was, the tokens say which app.
 type pages struct {
 	fakeMastodon
-	app string
+	app, provider string
 }
 
-func (pages) Key() string { return social.Facebook }
+func (p pages) Key() string { return p.provider }
 func (p pages) AuthorizeURL(state, _, _ string) string {
 	return "https://fb.invalid/oauth?client_id=" + p.app + "&state=" + url.QueryEscape(state)
 }
 func (p pages) Exchange(_ context.Context, code, _, _ string) (social.Credential, []social.AccountInfo, error) {
 	var out []social.AccountInfo
 	for _, id := range strings.Split(code, "-") {
-		out = append(out, social.AccountInfo{ExternalAccountID: id, DisplayName: "Page " + id, Username: "page" + id[len(id)-1:],
+		// The same name under other ids: "1", "901" and "801" are all called page1.
+		out = append(out, social.AccountInfo{ExternalAccountID: id, DisplayName: "Page " + id[len(id)-1:], Username: "page" + id[len(id)-1:],
 			Credential: &social.Credential{AccessToken: "token-" + id + "-of-" + p.app}})
 	}
 	return social.Credential{AccessToken: "user-of-" + p.app}, out, nil
@@ -51,7 +52,10 @@ func newAppConnect(t *testing.T) *appConnect {
 		}
 		out.resolver = platformapps.New(reg, e.Keys, "http://app.test")
 		out.resolver.Build = func(cfgs map[string]adapterkit.Config, _ *http.Client) []social.Provider {
-			return []social.Provider{pages{app: cfgs[social.Facebook].ClientID}}
+			for key, cfg := range cfgs {
+				return []social.Provider{pages{app: cfg.ClientID, provider: key}}
+			}
+			return nil
 		}
 		svc := socialaccounts.New(e.Pool, e.Keys, reg, nil, "http://app.test", false)
 		svc.Apps = out.resolver
@@ -61,7 +65,9 @@ func newAppConnect(t *testing.T) *appConnect {
 	return out
 }
 
-func (e *appConnect) app(ws uuid.UUID, client string) {
+func (e *appConnect) app(ws uuid.UUID, client string) { e.appOf("meta", ws, client) }
+
+func (e *appConnect) appOf(family string, ws uuid.UUID, client string) {
 	e.T.Helper()
 	ctx := context.Background()
 	id := uuid.Must(uuid.NewV7())
@@ -69,10 +75,10 @@ func (e *appConnect) app(ws uuid.UUID, client string) {
 	if err != nil {
 		e.T.Fatal(err)
 	}
-	if _, err := e.Pool.Exec(ctx, "UPDATE platform_apps SET retired_at = now() WHERE workspace_id = $1 AND retired_at IS NULL", ws); err != nil {
+	if _, err := e.Pool.Exec(ctx, "UPDATE platform_apps SET retired_at = now() WHERE workspace_id = $1 AND family = $2 AND retired_at IS NULL", ws, family); err != nil {
 		e.T.Fatal(err)
 	}
-	if _, err := e.Q().InsertPlatformApp(ctx, store.InsertPlatformAppParams{ID: id, WorkspaceID: &ws, Family: "meta", ClientID: client, SecretEnc: &enc}); err != nil {
+	if _, err := e.Q().InsertPlatformApp(ctx, store.InsertPlatformAppParams{ID: id, WorkspaceID: &ws, Family: family, ClientID: client, SecretEnc: &enc}); err != nil {
 		e.T.Fatal(err)
 	}
 }
@@ -92,7 +98,12 @@ type pending struct {
 // login runs a connection up to the list of accounts; between is called after the start, before the platform answers.
 func (e *appConnect) login(o apitest.Owner, code string, between func()) (pending, string) {
 	e.T.Helper()
-	start := o.C.Do("GET", apitest.WS(o.WS, "/social-accounts/connect/facebook/start?brand_id="+o.BrandA.String()), nil).Expect(200)
+	return e.loginTo(social.Facebook, o, code, between)
+}
+
+func (e *appConnect) loginTo(provider string, o apitest.Owner, code string, between func()) (pending, string) {
+	e.T.Helper()
+	start := o.C.Do("GET", apitest.WS(o.WS, "/social-accounts/connect/"+provider+"/start?brand_id="+o.BrandA.String()), nil).Expect(200)
 	out := apitest.Data[struct {
 		URL    string `json:"authorize_url"`
 		Choice string `json:"login_choice"`
@@ -107,7 +118,7 @@ func (e *appConnect) login(o apitest.Owner, code string, between func()) (pendin
 	if between != nil {
 		between()
 	}
-	res := o.C.Do("GET", "/api/v1/social-accounts/callback/facebook?code="+code+"&state="+url.QueryEscape(u.Query().Get("state")), nil, "Cookie", socialaccounts.StateCookie+"="+cookie).Expect(200)
+	res := o.C.Do("GET", "/api/v1/social-accounts/callback/"+provider+"?code="+code+"&state="+url.QueryEscape(u.Query().Get("state")), nil, "Cookie", socialaccounts.StateCookie+"="+cookie).Expect(200)
 	if out.Choice != "log_out_first" {
 		e.T.Fatal("login choice", out.Choice)
 	}
@@ -181,16 +192,18 @@ func TestTwoLoginsFivePagesInTheirOwnBrandsAndApps(t *testing.T) {
 	other.C.Do("GET", apitest.WS(other.WS, "/social-accounts/connect/facebook/start?brand_id="+other.BrandA.String()), nil).ExpectErr(404, "provider_unavailable")
 	other.C.Do("POST", apitest.WS(other.WS, "/social-accounts/connect/facebook/finish"), map[string]any{"connection_token": first.Token, "external_account_ids": []string{"1"}}).ExpectErr(400, "oauth_state_invalid")
 
-	// Under another app the same page came with another id: nothing is doubled or merged without an answer.
+	// A page has one id for every app: the same name under another id is another page, and nothing is asked.
 	third, _ := e.login(o, "901", nil)
-	if c := third.Candidates[0]; c.Connected || c.SameAs == nil || c.SameAs.AccountID != all[0].ID {
+	if c := third.Candidates[0]; c.Connected || c.SameAs != nil {
 		t.Fatalf("%+v", c)
 	}
-	o.C.Do("POST", finish, map[string]any{"connection_token": third.Token, "external_account_ids": []string{"901"}}).ExpectErr(409, "account_maybe_same")
-	same := apitest.Data[[]socialaccounts.AccountDTO](o.C.Do("POST", finish, map[string]any{"connection_token": third.Token,
-		"accounts": []any{map[string]any{"external_account_id": "901", "brand_id": o.BrandA, "replaces_account_id": all[0].ID}}}).Expect(201))
-	if same[0].ID != all[0].ID || same[0].ExternalAccountID != "901" || e.used(all[0].ID) != "app-two token-901-of-app-two" {
-		t.Fatalf("%+v %s", same[0], e.used(all[0].ID))
+	replace := func(id string, account uuid.UUID) map[string]any {
+		return map[string]any{"external_account_id": id, "brand_id": o.BrandA, "replaces_account_id": account}
+	}
+	o.C.Do("POST", finish, map[string]any{"connection_token": third.Token, "accounts": []any{replace("901", all[0].ID)}}).ExpectErr(422, "validation_failed")
+	more := apitest.Data[[]socialaccounts.AccountDTO](o.C.Do("POST", finish, map[string]any{"connection_token": third.Token, "external_account_ids": []string{"901"}}).Expect(201))
+	if more[0].ID == all[0].ID {
+		t.Fatal("two pages became one account")
 	}
 
 	// Keys removed for good between start and finish: nothing is saved.
@@ -199,4 +212,42 @@ func TestTwoLoginsFivePagesInTheirOwnBrandsAndApps(t *testing.T) {
 		t.Fatal(err)
 	}
 	o.C.Do("POST", finish, map[string]any{"connection_token": fourth.Token, "external_account_ids": []string{"7"}}).ExpectErr(404, "provider_unavailable")
+}
+
+// TikTok gives each app its own id for one profile: the person is asked, and never guessed for.
+func TestTheSameProfileUnderAnotherAppIsAsked(t *testing.T) {
+	e := newAppConnect(t)
+	o := e.NewOwner("owner@example.com", nil)
+	finish := apitest.WS(o.WS, "/social-accounts/connect/tiktok/finish")
+	e.appOf("tiktok", o.WS, "app-one")
+	first, _ := e.loginTo(social.TikTok, o, "1", nil)
+	a := apitest.Data[[]socialaccounts.AccountDTO](o.C.Do("POST", finish, map[string]any{"connection_token": first.Token, "external_account_ids": []string{"1"}}).Expect(201))[0]
+	replace := func(token string, ids ...string) map[string]any {
+		var items []any
+		for _, id := range ids {
+			items = append(items, map[string]any{"external_account_id": id, "replaces_account_id": a.ID})
+		}
+		return map[string]any{"connection_token": token, "accounts": items}
+	}
+	// Under the same app another id is another profile.
+	same, _ := e.loginTo(social.TikTok, o, "901", nil)
+	if same.Candidates[0].SameAs != nil {
+		t.Fatal("asked although the app is the same")
+	}
+	o.C.Do("POST", finish, replace(same.Token, "901")).ExpectErr(422, "validation_failed")
+
+	e.appOf("tiktok", o.WS, "app-two")
+	if _, err := e.Pool.Exec(context.Background(), "UPDATE social_accounts SET publish_mode = 'live' WHERE id = $1", a.ID); err != nil {
+		t.Fatal(err)
+	}
+	next, _ := e.loginTo(social.TikTok, o, "901-801", nil)
+	if c := next.Candidates[0]; c.SameAs == nil || c.SameAs.AccountID != a.ID {
+		t.Fatalf("%+v", c)
+	}
+	o.C.Do("POST", finish, map[string]any{"connection_token": next.Token, "external_account_ids": []string{"901"}}).ExpectErr(409, "account_maybe_same")
+	o.C.Do("POST", finish, replace(next.Token, "901", "801")).ExpectErr(422, "validation_failed")
+	got := apitest.Data[[]socialaccounts.AccountDTO](o.C.Do("POST", finish, replace(next.Token, "901")).Expect(201))[0]
+	if got.ID != a.ID || got.ExternalAccountID != "901" || got.PublishMode != "validate_only" {
+		t.Fatalf("%+v", got)
+	}
 }

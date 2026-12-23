@@ -101,3 +101,10 @@ UPDATE social_accounts SET capability_flags = capability_flags || jsonb_build_ob
 SELECT c.social_account_id, c.platform_app_id AS app_id, p.workspace_id AS app_workspace_id,
   COALESCE(p.retired_at IS NOT NULL, false)::boolean AS retired, COALESCE(p.secret_enc IS NOT NULL, false)::boolean AS usable
 FROM social_credentials c LEFT JOIN platform_apps p ON p.id = c.platform_app_id WHERE c.social_account_id = ANY(@account_ids::uuid[]);
+
+-- name: SetAccountValidateOnly :exec
+UPDATE social_accounts SET publish_mode = 'validate_only' WHERE id = @id;
+
+-- name: CountTikTokAuditedOfApp :one
+SELECT count(*) FROM social_accounts a JOIN social_credentials c ON c.social_account_id = a.id
+WHERE c.platform_app_id = @app_id::uuid AND a.provider = 'tiktok' AND a.deleted_at IS NULL AND a.capability_flags->>'tiktok.direct_post_audited' = 'true';

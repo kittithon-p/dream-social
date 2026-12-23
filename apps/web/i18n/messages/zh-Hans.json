@@ -1231,7 +1231,8 @@
       "series_stopped": "此定期帖子已停止，无法再更改。",
       "app_check_failed": "平台拒绝了此应用 ID 和密钥。请核对后重试。",
       "workspace_apps_off": "本系统不允许工作区使用自己的平台应用。请联系管理员。",
-      "account_maybe_same": "这似乎是之前通过另一个应用连接的“{name}”。请说明是否为同一账号。"
+      "account_maybe_same": "这似乎是之前通过另一个应用连接的“{name}”。请说明是否为同一账号。",
+      "account_maybe_same_hidden": "该账号可能已在您无法查看的品牌中连接。请让有权访问所有品牌的人进行连接。"
     },
     "google": {
       "google_disabled": "未启用 Google 登录。",

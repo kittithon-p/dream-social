@@ -1231,7 +1231,8 @@
       "series_stopped": "This recurring post was stopped and can no longer be changed.",
       "app_check_failed": "The platform rejected this app ID and secret. Check both and try again.",
       "workspace_apps_off": "This installation does not allow workspaces to use their own platform apps. Ask the person who runs it.",
-      "account_maybe_same": "This looks like “{name}”, connected earlier through another app. Say whether it is the same account."
+      "account_maybe_same": "This looks like “{name}”, connected earlier through another app. Say whether it is the same account.",
+      "account_maybe_same_hidden": "This may be an account that is already connected in a brand you cannot see. Ask somebody with access to all brands to connect it."
     },
     "google": {
       "google_disabled": "Google sign-in is not enabled.",

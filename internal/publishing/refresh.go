@@ -95,6 +95,9 @@ func (t *TokenRefresher) Fresh(ctx context.Context, accountID uuid.UUID, minTTL 
 	return res, err
 }
 
+// appRefused says the platform refused the app's keys, not the person's login (RFC 6749 §5.2).
+func appRefused(code string) bool { return code == "invalid_client" || code == "unauthorized_client" }
+
 // noApp tells an answer about the app from a failure to find out.
 func noApp(err error) bool {
 	return errors.Is(err, platformapps.ErrNotConfigured) || errors.Is(err, platformapps.ErrUnusable)
@@ -151,7 +154,7 @@ func (t *TokenRefresher) refreshLocked(ctx context.Context, q *store.Queries, ro
 		return err
 	}
 	// The keys of a stored app were refused: the login is fine, and saving the right secret brings the account back.
-	if cred.AppID != nil && (res.Failure.Code == "invalid_client" || res.Failure.Code == "unauthorized_client") {
+	if cred.AppID != nil && appRefused(res.Failure.Code) {
 		res.NeedsReconnect = true
 		return MarkNeedsReconnect(ctx, q, acct.ID, CodeAppUnusable)
 	}

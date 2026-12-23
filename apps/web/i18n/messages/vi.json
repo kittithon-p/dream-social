@@ -1231,7 +1231,8 @@
       "series_stopped": "Bài đăng lặp lại này đã dừng và không thể thay đổi nữa.",
       "app_check_failed": "Nền tảng từ chối ID và khóa bí mật này. Hãy kiểm tra rồi thử lại.",
       "workspace_apps_off": "Hệ thống này không cho phép không gian làm việc dùng ứng dụng riêng. Hãy liên hệ người quản trị.",
-      "account_maybe_same": "Đây có vẻ là “{name}”, đã kết nối trước đó qua ứng dụng khác. Hãy cho biết có phải cùng một tài khoản không."
+      "account_maybe_same": "Đây có vẻ là “{name}”, đã kết nối trước đó qua ứng dụng khác. Hãy cho biết có phải cùng một tài khoản không.",
+      "account_maybe_same_hidden": "Tài khoản này có thể đã được kết nối ở một thương hiệu bạn không xem được. Hãy nhờ người có quyền với mọi thương hiệu kết nối."
     },
     "google": {
       "google_disabled": "Đăng nhập bằng Google chưa được bật.",
