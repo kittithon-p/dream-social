@@ -153,6 +153,8 @@ type ReconcileResult struct {
 	// request again is harmless (the platform recognises it). Running out of attempts therefore says nothing about
 	// whether the post is online.
 	RepeatSafe bool
+	// PublishedAt is the platform's own time of the found post; zero when it does not say.
+	PublishedAt time.Time
 }
 
 // AccountInfo is returned when connecting or validating an account.

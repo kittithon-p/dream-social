@@ -989,7 +989,12 @@ func (e *Engine) reconcile(ctx context.Context, r *run) error {
 			jobStatus: JobRetryWait, runAt: &runAt, errKind: "unknown", attemptOutcome: "unknown", level: "warn", step: "reconcile", logMsg: "reconcile failed, will retry",
 			data: map[string]any{"error_code": se.Code}})
 	case res.Found:
-		return e.finishTx(ctx, r, finish{targetStatus: StatusPublished, jobStatus: JobSucceeded, attemptOutcome: "reconciled_published", externalID: res.ExternalID,
+		// When it went out, not when we found out: the platform's time, else the start of the attempt that sent it.
+		at := res.PublishedAt
+		if at.IsZero() || at.After(now) || at.Before(r.attempt.StartedAt.Add(-time.Hour)) {
+			at = r.attempt.StartedAt
+		}
+		return e.finishTx(ctx, r, finish{targetStatus: StatusPublished, jobStatus: JobSucceeded, attemptOutcome: "reconciled_published", externalID: res.ExternalID, publishedAt: &at,
 			externalURL: res.URL, level: "info", step: "reconcile", logMsg: "reconcile found the post", notify: true, data: map[string]any{"external_post_id": res.ExternalID}})
 	case res.Definitive && res.Listed && now.Before(e.settledAt(r)):
 		// The list of recent posts may not show the post yet; publishing again now could duplicate it.

@@ -453,5 +453,6 @@ func (p *Provider) Reconcile(ctx context.Context, cred social.Credential, req so
 		return adapterkit.NotListed(), nil
 	}
 	_, _ = c.st.Published(ctx, p.cfg.Clock(), s.ID, s.URL)
-	return social.ReconcileResult{Found: true, ExternalID: s.ID, URL: s.URL, Definitive: true}, nil
+	created, _ := time.Parse(time.RFC3339Nano, s.CreatedAt)
+	return social.ReconcileResult{Found: true, ExternalID: s.ID, URL: s.URL, Definitive: true, PublishedAt: created}, nil
 }

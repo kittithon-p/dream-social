@@ -1013,3 +1013,19 @@ func TestLostAnswerStaysUnknownUntilSettled(t *testing.T) {
 		e.expectTarget(id, StatusPublished)
 	})
 }
+
+// A post found after a lost answer keeps the time it went out, not the time it was found.
+func TestAFoundPostKeepsItsOwnTime(t *testing.T) {
+	e := newEnv(t, Options{})
+	acct := e.account("mock", "")
+	p := e.f.Post(t, pubtest.PostSpec{Brand: e.brand, Accounts: []store.SocialAccount{acct}, Caption: "x #mock:timeout"})
+	tg := p.Targets[0]
+	e.publishNow(p)
+	before := time.Now()
+	e.process(tg.ID)
+	got := e.expectTarget(tg.ID, StatusPublished)
+	a := attempts(e, tg.ID)
+	if got.PublishedAt == nil || !got.PublishedAt.Equal(a[0].StartedAt) || a[0].StartedAt.Before(before.Add(-time.Minute)) {
+		t.Fatal(got.PublishedAt, a[0].StartedAt)
+	}
+}

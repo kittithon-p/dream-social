@@ -518,7 +518,7 @@ func (p *Provider) Reconcile(ctx context.Context, cred social.Credential, req so
 			continue
 		}
 		if adapterkit.TextMatches(it.Message, req.Caption) {
-			return social.ReconcileResult{Found: true, ExternalID: it.ID, URL: c.postURL(it.ID), Definitive: true}, nil
+			return social.ReconcileResult{Found: true, ExternalID: it.ID, URL: c.postURL(it.ID), Definitive: true, PublishedAt: created}, nil
 		}
 	}
 	// The list is filtered by the send time, so a full page means there is more than was read.

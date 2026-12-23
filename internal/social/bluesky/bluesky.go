@@ -332,16 +332,24 @@ func (c *call) postURL(rkey string) string {
 }
 
 // record looks a post up by its key. found is false when the server says there is no such record.
-func (c *call) record(ctx context.Context, rkey string) (ref strongRef, found bool, err error) {
+func (c *call) record(ctx context.Context, rkey string) (ref strongRef, created time.Time, found bool, err error) {
+	var out struct {
+		URI   string `json:"uri"`
+		CID   string `json:"cid"`
+		Value struct {
+			CreatedAt string `json:"createdAt"`
+		} `json:"value"`
+	}
 	q := url.Values{"repo": {c.did}, "collection": {collection}, "rkey": {rkey}}
-	_, err = c.p.http(c.token).Get(ctx, c.host+"/xrpc/com.atproto.repo.getRecord", q, &ref, nil)
+	_, err = c.p.http(c.token).Get(ctx, c.host+"/xrpc/com.atproto.repo.getRecord", q, &out, nil)
 	if err != nil {
 		if social.AsError(err).Code == "RecordNotFound" {
-			return strongRef{}, false, nil
+			return strongRef{}, time.Time{}, false, nil
 		}
-		return strongRef{}, false, err
+		return strongRef{}, time.Time{}, false, err
 	}
-	return ref, true, nil
+	created, _ = time.Parse(time.RFC3339Nano, out.Value.CreatedAt)
+	return strongRef{URI: out.URI, CID: out.CID}, created, true, nil
 }
 
 func (c *call) createRecord(ctx context.Context, rkey string, record map[string]any) (strongRef, error) {
@@ -556,7 +564,7 @@ func hasVideo(media []social.Media) bool {
 func (c *call) post(ctx context.Context, stateKey string, build func(context.Context) (map[string]any, error)) (strongRef, error) {
 	rkey := c.st.Str(stateKey)
 	if rkey != "" {
-		ref, found, err := c.record(ctx, rkey)
+		ref, _, found, err := c.record(ctx, rkey)
 		if err != nil || found {
 			return ref, err
 		}
@@ -587,7 +595,7 @@ func (p *Provider) Reconcile(ctx context.Context, cred social.Credential, req so
 	if rkey == "" {
 		return adapterkit.NotFound(), nil
 	}
-	ref, found, err := c.record(ctx, rkey)
+	ref, created, found, err := c.record(ctx, rkey)
 	if err != nil {
 		return social.ReconcileResult{}, err
 	}
@@ -595,5 +603,5 @@ func (p *Provider) Reconcile(ctx context.Context, cred social.Credential, req so
 		return adapterkit.NotFound(), nil
 	}
 	_, _ = c.st.Published(ctx, p.cfg.Clock(), ref.URI, c.postURL(rkey))
-	return social.ReconcileResult{Found: true, ExternalID: ref.URI, URL: c.postURL(rkey), Definitive: true}, nil
+	return social.ReconcileResult{Found: true, ExternalID: ref.URI, URL: c.postURL(rkey), Definitive: true, PublishedAt: created}, nil
 }

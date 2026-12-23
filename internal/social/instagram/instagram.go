@@ -377,7 +377,7 @@ func (c *call) findMedia(ctx context.Context, capability string) (social.Reconci
 			continue
 		}
 		if capability == "stories" || adapterkit.TextMatches(it.Caption, c.req.Caption) {
-			return social.ReconcileResult{Found: true, ExternalID: it.ID, URL: it.Permalink, Definitive: true}, nil
+			return social.ReconcileResult{Found: true, ExternalID: it.ID, URL: it.Permalink, Definitive: true, PublishedAt: ts}, nil
 		}
 	}
 	return adapterkit.Inconclusive(), nil
