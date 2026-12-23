@@ -1,6 +1,6 @@
 # Functional Requirements — Dream Social
 
-> ในเอกสารนี้ “แบรนด์ A” และ “แบรนด์ B” เป็นชื่อสมมติ Dream Social ใช้ได้กับทุกแบรนด์ (ต้นฉบับ MASTER_PROMPT ยกแบรนด์ของเจ้าของ เช่น SunnyBooks มาเป็นตัวอย่าง)
+> ในเอกสารนี้ “แบรนด์ A” และ “แบรนด์ B” เป็นชื่อสมมติ Dream Social ใช้ได้กับทุกแบรนด์
 
 > เอกสารความต้องการเชิงฟังก์ชัน · อัปเดต 2026-12-21 (Asia/Bangkok) · ที่มา [MASTER_PROMPT.md](requirements/MASTER_PROMPT.md) §6.1-§12 · เกี่ยวข้อง: [PRD.md](PRD.md), [NON_FUNCTIONAL_REQUIREMENTS.md](NON_FUNCTIONAL_REQUIREMENTS.md), [requirements/USER_FLOWS.md](requirements/USER_FLOWS.md), [TEST_PLAN.md](TEST_PLAN.md), [SOCIAL_API_MATRIX.md](SOCIAL_API_MATRIX.md), [MCP_SPECIFICATION.md](MCP_SPECIFICATION.md)
 

@@ -1,6 +1,7 @@
 # MASTER PROMPT — Social Media Management Platform (Source of Truth)
 
 > เอกสารนี้คือ Requirement ต้นฉบับจากเจ้าของโครงการ (บันทึกแบบคำต่อคำเมื่อ 2026-12-21) ห้ามแก้ไขเนื้อหา หากมีการตัดสินใจที่ต่างไปให้บันทึกเป็น ADR ใน docs/ARCHITECTURE.md (หัวข้อ Architecture Decision Records)
+> ชื่อแบรนด์ โดเมน และชื่อที่เก็บไฟล์ของเจ้าของถูกแทนด้วยชื่อสมมติเมื่อ 2026-12-23 ตามคำขอของเจ้าของ ส่วนอื่นคงเดิม
 > Repository: `dream-social`
 
 ## 1. Role & Responsibility
@@ -32,7 +33,7 @@ Social Media Management Platform สำหรับใช้งานจริ�
 ## 2. Project Overview
 
 Project Name: Dream Social
-Domain: social.sunnybooks.com
+Domain: social.example.com
 Project Type: Self-hosted Social Media Management Platform
 Architecture: Multi-tenant Ready
 Primary Language: Thai
@@ -45,8 +46,8 @@ Default Currency: THB
 
 แบรนด์เริ่มต้น
 
-1. SunnyBooks
-2. Green4Living
+1. แบรนด์ A
+2. แบรนด์ B
 
 ต้องสามารถเพิ่มแบรนด์ เว็บไซต์ และบัญชี Social Media
 ได้ในอนาคตโดยไม่ต้องแก้ไข Source Code
@@ -232,8 +233,8 @@ Roles
 
 ทุกข้อมูลต้องแยกตาม Workspace และ Brand
 
-ห้ามนำ Content ของ Green4Living
-ไปเผยแพร่ใน Social Media ของ SunnyBooks
+ห้ามนำ Content ของแบรนด์ B
+ไปเผยแพร่ใน Social Media ของแบรนด์ A
 
 ต้องตรวจสอบ Brand Ownership ที่ Backend
 ก่อนสร้างคิวและก่อนส่งโพสต์จริงทุกครั้ง
@@ -388,7 +389,7 @@ Publishing Options
 
 ตั้งค่าราย Brand และราย Social Account ได้
 
-Default Rules สำหรับ SunnyBooks
+Default Rules สำหรับแบรนด์ A
 
 - เว้นระยะห่างโพสต์อย่างน้อย 2 ชั่วโมงต่อบัญชี
 - ตั้งเวลา Reels ล่วงหน้าอย่างน้อย 45 นาที
@@ -493,7 +494,7 @@ PostgreSQL เป็นแหล่งข้อมูลหลักของส
 - 1600 × 900
 - Custom Resolution
 
-รองรับโครงสร้าง Storage เดิมของ SunnyBooks
+รองรับโครงสร้าง Storage เดิมของแบรนด์ A
 
 Bucket: dream-social-media
 
@@ -664,7 +665,7 @@ AI Agent ไม่สามารถอนุมัติงานของต�
 
 ---
 
-# 9. Special Automation for SunnyBooks
+# 9. Special Automation for Brand A
 
 สร้างระบบ Automation สำหรับข่าว TCAS
 
@@ -807,7 +808,7 @@ Approve, Publish และ Delete
 
 "หาเวลาว่างสำหรับโพสต์อีก 5 เรื่อง"
 
-"หยุดโพสต์ของ SunnyBooks ทั้งหมดชั่วคราว"
+"หยุดโพสต์ของแบรนด์ A ทั้งหมดชั่วคราว"
 
 "สรุป Engagement ย้อนหลัง 7 วัน"
 

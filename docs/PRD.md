@@ -1,6 +1,6 @@
 # Product Requirements Document (PRD) — Dream Social
 
-> ในเอกสารนี้ “แบรนด์ A” และ “แบรนด์ B” เป็นชื่อสมมติ Dream Social ใช้ได้กับทุกแบรนด์ (ต้นฉบับ MASTER_PROMPT ยกแบรนด์ของเจ้าของ เช่น SunnyBooks มาเป็นตัวอย่าง)
+> ในเอกสารนี้ “แบรนด์ A” และ “แบรนด์ B” เป็นชื่อสมมติ Dream Social ใช้ได้กับทุกแบรนด์
 
 > PRD ฉบับที่ 1.0 · 2026-12-21 · เจ้าของเอกสาร: Product Manager · อ้างอิง [MASTER_PROMPT.md](requirements/MASTER_PROMPT.md), [BUSINESS_REQUIREMENTS.md](BUSINESS_REQUIREMENTS.md), [FUNCTIONAL_REQUIREMENTS.md](FUNCTIONAL_REQUIREMENTS.md)
 >

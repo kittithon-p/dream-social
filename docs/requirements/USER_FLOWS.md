@@ -1,6 +1,6 @@
 # User Flows & Screen Inventory — Dream Social
 
-> ในเอกสารนี้ “แบรนด์ A” และ “แบรนด์ B” เป็นชื่อสมมติ Dream Social ใช้ได้กับทุกแบรนด์ (ต้นฉบับ MASTER_PROMPT ยกแบรนด์ของเจ้าของ เช่น SunnyBooks มาเป็นตัวอย่าง)
+> ในเอกสารนี้ “แบรนด์ A” และ “แบรนด์ B” เป็นชื่อสมมติ Dream Social ใช้ได้กับทุกแบรนด์
 
 > UX flows ของงานหลัก · อัปเดต 2026-12-21 · อ้างอิง [FUNCTIONAL_REQUIREMENTS.md](../FUNCTIONAL_REQUIREMENTS.md), [PRD.md](../PRD.md), [MCP_SPECIFICATION.md](../MCP_SPECIFICATION.md), [api/openapi.yaml](../../api/openapi.yaml)
 >

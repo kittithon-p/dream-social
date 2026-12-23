@@ -1,6 +1,6 @@
 # MCP_SPECIFICATION — MCP Server ของ Dream Social
 
-> ในเอกสารนี้ “แบรนด์ A” และ “แบรนด์ B” เป็นชื่อสมมติ Dream Social ใช้ได้กับทุกแบรนด์ (ต้นฉบับ MASTER_PROMPT ยกแบรนด์ของเจ้าของ เช่น SunnyBooks มาเป็นตัวอย่าง)
+> ในเอกสารนี้ “แบรนด์ A” และ “แบรนด์ B” เป็นชื่อสมมติ Dream Social ใช้ได้กับทุกแบรนด์
 
 > ปรับปรุงล่าสุด 2026-12-22 (Asia/Bangkok) · ผู้รับผิดชอบ: MCP Integration Engineer (doc-arch)
 > เอกสารนี้เขียนเป็นแบบก่อนลงมือ: เครื่องหมาย ⏳ ในตารางด้านล่างเป็นของแบบร่าง สถานะจริงคือย่อหน้า "สถานะ" ถัดไป และโค้ดใน `internal/mcpserver` / `internal/oauthserver` เป็นความจริง

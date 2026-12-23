@@ -7,7 +7,7 @@ Requirement อ้างอิง FR ใน [docs/FUNCTIONAL_REQUIREMENTS.md](do
 
 | ID | งาน | สถานะ | หลักฐาน |
 |---|---|---|---|
-| P0-01 | สำรวจ Workspace / repo เดิม / toolchain | ✅ | ไม่มี repo เดิม; ใช้แนวทางจาก `sunnybooks-api` |
+| P0-01 | สำรวจ Workspace / repo เดิม / toolchain | ✅ | ไม่มี repo เดิม; ใช้แนวทางจากโปรเจกต์ก่อนหน้าของเจ้าของ |
 | P0-02 | ตรวจ Official API: Meta (FB/IG/Threads) | ✅ | [docs/research/meta-apis.md](docs/research/meta-apis.md) |
 | P0-03 | ตรวจ Official API: X, TikTok, YouTube, LinkedIn, Pinterest | ✅ | [docs/research/x-tiktok-youtube-linkedin-pinterest.md](docs/research/x-tiktok-youtube-linkedin-pinterest.md) |
 | P0-04 | ตรวจ Official API: LINE OA, GBP, Bluesky, Mastodon | ✅ | [docs/research/line-gbp-bluesky-mastodon.md](docs/research/line-gbp-bluesky-mastodon.md) |

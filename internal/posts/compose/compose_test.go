@@ -13,7 +13,7 @@ import (
 )
 
 func TestBuildLinkUTM(t *testing.T) {
-	got, err := BuildLink("https://www.sunnybooks.com/tcas/round3?ref=home&utm_source=old", map[string]string{"utm_campaign": "tcas69", "utm_content": "{provider}-poster"}, "facebook", "")
+	got, err := BuildLink("https://www.sunnybooks.example/tcas/round3?ref=home&utm_source=old", map[string]string{"utm_campaign": "tcas69", "utm_content": "{provider}-poster"}, "facebook", "")
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -68,7 +68,7 @@ func TestHashIsCanonical(t *testing.T) {
 func TestRenderTargetOverridesHashtagsAndLink(t *testing.T) {
 	acct := uuid.New()
 	ig := "แคปชันสำหรับ IG #TCAS69"
-	c := Content{Caption: "ข่าว TCAS รอบ 3", FirstComment: "ลิงก์ในคอมเมนต์", LinkURL: "https://www.sunnybooks.com/news", UTM: map[string]string{"utm_campaign": "r3"},
+	c := Content{Caption: "ข่าว TCAS รอบ 3", FirstComment: "ลิงก์ในคอมเมนต์", LinkURL: "https://www.sunnybooks.example/news", UTM: map[string]string{"utm_campaign": "r3"},
 		Hashtags: []string{"TCAS69", "dek69"}, Overrides: map[string]Override{social.Instagram: {Caption: &ig}}}
 	r := RenderTarget(c, Target{SocialAccountID: acct, Provider: social.Instagram, Format: "feed"}, "")
 	if r.Caption != "แคปชันสำหรับ IG #TCAS69\n\n#dek69" || r.FirstComment != "ลิงก์ในคอมเมนต์" || !strings.Contains(r.LinkURL, "utm_source=instagram") {

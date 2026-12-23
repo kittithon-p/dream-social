@@ -1,6 +1,6 @@
 # Dream Social — Project Overview
 
-> ในเอกสารนี้ “แบรนด์ A” และ “แบรนด์ B” เป็นชื่อสมมติ Dream Social ใช้ได้กับทุกแบรนด์ (ต้นฉบับ MASTER_PROMPT ยกแบรนด์ของเจ้าของ เช่น SunnyBooks มาเป็นตัวอย่าง)
+> ในเอกสารนี้ “แบรนด์ A” และ “แบรนด์ B” เป็นชื่อสมมติ Dream Social ใช้ได้กับทุกแบรนด์
 
 > เอกสารภาพรวมโครงการ (Product/BA) · อัปเดตล่าสุด 2026-12-21 (Asia/Bangkok) · ที่มาของ requirement: [MASTER_PROMPT.md](requirements/MASTER_PROMPT.md)
 >

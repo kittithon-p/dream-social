@@ -211,11 +211,11 @@ func TestPostDraftVersionsAndIsolation(t *testing.T) {
 	pe := newPostEnv(t)
 	o := pe.NewOwner("owner@example.com", nil)
 	acctA := pe.account(o.WS, o.BrandA, "mock", "Mock SNB")
-	acctB := pe.account(o.WS, o.BrandB, "mock", "Mock G4L")
+	acctB := pe.account(o.WS, o.BrandB, "mock", "Mock Green")
 	imgA, imgB := pe.asset(o.WS, o.BrandA, "image"), pe.asset(o.WS, o.BrandB, "image")
 
 	body := map[string]any{"brand_id": o.BrandA, "title": "TCAS69 รอบ 3", "caption": "เปิดรับสมัครแล้ว", "hashtags": []string{"#TCAS69"},
-		"link_url": "https://www.sunnybooks.com/tcas", "utm": map[string]string{"utm_campaign": "r3"},
+		"link_url": "https://www.sunnybooks.example/tcas", "utm": map[string]string{"utm_campaign": "r3"},
 		"targets": []map[string]any{{"social_account_id": acctA, "content_format": "feed"}}, "media": []map[string]any{{"media_asset_id": imgA, "alt_text": "โปสเตอร์"}}}
 	cr := pe.create(o.C, o.WS, body)
 	if cr.Post.Status != "DRAFT" || cr.Version.VersionNo != 1 || len(cr.Version.Targets) != 1 || len(cr.Version.Media) != 1 || cr.Version.ContentHash == "" {
@@ -508,7 +508,7 @@ func TestAutomaticAndRiskBasedApproval(t *testing.T) {
 	o := pe.NewOwner("owner@example.com", nil)
 	auto := pe.Brand(o.WS, "Auto", map[string]any{"mode": "automatic", "levels": 0})
 	risk := pe.Brand(o.WS, "Risk", map[string]any{"mode": "risk_based", "levels": 1})
-	pe.Website(o.WS, risk, "https://www.sunnybooks.com")
+	pe.Website(o.WS, risk, "https://www.sunnybooks.example")
 	aAuto, aRisk := pe.account(o.WS, auto, "mock", "Auto"), pe.account(o.WS, risk, "mock", "Risk")
 	submit := func(brand, acct uuid.UUID, extra map[string]any) approval.SubmitResponse {
 		body := map[string]any{"brand_id": brand, "caption": "x", "targets": []map[string]any{{"social_account_id": acct}}}
@@ -521,7 +521,7 @@ func TestAutomaticAndRiskBasedApproval(t *testing.T) {
 	if s := submit(auto, aAuto, nil); !s.AutoApproved || s.PostStatus != "APPROVED" {
 		t.Fatalf("automatic = %+v", s)
 	}
-	if s := submit(risk, aRisk, map[string]any{"link_url": "https://sunnybooks.com/news/1"}); !s.AutoApproved || s.Request.RiskLevel != "normal" {
+	if s := submit(risk, aRisk, map[string]any{"link_url": "https://sunnybooks.example/news/1"}); !s.AutoApproved || s.Request.RiskLevel != "normal" {
 		t.Fatalf("own-domain link = %+v", s)
 	}
 	vid := pe.asset(o.WS, risk, "video")
@@ -583,7 +583,7 @@ func TestQueueCalendarCampaignsTemplatesAndLinkPreview(t *testing.T) {
 	o.C.Do("PATCH", apitest.WS(o.WS, "/campaigns/"+camp.ID.String()), map[string]any{"status": "planned"}).Expect(200)
 	// A campaign of another brand cannot be attached.
 	o.C.Do("POST", apitest.WS(o.WS, "/posts"), map[string]any{"brand_id": o.BrandB, "caption": "x", "campaign_id": camp.ID}).ExpectErr(422, "validation_failed")
-	cr := pe.create(o.C, o.WS, map[string]any{"brand_id": o.BrandA, "caption": "x", "campaign_id": camp.ID, "link_url": "https://www.sunnybooks.com/a",
+	cr := pe.create(o.C, o.WS, map[string]any{"brand_id": o.BrandA, "caption": "x", "campaign_id": camp.ID, "link_url": "https://www.sunnybooks.example/a",
 		"targets": []map[string]any{{"social_account_id": acct}}})
 	pv := apitest.Data[posts.PreviewDTO](o.C.Do("GET", postPath(o.WS, cr.Post.ID, "/preview"), nil).Expect(200))
 	if !strings.Contains(pv.Targets[0].LinkURL, "utm_campaign=tcas69") {

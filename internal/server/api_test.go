@@ -247,7 +247,7 @@ func TestBrandCRUDAndValidation(t *testing.T) {
 	if upd["ai_settings"].(map[string]any)["tone_of_voice"] != "เป็นกันเอง" {
 		t.Fatalf("update = %v", upd)
 	}
-	site := data[map[string]any](t, c.do("POST", wsPath(ws, "/brands/"+id+"/websites"), map[string]string{"name": "เว็บหลัก", "url": "https://sunnybooks.com", "cms_type": "ghost"}).expect(t, 201))
+	site := data[map[string]any](t, c.do("POST", wsPath(ws, "/brands/"+id+"/websites"), map[string]string{"name": "เว็บหลัก", "url": "https://sunnybooks.example", "cms_type": "ghost"}).expect(t, 201))
 	c.do("POST", wsPath(ws, "/brands/"+id+"/websites"), map[string]string{"name": "bad", "url": "javascript:alert(1)"}).expectErr(t, 422, "validation_failed")
 	c.do("DELETE", wsPath(ws, "/brands/"+id+"/websites/"+site["id"].(string)), nil).expect(t, 204)
 	c.do("DELETE", wsPath(ws, "/brands/"+id), nil).expect(t, 204)
@@ -263,8 +263,8 @@ func TestRBACAndBrandScopedMembers(t *testing.T) {
 	e := newEnv(t)
 	_, ws := e.createUser("owner@example.com", "Owner", "WS")
 	owner := e.login("owner@example.com", testPassword)
-	snb := data[idResp](t, owner.do("POST", wsPath(ws, "/brands"), brandBody("SunnyBooks")).expect(t, 201)).ID
-	g4l := data[idResp](t, owner.do("POST", wsPath(ws, "/brands"), brandBody("Green4Living")).expect(t, 201)).ID
+	sunny := data[idResp](t, owner.do("POST", wsPath(ws, "/brands"), brandBody("SunnyBooks")).expect(t, 201)).ID
+	green := data[idResp](t, owner.do("POST", wsPath(ws, "/brands"), brandBody("Green4Living")).expect(t, 201)).ID
 
 	viewer := e.invite(owner, ws, "viewer@example.com", rbac.RoleViewer, nil)
 	viewer.do("GET", wsPath(ws, "/brands"), nil).expect(t, 200)
@@ -273,13 +273,13 @@ func TestRBACAndBrandScopedMembers(t *testing.T) {
 	viewer.do("GET", wsPath(ws, "/audit-logs"), nil).expectErr(t, 403, "forbidden")
 
 	// An editor restricted to Green4Living never sees SunnyBooks.
-	editor := e.invite(owner, ws, "editor@example.com", rbac.RoleEditor, []uuid.UUID{g4l})
+	editor := e.invite(owner, ws, "editor@example.com", rbac.RoleEditor, []uuid.UUID{green})
 	brands := data[[]idResp](t, editor.do("GET", wsPath(ws, "/brands"), nil).expect(t, 200))
-	if len(brands) != 1 || brands[0].ID != g4l {
+	if len(brands) != 1 || brands[0].ID != green {
 		t.Fatalf("editor brands = %v", brands)
 	}
-	editor.do("GET", wsPath(ws, "/brands/"+snb.String()), nil).expectErr(t, 404, "not_found")
-	editor.do("GET", wsPath(ws, "/brands/"+snb.String()+"/websites"), nil).expectErr(t, 404, "not_found")
+	editor.do("GET", wsPath(ws, "/brands/"+sunny.String()), nil).expectErr(t, 404, "not_found")
+	editor.do("GET", wsPath(ws, "/brands/"+sunny.String()+"/websites"), nil).expectErr(t, 404, "not_found")
 
 	// Workspace access reports the effective permissions.
 	acc := data[struct {
@@ -427,9 +427,9 @@ func TestBrandScopedMemberCannotManageTeam(t *testing.T) {
 	e := newEnv(t)
 	_, ws := e.createUser("owner@example.com", "Owner", "WS")
 	owner := e.login("owner@example.com", testPassword)
-	g4l := data[idResp](t, owner.do("POST", wsPath(ws, "/brands"), brandBody("Green4Living")).expect(t, 201)).ID
+	green := data[idResp](t, owner.do("POST", wsPath(ws, "/brands"), brandBody("Green4Living")).expect(t, 201)).ID
 	owner.do("POST", wsPath(ws, "/roles"), map[string]any{"key": "brand_lead", "name": "Brand lead", "permissions": []string{rbac.PermWorkspaceRead, rbac.PermMembersRead, rbac.PermMembersManage, rbac.PermBrandsRead}}).expect(t, 201)
-	lead := e.invite(owner, ws, "lead@example.com", "brand_lead", []uuid.UUID{g4l})
+	lead := e.invite(owner, ws, "lead@example.com", "brand_lead", []uuid.UUID{green})
 	e.invite(owner, ws, "viewer@example.com", rbac.RoleViewer, nil)
 	var viewerID uuid.UUID
 	for _, m := range data[[]struct {

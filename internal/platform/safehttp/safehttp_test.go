@@ -39,7 +39,7 @@ func TestValidateURL(t *testing.T) {
 			t.Errorf("%s: err = %v, want ErrBlocked", raw, err)
 		}
 	}
-	if _, err := ValidateURL("https://www.sunnybooks.com/tcas?x=1"); err != nil {
+	if _, err := ValidateURL("https://www.sunnybooks.example/tcas?x=1"); err != nil {
 		t.Fatal(err)
 	}
 }

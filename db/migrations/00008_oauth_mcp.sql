@@ -49,7 +49,7 @@ CREATE TABLE oauth_tokens (
   workspace_id       uuid NOT NULL REFERENCES workspaces (id) ON DELETE CASCADE,
   brand_ids          uuid[],
   scopes             text[] NOT NULL CHECK (cardinality(scopes) > 0),
-  resource           text NOT NULL, -- audience (RFC 8707), e.g. https://social.sunnybooks.com/mcp
+  resource           text NOT NULL, -- audience (RFC 8707), e.g. https://social.example.com/mcp
   access_hash        bytea NOT NULL UNIQUE,
   refresh_hash       bytea UNIQUE,
   access_expires_at  timestamptz NOT NULL,

@@ -39,7 +39,7 @@ func TestTextPostWithLinkAndFirstComment(t *testing.T) {
 	s.On("POST", "/v27.0/"+page+"_55/comments", pt.Reply(200, map[string]any{"id": "c1"}))
 	cp := &pt.Checkpoints{}
 	r := req(social.FormatText, "สวัสดี TCAS", cp)
-	r.LinkURL, r.FirstComment = "https://sunnybooks.com/a", "first!"
+	r.LinkURL, r.FirstComment = "https://sunnybooks.example/a", "first!"
 	res, err := p.Publish(context.Background(), cred(), r)
 	if err != nil {
 		t.Fatal(err)
@@ -48,7 +48,7 @@ func TestTextPostWithLinkAndFirstComment(t *testing.T) {
 	pt.Equal(t, "comment", res.FirstCommentID, "c1")
 	f := s.Last("POST", "/v27.0/"+page+"/feed").Form
 	pt.Equal(t, "message", f.Get("message"), "สวัสดี TCAS")
-	pt.Equal(t, "link", f.Get("link"), "https://sunnybooks.com/a")
+	pt.Equal(t, "link", f.Get("link"), "https://sunnybooks.example/a")
 	pt.Equal(t, "token", f.Get("access_token"), pageToken)
 	if f.Get("appsecret_proof") == "" {
 		t.Fatal("appsecret_proof missing")

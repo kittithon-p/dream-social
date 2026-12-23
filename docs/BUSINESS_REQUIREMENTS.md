@@ -1,6 +1,6 @@
 # Business Requirements Document (BRD) — Dream Social
 
-> ในเอกสารนี้ “แบรนด์ A” และ “แบรนด์ B” เป็นชื่อสมมติ Dream Social ใช้ได้กับทุกแบรนด์ (ต้นฉบับ MASTER_PROMPT ยกแบรนด์ของเจ้าของ เช่น SunnyBooks มาเป็นตัวอย่าง)
+> ในเอกสารนี้ “แบรนด์ A” และ “แบรนด์ B” เป็นชื่อสมมติ Dream Social ใช้ได้กับทุกแบรนด์
 
 > เอกสารความต้องการทางธุรกิจ · อัปเดต 2026-12-21 · อ้างอิง [MASTER_PROMPT.md §2, §3, §14, §15, §17, §19](requirements/MASTER_PROMPT.md) และผลวิจัยใน [docs/research/](research/)
 >

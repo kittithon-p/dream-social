@@ -452,7 +452,7 @@ S = Spoofing, T = Tampering, R = Repudiation, I = Information disclosure, D = De
 
 ## 19. Vulnerability disclosure
 
-- ช่องทางรายงาน: **`security@example.com` (placeholder — เจ้าของต้องสร้างกล่องอีเมลนี้ 🔑)**
+- ช่องทางรายงาน: [แจ้งแบบส่วนตัวบน GitHub](https://github.com/kittithon-p/dream-social/security/advisories/new) เห็นเฉพาะผู้ดูแลโปรเจกต์ (เปิดใช้แล้ว)
 - แนะนำให้เพิ่ม `/.well-known/security.txt` (RFC 9116) ที่ web พร้อม `Contact`, `Expires`, `Preferred-Languages: th, en` ⏳ Phase 7
 - นโยบาย: ตอบรับภายใน 3 วันทำการ, ไม่ดำเนินคดีกับผู้รายงานโดยสุจริตที่ไม่เข้าถึงข้อมูลเกินจำเป็น, ห้ามทดสอบโดยโพสต์ลงบัญชีโซเชียลจริงของแบรนด์
 
