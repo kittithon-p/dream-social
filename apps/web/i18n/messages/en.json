@@ -3032,5 +3032,76 @@
     "continueTo": "Continue to {platform}",
     "retired": "This account still uses an app that was replaced.",
     "reconnect": "Reconnect"
+  },
+  "platformGuide": {
+    "meta": {
+      "title": "Facebook and Instagram",
+      "step1": "Register as a developer with your Facebook account, then press Create App.",
+      "step2": "Choose the use cases “Manage everything on your Page” and, for Instagram, “Manage messaging and content on Instagram”.",
+      "step3": "In Facebook Login for Business → Settings add these two redirect addresses and save: {callback}",
+      "step4": "Copy the App ID and App Secret from App settings → Basic and paste them here.",
+      "step5": "Before connecting another person, add them under App roles → Roles (Tester is enough); they accept the invitation.",
+      "switchLogin": "One sign-in can grant several Pages: tick them all. For another person, sign out of facebook.com first or use a private window."
+    },
+    "threads": {
+      "title": "Threads",
+      "step1": "Create an app with the use case “Access the Threads API”.",
+      "step2": "Add this redirect address in the Threads settings: {callback}",
+      "step3": "Copy the Threads App ID and Threads App secret (not the Meta App ID) from App settings → Basic and paste them here.",
+      "step4": "Add each profile under App roles → Roles as Threads Tester; accept in Threads under Account settings → Website permissions.",
+      "switchLogin": "Sign out of Threads first, or use a private window, to connect another profile."
+    },
+    "x": {
+      "title": "X",
+      "step1": "In the X Developer Console create an app.",
+      "step2": "Turn on OAuth 2.0 (type Web App) and add this callback address: {callback}",
+      "step3": "Copy the Client ID and Client Secret (shown once) and paste them here.",
+      "step4": "Buy credits: X charges for each post (a post with a link costs more).",
+      "switchLogin": "Sign out of x.com first, or use a private window, to connect another account."
+    },
+    "tiktok": {
+      "title": "TikTok",
+      "step1": "Know first: without TikTok’s audit your posts are visible only to you, and the audit rejects tools for your own accounts.",
+      "step2": "At TikTok for Developers: Manage apps → Connect an app, then add Login Kit and Content Posting API (Direct Post).",
+      "step3": "Add this redirect URI in Login Kit (https only): {callback}",
+      "step4": "To try it, switch to Sandbox and add your TikTok account under Target users.",
+      "step5": "Copy the Client key and Client secret and paste them here.",
+      "switchLogin": "Sign out of tiktok.com first, or use a private window, to connect another account."
+    },
+    "youtube": {
+      "title": "YouTube",
+      "step1": "In Google Cloud create a project and enable YouTube Data API v3.",
+      "step2": "Set up Google Auth platform (audience External) and add the scopes youtube.upload, youtube.force-ssl and youtube.readonly.",
+      "step3": "Under Audience set the status to In production, or the connection stops after 7 days.",
+      "step4": "Clients → Create Client → Web application, with this redirect URI: {callback}",
+      "step5": "Paste the Client ID and Client secret here. Google’s “unverified app” warning is expected for your own use.",
+      "switchLogin": "Google asks which account to use; choose the other one."
+    },
+    "linkedin": {
+      "title": "LinkedIn company Page",
+      "step1": "Know first: only registered companies get access, and LinkedIn reviews the request.",
+      "step2": "Create an app linked to your company Page and let a Page super admin verify it.",
+      "step3": "Under Products request the Community Management API.",
+      "step4": "On the Auth tab add this redirect URL: {callback}",
+      "step5": "Copy the Client ID and Client Secret from the Auth tab and paste them here.",
+      "switchLogin": "Sign out of linkedin.com first, or use a private window, to connect with another person."
+    },
+    "pinterest": {
+      "title": "Pinterest",
+      "step1": "With a Pinterest business account open My apps → Connect app and wait for trial access.",
+      "step2": "Under Manage → Configure add this redirect URI: {callback}",
+      "step3": "Copy the app ID and app secret key and paste them here.",
+      "step4": "Pins stay visible only to you until you upgrade to Standard access (a video demo is needed).",
+      "switchLogin": "Sign out of pinterest.com first, or use a private window, to connect another account."
+    },
+    "google_business": {
+      "title": "Google Business Profile",
+      "step1": "Know first: you need a profile verified for 60 days, a website, and Google’s approval of your request.",
+      "step2": "Create a Google Cloud project and send “Application for Basic API Access” with its project number.",
+      "step3": "After approval enable the Business Profile APIs and set up the consent screen (In production).",
+      "step4": "Create Client → Web application with this redirect URI: {callback}",
+      "step5": "Paste the Client ID and Client secret here.",
+      "switchLogin": "Google asks which account to use; choose the other one."
+    }
   }
 }
