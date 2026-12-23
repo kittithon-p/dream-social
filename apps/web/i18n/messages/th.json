@@ -1974,7 +1974,8 @@
     "post.series_stop": "หยุดโพสต์ซ้ำ",
     "post.series_update": "อัปเดตเนื้อหาโพสต์ซ้ำ",
     "platform_app.save": "บันทึกคีย์ของแอปแพลตฟอร์ม",
-    "platform_app.remove": "ลบคีย์ของแอปแพลตฟอร์ม"
+    "platform_app.remove": "ลบคีย์ของแอปแพลตฟอร์ม",
+    "post.mark_removed": "ทำเครื่องหมายว่าโพสต์ถูกลบบนแพลตฟอร์มแล้ว"
   },
   "languagePicker": {
     "search": "ค้นหาภาษา",

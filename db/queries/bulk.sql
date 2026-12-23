@@ -17,3 +17,8 @@ SELECT id, brand_id, title FROM articles WHERE workspace_id = @workspace_id AND 
 
 -- name: TargetMarkRemoved :execrows
 UPDATE post_targets SET removed_at = now() WHERE id = @id AND status = 'PUBLISHED' AND removed_at IS NULL;
+
+-- A person says the post was deleted on the platform by hand; nothing is asked there.
+-- name: TargetMarkRemovedByHand :execrows
+UPDATE post_targets SET removed_at = now(), removed_by = @removed_by, removed_by_hand = true
+WHERE id = @id AND status = 'PUBLISHED' AND removed_at IS NULL;

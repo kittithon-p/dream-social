@@ -1973,7 +1973,8 @@
     "post.series_stop": "Detuvo una publicación recurrente",
     "post.series_update": "Actualizó el contenido de una publicación recurrente",
     "platform_app.save": "Guardó las claves de una aplicación",
-    "platform_app.remove": "Eliminó las claves de una aplicación"
+    "platform_app.remove": "Eliminó las claves de una aplicación",
+    "post.mark_removed": "Marcó una publicación como eliminada en la plataforma"
   },
   "languagePicker": {
     "search": "Buscar idiomas",

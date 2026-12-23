@@ -87,3 +87,46 @@ func (s *Service) handleDeletePublished(w http.ResponseWriter, r *http.Request) 
 	httpx.Data(w, http.StatusOK, map[string]any{"post_id": post.ID, "target_id": targetID, "removed": true, "first_comment": comment})
 	return nil
 }
+
+// handleMarkRemoved records that a published post was deleted on its platform by hand, for platforms (and accounts)
+// where Dream Social cannot delete it itself. Nothing is sent anywhere.
+func (s *Service) handleMarkRemoved(w http.ResponseWriter, r *http.Request) error {
+	ctx := r.Context()
+	a := identity.AccessFrom(ctx)
+	p := identity.PrincipalFrom(ctx)
+	postID, ok1 := urlUUID(r, "postID")
+	targetID, ok2 := urlUUID(r, "targetID")
+	if !ok1 || !ok2 || p == nil {
+		return httpx.NotFound("target not found")
+	}
+	err := db.InTx(ctx, s.Pool, func(q *store.Queries) error {
+		post, err := q.GetPost(ctx, store.GetPostParams{WorkspaceID: a.WorkspaceID, ID: postID})
+		if db.IsNotFound(err) || (err == nil && !a.CanAccessBrand(post.BrandID)) {
+			return httpx.NotFound("post not found")
+		}
+		if err != nil {
+			return err
+		}
+		t, err := q.GetPostTarget(ctx, targetID)
+		if db.IsNotFound(err) || (err == nil && t.PostID != post.ID) {
+			return httpx.NotFound("target not found")
+		}
+		if err != nil {
+			return err
+		}
+		n, err := q.TargetMarkRemovedByHand(ctx, store.TargetMarkRemovedByHandParams{RemovedBy: &p.UserID, ID: t.ID})
+		if err != nil {
+			return err
+		}
+		if n == 0 {
+			return httpx.Coded(http.StatusConflict, "delete_not_published", nil)
+		}
+		return audit.Record(ctx, q, r.UserAgent(), audit.Entry{WorkspaceID: &a.WorkspaceID, BrandID: &post.BrandID, Action: "post.mark_removed", TargetType: "post",
+			TargetID: post.ID.String(), Metadata: map[string]any{"target_id": t.ID.String()}})
+	})
+	if err != nil {
+		return err
+	}
+	httpx.Data(w, http.StatusOK, map[string]any{"post_id": postID, "target_id": targetID, "removed": true})
+	return nil
+}

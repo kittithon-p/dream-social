@@ -770,7 +770,7 @@ func (q *Queries) ListPublishingLogsForTarget(ctx context.Context, postTargetID 
 }
 
 const listTargetsInPauseScope = `-- name: ListTargetsInPauseScope :many
-SELECT t.id, t.workspace_id, t.brand_id, t.post_id, t.post_version_id, t.social_account_id, t.provider, t.content_format, t.caption_override, t.first_comment_override, t.options, t.status, t.status_reason, t.scheduled_at, t.external_post_id, t.external_url, t.published_at, t.attempt_count, t.last_error_code, t.last_error_message, t.created_at, t.updated_at, t.status_reason_code, t.status_reason_params, t.overdue_notified_at, t.removed_at, t.overdue_reminders, p.content_kind AS post_content_kind FROM post_targets t JOIN posts p ON p.id = t.post_id
+SELECT t.id, t.workspace_id, t.brand_id, t.post_id, t.post_version_id, t.social_account_id, t.provider, t.content_format, t.caption_override, t.first_comment_override, t.options, t.status, t.status_reason, t.scheduled_at, t.external_post_id, t.external_url, t.published_at, t.attempt_count, t.last_error_code, t.last_error_message, t.created_at, t.updated_at, t.status_reason_code, t.status_reason_params, t.overdue_notified_at, t.removed_at, t.overdue_reminders, t.removed_by, t.removed_by_hand, p.content_kind AS post_content_kind FROM post_targets t JOIN posts p ON p.id = t.post_id
 WHERE t.workspace_id = $1 AND p.deleted_at IS NULL AND p.current_version_id = t.post_version_id
   AND ($2::uuid IS NULL OR t.brand_id = $2::uuid)
   AND ($3::uuid IS NULL OR t.social_account_id = $3::uuid)
@@ -813,6 +813,8 @@ type ListTargetsInPauseScopeRow struct {
 	OverdueNotifiedAt    *time.Time      `json:"overdue_notified_at"`
 	RemovedAt            *time.Time      `json:"removed_at"`
 	OverdueReminders     int32           `json:"overdue_reminders"`
+	RemovedBy            *uuid.UUID      `json:"removed_by"`
+	RemovedByHand        bool            `json:"removed_by_hand"`
 	PostContentKind      string          `json:"post_content_kind"`
 }
 
@@ -860,6 +862,8 @@ func (q *Queries) ListTargetsInPauseScope(ctx context.Context, arg ListTargetsIn
 			&i.OverdueNotifiedAt,
 			&i.RemovedAt,
 			&i.OverdueReminders,
+			&i.RemovedBy,
+			&i.RemovedByHand,
 			&i.PostContentKind,
 		); err != nil {
 			return nil, err

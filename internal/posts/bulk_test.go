@@ -7,6 +7,7 @@ import (
 	"context"
 	"io"
 	"log/slog"
+	"strings"
 	"testing"
 	"time"
 
@@ -208,6 +209,16 @@ func TestDeletePublishedPost(t *testing.T) {
 	if err := f.eng.ProcessJob(context.Background(), job); err != nil {
 		t.Fatal(err)
 	}
+	// A post deleted on the platform by hand is only recorded here: a person, once, never an API key.
+	mark := strings.TrimSuffix(path, "/delete-published") + "/mark-removed"
+	f.env.AsKey(f.o.WS, f.o.UserID, []string{"posts.read", "posts.publish", "posts.delete"}, false).Do("POST", mark, nil).Expect(403)
+	f.o.C.Do("POST", mark, nil).Expect(200)
+	f.o.C.Do("POST", mark, nil).ExpectErr(409, "delete_not_published")
+	if got := f.scalar("SELECT (removed_at IS NOT NULL AND removed_by_hand AND removed_by IS NOT NULL)::text FROM post_targets WHERE id = $1", target); got != "true" {
+		t.Fatal(got)
+	}
+	f.exec("UPDATE post_targets SET removed_at = NULL, removed_by_hand = false WHERE id = $1", target)
+
 	// An API key cannot delete public posts.
 	key := f.env.AsKey(f.o.WS, f.o.UserID, []string{"posts.read", "posts.publish", "posts.delete"}, false)
 	key.Do("POST", path, nil).Expect(403)

@@ -1974,7 +1974,8 @@
     "post.series_stop": "Stopped a recurring post",
     "post.series_update": "Updated the content of a recurring post",
     "platform_app.save": "Saved platform app keys",
-    "platform_app.remove": "Removed platform app keys"
+    "platform_app.remove": "Removed platform app keys",
+    "post.mark_removed": "Marked a post as deleted on the platform"
   },
   "languagePicker": {
     "search": "Search languages",

@@ -114,6 +114,7 @@ func (s *Service) Routes(r chi.Router) {
 	r.With(read).Get("/articles/{articleID}/scheduled-posts", httpx.Handle(s.handleArticlePosts))
 	r.With(sched, workspace.Require(rbac.PermPostsDelete)).Post("/articles/{articleID}/cancel-posts", httpx.Handle(s.handleCancelArticlePosts))
 	// Deleting a public post cannot be undone: a signed-in person only.
+	r.With(workspace.RequireSession, publish, workspace.Require(rbac.PermPostsDelete)).Post("/posts/{postID}/targets/{targetID}/mark-removed", httpx.Handle(s.handleMarkRemoved))
 	r.With(workspace.RequireSession, publish, workspace.Require(rbac.PermPostsDelete)).Post("/posts/{postID}/targets/{targetID}/delete-published", httpx.Handle(s.handleDeletePublished))
 	r.With(publish).Post("/posts/{postID}/retry-failed", httpx.Handle(s.handleRetryFailed))
 	r.With(publish).Post("/posts/{postID}/targets/{targetID}/retry", httpx.Handle(s.handleRetryTarget))

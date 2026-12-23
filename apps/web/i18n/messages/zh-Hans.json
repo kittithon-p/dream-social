@@ -1974,7 +1974,8 @@
     "post.series_stop": "停止了重复帖子",
     "post.series_update": "更新了重复帖子的内容",
     "platform_app.save": "保存了应用密钥",
-    "platform_app.remove": "删除了应用密钥"
+    "platform_app.remove": "删除了应用密钥",
+    "post.mark_removed": "将帖子标记为已在平台上删除"
   },
   "languagePicker": {
     "search": "搜索语言",

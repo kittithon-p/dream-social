@@ -1973,7 +1973,8 @@
     "post.series_stop": "Wiederkehrenden Beitrag beendet",
     "post.series_update": "Inhalt eines wiederkehrenden Beitrags aktualisiert",
     "platform_app.save": "App-Schlüssel gespeichert",
-    "platform_app.remove": "App-Schlüssel entfernt"
+    "platform_app.remove": "App-Schlüssel entfernt",
+    "post.mark_removed": "Beitrag als auf der Plattform gelöscht markiert"
   },
   "languagePicker": {
     "search": "Sprachen suchen",

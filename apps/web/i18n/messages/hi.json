@@ -1974,7 +1974,8 @@
     "post.series_stop": "दोहराई जाने वाली पोस्ट बंद की",
     "post.series_update": "दोहराई जाने वाली पोस्ट की सामग्री बदली",
     "platform_app.save": "ऐप कुंजियाँ सहेजीं",
-    "platform_app.remove": "ऐप कुंजियाँ हटाईं"
+    "platform_app.remove": "ऐप कुंजियाँ हटाईं",
+    "post.mark_removed": "पोस्ट को प्लेटफ़ॉर्म पर हटाया गया चिह्नित किया"
   },
   "languagePicker": {
     "search": "भाषा खोजें",

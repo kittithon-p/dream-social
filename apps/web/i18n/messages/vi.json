@@ -1974,7 +1974,8 @@
     "post.series_stop": "Đã dừng bài lặp lại",
     "post.series_update": "Đã cập nhật nội dung bài lặp lại",
     "platform_app.save": "Đã lưu khóa ứng dụng",
-    "platform_app.remove": "Đã xóa khóa ứng dụng"
+    "platform_app.remove": "Đã xóa khóa ứng dụng",
+    "post.mark_removed": "Đã đánh dấu bài là đã xóa trên nền tảng"
   },
   "languagePicker": {
     "search": "Tìm ngôn ngữ",

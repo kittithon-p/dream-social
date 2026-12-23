@@ -330,7 +330,7 @@ func (q *Queries) CreatePost(ctx context.Context, arg CreatePostParams) (Post, e
 const createPostTarget = `-- name: CreatePostTarget :one
 INSERT INTO post_targets (workspace_id, brand_id, post_id, post_version_id, social_account_id, provider, content_format, caption_override, first_comment_override, options, status, scheduled_at)
 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
-RETURNING id, workspace_id, brand_id, post_id, post_version_id, social_account_id, provider, content_format, caption_override, first_comment_override, options, status, status_reason, scheduled_at, external_post_id, external_url, published_at, attempt_count, last_error_code, last_error_message, created_at, updated_at, status_reason_code, status_reason_params, overdue_notified_at, removed_at, overdue_reminders
+RETURNING id, workspace_id, brand_id, post_id, post_version_id, social_account_id, provider, content_format, caption_override, first_comment_override, options, status, status_reason, scheduled_at, external_post_id, external_url, published_at, attempt_count, last_error_code, last_error_message, created_at, updated_at, status_reason_code, status_reason_params, overdue_notified_at, removed_at, overdue_reminders, removed_by, removed_by_hand
 `
 
 type CreatePostTargetParams struct {
@@ -392,6 +392,8 @@ func (q *Queries) CreatePostTarget(ctx context.Context, arg CreatePostTargetPara
 		&i.OverdueNotifiedAt,
 		&i.RemovedAt,
 		&i.OverdueReminders,
+		&i.RemovedBy,
+		&i.RemovedByHand,
 	)
 	return i, err
 }
@@ -661,7 +663,7 @@ func (q *Queries) GetPostForUpdate(ctx context.Context, arg GetPostForUpdatePara
 }
 
 const getPostTarget = `-- name: GetPostTarget :one
-SELECT id, workspace_id, brand_id, post_id, post_version_id, social_account_id, provider, content_format, caption_override, first_comment_override, options, status, status_reason, scheduled_at, external_post_id, external_url, published_at, attempt_count, last_error_code, last_error_message, created_at, updated_at, status_reason_code, status_reason_params, overdue_notified_at, removed_at, overdue_reminders FROM post_targets WHERE id = $1
+SELECT id, workspace_id, brand_id, post_id, post_version_id, social_account_id, provider, content_format, caption_override, first_comment_override, options, status, status_reason, scheduled_at, external_post_id, external_url, published_at, attempt_count, last_error_code, last_error_message, created_at, updated_at, status_reason_code, status_reason_params, overdue_notified_at, removed_at, overdue_reminders, removed_by, removed_by_hand FROM post_targets WHERE id = $1
 `
 
 func (q *Queries) GetPostTarget(ctx context.Context, id uuid.UUID) (PostTarget, error) {
@@ -695,12 +697,14 @@ func (q *Queries) GetPostTarget(ctx context.Context, id uuid.UUID) (PostTarget, 
 		&i.OverdueNotifiedAt,
 		&i.RemovedAt,
 		&i.OverdueReminders,
+		&i.RemovedBy,
+		&i.RemovedByHand,
 	)
 	return i, err
 }
 
 const getPostTargetForUpdate = `-- name: GetPostTargetForUpdate :one
-SELECT id, workspace_id, brand_id, post_id, post_version_id, social_account_id, provider, content_format, caption_override, first_comment_override, options, status, status_reason, scheduled_at, external_post_id, external_url, published_at, attempt_count, last_error_code, last_error_message, created_at, updated_at, status_reason_code, status_reason_params, overdue_notified_at, removed_at, overdue_reminders FROM post_targets WHERE id = $1 FOR UPDATE
+SELECT id, workspace_id, brand_id, post_id, post_version_id, social_account_id, provider, content_format, caption_override, first_comment_override, options, status, status_reason, scheduled_at, external_post_id, external_url, published_at, attempt_count, last_error_code, last_error_message, created_at, updated_at, status_reason_code, status_reason_params, overdue_notified_at, removed_at, overdue_reminders, removed_by, removed_by_hand FROM post_targets WHERE id = $1 FOR UPDATE
 `
 
 func (q *Queries) GetPostTargetForUpdate(ctx context.Context, id uuid.UUID) (PostTarget, error) {
@@ -734,6 +738,8 @@ func (q *Queries) GetPostTargetForUpdate(ctx context.Context, id uuid.UUID) (Pos
 		&i.OverdueNotifiedAt,
 		&i.RemovedAt,
 		&i.OverdueReminders,
+		&i.RemovedBy,
+		&i.RemovedByHand,
 	)
 	return i, err
 }
@@ -1043,7 +1049,7 @@ func (q *Queries) ListPosts(ctx context.Context, arg ListPostsParams) ([]Post, e
 }
 
 const listTargetsForPost = `-- name: ListTargetsForPost :many
-SELECT t.id, t.workspace_id, t.brand_id, t.post_id, t.post_version_id, t.social_account_id, t.provider, t.content_format, t.caption_override, t.first_comment_override, t.options, t.status, t.status_reason, t.scheduled_at, t.external_post_id, t.external_url, t.published_at, t.attempt_count, t.last_error_code, t.last_error_message, t.created_at, t.updated_at, t.status_reason_code, t.status_reason_params, t.overdue_notified_at, t.removed_at, t.overdue_reminders, a.display_name AS account_name, a.username AS account_username, a.publish_mode AS account_publish_mode
+SELECT t.id, t.workspace_id, t.brand_id, t.post_id, t.post_version_id, t.social_account_id, t.provider, t.content_format, t.caption_override, t.first_comment_override, t.options, t.status, t.status_reason, t.scheduled_at, t.external_post_id, t.external_url, t.published_at, t.attempt_count, t.last_error_code, t.last_error_message, t.created_at, t.updated_at, t.status_reason_code, t.status_reason_params, t.overdue_notified_at, t.removed_at, t.overdue_reminders, t.removed_by, t.removed_by_hand, a.display_name AS account_name, a.username AS account_username, a.publish_mode AS account_publish_mode
 FROM post_targets t JOIN social_accounts a ON a.id = t.social_account_id
 WHERE t.post_id = $1 ORDER BY t.created_at DESC, t.provider
 `
@@ -1076,6 +1082,8 @@ type ListTargetsForPostRow struct {
 	OverdueNotifiedAt    *time.Time      `json:"overdue_notified_at"`
 	RemovedAt            *time.Time      `json:"removed_at"`
 	OverdueReminders     int32           `json:"overdue_reminders"`
+	RemovedBy            *uuid.UUID      `json:"removed_by"`
+	RemovedByHand        bool            `json:"removed_by_hand"`
 	AccountName          string          `json:"account_name"`
 	AccountUsername      *string         `json:"account_username"`
 	AccountPublishMode   string          `json:"account_publish_mode"`
@@ -1118,6 +1126,8 @@ func (q *Queries) ListTargetsForPost(ctx context.Context, postID uuid.UUID) ([]L
 			&i.OverdueNotifiedAt,
 			&i.RemovedAt,
 			&i.OverdueReminders,
+			&i.RemovedBy,
+			&i.RemovedByHand,
 			&i.AccountName,
 			&i.AccountUsername,
 			&i.AccountPublishMode,
@@ -1133,7 +1143,7 @@ func (q *Queries) ListTargetsForPost(ctx context.Context, postID uuid.UUID) ([]L
 }
 
 const listTargetsForVersion = `-- name: ListTargetsForVersion :many
-SELECT t.id, t.workspace_id, t.brand_id, t.post_id, t.post_version_id, t.social_account_id, t.provider, t.content_format, t.caption_override, t.first_comment_override, t.options, t.status, t.status_reason, t.scheduled_at, t.external_post_id, t.external_url, t.published_at, t.attempt_count, t.last_error_code, t.last_error_message, t.created_at, t.updated_at, t.status_reason_code, t.status_reason_params, t.overdue_notified_at, t.removed_at, t.overdue_reminders, a.display_name AS account_name, a.username AS account_username, a.publish_mode AS account_publish_mode
+SELECT t.id, t.workspace_id, t.brand_id, t.post_id, t.post_version_id, t.social_account_id, t.provider, t.content_format, t.caption_override, t.first_comment_override, t.options, t.status, t.status_reason, t.scheduled_at, t.external_post_id, t.external_url, t.published_at, t.attempt_count, t.last_error_code, t.last_error_message, t.created_at, t.updated_at, t.status_reason_code, t.status_reason_params, t.overdue_notified_at, t.removed_at, t.overdue_reminders, t.removed_by, t.removed_by_hand, a.display_name AS account_name, a.username AS account_username, a.publish_mode AS account_publish_mode
 FROM post_targets t JOIN social_accounts a ON a.id = t.social_account_id
 WHERE t.post_version_id = $1 ORDER BY t.provider, a.display_name
 `
@@ -1166,6 +1176,8 @@ type ListTargetsForVersionRow struct {
 	OverdueNotifiedAt    *time.Time      `json:"overdue_notified_at"`
 	RemovedAt            *time.Time      `json:"removed_at"`
 	OverdueReminders     int32           `json:"overdue_reminders"`
+	RemovedBy            *uuid.UUID      `json:"removed_by"`
+	RemovedByHand        bool            `json:"removed_by_hand"`
 	AccountName          string          `json:"account_name"`
 	AccountUsername      *string         `json:"account_username"`
 	AccountPublishMode   string          `json:"account_publish_mode"`
@@ -1208,6 +1220,8 @@ func (q *Queries) ListTargetsForVersion(ctx context.Context, postVersionID uuid.
 			&i.OverdueNotifiedAt,
 			&i.RemovedAt,
 			&i.OverdueReminders,
+			&i.RemovedBy,
+			&i.RemovedByHand,
 			&i.AccountName,
 			&i.AccountUsername,
 			&i.AccountPublishMode,

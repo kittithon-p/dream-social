@@ -1974,7 +1974,8 @@
     "post.series_stop": "繰り返し投稿を停止",
     "post.series_update": "繰り返し投稿の内容を更新",
     "platform_app.save": "アプリのキーを保存しました",
-    "platform_app.remove": "アプリのキーを削除しました"
+    "platform_app.remove": "アプリのキーを削除しました",
+    "post.mark_removed": "投稿をプラットフォームで削除済みとして記録しました"
   },
   "languagePicker": {
     "search": "言語を検索",

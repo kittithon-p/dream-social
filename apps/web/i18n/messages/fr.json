@@ -1973,7 +1973,8 @@
     "post.series_stop": "A arrêté une publication récurrente",
     "post.series_update": "A mis à jour le contenu d’une publication récurrente",
     "platform_app.save": "A enregistré les clés d’une application",
-    "platform_app.remove": "A supprimé les clés d’une application"
+    "platform_app.remove": "A supprimé les clés d’une application",
+    "post.mark_removed": "A signalé une publication comme supprimée sur la plateforme"
   },
   "languagePicker": {
     "search": "Rechercher une langue",

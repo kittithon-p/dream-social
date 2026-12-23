@@ -474,6 +474,8 @@ type TargetDTO struct {
 	// RemovedAt is set once a published destination was deleted on its platform; CanDelete says whether that is possible.
 	RemovedAt *time.Time `json:"removed_at,omitempty"`
 	CanDelete bool       `json:"can_delete"`
+	// RemovedByHand: a person recorded that it was deleted on the platform itself.
+	RemovedByHand bool `json:"removed_by_hand,omitempty"`
 	// DeleteFirstComment says what deleting would do with our first comment: with_post, stays, unknown, or "" for none.
 	DeleteFirstComment string      `json:"delete_first_comment,omitempty"`
 	LastErrorCode      *string     `json:"last_error_code"`
@@ -520,7 +522,7 @@ func (s *Service) versionDetail(ctx context.Context, q *store.Queries, v store.P
 			PublishMode: t.AccountPublishMode, Provider: t.Provider, ContentFormat: t.ContentFormat, Caption: t.CaptionOverride, FirstComment: t.FirstCommentOverride,
 			Options: t.Options, Status: t.Status, StatusReason: t.StatusReason, StatusReasonCode: t.StatusReasonCode, StatusReasonParams: t.StatusReasonParams, ScheduledAt: t.ScheduledAt, ExternalPostID: t.ExternalPostID, ExternalURL: t.ExternalUrl,
 			PublishedAt: t.PublishedAt, AttemptCount: t.AttemptCount, LastErrorCode: t.LastErrorCode, LastErrorMessage: t.LastErrorMessage,
-			RemovedAt: t.RemovedAt, CanDelete: t.Status == "PUBLISHED" && t.RemovedAt == nil && t.ExternalPostID != nil && s.Engine != nil && s.Engine.CanDelete(t.Provider)}
+			RemovedAt: t.RemovedAt, RemovedByHand: t.RemovedByHand, CanDelete: t.Status == "PUBLISHED" && t.RemovedAt == nil && t.ExternalPostID != nil && s.Engine != nil && s.Engine.CanDelete(t.Provider)}
 		if td.CanDelete {
 			if td.DeleteFirstComment, err = s.Engine.FirstCommentPlan(ctx, q, t.Provider, t.ID); err != nil {
 				return d, err

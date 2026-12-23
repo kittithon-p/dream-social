@@ -1974,7 +1974,8 @@
     "post.series_stop": "Menghentikan postingan berulang",
     "post.series_update": "Memperbarui konten postingan berulang",
     "platform_app.save": "Menyimpan kunci aplikasi",
-    "platform_app.remove": "Menghapus kunci aplikasi"
+    "platform_app.remove": "Menghapus kunci aplikasi",
+    "post.mark_removed": "Menandai postingan sudah dihapus di platform"
   },
   "languagePicker": {
     "search": "Cari bahasa",

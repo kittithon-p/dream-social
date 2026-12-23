@@ -1974,7 +1974,8 @@
     "post.series_stop": "Остановил повторяющийся пост",
     "post.series_update": "Обновил содержимое повторяющегося поста",
     "platform_app.save": "Сохранены ключи приложения",
-    "platform_app.remove": "Удалены ключи приложения"
+    "platform_app.remove": "Удалены ключи приложения",
+    "post.mark_removed": "Отметил пост как удалённый на платформе"
   },
   "languagePicker": {
     "search": "Поиск языка",

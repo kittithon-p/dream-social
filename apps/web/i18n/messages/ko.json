@@ -1974,7 +1974,8 @@
     "post.series_stop": "반복 게시물 중단",
     "post.series_update": "반복 게시물 내용 업데이트",
     "platform_app.save": "앱 키를 저장함",
-    "platform_app.remove": "앱 키를 삭제함"
+    "platform_app.remove": "앱 키를 삭제함",
+    "post.mark_removed": "게시물을 플랫폼에서 삭제된 것으로 표시함"
   },
   "languagePicker": {
     "search": "언어 검색",

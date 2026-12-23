@@ -757,6 +757,8 @@ type PostTarget struct {
 	OverdueNotifiedAt    *time.Time      `json:"overdue_notified_at"`
 	RemovedAt            *time.Time      `json:"removed_at"`
 	OverdueReminders     int32           `json:"overdue_reminders"`
+	RemovedBy            *uuid.UUID      `json:"removed_by"`
+	RemovedByHand        bool            `json:"removed_by_hand"`
 }
 
 type PostVersion struct {

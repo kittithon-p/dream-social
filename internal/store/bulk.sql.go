@@ -102,3 +102,22 @@ func (q *Queries) TargetMarkRemoved(ctx context.Context, id uuid.UUID) (int64, e
 	}
 	return result.RowsAffected(), nil
 }
+
+const targetMarkRemovedByHand = `-- name: TargetMarkRemovedByHand :execrows
+UPDATE post_targets SET removed_at = now(), removed_by = $1, removed_by_hand = true
+WHERE id = $2 AND status = 'PUBLISHED' AND removed_at IS NULL
+`
+
+type TargetMarkRemovedByHandParams struct {
+	RemovedBy *uuid.UUID `json:"removed_by"`
+	ID        uuid.UUID  `json:"id"`
+}
+
+// A person says the post was deleted on the platform by hand; nothing is asked there.
+func (q *Queries) TargetMarkRemovedByHand(ctx context.Context, arg TargetMarkRemovedByHandParams) (int64, error) {
+	result, err := q.db.Exec(ctx, targetMarkRemovedByHand, arg.RemovedBy, arg.ID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
