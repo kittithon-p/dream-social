@@ -70,10 +70,10 @@ WHERE workspace_id = @workspace_id AND created_at >= @month_start AND status IN 
 
 -- name: PlanScheduledByMonth :many
 -- Places per calendar month (UTC) of their publishing time: destinations that are planned or were published. A failed,
--- cancelled or expired one holds no place, with one exception: a post edited after scheduling keeps its place (per
--- post and account) until it is scheduled again, or editing would free the month for other posts. It loses it when the
--- post is deleted, cancelled or published. Only the latest scheduled destination of a pair can still hold a place:
--- once the pair was scheduled again, on a later version or live, the older one is given up. "own" are the places the
+-- cancelled or expired one holds no place, with one exception: a post edited after scheduling keeps the places it had
+-- until the post is scheduled again, or editing would free the month for other posts. It loses them when the post is
+-- deleted, cancelled or published, and when any later version of it is scheduled, to whichever accounts: kept per
+-- account they would add up with every change of accounts and lift the limit. "own" are the places the
 -- slots being written already have: the targets about to move, and those of the same posts still held for them after
 -- what they say changed (an edit, the source article, the deadline).
 SELECT date_trunc('month', x.scheduled_at AT TIME ZONE 'UTC')::date AS month,
@@ -91,8 +91,8 @@ FROM (
   FROM post_targets t
     JOIN post_versions v ON v.id = t.post_version_id,
     LATERAL (SELECT EXISTS (SELECT 1 FROM post_targets l JOIN post_versions lv ON lv.id = l.post_version_id
-      WHERE l.post_id = t.post_id AND l.social_account_id = t.social_account_id AND l.id <> t.id
-        AND (l.status IN ('SCHEDULED', 'QUEUED', 'PROCESSING', 'PAUSED', 'UNKNOWN', 'PUBLISHED')
+      WHERE l.post_id = t.post_id AND l.id <> t.id
+        AND ((l.social_account_id = t.social_account_id AND l.status IN ('SCHEDULED', 'QUEUED', 'PROCESSING', 'PAUSED', 'UNKNOWN', 'PUBLISHED'))
           OR (lv.version_no > v.version_no AND l.scheduled_at IS NOT NULL)))::boolean AS superseded) s
   WHERE t.workspace_id = @workspace_id AND t.scheduled_at >= @from_time AND t.scheduled_at < @to_time
 ) x
