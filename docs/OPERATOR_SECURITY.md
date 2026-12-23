@@ -20,7 +20,7 @@ Never send these by chat or e-mail, and never commit `.env`.
 1. Make a key: `openssl rand -base64 32`.
 2. **Add** it, keep the old one: `ENCRYPTION_KEYS=v1:<old>,v2:<new>` and `ENCRYPTION_ACTIVE_KEY=v2`. Store the new value in the password manager before going on.
 3. `docker compose up -d`, so that every service has both.
-4. `docker compose run --rm api keys rotate` encrypts what is stored with the new key. It can be run again; every line must report `left 0`.
+4. `docker compose run --rm api keys rotate` encrypts what is stored with the new key. It can be run again; every line must report `left 0`. The unsubscribe links in daily summaries already sent are sealed with the key of that moment: after the old key is removed they stop working (the next summary carries a new link, and the settings page always works).
 5. Remove `v1` only when no backup you might restore was made with it (30 days with the suggested retention).
 
 After a leak do steps 1 to 4 at once **and** renew the secrets themselves (reconnect social accounts, new AI keys and webhook secrets, members set up two-factor sign-in again): whoever has the old key and an old backup can read the old values.

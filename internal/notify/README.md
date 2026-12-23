@@ -17,10 +17,17 @@
 
 | Method | Path | Permission | Request | Response |
 |---|---|---|---|---|
-| GET | /notifications | workspace.read | query `unread=true` | `{data: [{id, brand_id, type, severity, title, body, link_path, data, read_at, created_at}], unread_count}` (100 รายการล่าสุด, กรองตามแบรนด์ที่เข้าถึงได้) |
+| GET | /notifications | workspace.read | query `unread`, `kind`, `brand_id`, `limit`, `before` | `{data: [{id, brand_id, type, severity, title, body, link_path, data, read_at, created_at}], unread_count, next_cursor}` (ทีละหน้า กรองตามแบรนด์ที่เข้าถึงได้) |
 | POST | /notifications/read | workspace.read | `{ids?: [uuid]}` (ว่าง = อ่านทั้งหมด) | `{data: {marked}}` |
 
 ```go
 n := notify.New(pool, keys, cfg.AppURL.String(), true /* e-mail critical */)
 n.Routes(wsRouter)
 ```
+
+## การตั้งค่าและสรุปรายวัน
+
+- `GET/PUT /notification-preferences` (เฉพาะ session): ต่อชนิดการแจ้งเตือน เลือกแสดงในแอปและอีเมล `now` / `digest` / `off` · `decision_needed`, `emergency_stop`, `security` ปิดไม่ได้ (`kinds.go`)
+- สรุปรายวัน (`digest.go`): scheduler ตรวจทุก 5 นาที ส่งหลังชั่วโมงที่เลือกตามเวลาท้องถิ่น (ค่าเริ่มต้น 08:00) เฉพาะอีเมลที่ยืนยันแล้วและเข้าสู่ระบบใน 60 วัน ไม่มีอะไรจะบอกก็ไม่ส่ง
+- ไม่เกินหนึ่งฉบับต่อวันท้องถิ่น และห่างกันอย่างน้อย 20 ชั่วโมง · คนที่ย้ายเขตเวลาไปทางตะวันตกไกล ๆ อาจไม่ได้สรุปราวสองวัน เพราะวันที่ท้องถิ่นย้อนกลับ
+- `POST /api/v1/unsubscribe` (ไม่ต้อง login, จำกัดต่อ IP): token เข้ารหัสด้วย key ของ installation ใช้ปิดสรุปได้อย่างเดียว · ถ้าลบ key เก่าหลัง rotate ลิงก์ในอีเมลที่ส่งไปแล้วจะใช้ไม่ได้
