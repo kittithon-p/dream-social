@@ -157,3 +157,24 @@ func TestAWaitingPostIsRemindedAfterTwoDaysThenWeekly(t *testing.T) {
 		}
 	}
 }
+
+// Hundreds of held posts of one kind do not delay the account's other posts: they only look again at their pause.
+func TestHeldPostsDoNotTakeTheTurnOfOthers(t *testing.T) {
+	e := newEnv(t, Options{})
+	acct := e.account(social.Mock, "validate_only")
+	for range 3 {
+		p := e.f.Post(t, e.spec(acct))
+		e.publishNow(p)
+		e.f.Exec(t, "UPDATE post_targets SET status = 'PAUSED', scheduled_at = now() - interval '2 hours' WHERE id = $1", p.Targets[0].ID)
+	}
+	ready := e.f.Post(t, e.spec(acct))
+	e.publishNow(ready)
+	queue := &fakeQueue{}
+	if n, err := e.eng.Dispatch(e.ctx, queue); err != nil || n != 1 {
+		t.Fatal(n, err)
+	}
+	if err := e.eng.ProcessJob(e.ctx, queue.take()[0]); err != nil {
+		t.Fatal(err)
+	}
+	e.expectTarget(ready.Targets[0].ID, StatusPublished)
+}

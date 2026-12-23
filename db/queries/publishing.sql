@@ -13,7 +13,7 @@ SELECT * FROM publishing_jobs WHERE id = $1 FOR UPDATE;
 -- ClaimDueJobs hands due jobs to this dispatcher. SKIP LOCKED makes concurrent schedulers safe; the lease lets a
 -- crashed worker's job be recovered by RecoverStaleJobs. An account publishes one post at a time, so only one job of
 -- each account is handed out: the one planned first. Handing out all of them would make them collide and wait, and the
--- order would be left to chance.
+-- order would be left to chance. Held posts come last.
 -- name: ClaimDueJobs :many
 UPDATE publishing_jobs SET status = 'dispatched', dispatched_at = now(), locked_by = @locked_by, locked_until = now() + make_interval(secs => @lease_seconds::float8)
 WHERE id IN (
@@ -23,7 +23,9 @@ WHERE id IN (
     FROM publishing_jobs d JOIN post_targets t ON t.id = d.post_target_id
     WHERE d.status IN ('queued', 'retry_wait') AND d.run_at <= now()
       AND NOT EXISTS (SELECT 1 FROM publishing_jobs o WHERE o.social_account_id = d.social_account_id AND o.status IN ('dispatched', 'running'))
-    ORDER BY d.social_account_id, d.priority DESC, COALESCE(t.scheduled_at, d.run_at), d.created_at, d.id)
+    -- A held post only looks again at its pause: it must not take the turn of one that can go out. With hundreds of
+    -- held posts of one kind it otherwise would, again and again.
+    ORDER BY d.social_account_id, (t.status = 'PAUSED'), d.priority DESC, COALESCE(t.scheduled_at, d.run_at), d.created_at, d.id)
   ORDER BY j.priority DESC, j.run_at LIMIT @row_limit FOR UPDATE OF j SKIP LOCKED)
 RETURNING *;
 
