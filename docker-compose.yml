@@ -229,6 +229,9 @@ services:
     environment:
       DS_DOMAIN: ${DS_DOMAIN:?set DS_DOMAIN in .env}
       ACME_EMAIL: ${ACME_EMAIL:?set ACME_EMAIL in .env}
+      # Only when another web server stands in front (scripts/ops/install.sh): its network, and the header it sets.
+      DS_FRONT_PROXY: ${DS_FRONT_PROXY:-}
+      DS_CLIENT_IP_HEADERS: ${DS_CLIENT_IP_HEADERS:-CF-Connecting-IP X-Forwarded-For}
     volumes:
       - ./infrastructure/deployment/Caddyfile:/etc/caddy/Caddyfile:ro
       - caddydata:/data
