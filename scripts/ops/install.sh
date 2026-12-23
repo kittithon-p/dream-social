@@ -114,6 +114,10 @@ random_base64() { head -c "$1" /dev/urandom | base64 | tr -d '\n'; }
 compose() { docker compose "$@"; }
 project() { local p; p=$(env_get COMPOSE_PROJECT_NAME); printf '%s' "${p:-${COMPOSE_PROJECT_NAME:-dream-social}}"; }
 
+# by_hand KEY: somebody wrote this value into .env, not this script. The settings that belong to it are then theirs too,
+# also where they happen to be the same as in the example (SMTP_TLS=none, no user name, ...).
+by_hand() { ! unset_or_example "$1" && ! answered "$1"; }
+
 # --- the server ------------------------------------------------------------------------------------------------------
 check_server() {
   step "Server"
@@ -250,20 +254,24 @@ write_env() {
   ask ACME_EMAIL "Your e-mail address (certificate notices)" ""
 
   say "  Mail server (invitations and password resets are only sent by e-mail):"
-  ask SMTP_HOST "SMTP host" ""
-  ask SMTP_PORT "SMTP port" 587
-  ask SMTP_TLS "Encryption: starttls, tls or none" starttls
-  ask SMTP_USERNAME "SMTP user name" ""
-  ask SMTP_PASSWORD "SMTP password" "" secret
+  if ! by_hand SMTP_HOST; then
+    ask SMTP_HOST "SMTP host" ""
+    ask SMTP_PORT "SMTP port" 587
+    ask SMTP_TLS "Encryption: starttls, tls or none" starttls
+    ask SMTP_USERNAME "SMTP user name" ""
+    ask SMTP_PASSWORD "SMTP password" "" secret
+  fi
   ask MAIL_FROM "Sender, for example Dream Social <no-reply@$(domain)>" "Dream Social <no-reply@$(domain)>"
 
   say "  File storage (S3 or compatible). Create the bucket first; scripts/ops/s3-json.sh writes its settings."
+  local s3_by_hand=0
+  by_hand S3_BUCKET && s3_by_hand=1
   ask S3_BUCKET "Bucket name" ""
-  ask S3_REGION "Region (R2: auto)" ap-southeast-1
-  ask S3_ENDPOINT "Endpoint address; empty for AWS S3" ""
+  ((s3_by_hand)) || ask S3_REGION "Region (R2: auto)" ap-southeast-1
+  ((s3_by_hand)) || ask S3_ENDPOINT "Endpoint address; empty for AWS S3" ""
   ask S3_ACCESS_KEY_ID "Access key id" "" secret
   ask S3_SECRET_ACCESS_KEY "Secret access key" "" secret
-  ask S3_FORCE_PATH_STYLE "Path-style addresses? true or false (MinIO and similar: true)" false
+  ((s3_by_hand)) || ask S3_FORCE_PATH_STYLE "Path-style addresses? true or false (MinIO and similar: true)" false
   env_set MEDIA_DRIVER s3
   if [[ $(env_get S3_ENDPOINT) == http://* ]]; then env_set CSP_MEDIA_ORIGINS "$(env_get S3_ENDPOINT)"; fi
 

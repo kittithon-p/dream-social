@@ -101,6 +101,16 @@ check "second run succeeds without questions" test $code = 0
 check "second run keeps .env" cmp -s .env /state/env.first
 check "second run makes no second owner" hasnt /state/calls "compose run"
 
+echo "--- settings written by hand are not asked for again"
+fresh; answers
+unset DS_ANSWER_SMTP_HOST DS_ANSWER_SMTP_PORT DS_ANSWER_SMTP_TLS DS_ANSWER_SMTP_USERNAME DS_ANSWER_SMTP_PASSWORD DS_ANSWER_S3_REGION DS_ANSWER_S3_ENDPOINT DS_ANSWER_S3_BUCKET DS_ANSWER_S3_FORCE_PATH_STYLE
+cp .env.example .env
+sed -i 's|^SMTP_HOST=.*|SMTP_HOST=mail|; s|^S3_BUCKET=.*|S3_BUCKET=ds-install-test|; s|^S3_REGION=.*|S3_REGION=us-east-1|; s|^S3_ENDPOINT=.*|S3_ENDPOINT=http://s3:9000|; s|^S3_FORCE_PATH_STYLE=.*|S3_FORCE_PATH_STYLE=true|' .env
+scripts/ops/install.sh </dev/null >/state/out 2>&1; code=$?
+[[ $code == 0 ]] || cat /state/out
+check "installs with a hand-written .env" test $code = 0
+check "keeps the value that equals the example" test "$(value SMTP_TLS)" = none
+
 echo "--- wrong storage key stops before anything starts"
 fresh; answers
 DS_ANSWER_S3_SECRET_ACCESS_KEY=wrong scripts/ops/install.sh </dev/null >/state/out 2>&1; code=$?
