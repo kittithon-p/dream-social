@@ -1228,7 +1228,9 @@
       "all_brands_required": "Chỉ người có quyền với mọi thương hiệu mới đăng ký nhận cho tất cả thương hiệu được.",
       "webhook_limit": "Mỗi không gian làm việc có tối đa {max} webhook sự kiện.",
       "webhook_disabled": "Webhook này đang tắt. Hãy bật trước.",
-      "series_stopped": "Bài đăng lặp lại này đã dừng và không thể thay đổi nữa."
+      "series_stopped": "Bài đăng lặp lại này đã dừng và không thể thay đổi nữa.",
+      "app_check_failed": "Nền tảng từ chối ID và khóa bí mật này. Hãy kiểm tra rồi thử lại.",
+      "workspace_apps_off": "Hệ thống này không cho phép không gian làm việc dùng ứng dụng riêng. Hãy liên hệ người quản trị."
     },
     "google": {
       "google_disabled": "Đăng nhập bằng Google chưa được bật.",
@@ -1954,7 +1956,9 @@
     "post.series_pause": "Đã tạm dừng bài lặp lại",
     "post.series_resume": "Đã tiếp tục bài lặp lại",
     "post.series_stop": "Đã dừng bài lặp lại",
-    "post.series_update": "Đã cập nhật nội dung bài lặp lại"
+    "post.series_update": "Đã cập nhật nội dung bài lặp lại",
+    "platform_app.save": "Đã lưu khóa ứng dụng",
+    "platform_app.remove": "Đã xóa khóa ứng dụng"
   },
   "languagePicker": {
     "search": "Tìm ngôn ngữ",

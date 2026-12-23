@@ -63,11 +63,12 @@ func New(pool *pgxpool.Pool, keys *security.Keyring, registry *social.Registry, 
 
 func (s *Service) q() *store.Queries { return store.New(s.Pool) }
 
+// apps is the resolver the server handed in; without one only the environment's adapters exist.
 func (s *Service) apps() *platformapps.Resolver {
-	if s.Apps != nil {
-		return s.Apps
+	if s.Apps == nil {
+		return platformapps.New(s.Registry, s.Keys, s.AppURL)
 	}
-	return platformapps.New(s.Registry, s.Keys, s.AppURL)
+	return s.Apps
 }
 
 func (s *Service) provider(key string) (social.Provider, bool) {

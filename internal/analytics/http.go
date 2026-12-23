@@ -146,6 +146,9 @@ func (r *Reports) handleOverview(w http.ResponseWriter, req *http.Request) error
 	if err != nil {
 		return err
 	}
+	if r, err = r.scoped(req.Context(), f.WorkspaceID); err != nil {
+		return err
+	}
 	out := Overview{period: periodOf(f), Excluded: r.excluded()}
 	if out.Current, err = r.Overview(req.Context(), f); err != nil {
 		return err
@@ -163,6 +166,9 @@ func (r *Reports) handleOverview(w http.ResponseWriter, req *http.Request) error
 func (r *Reports) handleCompare(w http.ResponseWriter, req *http.Request) error {
 	f, err := r.filter(req)
 	if err != nil {
+		return err
+	}
+	if r, err = r.scoped(req.Context(), f.WorkspaceID); err != nil {
 		return err
 	}
 	by := req.URL.Query().Get("by")
@@ -184,6 +190,9 @@ func (r *Reports) handleCompare(w http.ResponseWriter, req *http.Request) error 
 func (r *Reports) handleTop(w http.ResponseWriter, req *http.Request) error {
 	f, err := r.filter(req)
 	if err != nil {
+		return err
+	}
+	if r, err = r.scoped(req.Context(), f.WorkspaceID); err != nil {
 		return err
 	}
 	limit, err := intParam(req, "limit", 10, 50)
@@ -210,6 +219,9 @@ func (r *Reports) handleBest(w http.ResponseWriter, req *http.Request) error {
 	if err != nil {
 		return err
 	}
+	if r, err = r.scoped(req.Context(), f.WorkspaceID); err != nil {
+		return err
+	}
 	lookback, err := intParam(req, "lookback_days", DefaultLookbackDays, 365)
 	if err != nil {
 		return err
@@ -229,6 +241,9 @@ func (r *Reports) handleAccounts(w http.ResponseWriter, req *http.Request) error
 	if err != nil {
 		return err
 	}
+	if r, err = r.scoped(req.Context(), f.WorkspaceID); err != nil {
+		return err
+	}
 	days, err := r.Accounts(req.Context(), f)
 	if err != nil {
 		return err
@@ -240,6 +255,9 @@ func (r *Reports) handleAccounts(w http.ResponseWriter, req *http.Request) error
 func (r *Reports) handlePost(w http.ResponseWriter, req *http.Request) error {
 	f, err := r.filter(req)
 	if err != nil {
+		return err
+	}
+	if r, err = r.scoped(req.Context(), f.WorkspaceID); err != nil {
 		return err
 	}
 	id, err := uuid.Parse(chi.URLParam(req, "postID"))
@@ -264,6 +282,9 @@ func (r *Reports) handleUsage(w http.ResponseWriter, req *http.Request) error {
 	if err != nil {
 		return err
 	}
+	if r, err = r.scoped(req.Context(), f.WorkspaceID); err != nil {
+		return err
+	}
 	lines, err := r.Usage(req.Context(), f)
 	if err != nil {
 		return err
@@ -276,6 +297,9 @@ func (r *Reports) handleUsage(w http.ResponseWriter, req *http.Request) error {
 func (r *Reports) handleExport(w http.ResponseWriter, req *http.Request) error {
 	f, err := r.filter(req)
 	if err != nil {
+		return err
+	}
+	if r, err = r.scoped(req.Context(), f.WorkspaceID); err != nil {
 		return err
 	}
 	format := req.URL.Query().Get("format")

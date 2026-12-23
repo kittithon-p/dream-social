@@ -1228,7 +1228,9 @@
       "all_brands_required": "Solo quien tiene acceso a todas las marcas puede suscribirse a todas.",
       "webhook_limit": "Un espacio de trabajo admite como máximo {max} webhooks de eventos.",
       "webhook_disabled": "Este webhook está desactivado. Actívalo primero.",
-      "series_stopped": "Esta publicación recurrente se detuvo y ya no se puede cambiar."
+      "series_stopped": "Esta publicación recurrente se detuvo y ya no se puede cambiar.",
+      "app_check_failed": "La plataforma rechazó este ID y secreto de aplicación. Revisa ambos e inténtalo de nuevo.",
+      "workspace_apps_off": "Esta instalación no permite que los espacios de trabajo usen sus propias aplicaciones. Pregunta a quien la administra."
     },
     "google": {
       "google_disabled": "El acceso con Google no está activado.",
@@ -1954,7 +1956,9 @@
     "post.series_pause": "Pausó una publicación recurrente",
     "post.series_resume": "Reanudó una publicación recurrente",
     "post.series_stop": "Detuvo una publicación recurrente",
-    "post.series_update": "Actualizó el contenido de una publicación recurrente"
+    "post.series_update": "Actualizó el contenido de una publicación recurrente",
+    "platform_app.save": "Guardó las claves de una aplicación",
+    "platform_app.remove": "Eliminó las claves de una aplicación"
   },
   "languagePicker": {
     "search": "Buscar idiomas",

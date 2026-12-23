@@ -98,7 +98,7 @@ func serve(ctx context.Context, rt *app.Runtime) error {
 	}
 	h := server.New(server.Deps{Cfg: rt.Cfg, Pool: rt.Pool, Redis: rt.Redis, Keys: rt.Keys, Limiter: ratelimit.NewRedis(rt.Redis), Google: google,
 		Log: rt.Log, Metrics: metrics.New("api"), Version: app.Version,
-		MediaStore: content.Storage, Registry: content.Registry, Engine: posts.FromPublishing(content.Engine), TCAS: content.TCAS, AI: content.AI, Automation: content.Automation,
+		MediaStore: content.Storage, Registry: content.Registry, Apps: content.Apps, Engine: posts.FromPublishing(content.Engine), TCAS: content.TCAS, AI: content.AI, Automation: content.Automation,
 		Plans: app.PlanGuard(rt.Cfg), Billing: content.Billing})
 	return app.Serve(ctx, app.NewHTTPServer(rt.Cfg.HTTPAddr, h), rt.Log)
 }

@@ -169,6 +169,7 @@ func newQAEnv(t *testing.T) *qaEnv {
 	}
 	limiter := &steppingLimiter{}
 	limiter.memory = ratelimit.NewMemoryAt(limiter.now)
+	cfg.PlatformAppsWorkspace = true
 	h := server.New(server.Deps{Billing: &billing.Service{Pool: pool, Provider: stubProvider{}, AppURL: "http://app.test", Grace: time.Hour, Log: log},
 		Plans: app.PlanGuard(cfg), Cfg: cfg, Pool: pool, Keys: keys, Limiter: limiter, Log: log, Version: "test", Metrics: metrics.New("qa"),
 		MediaStore: content.Storage, Registry: content.Registry, Engine: posts.FromPublishing(content.Engine),
@@ -387,6 +388,7 @@ func (q *qaEnv) workspace(email, tag, mainTag string) (ids, spare map[string]str
 	set(q.row("SELECT id FROM sessions WHERE user_id = $1 LIMIT 1", u.ID), "sessionID")
 	set(uuid.NewString(), "programID", "familyID", "deliveryID")
 	set("mock", "provider")
+	set("x", "family")
 	set("qa-spare", "code")
 	set("qa-token", "token")
 	ids, spare = q.brandThings(c, ws, u.ID, main, mainTag), q.brandThings(c, ws, u.ID, second, tag+" spare")

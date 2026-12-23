@@ -70,6 +70,14 @@ func (e *Engine) maintainToken(ctx context.Context, accountID uuid.UUID) error {
 	}
 	now := e.now()
 	renews := e.apps.CanRefresh(acct.Provider) && selfRenewing(acct.Provider, row.RefreshTokenEnc != nil)
+	// An app that cannot be used renews nothing: the people are warned that the token ends.
+	if renews {
+		if _, err := e.apps.For(ctx, q, acct.Provider, acct.WorkspaceID, row.PlatformAppID); noApp(err) {
+			renews = false
+		} else if err != nil {
+			return err
+		}
+	}
 	notes, _ := e.notifier.(tokenNotifier)
 	rejected := false
 	due := row.ExpiresAt != nil && row.ExpiresAt.Before(now.Add(tokenHorizon)) &&

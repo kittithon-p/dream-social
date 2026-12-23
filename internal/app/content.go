@@ -80,6 +80,7 @@ func (rt *Runtime) BuildContent(ctx context.Context) (*Content, error) {
 	}
 	apps := platformapps.New(reg, rt.Keys, rt.Cfg.AppURL.String())
 	apps.Build = providers.All
+	apps.InstallationOnly = !rt.Cfg.PlatformAppsWorkspace
 	eng := publishing.New(publishing.Deps{
 		Pool: rt.Pool, Registry: reg, Apps: apps, Credentials: publishing.KeyringCredentials{Keys: rt.Keys}, Media: mediaSvc, Notifier: n, Log: rt.Log, Plans: guard,
 	}, publishing.Options{

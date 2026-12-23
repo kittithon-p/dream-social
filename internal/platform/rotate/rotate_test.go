@@ -70,7 +70,7 @@ func TestEveryCallThatEncryptsIsKnown(t *testing.T) {
 	known := map[string]string{
 		"outbox/outbox.go": "outbox_events payload", "publishing/credentials.go": "social_credentials", "socialaccounts/credentials.go": "social_credentials",
 		"socialaccounts/oauth.go": "cookie and short-lived token, not stored", "auth/google.go": "cookie, not stored", "auth/resetkeys.go": "short-lived token, not stored", "auth/handlers_me.go": "users.totp_secret_enc",
-		"integrations/api.go": "integrations", "ai/api.go": "ai_providers", "automation/api.go": "webhooks", "events/api.go": "webhooks", "automation/inbound.go": "automations",
+		"integrations/api.go": "integrations", "ai/api.go": "ai_providers", "platformapps/appsapi/api.go": "platform_apps", "automation/api.go": "webhooks", "events/api.go": "webhooks", "automation/inbound.go": "automations",
 		"mcpserver/call.go": "short-lived confirmation token, not stored", "platform/rotate/rotate.go": "this package",
 	}
 	err := filepath.WalkDir("../..", func(p string, d fs.DirEntry, err error) error {

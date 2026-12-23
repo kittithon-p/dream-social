@@ -1228,7 +1228,9 @@
       "all_brands_required": "Nur wer Zugriff auf alle Marken hat, kann alle Marken abonnieren.",
       "webhook_limit": "Ein Arbeitsbereich kann höchstens {max} Ereignis-Webhooks haben.",
       "webhook_disabled": "Dieser Webhook ist abgeschaltet. Schalten Sie ihn zuerst ein.",
-      "series_stopped": "Dieser wiederkehrende Beitrag wurde beendet und kann nicht mehr geändert werden."
+      "series_stopped": "Dieser wiederkehrende Beitrag wurde beendet und kann nicht mehr geändert werden.",
+      "app_check_failed": "Die Plattform hat diese App-ID und dieses Secret abgelehnt. Prüfe beides und versuche es erneut.",
+      "workspace_apps_off": "Diese Installation erlaubt Arbeitsbereichen keine eigenen Plattform-Apps. Frag die Person, die sie betreibt."
     },
     "google": {
       "google_disabled": "Die Google-Anmeldung ist nicht aktiviert.",
@@ -1954,7 +1956,9 @@
     "post.series_pause": "Wiederkehrenden Beitrag pausiert",
     "post.series_resume": "Wiederkehrenden Beitrag fortgesetzt",
     "post.series_stop": "Wiederkehrenden Beitrag beendet",
-    "post.series_update": "Inhalt eines wiederkehrenden Beitrags aktualisiert"
+    "post.series_update": "Inhalt eines wiederkehrenden Beitrags aktualisiert",
+    "platform_app.save": "App-Schlüssel gespeichert",
+    "platform_app.remove": "App-Schlüssel entfernt"
   },
   "languagePicker": {
     "search": "Sprachen suchen",

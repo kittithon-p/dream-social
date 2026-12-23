@@ -14,6 +14,7 @@ import (
 
 	"github.com/kittithon-p/dream-social/internal/scheduling"
 	"github.com/kittithon-p/dream-social/internal/social"
+	"github.com/kittithon-p/dream-social/internal/store"
 )
 
 // Snapshot values are cumulative. A period report is the last value up to the end of the period minus the last value
@@ -123,6 +124,21 @@ func (r *Reports) excluded() []string {
 		return []string{}
 	}
 	return []string{social.YouTube}
+}
+
+// scoped is r with the YouTube approval as it is for one workspace: the approval belongs to the app each account was
+// connected with, and one account without it keeps YouTube out of combined numbers.
+func (r *Reports) scoped(ctx context.Context, workspaceID uuid.UUID) (*Reports, error) {
+	if r.Pool == nil {
+		return r, nil
+	}
+	n, err := store.New(r.Pool).CountYouTubeWithoutApproval(ctx, store.CountYouTubeWithoutApprovalParams{WorkspaceID: workspaceID, EnvironmentApproved: r.YouTubeApproved})
+	if err != nil {
+		return nil, err
+	}
+	c := *r
+	c.YouTubeApproved = n == 0
+	return &c, nil
 }
 
 func (r *Reports) now() time.Time {

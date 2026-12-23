@@ -1228,7 +1228,9 @@
       "all_brands_required": "Hanya orang dengan akses ke semua merek yang dapat berlangganan untuk semua merek.",
       "webhook_limit": "Satu ruang kerja paling banyak punya {max} webhook peristiwa.",
       "webhook_disabled": "Webhook ini dimatikan. Aktifkan dulu.",
-      "series_stopped": "Postingan berulang ini sudah dihentikan dan tidak dapat diubah lagi."
+      "series_stopped": "Postingan berulang ini sudah dihentikan dan tidak dapat diubah lagi.",
+      "app_check_failed": "Platform menolak ID dan secret aplikasi ini. Periksa keduanya lalu coba lagi.",
+      "workspace_apps_off": "Instalasi ini tidak mengizinkan ruang kerja memakai aplikasi sendiri. Tanyakan pengelolanya."
     },
     "google": {
       "google_disabled": "Masuk dengan Google tidak diaktifkan.",
@@ -1954,7 +1956,9 @@
     "post.series_pause": "Menjeda postingan berulang",
     "post.series_resume": "Melanjutkan postingan berulang",
     "post.series_stop": "Menghentikan postingan berulang",
-    "post.series_update": "Memperbarui konten postingan berulang"
+    "post.series_update": "Memperbarui konten postingan berulang",
+    "platform_app.save": "Menyimpan kunci aplikasi",
+    "platform_app.remove": "Menghapus kunci aplikasi"
   },
   "languagePicker": {
     "search": "Cari bahasa",

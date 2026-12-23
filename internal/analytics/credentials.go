@@ -32,7 +32,7 @@ func SharedCredentials(pool *pgxpool.Pool, tokens *publishing.TokenRefresher, ap
 			return social.Credential{}, ErrTokenExpired
 		}
 		cred := res.Credential
-		if cred.AppID != nil {
+		if family, _ := platformapps.FamilyOf(res.Provider.Key()); cred.AppID != nil && (family == "meta" || family == "threads") {
 			// Graph calls are proved with the secret of the app the token belongs to, not the environment's.
 			secret, err := apps.Secret(ctx, store.New(pool), cred.AppID)
 			if err != nil {

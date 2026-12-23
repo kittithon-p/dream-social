@@ -1228,7 +1228,9 @@
       "all_brands_required": "全ブランドを購読できるのは、全ブランドにアクセスできる人だけです。",
       "webhook_limit": "イベント webhook はワークスペースごとに {max} 件までです。",
       "webhook_disabled": "この webhook は無効になっています。先に有効にしてください。",
-      "series_stopped": "この繰り返し投稿は停止されたため、変更できません。"
+      "series_stopped": "この繰り返し投稿は停止されたため、変更できません。",
+      "app_check_failed": "プラットフォームがこのアプリIDとシークレットを拒否しました。両方を確認して再試行してください。",
+      "workspace_apps_off": "このインストールでは、ワークスペース独自のアプリは使用できません。管理者にお問い合わせください。"
     },
     "google": {
       "google_disabled": "Google サインインは無効です。",
@@ -1954,7 +1956,9 @@
     "post.series_pause": "繰り返し投稿を一時停止",
     "post.series_resume": "繰り返し投稿を再開",
     "post.series_stop": "繰り返し投稿を停止",
-    "post.series_update": "繰り返し投稿の内容を更新"
+    "post.series_update": "繰り返し投稿の内容を更新",
+    "platform_app.save": "アプリのキーを保存しました",
+    "platform_app.remove": "アプリのキーを削除しました"
   },
   "languagePicker": {
     "search": "言語を検索",

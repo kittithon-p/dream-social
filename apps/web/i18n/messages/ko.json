@@ -1228,7 +1228,9 @@
       "all_brands_required": "모든 브랜드에 접근할 수 있는 사람만 전체 브랜드를 구독할 수 있습니다.",
       "webhook_limit": "워크스페이스당 이벤트 webhook은 최대 {max}개입니다.",
       "webhook_disabled": "이 webhook은 꺼져 있습니다. 먼저 켜세요.",
-      "series_stopped": "이 반복 게시물은 중지되어 더 이상 변경할 수 없습니다."
+      "series_stopped": "이 반복 게시물은 중지되어 더 이상 변경할 수 없습니다.",
+      "app_check_failed": "플랫폼이 이 앱 ID와 시크릿을 거부했습니다. 확인 후 다시 시도하세요.",
+      "workspace_apps_off": "이 설치에서는 워크스페이스 자체 앱을 사용할 수 없습니다. 관리자에게 문의하세요."
     },
     "google": {
       "google_disabled": "Google 로그인을 사용할 수 없습니다.",
@@ -1954,7 +1956,9 @@
     "post.series_pause": "반복 게시물 일시중지",
     "post.series_resume": "반복 게시물 계속",
     "post.series_stop": "반복 게시물 중단",
-    "post.series_update": "반복 게시물 내용 업데이트"
+    "post.series_update": "반복 게시물 내용 업데이트",
+    "platform_app.save": "앱 키를 저장함",
+    "platform_app.remove": "앱 키를 삭제함"
   },
   "languagePicker": {
     "search": "언어 검색",

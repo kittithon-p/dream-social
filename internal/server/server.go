@@ -36,12 +36,15 @@ import (
 	"github.com/kittithon-p/dream-social/internal/platform/security"
 	"github.com/kittithon-p/dream-social/internal/platform/storage"
 	"github.com/kittithon-p/dream-social/internal/platform/tracing"
+	"github.com/kittithon-p/dream-social/internal/platformapps"
+	"github.com/kittithon-p/dream-social/internal/platformapps/appsapi"
 	"github.com/kittithon-p/dream-social/internal/posts"
 	"github.com/kittithon-p/dream-social/internal/rbac"
 	schedulingapi "github.com/kittithon-p/dream-social/internal/scheduling/httpapi"
 	"github.com/kittithon-p/dream-social/internal/series"
 	"github.com/kittithon-p/dream-social/internal/setup"
 	"github.com/kittithon-p/dream-social/internal/social"
+	"github.com/kittithon-p/dream-social/internal/social/providers"
 	"github.com/kittithon-p/dream-social/internal/socialaccounts"
 	"github.com/kittithon-p/dream-social/internal/tcas"
 	"github.com/kittithon-p/dream-social/internal/workspace"
@@ -68,6 +71,8 @@ type Deps struct {
 	// endpoints answer 503 engine_unavailable.
 	MediaStore storage.Storage
 	Registry   *social.Registry
+	// Apps picks adapters by platform app; nil builds one over Registry.
+	Apps       *platformapps.Resolver
 	Engine     posts.Engine
 	TCAS       *tcas.Service // optional module, nil unless ENABLE_TCAS=true
 	AI         *ai.Service
@@ -92,6 +97,14 @@ func New(d Deps) http.Handler {
 	postsSvc.Notifier = notifier
 	accountsSvc := socialaccounts.New(d.Pool, d.Keys, registry, notifier, d.Cfg.AppURL.String(), d.Cfg.CookieSecure)
 	accountsSvc.Plans = d.Plans
+	apps := d.Apps
+	if apps == nil {
+		apps = platformapps.New(registry, d.Keys, d.Cfg.AppURL.String())
+		apps.Build, apps.InstallationOnly = providers.All, !d.Cfg.PlatformAppsWorkspace
+	}
+	accountsSvc.Apps = apps
+	appKeys := &appsapi.API{Pool: d.Pool, Apps: apps, Notifier: notifier, Limiter: d.Limiter, Environment: d.Cfg.Providers,
+		WorkspaceApps: d.Cfg.PlatformAppsWorkspace, AppURL: d.Cfg.AppURL.String()}
 	// OAuth 2.1 authorization server for MCP clients (ChatGPT, Claude). Client metadata documents are user-supplied URLs,
 	// so they are fetched with the SSRF-safe client.
 	oauthSvc := oauthserver.New(d.Pool, oauthserver.Config{Issuer: d.Cfg.AppURL.String()}, d.Limiter, safehttp.New(safehttp.Options{MaxBodyBytes: 64 << 10}))
@@ -110,6 +123,7 @@ func New(d Deps) http.Handler {
 		accountsSvc.Routes(r)
 		postsSvc.Routes(r)
 		approvalSvc.Routes(r)
+		appKeys.WorkspaceRoutes(r)
 		series.New(d.Pool, approvalSvc, d.Engine, notifier).Routes(r)
 		(&hashtags.API{Pool: d.Pool}).Routes(r)
 		schedulingapi.New(d.Pool).Routes(r)
@@ -188,6 +202,7 @@ func New(d Deps) http.Handler {
 			oauthSvc.SessionRoutes(r)
 			wsSvc.Routes(r)
 			planAPI.OperatorRoutes(r)
+			appKeys.AdminRoutes(r)
 			setupAPI.OperatorRoutes(r)
 		})
 	})

@@ -1228,7 +1228,9 @@
       "all_brands_required": "เฉพาะผู้ที่เข้าถึงได้ทุกแบรนด์เท่านั้นที่สมัครรับข้อมูลทุกแบรนด์ได้",
       "webhook_limit": "หนึ่ง Workspace มี Webhook เหตุการณ์ได้ไม่เกิน {max} รายการ",
       "webhook_disabled": "Webhook นี้ปิดใช้อยู่ กรุณาเปิดใช้ก่อน",
-      "series_stopped": "โพสต์ซ้ำนี้หยุดแล้ว แก้ไขไม่ได้อีก"
+      "series_stopped": "โพสต์ซ้ำนี้หยุดแล้ว แก้ไขไม่ได้อีก",
+      "app_check_failed": "แพลตฟอร์มไม่ยอมรับ App ID และ Secret คู่นี้ ตรวจสอบแล้วลองใหม่",
+      "workspace_apps_off": "ระบบนี้ไม่เปิดให้พื้นที่ทำงานใช้แอปแพลตฟอร์มของตัวเอง ให้ติดต่อผู้ดูแลระบบ"
     },
     "google": {
       "google_disabled": "ยังไม่ได้เปิดใช้การเข้าสู่ระบบด้วย Google",
@@ -1954,7 +1956,9 @@
     "post.series_pause": "พักโพสต์ซ้ำ",
     "post.series_resume": "เดินโพสต์ซ้ำต่อ",
     "post.series_stop": "หยุดโพสต์ซ้ำ",
-    "post.series_update": "อัปเดตเนื้อหาโพสต์ซ้ำ"
+    "post.series_update": "อัปเดตเนื้อหาโพสต์ซ้ำ",
+    "platform_app.save": "บันทึกคีย์ของแอปแพลตฟอร์ม",
+    "platform_app.remove": "ลบคีย์ของแอปแพลตฟอร์ม"
   },
   "languagePicker": {
     "search": "ค้นหาภาษา",

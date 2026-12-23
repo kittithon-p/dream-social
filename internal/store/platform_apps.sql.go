@@ -43,6 +43,95 @@ func (q *Queries) ActivePlatformApp(ctx context.Context, arg ActivePlatformAppPa
 	return i, err
 }
 
+const adoptEnvironmentAccounts = `-- name: AdoptEnvironmentAccounts :execrows
+UPDATE social_credentials c SET platform_app_id = $1::uuid FROM social_accounts a
+WHERE a.id = c.social_account_id AND c.platform_app_id IS NULL AND a.provider = ANY($2::text[])
+`
+
+type AdoptEnvironmentAccountsParams struct {
+	AppID     uuid.UUID `json:"app_id"`
+	Providers []string  `json:"providers"`
+}
+
+// The operator entered the app the environment already names: its accounts move to the row, so that they keep working
+// when the variables are removed.
+func (q *Queries) AdoptEnvironmentAccounts(ctx context.Context, arg AdoptEnvironmentAccountsParams) (int64, error) {
+	result, err := q.db.Exec(ctx, adoptEnvironmentAccounts, arg.AppID, arg.Providers)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const countAccountsByApp = `-- name: CountAccountsByApp :many
+SELECT c.platform_app_id::uuid AS app_id, count(*) AS n FROM social_credentials c JOIN social_accounts a ON a.id = c.social_account_id
+WHERE a.deleted_at IS NULL AND c.platform_app_id = ANY($1::uuid[]) GROUP BY c.platform_app_id
+`
+
+type CountAccountsByAppRow struct {
+	AppID uuid.UUID `json:"app_id"`
+	N     int64     `json:"n"`
+}
+
+// Accounts (not deleted) whose tokens belong to a row.
+func (q *Queries) CountAccountsByApp(ctx context.Context, appIds []uuid.UUID) ([]CountAccountsByAppRow, error) {
+	rows, err := q.db.Query(ctx, countAccountsByApp, appIds)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []CountAccountsByAppRow{}
+	for rows.Next() {
+		var i CountAccountsByAppRow
+		if err := rows.Scan(&i.AppID, &i.N); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const countEnvironmentAccounts = `-- name: CountEnvironmentAccounts :one
+SELECT count(*) FROM social_credentials c JOIN social_accounts a ON a.id = c.social_account_id
+WHERE a.deleted_at IS NULL AND c.platform_app_id IS NULL AND a.provider = ANY($1::text[])
+  AND ($2::uuid IS NULL OR a.workspace_id = $2::uuid)
+`
+
+type CountEnvironmentAccountsParams struct {
+	Providers   []string   `json:"providers"`
+	WorkspaceID *uuid.UUID `json:"workspace_id"`
+}
+
+// Accounts that still live on the environment's keys (NULL workspace = every workspace).
+func (q *Queries) CountEnvironmentAccounts(ctx context.Context, arg CountEnvironmentAccountsParams) (int64, error) {
+	row := q.db.QueryRow(ctx, countEnvironmentAccounts, arg.Providers, arg.WorkspaceID)
+	var count int64
+	err := row.Scan(&count)
+	return count, err
+}
+
+const countYouTubeWithoutApproval = `-- name: CountYouTubeWithoutApproval :one
+SELECT count(*) FROM social_accounts a JOIN social_credentials c ON c.social_account_id = a.id LEFT JOIN platform_apps p ON p.id = c.platform_app_id
+WHERE a.workspace_id = $1 AND a.provider = 'youtube' AND a.deleted_at IS NULL
+  AND NOT COALESCE(p.youtube_analytics_approved, $2::boolean)
+`
+
+type CountYouTubeWithoutApprovalParams struct {
+	WorkspaceID         uuid.UUID `json:"workspace_id"`
+	EnvironmentApproved bool      `json:"environment_approved"`
+}
+
+// YouTube accounts whose app has no approval for derived metrics (the environment's approval covers its own).
+func (q *Queries) CountYouTubeWithoutApproval(ctx context.Context, arg CountYouTubeWithoutApprovalParams) (int64, error) {
+	row := q.db.QueryRow(ctx, countYouTubeWithoutApproval, arg.WorkspaceID, arg.EnvironmentApproved)
+	var count int64
+	err := row.Scan(&count)
+	return count, err
+}
+
 const getPlatformApp = `-- name: GetPlatformApp :one
 
 SELECT id, workspace_id, family, client_id, secret_enc, version, config_id, retired_at, secret_set_at, created_by, tiktok_audited, youtube_analytics_approved, created_at, updated_at FROM platform_apps WHERE id = $1
@@ -277,12 +366,68 @@ func (q *Queries) PlatformAppByClient(ctx context.Context, arg PlatformAppByClie
 	return i, err
 }
 
+const purgeUnusedPlatformApps = `-- name: PurgeUnusedPlatformApps :exec
+DELETE FROM platform_apps p WHERE p.retired_at < now() - interval '1 day'
+  AND NOT EXISTS (SELECT 1 FROM social_credentials c WHERE c.platform_app_id = p.id)
+`
+
+// Retired rows nothing points to are removed with their secret, a day after (a connection under way may name them).
+func (q *Queries) PurgeUnusedPlatformApps(ctx context.Context) error {
+	_, err := q.db.Exec(ctx, purgeUnusedPlatformApps)
+	return err
+}
+
 const retirePlatformApp = `-- name: RetirePlatformApp :exec
 UPDATE platform_apps SET retired_at = now() WHERE id = $1 AND retired_at IS NULL
 `
 
 func (q *Queries) RetirePlatformApp(ctx context.Context, id uuid.UUID) error {
 	_, err := q.db.Exec(ctx, retirePlatformApp, id)
+	return err
+}
+
+const reviveAccountsOfApp = `-- name: ReviveAccountsOfApp :execrows
+UPDATE social_accounts a SET status = 'active', last_error_code = NULL, next_health_check_at = now() FROM social_credentials c
+WHERE c.social_account_id = a.id AND c.platform_app_id = $1::uuid AND a.status = 'needs_reconnect' AND a.last_error_code = 'app_unusable'
+`
+
+// Keys entered again for a row whose keys were removed: its accounts have good tokens and are tried again.
+func (q *Queries) ReviveAccountsOfApp(ctx context.Context, appID uuid.UUID) (int64, error) {
+	result, err := q.db.Exec(ctx, reviveAccountsOfApp, appID)
+	if err != nil {
+		return 0, err
+	}
+	return result.RowsAffected(), nil
+}
+
+const setPlatformAppApprovals = `-- name: SetPlatformAppApprovals :exec
+UPDATE platform_apps SET tiktok_audited = $1, youtube_analytics_approved = $2 WHERE id = $3
+`
+
+type SetPlatformAppApprovalsParams struct {
+	TiktokAudited            bool      `json:"tiktok_audited"`
+	YoutubeAnalyticsApproved bool      `json:"youtube_analytics_approved"`
+	ID                       uuid.UUID `json:"id"`
+}
+
+func (q *Queries) SetPlatformAppApprovals(ctx context.Context, arg SetPlatformAppApprovalsParams) error {
+	_, err := q.db.Exec(ctx, setPlatformAppApprovals, arg.TiktokAudited, arg.YoutubeAnalyticsApproved, arg.ID)
+	return err
+}
+
+const setTikTokAuditedOfApp = `-- name: SetTikTokAuditedOfApp :exec
+UPDATE social_accounts a SET capability_flags = a.capability_flags || jsonb_build_object('tiktok.direct_post_audited', $1::boolean)
+FROM social_credentials c WHERE c.social_account_id = a.id AND c.platform_app_id = $2::uuid AND a.provider = 'tiktok'
+`
+
+type SetTikTokAuditedOfAppParams struct {
+	Audited bool      `json:"audited"`
+	AppID   uuid.UUID `json:"app_id"`
+}
+
+// TikTok's audit belongs to the app: its accounts carry what the app has.
+func (q *Queries) SetTikTokAuditedOfApp(ctx context.Context, arg SetTikTokAuditedOfAppParams) error {
+	_, err := q.db.Exec(ctx, setTikTokAuditedOfApp, arg.Audited, arg.AppID)
 	return err
 }
 

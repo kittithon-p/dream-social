@@ -1228,7 +1228,9 @@
       "all_brands_required": "Only someone with access to all brands can subscribe to every brand.",
       "webhook_limit": "A workspace can have at most {max} event webhooks.",
       "webhook_disabled": "This webhook is switched off. Turn it on first.",
-      "series_stopped": "This recurring post was stopped and can no longer be changed."
+      "series_stopped": "This recurring post was stopped and can no longer be changed.",
+      "app_check_failed": "The platform rejected this app ID and secret. Check both and try again.",
+      "workspace_apps_off": "This installation does not allow workspaces to use their own platform apps. Ask the person who runs it."
     },
     "google": {
       "google_disabled": "Google sign-in is not enabled.",
@@ -1954,7 +1956,9 @@
     "post.series_pause": "Paused a recurring post",
     "post.series_resume": "Continued a recurring post",
     "post.series_stop": "Stopped a recurring post",
-    "post.series_update": "Updated the content of a recurring post"
+    "post.series_update": "Updated the content of a recurring post",
+    "platform_app.save": "Saved platform app keys",
+    "platform_app.remove": "Removed platform app keys"
   },
   "languagePicker": {
     "search": "Search languages",

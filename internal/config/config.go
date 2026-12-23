@@ -37,7 +37,9 @@ type Config struct {
 	SessionTTL     time.Duration
 	SessionIdleTTL time.Duration
 	AllowSignup    bool
-	EnableTCAS     bool // optional module: Thai university admission deadlines
+	// PlatformAppsWorkspace lets workspaces connect through platform apps of their own.
+	PlatformAppsWorkspace bool
+	EnableTCAS            bool // optional module: Thai university admission deadlines
 	// AIAllowedPrivateHosts lists model servers on a private network that AI may call; others there stay blocked.
 	AIAllowedPrivateHosts []string
 	TrustedProxies        []netip.Prefix
@@ -156,23 +158,24 @@ func (c *Config) Origin() string { return c.AppURL.Scheme + "://" + c.AppURL.Hos
 func Load(getenv func(string) string) (*Config, error) {
 	r := reader{getenv: getenv}
 	c := &Config{
-		Env:               r.str("APP_ENV", EnvDevelopment),
-		HTTPAddr:          r.str("HTTP_ADDR", ":8080"),
-		WorkerAddr:        r.str("WORKER_HTTP_ADDR", ":8081"),
-		SchedulerAddr:     r.str("SCHEDULER_HTTP_ADDR", ":8082"),
-		DatabaseURL:       r.str("DATABASE_URL", ""),
-		RedisURL:          r.str("REDIS_URL", "redis://localhost:6379/0"),
-		LogFormat:         r.str("LOG_FORMAT", "json"),
-		CookieSecure:      r.boolean("COOKIE_SECURE", true),
-		SessionTTL:        r.duration("SESSION_TTL", 30*24*time.Hour),
-		SessionIdleTTL:    r.duration("SESSION_IDLE_TTL", 7*24*time.Hour),
-		AllowSignup:       r.boolean("ALLOW_SIGNUP", false),
-		EnableTCAS:        r.boolean("ENABLE_TCAS", false),
-		MetricsToken:      r.str("METRICS_TOKEN", ""),
-		APIKeyRateLimit:   r.integer("API_KEY_RATE_LIMIT", 600),
-		AuditRetention:    r.duration("AUDIT_RETENTION", 365*24*time.Hour),
-		PauseAlertAfter:   r.duration("QUEUE_PAUSE_ALERT_AFTER", 24*time.Hour),
-		WorkerConcurrency: r.integer("WORKER_CONCURRENCY", 10),
+		Env:                   r.str("APP_ENV", EnvDevelopment),
+		HTTPAddr:              r.str("HTTP_ADDR", ":8080"),
+		WorkerAddr:            r.str("WORKER_HTTP_ADDR", ":8081"),
+		SchedulerAddr:         r.str("SCHEDULER_HTTP_ADDR", ":8082"),
+		DatabaseURL:           r.str("DATABASE_URL", ""),
+		RedisURL:              r.str("REDIS_URL", "redis://localhost:6379/0"),
+		LogFormat:             r.str("LOG_FORMAT", "json"),
+		CookieSecure:          r.boolean("COOKIE_SECURE", true),
+		SessionTTL:            r.duration("SESSION_TTL", 30*24*time.Hour),
+		SessionIdleTTL:        r.duration("SESSION_IDLE_TTL", 7*24*time.Hour),
+		AllowSignup:           r.boolean("ALLOW_SIGNUP", false),
+		PlatformAppsWorkspace: r.boolean("PLATFORM_APPS_WORKSPACE", true),
+		EnableTCAS:            r.boolean("ENABLE_TCAS", false),
+		MetricsToken:          r.str("METRICS_TOKEN", ""),
+		APIKeyRateLimit:       r.integer("API_KEY_RATE_LIMIT", 600),
+		AuditRetention:        r.duration("AUDIT_RETENTION", 365*24*time.Hour),
+		PauseAlertAfter:       r.duration("QUEUE_PAUSE_ALERT_AFTER", 24*time.Hour),
+		WorkerConcurrency:     r.integer("WORKER_CONCURRENCY", 10),
 		Mail: MailConfig{
 			Driver:   r.str("MAIL_DRIVER", "smtp"),
 			From:     r.str("MAIL_FROM", "no-reply@example.com"),

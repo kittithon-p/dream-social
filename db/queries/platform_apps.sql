@@ -41,3 +41,44 @@ SELECT * FROM platform_apps WHERE id = @id AND family = @family AND (workspace_i
 SELECT a.id, a.workspace_id, a.brand_id, a.display_name, a.status FROM social_accounts a
 JOIN social_credentials c ON c.social_account_id = a.id
 WHERE c.platform_app_id = @app_id::uuid AND a.deleted_at IS NULL;
+
+-- Accounts (not deleted) whose tokens belong to a row.
+-- name: CountAccountsByApp :many
+SELECT c.platform_app_id::uuid AS app_id, count(*) AS n FROM social_credentials c JOIN social_accounts a ON a.id = c.social_account_id
+WHERE a.deleted_at IS NULL AND c.platform_app_id = ANY(@app_ids::uuid[]) GROUP BY c.platform_app_id;
+
+-- Accounts that still live on the environment's keys (NULL workspace = every workspace).
+-- name: CountEnvironmentAccounts :one
+SELECT count(*) FROM social_credentials c JOIN social_accounts a ON a.id = c.social_account_id
+WHERE a.deleted_at IS NULL AND c.platform_app_id IS NULL AND a.provider = ANY(@providers::text[])
+  AND (sqlc.narg(workspace_id)::uuid IS NULL OR a.workspace_id = sqlc.narg(workspace_id)::uuid);
+
+-- The operator entered the app the environment already names: its accounts move to the row, so that they keep working
+-- when the variables are removed.
+-- name: AdoptEnvironmentAccounts :execrows
+UPDATE social_credentials c SET platform_app_id = @app_id::uuid FROM social_accounts a
+WHERE a.id = c.social_account_id AND c.platform_app_id IS NULL AND a.provider = ANY(@providers::text[]);
+
+-- Retired rows nothing points to are removed with their secret, a day after (a connection under way may name them).
+-- name: PurgeUnusedPlatformApps :exec
+DELETE FROM platform_apps p WHERE p.retired_at < now() - interval '1 day'
+  AND NOT EXISTS (SELECT 1 FROM social_credentials c WHERE c.platform_app_id = p.id);
+
+-- name: SetPlatformAppApprovals :exec
+UPDATE platform_apps SET tiktok_audited = @tiktok_audited, youtube_analytics_approved = @youtube_analytics_approved WHERE id = @id;
+
+-- TikTok's audit belongs to the app: its accounts carry what the app has.
+-- name: SetTikTokAuditedOfApp :exec
+UPDATE social_accounts a SET capability_flags = a.capability_flags || jsonb_build_object('tiktok.direct_post_audited', @audited::boolean)
+FROM social_credentials c WHERE c.social_account_id = a.id AND c.platform_app_id = @app_id::uuid AND a.provider = 'tiktok';
+
+-- YouTube accounts whose app has no approval for derived metrics (the environment's approval covers its own).
+-- name: CountYouTubeWithoutApproval :one
+SELECT count(*) FROM social_accounts a JOIN social_credentials c ON c.social_account_id = a.id LEFT JOIN platform_apps p ON p.id = c.platform_app_id
+WHERE a.workspace_id = @workspace_id AND a.provider = 'youtube' AND a.deleted_at IS NULL
+  AND NOT COALESCE(p.youtube_analytics_approved, @environment_approved::boolean);
+
+-- Keys entered again for a row whose keys were removed: its accounts have good tokens and are tried again.
+-- name: ReviveAccountsOfApp :execrows
+UPDATE social_accounts a SET status = 'active', last_error_code = NULL, next_health_check_at = now() FROM social_credentials c
+WHERE c.social_account_id = a.id AND c.platform_app_id = @app_id::uuid AND a.status = 'needs_reconnect' AND a.last_error_code = 'app_unusable';

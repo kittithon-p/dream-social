@@ -277,6 +277,25 @@ func (r *qaRun) prepare(op qaOp, who *principal, ids map[string]string) func(*qa
 	case "POST W/queue/resume":
 		ids["pause_id"] = q.row(`INSERT INTO queue_pauses (workspace_id, brand_id, reason, paused_by_type, paused_by_user_id) VALUES ($1, $2, 'qa', 'user', $3) RETURNING id`,
 			ws, ids["brandID"], ids["userID"])
+	case "PUT W/platform-apps/{family}", "PUT /api/v1/admin/platform-apps/{family}", "DELETE W/platform-apps/{family}", "DELETE /api/v1/admin/platform-apps/{family}":
+		keys := obj{"client_id": "qaClient123", "client_secret": "qa-secret"}
+		if op.method == "DELETE" {
+			path := base + "/platform-apps/x"
+			if strings.Contains(op.path, "/admin/") {
+				path = "/api/v1/admin/platform-apps/x"
+			}
+			owner.do("PUT", path, keys).expect(t, 200)
+			return nil
+		}
+		return func(req *qaReq) {
+			b := body(req)
+			for _, k := range []string{"version", "config_id", "tiktok_audited", "youtube_analytics_approved"} {
+				delete(b, k)
+			}
+			for k, v := range keys {
+				b[k] = v
+			}
+		}
 	case "DELETE W/brands/{brandID}": // a brand of its own: the others are still needed
 		ids["brandID"] = q.mk(owner, base+"/brands", obj{"name": unique("qa ")})
 	case "DELETE W/roles/{roleID}":

@@ -80,6 +80,8 @@ type Resolver struct {
 	// Build makes the adapters of stored apps (providers.All); without it only the environment's apps work. It is handed
 	// in because the adapters' own tests use the publishing engine, which uses this package.
 	Build func(map[string]adapterkit.Config, *http.Client) []social.Provider
+	// InstallationOnly ignores apps of workspaces for new connections (PLATFORM_APPS_WORKSPACE=false).
+	InstallationOnly bool
 	// Tune adjusts the configuration of a built adapter (tests point it at a stub server).
 	Tune func(*adapterkit.Config)
 
@@ -93,9 +95,17 @@ func New(env *social.Registry, keys *security.Keyring, appURL string) *Resolver 
 
 type cacheKey struct {
 	id       uuid.UUID
-	updated  time.Time
 	provider string
 }
+
+// cached is one adapter per app and provider, replaced when the row changes.
+type cached struct {
+	updated time.Time
+	p       social.Provider
+}
+
+// errMisconfigured is a resolver set up without what it needs: a fault of the program, never of an account.
+var errMisconfigured = errors.New("platformapps: resolver has no keyring or adapter builder")
 
 // fromEnv is the adapter the environment configured.
 func (r *Resolver) fromEnv(provider string) (social.Provider, bool) {
@@ -107,12 +117,15 @@ func (r *Resolver) fromEnv(provider string) (social.Provider, bool) {
 
 // build returns the adapter of a stored app.
 func (r *Resolver) build(row store.PlatformApp, provider string) (social.Provider, bool, error) {
-	if row.SecretEnc == nil || r.Keys == nil || r.Build == nil {
+	if row.SecretEnc == nil {
 		return nil, false, nil // the keys were removed for good
 	}
-	k := cacheKey{row.ID, row.UpdatedAt, provider}
-	if p, ok := r.cache.Load(k); ok {
-		return p.(social.Provider), true, nil
+	if r.Keys == nil || r.Build == nil {
+		return nil, false, errMisconfigured
+	}
+	k := cacheKey{row.ID, provider}
+	if c, ok := r.cache.Load(k); ok && c.(cached).updated.Equal(row.UpdatedAt) {
+		return c.(cached).p, true, nil
 	}
 	secret, err := r.Keys.Decrypt(*row.SecretEnc, SecretAAD(row.ID))
 	if err != nil {
@@ -129,7 +142,7 @@ func (r *Resolver) build(row store.PlatformApp, provider string) (social.Provide
 	if len(built) != 1 {
 		return nil, false, nil
 	}
-	r.cache.Store(k, built[0])
+	r.cache.Store(k, cached{row.UpdatedAt, built[0]})
 	return built[0], true, nil
 }
 
@@ -160,6 +173,9 @@ func (r *Resolver) For(ctx context.Context, q *store.Queries, provider string, w
 		return nil, err
 	}
 	p, ok, err := r.build(row, provider)
+	if errors.Is(err, errMisconfigured) {
+		return nil, err
+	}
 	if err != nil || !ok {
 		return nil, errors.Join(ErrUnusable, err)
 	}
@@ -174,6 +190,9 @@ func (r *Resolver) Effective(ctx context.Context, q *store.Queries, workspaceID 
 			workspace *uuid.UUID
 			source    string
 		}{{&workspaceID, SourceWorkspace}, {nil, SourceInstallation}} {
+			if scope.workspace != nil && r.InstallationOnly {
+				continue
+			}
 			row, err := q.ActivePlatformApp(ctx, store.ActivePlatformAppParams{WorkspaceID: scope.workspace, Family: family})
 			if errors.Is(err, pgx.ErrNoRows) {
 				continue
@@ -233,7 +252,8 @@ func (r *Resolver) shape(provider string) (social.Provider, bool) {
 	if p, ok := r.fromEnv(provider); ok {
 		return p, true
 	}
-	if _, needsApp := FamilyOf(provider); !needsApp || r.Build == nil {
+	// Without a way to enter keys, a platform the environment does not configure is simply not there.
+	if _, needsApp := FamilyOf(provider); !needsApp || r.Build == nil || r.Keys == nil {
 		return nil, false
 	}
 	built := r.Build(map[string]adapterkit.Config{provider: {}}, nil)
