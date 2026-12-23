@@ -97,3 +97,42 @@ func (e *Engine) NotifyOverdue(ctx context.Context) error {
 		return nil
 	})
 }
+
+// ResumeCounts says how many destinations each choice for late posts would touch, before the pause is resumed.
+type ResumeCounts struct {
+	OnTime  int `json:"on_time"` // still ahead: they keep their time whatever is chosen
+	Late    int `json:"late"`    // their time passed: new times, "publish now" or back to drafts
+	Waiting int `json:"waiting"` // late from before: only "publish now" or "back to drafts" move them
+	Expired int `json:"expired"` // their content expired: they are not published
+}
+
+// CountResume classifies what the pause holds as ApplyResume would find it.
+func (e *Engine) CountResume(ctx context.Context, q *store.Queries, pause store.QueuePause) (ResumeCounts, error) {
+	var c ResumeCounts
+	held, err := e.heldTargets(ctx, q, pause)
+	if err != nil {
+		return c, err
+	}
+	now := e.now()
+	for _, t := range held {
+		cur, err := q.GetPostTarget(ctx, t.ID)
+		if err != nil {
+			return c, err
+		}
+		post, err := q.GetPost(ctx, store.GetPostParams{WorkspaceID: t.WorkspaceID, ID: t.PostID})
+		if err != nil {
+			return c, err
+		}
+		switch {
+		case cur.StatusReasonCode != nil && *cur.StatusReasonCode == reasonOverdue:
+			c.Waiting++
+		case post.ExpiresAt != nil && post.ExpiresAt.Before(now):
+			c.Expired++
+		case t.ScheduledAt != nil && t.ScheduledAt.Before(now):
+			c.Late++
+		default:
+			c.OnTime++
+		}
+	}
+	return c, nil
+}

@@ -20,6 +20,7 @@ import (
 	"github.com/kittithon-p/dream-social/internal/notify"
 	"github.com/kittithon-p/dream-social/internal/platform/httpx"
 	"github.com/kittithon-p/dream-social/internal/platform/safehttp"
+	"github.com/kittithon-p/dream-social/internal/publishing"
 	"github.com/kittithon-p/dream-social/internal/rbac"
 	"github.com/kittithon-p/dream-social/internal/store"
 	"github.com/kittithon-p/dream-social/internal/workspace"
@@ -61,6 +62,7 @@ type Engine interface {
 	FirstCommentPlan(ctx context.Context, q *store.Queries, provider string, targetID uuid.UUID) (string, error)
 	// OverduePosts lists the posts a pause holds whose time has passed.
 	OverduePosts(ctx context.Context, q *store.Queries, p store.QueuePause) ([]uuid.UUID, error)
+	CountResume(ctx context.Context, q *store.Queries, p store.QueuePause) (publishing.ResumeCounts, error)
 	// CanDelete reports whether the platform's API can delete a published post.
 	CanDelete(provider string) bool
 }
@@ -120,6 +122,7 @@ func (s *Service) Routes(r chi.Router) {
 	r.With(read).Get("/queue", httpx.Handle(s.handleQueue))
 	r.With(workspace.Require(rbac.PermQueueControl)).Post("/queue/pause", httpx.Handle(s.handlePause))
 	r.With(workspace.Require(rbac.PermQueueControl)).Post("/queue/resume", httpx.Handle(s.handleResume))
+	r.With(workspace.Require(rbac.PermQueueControl)).Get("/queue/resume-preview", httpx.Handle(s.handleResumePreview))
 	r.With(read).Get("/campaigns", httpx.Handle(s.handleListCampaigns))
 	r.With(workspace.Require(rbac.PermCampaignsManage)).Post("/campaigns", httpx.Handle(s.handleCreateCampaign))
 	r.With(read).Get("/campaigns/{campaignID}", httpx.Handle(s.handleGetCampaign))

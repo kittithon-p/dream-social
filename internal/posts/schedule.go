@@ -778,6 +778,41 @@ func (s *Service) handleResume(w http.ResponseWriter, r *http.Request) error {
 	return nil
 }
 
+// handleResumePreview says how many destinations each way of resuming would touch.
+func (s *Service) handleResumePreview(w http.ResponseWriter, r *http.Request) error {
+	if s.Engine == nil {
+		return errEngine
+	}
+	ctx := r.Context()
+	a := identity.AccessFrom(ctx)
+	id, err := uuid.Parse(r.URL.Query().Get("pause_id"))
+	if err != nil {
+		return httpx.Validation{"pause_id": "required"}.Err()
+	}
+	q := s.q()
+	pause, err := q.GetQueuePause(ctx, store.GetQueuePauseParams{WorkspaceID: a.WorkspaceID, ID: id})
+	if db.IsNotFound(err) || (err == nil && (pause.BrandID != nil && !a.CanAccessBrand(*pause.BrandID) || pause.BrandID == nil && !a.AllBrands)) {
+		return httpx.NotFound("pause not found")
+	}
+	if err != nil {
+		return err
+	}
+	if pause.ResumedAt != nil {
+		return codedError(http.StatusConflict, "already_resumed", nil)
+	}
+	counts, err := s.Engine.CountResume(ctx, q, pause)
+	if err != nil {
+		return err
+	}
+	returned, err := s.Engine.OverduePosts(ctx, q, pause)
+	if err != nil {
+		return err
+	}
+	httpx.Data(w, http.StatusOK, map[string]any{"on_time": counts.OnTime, "late": counts.Late, "waiting": counts.Waiting, "expired": counts.Expired,
+		"draft_posts": len(returned)})
+	return nil
+}
+
 // --- link preview -----------------------------------------------------------------------------------------------
 
 func (s *Service) handleLinkPreview(w http.ResponseWriter, r *http.Request) error {

@@ -166,6 +166,17 @@ func TestResumeChoices(t *testing.T) {
 		t.Fatal(out, first)
 	}
 
+	// Before resuming, the numbers per choice can be asked.
+	{
+		_, pause := held()
+		got := apitest.Data[map[string]float64](f.o.C.Do("GET", f.path("/queue/resume-preview?pause_id="+pause), nil).Expect(200))
+		if got["late"] < 1 || got["draft_posts"] < 1 {
+			t.Fatal(got)
+		}
+		resume(pause, "draft")
+		f.o.C.Do("GET", f.path("/queue/resume-preview?pause_id="+pause), nil).ExpectErr(409, "already_resumed")
+	}
+
 	// A post already waiting because it is late: new times leave it, "back to drafts" takes it.
 	wait := func() (uuid.UUID, string) {
 		id, pause := held()

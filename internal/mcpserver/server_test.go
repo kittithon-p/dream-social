@@ -118,6 +118,10 @@ func (e *stubEngine) FirstCommentPlan(context.Context, *store.Queries, string, u
 	return "", nil
 }
 
+func (e *stubEngine) CountResume(context.Context, *store.Queries, store.QueuePause) (publishing.ResumeCounts, error) {
+	return publishing.ResumeCounts{}, nil
+}
+
 func (e *stubEngine) OverduePosts(context.Context, *store.Queries, store.QueuePause) ([]uuid.UUID, error) {
 	return nil, nil
 }

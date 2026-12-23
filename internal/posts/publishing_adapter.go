@@ -69,6 +69,10 @@ func (a publishingAdapter) DeletePublished(ctx context.Context, workspaceID, tar
 	return a.e.DeletePublished(ctx, workspaceID, targetID, record)
 }
 
+func (a publishingAdapter) CountResume(ctx context.Context, q *store.Queries, p store.QueuePause) (publishing.ResumeCounts, error) {
+	return a.e.CountResume(ctx, q, p)
+}
+
 func (a publishingAdapter) OverduePosts(ctx context.Context, q *store.Queries, p store.QueuePause) ([]uuid.UUID, error) {
 	return a.e.OverduePosts(ctx, q, p)
 }

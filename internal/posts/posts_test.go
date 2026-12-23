@@ -125,6 +125,10 @@ func (f *fakeEngine) FirstCommentPlan(context.Context, *store.Queries, string, u
 	return "", nil
 }
 
+func (f *fakeEngine) CountResume(context.Context, *store.Queries, store.QueuePause) (publishing.ResumeCounts, error) {
+	return publishing.ResumeCounts{}, nil
+}
+
 func (f *fakeEngine) OverduePosts(context.Context, *store.Queries, store.QueuePause) ([]uuid.UUID, error) {
 	return nil, nil
 }
