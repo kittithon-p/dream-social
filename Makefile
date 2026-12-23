@@ -2,7 +2,7 @@
 SHELL := /bin/bash
 TEST_DATABASE_URL ?= postgres://test:test@127.0.0.1:55432/postgres?sslmode=disable
 # Explicit package roots: ./... would also walk apps/web/node_modules (some npm packages ship Go files).
-GO_PKGS := ./cmd/... ./internal/... ./api/... ./db/... ./apps/web/i18n ./scripts/licences
+GO_PKGS := ./cmd/... ./internal/... ./api/... ./db/... ./apps/web/i18n ./scripts/licences ./scripts/trial
 VERSION ?= $(shell git describe --tags --always --dirty 2>/dev/null || echo dev)
 LDFLAGS := -s -w -X github.com/kittithon-p/dream-social/internal/app.Version=$(VERSION)
 
