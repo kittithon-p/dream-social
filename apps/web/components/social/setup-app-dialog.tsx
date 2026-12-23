@@ -1,0 +1,223 @@
+'use client'
+
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { CircleCheck, ExternalLink, Plug, Trash2 } from 'lucide-react'
+import { useId, useState } from 'react'
+import { toast } from 'sonner'
+
+import { useApp } from '@/components/app/app-context'
+import { ConfirmDialog } from '@/components/common/confirm-dialog'
+import { CopyButton } from '@/components/common/copy-button'
+import { ErrorState, LoadingState } from '@/components/common/states'
+import { useI18n } from '@/components/providers/i18n-provider'
+import { Button, buttonVariants } from '@/components/ui/button'
+import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
+import { platformAppsApi, platformAppsKey, type AppScope, type PlatformApp } from '@/lib/api/platform-apps'
+import { providerLabel } from '@/lib/composer/capabilities'
+import { formatDateTime } from '@/lib/datetime'
+import { errorMessage } from '@/lib/errors'
+import { CONSOLE_URLS } from '@/lib/pages/platform-consoles'
+
+interface Guide {
+  title?: string
+  switchLogin?: string
+  [step: string]: string | undefined
+}
+
+/** The steps written for one platform, if there are any yet. */
+export function useGuide(family: string): { title: string | null; steps: string[]; switchLogin: string | null } {
+  const { dict, t } = useI18n()
+  const guide = (dict as unknown as { platformGuide?: Record<string, Guide> }).platformGuide?.[family]
+  const steps = Array.from({ length: 6 }, (_, index) => guide?.[`step${index + 1}`]).filter((step): step is string => Boolean(step))
+  return { title: guide?.title ?? null, steps: steps.length > 0 ? steps : [t(dict.platformApps.genericStep1), dict.platformApps.genericStep2, dict.platformApps.genericStep3], switchLogin: guide?.switchLogin ?? null }
+}
+
+/** Guided entry of the keys of a platform app: what to do there, the address to paste, the two keys, check, connect. */
+export function SetupAppDialog({ family, onClose, onConnect }: { family: string | null; onClose: () => void; onConnect?: () => void }) {
+  return (
+    <Dialog open={family !== null} onOpenChange={(open) => (open ? undefined : onClose())}>
+      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-xl">{family ? <Setup key={family} family={family} onClose={onClose} onConnect={onConnect} /> : null}</DialogContent>
+    </Dialog>
+  )
+}
+
+function Setup({ family, onClose, onConnect }: { family: string; onClose: () => void; onConnect?: () => void }) {
+  const { dict, t } = useI18n()
+  const { workspaceId, user } = useApp()
+  const copy = dict.platformApps
+  const guide = useGuide(family)
+  const id = useId()
+  const [scope, setScope] = useState<AppScope>('workspace')
+  const query = useQuery({ queryKey: platformAppsKey(workspaceId, scope), queryFn: () => platformAppsApi.list(workspaceId, scope) })
+  const app = query.data?.apps.find((entry) => entry.family === family) ?? null
+  const name = app ? app.providers.map(providerLabel).join(' + ') : providerLabel(family)
+  return (
+    <>
+      <DialogHeader>
+        <DialogTitle>{guide.title ?? t(copy.title, { platform: name })}</DialogTitle>
+        <DialogDescription>{copy.intro}</DialogDescription>
+      </DialogHeader>
+      {user.is_super_admin ? (
+        <fieldset className="grid gap-1.5 text-sm">
+          <legend className="mb-1 font-medium">{copy.scope}</legend>
+          {(['workspace', 'installation'] as const).map((value) => (
+            <label key={value} className="flex items-center gap-2">
+              <input type="radio" name={`${id}-scope`} className="size-4 accent-[var(--primary)]" checked={scope === value} onChange={() => setScope(value)} />
+              {copy.scopes[value]}
+            </label>
+          ))}
+        </fieldset>
+      ) : null}
+      <ol className="list-decimal space-y-1.5 ps-5 text-sm">
+        {guide.steps.map((step, index) => (
+          <li key={index}>{step}</li>
+        ))}
+      </ol>
+      {CONSOLE_URLS[family] ? (
+        <a href={CONSOLE_URLS[family]} target="_blank" rel="noopener noreferrer" className={buttonVariants({ variant: 'outline', size: 'sm', className: 'w-fit' })}>
+          <ExternalLink aria-hidden />
+          {t(copy.openConsole, { platform: name })}
+        </a>
+      ) : null}
+      {query.isPending ? (
+        <LoadingState rows={3} />
+      ) : query.isError ? (
+        <ErrorState error={query.error} onRetry={() => void query.refetch()} />
+      ) : app ? (
+        <KeysForm key={`${scope}-${app.own?.updated_at ?? ''}`} app={app} scope={scope} name={name} onClose={onClose} onConnect={onConnect} />
+      ) : (
+        <p className="text-sm text-muted-foreground">{copy.unknownPlatform}</p>
+      )}
+    </>
+  )
+}
+
+function KeysForm({ app, scope, name, onClose, onConnect }: { app: PlatformApp; scope: AppScope; name: string; onClose: () => void; onConnect?: () => void }) {
+  const { dict, t, locale } = useI18n()
+  const { workspaceId, user } = useApp()
+  const copy = dict.platformApps
+  const id = useId()
+  const queryClient = useQueryClient()
+  const [clientId, setClientId] = useState(app.own?.client_id ?? '')
+  const [secret, setSecret] = useState('')
+  const [version, setVersion] = useState(app.own?.version ?? '')
+  const [configId, setConfigId] = useState(app.own?.config_id ?? '')
+  const [removing, setRemoving] = useState(false)
+  const [result, setResult] = useState<{ checked: boolean; accounts: number } | null>(null)
+  const refresh = () => queryClient.invalidateQueries({ queryKey: ['workspaces', workspaceId, 'platform-apps'] })
+  // A different app needs its secret; the saved one is kept when the box is left empty for the same app.
+  const secretNeeded = !app.own || clientId.trim() !== app.own.client_id
+  const save = useMutation({
+    mutationFn: () =>
+      platformAppsApi.save(workspaceId, scope, app.family, {
+        client_id: clientId.trim(),
+        ...(secret ? { client_secret: secret } : {}),
+        ...(version.trim() ? { version: version.trim() } : {}),
+        ...(configId.trim() ? { config_id: configId.trim() } : {}),
+      }),
+    onSuccess: async (saved) => {
+      setSecret('')
+      setResult({ checked: saved.checked === true || saved.checked === 'on_save', accounts: saved.accounts_on_old })
+      await refresh()
+      await queryClient.invalidateQueries({ queryKey: ['workspaces', workspaceId, 'capabilities'] })
+    },
+  })
+  const remove = useMutation({
+    mutationFn: () => platformAppsApi.remove(workspaceId, scope, app.family),
+    onSuccess: async () => {
+      setRemoving(false)
+      toast.success(copy.removed)
+      await refresh()
+      onClose()
+    },
+    onError: (error) => {
+      setRemoving(false)
+      toast.error(errorMessage(error, dict))
+    },
+  })
+  const inUse = app.effective !== 'none' && !app.own ? copy.sources[app.effective] : null
+  return (
+    <form
+      className="grid gap-4"
+      onSubmit={(event) => {
+        event.preventDefault()
+        save.mutate()
+      }}
+    >
+      {inUse ? <p className="rounded-md border border-border bg-muted/40 px-3 py-2 text-sm">{inUse}</p> : null}
+      {app.redirect_uris.map((uri) => (
+        <div key={uri} className="grid gap-1">
+          <span className="text-sm font-medium">{copy.callback}</span>
+          <div className="flex items-start gap-2">
+            <code dir="ltr" className="min-w-0 flex-1 rounded bg-muted px-2 py-1.5 font-mono text-xs break-all">
+              {uri}
+            </code>
+            <CopyButton value={uri} />
+          </div>
+        </div>
+      ))}
+      <div className="grid gap-1.5">
+        <Label htmlFor={`${id}-client`}>{copy.clientId}</Label>
+        <Input id={`${id}-client`} dir="ltr" autoComplete="off" spellCheck={false} value={clientId} required onChange={(event) => setClientId(event.target.value)} />
+      </div>
+      <div className="grid gap-1.5">
+        <Label htmlFor={`${id}-secret`}>{copy.secret}</Label>
+        <Input id={`${id}-secret`} type="password" autoComplete="new-password" value={secret} required={secretNeeded} aria-describedby={`${id}-saved`} onChange={(event) => setSecret(event.target.value)} />
+        <p id={`${id}-saved`} className="text-xs text-muted-foreground">
+          {app.own?.secret_saved_at ? t(copy.savedOn, { date: formatDateTime(app.own.secret_saved_at, { locale, timeZone: user.timezone }) }) : copy.secretHint}
+        </p>
+      </div>
+      {app.family === 'meta' || app.family === 'linkedin' ? (
+        <details className="text-sm">
+          <summary className="cursor-pointer text-muted-foreground">{copy.advanced}</summary>
+          <div className="mt-2 grid gap-3">
+            <div className="grid gap-1.5">
+              <Label htmlFor={`${id}-version`}>{copy.version}</Label>
+              <Input id={`${id}-version`} dir="ltr" value={version} onChange={(event) => setVersion(event.target.value)} />
+            </div>
+            {app.family === 'meta' ? (
+              <div className="grid gap-1.5">
+                <Label htmlFor={`${id}-config`}>{copy.configId}</Label>
+                <Input id={`${id}-config`} dir="ltr" value={configId} onChange={(event) => setConfigId(event.target.value)} />
+              </div>
+            ) : null}
+          </div>
+        </details>
+      ) : null}
+      {save.isError ? (
+        <p role="alert" className="rounded-md border border-destructive/30 bg-destructive-subtle px-3 py-2 text-sm text-destructive-subtle-foreground">
+          {errorMessage(save.error, dict)}
+        </p>
+      ) : null}
+      {result ? (
+        <div role="status" className="grid gap-1 rounded-md border border-success/40 bg-success-subtle px-3 py-2 text-sm text-success-subtle-foreground">
+          <p className="flex items-center gap-2 font-medium">
+            <CircleCheck className="size-4 shrink-0" aria-hidden />
+            {result.checked ? copy.checked : copy.checkLater}
+          </p>
+          {result.accounts > 0 ? <p>{t(copy.reconnectCount, { count: result.accounts })}</p> : null}
+        </div>
+      ) : null}
+      <div className="flex flex-wrap justify-end gap-2">
+        {app.own ? (
+          <Button type="button" variant="ghost" size="sm" className="me-auto text-destructive hover:text-destructive" onClick={() => setRemoving(true)}>
+            <Trash2 aria-hidden />
+            {copy.remove}
+          </Button>
+        ) : null}
+        <Button type="submit" variant={result && onConnect ? 'outline' : 'default'} disabled={save.isPending}>
+          {save.isPending ? copy.checking : copy.save}
+        </Button>
+        {result && onConnect ? (
+          <Button type="button" onClick={onConnect}>
+            <Plug aria-hidden />
+            {t(copy.connectNow, { platform: name })}
+          </Button>
+        ) : null}
+      </div>
+      <ConfirmDialog open={removing} onOpenChange={setRemoving} title={t(copy.removeTitle, { platform: name })} description={t(copy.removeBody, { count: app.own?.accounts ?? 0 })} confirmLabel={copy.remove} pending={remove.isPending} onConfirm={() => remove.mutate()} />
+    </form>
+  )
+}

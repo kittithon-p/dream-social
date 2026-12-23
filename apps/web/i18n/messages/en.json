@@ -675,7 +675,9 @@
     "failedTitle": "Connection failed",
     "backToAccounts": "Back to social accounts",
     "missingParams": "The platform redirect is incomplete. Start connecting again.",
-    "expires": "Choose before {time}"
+    "expires": "Choose before {time}",
+    "alreadyConnectedTo": "Already connected to {brand}",
+    "brandOf": "Brand of {account}"
   },
   "oauthConsent": {
     "title": "Allow an app to access {app}",
@@ -2978,5 +2980,57 @@
       "source_removed": "the original post was removed",
       "plan_limit_reached": "the plan limit was reached"
     }
+  },
+  "platformApps": {
+    "ready": "Ready to connect",
+    "readyNoApp": "Ready to connect. No app needed.",
+    "notSetUp": "The app for this platform is not set up yet.",
+    "askWho": "Not set up yet. An owner or administrator of the workspace (with access to all brands) can set it up.",
+    "connect": "Connect",
+    "setUp": "Set up",
+    "keys": "App keys",
+    "setUpFor": "Set up {platform}",
+    "brandFor": "Brand for new accounts",
+    "title": "Set up {platform}",
+    "intro": "Once, per platform: register an app there and enter its two keys here. Then connect as many accounts as you like.",
+    "scope": "Use these keys for",
+    "scopes": {
+      "workspace": "This workspace only",
+      "installation": "The whole installation (every workspace)"
+    },
+    "openConsole": "Open the {platform} developer page",
+    "callback": "Address to paste as the redirect (callback) URL",
+    "clientId": "App ID (client ID)",
+    "secret": "App secret (client secret)",
+    "secretHint": "It is stored encrypted and never shown again.",
+    "savedOn": "Saved on {date}. Leave empty to keep it.",
+    "advanced": "More settings",
+    "version": "API version",
+    "configId": "Login configuration ID",
+    "save": "Save and check",
+    "checking": "Checking…",
+    "checked": "The platform accepted these keys.",
+    "checkLater": "Saved. The keys are checked when the first account connects.",
+    "reconnectCount": "{count, plural, one {# account still uses the old app and should be connected again.} other {# accounts still use the old app and should be connected again.}}",
+    "remove": "Remove keys",
+    "removed": "Keys removed",
+    "removeTitle": "Remove the {platform} keys?",
+    "removeBody": "{count, plural, =0 {No account uses them.} one {# account uses them and will need to be connected again.} other {# accounts use them and will need to be connected again.}}",
+    "connectNow": "Connect {platform}",
+    "unknownPlatform": "This server has no settings for this platform.",
+    "sources": {
+      "workspace": "Keys for this workspace are in use.",
+      "installation": "The keys of the whole installation are in use. Entering your own here replaces them for this workspace.",
+      "environment": "Keys from the server configuration are in use. Entering them here replaces them."
+    },
+    "genericStep1": "Open the developer page of the platform and create an app.",
+    "genericStep2": "Add the address below as an allowed redirect (callback) URL of the app.",
+    "genericStep3": "Copy the app ID and secret into the boxes below.",
+    "addAnother": "Add another {platform} account",
+    "leavingTitle": "Before you go to {platform}",
+    "switchLogin": "{platform} connects the account this browser is signed in to. To add another one, sign out of {platform} first, or use a private window.",
+    "continueTo": "Continue to {platform}",
+    "retired": "This account still uses an app that was replaced.",
+    "reconnect": "Reconnect"
   }
 }

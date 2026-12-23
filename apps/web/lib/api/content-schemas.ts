@@ -108,6 +108,8 @@ export const socialAccountSchema = z.object({
   last_validated_at: nullableTimestamp,
   last_error_code: nullableString,
   provider_available: z.boolean().default(true),
+  /** Which platform app the account was connected with; retired once that app has been replaced. */
+  app: z.object({ source: text, retired: z.boolean().default(false) }).nullish().transform((value) => value ?? null),
   daily_check: z.boolean().default(true),
   credential: credentialSummarySchema.nullish().transform((value) => value ?? null),
   created_at: timestamp,
@@ -128,7 +130,10 @@ export type AccountValidation = z.infer<typeof accountValidationSchema>
 
 export const pinterestBoardListSchema = list(z.object({ id: z.string(), name: z.string(), privacy: text }))
 
-export const connectStartSchema = z.object({ authorize_url: z.string().min(1), redirect_uri: text, expires_at: nullableTimestamp })
+export const connectStartSchema = z.object({ authorize_url: z.string().min(1), redirect_uri: text, expires_at: nullableTimestamp,
+  /** "log_out_first": the platform signs in whoever the browser already is. */
+  login_choice: text,
+})
 export type ConnectStart = z.infer<typeof connectStartSchema>
 
 export const connectCandidateSchema = z.object({
@@ -139,6 +144,7 @@ export const connectCandidateSchema = z.object({
   account_type: text,
   instance_url: text,
   already_connected: z.boolean().default(false),
+  connected_brand_id: nullableString,
 })
 export type ConnectCandidate = z.infer<typeof connectCandidateSchema>
 

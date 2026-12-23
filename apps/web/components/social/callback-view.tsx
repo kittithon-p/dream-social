@@ -8,12 +8,14 @@ import { useState } from 'react'
 import { toast } from 'sonner'
 
 import { Rich } from '@/lib/i18n/rich'
+import { useApp } from '@/components/app/app-context'
 import { PageHeader } from '@/components/common/page-header'
 import { ErrorState, LoadingState } from '@/components/common/states'
 import { Time } from '@/components/common/time'
 import { useI18n } from '@/components/providers/i18n-provider'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
+import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select'
 import { contentApi } from '@/lib/api/content-endpoints'
 import { contentKeys } from '@/lib/api/content-keys'
 import type { ConnectCallback } from '@/lib/api/content-schemas'
@@ -75,10 +77,18 @@ function Candidates({ result }: { result: ConnectCallback }) {
   const router = useRouter()
   const queryClient = useQueryClient()
   const copy = dict.oauthCallback
+  const { brands } = useApp()
+  const active = brands.filter((brand) => brand.status === 'active')
   const [selected, setSelected] = useState<string[]>([])
+  // Each page goes to a brand of its own; it starts as the brand the connection was begun for, or the one it has.
+  const [chosenBrand, setChosenBrand] = useState<Record<string, string>>({})
+  const brandOf = (candidate: ConnectCallback['candidates'][number]) => chosenBrand[candidate.external_account_id] ?? candidate.connected_brand_id ?? result.brand_id
   const finish = useMutation({
     mutationFn: () =>
-      contentApi.socialAccounts.connectFinish(result.workspace_id, result.provider, { connection_token: result.connection_token, external_account_ids: selected }),
+      contentApi.socialAccounts.connectFinish(result.workspace_id, result.provider, {
+        connection_token: result.connection_token,
+        accounts: result.candidates.filter((candidate) => selected.includes(candidate.external_account_id)).map((candidate) => ({ external_account_id: candidate.external_account_id, brand_id: brandOf(candidate) })),
+      }),
     onSuccess: async (accounts) => {
       toast.success(t(copy.done, { count: accounts.length }))
       await queryClient.invalidateQueries({ queryKey: contentKeys.socialAccountsRoot(result.workspace_id) })
@@ -100,23 +110,39 @@ function Candidates({ result }: { result: ConnectCallback }) {
         <legend className="font-semibold">{copy.pickTitle}</legend>
         <p className="text-sm text-muted-foreground">{copy.pickBody}</p>
         <ul className="divide-y divide-border rounded-lg border border-border bg-card">
-          {result.candidates.map((candidate) => (
-            <li key={candidate.external_account_id}>
-              <label className="flex cursor-pointer items-center gap-3 px-4 py-3 text-sm">
-                <Checkbox
-                  checked={selected.includes(candidate.external_account_id)}
-                  onCheckedChange={(value) =>
-                    setSelected((current) => (value === true ? [...current, candidate.external_account_id] : current.filter((id) => id !== candidate.external_account_id)))
-                  }
-                />
-                <span className="min-w-0 flex-1">
-                  <span dir="auto" className="block truncate font-medium">{candidate.display_name || candidate.external_account_id}</span>
-                  <span className="block text-xs text-muted-foreground">{[candidate.username, candidate.account_type].filter(Boolean).join(' · ')}</span>
-                </span>
-                {candidate.already_connected ? <span className="text-xs text-muted-foreground">{copy.alreadyConnected}</span> : null}
-              </label>
-            </li>
-          ))}
+          {result.candidates.map((candidate) => {
+            const name = candidate.display_name || candidate.external_account_id
+            const picked = selected.includes(candidate.external_account_id)
+            const connectedTo = brands.find((brand) => brand.id === candidate.connected_brand_id)?.name
+            return (
+              <li key={candidate.external_account_id} className="flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3 text-sm">
+                <label className="flex min-w-0 flex-1 basis-52 cursor-pointer items-center gap-3">
+                  <Checkbox
+                    checked={picked}
+                    onCheckedChange={(value) =>
+                      setSelected((current) => (value === true ? [...current, candidate.external_account_id] : current.filter((id) => id !== candidate.external_account_id)))
+                    }
+                  />
+                  <span className="min-w-0 flex-1">
+                    <span dir="auto" className="block truncate font-medium">{name}</span>
+                    <span className="block text-xs text-muted-foreground">{[candidate.username, candidate.account_type].filter(Boolean).join(' · ')}</span>
+                    {candidate.already_connected ? (
+                      <span className="block text-xs text-warning-subtle-foreground">{connectedTo ? t(copy.alreadyConnectedTo, { brand: connectedTo }) : copy.alreadyConnected}</span>
+                    ) : null}
+                  </span>
+                </label>
+                {picked && active.length > 1 ? (
+                  <NativeSelect size="sm" aria-label={t(copy.brandOf, { account: name })} value={brandOf(candidate)} onChange={(event) => setChosenBrand((current) => ({ ...current, [candidate.external_account_id]: event.target.value }))}>
+                    {active.map((brand) => (
+                      <NativeSelectOption key={brand.id} value={brand.id}>
+                        {brand.name}
+                      </NativeSelectOption>
+                    ))}
+                  </NativeSelect>
+                ) : null}
+              </li>
+            )
+          })}
         </ul>
       </fieldset>
       {result.expires_at ? (

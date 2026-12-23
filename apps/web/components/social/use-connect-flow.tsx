@@ -1,0 +1,110 @@
+'use client'
+
+import { useMutation, useQuery } from '@tanstack/react-query'
+import { ExternalLink } from 'lucide-react'
+import { useState } from 'react'
+import { toast } from 'sonner'
+
+import { useApp } from '@/components/app/app-context'
+import { useI18n } from '@/components/providers/i18n-provider'
+import { Button } from '@/components/ui/button'
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { contentApi } from '@/lib/api/content-endpoints'
+import { platformAppsApi, platformAppsKey } from '@/lib/api/platform-apps'
+import { canConnectProvider, providerLabel } from '@/lib/composer/capabilities'
+import { errorMessage } from '@/lib/errors'
+import { familyOf, NO_APP_PROVIDERS } from '@/lib/pages/platform-apps'
+import { isDirectProvider, isSafeAuthorizeUrl, type DirectProvider } from '@/lib/pages/social'
+
+import { DirectConnectDialog } from './direct-connect-dialog'
+import { SetupAppDialog, useGuide } from './setup-app-dialog'
+
+/**
+ * Everything about starting a connection: which platforms are ready, the guided set-up of a missing app, the direct
+ * forms, and the line about switching logins before leaving for the platform.
+ */
+export function useConnectFlow({ registered, brandId, accountCounts }: { registered: readonly string[]; brandId: string; accountCounts: ReadonlyMap<string, number> }) {
+  const { dict, t } = useI18n()
+  const { workspaceId, can } = useApp()
+  const apps = useQuery({ queryKey: platformAppsKey(workspaceId, 'workspace'), queryFn: () => platformAppsApi.list(workspaceId), enabled: can('social_accounts.manage'), retry: false })
+  const [direct, setDirect] = useState<DirectProvider | null>(null)
+  const [setup, setSetup] = useState<string | null>(null)
+  const [leaving, setLeaving] = useState<{ provider: string; url: string } | null>(null)
+
+  const appOf = (provider: string) => apps.data?.apps.find((app) => app.family === familyOf(provider)) ?? null
+  const needsNoApp = (provider: string) => (NO_APP_PROVIDERS as readonly string[]).includes(provider)
+  const ready = (provider: string) => {
+    if (needsNoApp(provider)) return true
+    const app = appOf(provider)
+    return app ? app.effective !== 'none' : canConnectProvider(provider, [...registered])
+  }
+
+  const connect = useMutation({
+    mutationFn: (provider: string) => contentApi.socialAccounts.connectStart(workspaceId, provider, brandId),
+    onSuccess: (result, provider) => {
+      if (!isSafeAuthorizeUrl(result.authorize_url)) {
+        toast.error(dict.states.errorTitle)
+        return
+      }
+      // A platform signs in whoever the browser is signed in as: say how to switch before leaving, when it matters.
+      if (result.login_choice === 'log_out_first' || (accountCounts.get(provider) ?? 0) > 0) setLeaving({ provider, url: result.authorize_url })
+      else {
+        toast.info(t(dict.socialAccounts.connect.redirecting, { platform: providerLabel(provider) }))
+        window.location.assign(result.authorize_url)
+      }
+    },
+    onError: (error) => toast.error(errorMessage(error, dict)),
+  })
+
+  const start = (provider: string) => {
+    if (isDirectProvider(provider)) setDirect(provider)
+    else connect.mutate(provider)
+  }
+
+  const dialogs = (
+    <>
+      {brandId ? <DirectConnectDialog provider={direct} brandId={brandId} onClose={() => setDirect(null)} /> : null}
+      <SetupAppDialog
+        family={setup ? familyOf(setup) : null}
+        onClose={() => setSetup(null)}
+        onConnect={
+          setup && brandId
+            ? () => {
+                const provider = setup
+                setSetup(null)
+                start(provider)
+              }
+            : undefined
+        }
+      />
+      <Dialog open={leaving !== null} onOpenChange={(open) => (open ? undefined : setLeaving(null))}>
+        <DialogContent className="sm:max-w-md">{leaving ? <Leaving provider={leaving.provider} url={leaving.url} onClose={() => setLeaving(null)} /> : null}</DialogContent>
+      </Dialog>
+    </>
+  )
+
+  return { start, ready, needsNoApp, setUp: setSetup, canEdit: apps.data?.can_edit ?? false, known: apps.data !== undefined, appOf, pending: connect.isPending, dialogs }
+}
+
+function Leaving({ provider, url, onClose }: { provider: string; url: string; onClose: () => void }) {
+  const { dict, t } = useI18n()
+  const guide = useGuide(familyOf(provider))
+  const platform = providerLabel(provider)
+  return (
+    <>
+      <DialogHeader>
+        <DialogTitle>{t(dict.platformApps.leavingTitle, { platform })}</DialogTitle>
+        <DialogDescription>{guide.switchLogin ?? t(dict.platformApps.switchLogin, { platform })}</DialogDescription>
+      </DialogHeader>
+      <DialogFooter>
+        <Button type="button" variant="outline" onClick={onClose}>
+          {dict.common.cancel}
+        </Button>
+        <Button type="button" onClick={() => window.location.assign(url)}>
+          <ExternalLink aria-hidden />
+          {t(dict.platformApps.continueTo, { platform })}
+        </Button>
+      </DialogFooter>
+    </>
+  )
+}

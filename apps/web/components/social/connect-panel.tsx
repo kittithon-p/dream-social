@@ -3,7 +3,7 @@
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Loader2 } from 'lucide-react'
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo } from 'react'
 import { useForm } from 'react-hook-form'
 import { toast } from 'sonner'
 
@@ -17,32 +17,21 @@ import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select'
 import { contentApi } from '@/lib/api/content-endpoints'
 import { contentKeys } from '@/lib/api/content-keys'
 import type { CapabilitiesResponse } from '@/lib/api/content-schemas'
-import { canConnectProvider, providerLabel } from '@/lib/composer/capabilities'
+import { providerLabel } from '@/lib/composer/capabilities'
 import { errorMessage } from '@/lib/errors'
 import { createMockAccountSchema, type MockAccountFormValues } from '@/lib/forms/content-schemas'
-import { isDirectProvider, isSafeAuthorizeUrl, type DirectProvider } from '@/lib/pages/social'
+import { Plug, Wrench } from 'lucide-react'
+import { orderForConnecting } from '@/lib/pages/platform-apps'
 
-import { DirectConnectDialog } from './direct-connect-dialog'
+import type { useConnectFlow } from './use-connect-flow'
 
-export function ConnectPanel({ capabilities }: { capabilities: CapabilitiesResponse }) {
+
+export function ConnectPanel({ capabilities, flow, brandId, onBrand }: { capabilities: CapabilitiesResponse; flow: ReturnType<typeof useConnectFlow>; brandId: string; onBrand: (brandId: string) => void }) {
   const { dict, t } = useI18n()
-  const { workspaceId, selectedBrand } = useApp()
+  const { brands, selectedBrand } = useApp()
   const copy = dict.socialAccounts
-  const providers = Object.keys(capabilities.matrix.platforms).filter((provider) => provider !== 'mock').sort()
-
-  const [direct, setDirect] = useState<DirectProvider | null>(null)
-  const connect = useMutation({
-    mutationFn: ({ provider, brandId }: { provider: string; brandId: string }) => contentApi.socialAccounts.connectStart(workspaceId, provider, brandId),
-    onSuccess: (result, { provider }) => {
-      if (!isSafeAuthorizeUrl(result.authorize_url)) {
-        toast.error(dict.states.errorTitle)
-        return
-      }
-      toast.info(t(copy.connect.redirecting, { platform: providerLabel(provider) }))
-      window.location.assign(result.authorize_url)
-    },
-    onError: (error) => toast.error(errorMessage(error, dict)),
-  })
+  const active = brands.filter((brand) => brand.status === 'active')
+  const providers = orderForConnecting(Object.keys(capabilities.matrix.platforms))
 
   return (
     <div className="grid gap-6 lg:grid-cols-2">
@@ -51,26 +40,50 @@ export function ConnectPanel({ capabilities }: { capabilities: CapabilitiesRespo
           {copy.connect.title}
         </h2>
         <p className="text-sm text-muted-foreground">{copy.connect.body}</p>
-        {!selectedBrand ? <p className="text-sm text-muted-foreground">{copy.connect.brandFirst}</p> : null}
-        <ul className="space-y-2">
+        {!selectedBrand && active.length > 1 ? (
+          <Field label={dict.platformApps.brandFor}>
+            {(control) => (
+              <NativeSelect {...control} value={brandId} onChange={(event) => onBrand(event.target.value)}>
+                {active.map((brand) => (
+                  <NativeSelectOption key={brand.id} value={brand.id}>
+                    {brand.name}
+                  </NativeSelectOption>
+                ))}
+              </NativeSelect>
+            )}
+          </Field>
+        ) : null}
+        <ul className="divide-y divide-border">
           {providers.map((provider) => {
-            const ready = canConnectProvider(provider, capabilities.registered_providers)
+            const ready = flow.ready(provider)
+            const platform = providerLabel(provider)
+            const app = flow.appOf(provider)
             return (
-              <li key={provider} className="flex flex-wrap items-center justify-between gap-2">
-                <Button type="button" variant="outline" size="sm" disabled={!ready || !selectedBrand || connect.isPending} onClick={() => {
-                  if (!selectedBrand) return
-                  if (isDirectProvider(provider)) setDirect(provider)
-                  else connect.mutate({ provider, brandId: selectedBrand.id })
-                }}>
-                  <PlatformIcon provider={provider} />
-                  {t(copy.connect.button, { platform: providerLabel(provider) })}
-                </Button>
-                {!ready ? <span className="text-xs text-muted-foreground">{copy.connect.notConfigured}</span> : null}
+              <li key={provider} className="flex flex-wrap items-center gap-x-3 gap-y-1.5 py-2">
+                <PlatformIcon provider={provider} />
+                <div className="min-w-0 flex-1 basis-32">
+                  <p className="text-sm font-medium">{platform}</p>
+                  <p className="text-xs text-muted-foreground">
+                    {flow.needsNoApp(provider) ? dict.platformApps.readyNoApp : ready ? dict.platformApps.ready : flow.canEdit ? dict.platformApps.notSetUp : dict.platformApps.askWho}
+                  </p>
+                </div>
+                {ready ? (
+                  <Button type="button" size="sm" variant="outline" disabled={!brandId || flow.pending} aria-label={t(copy.connect.button, { platform })} onClick={() => flow.start(provider)}>
+                    <Plug aria-hidden />
+                    {dict.platformApps.connect}
+                  </Button>
+                ) : null}
+                {flow.canEdit && !flow.needsNoApp(provider) ? (
+                  <Button type="button" size="sm" variant={ready ? 'ghost' : 'default'} aria-label={t(dict.platformApps.setUpFor, { platform })} onClick={() => flow.setUp(provider)}>
+                    <Wrench aria-hidden />
+                    {app?.own ? dict.platformApps.keys : dict.platformApps.setUp}
+                  </Button>
+                ) : null}
+                {!flow.known && !ready ? <span className="text-xs text-muted-foreground">{copy.connect.notConfigured}</span> : null}
               </li>
             )
           })}
         </ul>
-        {selectedBrand ? <DirectConnectDialog provider={direct} brandId={selectedBrand.id} onClose={() => setDirect(null)} /> : null}
       </section>
       <section aria-labelledby="connect-mock" className="space-y-3 rounded-lg border border-border bg-card p-5">
         <h2 id="connect-mock" className="font-semibold">

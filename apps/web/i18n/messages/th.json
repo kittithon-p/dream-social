@@ -675,7 +675,9 @@
     "failedTitle": "เชื่อมต่อไม่สำเร็จ",
     "backToAccounts": "กลับไปหน้าบัญชีโซเชียล",
     "missingParams": "ลิงก์กลับจากแพลตฟอร์มไม่ครบ กรุณาเริ่มเชื่อมต่อใหม่",
-    "expires": "ต้องเลือกภายใน {time}"
+    "expires": "ต้องเลือกภายใน {time}",
+    "alreadyConnectedTo": "เชื่อมต่อกับ {brand} อยู่แล้ว",
+    "brandOf": "แบรนด์ของ {account}"
   },
   "oauthConsent": {
     "title": "อนุญาตให้แอปเข้าถึง {app}",
@@ -2978,5 +2980,57 @@
       "source_removed": "โพสต์ต้นทางถูกลบ",
       "plan_limit_reached": "ถึงเพดานของแพ็กเกจ"
     }
+  },
+  "platformApps": {
+    "ready": "พร้อมเชื่อมต่อ",
+    "readyNoApp": "พร้อมเชื่อมต่อ ไม่ต้องตั้งค่าแอป",
+    "notSetUp": "ยังไม่ได้ตั้งค่าแอปของแพลตฟอร์มนี้",
+    "askWho": "ยังไม่ได้ตั้งค่า ให้เจ้าของหรือผู้ดูแล Workspace (ที่ดูแลได้ทุกแบรนด์) ตั้งค่าให้",
+    "connect": "เชื่อมต่อ",
+    "setUp": "ตั้งค่า",
+    "keys": "กุญแจแอป",
+    "setUpFor": "ตั้งค่า {platform}",
+    "brandFor": "แบรนด์ของบัญชีใหม่",
+    "title": "ตั้งค่า {platform}",
+    "intro": "ทำครั้งเดียวต่อแพลตฟอร์ม: ลงทะเบียนแอปที่นั่นแล้วใส่กุญแจสองค่าที่นี่ จากนั้นเชื่อมต่อได้กี่บัญชีก็ได้",
+    "scope": "ใช้กุญแจนี้กับ",
+    "scopes": {
+      "workspace": "เฉพาะ Workspace นี้",
+      "installation": "ทั้งระบบ (ทุก Workspace)"
+    },
+    "openConsole": "เปิดหน้านักพัฒนาของ {platform}",
+    "callback": "ที่อยู่สำหรับวางเป็น redirect (callback) URL",
+    "clientId": "App ID (client ID)",
+    "secret": "App secret (client secret)",
+    "secretHint": "เก็บแบบเข้ารหัสและจะไม่แสดงอีก",
+    "savedOn": "บันทึกเมื่อ {date} เว้นว่างไว้เพื่อใช้ค่าเดิม",
+    "advanced": "ตั้งค่าเพิ่มเติม",
+    "version": "เวอร์ชัน API",
+    "configId": "Login configuration ID",
+    "save": "บันทึกและตรวจสอบ",
+    "checking": "กำลังตรวจสอบ…",
+    "checked": "แพลตฟอร์มยอมรับกุญแจนี้แล้ว",
+    "checkLater": "บันทึกแล้ว ระบบจะตรวจกุญแจเมื่อเชื่อมต่อบัญชีแรก",
+    "reconnectCount": "ยังมี {count} บัญชีที่ใช้แอปเก่า ควรเชื่อมต่อใหม่",
+    "remove": "ลบกุญแจ",
+    "removed": "ลบกุญแจแล้ว",
+    "removeTitle": "ลบกุญแจของ {platform} หรือไม่",
+    "removeBody": "มี {count} บัญชีใช้กุญแจนี้อยู่ และจะต้องเชื่อมต่อใหม่",
+    "connectNow": "เชื่อมต่อ {platform}",
+    "unknownPlatform": "เซิร์ฟเวอร์นี้ไม่มีการตั้งค่าสำหรับแพลตฟอร์มนี้",
+    "sources": {
+      "workspace": "กำลังใช้กุญแจของ Workspace นี้",
+      "installation": "กำลังใช้กุญแจของทั้งระบบ ถ้าใส่ของคุณเองที่นี่จะใช้แทนสำหรับ Workspace นี้",
+      "environment": "กำลังใช้กุญแจจากการตั้งค่าเซิร์ฟเวอร์ ใส่ที่นี่เพื่อใช้แทน"
+    },
+    "genericStep1": "เปิดหน้านักพัฒนาของแพลตฟอร์มแล้วสร้างแอป",
+    "genericStep2": "เพิ่มที่อยู่ด้านล่างเป็น redirect (callback) URL ที่แอปอนุญาต",
+    "genericStep3": "คัดลอก App ID และ secret มาใส่ในช่องด้านล่าง",
+    "addAnother": "เพิ่มบัญชี {platform} อีกบัญชี",
+    "leavingTitle": "ก่อนไปที่ {platform}",
+    "switchLogin": "{platform} จะเชื่อมต่อบัญชีที่เบราว์เซอร์นี้ล็อกอินอยู่ ถ้าจะเพิ่มบัญชีอื่น ให้ออกจากระบบ {platform} ก่อน หรือใช้หน้าต่างส่วนตัว",
+    "continueTo": "ไปต่อที่ {platform}",
+    "retired": "บัญชีนี้ยังใช้แอปที่ถูกเปลี่ยนแล้ว",
+    "reconnect": "เชื่อมต่อใหม่"
   }
 }

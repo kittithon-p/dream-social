@@ -1,7 +1,7 @@
 'use client'
 
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { CalendarClock, Loader2, Radio, Share2 as Share2Icon, ShieldCheck, Unplug } from 'lucide-react'
+import { CalendarClock, Loader2, Plug, Plus, Radio, Share2 as Share2Icon, ShieldCheck, Unplug } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from 'sonner'
 
@@ -14,6 +14,7 @@ import { GettingStarted } from '@/components/onboarding/getting-started'
 import { PageHeader } from '@/components/common/page-header'
 import { EmptyState, ErrorState, ForbiddenState, LoadingState } from '@/components/common/states'
 import { Time } from '@/components/common/time'
+import { PlatformIcon } from '@/components/common/platform-icon'
 import { BrandDot, ProviderMark, ToneBadge } from '@/components/posts/status-badge'
 import { AccountRulesDialog } from '@/components/schedule/account-rules-dialog'
 import { useI18n } from '@/components/providers/i18n-provider'
@@ -23,10 +24,13 @@ import { useCapabilities, useSocialAccounts } from '@/lib/api/content-hooks'
 import { contentKeys } from '@/lib/api/content-keys'
 import type { AccountStatus, SocialAccount } from '@/lib/api/content-schemas'
 import { errorMessage } from '@/lib/errors'
+import { providerLabel } from '@/lib/composer/capabilities'
+import { groupAccounts } from '@/lib/pages/platform-apps'
 
 import { CapabilityTable } from './capability-table'
 import { ConnectPanel } from './connect-panel'
 import { GoLiveDialog } from './go-live-dialog'
+import { useConnectFlow } from './use-connect-flow'
 
 export function SocialAccountsView() {
   const { can } = useApp()
@@ -35,12 +39,18 @@ export function SocialAccountsView() {
 }
 
 function SocialAccounts() {
-  const { dict } = useI18n()
+  const { dict, t } = useI18n()
   const { workspaceId, selectedBrand, brands, brandsQuery, can } = useApp()
   const noBrand = brandsQuery.isSuccess && !brands.some((brand) => brand.status === 'active')
   const canManage = can('social_accounts.manage')
   const accounts = useSocialAccounts(workspaceId, selectedBrand?.id)
   const capabilities = useCapabilities(workspaceId)
+  // New accounts go to the chosen brand; with "all brands" chosen, to the one picked beside the platforms.
+  const [picked, setPicked] = useState('')
+  const active = brands.filter((brand) => brand.status === 'active')
+  const brandId = selectedBrand?.id ?? (active.some((brand) => brand.id === picked) ? picked : (active[0]?.id ?? ''))
+  const groups = groupAccounts(accounts.data ?? [])
+  const flow = useConnectFlow({ registered: capabilities.data?.registered_providers ?? [], brandId, accountCounts: new Map(groups.map((group) => [group.provider, group.accounts.length])) })
 
   return (
     <div className="space-y-8">
@@ -55,22 +65,40 @@ function SocialAccounts() {
       ) : (
         <div className="space-y-2">
           {accounts.data.some((account) => account.provider === 'mock') ? <p className="text-sm text-muted-foreground">{dict.socialAccounts.testAccountNote}</p> : null}
-          <ul className="divide-y divide-border rounded-lg border border-border bg-card">
-            {accounts.data.map((account) => (
-              <AccountRow key={account.id} account={account} canManage={canManage} />
-            ))}
-          </ul>
+          {groups.map((group) => (
+            <section key={group.provider} aria-labelledby={`accounts-${group.provider}`} className="space-y-2 pt-2">
+              <div className="flex flex-wrap items-center gap-2">
+                <h2 id={`accounts-${group.provider}`} className="me-auto flex items-center gap-2 text-sm font-semibold">
+                  <PlatformIcon provider={group.provider} />
+                  {providerLabel(group.provider)}
+                  <span className="tabular font-normal text-muted-foreground">({group.accounts.length})</span>
+                </h2>
+                {canManage && group.provider !== 'mock' && flow.ready(group.provider) ? (
+                  <Button type="button" size="sm" variant="ghost" disabled={!brandId || flow.pending} onClick={() => flow.start(group.provider)}>
+                    <Plus aria-hidden />
+                    {t(dict.platformApps.addAnother, { platform: providerLabel(group.provider) })}
+                  </Button>
+                ) : null}
+              </div>
+              <ul className="divide-y divide-border rounded-lg border border-border bg-card">
+                {group.accounts.map((account) => (
+                  <AccountRow key={account.id} account={account} canManage={canManage} onReconnect={flow.ready(account.provider) ? () => flow.start(account.provider) : undefined} />
+                ))}
+              </ul>
+            </section>
+          ))}
         </div>
       )}
       {canManage && !noBrand ? (
         capabilities.isError ? (
           <ErrorState error={capabilities.error} onRetry={() => void capabilities.refetch()} />
         ) : capabilities.data ? (
-          <ConnectPanel capabilities={capabilities.data} />
+          <ConnectPanel capabilities={capabilities.data} flow={flow} brandId={brandId} onBrand={setPicked} />
         ) : (
           <LoadingState rows={2} />
         )
       ) : null}
+      {flow.dialogs}
       {capabilities.data ? <CapabilityTable matrix={capabilities.data.matrix} /> : null}
     </div>
   )
@@ -84,7 +112,7 @@ const HEALTH_TONE: Record<AccountStatus, 'success' | 'warning' | 'danger' | 'mut
   error: 'danger',
 }
 
-function AccountRow({ account, canManage }: { account: SocialAccount; canManage: boolean }) {
+function AccountRow({ account, canManage, onReconnect }: { account: SocialAccount; canManage: boolean; onReconnect?: () => void }) {
   const { dict, t } = useI18n()
   const { workspaceId, brands, can } = useApp()
   const queryClient = useQueryClient()
@@ -154,6 +182,17 @@ function AccountRow({ account, canManage }: { account: SocialAccount; canManage:
         {account.last_error_code ? <p className="text-xs text-destructive">{t(copy.lastError, { code: account.last_error_code })}</p> : null}
         {account.status === 'needs_reconnect' || account.status === 'error' ? <p className="text-xs text-warning-subtle-foreground">{copy.broken}</p> : null}
         {!account.daily_check ? <p className="text-xs text-muted-foreground">{copy.noDailyCheck}</p> : null}
+        {account.app?.retired ? (
+          <p className="flex flex-wrap items-center gap-2 text-xs text-warning-subtle-foreground">
+            {dict.platformApps.retired}
+            {canManage && onReconnect ? (
+              <Button type="button" size="xs" variant="outline" onClick={onReconnect}>
+                <Plug aria-hidden />
+                {dict.platformApps.reconnect}
+              </Button>
+            ) : null}
+          </p>
+        ) : null}
         {!account.provider_available ? <p className="text-xs text-warning-subtle-foreground">{copy.providerUnavailable}</p> : null}
       </div>
       <ToneBadge tone={HEALTH_TONE[account.status]} status={account.status}>{copy.statuses[account.status]}</ToneBadge>
