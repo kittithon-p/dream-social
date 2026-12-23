@@ -99,6 +99,6 @@
 - เพิ่ม: MCP 44 tools, CMS webhooks, AI, automation, TCAS (ส่วนเสริม), analytics, ระบบ 14 ภาษา (มีข้อความอังกฤษและไทย)
 - สถานการณ์สำคัญ §16 มีเทสต์ครบ 15 ข้อ: `TestScenario01`–`15` และข้อ 7 `TestApprovalReapprovalAfterEdit`, ข้อ 12 `TestWebhookIntakeAndReplay`, ข้อ 14 `TestToolScopeAndRoleAreRechecked`
 - ข้อผิดพลาดสำคัญที่พบและแก้: กฎการโพสต์ของแบรนด์ไม่ถึง engine, งานใน scheduler แย่ง connection กันจนค้าง, "ส่งซ้ำทั้งหมด" ส่งโพสต์ที่ไม่รู้ผลซ้ำ, รหัสลับ webhook ถูกเก็บใน `idempotency_keys`
-- **การ push:** เจ้าของกำหนดให้ push เมื่อจบแต่ละ phase; CI ยังพักไว้ (commit สุดท้ายของการ push ใส่ `[skip ci]`) จนกว่าเจ้าของจะสั่ง
+- **การ push และ CI:** เจ้าของกำหนดให้ push เมื่อจบแต่ละส่วน; CI เปิดกลับมาแล้วเมื่อ 2026-12-23
 - **วิธี commit:** tree นี้มีหลาย agent ใช้ร่วมกัน ให้ประกอบชุดไฟล์ใน worktree แยก รันตรวจครบทั้งเว็บและ Go ที่นั่น แล้วค่อย commit
 - เจ้าของตัดสินใจเรื่อง license: ธุรกิจใช้โปรโมตร้านตัวเองได้ แต่ห้ามนำโค้ดไปเปิดบริการแข่ง จึงเปลี่ยนจาก PolyForm Noncommercial เป็น **PolyForm Shield 1.0.0**

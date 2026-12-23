@@ -11,9 +11,9 @@ States: **done** · **done with stubs** (works, but the outside service was only
 | State | Count |
 |---|---|
 | done | 326 |
-| done with stubs | 72 |
-| partly | 25 |
-| missing | 18 |
+| done with stubs | 74 |
+| partly | 24 |
+| missing | 17 |
 | left out | 1 |
 | all | 442 |
 
@@ -27,7 +27,6 @@ Size: **S** one package or screen, **M** API and screen, **L** several of them o
 |---|---|---|---|
 | High | FR-SOC-031 | On Facebook, Instagram and Threads a post already deleted by hand may answer delete_failed; add a way to mark it removed by hand | S |
 | Medium | FR-CMP-021 | Version diff and restore in the web app | M |
-| Medium | FR-SOC-036, SET-003 | Platform app credentials per workspace, stored encrypted | L |
 | Medium | FR-NOTI-001, NOTI-006, NOTI-007 | Notification page, preferences, daily digest | L |
 | Medium | FR-ANL-023, ANL-020 | Date presets; performance by content type | S |
 | Medium | FR-CAL-015 | Colour calendar by brand or status | S |
@@ -53,7 +52,6 @@ Known limits of what is done: a picture too large to turn in memory keeps an ori
 | FR-SOC-032 | missing | Editing a published post is not offered anywhere |
 | FR-SOC-033 | partly | Reacts to 429 and two platform quotas; no per-app/per-account quota counters (e.g. 30 Reels/24h, Threads 250/24h) |
 | FR-SOC-035 | missing | No record of app review / audit status per provider and workspace |
-| FR-SOC-036 | missing | No per-workspace platform app credentials |
 | FR-CMP-007 | partly | No Bluesky mention facets and no warning where a mention will not link |
 | FR-CMP-011 | partly | No resumable or multipart upload |
 | FR-CMP-021 | partly | No diff or restore in the web app |
@@ -88,7 +86,6 @@ Known limits of what is done: a picture too large to turn in memory keeps an ori
 | FR-NOTI-001 | partly | No notification page; e-mail only for critical notices |
 | FR-NOTI-006 | missing | No notification preferences |
 | FR-NOTI-007 | missing | No daily digest |
-| FR-SET-003 | partly | No platform app credential settings (see SOC-036) |
 | FR-SET-004 | partly | workspaces.feature_flags and plan_code are unused; no per-provider flag |
 | FR-SET-005 | missing | No instance settings API or screen (the setup page only reads the configuration) |
 
@@ -182,7 +179,7 @@ Known limits of what is done: a picture too large to turn in memory keeps an ori
 | FR-SOC-033 | Rate limit awareness | partly | publishing TestScenario05RateLimitRetryAfter; instagram PublishingLimit; lineoa Quota |
 | FR-SOC-034 | API pricing awareness | done | social/pricing TestCostAndOverrides; publishing TestXCallsAreRecordedWithTheirPrice |
 | FR-SOC-035 | App review status tracking | missing | — |
-| FR-SOC-036 | Bring-your-own platform app credentials per workspace | missing | providers.FromEnv reads environment only |
+| FR-SOC-036 | Bring-your-own platform app credentials per workspace | done with stubs | platformapps/appsapi TestEnterReplaceAndRemoveAnApp, socialaccounts TestTwoLoginsFivePagesInTheirOwnBrandsAndApps |
 
 ### Composer
 
@@ -622,7 +619,7 @@ Known limits of what is done: a picture too large to turn in memory keeps an ori
 |---|---|---|---|
 | FR-SET-001 | User profile settings | done | server TestProfileAndWorkspaceSettings |
 | FR-SET-002 | Workspace settings | done | server TestProfileAndWorkspaceSettings |
-| FR-SET-003 | Integration and platform app settings | partly | integrations screens |
+| FR-SET-003 | Integration and platform app settings | done with stubs | integrations screens; platform app dialog on Social Accounts (web platform-apps.test.ts) |
 | FR-SET-004 | Feature flags and plan (SaaS-ready) | partly | plans feature switches (server TestPlanLimits) |
 | FR-SET-005 | Instance system settings | missing | system_settings table and queries unused |
 
