@@ -112,6 +112,34 @@ docker compose ps -a
 
 Compare `.env.example` with your `.env` for new settings (`git diff HEAD@{1} -- .env.example`). If Compose cannot recreate a network, run `docker compose down` and `docker compose up -d`. **Never add `-v`**: it deletes the database, the queue and the certificates.
 
+## A new PostgreSQL major version
+
+A new major version (18 to 19, say) cannot read the data files of the old one. Changing only the image does no harm, but PostgreSQL then refuses to start and restarts over and over. The data has to be moved with a dump. Do this only when a release of Dream Social asks for the new version, or you have checked that it supports it; plan some minutes of downtime.
+
+```bash
+docker compose stop api worker scheduler transcoder mcp     # nothing writes any more
+scripts/ops/backup.sh                                       # the dump holds everything; also copy it off the server
+docker compose down                                         # never add -v: that deletes the data
+
+# keep the old data until the new version has proved itself
+docker volume create dream-social_pgdata_old
+docker run --rm -v dream-social_pgdata:/from:ro -v dream-social_pgdata_old:/to alpine cp -a /from/. /to/
+docker volume rm dream-social_pgdata
+
+# now change the image in docker-compose.yml (or git pull the release that does), then:
+docker compose up -d --wait postgres
+docker compose exec -T postgres pg_restore -U dream_social -d dream_social --no-owner --exit-on-error < var/backups/<file>.dump
+docker compose up -d
+```
+
+Check that you can sign in and that the queue looks right, then remove the old data after a few days: `docker volume rm dream-social_pgdata_old`.
+
+Use `pg_restore` here and not `restore.sh`: the dump was taken with everything stopped, so nothing has happened since, and there is no reason to pause publishing or sign everyone out.
+
+**Going back** (before new data matters): `docker compose down`, put the old image back, then `docker volume rm dream-social_pgdata`, `docker volume create dream-social_pgdata` and copy `_old` back into it the same way. Anything written under the new version is lost.
+
+The volume names start with the project name (`dream-social` unless you changed it): see `docker volume ls`.
+
 ## Rollback
 
 1. `git checkout <previous commit> && docker compose build && docker compose up -d`

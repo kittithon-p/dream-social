@@ -103,6 +103,34 @@ git pull && docker compose build && docker compose up -d    # migrate รัน�
 
 Migration ต้อง backward compatible กับโค้ดเวอร์ชันก่อนหน้าอย่างน้อย 1 รุ่น (expand → migrate → contract) เพื่อให้ rollback ได้
 
+## เปลี่ยน PostgreSQL เป็นเวอร์ชันหลัก (major) ใหม่
+
+เวอร์ชันหลักใหม่ (เช่น 18 เป็น 19) อ่านไฟล์ข้อมูลของเวอร์ชันเก่าไม่ได้ ถ้าเปลี่ยนแค่ image ข้อมูลไม่เสียหาย แต่ PostgreSQL จะไม่ยอมเริ่มและ restart วนไปเรื่อย ๆ ต้องย้ายข้อมูลด้วยการ dump ทำเมื่อ release ของ Dream Social ต้องการเวอร์ชันใหม่ หรือคุณตรวจแล้วว่ารองรับ และเผื่อเวลาหยุดบริการไว้หลายนาที
+
+```bash
+docker compose stop api worker scheduler transcoder mcp     # nothing writes any more
+scripts/ops/backup.sh                                       # ไฟล์ dump มีข้อมูลครบ ให้คัดลอกเก็บนอกเซิร์ฟเวอร์ด้วย
+docker compose down                                         # ห้ามใส่ -v เพราะจะลบข้อมูล
+
+# เก็บข้อมูลเดิมไว้จนกว่าเวอร์ชันใหม่จะใช้งานได้ดี
+docker volume create dream-social_pgdata_old
+docker run --rm -v dream-social_pgdata:/from:ro -v dream-social_pgdata_old:/to alpine cp -a /from/. /to/
+docker volume rm dream-social_pgdata
+
+# แก้ image ใน docker-compose.yml (หรือ git pull release ที่เปลี่ยนแล้ว) จากนั้น:
+docker compose up -d --wait postgres
+docker compose exec -T postgres pg_restore -U dream_social -d dream_social --no-owner --exit-on-error < var/backups/<file>.dump
+docker compose up -d
+```
+
+ตรวจว่าเข้าสู่ระบบได้และคิวถูกต้อง แล้วลบข้อมูลเก่าหลังใช้งานไปสองสามวัน: `docker volume rm dream-social_pgdata_old`
+
+ขั้นตอนนี้ใช้ `pg_restore` ไม่ใช้ `restore.sh`: ไฟล์ dump ถูกสร้างตอนที่ทุกอย่างหยุดแล้ว จึงไม่มีอะไรเกิดขึ้นหลังจากนั้น ไม่ต้องพักการเผยแพร่หรือให้ทุกคนออกจากระบบ
+
+**ย้อนกลับ** (ก่อนที่ข้อมูลใหม่จะสำคัญ): `docker compose down` เปลี่ยน image กลับ แล้ว `docker volume rm dream-social_pgdata`, `docker volume create dream-social_pgdata` และคัดลอก `_old` กลับเข้าไปด้วยวิธีเดียวกัน สิ่งที่บันทึกในเวอร์ชันใหม่จะหายไป
+
+ชื่อ volume ขึ้นต้นด้วยชื่อโปรเจกต์ (`dream-social` ถ้าไม่ได้เปลี่ยน) ดูได้จาก `docker volume ls`
+
 ## ที่เก็บไฟล์ (S3-compatible)
 
 Container เป็น read-only จึงต้องใช้ S3 หรือบริการที่เข้ากันได้ (AWS S3, Cloudflare R2 ฯลฯ): `S3_BUCKET`, `S3_REGION`, `S3_ENDPOINT`, `S3_ACCESS_KEY_ID`, `S3_SECRET_ACCESS_KEY`, `S3_FORCE_PATH_STYLE`

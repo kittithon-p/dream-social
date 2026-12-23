@@ -39,3 +39,12 @@ updates:
     schedule: {interval: weekly}
     groups:
       services-minor-and-patch: {update-types: [minor, patch]}
+    ignore:
+      # A new PostgreSQL major version cannot read the data of the old one: every installation has to move its data by
+      # hand (docs/DEPLOYMENT.md, "A new PostgreSQL major version"). It is never a simple update.
+      - dependency-name: postgres
+        update-types: [version-update:semver-major]
+      # Redis keeps queued work in its own files; a new major version can write them in a form the old one cannot read,
+      # so there is no going back. Move on purpose, after reading its release notes.
+      - dependency-name: redis
+        update-types: [version-update:semver-major]
