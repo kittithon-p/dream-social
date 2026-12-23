@@ -3015,7 +3015,7 @@
     "remove": "Remove keys",
     "removed": "Keys removed",
     "removeTitle": "Remove the {platform} keys?",
-    "removeBody": "{count, plural, =0 {No account uses them.} one {# account uses them and will need to be connected again.} other {# accounts use them and will need to be connected again.}}",
+    "removeBody": "No new account can be connected with these keys. Accounts already connected keep working.",
     "connectNow": "Connect {platform}",
     "unknownPlatform": "This server has no settings for this platform.",
     "sources": {
@@ -3033,7 +3033,11 @@
     "retired": "This account still uses an app that was replaced.",
     "reconnect": "Reconnect",
     "needsHttps": "This address is not https. Most platforms refuse it: the installation needs a public https address (APP_URL).",
-    "keysFor": "App keys of {platform}"
+    "keysFor": "App keys of {platform}",
+    "erase": "{count, plural, =0 {Also erase the stored keys.} one {Also erase the stored keys. # account will have to be connected again.} other {Also erase the stored keys. # accounts will have to be connected again.}}",
+    "unreachable": "Saved. The platform could not be reached, so the keys are not checked yet.",
+    "tiktokAudited": "TikTok has audited this app (without that, posts are visible only to you)",
+    "youtubeApproved": "Google has approved this app for YouTube analytics"
   },
   "platformGuide": {
     "meta": {

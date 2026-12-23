@@ -6,11 +6,11 @@ import { useId, useState } from 'react'
 import { toast } from 'sonner'
 
 import { useApp } from '@/components/app/app-context'
-import { ConfirmDialog } from '@/components/common/confirm-dialog'
 import { CopyButton } from '@/components/common/copy-button'
 import { ErrorState, LoadingState } from '@/components/common/states'
 import { useI18n } from '@/components/providers/i18n-provider'
 import { Button, buttonVariants } from '@/components/ui/button'
+import { Checkbox } from '@/components/ui/checkbox'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -118,7 +118,11 @@ function Setup({ family, onClose, onConnect, connectName }: { family: string; on
       ) : query.isError ? (
         <ErrorState error={query.error} onRetry={() => void query.refetch()} />
       ) : app ? (
+        scope === 'workspace' && query.data.workspace_apps_allowed === false ? (
+          <p className="rounded-md border border-border bg-muted/40 px-3 py-2 text-sm">{dict.errors.codes.workspace_apps_off}</p>
+        ) : (
         <KeysForm key={`${scope}-${app.own?.updated_at ?? ''}`} app={app} scope={scope} name={name} connectName={connectName ?? name} onClose={onClose} onConnect={onConnect} />
+        )
       ) : (
         <p className="text-sm text-muted-foreground">{copy.unknownPlatform}</p>
       )}
@@ -137,7 +141,10 @@ function KeysForm({ app, scope, name, connectName, onClose, onConnect }: { app: 
   const [version, setVersion] = useState(app.own?.version ?? '')
   const [configId, setConfigId] = useState(app.own?.config_id ?? '')
   const [removing, setRemoving] = useState(false)
-  const [result, setResult] = useState<{ checked: boolean; accounts: number } | null>(null)
+  const [erase, setErase] = useState(false)
+  const [audited, setAudited] = useState(app.own?.tiktok_audited ?? false)
+  const [analytics, setAnalytics] = useState(app.own?.youtube_analytics_approved ?? false)
+  const [result, setResult] = useState<{ checked: boolean; reason: string; accounts: number } | null>(null)
   const refresh = () => queryClient.invalidateQueries({ queryKey: ['workspaces', workspaceId, 'platform-apps'] })
   // A different app needs its secret; the saved one is kept when the box is left empty for the same app.
   const secretNeeded = !app.own || clientId.trim() !== app.own.client_id
@@ -148,19 +155,21 @@ function KeysForm({ app, scope, name, connectName, onClose, onConnect }: { app: 
         ...(secret ? { client_secret: secret } : {}),
         ...(version.trim() ? { version: version.trim() } : {}),
         ...(configId.trim() ? { config_id: configId.trim() } : {}),
+        ...(app.family === 'tiktok' ? { tiktok_audited: audited } : {}),
+        ...(app.family === 'youtube' ? { youtube_analytics_approved: analytics } : {}),
       }),
     onSuccess: async (saved) => {
       setSecret('')
-      setResult({ checked: saved.checked === true || saved.checked === 'on_save', accounts: saved.accounts_on_old })
+      setResult({ checked: saved.checked, reason: saved.reason, accounts: saved.accounts_on_old })
       await refresh()
       await queryClient.invalidateQueries({ queryKey: ['workspaces', workspaceId, 'capabilities'] })
     },
   })
   const remove = useMutation({
-    mutationFn: () => platformAppsApi.remove(workspaceId, scope, app.family),
-    onSuccess: async () => {
+    mutationFn: () => platformAppsApi.remove(workspaceId, scope, app.family, erase),
+    onSuccess: async (removed) => {
       setRemoving(false)
-      toast.success(copy.removed)
+      toast.success(copy.removed, removed.accounts_need_reconnect > 0 ? { description: t(copy.reconnectCount, { count: removed.accounts_need_reconnect }), duration: 8000 } : undefined)
       await refresh()
       onClose()
     },
@@ -207,6 +216,14 @@ function KeysForm({ app, scope, name, connectName, onClose, onConnect }: { app: 
           </div>
         </details>
       ) : null}
+      {app.family === 'tiktok' || app.family === 'youtube' ? (
+        <div className="flex items-start gap-2">
+          <Checkbox id={`${id}-approved`} checked={app.family === 'tiktok' ? audited : analytics} onCheckedChange={(value) => (app.family === 'tiktok' ? setAudited(value === true) : setAnalytics(value === true))} />
+          <Label htmlFor={`${id}-approved`} className="text-sm leading-snug font-normal">
+            {app.family === 'tiktok' ? copy.tiktokAudited : copy.youtubeApproved}
+          </Label>
+        </div>
+      ) : null}
       {save.isError ? (
         <p role="alert" className="rounded-md border border-destructive/30 bg-destructive-subtle px-3 py-2 text-sm text-destructive-subtle-foreground">
           {errorMessage(save.error, dict)}
@@ -216,9 +233,30 @@ function KeysForm({ app, scope, name, connectName, onClose, onConnect }: { app: 
         <div role="status" className="grid gap-1 rounded-md border border-success/40 bg-success-subtle px-3 py-2 text-sm text-success-subtle-foreground">
           <p className="flex items-center gap-2 font-medium">
             <CircleCheck className="size-4 shrink-0" aria-hidden />
-            {result.checked ? copy.checked : copy.checkLater}
+            {result.checked ? copy.checked : result.reason === 'unreachable' ? copy.unreachable : copy.checkLater}
           </p>
           {result.accounts > 0 ? <p>{t(copy.reconnectCount, { count: result.accounts })}</p> : null}
+        </div>
+      ) : null}
+      {removing ? (
+        <div role="alert" className="grid gap-2 rounded-md border border-destructive/30 px-3 py-3 text-sm">
+          <p className="font-medium">{t(copy.removeTitle, { platform: name })}</p>
+          <p>{copy.removeBody}</p>
+          <div className="flex items-start gap-2">
+            <Checkbox id={`${id}-erase`} checked={erase} onCheckedChange={(value) => setErase(value === true)} />
+            <Label htmlFor={`${id}-erase`} className="text-sm leading-snug font-normal">
+              {t(copy.erase, { count: app.own?.accounts ?? 0 })}
+            </Label>
+          </div>
+          <div className="flex flex-wrap justify-end gap-2">
+            <Button type="button" size="sm" variant="outline" onClick={() => setRemoving(false)}>
+              {dict.common.cancel}
+            </Button>
+            <Button type="button" size="sm" variant="destructive" disabled={remove.isPending} onClick={() => remove.mutate()}>
+              <Trash2 aria-hidden />
+              {copy.remove}
+            </Button>
+          </div>
         </div>
       ) : null}
       <div className="flex flex-wrap justify-end gap-2">
@@ -238,7 +276,6 @@ function KeysForm({ app, scope, name, connectName, onClose, onConnect }: { app: 
           </Button>
         ) : null}
       </div>
-      <ConfirmDialog open={removing} onOpenChange={setRemoving} title={t(copy.removeTitle, { platform: name })} description={t(copy.removeBody, { count: app.own?.accounts ?? 0 })} confirmLabel={copy.remove} pending={remove.isPending} onConfirm={() => remove.mutate()} />
     </form>
   )
 }
