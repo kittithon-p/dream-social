@@ -21,6 +21,7 @@ import { contentKeys } from '@/lib/api/content-keys'
 import type { ConnectCallback } from '@/lib/api/content-schemas'
 import { providerLabel } from '@/lib/composer/capabilities'
 import { errorMessage } from '@/lib/errors'
+import { finishEntry, type SameAnswer } from '@/lib/pages/social'
 
 /** Landing page of the platform redirect: exchanges code+state through the API, then lets the user pick accounts. */
 export function CallbackView() {
@@ -82,12 +83,16 @@ function Candidates({ result }: { result: ConnectCallback }) {
   const [selected, setSelected] = useState<string[]>([])
   // Each page goes to a brand of its own; it starts as the brand the connection was begun for, or the one it has.
   const [chosenBrand, setChosenBrand] = useState<Record<string, string>>({})
+  const [answers, setAnswers] = useState<Record<string, SameAnswer>>({})
   const brandOf = (candidate: ConnectCallback['candidates'][number]) => chosenBrand[candidate.external_account_id] ?? candidate.connected_brand_id ?? result.brand_id
+  const chosen = result.candidates.filter((candidate) => selected.includes(candidate.external_account_id))
+  const entries = chosen.map((candidate) => finishEntry(candidate, brandOf(candidate), answers[candidate.external_account_id]))
+  const unanswered = entries.some((entry) => entry === null)
   const finish = useMutation({
     mutationFn: () =>
       contentApi.socialAccounts.connectFinish(result.workspace_id, result.provider, {
         connection_token: result.connection_token,
-        accounts: result.candidates.filter((candidate) => selected.includes(candidate.external_account_id)).map((candidate) => ({ external_account_id: candidate.external_account_id, brand_id: brandOf(candidate) })),
+        accounts: entries.filter((entry) => entry !== null),
       }),
     onSuccess: async (accounts) => {
       toast.success(t(copy.done, { count: accounts.length }))
@@ -103,7 +108,7 @@ function Candidates({ result }: { result: ConnectCallback }) {
       className="space-y-4"
       onSubmit={(event) => {
         event.preventDefault()
-        if (selected.length > 0) finish.mutate()
+        if (selected.length > 0 && !unanswered) finish.mutate()
       }}
     >
       <fieldset className="space-y-2">
@@ -140,6 +145,23 @@ function Candidates({ result }: { result: ConnectCallback }) {
                     ))}
                   </NativeSelect>
                 ) : null}
+                {picked && candidate.possibly_same_as ? (
+                  <fieldset className="w-full space-y-1 rounded-md border border-warning/40 px-3 py-2">
+                    <legend className="px-1 text-sm font-medium">{t(copy.sameQuestion, { account: candidate.possibly_same_as.display_name })}</legend>
+                    {(['same', 'separate'] as const).map((value) => (
+                      <label key={value} className="flex items-start gap-2">
+                        <input
+                          type="radio"
+                          name={`same-${candidate.external_account_id}`}
+                          className="mt-1 size-4 accent-[var(--primary)]"
+                          checked={answers[candidate.external_account_id] === value}
+                          onChange={() => setAnswers((current) => ({ ...current, [candidate.external_account_id]: value }))}
+                        />
+                        {copy.sameAnswers[value]}
+                      </label>
+                    ))}
+                  </fieldset>
+                ) : null}
               </li>
             )
           })}
@@ -150,7 +172,7 @@ function Candidates({ result }: { result: ConnectCallback }) {
           <Rich template={copy.expires} values={{ time: <Time value={result.expires_at} /> }} />
         </p>
       ) : null}
-      <Button type="submit" disabled={selected.length === 0 || finish.isPending}>
+      <Button type="submit" disabled={selected.length === 0 || finish.isPending || unanswered}>
         {finish.isPending ? <Loader2 className="animate-spin" aria-hidden /> : null}
         {finish.isPending ? copy.finishing : t(copy.finish, { count: selected.length })}
       </Button>

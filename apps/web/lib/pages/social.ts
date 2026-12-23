@@ -30,3 +30,18 @@ export function isDirectProvider(provider: string): provider is DirectProvider {
 export function missingFields(provider: DirectProvider, values: Record<string, string>): DirectField[] {
   return DIRECT_CONNECT_FIELDS[provider].filter((field) => field.required && !values[field.name]?.trim()).map((field) => field.name)
 }
+
+/** What the person said about a page that may be one connected earlier. */
+export type SameAnswer = 'same' | 'separate'
+
+/** One chosen page as the finish request takes it, or null while the question about it is still open. */
+export function finishEntry(
+  candidate: { external_account_id: string; possibly_same_as: { account_id: string } | null },
+  brandId: string,
+  answer: SameAnswer | undefined,
+) {
+  const entry = { external_account_id: candidate.external_account_id, brand_id: brandId }
+  if (!candidate.possibly_same_as) return entry
+  if (answer === 'same') return { ...entry, replaces_account_id: candidate.possibly_same_as.account_id }
+  return answer === 'separate' ? { ...entry, separate: true } : null
+}

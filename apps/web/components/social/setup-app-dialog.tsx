@@ -144,7 +144,7 @@ function KeysForm({ app, scope, name, connectName, onClose, onConnect }: { app: 
   const [erase, setErase] = useState(false)
   const [audited, setAudited] = useState(app.own?.tiktok_audited ?? false)
   const [analytics, setAnalytics] = useState(app.own?.youtube_analytics_approved ?? false)
-  const [result, setResult] = useState<{ checked: boolean; reason: string; accounts: number } | null>(null)
+  const [result, setResult] = useState<{ checked: boolean; reason: string; accounts: number; secretDiffers: boolean } | null>(null)
   const refresh = () => queryClient.invalidateQueries({ queryKey: ['workspaces', workspaceId, 'platform-apps'] })
   // A different app needs its secret; the saved one is kept when the box is left empty for the same app.
   const secretNeeded = !app.own || clientId.trim() !== app.own.client_id
@@ -160,7 +160,7 @@ function KeysForm({ app, scope, name, connectName, onClose, onConnect }: { app: 
       }),
     onSuccess: async (saved) => {
       setSecret('')
-      setResult({ checked: saved.checked, reason: saved.reason, accounts: saved.accounts_on_old })
+      setResult({ checked: saved.checked, reason: saved.reason, accounts: saved.accounts_on_old, secretDiffers: saved.environment_secret_differs })
       await refresh()
       await queryClient.invalidateQueries({ queryKey: ['workspaces', workspaceId, 'capabilities'] })
     },
@@ -235,6 +235,7 @@ function KeysForm({ app, scope, name, connectName, onClose, onConnect }: { app: 
             <CircleCheck className="size-4 shrink-0" aria-hidden />
             {result.checked ? copy.checked : result.reason === 'unreachable' ? copy.unreachable : copy.checkLater}
           </p>
+          {result.secretDiffers ? <p>{copy.secretDiffers}</p> : null}
           {result.accounts > 0 ? <p>{t(copy.reconnectCount, { count: result.accounts })}</p> : null}
         </div>
       ) : null}

@@ -145,6 +145,8 @@ export const connectCandidateSchema = z.object({
   instance_url: text,
   already_connected: z.boolean().default(false),
   connected_brand_id: nullableString,
+  /** An account connected earlier that may be this same one; the person has to say. */
+  possibly_same_as: z.object({ account_id: z.string(), display_name: text, brand_id: nullableString }).nullish().transform((value) => value ?? null),
 })
 export type ConnectCandidate = z.infer<typeof connectCandidateSchema>
 

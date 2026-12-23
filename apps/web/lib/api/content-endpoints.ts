@@ -169,7 +169,7 @@ export const contentApi = {
       apiData(`${ws(workspaceId)}/social-accounts/${enc(accountId)}/validate`, accountValidationSchema, { method: 'POST' }),
     connectStart: (workspaceId: string, provider: string, brandId: string) =>
       apiData(`${ws(workspaceId)}/social-accounts/connect/${enc(provider)}/start`, connectStartSchema, { query: { brand_id: brandId } }),
-    connectFinish: (workspaceId: string, provider: string, body: { connection_token: string; accounts: { external_account_id: string; brand_id: string }[] }) =>
+    connectFinish: (workspaceId: string, provider: string, body: { connection_token: string; accounts: { external_account_id: string; brand_id: string; replaces_account_id?: string; separate?: boolean }[] }) =>
       apiData(`${ws(workspaceId)}/social-accounts/connect/${enc(provider)}/finish`, socialAccountListSchema, { method: 'POST', body }),
     connectLine: (workspaceId: string, body: { brand_id: string; channel_id: string; channel_secret: string }) =>
       apiData(`${ws(workspaceId)}/social-accounts/connect/line_oa`, socialAccountSchema, { method: 'POST', body }),

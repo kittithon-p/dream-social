@@ -43,7 +43,7 @@ const listSchema = z.object({
 export type PlatformApps = z.infer<typeof listSchema>
 
 /** reason: why the keys could not be checked now (unreachable, first_connection). */
-const savedSchema = z.object({ app: ownSchema, checked: z.boolean().default(false), reason: text, accounts_on_old: z.number().default(0) })
+const savedSchema = z.object({ app: ownSchema, checked: z.boolean().default(false), reason: text, accounts_on_old: z.number().default(0), environment_secret_differs: z.boolean().default(false) })
 const removedSchema = z.object({ accounts_on_old: z.number().default(0), accounts_need_reconnect: z.number().default(0) })
 
 export type AppScope = 'workspace' | 'installation'
