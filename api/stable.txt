@@ -1,6 +1,8 @@
 error account_disabled
 error account_in_other_brand
 error account_in_use
+error account_maybe_same
+error account_maybe_same_hidden
 error account_unavailable
 error ai_agent_cannot_approve
 error ai_agent_forbidden
@@ -14,6 +16,7 @@ error already_approved
 error already_member
 error already_pending
 error already_resumed
+error app_check_failed
 error approval_required
 error automation_paused
 error billing_no_customer
@@ -35,6 +38,7 @@ error csrf_failed
 error data_changed
 error delete_account_gone
 error delete_failed
+error delete_failed_comment_gone
 error delete_not_published
 error delete_real_disabled
 error delete_reconnect
@@ -151,6 +155,7 @@ error version_conflict
 error version_superseded
 error webhook_disabled
 error webhook_limit
+error workspace_apps_off
 operation DELETE /api/v1/workspaces/{workspaceID}/event-webhooks/{webhookID}
 operation DELETE /api/v1/workspaces/{workspaceID}/posts/{postID}
 operation GET /api/v1/me
@@ -993,6 +998,7 @@ response GET /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.version.ta
 response GET /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.version.targets[].can_delete boolean
 response GET /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.version.targets[].caption string|null
 response GET /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.version.targets[].content_format string
+response GET /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.version.targets[].delete_first_comment string [with_post, stays, unknown]
 response GET /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.version.targets[].external_post_id string|null
 response GET /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.version.targets[].external_url string|null
 response GET /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.version.targets[].first_comment string|null
@@ -1057,6 +1063,7 @@ response GET /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.versions[]
 response GET /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.versions[].targets[].can_delete boolean
 response GET /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.versions[].targets[].caption string|null
 response GET /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.versions[].targets[].content_format string
+response GET /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.versions[].targets[].delete_first_comment string [with_post, stays, unknown]
 response GET /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.versions[].targets[].external_post_id string|null
 response GET /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.versions[].targets[].external_url string|null
 response GET /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.versions[].targets[].first_comment string|null
@@ -1141,6 +1148,9 @@ response GET /api/v1/workspaces/{workspaceID}/social-accounts 200
 response GET /api/v1/workspaces/{workspaceID}/social-accounts 200 data array
 response GET /api/v1/workspaces/{workspaceID}/social-accounts 200 data[] object
 response GET /api/v1/workspaces/{workspaceID}/social-accounts 200 data[].account_type string|null
+response GET /api/v1/workspaces/{workspaceID}/social-accounts 200 data[].app object|null
+response GET /api/v1/workspaces/{workspaceID}/social-accounts 200 data[].app.retired boolean
+response GET /api/v1/workspaces/{workspaceID}/social-accounts 200 data[].app.source string [workspace, installation, environment]
 response GET /api/v1/workspaces/{workspaceID}/social-accounts 200 data[].avatar_url string|null
 response GET /api/v1/workspaces/{workspaceID}/social-accounts 200 data[].brand_id string (uuid)
 response GET /api/v1/workspaces/{workspaceID}/social-accounts 200 data[].capability_flags object
@@ -1185,6 +1195,9 @@ response GET /api/v1/workspaces/{workspaceID}/social-accounts 422 request_id str
 response GET /api/v1/workspaces/{workspaceID}/social-accounts/{accountID} 200
 response GET /api/v1/workspaces/{workspaceID}/social-accounts/{accountID} 200 data object
 response GET /api/v1/workspaces/{workspaceID}/social-accounts/{accountID} 200 data.account_type string|null
+response GET /api/v1/workspaces/{workspaceID}/social-accounts/{accountID} 200 data.app object|null
+response GET /api/v1/workspaces/{workspaceID}/social-accounts/{accountID} 200 data.app.retired boolean
+response GET /api/v1/workspaces/{workspaceID}/social-accounts/{accountID} 200 data.app.source string [workspace, installation, environment]
 response GET /api/v1/workspaces/{workspaceID}/social-accounts/{accountID} 200 data.avatar_url string|null
 response GET /api/v1/workspaces/{workspaceID}/social-accounts/{accountID} 200 data.brand_id string (uuid)
 response GET /api/v1/workspaces/{workspaceID}/social-accounts/{accountID} 200 data.capability_flags object
@@ -1292,6 +1305,7 @@ response PATCH /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.version.
 response PATCH /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.version.targets[].can_delete boolean
 response PATCH /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.version.targets[].caption string|null
 response PATCH /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.version.targets[].content_format string
+response PATCH /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.version.targets[].delete_first_comment string [with_post, stays, unknown]
 response PATCH /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.version.targets[].external_post_id string|null
 response PATCH /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.version.targets[].external_url string|null
 response PATCH /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.version.targets[].first_comment string|null
@@ -1622,6 +1636,7 @@ response POST /api/v1/workspaces/{workspaceID}/posts 201 data.version.targets[].
 response POST /api/v1/workspaces/{workspaceID}/posts 201 data.version.targets[].can_delete boolean
 response POST /api/v1/workspaces/{workspaceID}/posts 201 data.version.targets[].caption string|null
 response POST /api/v1/workspaces/{workspaceID}/posts 201 data.version.targets[].content_format string
+response POST /api/v1/workspaces/{workspaceID}/posts 201 data.version.targets[].delete_first_comment string [with_post, stays, unknown]
 response POST /api/v1/workspaces/{workspaceID}/posts 201 data.version.targets[].external_post_id string|null
 response POST /api/v1/workspaces/{workspaceID}/posts 201 data.version.targets[].external_url string|null
 response POST /api/v1/workspaces/{workspaceID}/posts 201 data.version.targets[].first_comment string|null
