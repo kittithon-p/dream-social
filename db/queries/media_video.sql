@@ -21,3 +21,14 @@ UPDATE media_assets SET metadata = @metadata WHERE id = @id AND status = 'proces
 -- True when a transcoder worked on some video lately (it records each start and result on the asset).
 SELECT EXISTS (SELECT 1 FROM media_assets WHERE kind = 'video' AND updated_at > @since
   AND (metadata -> 'video' -> 'attempts' IS NOT NULL OR metadata -> 'video' ->> 'status' IN ('ok', 'converted', 'unconverted')));
+
+-- Shape and length read from the file itself. A conversion that replaced the object in between wins.
+-- name: SetMediaVideoInfo :exec
+UPDATE media_assets SET width = COALESCE(width, sqlc.narg(width)), height = COALESCE(height, sqlc.narg(height)),
+  duration_ms = COALESCE(duration_ms, sqlc.narg(duration_ms)),
+  metadata = metadata || jsonb_build_object('video_boxes', @readable::boolean)
+WHERE id = @id AND storage_key = @storage_key;
+
+-- name: ListUndescribedVideos :many
+SELECT id FROM media_assets WHERE kind = 'video' AND status = 'ready' AND width IS NULL AND deleted_at IS NULL
+  AND NOT metadata ? 'video_boxes' ORDER BY created_at DESC LIMIT @max_rows::int;

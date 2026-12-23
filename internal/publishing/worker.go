@@ -658,6 +658,14 @@ func (e *Engine) loadMedia(ctx context.Context, q *store.Queries, r *run) ([]soc
 			}
 			m.StorageKey, m.MimeType, m.SizeBytes, m.Width, m.Height = asset.StorageKey, asset.MimeType, asset.SizeBytes, asset.Width, asset.Height
 		}
+		// A video stored without its shape would be cropped by some platforms: read it from the file now.
+		if d, ok := e.media.(VideoDescriber); ok && m.Kind == "video" && m.Width == nil {
+			asset, err := d.DescribeVideo(ctx, m.MediaAssetID)
+			if err != nil {
+				return nil, r.mediaError(social.Retryable, CodeMediaUnavailable, CodeMediaUnavailable, nil, err)
+			}
+			m.Width, m.Height, m.DurationMs = asset.Width, asset.Height, asset.DurationMs
+		}
 		signed, err := e.media.SignedURL(ctx, m.StorageKey, e.opt.MediaURLTTL)
 		if err != nil {
 			return nil, r.mediaError(social.Retryable, CodeMediaUnavailable, CodeMediaUnavailable, nil, err)

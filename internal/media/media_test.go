@@ -361,3 +361,35 @@ func TestMediaFolders(t *testing.T) {
 		t.Fatal("asset still in a deleted folder")
 	}
 }
+
+// Without ffprobe the shape and length still come from the file, at upload and for videos stored without them.
+func TestAVideoKeepsItsShapeWithoutFFprobe(t *testing.T) {
+	me := newMediaEnv(t)
+	o := me.NewOwner("owner@example.com", nil)
+	file := media.MovieForTests(720, 1280)
+	id := apitest.Data[completeResp](me.upload(o.C, o.WS, o.BrandA, "reel.mp4", "video/mp4", file).Expect(200)).Asset.ID
+	ctx := context.Background()
+	if err := me.svc.Process(ctx, id); err != nil {
+		t.Fatal(err)
+	}
+	shape := func() string {
+		var s string
+		if err := me.Pool.QueryRow(ctx, "SELECT COALESCE(width, 0) || 'x' || COALESCE(height, 0) || ' ' || COALESCE(duration_ms, 0) FROM media_assets WHERE id = $1", id).Scan(&s); err != nil {
+			t.Fatal(err)
+		}
+		return s
+	}
+	if got := shape(); got != "720x1280 15000" {
+		t.Fatal(got)
+	}
+	// As stored before this was read.
+	if _, err := me.Pool.Exec(ctx, "UPDATE media_assets SET width = NULL, height = NULL, duration_ms = NULL WHERE id = $1", id); err != nil {
+		t.Fatal(err)
+	}
+	if err := me.svc.DescribeVideos(ctx); err != nil {
+		t.Fatal(err)
+	}
+	if got := shape(); got != "720x1280 15000" {
+		t.Fatal("not caught up:", got)
+	}
+}

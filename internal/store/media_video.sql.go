@@ -13,6 +13,31 @@ import (
 	"github.com/google/uuid"
 )
 
+const listUndescribedVideos = `-- name: ListUndescribedVideos :many
+SELECT id FROM media_assets WHERE kind = 'video' AND status = 'ready' AND width IS NULL AND deleted_at IS NULL
+  AND NOT metadata ? 'video_boxes' ORDER BY created_at DESC LIMIT $1::int
+`
+
+func (q *Queries) ListUndescribedVideos(ctx context.Context, maxRows int32) ([]uuid.UUID, error) {
+	rows, err := q.db.Query(ctx, listUndescribedVideos, maxRows)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []uuid.UUID{}
+	for rows.Next() {
+		var id uuid.UUID
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		items = append(items, id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const mediaFinishProcessing = `-- name: MediaFinishProcessing :execrows
 UPDATE media_assets SET status = $1, metadata = $2, processing_error = $3, variants = $4,
   width = COALESCE($5, width), height = COALESCE($6, height), duration_ms = COALESCE($7, duration_ms)
@@ -119,4 +144,33 @@ func (q *Queries) MediaTranscoderActive(ctx context.Context, since time.Time) (b
 	var exists bool
 	err := row.Scan(&exists)
 	return exists, err
+}
+
+const setMediaVideoInfo = `-- name: SetMediaVideoInfo :exec
+UPDATE media_assets SET width = COALESCE(width, $1), height = COALESCE(height, $2),
+  duration_ms = COALESCE(duration_ms, $3),
+  metadata = metadata || jsonb_build_object('video_boxes', $4::boolean)
+WHERE id = $5 AND storage_key = $6
+`
+
+type SetMediaVideoInfoParams struct {
+	Width      *int32    `json:"width"`
+	Height     *int32    `json:"height"`
+	DurationMs *int32    `json:"duration_ms"`
+	Readable   bool      `json:"readable"`
+	ID         uuid.UUID `json:"id"`
+	StorageKey string    `json:"storage_key"`
+}
+
+// Shape and length read from the file itself. A conversion that replaced the object in between wins.
+func (q *Queries) SetMediaVideoInfo(ctx context.Context, arg SetMediaVideoInfoParams) error {
+	_, err := q.db.Exec(ctx, setMediaVideoInfo,
+		arg.Width,
+		arg.Height,
+		arg.DurationMs,
+		arg.Readable,
+		arg.ID,
+		arg.StorageKey,
+	)
+	return err
 }

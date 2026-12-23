@@ -104,6 +104,11 @@ type CredentialStore interface {
 	SaveCredential(ctx context.Context, q *store.Queries, workspaceID, accountID uuid.UUID, authType string, c social.Credential) error
 }
 
+// VideoDescriber reads the shape and length of a video that was stored without them; *media.Service implements it.
+type VideoDescriber interface {
+	DescribeVideo(ctx context.Context, assetID uuid.UUID) (store.MediaAsset, error)
+}
+
 // MediaCleaner removes the personal metadata of a stored asset; *media.Service implements it.
 type MediaCleaner interface {
 	Clean(ctx context.Context, assetID uuid.UUID) (store.MediaAsset, error)

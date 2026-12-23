@@ -285,6 +285,12 @@ const errTempFile = "the server cannot write temporary files, so the video could
 
 func (s *Service) processVideo(ctx context.Context, m store.MediaAsset) (processResult, error) {
 	res := processResult{meta: map[string]any{"video_processor": s.Video.Name()}}
+	// Read from the file itself first: it works without ffprobe, which overrides it where it runs.
+	if info, ok, err := s.objectInfo(ctx, m.StorageKey); err != nil {
+		return res, err
+	} else if ok {
+		res.width, res.height, res.durationMs = info.Width, info.Height, info.DurationMs
+	}
 	// Without local ffmpeg work to do, nothing is written to disk: containers run read-only.
 	_, noTools := s.Video.(Noop)
 	local := !noTools && !s.Cfg.Transcoding
