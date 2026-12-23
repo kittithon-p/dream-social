@@ -1024,6 +1024,7 @@ func (e *Engine) applyResume(ctx context.Context, q *store.Queries, pause store.
 	}
 	posts := map[uuid.UUID]bool{}
 	n := 0
+	report := resumeReport(ctx)
 	for _, t := range resume {
 		post, err := q.GetPostByIDForUpdate(ctx, t.PostID)
 		if err != nil {
@@ -1038,12 +1039,14 @@ func (e *Engine) applyResume(ctx context.Context, q *store.Queries, pause store.
 		}
 		// Waiting for a decision about being late: only an explicit "publish now" makes it.
 		if !direct0 && cur.StatusReasonCode != nil && *cur.StatusReasonCode == reasonOverdue {
+			report.WaitsForDecision++
 			continue
 		}
 		// A worker is looking at this one right now; it checks the pauses itself and needs no help here.
 		if busy, err := e.jobRunning(ctx, q, t.ID); err != nil {
 			return n, err
 		} else if busy {
+			report.InProgress++
 			continue
 		}
 		at := now
@@ -1063,6 +1066,7 @@ func (e *Engine) applyResume(ctx context.Context, q *store.Queries, pause store.
 				return n, err
 			}
 			posts[t.PostID] = true
+			report.WaitsForDecision++
 			continue
 		}
 		if !at.After(now) {
@@ -1079,9 +1083,13 @@ func (e *Engine) applyResume(ctx context.Context, q *store.Queries, pause store.
 				vs, verr := e.sched.ValidateNow(ctx, q, st)
 				if verr != nil {
 					e.log.WarnContext(ctx, "a held post could not be checked", "target_id", t.ID, "err", verr)
+					report.NoTime++
 					continue
 				}
 				direct = !slices.ContainsFunc(vs, func(v scheduling.Violation) bool { return !isPauseCode(v.Code) })
+			}
+			if direct0 && !direct {
+				report.Delayed++
 			}
 			if !direct {
 				at, err = e.sched.NextCompliantTime(ctx, q, st, now)
@@ -1098,6 +1106,10 @@ func (e *Engine) applyResume(ctx context.Context, q *store.Queries, pause store.
 				// No time can be found for this one (or it cannot be worked out): the others must not wait for it. Its job
 				// stays and looks again by itself.
 				e.log.WarnContext(ctx, "a held post could not be given a new time", "target_id", t.ID, "err", err)
+				report.NoTime++
+				if direct0 {
+					report.Delayed--
+				}
 				continue
 			}
 		}

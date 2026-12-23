@@ -156,6 +156,16 @@ func TestResumeChoices(t *testing.T) {
 		t.Fatal(got)
 	}
 
+	// The answer says what was not done as asked: of two late posts only one can go at once.
+	first, pause := held()
+	second := f.approved("second " + uuid.NewString() + " #mock:ok")
+	f.exec("UPDATE post_targets SET status = 'PAUSED', scheduled_at = now() - interval '3 hours' WHERE post_id = $1", second)
+	f.exec("UPDATE posts SET status = 'PAUSED' WHERE id = $1", second)
+	out := resume(pause, "publish_now")
+	if out["delayed_by_rules"].(float64) < 1 {
+		t.Fatal(out, first)
+	}
+
 	// A post already waiting because it is late: new times leave it, "back to drafts" takes it.
 	wait := func() (uuid.UUID, string) {
 		id, pause := held()
@@ -163,7 +173,9 @@ func TestResumeChoices(t *testing.T) {
 		return id, pause
 	}
 	id, pause = wait()
-	resume(pause, "spread")
+	if out := resume(pause, "spread"); out["not_moved"].(map[string]any)["waits_for_decision"].(float64) < 1 {
+		t.Fatal(out)
+	}
 	if got := f.scalar("SELECT status FROM post_targets WHERE post_id = $1", id); got != "PAUSED" {
 		t.Fatal("a waiting post was given a new time:", got)
 	}

@@ -44,6 +44,28 @@ func (e *Engine) holdOverdue(ctx context.Context, q *store.Queries, targetID uui
 	return q.ResetOverdueNotice(ctx, targetID)
 }
 
+// ResumeReport counts the destinations a resume did not put back the way that was asked.
+type ResumeReport struct {
+	InProgress       int // a worker is on it right now and goes on by itself
+	NoTime           int // no time could be found under the posting rules; it stays held and looks again
+	WaitsForDecision int // late: it waits until a person publishes it, gives it a time or cancels it
+	Delayed          int // "publish now" was asked but the posting rules only allow a later time
+}
+
+type resumeReportKey struct{}
+
+// WithResumeReport makes ApplyResume count into r.
+func WithResumeReport(ctx context.Context, r *ResumeReport) context.Context {
+	return context.WithValue(ctx, resumeReportKey{}, r)
+}
+
+func resumeReport(ctx context.Context) *ResumeReport {
+	if r, ok := ctx.Value(resumeReportKey{}).(*ResumeReport); ok {
+		return r
+	}
+	return &ResumeReport{}
+}
+
 // overdueNotifier is the part of *notify.Notifier the overdue notice uses.
 type overdueNotifier interface {
 	PostsOverdue(ctx context.Context, q *store.Queries, workspaceID, brandID uuid.UUID, count int) error

@@ -751,6 +751,7 @@ func (s *Service) handleResume(w http.ResponseWriter, r *http.Request) error {
 			return err
 		}
 		affected, returned := 0, 0
+		var report publishing.ResumeReport
 		if s.Engine != nil {
 			if req.Overdue == "draft" {
 				// All locks at once: the drafts first and the rest later would break the id order.
@@ -761,11 +762,12 @@ func (s *Service) handleResume(w http.ResponseWriter, r *http.Request) error {
 					return err
 				}
 			}
-			if affected, err = s.Engine.ApplyResume(humanDecision(ctx), q, pause, req.Overdue == "publish_now"); err != nil {
+			if affected, err = s.Engine.ApplyResume(publishing.WithResumeReport(humanDecision(ctx), &report), q, pause, req.Overdue == "publish_now"); err != nil {
 				return err
 			}
 		}
-		out = map[string]any{"pause": toPauseDTO(pause), "affected_targets": affected, "returned_to_draft": returned}
+		out = map[string]any{"pause": toPauseDTO(pause), "affected_targets": affected, "returned_to_draft": returned,
+			"not_moved": map[string]int{"in_progress": report.InProgress, "no_time": report.NoTime, "waits_for_decision": report.WaitsForDecision}, "delayed_by_rules": report.Delayed}
 		return audit.Record(ctx, q, r.UserAgent(), audit.Entry{WorkspaceID: &a.WorkspaceID, BrandID: pause.BrandID, Action: "queue.resume", TargetType: "queue_pause",
 			TargetID: pause.ID.String(), Metadata: map[string]any{"affected": affected}})
 	})
