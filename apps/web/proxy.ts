@@ -5,7 +5,7 @@ import { contentSecurityPolicy } from '@/lib/csp'
 const SESSION_COOKIE = 'ds_session'
 /** Never sent to /login, but still given the policy: a missing file answers with an HTML page. */
 const STATIC_FILE = /\.(?:svg|png|jpg|jpeg|gif|webp|ico|txt)$/
-const PUBLIC_PREFIXES = ['/login', '/forgot-password', '/reset-password', '/invite', '/register']
+const PUBLIC_PREFIXES = ['/login', '/forgot-password', '/reset-password', '/invite', '/register', '/unsubscribe']
 
 /**
  * Two jobs: a fresh CSP nonce for every page, and a cheap first line of defence that sends visitors without a

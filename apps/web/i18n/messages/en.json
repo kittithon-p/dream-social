@@ -959,7 +959,8 @@
       "info": "Info",
       "warning": "Warning",
       "critical": "Critical"
-    }
+    },
+    "seeAll": "See all"
   },
   "dashboardWidgets": {
     "todayCount": "{count, plural, one {# destination today} other {# destinations today}}",
@@ -1242,7 +1243,8 @@
       "app_check_failed": "The platform rejected this app ID and secret. Check both and try again.",
       "workspace_apps_off": "This installation does not allow workspaces to use their own platform apps. Ask the person who runs it.",
       "account_maybe_same": "This looks like “{name}”, connected earlier through another app. Say whether it is the same account.",
-      "account_maybe_same_hidden": "This may be an account that is already connected in a brand you cannot see. Ask somebody with access to all brands to connect it."
+      "account_maybe_same_hidden": "This may be an account that is already connected in a brand you cannot see. Ask somebody with access to all brands to connect it.",
+      "preference_locked": "This notification cannot be turned off."
     },
     "google": {
       "google_disabled": "Google sign-in is not enabled.",
@@ -2001,7 +2003,9 @@
     "brand": "Brand",
     "newBrand": "New brand",
     "connectAccount": "Connect account",
-    "verifyRegistration": "Finish creating your account"
+    "verifyRegistration": "Finish creating your account",
+    "notifications": "Notifications",
+    "unsubscribe": "Unsubscribe"
   },
   "errorPage": {
     "title": "Something unexpected happened"
@@ -3122,5 +3126,94 @@
       "step5": "Paste the Client ID and Client secret here.",
       "switchLogin": "Google asks which account to use; choose the other one."
     }
+  },
+  "noticeKinds": {
+    "approval_waiting": {
+      "title": "Waiting for approval",
+      "hint": "A post is waiting for you to review it."
+    },
+    "approval_decided": {
+      "title": "Approval decided",
+      "hint": "Your post was approved, rejected or sent back."
+    },
+    "post_published": {
+      "title": "Post published",
+      "hint": "A post went out."
+    },
+    "post_problem": {
+      "title": "Post problem",
+      "hint": "A post failed or its result is unknown."
+    },
+    "decision_needed": {
+      "title": "Your decision is needed",
+      "hint": "Something waits until a person decides."
+    },
+    "account": {
+      "title": "Social accounts",
+      "hint": "An account needs to be connected again or behaves unusually."
+    },
+    "emergency_stop": {
+      "title": "Emergency stop",
+      "hint": "Publishing was stopped for everything."
+    },
+    "queue": {
+      "title": "Queue",
+      "hint": "The queue was paused or resumed."
+    },
+    "budget": {
+      "title": "Budget",
+      "hint": "The AI or platform spend is close to or over its limit."
+    },
+    "automation": {
+      "title": "Automation",
+      "hint": "A rule ran into a problem or reports something."
+    },
+    "billing": {
+      "title": "Billing",
+      "hint": "Payments and your plan."
+    },
+    "security": {
+      "title": "Security",
+      "hint": "Sign-ins, keys and other security matters."
+    }
+  },
+  "noticesPage": {
+    "subtitle": "Everything you were told in this workspace.",
+    "preferences": "Notification settings",
+    "show": "Show",
+    "all": "All",
+    "kind": "Kind",
+    "allKinds": "All kinds",
+    "noneForFilter": "Nothing matches this filter"
+  },
+  "noticePreferences": {
+    "title": "What to be told about",
+    "intro": "For each kind, choose whether it appears in the app and whether an e-mail is sent. These are your own settings for this workspace.",
+    "inApp": "In the app",
+    "inAppFor": "Show in the app: {kind}",
+    "emailFor": "E-mail: {kind}",
+    "email": {
+      "now": "E-mail at once",
+      "digest": "In the daily summary",
+      "off": "No e-mail"
+    },
+    "locked": "Always on.",
+    "noEmail": "This server cannot send e-mail, so only notices in the app are available.",
+    "digest": "Daily summary",
+    "digestEnabled": "Send me a daily summary by e-mail",
+    "hour": "Send at",
+    "zone": "Times are in {zone}.",
+    "changeZone": "Change the time zone",
+    "saved": "Notification settings saved"
+  },
+  "unsubscribe": {
+    "title": "Stop the daily summary?",
+    "body": "You will no longer get the daily e-mail for this workspace. Urgent e-mails and notices in the app stay as they are.",
+    "confirm": "Stop the daily summary",
+    "doneTitle": "The daily summary is stopped",
+    "doneBody": "No more daily e-mails for {workspace}. You can turn them on again in your notification settings.",
+    "invalidTitle": "This link does not work",
+    "invalidBody": "It may be incomplete or too old. You can change this in your notification settings after signing in.",
+    "settings": "Notification settings"
   }
 }

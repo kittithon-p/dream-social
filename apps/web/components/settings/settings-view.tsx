@@ -10,12 +10,13 @@ import { PageHeader } from '@/components/common/page-header'
 import { useI18n } from '@/components/providers/i18n-provider'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 
+import { NotificationsTab } from './notifications-tab'
 import { ProfileTab } from './profile-tab'
 import { SecurityTab } from './security-tab'
 import { SetupTab } from './setup-tab'
 import { WorkspaceTab } from './workspace-tab'
 
-const TABS = ['profile', 'security', 'workspace', 'plan', 'setup', 'operator'] as const
+const TABS = ['profile', 'security', 'notifications', 'workspace', 'plan', 'setup', 'operator'] as const
 type SettingsTab = (typeof TABS)[number]
 
 export function SettingsView() {
@@ -29,7 +30,7 @@ export function SettingsView() {
   // The setup of the server is for whoever runs it; the API refuses everyone else.
   const tabs = TABS.filter((item) => (item === 'plan' ? plans : item === 'setup' ? user.is_super_admin : item === 'operator' ? operator : true))
   const tab: SettingsTab = tabs.includes(requested as SettingsTab) ? (requested as SettingsTab) : 'profile'
-  const label = (item: SettingsTab) => (item === 'setup' ? dict.setupPage.tab : item === 'plan' ? dict.planPage.tab : item === 'operator' ? dict.planPage.operator.tab : dict.settings.tabs[item])
+  const label = (item: SettingsTab) => (item === 'notifications' ? dict.notifications.title : item === 'setup' ? dict.setupPage.tab : item === 'plan' ? dict.planPage.tab : item === 'operator' ? dict.planPage.operator.tab : dict.settings.tabs[item])
 
   return (
     <div className="space-y-6">
@@ -47,6 +48,9 @@ export function SettingsView() {
         </TabsContent>
         <TabsContent value="security" className="mt-6">
           <SecurityTab />
+        </TabsContent>
+        <TabsContent value="notifications" className="mt-6">
+          <NotificationsTab />
         </TabsContent>
         <TabsContent value="workspace" className="mt-6">
           <WorkspaceTab />

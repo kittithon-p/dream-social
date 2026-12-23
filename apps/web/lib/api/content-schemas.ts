@@ -616,6 +616,7 @@ export const notificationSchema = z.object({
   id: z.string(),
   brand_id: nullableString,
   type: z.string(),
+  kind: text,
   severity: z.enum(['info', 'warning', 'critical']).catch('info'),
   title: z.string(),
   body: text,
