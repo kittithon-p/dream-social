@@ -1974,7 +1974,8 @@
     "post.series_update": "Inhalt eines wiederkehrenden Beitrags aktualisiert",
     "platform_app.save": "App-Schlüssel gespeichert",
     "platform_app.remove": "App-Schlüssel entfernt",
-    "post.mark_removed": "Beitrag als auf der Plattform gelöscht markiert"
+    "post.mark_removed": "Beitrag als auf der Plattform gelöscht markiert",
+    "notification.preferences": "Benachrichtigungseinstellungen geändert"
   },
   "languagePicker": {
     "search": "Sprachen suchen",
@@ -2968,6 +2969,20 @@
         "title": "Zurück zu Entwürfen",
         "body": "Nichts Überfälliges wird gesendet. Sie prüfen und planen neu."
       }
+    },
+    "counts": {
+      "spread": "{count, plural, =0 {Nichts bekommt eine neue Zeit.} one {# Ziel bekommt eine neue Zeit.} other {# Ziele bekommen neue Zeiten.}}",
+      "publish_now": "{count, plural, =0 {Jetzt wird nichts gesendet.} one {# Ziel wird jetzt gesendet.} other {# Ziele werden jetzt gesendet.}}",
+      "draft": "{count, plural, =0 {Kein Beitrag wird wieder Entwurf.} one {# Beitrag wird wieder Entwurf.} other {# Beiträge werden wieder Entwürfe.}}",
+      "stay": "{count, plural, one {# wartet weiter auf Ihre Entscheidung.} other {# warten weiter auf Ihre Entscheidung.}}",
+      "onTime": "{count, plural, one {# noch nicht fälliges Ziel behält seine Zeit.} other {# noch nicht fällige Ziele behalten ihre Zeiten.}}",
+      "expired": "{count, plural, one {# hat abgelaufenen Inhalt und wird nicht veröffentlicht.} other {# haben abgelaufenen Inhalt und werden nicht veröffentlicht.}}"
+    },
+    "left": {
+      "waitsForDecision": "{count, plural, one {# Ziel wartet noch auf Ihre Entscheidung.} other {# Ziele warten noch auf Ihre Entscheidung.}}",
+      "inProgress": "{count, plural, one {# Ziel wird gerade gesendet und blieb unverändert.} other {# Ziele werden gerade gesendet und blieben unverändert.}}",
+      "noTime": "{count, plural, one {Für # Ziel wurde keine freie Zeit gefunden.} other {Für # Ziele wurde keine freie Zeit gefunden.}}",
+      "delayed": "{count, plural, one {# Ziel bekommt wegen der Veröffentlichungsregeln eine spätere Zeit.} other {# Ziele bekommen wegen der Veröffentlichungsregeln spätere Zeiten.}}"
     }
   },
   "overdue": {
@@ -2988,7 +3003,12 @@
     "title": "Diesen Beitrag auf {platform} ({account}) löschen?",
     "body": "Der Beitrag wird für alle von {platform} entfernt. Das lässt sich nicht rückgängig machen.",
     "done": "Auf der Plattform gelöscht",
-    "removed": "Auf der Plattform gelöscht {time}"
+    "removed": "Auf der Plattform gelöscht {time}",
+    "mark": "Als gelöscht markieren",
+    "markTitle": "Den {platform}-Beitrag von {account} als gelöscht markieren?",
+    "markBody": "Verwenden Sie dies, wenn Sie ihn bereits selbst auf {platform} gelöscht haben. Dort wird jetzt nichts gelöscht; es wird nur hier vermerkt und lässt sich nicht rückgängig machen.",
+    "marked": "Als gelöscht markiert",
+    "markedRemoved": "Von einer Person als gelöscht markiert {time}"
   },
   "cancelArticle": {
     "title": "{count, plural, one {# Beitrag zu diesem Artikel wartet} other {# Beiträge zu diesem Artikel warten}}",

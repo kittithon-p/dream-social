@@ -1974,7 +1974,8 @@
     "post.series_update": "A mis à jour le contenu d’une publication récurrente",
     "platform_app.save": "A enregistré les clés d’une application",
     "platform_app.remove": "A supprimé les clés d’une application",
-    "post.mark_removed": "A signalé une publication comme supprimée sur la plateforme"
+    "post.mark_removed": "A signalé une publication comme supprimée sur la plateforme",
+    "notification.preferences": "A modifié les réglages de notification"
   },
   "languagePicker": {
     "search": "Rechercher une langue",
@@ -2968,6 +2969,20 @@
         "title": "Retour en brouillons",
         "body": "Rien de ce qui est en retard ne part. Vous relisez et reprogrammez."
       }
+    },
+    "counts": {
+      "spread": "{count, plural, =0 {Rien ne reçoit de nouvelle heure.} one {# destination reçoit une nouvelle heure.} other {# destinations reçoivent une nouvelle heure.}}",
+      "publish_now": "{count, plural, =0 {Rien n’est envoyé maintenant.} one {# destination est envoyée maintenant.} other {# destinations sont envoyées maintenant.}}",
+      "draft": "{count, plural, =0 {Aucune publication ne revient en brouillon.} one {# publication revient en brouillon.} other {# publications reviennent en brouillon.}}",
+      "stay": "{count, plural, one {# attend toujours votre décision.} other {# attendent toujours votre décision.}}",
+      "onTime": "{count, plural, one {# destination pas encore due garde son heure.} other {# destinations pas encore dues gardent leur heure.}}",
+      "expired": "{count, plural, one {# a un contenu expiré et ne sera pas publiée.} other {# ont un contenu expiré et ne seront pas publiées.}}"
+    },
+    "left": {
+      "waitsForDecision": "{count, plural, one {# destination attend toujours votre décision.} other {# destinations attendent toujours votre décision.}}",
+      "inProgress": "{count, plural, one {# destination est en cours d’envoi et a été laissée telle quelle.} other {# destinations sont en cours d’envoi et ont été laissées telles quelles.}}",
+      "noTime": "{count, plural, one {Aucun créneau libre trouvé pour # destination.} other {Aucun créneau libre trouvé pour # destinations.}}",
+      "delayed": "{count, plural, one {# destination reçoit une heure plus tardive à cause des règles de publication.} other {# destinations reçoivent une heure plus tardive à cause des règles de publication.}}"
     }
   },
   "overdue": {
@@ -2988,7 +3003,12 @@
     "title": "Supprimer cette publication de {platform} ({account}) ?",
     "body": "La publication est retirée de {platform} pour tout le monde. C’est définitif.",
     "done": "Supprimée de la plateforme",
-    "removed": "Supprimée de la plateforme {time}"
+    "removed": "Supprimée de la plateforme {time}",
+    "mark": "Marquer comme supprimée",
+    "markTitle": "Marquer comme supprimée la publication {platform} de {account} ?",
+    "markBody": "À utiliser quand vous l’avez déjà supprimée vous-même sur {platform}. Rien n’y est supprimé maintenant ; cela l’enregistre seulement ici et c’est définitif.",
+    "marked": "Marquée comme supprimée",
+    "markedRemoved": "Marquée comme supprimée par une personne {time}"
   },
   "cancelArticle": {
     "title": "{count, plural, one {# publication de cet article est en attente} other {# publications de cet article sont en attente}}",

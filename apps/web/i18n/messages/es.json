@@ -1974,7 +1974,8 @@
     "post.series_update": "Actualizó el contenido de una publicación recurrente",
     "platform_app.save": "Guardó las claves de una aplicación",
     "platform_app.remove": "Eliminó las claves de una aplicación",
-    "post.mark_removed": "Marcó una publicación como eliminada en la plataforma"
+    "post.mark_removed": "Marcó una publicación como eliminada en la plataforma",
+    "notification.preferences": "Cambió los ajustes de notificaciones"
   },
   "languagePicker": {
     "search": "Buscar idiomas",
@@ -2968,6 +2969,20 @@
         "title": "Volver a borradores",
         "body": "No se envía nada atrasado. Las revisas y programas de nuevo."
       }
+    },
+    "counts": {
+      "spread": "{count, plural, =0 {Nada recibe una hora nueva.} one {# destino recibe una hora nueva.} other {# destinos reciben una hora nueva.}}",
+      "publish_now": "{count, plural, =0 {No se envía nada ahora.} one {# destino se envía ahora.} other {# destinos se envían ahora.}}",
+      "draft": "{count, plural, =0 {Ninguna publicación vuelve a borradores.} one {# publicación vuelve a borradores.} other {# publicaciones vuelven a borradores.}}",
+      "stay": "{count, plural, one {# sigue esperando tu decisión.} other {# siguen esperando tu decisión.}}",
+      "onTime": "{count, plural, one {# destino que aún no toca conserva su hora.} other {# destinos que aún no toca conservan su hora.}}",
+      "expired": "{count, plural, one {# tiene contenido caducado y no se publicará.} other {# tienen contenido caducado y no se publicarán.}}"
+    },
+    "left": {
+      "waitsForDecision": "{count, plural, one {# destino sigue esperando tu decisión.} other {# destinos siguen esperando tu decisión.}}",
+      "inProgress": "{count, plural, one {# destino se está enviando y se dejó como está.} other {# destinos se están enviando y se dejaron como están.}}",
+      "noTime": "{count, plural, one {No se encontró hora libre para # destino.} other {No se encontró hora libre para # destinos.}}",
+      "delayed": "{count, plural, one {# destino recibe una hora posterior por las reglas de publicación.} other {# destinos reciben una hora posterior por las reglas de publicación.}}"
     }
   },
   "overdue": {
@@ -2988,7 +3003,12 @@
     "title": "¿Eliminar esta publicación de {platform} ({account})?",
     "body": "La publicación se quita de {platform} para todos. No se puede deshacer.",
     "done": "Eliminada de la plataforma",
-    "removed": "Eliminada de la plataforma {time}"
+    "removed": "Eliminada de la plataforma {time}",
+    "mark": "Marcar como eliminada",
+    "markTitle": "¿Marcar como eliminada la publicación de {account} en {platform}?",
+    "markBody": "Úsalo cuando ya la hayas eliminado tú en {platform}. Ahora no se elimina nada allí; solo se anota aquí y no se puede deshacer.",
+    "marked": "Marcada como eliminada",
+    "markedRemoved": "Marcada como eliminada por una persona {time}"
   },
   "cancelArticle": {
     "title": "{count, plural, one {# publicación de este artículo está esperando} other {# publicaciones de este artículo están esperando}}",
