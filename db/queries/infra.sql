@@ -72,3 +72,10 @@ SELECT * FROM system_settings WHERE key = $1;
 -- name: UpsertSystemSetting :exec
 INSERT INTO system_settings (key, value, updated_by) VALUES (@key, @value, sqlc.narg(updated_by))
 ON CONFLICT (key) DO UPDATE SET value = EXCLUDED.value, updated_by = EXCLUDED.updated_by, updated_at = now();
+
+-- MarkOutboxSending marks an event whose handler is about to do something that cannot be done twice (send an e-mail).
+-- While that runs, a Redis that lost its data must not get the event queued a second time: the requeue for an emptied
+-- Redis takes events dispatched up to an hour ahead, and this one lies further ahead. Should the process die now, the
+-- ordinary stale requeue still picks it up, later.
+-- name: MarkOutboxSending :exec
+UPDATE outbox_events SET dispatched_at = now() + interval '65 minutes' WHERE id = $1 AND status = 'dispatched';

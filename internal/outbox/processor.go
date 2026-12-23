@@ -67,6 +67,11 @@ func (p *Processor) ProcessTask(ctx context.Context, t *asynq.Task) error {
 	}
 	ctx, span := tracing.Resume(ctx, ev.TraceParent, ev.CreatedAt, "outbox.event", tracing.EventID(ev.ID), tracing.Topic(ev.Topic))
 	defer span.End()
+	if ev.Topic == TopicEmailSend { // an e-mail cannot be taken back
+		if err := q.MarkOutboxSending(ctx, ev.ID); err != nil {
+			return err
+		}
+	}
 	if err := h(ctx, ev); err != nil {
 		var later *Later
 		if errors.As(err, &later) {

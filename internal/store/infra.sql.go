@@ -397,6 +397,19 @@ func (q *Queries) MarkOutboxRetry(ctx context.Context, arg MarkOutboxRetryParams
 	return err
 }
 
+const markOutboxSending = `-- name: MarkOutboxSending :exec
+UPDATE outbox_events SET dispatched_at = now() + interval '65 minutes' WHERE id = $1 AND status = 'dispatched'
+`
+
+// MarkOutboxSending marks an event whose handler is about to do something that cannot be done twice (send an e-mail).
+// While that runs, a Redis that lost its data must not get the event queued a second time: the requeue for an emptied
+// Redis takes events dispatched up to an hour ahead, and this one lies further ahead. Should the process die now, the
+// ordinary stale requeue still picks it up, later.
+func (q *Queries) MarkOutboxSending(ctx context.Context, id uuid.UUID) error {
+	_, err := q.db.Exec(ctx, markOutboxSending, id)
+	return err
+}
+
 const recordOutboxError = `-- name: RecordOutboxError :exec
 UPDATE outbox_events SET last_error = $1 WHERE id = $2
 `
