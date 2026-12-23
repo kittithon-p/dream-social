@@ -5,6 +5,8 @@
 	email {$ACME_EMAIL}
 	servers {
 		trusted_proxies static 173.245.48.0/20 103.21.244.0/22 103.22.200.0/22 103.31.4.0/22 141.101.64.0/18 108.162.192.0/18 190.93.240.0/20 188.114.96.0/20 197.234.240.0/22 198.41.128.0/17 162.158.0.0/15 104.16.0.0/13 104.24.0.0/14 172.64.0.0/13 131.0.72.0/22 2400:cb00::/32 2606:4700::/32 2803:f800::/32 2405:b500::/32 2405:8100::/32 2a06:98c0::/29 2c0f:f248::/32 {$DS_FRONT_PROXY}
+		# The visitor is the last address a trusted proxy added, not the first one anybody wrote.
+		trusted_proxies_strict
 		client_ip_headers {$DS_CLIENT_IP_HEADERS:CF-Connecting-IP X-Forwarded-For}
 	}
 }
@@ -18,42 +20,47 @@
 		-Server
 	}
 	# Metrics and health stay internal.
-	@internal path /metrics /readyz
-	respond @internal 404
+	# As handle blocks: a bare "respond" would come after the catch-all below and never be reached.
+	handle /metrics {
+		respond 404
+	}
+	handle /readyz {
+		respond 404
+	}
 
 	handle /api/* {
-		reverse_proxy api:8080 {
+		reverse_proxy {$DS_API_UPSTREAM:api:8080} {
 			header_up X-Forwarded-For {client_ip}
 		}
 	}
 	# OAuth for MCP clients is served by the API; only the consent screen is a web page. Caddy tries the longest path first.
 	handle /oauth/consent {
-		reverse_proxy web:3000
+		reverse_proxy {$DS_WEB_UPSTREAM:web:3000}
 	}
 	handle /oauth/* {
-		reverse_proxy api:8080 {
+		reverse_proxy {$DS_API_UPSTREAM:api:8080} {
 			header_up X-Forwarded-For {client_ip}
 		}
 	}
 	handle /.well-known/oauth-* {
-		reverse_proxy api:8080 {
+		reverse_proxy {$DS_API_UPSTREAM:api:8080} {
 			header_up X-Forwarded-For {client_ip}
 		}
 	}
 	# Signed CMS webhooks (Ghost, WordPress).
 	handle /webhooks/* {
-		reverse_proxy api:8080 {
+		reverse_proxy {$DS_API_UPSTREAM:api:8080} {
 			header_up X-Forwarded-For {client_ip}
 		}
 	}
 	# MCP endpoint for ChatGPT and Claude. Responses may stream, so they are flushed at once.
 	handle /mcp {
-		reverse_proxy mcp:8083 {
+		reverse_proxy {$DS_MCP_UPSTREAM:mcp:8083} {
 			header_up X-Forwarded-For {client_ip}
 			flush_interval -1
 		}
 	}
 	handle {
-		reverse_proxy web:3000
+		reverse_proxy {$DS_WEB_UPSTREAM:web:3000}
 	}
 }

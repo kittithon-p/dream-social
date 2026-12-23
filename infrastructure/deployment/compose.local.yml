@@ -6,6 +6,7 @@ services:
   # works from the browser and from the containers: s3.localhost (browsers resolve *.localhost to this computer) with
   # the same port inside and outside.
   s3:
+    labels: {traefik.enable: "false"}
     image: chrislusf/seaweedfs:4.59
     command: ["server", "-s3", "-s3.port=${LOCAL_S3_PORT:-9000}", "-dir=/data"]
     environment:
@@ -20,6 +21,7 @@ services:
 
   # Catches all e-mail; read it at http://localhost:8025.
   mailpit:
+    labels: {traefik.enable: "false"}
     image: axllent/mailpit:v1.35.1
     ports: ["127.0.0.1:${LOCAL_MAIL_UI_PORT:-8025}:8025"]
     networks: [backend, edge]

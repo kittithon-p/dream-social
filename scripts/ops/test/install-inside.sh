@@ -21,7 +21,9 @@ case "$*" in
   "network inspect "*_edge) exit 1 ;;
   "network ls -q") ;;
   "network inspect -f "*) echo "172.20.0.0/16 " ;;
-  "ps -q") [[ -f /state/traefik-args ]] && echo t1 ;;
+  "ps -q") [[ -f /state/traefik-args ]] && echo t1; [[ -f /state/labels ]] && echo x1 ;;
+  "inspect -f {{index .Config.Labels "*) echo someone-else ;;
+  "inspect -f {{range \$k, \$v := .Config.Labels}}"*) [[ ${*: -1} == x1 ]] && cat /state/labels ;;
   "inspect -f {{.Config.Image}} "*) echo "traefik:v3.7 $(cat /state/traefik-mode 2>/dev/null)" ;;
   "inspect -f {{range .Args}}"*) cat /state/traefik-args 2>/dev/null ;;
   "inspect -f {{.Name}} "*) echo /traefik ;;
@@ -46,7 +48,7 @@ chmod +x /stubs/*
 export PATH=/stubs:$PATH DS_MEMINFO=/state/meminfo DS_ETC_DIR=/state/etc DS_SYSTEMD_RUNTIME=/state DS_WAIT_STEP=0
 
 fresh() { # a fresh checkout of the branch under test
-  cd / && rm -rf /opt/ds /state/etc /state/calls /state/owner /state/ps /state/volume /state/unexpected /state/traefik-args /state/traefik-mode
+  cd / && rm -rf /opt/ds /state/etc /state/calls /state/owner /state/ps /state/volume /state/unexpected /state/traefik-args /state/traefik-mode /state/labels
   git -c safe.directory='*' clone -q /src /opt/ds && cp /under-test/*.sh /opt/ds/scripts/ops/ && cp /under-test/Caddyfile /opt/ds/infrastructure/deployment/ && cp /under-test/docker-compose.yml /opt/ds/
   cd /opt/ds || exit 1
   # the backup itself is tested by its own tests
@@ -179,6 +181,18 @@ scripts/ops/install.sh </dev/null >/state/out 2>&1; code=$?
 check "second run succeeds" test $code = 0
 check "second run changes nothing" cmp -s .env /state/env.first
 check "second run keeps the labels" cmp -s var/compose.proxy.yml /state/proxy.first
+
+echo "--- another container already serves the domain"
+fresh; answers; labelled; echo host >/state/traefik-mode
+echo 'traefik.http.routers.shop.rule=Host(`social.test.example`)' >/state/labels
+scripts/ops/install.sh </dev/null >/state/out 2>&1; code=$?
+check "stops" test $code != 0
+check "says who has the domain" has /state/out "already served by another container"
+check "writes no labels and starts nothing" test ! -e var/compose.proxy.yml
+check "nothing was started" hasnt /state/calls "compose up"
+echo 'traefik.http.services.dream-social.loadbalancer.server.port=1' >/state/labels
+scripts/ops/install.sh </dev/null >/state/out 2>&1; code=$?
+check "stops on a router name somebody else uses" has /state/out "already has a Traefik router or service"
 
 echo "--- a Traefik on its own network that reads labels"
 fresh; answers; labelled; echo web >/state/traefik-mode; echo 'traefik traefik:v3.7' >/state/ps

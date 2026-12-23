@@ -143,7 +143,7 @@ sudo scripts/ops/install.sh
 
 ข้ามข้อนี้ได้ถ้าเซิร์ฟเวอร์มีแค่ Dream Social
 
-**Traefik ที่อ่าน label ของ Docker** (แบบที่ผู้ให้บริการ VPS ติดตั้งมาให้ทั่วไป รวมถึงแบบใช้ host network): สคริปต์จะตรวจพบเอง ใส่ label ให้ container ของตัวเอง คุณไม่ต้องทำอะไรเพิ่ม สคริปต์อ่านแค่ argument ตอนเริ่ม Traefik และไม่แก้หรือ restart ของเดิม Traefik จะขอใบรับรองตอนมีคนเปิดเว็บครั้งแรก
+**Traefik ที่อ่าน label ของ Docker** (แบบที่ผู้ให้บริการ VPS ติดตั้งมาให้ทั่วไป รวมถึงแบบใช้ host network): สคริปต์จะตรวจพบเอง ใส่ label ให้ container ของตัวเอง คุณไม่ต้องทำอะไรเพิ่ม สคริปต์อ่านแค่ argument ตอนเริ่ม Traefik และไม่แก้หรือ restart ของเดิม Traefik จะขอใบรับรองตอนมีคนเปิดเว็บครั้งแรก ถ้ามี container อื่นใช้โดเมนของคุณอยู่แล้ว สคริปต์จะหยุดและบอก ถ้า Traefik อยู่หลัง Cloudflare โดยไม่ได้ตั้ง `forwardedHeaders.trustedIPs` ผู้ใช้ทุกคนจะมี IP ของ Cloudflare ให้ตั้งค่านั้นที่ Traefik
 
 **เว็บเซิร์ฟเวอร์แบบอื่น:** ถ้า nginx, Caddy หรือ Traefik ที่ไม่ได้เปิด Docker provider ใช้พอร์ต 80 กับ 443 อยู่ สคริปต์จะไม่แตะของเดิม แต่จะเขียนค่าที่ต้องเพิ่มไว้ให้ใน `var/install/`:
 

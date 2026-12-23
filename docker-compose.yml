@@ -24,8 +24,14 @@ x-hardening: &hardening
   security_opt: ["no-new-privileges:true"]
   cap_drop: [ALL]
 
+# A Traefik on the same server may publish every container it sees (exposedByDefault is its default), on any network.
+# Only caddy may be reached from outside: it is what hides /metrics and /readyz and sets the security headers.
+x-not-routed: &not-routed
+  traefik.enable: "false"
+
 x-go-service: &go-service
   <<: *hardening
+  labels: *not-routed
   environment: *production-env
   image: ${DS_IMAGE:-dream-social:local}
   build:
@@ -45,6 +51,7 @@ x-go-service: &go-service
 
 services:
   postgres:
+    labels: *not-routed
     image: postgres:18-alpine
     restart: unless-stopped
     <<: *hardening
@@ -68,6 +75,7 @@ services:
     networks: [backend]
 
   redis:
+    labels: *not-routed
     image: redis:8-alpine
     restart: unless-stopped
     <<: *hardening
@@ -102,7 +110,10 @@ services:
       interval: 15s
       timeout: 5s
       retries: 3
-    networks: [backend, edge]
+    networks:
+      backend: {}
+      edge:
+        aliases: ["${COMPOSE_PROJECT_NAME}-api"]
 
   worker:
     <<: *go-service
@@ -128,6 +139,7 @@ services:
   # Optional video conversion: set VIDEO_TRANSCODING=true in .env and start with --profile video. It has its own limits so
   # that ffmpeg running out of memory can never take down the worker that is sending posts.
   transcoder:
+    labels: *not-routed
     # No "<<: *go-service" on purpose: it would bring the whole .env along.
     profiles: [video]
     image: ${DS_TRANSCODER_IMAGE:-dream-social-transcoder:local}
@@ -200,9 +212,13 @@ services:
       retries: 3
     depends_on:
       migrate: {condition: service_completed_successfully}
-    networks: [backend, edge]
+    networks:
+      backend: {}
+      edge:
+        aliases: ["${COMPOSE_PROJECT_NAME}-mcp"]
 
   web:
+    labels: *not-routed
     image: ${DS_WEB_IMAGE:-dream-social-web:local}
     build:
       context: apps/web
@@ -217,7 +233,9 @@ services:
       CSP_MEDIA_ORIGINS: ${CSP_MEDIA_ORIGINS:-}
     depends_on: [api]
     expose: ["3000"]
-    networks: [edge] # no route to the database or the queue
+    networks: # no route to the database or the queue
+      edge:
+        aliases: ["${COMPOSE_PROJECT_NAME}-web"]
 
   caddy:
     image: caddy:2-alpine
@@ -230,6 +248,10 @@ services:
       DS_DOMAIN: ${DS_DOMAIN:?set DS_DOMAIN in .env}
       ACME_EMAIL: ${ACME_EMAIL:?set ACME_EMAIL in .env}
       # Only when another web server stands in front (scripts/ops/install.sh): its network, and the header it sets.
+      # Names of our own on the network: behind a shared proxy network, "api" or "web" may be somebody else's container.
+      DS_API_UPSTREAM: ${COMPOSE_PROJECT_NAME}-api:8080
+      DS_MCP_UPSTREAM: ${COMPOSE_PROJECT_NAME}-mcp:8083
+      DS_WEB_UPSTREAM: ${COMPOSE_PROJECT_NAME}-web:3000
       DS_FRONT_PROXY: ${DS_FRONT_PROXY:-}
       DS_CLIENT_IP_HEADERS: ${DS_CLIENT_IP_HEADERS:-CF-Connecting-IP X-Forwarded-For}
     volumes:

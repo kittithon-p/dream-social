@@ -85,7 +85,7 @@ sudo scripts/ops/install.sh             # asks, checks, installs
 - Before anything starts it checks the DNS record, writes and deletes a test file in the bucket, and sends a test message.
 - It creates the owner account and schedules a daily backup. Real publishing stays off.
 - Running it again is safe: it keeps `.env` and asks only what is still missing.
-- **If another web server already uses ports 80 and 443** (nginx, Caddy, Traefik), Dream Social listens on a local port (or joins that server's Docker network). A Traefik with the Docker provider (host network or its own) is told by container labels in `var/compose.proxy.yml`, so nothing is added by hand; for other servers the script writes the site to add into `var/install/`. The other server's configuration is not touched. If that server is itself behind Cloudflare, have it pass the visitor's real address on (nginx `real_ip`).
+- **If another web server already uses ports 80 and 443** (nginx, Caddy, Traefik), Dream Social listens on a local port (or joins that server's Docker network). A Traefik with the Docker provider (host network or its own) is told by container labels in `var/compose.proxy.yml`, so nothing is added by hand; for other servers the script writes the site to add into `var/install/`. The other server's configuration is not touched. On a Docker network shared with that server, its other containers can reach this installation's Caddy, which also answers there to the name `caddy`, and can name any visitor address; share the network only with containers you trust. If that server is itself behind Cloudflare, have it pass the visitor's real address on (nginx `real_ip`).
 - It changes nothing else: no packages, firewall rules or other services.
 
 ## Try it on one computer

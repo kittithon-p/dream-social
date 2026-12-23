@@ -194,7 +194,8 @@ port_user() {
   printf 'process %s' "${name:-unknown}"
 }
 
-behind_proxy() { [[ $(env_get DS_HTTP_PORT) == 127.0.0.1:* ]]; }
+# Only once the whole setup behind another web server was written: a run that stopped halfway does it again.
+behind_proxy() { [[ $(env_get DS_HTTP_PORT) == 127.0.0.1:* && ( -n $(env_get DS_FRONT_KIND) || -f var/install/nginx.conf ) ]]; }
 
 # --- a Traefik that reads container labels ---------------------------------------------------------------------------
 # Only the arguments of the Traefik container are read (never its environment, which may hold secrets), and Traefik
@@ -231,9 +232,31 @@ traefik_resolver() {
   return 0
 }
 
+# traefik_taken DOMAIN NAME prints why the domain or the router name belongs to somebody else already. Only labels of
+# the running containers are read.
+traefik_taken() {
+  local domain=$1 name=$2 id owner labels
+  for id in $(docker ps -q 2>/dev/null); do
+    owner=$(docker inspect -f '{{index .Config.Labels "com.docker.compose.project"}}' "$id" 2>/dev/null) || continue
+    [[ $owner != "$(project)" ]] || continue
+    labels=$(docker inspect -f '{{range $k, $v := .Config.Labels}}{{$k}}={{println $v}}{{end}}' "$id" 2>/dev/null) || continue
+    local rules lower
+    rules=$(grep -E '^traefik\.http\.routers\.[^=]*\.rule=.*Host' <<<"$labels" | tr 'A-Z' 'a-z') || true
+    lower=$(tr 'A-Z' 'a-z' <<<"$domain")
+    if [[ $rules == *"\`$lower\`"* || $rules == *"\"$lower\""* ]]; then
+      printf 'the domain %s is already served by another container (%s): choose another domain, or remove that rule there' "$domain" "$(docker inspect -f '{{.Name}}' "$id" | tr -d /)"
+      return
+    fi
+    if grep -qE "^traefik\\.http\\.(routers|services)\\.$name\\." <<<"$labels"; then
+      printf 'another container (%s) already has a Traefik router or service called %s: set COMPOSE_PROJECT_NAME in .env to another name' "$(docker inspect -f '{{.Name}}' "$id" | tr -d /)" "$name"
+      return
+    fi
+  done
+}
+
 # setup_traefik ID NETWORKMODE: Traefik finds this installation by the labels of its caddy container.
 setup_traefik() {
-  local id=$1 mode=$2 args entrypoint resolver network subnet gateway name d join=""
+  local id=$1 mode=$2 args entrypoint resolver network subnet gateway name d taken join=""
   args=$(traefik_args "$id")
   entrypoint=$(traefik_entrypoint "$args")
   [[ -n $entrypoint ]] || entrypoint=$(read_answer TRAEFIK_ENTRYPOINT "Name of the Traefik entry point for HTTPS (port 443)" websecure)
@@ -266,6 +289,8 @@ setup_traefik() {
 
   name=$(project | tr -c 'A-Za-z0-9-' '-')
   d=$(domain)
+  taken=$(traefik_taken "$d" "$name")
+  [[ -z $taken ]] || die "$taken"
   mkdir -p var
   {
     cat <<YML
@@ -462,6 +487,7 @@ YML
   fi
   env_set DS_FRONT_PROXY "$(echo $subnet)"
   write_proxy_snippets "$upstream"
+  env_set DS_FRONT_KIND snippets
 }
 
 write_proxy_snippets() {

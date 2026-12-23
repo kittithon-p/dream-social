@@ -10,6 +10,9 @@ mode=${1:?usage: traefik-test.sh host|bridge}
 [[ $mode == host || $mode == bridge ]] || exit 2
 ROOT=$(cd "$(dirname "$0")/../../.." && pwd)
 P=dstr
+# the shared network of the "bridge" mode: its name decides which network Docker asks first for a name
+proxy=${DS_TEST_PROXY_NET:-$P-proxy}
+# DS_TEST_UPGRADE_FROM=<commit>: install with that compose file and Caddyfile first, then upgrade to these
 work=${DS_TEST_WORK:-/tmp/dstr-$mode}
 domain=social.dsfront.test
 FAILED=0
@@ -17,8 +20,8 @@ check() { if "${@:2}"; then echo "PASS $1"; else echo "FAIL $1"; FAILED=1; fi; }
 has() { [[ $1 == *"$2"* ]]; }
 cleanup() {
   [[ -d $work/ds ]] && (cd "$work/ds" && docker compose down -v --remove-orphans >/dev/null 2>&1) || true
-  docker rm -f $P-traefik $P-whoami $P-visitor >/dev/null 2>&1 || true
-  docker network rm $P-proxy $P-visitors >/dev/null 2>&1 || true
+  docker rm -f $P-traefik $P-whoami $P-visitor $P-ctl $P-nb-api $P-nb-web $P-thief $P-caddy $P-echo >/dev/null 2>&1 || true
+  docker network rm $proxy zzz-$P-visitors >/dev/null 2>&1 || true
   rm -rf "$work"
 }
 [[ ${DS_TEST_KEEP:-} == 1 ]] || trap cleanup EXIT
@@ -26,34 +29,56 @@ cleanup
 mkdir -p "$work/stubs"
 git clone -q "$(git -C "$ROOT" rev-parse --git-common-dir)" "$work/ds" -b "$(git -C "$ROOT" branch --show-current)"
 cp "$ROOT/scripts/ops/install.sh" "$work/ds/scripts/ops/"
+cp "$ROOT/infrastructure/deployment/compose.local.yml" "$work/ds/infrastructure/deployment/"
 cp "$ROOT/docker-compose.yml" "$work/ds/" && cp "$ROOT/infrastructure/deployment/Caddyfile" "$work/ds/infrastructure/deployment/"
 
 if [[ $mode == host ]]; then http=18080 https=18443 inside_http=18080 inside_https=18443
 else http=18080 https=18443 inside_http=80 inside_https=443; fi
 
-docker network create --subnet 10.55.0.0/24 $P-visitors >/dev/null
-docker network create $P-proxy >/dev/null
-args=(--providers.docker=true --providers.docker.exposedbydefault=false
+docker network create --subnet 10.55.0.0/24 zzz-$P-visitors >/dev/null
+docker network create $proxy >/dev/null
+# exposedByDefault stays on, as Traefik has it unless told otherwise; the constraint keeps this Traefik away from
+# containers on this machine that are not part of the test
+args=(--providers.docker=true "--providers.docker.constraints=LabelRegex(\`com.docker.compose.project\`, \`^$P(-other)?$\`)" --entrypoints.websecure.http.tls=true
   "--entrypoints.web.address=:$inside_http" --entrypoints.web.http.redirections.entrypoint.to=websecure
   "--entrypoints.websecure.address=:$inside_https"
   --certificatesresolvers.letsencrypt.acme.httpchallenge=true --certificatesresolvers.letsencrypt.acme.httpchallenge.entrypoint=web
   # no certificate authority is contacted: Traefik serves its own certificate
   --certificatesresolvers.letsencrypt.acme.caserver=https://127.0.0.1:9/directory
   --certificatesresolvers.letsencrypt.acme.email=test@example.test --certificatesresolvers.letsencrypt.acme.storage=/acme.json)
-if [[ $mode == host ]]; then place=(--network host); else place=(--network "$P-proxy" -p "127.0.0.1:$http:80" -p "127.0.0.1:$https:443"); fi
+if [[ $mode == host ]]; then place=(--network host); else place=(--network "$proxy" -p "127.0.0.1:$http:80" -p "127.0.0.1:$https:443"); fi
 docker run -d --name $P-traefik "${place[@]}" -v /var/run/docker.sock:/var/run/docker.sock:ro traefik:v3.7 "${args[@]}" >/dev/null
 # a site that was there before
-docker run -d --name $P-whoami --network $P-proxy -l traefik.enable=true -l "traefik.http.routers.other.rule=Host(\`other.dsfront.test\`)" \
-  -l traefik.http.routers.other.entrypoints=websecure -l traefik.http.routers.other.tls=true -l traefik.docker.network=$P-proxy \
+docker run -d --name $P-whoami --network $proxy -l com.docker.compose.project=$P-other -l com.docker.compose.service=other -l traefik.enable=true -l "traefik.http.routers.other.rule=Host(\`other.dsfront.test\`)" \
+  -l traefik.http.routers.other.entrypoints=websecure -l traefik.http.routers.other.tls=true -l traefik.docker.network=$proxy \
   -l traefik.http.services.other.loadbalancer.server.port=80 traefik/whoami >/dev/null
 
-docker run -d --name $P-visitor --network $P-visitors --ip 10.55.0.9 --entrypoint sleep curlimages/curl:latest 3600 >/dev/null
-if [[ $mode == bridge ]]; then docker network connect --ip 10.55.0.2 $P-visitors $P-traefik; front=10.55.0.2; fport=443
+# a container nobody labelled: proves that this Traefik does publish what is not switched off
+docker run -d --name $P-ctl --network $proxy -l com.docker.compose.project=$P-other -l com.docker.compose.service=ctl traefik/whoami >/dev/null
+if [[ $mode == bridge ]]; then # somebody else's containers on the shared network, with the commonest names there are
+  docker run -d --name $P-nb-api --network $proxy --network-alias api traefik/whoami --port 8080 --name neighbour >/dev/null
+  docker run -d --name $P-nb-web --network $proxy --network-alias web traefik/whoami --port 3000 --name neighbour >/dev/null
+fi
+docker run -d --name $P-visitor --network zzz-$P-visitors --ip 10.55.0.9 --entrypoint sleep curlimages/curl:latest 3600 >/dev/null
+if [[ $mode == bridge ]]; then docker network connect --ip 10.55.0.2 zzz-$P-visitors $P-traefik; front=10.55.0.2; fport=443
 else front=10.55.0.1; fport=$https; fi
 visit() { docker exec $P-visitor curl -ks --max-time 20 --resolve $domain:$fport:$front --resolve other.dsfront.test:$fport:$front "$@"; }
 other() { visit -o /dev/null -w '%{http_code}' https://other.dsfront.test:$fport/; }
 sleep 4
 check "the other site works before" test "$(other)" = 200
+# hidden HOST PATH: the status Traefik gives a visitor who names one of the containers
+hidden() { visit -o /dev/null -w '%{http_code}' -H "Host: $1" "https://$domain:$fport$2"; }
+check "an unlabelled container is published by this Traefik" test "$(hidden ctl-$P-other /)" = 200
+# a front proxy that keeps the visitor's own X-Forwarded-For (Traefik behind Cloudflare with trustedIPs): only the last
+# address counts
+docker run -d --name $P-echo --network zzz-$P-visitors --network-alias echo traefik/whoami >/dev/null
+docker run -d --name $P-caddy --network zzz-$P-visitors --network-alias front -e DS_DOMAIN=:80 -e ACME_EMAIL=a@example.test -e DS_FRONT_PROXY=10.55.0.9/32 \
+  -e DS_CLIENT_IP_HEADERS=X-Forwarded-For -e DS_WEB_UPSTREAM=echo:80 -e DS_API_UPSTREAM=echo:80 \
+  -v "$ROOT/infrastructure/deployment/Caddyfile:/etc/caddy/Caddyfile:ro" caddy:2-alpine >/dev/null
+sleep 3
+seen=$(visit -H 'X-Forwarded-For: 6.6.6.6, 1.2.3.4' http://front/api/x | tr -d '\r' | grep -i '^X-Forwarded-For')
+check "caddy takes the last address a trusted front added" test "$seen" = "X-Forwarded-For: 1.2.3.4"
+docker rm -f $P-caddy $P-echo >/dev/null
 started=$(docker inspect -f '{{.Id}} {{.State.StartedAt}}' $P-traefik)
 
 cd "$work/ds"
@@ -98,6 +123,16 @@ export DS_MEMINFO=$work/stubs/meminfo DS_ETC_DIR=$work/etc DS_SYSTEMD_RUNTIME=$w
   DS_ANSWER_BOOTSTRAP_PASSWORD='a long test passphrase' DS_ANSWER_TIMEZONE=UTC DS_ANSWER_LANGUAGE=en DS_ANSWER_BACKUP_S3_URI="" \
   DS_ANSWER_SMTP_USERNAME="" DS_ANSWER_SMTP_PASSWORD=""
 run() { PATH=$work/stubs:$PATH scripts/ops/install.sh "$@" </dev/null; }
+if [[ -n ${DS_TEST_UPGRADE_FROM:-} ]]; then
+  git show "$DS_TEST_UPGRADE_FROM:docker-compose.yml" >docker-compose.yml
+  git show "$DS_TEST_UPGRADE_FROM:infrastructure/deployment/Caddyfile" >infrastructure/deployment/Caddyfile
+fi
+# another project already serves this domain: nothing may be started
+docker run -d --name $P-thief --network $proxy -l traefik.enable=true -l "traefik.http.routers.shop.rule=Host(\`www.example.test\`,\`$domain\`)" traefik/whoami >/dev/null
+run >"$work/thief.log" 2>&1 && taken=0 || taken=1
+check "refuses a domain that another container serves" has "$(cat "$work/thief.log")" "already served by another container"
+check "and starts nothing" test $taken = 1 -a -z "$(docker compose ps -q caddy 2>/dev/null)"
+docker rm -f $P-thief >/dev/null
 run --check >"$work/check.log" 2>&1 || true
 check "--check sees a Traefik that reads labels" has "$(cat "$work/check.log")" "Traefik that reads Docker labels"
 check "--check writes nothing" test ! -e var/compose.proxy.yml
@@ -108,12 +143,21 @@ check "Traefik was not restarted or replaced" test "$(docker inspect -f '{{.Id}}
 
 sleep 8
 base=https://$domain:$fport
+if [[ -n ${DS_TEST_UPGRADE_FROM:-} ]]; then
+  sleep 8
+  echo "  before the upgrade, login pages that were the neighbour's: $(for _ in $(seq 1 6); do visit $base/login | grep -c neighbour; done | grep -vc '^0') of 6"
+  cp "$ROOT/docker-compose.yml" . && cp "$ROOT/infrastructure/deployment/Caddyfile" infrastructure/deployment/
+  docker compose build >"$work/upgrade.log" 2>&1 && docker compose up -d >>"$work/upgrade.log" 2>&1
+  check "the upgrade needs nothing but build and up" test $? = 0
+  sleep 10
+fi
 check "the site answers" test "$(visit -o /dev/null -w '%{http_code}' $base/login)" = 200
 code=$(visit -o /dev/null -w '%{http_code}' -c /tmp/jar -H 'Content-Type: application/json' -H 'X-Forwarded-For: 6.6.6.6' -H 'CF-Connecting-IP: 7.7.7.7' -H 'X-Real-IP: 8.8.8.8' \
   -d '{"email":"owner@test.example","password":"a long test passphrase"}' $base/api/v1/auth/login)
 check "/api signs in" test "$code" = 200
 sleep 2
 line=$(docker compose logs api 2>/dev/null | grep '"path":"/api/v1/auth/login"' | tail -1)
+echo "  log: $(grep -o '"status":[0-9]*,.*' <<<"$line")"
 check "the log has the visitor's address" has "$line" '"ip":"10.55.0.9"'
 check "faked address headers are ignored" test "$(grep -cE '6\.6\.6\.6|7\.7\.7\.7|8\.8\.8\.8' <<<"$line")" = 0
 # An AI client signs in the real way (registration, consent, PKCE) and then talks to /mcp.
@@ -135,6 +179,22 @@ reply=$(visit -N -D /tmp/h -H "Authorization: Bearer $token" -H 'Content-Type: a
 check "/mcp answers an AI client" has "$reply" serverInfo
 echo "  mcp content type: $(docker exec $P-visitor sh -c "grep -i '^content-type' /tmp/h | tr -d '\r'")"
 check "the other site still works" test "$(other)" = 200
+for name in api web mcp postgres redis worker scheduler s3 mailpit; do
+  for path in / /metrics /readyz; do
+    code=$(hidden $name-$P $path)
+    [[ $code == 404 ]] || { echo "  $name-$P$path answered $code"; FAILED=1; }
+  done
+done
+check "our other containers are not published" test "$(hidden api-$P /metrics)$(hidden web-$P /)" = 404404
+echo "  on the site: /metrics $(visit -o /dev/null -w '%{http_code}' $base/metrics), /readyz $(visit -o /dev/null -w '%{http_code}' $base/readyz), body $(visit $base/metrics | head -c 100)"
+check "/metrics and /readyz stay closed on the site" test "$(visit -o /dev/null -w '%{http_code}' $base/metrics)$(visit -o /dev/null -w '%{http_code}' $base/readyz)" = 404404
+ours=0
+for i in $(seq 1 12); do
+  reply=$(visit -w ' %{http_code}' -H 'Content-Type: application/json' -d '{"email":"nobody'$i'@example.test","password":"wrong"}' $base/api/v1/auth/login)
+  page=$(visit $base/login)
+  [[ $reply == *invalid_credentials* && $page != *neighbour* ]] && ours=$((ours + 1))
+done
+check "every request reaches our own containers" test $ours = 12
 
 cp .env "$work/env.first" && cp var/compose.proxy.yml "$work/proxy.first"
 run >"$work/again.log" 2>&1 || { cat "$work/again.log"; exit 1; }
