@@ -3032,7 +3032,8 @@
     "continueTo": "Continue to {platform}",
     "retired": "This account still uses an app that was replaced.",
     "reconnect": "Reconnect",
-    "needsHttps": "This address is not https. Most platforms refuse it: the installation needs a public https address (APP_URL)."
+    "needsHttps": "This address is not https. Most platforms refuse it: the installation needs a public https address (APP_URL).",
+    "keysFor": "App keys of {platform}"
   },
   "platformGuide": {
     "meta": {

@@ -74,7 +74,7 @@ export function ConnectPanel({ capabilities, flow, brandId, onBrand }: { capabil
                   </Button>
                 ) : null}
                 {flow.canEdit && !flow.needsNoApp(provider) ? (
-                  <Button type="button" size="sm" variant={ready ? 'ghost' : 'default'} aria-label={t(dict.platformApps.setUpFor, { platform })} onClick={() => flow.setUp(provider)}>
+                  <Button type="button" size="sm" variant={ready ? 'ghost' : 'default'} aria-label={t(app?.own ? dict.platformApps.keysFor : dict.platformApps.setUpFor, { platform })} onClick={() => flow.setUp(provider)}>
                     <Wrench aria-hidden />
                     {app?.own ? dict.platformApps.keys : dict.platformApps.setUp}
                   </Button>

@@ -28,25 +28,25 @@ export function WorkspaceSwitcher({ collapsed }: { collapsed: boolean }) {
   const { dict, t } = useI18n()
   const { workspaces, workspaceSummary, setWorkspace } = useApp()
   const [createOpen, setCreateOpen] = useState(false)
+  const roleLine = t(dict.shell.roleLabel, { role: roleName({ name: workspaceSummary.role_name }, dict.roleNames) })
 
   return (
     <>
       <DropdownMenu>
         <DropdownMenuTrigger
-          aria-label={`${dict.shell.switchWorkspace}: ${workspaceSummary.name}`}
           className={cn(
             'flex w-full items-center gap-2.5 rounded-md border border-sidebar-border bg-sidebar-accent/40 p-1.5 text-start transition-colors hover:bg-sidebar-accent focus-visible:outline-2 focus-visible:outline-sidebar-ring',
             collapsed && 'justify-center border-transparent bg-transparent',
           )}
         >
-          <span className="flex size-7 shrink-0 items-center justify-center rounded bg-sidebar-primary text-xs font-semibold text-sidebar" aria-hidden>
-            {initials(workspaceSummary.name)}
-          </span>
+          <span className="sr-only">{collapsed ? `${dict.shell.switchWorkspace}: ${workspaceSummary.name}` : `${dict.shell.switchWorkspace}: `}</span>
+          {/* Drawn by CSS: a decorative letter is not part of the button's words. */}
+          <span className="flex size-7 shrink-0 items-center justify-center rounded bg-sidebar-primary text-xs font-semibold text-sidebar before:content-[attr(data-initials)]" data-initials={initials(workspaceSummary.name)} aria-hidden />
           {collapsed ? null : (
             <>
               <span className="min-w-0 flex-1 leading-tight">
                 <span dir="auto" className="block truncate text-sm font-medium text-sidebar-accent-foreground">{workspaceSummary.name}</span>
-                <span className="block truncate text-xs text-sidebar-muted">{t(dict.shell.roleLabel, { role: roleName({ name: workspaceSummary.role_name }, dict.roleNames) })}</span>
+                <span className="block truncate text-xs text-sidebar-muted">{roleLine}</span>
               </span>
               <ChevronsUpDown className="size-4 shrink-0 text-sidebar-muted" aria-hidden />
             </>

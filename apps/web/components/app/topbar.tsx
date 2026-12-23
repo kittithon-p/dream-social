@@ -104,9 +104,7 @@ function AccountMenu() {
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
         <Button type="button" variant="ghost" className="h-10 gap-2 px-1.5 sm:px-2" aria-label={`${dict.shell.account}: ${user.display_name || user.email}`}>
-          <span className="flex size-8 items-center justify-center rounded-full bg-primary text-sm font-semibold text-primary-foreground" aria-hidden>
-            {initial}
-          </span>
+          <span className="flex size-8 items-center justify-center rounded-full bg-primary text-sm font-semibold text-primary-foreground before:content-[attr(data-initials)]" data-initials={initial} aria-hidden />
           <span dir="auto" className="hidden max-w-40 truncate text-sm font-medium md:block">{user.display_name || user.email}</span>
         </Button>
       </DropdownMenuTrigger>

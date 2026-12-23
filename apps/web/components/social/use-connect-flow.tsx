@@ -2,7 +2,7 @@
 
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { ExternalLink } from 'lucide-react'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { toast } from 'sonner'
 
 import { useApp } from '@/components/app/app-context'
@@ -56,7 +56,11 @@ export function useConnectFlow({ registered, brandId, accountCounts }: { registe
     onError: (error) => toast.error(errorMessage(error, dict)),
   })
 
+  // The dialog about switching logins opens after a request, so the button that asked for it is remembered here.
+  const opener = useRef<HTMLElement | null>(null)
+
   const start = (provider: string) => {
+    opener.current = document.activeElement instanceof HTMLElement ? document.activeElement : null
     if (isDirectProvider(provider)) setDirect(provider)
     else connect.mutate(provider)
   }
@@ -79,7 +83,16 @@ export function useConnectFlow({ registered, brandId, accountCounts }: { registe
         }
       />
       <Dialog open={leaving !== null} onOpenChange={(open) => (open ? undefined : setLeaving(null))}>
-        <DialogContent className="sm:max-w-md">{leaving ? <Leaving provider={leaving.provider} url={leaving.url} onClose={() => setLeaving(null)} /> : null}</DialogContent>
+        <DialogContent
+          className="sm:max-w-md"
+          onCloseAutoFocus={(event) => {
+            if (!opener.current?.isConnected) return
+            event.preventDefault()
+            opener.current.focus()
+          }}
+        >
+          {leaving ? <Leaving provider={leaving.provider} url={leaving.url} onClose={() => setLeaving(null)} /> : null}
+        </DialogContent>
       </Dialog>
     </>
   )

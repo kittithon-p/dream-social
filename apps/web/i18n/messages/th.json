@@ -3032,7 +3032,8 @@
     "continueTo": "ไปต่อที่ {platform}",
     "retired": "บัญชีนี้ยังใช้แอปที่ถูกเปลี่ยนแล้ว",
     "reconnect": "เชื่อมต่อใหม่",
-    "needsHttps": "ที่อยู่นี้ไม่ใช่ https แพลตฟอร์มส่วนใหญ่จะไม่รับ ระบบต้องมีที่อยู่ https สาธารณะ (APP_URL)"
+    "needsHttps": "ที่อยู่นี้ไม่ใช่ https แพลตฟอร์มส่วนใหญ่จะไม่รับ ระบบต้องมีที่อยู่ https สาธารณะ (APP_URL)",
+    "keysFor": "กุญแจแอปของ {platform}"
   },
   "platformGuide": {
     "meta": {
