@@ -1242,7 +1242,8 @@
       "app_check_failed": "Nền tảng từ chối ID và khóa bí mật này. Hãy kiểm tra rồi thử lại.",
       "workspace_apps_off": "Hệ thống này không cho phép không gian làm việc dùng ứng dụng riêng. Hãy liên hệ người quản trị.",
       "account_maybe_same": "Đây có vẻ là “{name}”, đã kết nối trước đó qua ứng dụng khác. Hãy cho biết có phải cùng một tài khoản không.",
-      "account_maybe_same_hidden": "Tài khoản này có thể đã được kết nối ở một thương hiệu bạn không xem được. Hãy nhờ người có quyền với mọi thương hiệu kết nối."
+      "account_maybe_same_hidden": "Tài khoản này có thể đã được kết nối ở một thương hiệu bạn không xem được. Hãy nhờ người có quyền với mọi thương hiệu kết nối.",
+      "series_limit": "Thương hiệu này đã có {max} bài lặp lại còn lịch sắp tới. Hãy dừng một bài trước."
     },
     "google": {
       "google_disabled": "Đăng nhập bằng Google chưa được bật.",
@@ -2989,7 +2990,8 @@
       "creator_lost_access": "người thiết lập không còn quyền truy cập",
       "source_removed": "bài gốc đã bị xóa",
       "plan_limit_reached": "đã đạt giới hạn của gói"
-    }
+    },
+    "xIdentical": "X có thể từ chối hoặc hạn chế hiển thị bài có nội dung giống hệt bài trước."
   },
   "platformApps": {
     "ready": "Sẵn sàng kết nối",

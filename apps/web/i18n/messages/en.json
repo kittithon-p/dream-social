@@ -1118,7 +1118,7 @@
       "delete_real_disabled": "Real publishing is switched off for this server or account, so nothing was deleted.",
       "delete_reconnect": "Reconnect the account first, then delete the post.",
       "delete_failed_comment_gone": "Our first comment was deleted, but the post is still online: {detail}",
-      "preference_locked": "This notice cannot be switched off.",
+      "preference_locked": "This notification cannot be turned off.",
       "delete_failed": "The platform did not delete the post: {detail}",
       "no_webhook": "This source has no webhook secret.",
       "unauthenticated": "Please sign in first.",
@@ -1244,7 +1244,7 @@
       "workspace_apps_off": "This installation does not allow workspaces to use their own platform apps. Ask the person who runs it.",
       "account_maybe_same": "This looks like “{name}”, connected earlier through another app. Say whether it is the same account.",
       "account_maybe_same_hidden": "This may be an account that is already connected in a brand you cannot see. Ask somebody with access to all brands to connect it.",
-      "preference_locked": "This notification cannot be turned off."
+      "series_limit": "This brand already has {max} recurring posts with times still to come. Stop one first."
     },
     "google": {
       "google_disabled": "Google sign-in is not enabled.",
@@ -2993,7 +2993,8 @@
       "creator_lost_access": "the person who set it up lost access",
       "source_removed": "the original post was removed",
       "plan_limit_reached": "the plan limit was reached"
-    }
+    },
+    "xIdentical": "X may refuse, or show less of, a post with exactly the same text as an earlier one."
   },
   "platformApps": {
     "ready": "Ready to connect",

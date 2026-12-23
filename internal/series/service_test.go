@@ -274,3 +274,20 @@ func TestACopyPublishedByHandIsNotMissed(t *testing.T) {
 		})
 	}
 }
+
+// A brand has a bounded number of recurring posts that still make posts; a stopped one frees its place.
+func TestLiveSeriesOfABrandAreLimited(t *testing.T) {
+	e := newEnv(t)
+	o := e.NewOwner("owner@example.com", map[string]any{"mode": "manual", "levels": 1})
+	post := e.source(o)
+	far := time.Now().UTC().AddDate(0, 0, 40).Format(time.DateOnly)
+	base := apitest.WS(o.WS, "/posts/"+post.String()+"/series")
+	rule := map[string]any{"kind": "dates", "dates": []string{far + " 10:00"}}
+	var last series.DTO
+	for range 50 {
+		last = apitest.Data[series.DTO](o.C.Do("POST", base, rule).Expect(201))
+	}
+	o.C.Do("POST", base, rule).ExpectErr(409, "series_limit")
+	o.C.Do("POST", apitest.WS(o.WS, "/series/"+last.ID.String()+"/stop"), map[string]any{}).Expect(200)
+	o.C.Do("POST", base, rule).Expect(201)
+}

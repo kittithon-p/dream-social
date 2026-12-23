@@ -54,6 +54,19 @@ func (q *Queries) ClaimMissedOccurrences(ctx context.Context) ([]ClaimMissedOccu
 	return items, nil
 }
 
+const countLiveSeries = `-- name: CountLiveSeries :one
+SELECT count(*) FROM post_series s WHERE s.brand_id = $1 AND s.state <> 'stopped'
+  AND EXISTS (SELECT 1 FROM post_occurrences o WHERE o.series_id = s.id AND o.state = 'planned')
+`
+
+// Series of a brand that still make posts.
+func (q *Queries) CountLiveSeries(ctx context.Context, brandID uuid.UUID) (int64, error) {
+	row := q.db.QueryRow(ctx, countLiveSeries, brandID)
+	var count int64
+	err := row.Scan(&count)
+	return count, err
+}
+
 const countOccurrences = `-- name: CountOccurrences :many
 SELECT series_id, state, count(*) AS n, min(due_at)::timestamptz AS first_at FROM post_occurrences
 WHERE series_id = ANY($1::uuid[]) GROUP BY series_id, state
@@ -333,6 +346,16 @@ func (q *Queries) LockSeries(ctx context.Context, id uuid.UUID) (PostSeries, err
 		&i.UpdatedAt,
 	)
 	return i, err
+}
+
+const lockSeriesCreation = `-- name: LockSeriesCreation :exec
+SELECT pg_advisory_xact_lock(hashtextextended('post_series:' || $1::text, 0))
+`
+
+// One creation at a time per brand, so that the limit holds.
+func (q *Queries) LockSeriesCreation(ctx context.Context, brandID string) error {
+	_, err := q.db.Exec(ctx, lockSeriesCreation, brandID)
+	return err
 }
 
 const openOccurrencePosts = `-- name: OpenOccurrencePosts :many

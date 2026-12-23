@@ -179,6 +179,7 @@ function RepeatForm({ postId, onOpenChange, onCreated }: Props) {
               </li>
             ))}
           </ul>
+          {preview.data.warnings?.includes('x_identical_text') ? <p className="text-xs text-warning-subtle-foreground">{copy.xIdentical}</p> : null}
           <p className="text-xs text-muted-foreground">{t(copy.zone, { timezone: preview.data.timezone })}</p>
         </div>
       ) : null}

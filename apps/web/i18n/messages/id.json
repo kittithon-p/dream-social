@@ -1242,7 +1242,8 @@
       "app_check_failed": "Platform menolak ID dan secret aplikasi ini. Periksa keduanya lalu coba lagi.",
       "workspace_apps_off": "Instalasi ini tidak mengizinkan ruang kerja memakai aplikasi sendiri. Tanyakan pengelolanya.",
       "account_maybe_same": "Ini tampak seperti “{name}”, yang sebelumnya terhubung lewat aplikasi lain. Tentukan apakah ini akun yang sama.",
-      "account_maybe_same_hidden": "Akun ini mungkin sudah terhubung di merek yang tidak bisa Anda lihat. Minta orang dengan akses ke semua merek untuk menghubungkannya."
+      "account_maybe_same_hidden": "Akun ini mungkin sudah terhubung di merek yang tidak bisa Anda lihat. Minta orang dengan akses ke semua merek untuk menghubungkannya.",
+      "series_limit": "Merek ini sudah memiliki {max} postingan berulang yang masih terjadwal. Hentikan satu dulu."
     },
     "google": {
       "google_disabled": "Masuk dengan Google tidak diaktifkan.",
@@ -2987,7 +2988,8 @@
       "creator_lost_access": "orang yang menyiapkannya kehilangan akses",
       "source_removed": "postingan asli dihapus",
       "plan_limit_reached": "batas paket tercapai"
-    }
+    },
+    "xIdentical": "X dapat menolak, atau kurang menampilkan, postingan dengan teks yang persis sama dengan sebelumnya."
   },
   "platformApps": {
     "ready": "Siap dihubungkan",

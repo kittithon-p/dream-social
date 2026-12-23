@@ -82,3 +82,12 @@ SELECT * FROM post_occurrences WHERE id = @id FOR UPDATE;
 -- name: SeriesOfPosts :many
 SELECT o.post_id, o.series_id FROM post_occurrences o WHERE o.post_id = ANY(@post_ids::uuid[])
 UNION SELECT s.source_post_id, s.id FROM post_series s WHERE s.source_post_id = ANY(@post_ids::uuid[]) AND s.state <> 'stopped';
+
+-- Series of a brand that still make posts.
+-- name: CountLiveSeries :one
+SELECT count(*) FROM post_series s WHERE s.brand_id = @brand_id AND s.state <> 'stopped'
+  AND EXISTS (SELECT 1 FROM post_occurrences o WHERE o.series_id = s.id AND o.state = 'planned');
+
+-- One creation at a time per brand, so that the limit holds.
+-- name: LockSeriesCreation :exec
+SELECT pg_advisory_xact_lock(hashtextextended('post_series:' || @brand_id::text, 0));

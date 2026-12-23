@@ -17,6 +17,7 @@ import (
 	"github.com/kittithon-p/dream-social/internal/platform/httpx"
 	"github.com/kittithon-p/dream-social/internal/rbac"
 	"github.com/kittithon-p/dream-social/internal/scheduling"
+	"github.com/kittithon-p/dream-social/internal/social"
 	"github.com/kittithon-p/dream-social/internal/store"
 	"github.com/kittithon-p/dream-social/internal/workspace"
 )
@@ -43,6 +44,8 @@ type Preview struct {
 	Timezone string          `json:"timezone"`
 	Count    int             `json:"count"`
 	First    []PreviewedTime `json:"first"`
+	// Warnings are codes about the rule as a whole; nothing is refused for them.
+	Warnings []string `json:"warnings"`
 }
 
 // PreviewedTime is one of the first times, with the posting rules it would break today.
@@ -134,7 +137,20 @@ func (s *Service) handlePreview(w http.ResponseWriter, r *http.Request) error {
 	if err != nil {
 		return err
 	}
-	out := Preview{Timezone: zone, Count: len(all), First: []PreviewedTime{}}
+	out := Preview{Timezone: zone, Count: len(all), First: []PreviewedTime{}, Warnings: []string{}}
+	// X refuses, or limits the reach of, texts posted again word for word.
+	if len(all) > 1 {
+		for _, t := range targets {
+			a, err := q.GetSocialAccountByID(ctx, t.SocialAccountID)
+			if err != nil {
+				return err
+			}
+			if a.Provider == social.X {
+				out.Warnings = append(out.Warnings, "x_identical_text")
+				break
+			}
+		}
+	}
 	for _, o := range all[:min(len(all), previewShown)] {
 		p := PreviewedTime{Occurrence: o, Refused: []string{}}
 		for _, t := range targets {
@@ -152,6 +168,10 @@ func (s *Service) handlePreview(w http.ResponseWriter, r *http.Request) error {
 	httpx.Data(w, http.StatusOK, out)
 	return nil
 }
+
+// maxSeriesPerBrand bounds how many recurring posts of one brand still have posts to make: each is work for the
+// scheduler and posts for the approvers every week.
+const maxSeriesPerBrand = 50
 
 func (s *Service) handleCreate(w http.ResponseWriter, r *http.Request) error {
 	var rule Rule
@@ -173,6 +193,14 @@ func (s *Service) handleCreate(w http.ResponseWriter, r *http.Request) error {
 		all, err := s.times(rule, zone)
 		if err != nil {
 			return err
+		}
+		if err := q.LockSeriesCreation(ctx, post.BrandID.String()); err != nil {
+			return err
+		}
+		if n, err := q.CountLiveSeries(ctx, post.BrandID); err != nil {
+			return err
+		} else if n >= maxSeriesPerBrand {
+			return httpx.Coded(http.StatusConflict, "series_limit", map[string]any{"max": maxSeriesPerBrand})
 		}
 		ser, err = q.CreateSeries(ctx, store.CreateSeriesParams{WorkspaceID: access.WorkspaceID, BrandID: post.BrandID, SourcePostID: post.ID, SourceVersionID: v.ID,
 			Timezone: zone, Rule: marshalRule(rule), CreatedBy: p.UserID, MadeByAi: p.IsAIAgent || p.IsMCP()})

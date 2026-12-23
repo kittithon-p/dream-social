@@ -1241,7 +1241,8 @@
       "app_check_failed": "Die Plattform hat diese App-ID und dieses Secret abgelehnt. Prüfen Sie beides und versuchen Sie es erneut.",
       "workspace_apps_off": "Diese Installation erlaubt Arbeitsbereichen keine eigenen Plattform-Apps. Fragen Sie die Person, die sie betreibt.",
       "account_maybe_same": "Das sieht nach „{name}“ aus, früher über eine andere App verbunden. Geben Sie an, ob es dasselbe Konto ist.",
-      "account_maybe_same_hidden": "Dieses Konto ist vielleicht schon in einer Marke verbunden, die Sie nicht sehen. Bitten Sie jemanden mit Zugriff auf alle Marken, es zu verbinden."
+      "account_maybe_same_hidden": "Dieses Konto ist vielleicht schon in einer Marke verbunden, die Sie nicht sehen. Bitten Sie jemanden mit Zugriff auf alle Marken, es zu verbinden.",
+      "series_limit": "Diese Marke hat bereits {max} wiederkehrende Beiträge mit ausstehenden Terminen. Beenden Sie zuerst einen."
     },
     "google": {
       "google_disabled": "Die Google-Anmeldung ist nicht aktiviert.",
@@ -2925,7 +2926,8 @@
       "creator_lost_access": "die einrichtende Person hat keinen Zugriff mehr",
       "source_removed": "der ursprüngliche Beitrag wurde entfernt",
       "plan_limit_reached": "die Tarifgrenze ist erreicht"
-    }
+    },
+    "xIdentical": "X kann einen Beitrag mit exakt demselben Text wie ein früherer ablehnen oder seltener anzeigen."
   },
   "bulk": {
     "select": "{title} auswählen",

@@ -1241,7 +1241,8 @@
       "app_check_failed": "La plataforma rechazó este ID y secreto de aplicación. Revisa ambos e inténtalo de nuevo.",
       "workspace_apps_off": "Esta instalación no permite que los espacios de trabajo usen sus propias aplicaciones. Pregunta a quien la administra.",
       "account_maybe_same": "Parece ser «{name}», conectada antes con otra aplicación. Indica si es la misma cuenta.",
-      "account_maybe_same_hidden": "Puede que esta cuenta ya esté conectada en una marca que no puedes ver. Pide a alguien con acceso a todas las marcas que la conecte."
+      "account_maybe_same_hidden": "Puede que esta cuenta ya esté conectada en una marca que no puedes ver. Pide a alguien con acceso a todas las marcas que la conecte.",
+      "series_limit": "Esta marca ya tiene {max} publicaciones recurrentes con fechas pendientes. Detén una primero."
     },
     "google": {
       "google_disabled": "El acceso con Google no está activado.",
@@ -2925,7 +2926,8 @@
       "creator_lost_access": "quien la configuró perdió el acceso",
       "source_removed": "se eliminó la publicación original",
       "plan_limit_reached": "se alcanzó el límite del plan"
-    }
+    },
+    "xIdentical": "X puede rechazar, o mostrar menos, una publicación con exactamente el mismo texto que otra anterior."
   },
   "bulk": {
     "select": "Seleccionar {title}",

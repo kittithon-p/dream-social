@@ -14,7 +14,7 @@ const seriesSchema = z.object({
   content_changed: z.boolean(),
   occurrences: z.array(occurrenceSchema).optional(),
 })
-const previewSchema = z.object({ timezone: z.string(), count: z.number(), first: z.array(z.object({ local: z.string(), at: z.string(), refused: z.array(z.string()) })) })
+const previewSchema = z.object({ warnings: z.array(z.string()).optional(), timezone: z.string(), count: z.number(), first: z.array(z.object({ local: z.string(), at: z.string(), refused: z.array(z.string()) })) })
 
 export type Series = z.infer<typeof seriesSchema>
 export type SeriesPreview = z.infer<typeof previewSchema>
