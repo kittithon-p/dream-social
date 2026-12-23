@@ -68,6 +68,24 @@ All of it is in `docker-compose.yml`. `migrate` runs once before `api` and exits
 6. **Sign in** at `https://social.example.com`, turn on two-factor sign-in (Settings, Security) and open **Settings, Server setup**: it lists what is still missing.
 7. **Schedule backups** now, see [Backup & Restore](#backup--restore).
 
+## Install with the script
+
+`scripts/ops/install.sh` does the steps of "First installation" for you, on the server itself:
+
+```bash
+git clone https://github.com/kittithon-p/dream-social.git /opt/dream-social && cd /opt/dream-social
+sudo scripts/ops/install.sh --check     # looks only: size, disk, Docker, clock, firewall, ports 80 and 443
+sudo scripts/ops/install.sh             # asks, checks, installs
+```
+
+- Before you run it: the DNS record, and a bucket set up with the three files of `scripts/ops/s3-json.sh <bucket> https://your-domain`.
+- It asks for the domain, your e-mail address, the mail server and the storage. Passwords and keys of the installation are generated and never shown.
+- Before anything starts it checks the DNS record, writes and deletes a test file in the bucket, and sends a test message.
+- It creates the owner account and schedules a daily backup. Real publishing stays off.
+- Running it again is safe: it keeps `.env` and asks only what is still missing.
+- **If another web server already uses ports 80 and 443** (nginx, Caddy, Traefik), Dream Social listens on a local port (or joins that server's Docker network) and the script writes the site to add into `var/install/`. The other server's configuration is not touched. If that server is itself behind Cloudflare, have it pass the visitor's real address on (nginx `real_ip`).
+- It changes nothing else: no packages, firewall rules or other services.
+
 ## Try it on one computer
 
 The same production containers, with stand-ins for the storage and the mail server. Not for a real server.
