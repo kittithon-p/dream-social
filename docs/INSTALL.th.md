@@ -6,7 +6,7 @@
 
 **แค่อยากลองก่อน?** ไม่ต้องมีเซิร์ฟเวอร์หรือโดเมน ดูหัวข้อ "ลองบนเครื่องของคุณ" ใน [README](../README.th.md) มีบัญชีจำลองให้ลองครบทุกขั้นตอนโดยไม่โพสต์ออกไปที่ไหน
 
-> **ทดสอบแค่ไหนแล้ว:** สคริปต์ติดตั้งผ่านการทดสอบใน Ubuntu 24.04 และเคยติดตั้งทั้งระบบด้วย Docker บนคอมพิวเตอร์เครื่องหนึ่ง แต่ยังไม่เคยใช้บนเซิร์ฟเวอร์จริงที่ต่ออินเทอร์เน็ต และยังไม่เคยลองกับ AWS S3 หรือ Cloudflare R2 จริง ถ้าขั้นตอนไหนไม่ตรง แจ้งได้ที่ [Issues](https://github.com/kittithon-p/dream-social/issues)
+> **ทดสอบแค่ไหนแล้ว:** ติดตั้งบนเซิร์ฟเวอร์จริงแล้วหนึ่งเครื่อง (Ubuntu 24.04 อยู่หลัง Traefik ใบรับรอง HTTPS จริง AWS S3 และ Amazon SES) ยังไม่เคยลองแบบไม่มีเว็บเซิร์ฟเวอร์อื่นบนเครื่อง, หลัง nginx จริง, บน Debian และกับ Cloudflare R2 ถ้าขั้นตอนไหนไม่ตรง แจ้งได้ที่ [Issues](https://github.com/kittithon-p/dream-social/issues)
 
 ## 1. เตรียมของให้ครบก่อน
 
@@ -160,7 +160,7 @@ sudo scripts/ops/install.sh
 1. **เก็บกุญแจเข้ารหัสทันที** รัน `sudo grep ENCRYPTION_KEYS .env` แล้วคัดลอกไปไว้ในโปรแกรมจัดการรหัสผ่าน ถ้ากุญแจนี้หาย บัญชีโซเชียลที่เชื่อมไว้จะอ่านไม่ได้อีก แม้มีไฟล์สำรอง
 2. เปิด `https://social.example.com` แล้วเข้าสู่ระบบ
 3. **ตั้งค่า → ความปลอดภัย** เปิดการยืนยันสองขั้นตอน (2FA)
-4. **ตั้งค่า → ตั้งค่าเซิร์ฟเวอร์** ดูว่ายังขาดอะไร
+4. **ตั้งค่า → ตั้งค่าเซิร์ฟเวอร์** ดูว่ายังขาดอะไร ถ้าเตือนเรื่องที่อยู่ของสื่อ ให้ใส่ `CSP_MEDIA_ORIGINS` ใน `.env` แล้วรัน `sudo docker compose up -d` สำหรับ AWS ค่าคือ `https://ชื่อ-bucket.s3.region.amazonaws.com`
 5. **คลังสื่อ** ลองอัปโหลดรูปและวิดีโอสั้นอย่างละไฟล์
 6. **ทีม** เชิญอีเมลอื่นของคุณ แล้วดูว่าอีเมลมาถึง (ดูในสแปมด้วย)
 
@@ -181,12 +181,32 @@ sudo scripts/ops/install.sh
 <a id="backup"></a>
 ### สำรองข้อมูล
 
-สคริปต์ตั้งให้สำรองฐานข้อมูลทุกวันเวลา 02:15 ตามเวลาของเซิร์ฟเวอร์ ไว้ที่ `var/backups/` เก็บ 14 ไฟล์ล่าสุด **ไฟล์เหล่านี้อยู่บนเครื่องเดียวกับระบบ ถ้าเครื่องพังจะหายไปด้วย** ให้คัดลอกไปที่อื่นเป็นประจำ หรือตั้งให้[คัดลอกไป S3 เอง](DEPLOYMENT.th.md)
+สคริปต์ตั้งให้สำรองฐานข้อมูลทุกวันเวลา 02:15 ตามเวลาของเซิร์ฟเวอร์ ไว้ที่ `var/backups/` เก็บ 14 ไฟล์ล่าสุด **ไฟล์เหล่านี้อยู่บนเครื่องเดียวกับระบบ ถ้าเครื่องพังจะหายไปด้วย** ให้ตั้งสำเนานอกเครื่องตามด้านล่าง
 
 ```bash
 sudo scripts/ops/backup.sh                              # สำรองเดี๋ยวนี้
 systemctl list-timers dream-social-backup.timer         # ดูรอบถัดไป
 ```
+
+**ให้คัดลอกไป S3 เองทุกวัน:**
+
+1. สร้าง bucket ที่สองแบบส่วนตัว สำหรับไฟล์สำรองอย่างเดียว ถ้าได้ให้อยู่คนละ Region เปิด *Versioning* และตั้ง lifecycle ให้ไฟล์หมดอายุหลัง 30 วัน
+2. สร้างผู้ใช้ IAM ใหม่ที่ทำได้แค่ `s3:PutObject` ใน bucket นี้ ถ้าเซิร์ฟเวอร์ถูกเจาะ กุญแจนี้จะอ่านหรือลบไฟล์สำรองเก่าไม่ได้
+3. ติดตั้งโปรแกรม `aws` บนเซิร์ฟเวอร์ตาม[คู่มือของ AWS](https://docs.aws.amazon.com/cli/latest/userguide/getting-started-install.html)
+4. ใส่ค่าลงไฟล์ด้วย `sudo nano /etc/dream-social/backup.env`:
+   ```bash
+   BACKUP_S3_URI=s3://ชื่อ-bucket-สำรอง/dream-social
+   AWS_ACCESS_KEY_ID=...
+   AWS_SECRET_ACCESS_KEY=...
+   AWS_DEFAULT_REGION=ap-southeast-1
+   ```
+5. ให้ระบบเตือนถ้าสำเนานอกเครื่องหายไป แล้วลองรันทันที:
+   ```bash
+   sudo sed -i "s/REQUIRE_OFFSITE=0/REQUIRE_OFFSITE=1/" /etc/systemd/system/dream-social-backup.service
+   sudo systemctl daemon-reload
+   sudo systemctl start dream-social-backup.service
+   sudo journalctl -u dream-social-backup.service -n 8        # ต้องเห็น "off-site: t"
+   ```
 
 อย่าเก็บ `ENCRYPTION_KEYS` ไว้ที่เดียวกับไฟล์สำรอง วิธีกู้คืนอยู่ในหัวข้อ Restore ของ [DEPLOYMENT.th.md](DEPLOYMENT.th.md)
 

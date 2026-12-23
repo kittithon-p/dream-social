@@ -6,7 +6,7 @@ This guide takes you from an empty server to a working site. Follow the steps in
 
 **Only want to try it?** You need no server or domain: see "Try it on your computer" in the [README](../README.md). Mock accounts let you go through every step without posting anywhere.
 
-> **How far this is tested:** the installer passes its tests in Ubuntu 24.04, and the complete stack has been installed with Docker on one computer. It has not been used on a real server on the internet yet, nor with the real AWS S3 or Cloudflare R2. If a step does not match, please [open an issue](https://github.com/kittithon-p/dream-social/issues).
+> **How far this is tested:** installed on one real server (Ubuntu 24.04 behind Traefik, a real HTTPS certificate, AWS S3 and Amazon SES). Not yet tried: a server without another web server, a real nginx in front, Debian, and Cloudflare R2. If a step does not match, please [open an issue](https://github.com/kittithon-p/dream-social/issues).
 
 ## 1. Get everything ready
 
@@ -160,7 +160,7 @@ Add it to the configuration of that web server and reload it. With nginx you als
 1. **Save the encryption key now.** Run `sudo grep ENCRYPTION_KEYS .env` and copy the value into your password manager. Without it, connected social accounts can never be read again, even from a backup.
 2. Open `https://social.example.com` and sign in.
 3. **Settings → Security:** turn on two-factor authentication (2FA).
-4. **Settings → Server setup:** see what is still missing.
+4. **Settings → Server setup:** see what is still missing. If it warns about where media comes from, set `CSP_MEDIA_ORIGINS` in `.env` and run `sudo docker compose up -d`. For AWS the value is `https://your-bucket.s3.your-region.amazonaws.com`.
 5. **Media Library:** upload one picture and one short video.
 6. **Team:** invite another address of yours and see that the mail arrives (look in the spam folder too).
 
@@ -181,12 +181,32 @@ To stop everything at once, press Emergency stop on the **Queue** page.
 <a id="backup"></a>
 ### Backups
 
-The script sets up a database backup every day at 02:15 server time, in `var/backups/`, and keeps the newest 14. **These files are on the same server and are lost with it.** Copy them somewhere else regularly, or have them [copied to S3](DEPLOYMENT.md#backup--restore).
+The script sets up a database backup every day at 02:15 server time, in `var/backups/`, and keeps the newest 14. **These files are on the same server and are lost with it.** Set up a copy elsewhere as described below.
 
 ```bash
 sudo scripts/ops/backup.sh                              # back up now
 systemctl list-timers dream-social-backup.timer         # see the next run
 ```
+
+**Copy them to S3 every day:**
+
+1. Create a second, private bucket only for backups, in another region if you can. Turn on *Versioning* and add a lifecycle rule that expires files after 30 days.
+2. Create a new IAM user that may only do `s3:PutObject` in this bucket. If the server is ever broken into, this key can neither read nor delete the older backups.
+3. Install the `aws` program on the server, see [the AWS guide](https://docs.aws.amazon.com/cli/latest/userguide/getting-started-install.html).
+4. Write the settings with `sudo nano /etc/dream-social/backup.env`:
+   ```bash
+   BACKUP_S3_URI=s3://your-backup-bucket/dream-social
+   AWS_ACCESS_KEY_ID=...
+   AWS_SECRET_ACCESS_KEY=...
+   AWS_DEFAULT_REGION=eu-west-1
+   ```
+5. Have a missing copy reported, and try it now:
+   ```bash
+   sudo sed -i "s/REQUIRE_OFFSITE=0/REQUIRE_OFFSITE=1/" /etc/systemd/system/dream-social-backup.service
+   sudo systemctl daemon-reload
+   sudo systemctl start dream-social-backup.service
+   sudo journalctl -u dream-social-backup.service -n 8        # has to say "off-site: t"
+   ```
 
 Do not keep `ENCRYPTION_KEYS` in the same place as the backups. How to restore: [DEPLOYMENT.md](DEPLOYMENT.md#restore).
 

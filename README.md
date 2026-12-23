@@ -4,7 +4,7 @@
 
 Dream Social is a social media manager you host yourself. Write a post once, adapt it for each platform, have it approved, schedule it, and publish it from a web dashboard or through an AI assistant that supports MCP. It works for any number of brands, businesses, creators or teams.
 
-> **Status: in development.** Posting works end to end with a built-in mock platform. The adapters for real platforms are tested against simulated servers only and have never been used with a real account, and publishing to real platforms is switched off by default. Don't rely on it for live accounts yet. [PROGRESS.md](PROGRESS.md) has the details (in Thai).
+> **Status: in development.** Posting works end to end with a built-in mock platform. Bluesky has been tried with a real account; the adapters for the other platforms are tested against simulated servers only. Publishing to real platforms is switched off by default. Don't rely on it for live accounts yet. [PROGRESS.md](PROGRESS.md) has the details (in Thai).
 
 ## What it does
 
@@ -60,7 +60,7 @@ Sign in, create a brand, then add a **mock account** under Social Accounts to tr
 
 ## Run it on a server
 
-**[Install it step by step](docs/INSTALL.md)**: a script checks your server, asks for what it needs, installs everything with HTTPS and sets up daily backups. [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) has the technical details; [docs/OPERATOR_SECURITY.md](docs/OPERATOR_SECURITY.md) covers keys, backups, restore and reporting. Images and videos need S3-compatible storage there. The complete stack has been started in production mode on one computer, but not yet on a real server.
+**[Install it step by step](docs/INSTALL.md)**: a script checks your server, asks for what it needs, installs everything with HTTPS and sets up daily backups. [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) has the technical details; [docs/OPERATOR_SECURITY.md](docs/OPERATOR_SECURITY.md) covers keys, backups, restore and reporting. Images and videos need S3-compatible storage there. It has been installed on one real server so far.
 
 To publish for real you need your own developer app or credentials on each platform ([how to get them](docs/CONNECT_PLATFORMS.md)). You enter the app keys in the web app under Social Accounts and can then connect as many accounts per platform as you like; Bluesky, Mastodon and LINE need no app. Most platforms only accept a public https address. Some, such as Meta and TikTok, review the app first. [docs/SOCIAL_API_MATRIX.md](docs/SOCIAL_API_MATRIX.md) lists what each platform allows and requires. Posting also has to be allowed twice: `ALLOW_REAL_PUBLISHING=true` for the server, and live mode for each account.
 
