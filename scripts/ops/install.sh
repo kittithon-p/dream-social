@@ -15,6 +15,9 @@ cd "$(dirname "$0")/../.."
 ROOT=$PWD
 ENV_FILE=$ROOT/.env
 ETC=${DS_ETC_DIR:-/etc} # tests point this elsewhere
+# The public ports, and the local ones used behind another web server. Only tests change them.
+PUBLIC_HTTP=${DS_PUBLIC_HTTP_PORT:-80}
+PUBLIC_HTTPS=${DS_PUBLIC_HTTPS_PORT:-443}
 MODE=install
 case "${1:-}" in
   --check) MODE=check ;;
@@ -193,6 +196,109 @@ port_user() {
 
 behind_proxy() { [[ $(env_get DS_HTTP_PORT) == 127.0.0.1:* ]]; }
 
+# --- a Traefik that reads container labels ---------------------------------------------------------------------------
+# Only the arguments of the Traefik container are read (never its environment, which may hold secrets), and Traefik
+# itself is never touched.
+traefik_args() { docker inspect -f '{{range .Args}}{{println .}}{{end}}' "$1" 2>/dev/null; }
+
+# find_traefik prints "ID NETWORKMODE" of the Traefik that holds the ports (FRONT) if it reads Docker labels.
+find_traefik() {
+  [[ $FRONT == "process traefik" || $FRONT == container\ *traefik* ]] || return 0
+  local id image mode args
+  for id in $(docker ps -q 2>/dev/null); do
+    read -r image mode < <(docker inspect -f '{{.Config.Image}} {{.HostConfig.NetworkMode}}' "$id" 2>/dev/null) || continue
+    [[ $image == *traefik* ]] || continue
+    if [[ $FRONT == "process traefik" ]]; then
+      [[ $mode == host ]] || continue
+    else
+      [[ $(docker inspect -f '{{.Name}}' "$id" 2>/dev/null) == "/$(awk '{print $2}' <<<"$FRONT")" ]] || continue
+    fi
+    args=$(traefik_args "$id") || continue
+    grep -qiE '^--providers\.docker(=true)?$|^--providers\.docker\.' <<<"$args" || continue
+    grep -qiE '^--providers\.docker=false$' <<<"$args" && continue
+    printf '%s %s' "$id" "$mode"
+    return
+  done
+}
+
+# traefik_entrypoint ARGS prints the name of the entry point that listens on 443.
+traefik_entrypoint() { sed -nE 's|^--[Ee]ntry[Pp]oints\.([^.=]+)\.[Aa]ddress=[^ ]*:'"${DS_TRAEFIK_HTTPS_PORT:-443}"'(/tcp)?$|\1|p' <<<"$1" | head -n 1; }
+# traefik_resolver ARGS prints the certificate resolver when there is exactly one.
+traefik_resolver() {
+  local names
+  names=$(sed -nE 's|^--[Cc]ertificates[Rr]esolvers\.([^.=]+)\..*|\1|p' <<<"$1" | sort -u)
+  [[ $(grep -c . <<<"$names") == 1 ]] && printf '%s' "$names"
+  return 0
+}
+
+# setup_traefik ID NETWORKMODE: Traefik finds this installation by the labels of its caddy container.
+setup_traefik() {
+  local id=$1 mode=$2 args entrypoint resolver network subnet gateway name d join=""
+  args=$(traefik_args "$id")
+  entrypoint=$(traefik_entrypoint "$args")
+  [[ -n $entrypoint ]] || entrypoint=$(read_answer TRAEFIK_ENTRYPOINT "Name of the Traefik entry point for HTTPS (port 443)" websecure)
+  resolver=$(traefik_resolver "$args")
+  [[ -n $resolver ]] || resolver=$(read_answer TRAEFIK_CERTRESOLVER "Name of the Traefik certificate resolver" letsencrypt)
+  [[ $entrypoint =~ ^[A-Za-z0-9_-]+$ && $resolver =~ ^[A-Za-z0-9_-]+$ ]] || die "not a Traefik name: '$entrypoint' '$resolver'"
+  grep -qiE "^--entrypoints\.$entrypoint\.forwardedheaders\.insecure(=true)?$" <<<"$args" &&
+    warn "your Traefik believes the X-Forwarded-For that visitors send (forwardedHeaders.insecure): limits per address can be dodged"
+
+  if [[ $mode == host ]]; then
+    network="$(project)_edge"
+    # Traefik on the host's network connects from the gateway of our edge network, and only that is believed.
+    gateway=$(docker network inspect -f '{{range .IPAM.Config}}{{.Gateway}} {{end}}' "$network" 2>/dev/null | awk '{print $1}') || true
+    if [[ -z $gateway ]]; then
+      subnet=$(env_get DS_EDGE_SUBNET)
+      subnet=${subnet:-172.30.89.0/24}
+      gateway="${subnet%.*}.1"
+    fi
+    env_set DS_FRONT_PROXY "$gateway/32"
+  else
+    # The network Traefik was told to use, else the one it is on; ask only when neither says.
+    network=$(sed -nE 's|^--providers\.docker\.network=(.+)$|\1|p' <<<"$args" | head -n 1)
+    [[ -n $network ]] || network=$(docker inspect -f '{{range $k, $v := .NetworkSettings.Networks}}{{$k}} {{end}}' "$id" 2>/dev/null | tr ' ' '\n' | grep -vxE 'bridge|host|none|[[:space:]]*' | head -n 1) || true
+    [[ -n $network ]] || network=$(read_answer PROXY_NETWORK "Docker network Traefik is on" "")
+    [[ -n $network ]] || die "Traefik is only on Docker's default network: give it a network of its own, then run again"
+    subnet=$(docker network inspect -f '{{range .IPAM.Config}}{{.Subnet}} {{end}}' "$network") || die "no such Docker network: $network"
+    env_set DS_FRONT_PROXY "$(echo $subnet)"
+    join=$network
+  fi
+
+  name=$(project | tr -c 'A-Za-z0-9-' '-')
+  d=$(domain)
+  mkdir -p var
+  {
+    cat <<YML
+# Written by scripts/ops/install.sh: the Traefik on this server finds this installation by these labels.
+services:
+  caddy:
+    labels:
+      - 'traefik.enable=true'
+      - 'traefik.docker.network=$network'
+      - 'traefik.http.routers.$name.rule=Host(\`$d\`)'
+      - 'traefik.http.routers.$name.entrypoints=$entrypoint'
+      - 'traefik.http.routers.$name.tls=true'
+      - 'traefik.http.routers.$name.tls.certresolver=$resolver'
+      - 'traefik.http.routers.$name.service=$name'
+      - 'traefik.http.services.$name.loadbalancer.server.port=80'
+YML
+    if [[ -n $join ]]; then
+      cat <<YML
+    networks:
+      edge: {}
+      frontproxy: {}
+networks:
+  frontproxy:
+    external: true
+    name: $join
+YML
+    fi
+  } >var/compose.proxy.yml
+  add_compose_file
+  env_set DS_FRONT_KIND traefik-labels
+  ok "your Traefik is told about $d by container labels (entry point $entrypoint, resolver $resolver); nothing to add by hand"
+}
+
 FRONT=""
 check_ports() {
   step "Ports 80 and 443"
@@ -201,14 +307,19 @@ check_ports() {
     return
   fi
   local p80 p443
-  p80=$(port_user 80)
-  p443=$(port_user 443)
+  p80=$(port_user "$PUBLIC_HTTP")
+  p443=$(port_user "$PUBLIC_HTTPS")
   if [[ (-z $p80 || $p80 == ours) && (-z $p443 || $p443 == ours) ]]; then
     ok "free for this installation: it gets the certificate itself"
     return
   fi
   FRONT=${p443:-$p80}
   [[ $FRONT == ours ]] && FRONT=$p80
+  if [[ -n $(find_traefik) ]]; then
+    warn "in use by a Traefik that reads Docker labels. Dream Social will run behind it: Traefik picks it up by itself."
+    warn "Traefik is not changed or restarted."
+    return
+  fi
   warn "in use by $FRONT. Dream Social will run behind it on a local port; that server keeps 80 and 443, and you add"
   warn "one site to it (the script writes the text to add). It is not changed."
 }
@@ -299,18 +410,32 @@ write_env() {
   ok "settings are in .env (mode 600). Keep a copy of ENCRYPTION_KEYS away from this server and from the backups."
 }
 
+# add_compose_file adds our own addition after the files already in use.
+add_compose_file() {
+  local current
+  current=$(env_get COMPOSE_FILE)
+  [[ :$current: == *:var/compose.proxy.yml:* ]] || env_set COMPOSE_FILE "${current:-docker-compose.yml}:var/compose.proxy.yml"
+}
+
 # setup_front_proxy keeps this installation off ports 80 and 443 and writes what to add to the server that has them.
 setup_front_proxy() {
-  env_set DS_HTTP_PORT "127.0.0.1:$(free_port 8480)"
-  env_set DS_HTTPS_PORT "127.0.0.1:$(free_port 8443)"
+  env_set DS_HTTP_PORT "127.0.0.1:$(free_port "${DS_LOCAL_HTTP_BASE:-8480}")"
+  env_set DS_HTTPS_PORT "127.0.0.1:$(free_port "${DS_LOCAL_HTTPS_BASE:-8443}")"
   # The front server writes the visitor's address into X-Forwarded-For; nothing else is believed.
   env_set DS_CLIENT_IP_HEADERS X-Forwarded-For
+  local traefik
+  traefik=$(find_traefik)
+  if [[ -n $traefik ]]; then
+    # shellcheck disable=SC2086 # two words: id and network mode
+    setup_traefik $traefik
+    return
+  fi
   local upstream front_net="" subnet
   upstream="http://$(env_get DS_HTTP_PORT)"
   if [[ $FRONT == container\ * ]]; then
     local name
     name=$(awk '{print $2}' <<<"$FRONT")
-    front_net=$(docker inspect -f '{{range $k, $v := .NetworkSettings.Networks}}{{$k}} {{end}}' "$name" 2>/dev/null | tr ' ' '\n' | grep -vxE 'bridge|host|none|' | head -n 1) || true
+    front_net=$(docker inspect -f '{{range $k, $v := .NetworkSettings.Networks}}{{$k}} {{end}}' "$name" 2>/dev/null | tr ' ' '\n' | grep -vxE 'bridge|host|none|[[:space:]]*' | head -n 1) || true
     front_net=$(read_answer PROXY_NETWORK "Docker network the web server '$name' is on" "$front_net")
     [[ -n $front_net ]] || die "the web server runs in a container on no network of its own: give it one, then run again"
     subnet=$(docker network inspect -f '{{range .IPAM.Config}}{{.Subnet}} {{end}}' "$front_net") || die "no such Docker network: $front_net"
@@ -328,7 +453,7 @@ networks:
     external: true
     name: $front_net
 YML
-    env_set COMPOSE_FILE "docker-compose.yml:var/compose.proxy.yml"
+    add_compose_file
     upstream="http://dream-social:80"
   else
     # From the host the connection arrives through Docker's bridge of the edge network.
@@ -588,7 +713,11 @@ schedule_backups() {
 
 summary() {
   step "Done. Please test"
-  say "  1. Open $(env_get APP_URL) $(behind_proxy && echo "(after adding the site to your web server, see var/install/)")"
+  if [[ $(env_get DS_FRONT_KIND) == traefik-labels ]]; then
+    say "  1. Open $(env_get APP_URL) (Traefik gets the certificate at the first visit; give it a minute)"
+  else
+    say "  1. Open $(env_get APP_URL) $(behind_proxy && echo "(after adding the site to your web server, see var/install/)")"
+  fi
   say "  2. Sign in; turn on two-factor sign-in (Settings, Security)."
   say "  3. Settings, Server setup: it lists what is still missing."
   say "  4. Upload a picture and a short video in Media."

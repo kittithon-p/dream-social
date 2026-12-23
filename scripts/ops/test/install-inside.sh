@@ -21,6 +21,10 @@ case "$*" in
   "network inspect "*_edge) exit 1 ;;
   "network ls -q") ;;
   "network inspect -f "*) echo "172.20.0.0/16 " ;;
+  "ps -q") [[ -f /state/traefik-args ]] && echo t1 ;;
+  "inspect -f {{.Config.Image}} "*) echo "traefik:v3.7 $(cat /state/traefik-mode 2>/dev/null)" ;;
+  "inspect -f {{range .Args}}"*) cat /state/traefik-args 2>/dev/null ;;
+  "inspect -f {{.Name}} "*) echo /traefik ;;
   "inspect -f "*) echo "bridge web " ;;
   "ps -q "*) ;;
   "ps --filter publish="*) cat /state/ps 2>/dev/null ;;
@@ -42,7 +46,7 @@ chmod +x /stubs/*
 export PATH=/stubs:$PATH DS_MEMINFO=/state/meminfo DS_ETC_DIR=/state/etc DS_SYSTEMD_RUNTIME=/state DS_WAIT_STEP=0
 
 fresh() { # a fresh checkout of the branch under test
-  cd / && rm -rf /opt/ds /state/etc /state/calls /state/owner /state/ps /state/volume /state/unexpected
+  cd / && rm -rf /opt/ds /state/etc /state/calls /state/owner /state/ps /state/volume /state/unexpected /state/traefik-args /state/traefik-mode
   git -c safe.directory='*' clone -q /src /opt/ds && cp /under-test/*.sh /opt/ds/scripts/ops/ && cp /under-test/Caddyfile /opt/ds/infrastructure/deployment/ && cp /under-test/docker-compose.yml /opt/ds/
   cd /opt/ds || exit 1
   # the backup itself is tested by its own tests
@@ -149,12 +153,46 @@ check "installs behind Traefik" test $code = 0
 check "joins the proxy network" has var/compose.proxy.yml "name: web"
 check "compose reads the addition" test "$(value COMPOSE_FILE)" = docker-compose.yml:var/compose.proxy.yml
 check "upstream by name" has var/install/traefik.yml "http://dream-social:80"
+
+cat >/stubs/ss <<'STUB'
+#!/bin/sh
+case "$*" in *":80"|*":443") echo 'LISTEN 0 511 *:80 *:* users:(("traefik",pid=1,fd=3))';; esac
+STUB
+chmod +x /stubs/ss
+# What a common hosting template runs: Traefik on the host's network that reads Docker labels.
+labelled() { printf '%s
+' --providers.docker=true --providers.docker.exposedbydefault=false --entrypoints.web.address=:80   --entrypoints.websecure.address=:443 --certificatesresolvers.letsencrypt.acme.httpchallenge=true >/state/traefik-args; }
+echo "--- a Traefik on the host network that reads labels"
+fresh; answers; labelled; echo host >/state/traefik-mode
+scripts/ops/install.sh </dev/null >/state/out 2>&1; code=$?
+[[ $code == 0 ]] || cat /state/out
+check "installs behind it" test $code = 0
+check "labels name the site" has var/compose.proxy.yml 'routers.dream-social.rule=Host(`social.test.example`)'
+check "entry point and resolver come from its arguments" has var/compose.proxy.yml 'tls.certresolver=letsencrypt'
+check "Traefik finds it on the edge network" has var/compose.proxy.yml 'traefik.docker.network=dream-social_edge'
+check "no network is joined" hasnt var/compose.proxy.yml 'external: true'
+check "only the gateway is believed" test "$(value DS_FRONT_PROXY)" = 172.30.89.1/32
+check "no site to add by hand" hasnt /state/out "adding the site"
+check "no file snippet" test ! -e var/install/traefik.yml
+cp .env /state/env.first; cp var/compose.proxy.yml /state/proxy.first; forget
+scripts/ops/install.sh </dev/null >/state/out 2>&1; code=$?
+check "second run succeeds" test $code = 0
+check "second run changes nothing" cmp -s .env /state/env.first
+check "second run keeps the labels" cmp -s var/compose.proxy.yml /state/proxy.first
+
+echo "--- a Traefik on its own network that reads labels"
+fresh; answers; labelled; echo web >/state/traefik-mode; echo 'traefik traefik:v3.7' >/state/ps
+scripts/ops/install.sh </dev/null >/state/out 2>&1; code=$?
+[[ $code == 0 ]] || cat /state/out
+check "installs behind it" test $code = 0
+check "joins its network" has var/compose.proxy.yml 'name: web'
+check "labels say which network" has var/compose.proxy.yml 'traefik.docker.network=web'
 rm /stubs/ss
 
 echo "--- only allowed commands"
 cat /state/calls >>/state/all 2>/dev/null
 check "no unexpected docker command" test ! -s /state/unexpected
-bad=$(grep -vE '^(docker (info|version .*|ps (-q )?--filter .*|volume inspect .*|network (inspect|ls) .*|inspect -f .*|compose (version|config -q|build|up -d|exec -T (api /app/api healthcheck .*|postgres psql .*)|run --rm -e BOOTSTRAP_.* api bootstrap))|systemctl (daemon-reload|enable --now dream-social-backup.timer)|timedatectl show .*)$' /state/calls || true)
+bad=$(grep -vE '^(docker (info|version .*|ps( -q)?( --filter .*)?|volume inspect .*|network (inspect|ls) .*|inspect -f .*|compose (version|config -q|build|up -d|exec -T (api /app/api healthcheck .*|postgres psql .*)|run --rm -e BOOTSTRAP_.* api bootstrap))|systemctl (daemon-reload|enable --now dream-social-backup.timer)|timedatectl show .*)$' /state/calls || true)
 check "every command is on the list" test -z "$bad"
 [[ -z $bad ]] || echo "$bad"
 [[ $FAILED == 0 ]] && echo ALL PASS

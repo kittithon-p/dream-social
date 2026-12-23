@@ -143,7 +143,9 @@ Passwords and keys are not shown while you type. The internal passwords of the s
 
 Skip this if Dream Social is the only site on the server.
 
-If nginx, Caddy or Traefik already uses ports 80 and 443, the script leaves it alone and writes what you have to add into `var/install/`:
+**Traefik that reads Docker labels** (the usual hosting template, also with host networking): the script sees it, adds labels to its own container, and there is nothing for you to do. It reads only Traefik's start arguments, and never changes or restarts it. Traefik gets the certificate at the first visit.
+
+**Other web servers:** if nginx, Caddy, or a Traefik without the Docker provider uses ports 80 and 443, the script leaves it alone and writes what you have to add into `var/install/`:
 
 | Web server | File |
 |---|---|
