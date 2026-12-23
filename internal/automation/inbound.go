@@ -8,6 +8,7 @@ import (
 	"encoding/hex"
 	"encoding/json"
 	"io"
+	"log/slog"
 	"net/http"
 	"strings"
 	"time"
@@ -125,10 +126,15 @@ func (s *Service) handleInbound(w http.ResponseWriter, r *http.Request) error {
 		accepted = append(accepted, *a.WebhookSecretPrevEnc)
 	}
 	var stamp string
-	for _, sealed := range accepted {
+	for i, sealed := range accepted {
 		secret, derr := s.Keys.Decrypt(sealed, secretAAD(a.ID))
 		if derr != nil {
-			return derr
+			if i == 0 {
+				return derr
+			}
+			// An unreadable replaced secret must not turn every wrong signature into a server error.
+			slog.WarnContext(ctx, "previous webhook secret cannot be read", "automation", a.ID, "err", derr)
+			break
 		}
 		if stamp, err = integrations.VerifySignature(r.Header.Get("X-DS-Signature"), body, secret, s.Now()); err == nil {
 			break

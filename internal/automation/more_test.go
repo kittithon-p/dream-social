@@ -62,6 +62,10 @@ func TestInboundWebhookTrigger(t *testing.T) {
 	// A day later it does not.
 	f.exec("UPDATE automations SET webhook_secret_prev_expires_at = now() - interval '1 second'")
 	f.env.Raw("POST", url, b2, signed(rule.WebhookSecret, b2, time.Now())).Expect(401)
+	// A replaced secret that cannot be read is skipped: the current one works, a wrong signature is still 401.
+	f.exec("UPDATE automations SET webhook_secret_prev_enc = 'v1:broken', webhook_secret_prev_expires_at = now() + interval '1 hour'")
+	f.env.Raw("POST", url, b2, signed("wrong", b2, time.Now())).Expect(401)
+	f.env.Raw("POST", url, b2, signed(rot.WebhookSecret, b2, time.Now())).Expect(200)
 	// Rotating twice ends a leaked secret at once.
 	again := apitest.Data[automation.DTO](f.o.C.Do("POST", apitest.WS(f.o.WS, "/automations/"+rule.ID.String()+"/webhook-secret"), nil).Expect(200))
 	third := apitest.Data[automation.DTO](f.o.C.Do("POST", apitest.WS(f.o.WS, "/automations/"+rule.ID.String()+"/webhook-secret"), nil).Expect(200))
