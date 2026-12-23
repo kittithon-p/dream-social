@@ -675,7 +675,15 @@
     "failedTitle": "연결에 실패했습니다",
     "backToAccounts": "소셜 계정으로 돌아가기",
     "missingParams": "플랫폼에서 돌아온 정보가 불완전합니다. 연결을 다시 시작하세요.",
-    "expires": "{time}까지 선택하세요"
+    "expires": "{time}까지 선택하세요",
+    "alreadyConnectedTo": "이미 {brand}에 연결됨",
+    "brandOf": "{account}의 브랜드",
+    "sameQuestion": "이미 연결된 “{account}”와 같은 계정인가요?",
+    "sameAnswers": {
+      "same": "예, 같은 계정입니다. 게시물과 설정을 유지합니다. 게시를 다시 켤 때까지 ‘검증만’ 상태로 돌아갑니다.",
+      "separate": "아니요, 다른 계정입니다"
+    },
+    "replacedNotice": "이 계정들은 ‘검증만’ 상태로 돌아갔습니다. 실제 게시를 다시 켤 때까지 예약된 게시물은 실패합니다."
   },
   "oauthConsent": {
     "title": "앱의 {app} 접근 허용",
@@ -2977,6 +2985,138 @@
       "creator_lost_access": "설정한 사람의 접근 권한이 없어졌습니다",
       "source_removed": "원본 게시물이 삭제되었습니다",
       "plan_limit_reached": "요금제 한도에 도달했습니다"
+    }
+  },
+  "platformApps": {
+    "ready": "연결할 수 있음",
+    "readyNoApp": "연결할 수 있습니다. 앱이 필요 없습니다.",
+    "notSetUp": "이 플랫폼의 앱이 아직 설정되지 않았습니다.",
+    "askWho": "아직 설정되지 않았습니다. 모든 브랜드에 접근할 수 있는 워크스페이스 소유자나 관리자가 설정할 수 있습니다.",
+    "connect": "연결",
+    "setUp": "설정하기",
+    "keys": "앱 키",
+    "setUpFor": "{platform} 설정",
+    "brandFor": "새 계정의 브랜드",
+    "title": "{platform} 설정",
+    "intro": "플랫폼마다 한 번만, 거기에 앱을 등록하고 두 키를 여기에 입력하세요. 그런 다음 계정을 원하는 만큼 연결합니다.",
+    "scope": "이 키를 사용할 범위",
+    "scopes": {
+      "workspace": "이 워크스페이스만",
+      "installation": "설치 전체(모든 워크스페이스)"
+    },
+    "openConsole": "{platform} 개발자 페이지 열기",
+    "callback": "리디렉션(콜백) URL로 붙여 넣을 주소",
+    "clientId": "앱 ID(client ID)",
+    "secret": "앱 시크릿(client secret)",
+    "secretHint": "암호화해 저장하며 다시 표시하지 않습니다.",
+    "savedOn": "{date}에 저장됨. 비워 두면 그대로 유지합니다.",
+    "advanced": "추가 설정",
+    "version": "API 버전",
+    "configId": "로그인 구성 ID",
+    "save": "저장하고 확인",
+    "checking": "확인 중…",
+    "checked": "플랫폼이 이 키를 승인했습니다.",
+    "checkLater": "저장했습니다. 첫 계정을 연결할 때 키를 확인합니다.",
+    "reconnectCount": "{count, plural, other {계정 #개가 아직 이전 앱을 사용합니다. 다시 연결하세요.}}",
+    "remove": "키 제거",
+    "removed": "키를 제거했습니다",
+    "removeTitle": "{platform} 키를 제거할까요?",
+    "removeBody": "이 키로는 새 계정을 연결할 수 없습니다. 이미 연결한 계정은 계속 작동합니다.",
+    "connectNow": "{platform} 연결",
+    "unknownPlatform": "이 서버에는 이 플랫폼의 설정 항목이 없습니다.",
+    "sources": {
+      "workspace": "이 워크스페이스의 키를 사용 중입니다.",
+      "installation": "설치 전체의 키를 사용 중입니다. 여기에 직접 입력하면 이 워크스페이스에서는 대체됩니다.",
+      "environment": "서버 설정의 키를 사용 중입니다. 여기에 입력하면 대체됩니다."
+    },
+    "genericStep1": "플랫폼의 개발자 페이지를 열고 앱을 만듭니다.",
+    "genericStep2": "아래 주소를 앱의 허용된 리디렉션(콜백) URL로 추가합니다.",
+    "genericStep3": "앱 ID와 시크릿을 아래 칸에 복사합니다.",
+    "addAnother": "{platform} 계정 하나 더 추가",
+    "leavingTitle": "{platform}(으)로 이동하기 전에",
+    "switchLogin": "{platform}은(는) 이 브라우저에 로그인된 계정을 연결합니다. 다른 계정을 추가하려면 먼저 {platform}에서 로그아웃하거나 비공개 창을 사용하세요.",
+    "continueTo": "{platform}(으)로 계속",
+    "retired": "이 계정은 교체된 이전 앱을 아직 사용합니다.",
+    "reconnect": "다시 연결",
+    "needsHttps": "이 주소는 https가 아닙니다. 대부분의 플랫폼이 거부합니다. 공개 https 주소(APP_URL)가 필요합니다.",
+    "keysFor": "{platform} 앱 키",
+    "erase": "{count, plural, =0 {저장된 키도 지웁니다.} other {저장된 키도 지웁니다. 계정 #개를 다시 연결해야 합니다.}}",
+    "unreachable": "저장했습니다. 플랫폼에 연결할 수 없어 키를 아직 확인하지 못했습니다.",
+    "tiktokAudited": "TikTok이 이 앱을 감사함(감사 전에는 게시물이 본인에게만 보임)",
+    "youtubeApproved": "Google이 이 앱의 YouTube 분석 사용을 승인함",
+    "secretDiffers": "여기에 입력한 secret이 달라서 서버 설정의 키로 연결한 계정은 그 키를 그대로 사용합니다."
+  },
+  "platformGuide": {
+    "meta": {
+      "title": "Facebook 및 Instagram",
+      "step1": "Facebook 계정으로 개발자 등록 후 Create App을 누르세요.",
+      "step2": "사용 사례 “Manage everything on your Page”를 선택하고, Instagram도 쓰면 “Manage messaging and content on Instagram”도 선택하세요.",
+      "step3": "Dashboard → 각 사용 사례의 Customize에서 권한을 추가하세요. Facebook: pages_show_list, pages_read_engagement, pages_manage_posts, pages_manage_engagement, pages_manage_metadata, read_insights. Instagram: instagram_basic, instagram_content_publish, instagram_manage_comments, instagram_manage_insights, pages_show_list, pages_read_engagement.",
+      "step4": "Facebook Login for Business → Settings에서 다음 두 리디렉션 주소를 추가하고 저장하세요: {callback}",
+      "step5": "App settings → Basic에서 App ID와 App Secret을 복사해 여기에 붙여 넣으세요.",
+      "step6": "다른 사람의 계정을 연결하기 전에 App roles → Roles에 추가하세요(Tester면 충분합니다). 상대방이 초대를 수락합니다.",
+      "switchLogin": "한 번 로그인으로 여러 페이지를 허용할 수 있으니 모두 선택하세요. 다른 사람이면 먼저 facebook.com에서 로그아웃하거나 비공개 창을 사용하세요."
+    },
+    "threads": {
+      "title": "Threads",
+      "step1": "사용 사례 “Access the Threads API”로 앱을 만드세요.",
+      "step2": "Dashboard → 해당 사용 사례의 Customize에서 권한을 추가하세요: threads_basic, threads_content_publish, threads_manage_replies, threads_read_replies, threads_manage_insights, threads_delete.",
+      "step3": "Threads 설정에 이 리디렉션 주소를 추가하세요: {callback}",
+      "step4": "App settings → Basic에서 Threads App ID와 Threads App secret(Meta App ID가 아님)을 복사해 여기에 붙여 넣으세요.",
+      "step5": "각 프로필을 App roles → Roles에서 Threads Tester로 추가하고, Threads의 Account settings → Website permissions에서 수락하게 하세요.",
+      "switchLogin": "다른 프로필을 연결하려면 먼저 Threads에서 로그아웃하거나 비공개 창을 사용하세요."
+    },
+    "x": {
+      "title": "X",
+      "step1": "X Developer Console에서 앱을 만드세요.",
+      "step2": "OAuth 2.0(유형 Web App)을 켜고 이 콜백 주소를 추가하세요: {callback}",
+      "step3": "Client ID와 Client Secret(한 번만 표시)을 복사해 여기에 붙여 넣으세요.",
+      "step4": "크레딧을 구매하세요. X는 게시물마다 요금을 받습니다(링크가 있으면 더 비쌉니다).",
+      "switchLogin": "다른 계정을 연결하려면 먼저 x.com에서 로그아웃하거나 비공개 창을 사용하세요."
+    },
+    "tiktok": {
+      "title": "TikTok",
+      "step1": "미리 알아 두세요: TikTok 감사를 통과하지 않으면 게시물은 본인에게만 보이며, 감사는 자신의 계정용 도구를 거절합니다.",
+      "step2": "TikTok for Developers에서 Manage apps → Connect an app 후 Login Kit과 Content Posting API(Direct Post)를 추가하세요. Scopes에 user.info.basic, user.info.profile, video.publish, video.list를 추가하세요.",
+      "step3": "Login Kit에 이 리디렉션 URI(https만 가능)를 추가하세요: {callback}",
+      "step4": "시험하려면 Sandbox로 전환하고 Target users에 본인 TikTok 계정을 추가하세요.",
+      "step5": "Client key와 Client secret을 복사해 여기에 붙여 넣으세요.",
+      "switchLogin": "다른 계정을 연결하려면 먼저 tiktok.com에서 로그아웃하거나 비공개 창을 사용하세요."
+    },
+    "youtube": {
+      "title": "YouTube",
+      "step1": "Google Cloud에서 프로젝트를 만들고 YouTube Data API v3를 사용 설정하세요.",
+      "step2": "Google Auth platform을 설정하고(audience는 External) scope youtube.upload, youtube.force-ssl, youtube.readonly를 추가하세요.",
+      "step3": "Audience에서 상태를 In production으로 설정하세요. 그러지 않으면 7일 후 연결이 끊깁니다.",
+      "step4": "Clients → Create Client → Web application에서 이 리디렉션 URI를 지정하세요: {callback}",
+      "step5": "Client ID와 Client secret을 여기에 붙여 넣으세요. 본인이 사용할 때 Google의 “unverified app” 경고는 정상입니다.",
+      "switchLogin": "Google이 사용할 계정을 묻습니다. 다른 계정을 선택하세요."
+    },
+    "linkedin": {
+      "title": "LinkedIn 회사 페이지",
+      "step1": "미리 알아 두세요: 등록된 회사만 이용할 수 있으며 LinkedIn이 신청을 심사합니다.",
+      "step2": "회사 페이지에 연결된 앱을 만들고 페이지의 super admin이 확인하게 하세요.",
+      "step3": "Products에서 Community Management API를 신청하세요.",
+      "step4": "Auth 탭에 이 리디렉션 URL을 추가하세요: {callback}",
+      "step5": "Auth 탭에서 Client ID와 Client Secret을 복사해 여기에 붙여 넣으세요.",
+      "switchLogin": "다른 사람으로 연결하려면 먼저 linkedin.com에서 로그아웃하거나 비공개 창을 사용하세요."
+    },
+    "pinterest": {
+      "title": "Pinterest",
+      "step1": "Pinterest 비즈니스 계정으로 My apps → Connect app을 열고 trial access 승인을 기다리세요.",
+      "step2": "Manage → Configure에서 이 리디렉션 URI를 추가하세요: {callback}",
+      "step3": "app ID와 app secret key를 복사해 여기에 붙여 넣으세요.",
+      "step4": "Standard access로 업그레이드하기 전에는 핀이 본인에게만 보입니다(동영상 데모 필요).",
+      "switchLogin": "다른 계정을 연결하려면 먼저 pinterest.com에서 로그아웃하거나 비공개 창을 사용하세요."
+    },
+    "google_business": {
+      "title": "Google Business Profile",
+      "step1": "미리 알아 두세요: 인증 후 60일이 지난 프로필, 웹사이트, Google의 신청 승인이 필요합니다.",
+      "step2": "Google Cloud 프로젝트를 만들고 project number와 함께 “Application for Basic API Access”를 보내세요.",
+      "step3": "승인 후 Business Profile APIs를 사용 설정하고 동의 화면을 설정하세요(In production). scope business.manage를 추가하세요.",
+      "step4": "Create Client → Web application에서 이 리디렉션 URI를 지정하세요: {callback}",
+      "step5": "Client ID와 Client secret을 여기에 붙여 넣으세요.",
+      "switchLogin": "Google이 사용할 계정을 묻습니다. 다른 계정을 선택하세요."
     }
   }
 }

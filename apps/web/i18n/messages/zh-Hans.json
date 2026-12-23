@@ -675,7 +675,15 @@
     "failedTitle": "连接失败",
     "backToAccounts": "返回社交账号",
     "missingParams": "平台返回的跳转信息不完整。请重新开始连接。",
-    "expires": "请在 {time} 前选择"
+    "expires": "请在 {time} 前选择",
+    "alreadyConnectedTo": "已连接到 {brand}",
+    "brandOf": "{account} 所属品牌",
+    "sameQuestion": "这和已经连接的“{account}”是同一个账号吗？",
+    "sameAnswers": {
+      "same": "是，同一个账号：保留它的帖子和设置。在您重新开启发布之前，它会回到“仅验证”模式。",
+      "separate": "不是，是另一个账号"
+    },
+    "replacedNotice": "这些账号已回到“仅验证”模式。在重新开启真实发布之前，为它们定时的帖子会发布失败。"
   },
   "oauthConsent": {
     "title": "允许应用访问 {app}",
@@ -2977,6 +2985,138 @@
       "creator_lost_access": "设置它的人已无访问权限",
       "source_removed": "原帖子已删除",
       "plan_limit_reached": "已达到套餐上限"
+    }
+  },
+  "platformApps": {
+    "ready": "可以连接",
+    "readyNoApp": "可以连接，无需应用。",
+    "notSetUp": "此平台的应用尚未设置。",
+    "askWho": "尚未设置。工作区中可访问所有品牌的所有者或管理员可以进行设置。",
+    "connect": "连接",
+    "setUp": "设置",
+    "keys": "应用密钥",
+    "setUpFor": "设置 {platform}",
+    "brandFor": "新账号所属品牌",
+    "title": "设置 {platform}",
+    "intro": "每个平台只需一次：在该平台注册一个应用，并在此填入它的两个密钥。之后想连接多少账号都可以。",
+    "scope": "这些密钥用于",
+    "scopes": {
+      "workspace": "仅此工作区",
+      "installation": "整个安装（所有工作区）"
+    },
+    "openConsole": "打开 {platform} 开发者页面",
+    "callback": "要粘贴为重定向（回调）URL 的地址",
+    "clientId": "应用 ID（client ID）",
+    "secret": "应用密钥（client secret）",
+    "secretHint": "加密保存，不会再次显示。",
+    "savedOn": "保存于 {date}。留空则保留原值。",
+    "advanced": "更多设置",
+    "version": "API 版本",
+    "configId": "登录配置 ID",
+    "save": "保存并检查",
+    "checking": "正在检查…",
+    "checked": "平台已接受这些密钥。",
+    "checkLater": "已保存。第一个账号连接时会检查密钥。",
+    "reconnectCount": "{count, plural, other {# 个账号仍在使用旧应用，需要重新连接。}}",
+    "remove": "移除密钥",
+    "removed": "密钥已移除",
+    "removeTitle": "移除 {platform} 的密钥？",
+    "removeBody": "无法再用这些密钥连接新账号。已连接的账号继续可用。",
+    "connectNow": "连接 {platform}",
+    "unknownPlatform": "此服务器没有该平台的设置项。",
+    "sources": {
+      "workspace": "正在使用此工作区的密钥。",
+      "installation": "正在使用整个安装的密钥。在此填入您自己的密钥，即可在此工作区替换它们。",
+      "environment": "正在使用服务器配置中的密钥。在此填入密钥即可替换。"
+    },
+    "genericStep1": "打开该平台的开发者页面并创建应用。",
+    "genericStep2": "将下面的地址添加为应用允许的重定向（回调）URL。",
+    "genericStep3": "把应用 ID 和密钥复制到下面的框中。",
+    "addAnother": "再添加一个 {platform} 账号",
+    "leavingTitle": "前往 {platform} 之前",
+    "switchLogin": "{platform} 会连接此浏览器当前登录的账号。要添加另一个，请先退出 {platform}，或使用无痕窗口。",
+    "continueTo": "继续前往 {platform}",
+    "retired": "此账号仍在使用已被替换的应用。",
+    "reconnect": "重新连接",
+    "needsHttps": "该地址不是 https。大多数平台会拒绝：此安装需要公开的 https 地址（APP_URL）。",
+    "keysFor": "{platform} 的应用密钥",
+    "erase": "{count, plural, =0 {同时删除已保存的密钥。} other {同时删除已保存的密钥。有 # 个账号需要重新连接。}}",
+    "unreachable": "已保存。无法连接平台，因此密钥尚未检查。",
+    "tiktokAudited": "TikTok 已对此应用完成审核（否则帖子只有您自己可见）",
+    "youtubeApproved": "Google 已批准此应用使用 YouTube 数据分析",
+    "secretDiffers": "用服务器设置中的密钥连接的账号仍使用原密钥，因为此处输入的 secret 不同。"
+  },
+  "platformGuide": {
+    "meta": {
+      "title": "Facebook 和 Instagram",
+      "step1": "用您的 Facebook 账号注册为开发者，然后点击 Create App。",
+      "step2": "选择用例“Manage everything on your Page”；如果用 Instagram，还要选“Manage messaging and content on Instagram”。",
+      "step3": "打开 Dashboard → 每个用例的 Customize，添加权限。Facebook：pages_show_list, pages_read_engagement, pages_manage_posts, pages_manage_engagement, pages_manage_metadata, read_insights。Instagram：instagram_basic, instagram_content_publish, instagram_manage_comments, instagram_manage_insights, pages_show_list, pages_read_engagement。",
+      "step4": "在 Facebook Login for Business → Settings 中添加以下两个重定向地址并保存：{callback}",
+      "step5": "从 App settings → Basic 复制 App ID 和 App Secret，粘贴到这里。",
+      "step6": "连接他人账号前，先在 App roles → Roles 中添加对方（Tester 即可）；对方需接受邀请。",
+      "switchLogin": "一次登录可以授权多个主页：全部勾选即可。换另一个人时，请先退出 facebook.com，或使用无痕窗口。"
+    },
+    "threads": {
+      "title": "Threads",
+      "step1": "创建应用，用例选择“Access the Threads API”。",
+      "step2": "打开 Dashboard → 该用例的 Customize，添加权限：threads_basic, threads_content_publish, threads_manage_replies, threads_read_replies, threads_manage_insights, threads_delete。",
+      "step3": "在 Threads 设置中添加此重定向地址：{callback}",
+      "step4": "从 App settings → Basic 复制 Threads App ID 和 Threads App secret（不是 Meta App ID），粘贴到这里。",
+      "step5": "在 App roles → Roles 中把每个主页添加为 Threads Tester；对方在 Threads 的 Account settings → Website permissions 中接受。",
+      "switchLogin": "要连接另一个主页，请先退出 Threads，或使用无痕窗口。"
+    },
+    "x": {
+      "title": "X",
+      "step1": "在 X Developer Console 中创建应用。",
+      "step2": "开启 OAuth 2.0（类型 Web App），并添加此回调地址：{callback}",
+      "step3": "复制 Client ID 和 Client Secret（只显示一次），粘贴到这里。",
+      "step4": "购买额度：X 按每条帖子收费（带链接的帖子更贵）。",
+      "switchLogin": "要连接另一个账号，请先退出 x.com，或使用无痕窗口。"
+    },
+    "tiktok": {
+      "title": "TikTok",
+      "step1": "先要知道：未通过 TikTok 审核时，帖子只有您自己可见；而审核不接受用于自己账号的工具。",
+      "step2": "在 TikTok for Developers 中：Manage apps → Connect an app，然后添加 Login Kit 和 Content Posting API（Direct Post）。在 Scopes 下添加 user.info.basic、user.info.profile、video.publish、video.list。",
+      "step3": "在 Login Kit 中添加此重定向 URI（仅限 https）：{callback}",
+      "step4": "要试用，请切换到 Sandbox，并在 Target users 中添加您的 TikTok 账号。",
+      "step5": "复制 Client key 和 Client secret，粘贴到这里。",
+      "switchLogin": "要连接另一个账号，请先退出 tiktok.com，或使用无痕窗口。"
+    },
+    "youtube": {
+      "title": "YouTube",
+      "step1": "在 Google Cloud 中创建项目并启用 YouTube Data API v3。",
+      "step2": "设置 Google Auth platform（audience 选 External），并添加 scope：youtube.upload、youtube.force-ssl 和 youtube.readonly。",
+      "step3": "在 Audience 中将状态设为 In production，否则连接 7 天后失效。",
+      "step4": "Clients → Create Client → Web application，填入此重定向 URI：{callback}",
+      "step5": "在此粘贴 Client ID 和 Client secret。自己使用时出现 Google 的“unverified app”警告属于正常现象。",
+      "switchLogin": "Google 会询问使用哪个账号，请选择另一个。"
+    },
+    "linkedin": {
+      "title": "LinkedIn 公司主页",
+      "step1": "先要知道：只有注册公司才能获得权限，且 LinkedIn 会审核申请。",
+      "step2": "创建与公司主页关联的应用，并由主页的 super admin 验证。",
+      "step3": "在 Products 下申请 Community Management API。",
+      "step4": "在 Auth 标签页添加此重定向 URL：{callback}",
+      "step5": "从 Auth 标签页复制 Client ID 和 Client Secret，粘贴到这里。",
+      "switchLogin": "要用另一个人连接，请先退出 linkedin.com，或使用无痕窗口。"
+    },
+    "pinterest": {
+      "title": "Pinterest",
+      "step1": "用 Pinterest 企业账号打开 My apps → Connect app，等待试用权限（trial access）。",
+      "step2": "在 Manage → Configure 中添加此重定向 URI：{callback}",
+      "step3": "复制 app ID 和 app secret key，粘贴到这里。",
+      "step4": "升级到 Standard access 之前，Pin 只有您自己可见（需要提交视频演示）。",
+      "switchLogin": "要连接另一个账号，请先退出 pinterest.com，或使用无痕窗口。"
+    },
+    "google_business": {
+      "title": "Google Business Profile",
+      "step1": "先要知道：需要一个已验证满 60 天的商家资料、一个网站，并且 Google 批准您的申请。",
+      "step2": "创建 Google Cloud 项目，附上其 project number 提交“Application for Basic API Access”。",
+      "step3": "获批后启用 Business Profile APIs 并设置授权页面（In production）。添加 scope business.manage。",
+      "step4": "Create Client → Web application，填入此重定向 URI：{callback}",
+      "step5": "在此粘贴 Client ID 和 Client secret。",
+      "switchLogin": "Google 会询问使用哪个账号，请选择另一个。"
     }
   }
 }

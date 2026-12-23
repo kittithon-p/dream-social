@@ -675,7 +675,15 @@
     "failedTitle": "接続に失敗しました",
     "backToAccounts": "SNS アカウントに戻る",
     "missingParams": "プラットフォームからの戻り情報が不完全です。接続をやり直してください。",
-    "expires": "{time} までに選択してください"
+    "expires": "{time} までに選択してください",
+    "alreadyConnectedTo": "{brand} に接続済みです",
+    "brandOf": "{account} のブランド",
+    "sameQuestion": "接続済みの「{account}」と同じアカウントですか？",
+    "sameAnswers": {
+      "same": "はい、同じです。投稿と設定を引き継ぎます。公開を再びオンにするまで「検証のみ」に戻ります。",
+      "separate": "いいえ、別のアカウントです"
+    },
+    "replacedNotice": "これらのアカウントは「検証のみ」に戻りました。実際の公開を再びオンにするまで、予約済みの投稿は失敗します。"
   },
   "oauthConsent": {
     "title": "アプリに {app} へのアクセスを許可",
@@ -2977,6 +2985,138 @@
       "creator_lost_access": "設定した人がアクセスできなくなりました",
       "source_removed": "元の投稿が削除されました",
       "plan_limit_reached": "プランの上限に達しました"
+    }
+  },
+  "platformApps": {
+    "ready": "接続できます",
+    "readyNoApp": "接続できます。アプリは不要です。",
+    "notSetUp": "このプラットフォームのアプリはまだ設定されていません。",
+    "askWho": "まだ設定されていません。すべてのブランドにアクセスできるワークスペースのオーナーか管理者が設定できます。",
+    "connect": "接続",
+    "setUp": "設定する",
+    "keys": "アプリキー",
+    "setUpFor": "{platform} を設定",
+    "brandFor": "新しいアカウントのブランド",
+    "title": "{platform} の設定",
+    "intro": "プラットフォームごとに一度だけ、そこでアプリを登録して2つのキーをここに入力します。あとはアカウントをいくつでも接続できます。",
+    "scope": "このキーを使う範囲",
+    "scopes": {
+      "workspace": "このワークスペースのみ",
+      "installation": "インストール全体（すべてのワークスペース）"
+    },
+    "openConsole": "{platform} の開発者ページを開く",
+    "callback": "リダイレクト（コールバック）URL として貼り付けるアドレス",
+    "clientId": "アプリ ID（client ID）",
+    "secret": "アプリシークレット（client secret）",
+    "secretHint": "暗号化して保存し、再表示はしません。",
+    "savedOn": "{date} に保存。空欄ならそのままです。",
+    "advanced": "詳細設定",
+    "version": "API バージョン",
+    "configId": "ログイン構成 ID",
+    "save": "保存して確認",
+    "checking": "確認中…",
+    "checked": "プラットフォームがこのキーを受け付けました。",
+    "checkLater": "保存しました。キーは最初のアカウントを接続するときに確認されます。",
+    "reconnectCount": "{count, plural, other {# 件のアカウントが古いアプリを使っています。再接続してください。}}",
+    "remove": "キーを削除",
+    "removed": "キーを削除しました",
+    "removeTitle": "{platform} のキーを削除しますか？",
+    "removeBody": "このキーで新しいアカウントは接続できなくなります。接続済みのアカウントはそのまま使えます。",
+    "connectNow": "{platform} を接続",
+    "unknownPlatform": "このサーバーにはこのプラットフォームの設定項目がありません。",
+    "sources": {
+      "workspace": "このワークスペースのキーを使用中です。",
+      "installation": "インストール全体のキーを使用中です。ここに自分のキーを入力すると、このワークスペースでは置き換わります。",
+      "environment": "サーバー設定のキーを使用中です。ここに入力すると置き換わります。"
+    },
+    "genericStep1": "プラットフォームの開発者ページを開き、アプリを作成します。",
+    "genericStep2": "下のアドレスを、アプリの許可されたリダイレクト（コールバック）URL に追加します。",
+    "genericStep3": "アプリ ID とシークレットを下の欄にコピーします。",
+    "addAnother": "{platform} のアカウントをもう1つ追加",
+    "leavingTitle": "{platform} に移動する前に",
+    "switchLogin": "{platform} は、このブラウザでサインイン中のアカウントを接続します。別のアカウントを追加するには、先に {platform} からサインアウトするか、プライベートウィンドウを使ってください。",
+    "continueTo": "{platform} へ進む",
+    "retired": "このアカウントは、置き換えられた古いアプリをまだ使っています。",
+    "reconnect": "再接続",
+    "needsHttps": "このアドレスは https ではありません。ほとんどのプラットフォームは受け付けません。公開の https アドレス（APP_URL）が必要です。",
+    "keysFor": "{platform} のアプリキー",
+    "erase": "{count, plural, =0 {保存されたキーも消去します。} other {保存されたキーも消去します。# 件のアカウントは再接続が必要になります。}}",
+    "unreachable": "保存しました。プラットフォームに接続できなかったため、キーは未確認です。",
+    "tiktokAudited": "TikTok はこのアプリを監査済みです（未監査の場合、投稿は自分だけに表示されます）",
+    "youtubeApproved": "Google はこのアプリの YouTube アナリティクス利用を承認済みです",
+    "secretDiffers": "ここで入力した secret が異なるため、サーバー設定のキーで接続したアカウントはそのキーのままです。"
+  },
+  "platformGuide": {
+    "meta": {
+      "title": "Facebook と Instagram",
+      "step1": "Facebook アカウントで開発者登録し、Create App を押します。",
+      "step2": "ユースケース「Manage everything on your Page」を選び、Instagram も使う場合は「Manage messaging and content on Instagram」も選びます。",
+      "step3": "Dashboard → 各ユースケースの Customize で権限を追加します。Facebook：pages_show_list, pages_read_engagement, pages_manage_posts, pages_manage_engagement, pages_manage_metadata, read_insights。Instagram：instagram_basic, instagram_content_publish, instagram_manage_comments, instagram_manage_insights, pages_show_list, pages_read_engagement。",
+      "step4": "Facebook Login for Business → Settings に次の2つのリダイレクトアドレスを追加して保存します：{callback}",
+      "step5": "App settings → Basic の App ID と App Secret をコピーしてここに貼り付けます。",
+      "step6": "他の人のアカウントを接続する前に、App roles → Roles に追加します（Tester で十分です）。本人が招待を承認します。",
+      "switchLogin": "1回のサインインで複数のページを許可できます。すべてチェックしてください。別の人の場合は、先に facebook.com からサインアウトするか、プライベートウィンドウを使います。"
+    },
+    "threads": {
+      "title": "Threads",
+      "step1": "ユースケース「Access the Threads API」でアプリを作成します。",
+      "step2": "Dashboard → そのユースケースの Customize で権限を追加します：threads_basic, threads_content_publish, threads_manage_replies, threads_read_replies, threads_manage_insights, threads_delete。",
+      "step3": "Threads の設定にこのリダイレクトアドレスを追加します：{callback}",
+      "step4": "App settings → Basic の Threads App ID と Threads App secret（Meta App ID ではありません）をコピーしてここに貼り付けます。",
+      "step5": "各プロフィールを App roles → Roles で Threads Tester として追加し、Threads の Account settings → Website permissions で承認してもらいます。",
+      "switchLogin": "別のプロフィールを接続するには、先に Threads からサインアウトするか、プライベートウィンドウを使います。"
+    },
+    "x": {
+      "title": "X",
+      "step1": "X Developer Console でアプリを作成します。",
+      "step2": "OAuth 2.0（タイプは Web App）をオンにし、このコールバックアドレスを追加します：{callback}",
+      "step3": "Client ID と Client Secret（表示は一度だけ）をコピーしてここに貼り付けます。",
+      "step4": "クレジットを購入します。X は投稿ごとに課金します（リンク付きは高くなります）。",
+      "switchLogin": "別のアカウントを接続するには、先に x.com からサインアウトするか、プライベートウィンドウを使います。"
+    },
+    "tiktok": {
+      "title": "TikTok",
+      "step1": "先に知っておいてください：TikTok の監査を通らないと投稿は自分にしか表示されず、監査は自分のアカウント用のツールを認めません。",
+      "step2": "TikTok for Developers で Manage apps → Connect an app を選び、Login Kit と Content Posting API（Direct Post）を追加します。Scopes に user.info.basic、user.info.profile、video.publish、video.list を追加します。",
+      "step3": "Login Kit にこのリダイレクト URI（https のみ）を追加します：{callback}",
+      "step4": "試すには Sandbox に切り替え、Target users に自分の TikTok アカウントを追加します。",
+      "step5": "Client key と Client secret をコピーしてここに貼り付けます。",
+      "switchLogin": "別のアカウントを接続するには、先に tiktok.com からサインアウトするか、プライベートウィンドウを使います。"
+    },
+    "youtube": {
+      "title": "YouTube",
+      "step1": "Google Cloud でプロジェクトを作成し、YouTube Data API v3 を有効にします。",
+      "step2": "Google Auth platform を設定し（audience は External）、scope youtube.upload、youtube.force-ssl、youtube.readonly を追加します。",
+      "step3": "Audience でステータスを In production にします。そうしないと接続は7日で切れます。",
+      "step4": "Clients → Create Client → Web application で、このリダイレクト URI を指定します：{callback}",
+      "step5": "Client ID と Client secret をここに貼り付けます。自分で使う場合、Google の「unverified app」警告は想定どおりです。",
+      "switchLogin": "Google がどのアカウントを使うか尋ねます。別のアカウントを選びます。"
+    },
+    "linkedin": {
+      "title": "LinkedIn 会社ページ",
+      "step1": "先に知っておいてください：利用できるのは登録済みの企業だけで、LinkedIn が申請を審査します。",
+      "step2": "会社ページに紐づくアプリを作成し、ページの super admin に確認してもらいます。",
+      "step3": "Products で Community Management API を申請します。",
+      "step4": "Auth タブにこのリダイレクト URL を追加します：{callback}",
+      "step5": "Auth タブの Client ID と Client Secret をコピーしてここに貼り付けます。",
+      "switchLogin": "別の人で接続するには、先に linkedin.com からサインアウトするか、プライベートウィンドウを使います。"
+    },
+    "pinterest": {
+      "title": "Pinterest",
+      "step1": "Pinterest のビジネスアカウントで My apps → Connect app を開き、trial access の承認を待ちます。",
+      "step2": "Manage → Configure でこのリダイレクト URI を追加します：{callback}",
+      "step3": "app ID と app secret key をコピーしてここに貼り付けます。",
+      "step4": "Standard access にアップグレードするまで、ピンは自分にしか表示されません（デモ動画が必要です）。",
+      "switchLogin": "別のアカウントを接続するには、先に pinterest.com からサインアウトするか、プライベートウィンドウを使います。"
+    },
+    "google_business": {
+      "title": "Google Business Profile",
+      "step1": "先に知っておいてください：60日以上確認済みのプロフィール、ウェブサイト、そして Google による申請の承認が必要です。",
+      "step2": "Google Cloud プロジェクトを作成し、project number を添えて「Application for Basic API Access」を送ります。",
+      "step3": "承認後、Business Profile APIs を有効にして同意画面を設定します（In production）。scope business.manage を追加します。",
+      "step4": "Create Client → Web application で、このリダイレクト URI を指定します：{callback}",
+      "step5": "Client ID と Client secret をここに貼り付けます。",
+      "switchLogin": "Google がどのアカウントを使うか尋ねます。別のアカウントを選びます。"
     }
   }
 }

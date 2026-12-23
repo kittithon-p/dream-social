@@ -675,7 +675,15 @@
     "failedTitle": "Kết nối thất bại",
     "backToAccounts": "Về Tài khoản mạng xã hội",
     "missingParams": "Thông tin chuyển hướng từ nền tảng không đầy đủ. Hãy kết nối lại từ đầu.",
-    "expires": "Chọn trước {time}"
+    "expires": "Chọn trước {time}",
+    "alreadyConnectedTo": "Đã kết nối với {brand}",
+    "brandOf": "Thương hiệu của {account}",
+    "sameQuestion": "Đây có phải cùng tài khoản “{account}” đã kết nối không?",
+    "sameAnswers": {
+      "same": "Đúng, cùng tài khoản: giữ bài và cài đặt của nó. Tài khoản trở lại “chỉ kiểm tra” cho đến khi bạn bật đăng lại.",
+      "separate": "Không, là tài khoản khác"
+    },
+    "replacedNotice": "Các tài khoản này đã trở lại “chỉ kiểm tra”. Bài đã lên lịch cho chúng sẽ thất bại cho đến khi bật lại đăng thật."
   },
   "oauthConsent": {
     "title": "Cho phép ứng dụng truy cập {app}",
@@ -2977,6 +2985,138 @@
       "creator_lost_access": "người thiết lập không còn quyền truy cập",
       "source_removed": "bài gốc đã bị xóa",
       "plan_limit_reached": "đã đạt giới hạn của gói"
+    }
+  },
+  "platformApps": {
+    "ready": "Sẵn sàng kết nối",
+    "readyNoApp": "Sẵn sàng kết nối. Không cần ứng dụng.",
+    "notSetUp": "Ứng dụng cho nền tảng này chưa được thiết lập.",
+    "askWho": "Chưa thiết lập. Chủ sở hữu hoặc quản trị viên của không gian làm việc (có quyền mọi thương hiệu) có thể thiết lập.",
+    "connect": "Kết nối",
+    "setUp": "Thiết lập",
+    "keys": "Khóa ứng dụng",
+    "setUpFor": "Thiết lập {platform}",
+    "brandFor": "Thương hiệu cho tài khoản mới",
+    "title": "Thiết lập {platform}",
+    "intro": "Mỗi nền tảng chỉ một lần: đăng ký một ứng dụng ở đó và nhập hai khóa vào đây. Sau đó kết nối bao nhiêu tài khoản tùy ý.",
+    "scope": "Dùng các khóa này cho",
+    "scopes": {
+      "workspace": "Chỉ không gian làm việc này",
+      "installation": "Toàn bộ bản cài đặt (mọi không gian làm việc)"
+    },
+    "openConsole": "Mở trang nhà phát triển {platform}",
+    "callback": "Địa chỉ cần dán làm URL chuyển hướng (callback)",
+    "clientId": "ID ứng dụng (client ID)",
+    "secret": "Secret ứng dụng (client secret)",
+    "secretHint": "Được lưu dạng mã hóa và không bao giờ hiện lại.",
+    "savedOn": "Đã lưu ngày {date}. Để trống để giữ nguyên.",
+    "advanced": "Thêm cài đặt",
+    "version": "Phiên bản API",
+    "configId": "ID cấu hình đăng nhập",
+    "save": "Lưu và kiểm tra",
+    "checking": "Đang kiểm tra…",
+    "checked": "Nền tảng đã chấp nhận các khóa này.",
+    "checkLater": "Đã lưu. Khóa được kiểm tra khi kết nối tài khoản đầu tiên.",
+    "reconnectCount": "{count, plural, other {# tài khoản vẫn dùng ứng dụng cũ và cần kết nối lại.}}",
+    "remove": "Gỡ khóa",
+    "removed": "Đã gỡ khóa",
+    "removeTitle": "Gỡ khóa của {platform}?",
+    "removeBody": "Không thể kết nối tài khoản mới bằng các khóa này. Tài khoản đã kết nối vẫn hoạt động.",
+    "connectNow": "Kết nối {platform}",
+    "unknownPlatform": "Máy chủ này không có cài đặt cho nền tảng này.",
+    "sources": {
+      "workspace": "Đang dùng khóa của không gian làm việc này.",
+      "installation": "Đang dùng khóa của toàn bộ bản cài đặt. Nhập khóa riêng ở đây sẽ thay chúng cho không gian này.",
+      "environment": "Đang dùng khóa trong cấu hình máy chủ. Nhập ở đây sẽ thay chúng."
+    },
+    "genericStep1": "Mở trang nhà phát triển của nền tảng và tạo một ứng dụng.",
+    "genericStep2": "Thêm địa chỉ bên dưới làm URL chuyển hướng (callback) được phép của ứng dụng.",
+    "genericStep3": "Sao chép ID ứng dụng và secret vào các ô bên dưới.",
+    "addAnother": "Thêm một tài khoản {platform} nữa",
+    "leavingTitle": "Trước khi đến {platform}",
+    "switchLogin": "{platform} kết nối tài khoản đang đăng nhập trên trình duyệt này. Muốn thêm tài khoản khác, hãy đăng xuất khỏi {platform} trước, hoặc dùng cửa sổ riêng tư.",
+    "continueTo": "Tiếp tục đến {platform}",
+    "retired": "Tài khoản này vẫn dùng ứng dụng đã bị thay.",
+    "reconnect": "Kết nối lại",
+    "needsHttps": "Địa chỉ này không phải https. Phần lớn nền tảng sẽ từ chối: bản cài đặt cần địa chỉ https công khai (APP_URL).",
+    "keysFor": "Khóa ứng dụng của {platform}",
+    "erase": "{count, plural, =0 {Xóa luôn khóa đã lưu.} other {Xóa luôn khóa đã lưu. # tài khoản sẽ phải kết nối lại.}}",
+    "unreachable": "Đã lưu. Không liên hệ được nền tảng nên khóa chưa được kiểm tra.",
+    "tiktokAudited": "TikTok đã kiểm định ứng dụng này (nếu chưa, bài chỉ mình bạn thấy)",
+    "youtubeApproved": "Google đã duyệt ứng dụng này cho phân tích YouTube",
+    "secretDiffers": "Các tài khoản kết nối bằng khóa trong cài đặt máy chủ vẫn dùng khóa đó, vì secret nhập ở đây khác."
+  },
+  "platformGuide": {
+    "meta": {
+      "title": "Facebook và Instagram",
+      "step1": "Đăng ký làm nhà phát triển bằng tài khoản Facebook, rồi bấm Create App.",
+      "step2": "Chọn trường hợp sử dụng “Manage everything on your Page” và, với Instagram, “Manage messaging and content on Instagram”.",
+      "step3": "Mở Dashboard → Customize của từng trường hợp sử dụng và thêm quyền. Facebook: pages_show_list, pages_read_engagement, pages_manage_posts, pages_manage_engagement, pages_manage_metadata, read_insights. Instagram: instagram_basic, instagram_content_publish, instagram_manage_comments, instagram_manage_insights, pages_show_list, pages_read_engagement.",
+      "step4": "Trong Facebook Login for Business → Settings, thêm hai địa chỉ chuyển hướng này và lưu: {callback}",
+      "step5": "Sao chép App ID và App Secret từ App settings → Basic và dán vào đây.",
+      "step6": "Trước khi kết nối người khác, thêm họ tại App roles → Roles (Tester là đủ); họ chấp nhận lời mời.",
+      "switchLogin": "Một lần đăng nhập cấp được nhiều Trang: hãy chọn hết. Với người khác, đăng xuất facebook.com trước hoặc dùng cửa sổ riêng tư."
+    },
+    "threads": {
+      "title": "Threads",
+      "step1": "Tạo ứng dụng với trường hợp sử dụng “Access the Threads API”.",
+      "step2": "Mở Dashboard → Customize của trường hợp sử dụng và thêm quyền: threads_basic, threads_content_publish, threads_manage_replies, threads_read_replies, threads_manage_insights, threads_delete.",
+      "step3": "Thêm địa chỉ chuyển hướng này trong cài đặt Threads: {callback}",
+      "step4": "Sao chép Threads App ID và Threads App secret (không phải Meta App ID) từ App settings → Basic và dán vào đây.",
+      "step5": "Thêm từng hồ sơ tại App roles → Roles làm Threads Tester; họ chấp nhận trong Threads ở Account settings → Website permissions.",
+      "switchLogin": "Để kết nối hồ sơ khác, đăng xuất Threads trước hoặc dùng cửa sổ riêng tư."
+    },
+    "x": {
+      "title": "X",
+      "step1": "Tạo ứng dụng trong X Developer Console.",
+      "step2": "Bật OAuth 2.0 (loại Web App) và thêm địa chỉ callback này: {callback}",
+      "step3": "Sao chép Client ID và Client Secret (chỉ hiện một lần) và dán vào đây.",
+      "step4": "Mua tín dụng: X tính phí cho mỗi bài (bài có liên kết đắt hơn).",
+      "switchLogin": "Để kết nối tài khoản khác, đăng xuất x.com trước hoặc dùng cửa sổ riêng tư."
+    },
+    "tiktok": {
+      "title": "TikTok",
+      "step1": "Cần biết trước: nếu TikTok chưa kiểm định, bài chỉ mình bạn thấy, và kiểm định từ chối công cụ dùng cho tài khoản của chính bạn.",
+      "step2": "Tại TikTok for Developers: Manage apps → Connect an app, rồi thêm Login Kit và Content Posting API (Direct Post). Trong Scopes thêm user.info.basic, user.info.profile, video.publish, video.list.",
+      "step3": "Thêm URI chuyển hướng này trong Login Kit (chỉ https): {callback}",
+      "step4": "Để dùng thử, chuyển sang Sandbox và thêm tài khoản TikTok của bạn tại Target users.",
+      "step5": "Sao chép Client key và Client secret và dán vào đây.",
+      "switchLogin": "Để kết nối tài khoản khác, đăng xuất tiktok.com trước hoặc dùng cửa sổ riêng tư."
+    },
+    "youtube": {
+      "title": "YouTube",
+      "step1": "Trong Google Cloud, tạo dự án và bật YouTube Data API v3.",
+      "step2": "Thiết lập Google Auth platform (audience là External) và thêm các scope youtube.upload, youtube.force-ssl và youtube.readonly.",
+      "step3": "Tại Audience đặt trạng thái là In production, nếu không kết nối sẽ ngừng sau 7 ngày.",
+      "step4": "Clients → Create Client → Web application, với URI chuyển hướng này: {callback}",
+      "step5": "Dán Client ID và Client secret vào đây. Cảnh báo “unverified app” của Google là bình thường khi bạn tự dùng.",
+      "switchLogin": "Google sẽ hỏi dùng tài khoản nào; chọn tài khoản kia."
+    },
+    "linkedin": {
+      "title": "Trang công ty LinkedIn",
+      "step1": "Cần biết trước: chỉ công ty đã đăng ký mới được cấp quyền, và LinkedIn xét duyệt yêu cầu.",
+      "step2": "Tạo ứng dụng liên kết với Trang công ty và để super admin của Trang xác minh.",
+      "step3": "Trong Products, yêu cầu Community Management API.",
+      "step4": "Ở tab Auth, thêm URL chuyển hướng này: {callback}",
+      "step5": "Sao chép Client ID và Client Secret từ tab Auth và dán vào đây.",
+      "switchLogin": "Để kết nối bằng người khác, đăng xuất linkedin.com trước hoặc dùng cửa sổ riêng tư."
+    },
+    "pinterest": {
+      "title": "Pinterest",
+      "step1": "Dùng tài khoản doanh nghiệp Pinterest mở My apps → Connect app và chờ quyền dùng thử (trial access).",
+      "step2": "Trong Manage → Configure, thêm URI chuyển hướng này: {callback}",
+      "step3": "Sao chép app ID và app secret key và dán vào đây.",
+      "step4": "Ghim chỉ mình bạn thấy cho đến khi nâng lên Standard access (cần video minh họa).",
+      "switchLogin": "Để kết nối tài khoản khác, đăng xuất pinterest.com trước hoặc dùng cửa sổ riêng tư."
+    },
+    "google_business": {
+      "title": "Google Business Profile",
+      "step1": "Cần biết trước: cần hồ sơ đã xác minh được 60 ngày, một website và Google chấp thuận yêu cầu của bạn.",
+      "step2": "Tạo dự án Google Cloud và gửi “Application for Basic API Access” kèm project number.",
+      "step3": "Sau khi được duyệt, bật Business Profile APIs và thiết lập màn hình đồng ý (In production). Thêm scope business.manage.",
+      "step4": "Create Client → Web application với URI chuyển hướng này: {callback}",
+      "step5": "Dán Client ID và Client secret vào đây.",
+      "switchLogin": "Google sẽ hỏi dùng tài khoản nào; chọn tài khoản kia."
     }
   }
 }
