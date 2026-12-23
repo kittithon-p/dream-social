@@ -129,5 +129,17 @@
   "notify.series_stopped.title": "โพสต์ซ้ำสิ้นสุดแล้ว",
   "notify.series_stopped.body": "โพสต์ต้นทางถูกลบ จึงไม่สร้างโพสต์เพิ่ม",
   "notify.brand_archived.title": "พักโพสต์ของแบรนด์ที่เก็บถาวร",
-  "notify.brand_archived.body": "พักโพสต์ที่ตั้งเวลาไว้ {count} รายการเพราะแบรนด์ถูกเก็บถาวร เปิดใช้งานแบรนด์อีกครั้ง หรือยกเลิกโพสต์"
+  "notify.brand_archived.body": "พักโพสต์ที่ตั้งเวลาไว้ {count} รายการเพราะแบรนด์ถูกเก็บถาวร เปิดใช้งานแบรนด์อีกครั้ง หรือยกเลิกโพสต์",
+  "digest.subject": "สรุปประจำวันของ {workspace}",
+  "digest.first": "คุณได้รับสรุปนี้ทุกวันเพราะเป็นสมาชิกของ {workspace} ปิดได้ด้วยลิงก์ท้ายอีเมล",
+  "digest.today": "จะออกวันนี้ ({count}):",
+  "digest.waiting": "{count, plural, other {มี # โพสต์รออนุมัติ}}",
+  "digest.failed": "{count, plural, other {ล้มเหลว # ปลายทางใน 24 ชั่วโมงที่ผ่านมา}}",
+  "digest.late": "{count, plural, other {มี # โพสต์สายเกินกำหนดและรอการตัดสินใจ}}",
+  "digest.reconnect": "{count, plural, other {มี # บัญชีต้องเชื่อมต่อใหม่:}}",
+  "digest.notices": "การแจ้งเตือน ({count}):",
+  "digest.more": "และอีก {count} รายการ",
+  "digest.yesterday": "เมื่อวาน: เผยแพร่ {published} ล้มเหลว {failed}",
+  "digest.open": "เปิดดู: {link}",
+  "digest.unsubscribe": "หยุดรับสรุปประจำวัน: {link}"
 }

@@ -329,6 +329,21 @@ type ContentTemplate struct {
 	DeletedAt         *time.Time      `json:"deleted_at"`
 }
 
+type DigestRun struct {
+	WorkspaceID uuid.UUID   `json:"workspace_id"`
+	UserID      uuid.UUID   `json:"user_id"`
+	LocalDate   pgtype.Date `json:"local_date"`
+	Sent        bool        `json:"sent"`
+	CreatedAt   time.Time   `json:"created_at"`
+}
+
+type DigestSetting struct {
+	WorkspaceID uuid.UUID `json:"workspace_id"`
+	UserID      uuid.UUID `json:"user_id"`
+	Enabled     bool      `json:"enabled"`
+	Hour        int16     `json:"hour"`
+}
+
 type HashtagSet struct {
 	ID          uuid.UUID `json:"id"`
 	WorkspaceID uuid.UUID `json:"workspace_id"`
@@ -466,6 +481,15 @@ type Notification struct {
 	ReadAt      *time.Time      `json:"read_at"`
 	EmailedAt   *time.Time      `json:"emailed_at"`
 	CreatedAt   time.Time       `json:"created_at"`
+	Kind        string          `json:"kind"`
+}
+
+type NotificationPreference struct {
+	WorkspaceID uuid.UUID `json:"workspace_id"`
+	UserID      uuid.UUID `json:"user_id"`
+	Kind        string    `json:"kind"`
+	InApp       bool      `json:"in_app"`
+	Email       string    `json:"email"`
 }
 
 type OauthAuthorizationCode struct {

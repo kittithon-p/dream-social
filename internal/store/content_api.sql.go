@@ -40,7 +40,7 @@ func (q *Queries) CountActiveTargetsForAccount(ctx context.Context, socialAccoun
 
 const createNotificationReturning = `-- name: CreateNotificationReturning :one
 INSERT INTO notifications (workspace_id, user_id, brand_id, type, severity, title, body, link_path, data)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) RETURNING id, workspace_id, user_id, brand_id, type, severity, title, body, link_path, data, channels, read_at, emailed_at, created_at
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) RETURNING id, workspace_id, user_id, brand_id, type, severity, title, body, link_path, data, channels, read_at, emailed_at, created_at, kind
 `
 
 type CreateNotificationReturningParams struct {
@@ -83,6 +83,7 @@ func (q *Queries) CreateNotificationReturning(ctx context.Context, arg CreateNot
 		&i.ReadAt,
 		&i.EmailedAt,
 		&i.CreatedAt,
+		&i.Kind,
 	)
 	return i, err
 }

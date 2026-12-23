@@ -74,7 +74,7 @@ func (q *Queries) DeleteNotificationsBefore(ctx context.Context, createdAt time.
 }
 
 const listNotifications = `-- name: ListNotifications :many
-SELECT id, workspace_id, user_id, brand_id, type, severity, title, body, link_path, data, channels, read_at, emailed_at, created_at FROM notifications WHERE workspace_id = $1 AND user_id = $2
+SELECT id, workspace_id, user_id, brand_id, type, severity, title, body, link_path, data, channels, read_at, emailed_at, created_at, kind FROM notifications WHERE workspace_id = $1 AND user_id = $2
   AND (NOT $3::boolean OR read_at IS NULL) ORDER BY created_at DESC LIMIT 100
 `
 
@@ -108,6 +108,7 @@ func (q *Queries) ListNotifications(ctx context.Context, arg ListNotificationsPa
 			&i.ReadAt,
 			&i.EmailedAt,
 			&i.CreatedAt,
+			&i.Kind,
 		); err != nil {
 			return nil, err
 		}
@@ -120,7 +121,7 @@ func (q *Queries) ListNotifications(ctx context.Context, arg ListNotificationsPa
 }
 
 const markNotificationsRead = `-- name: MarkNotificationsRead :execrows
-UPDATE notifications SET read_at = now() WHERE workspace_id = $1 AND user_id = $2 AND read_at IS NULL
+UPDATE notifications SET read_at = now() WHERE 'in_app' = ANY(channels) AND workspace_id = $1 AND user_id = $2 AND read_at IS NULL
   AND ($3::uuid[] IS NULL OR id = ANY($3::uuid[]))
 `
 

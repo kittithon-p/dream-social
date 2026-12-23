@@ -134,6 +134,7 @@ var cannotSucceed = map[string]string{
 	"POST " + wsp + "/integrations/{integrationID}/preview":        "needs Google Sheets",
 	"POST " + wsp + "/integrations/{integrationID}/activate":       "needs Google Sheets",
 	"POST /api/v1/auth/mfa/verify":                                 "needs the second step of a sign-in with 2FA (covered by TestTwoFactorFlow)",
+	"POST /api/v1/unsubscribe":                                     "needs the token of a digest e-mail (covered by TestDigestUnsubscribe)",
 }
 
 // mailToken is the token of the newest e-mail to the address.

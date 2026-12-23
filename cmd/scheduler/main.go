@@ -94,6 +94,7 @@ func run() error {
 		return err
 	})
 	content.Automation.Deferred = true
+	sch.Every("daily_digest", 5*time.Minute, func(ctx context.Context) error { return content.Notifier.SendDigests(ctx, time.Now()) })
 	sch.Every("automation", time.Minute, content.Automation.Tick)
 	sch.Every("post_series", time.Minute, content.Series.Tick)
 	// A retired platform app nothing uses any more is removed with its secret.

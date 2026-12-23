@@ -7,7 +7,7 @@ SELECT * FROM notifications WHERE workspace_id = @workspace_id AND user_id = @us
   AND (NOT @unread_only::boolean OR read_at IS NULL) ORDER BY created_at DESC LIMIT 100;
 
 -- name: MarkNotificationsRead :execrows
-UPDATE notifications SET read_at = now() WHERE workspace_id = @workspace_id AND user_id = @user_id AND read_at IS NULL
+UPDATE notifications SET read_at = now() WHERE 'in_app' = ANY(channels) AND workspace_id = @workspace_id AND user_id = @user_id AND read_at IS NULL
   AND (sqlc.narg(ids)::uuid[] IS NULL OR id = ANY(sqlc.narg(ids)::uuid[]));
 
 -- name: CountUnreadNotifications :one

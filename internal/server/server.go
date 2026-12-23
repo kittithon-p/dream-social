@@ -177,6 +177,8 @@ func New(d Deps) http.Handler {
 	mediaSvc.FileRoutes(r)
 	// Token, registration and metadata endpoints carry their own client authentication: no session cookie, no CSRF.
 	oauthSvc.PublicRoutes(r)
+	// Switching the digest off carries its own sealed token: no session cookie, no CSRF (mail clients post it).
+	notifier.PublicRoutes(r)
 	// The payment provider delivers from few addresses, in bursts: it has a limit of its own.
 	r.Group(func(r chi.Router) {
 		r.Use(limitByIP(d.Limiter, ratelimit.Rule{Name: "webhook_billing", Max: 1200, Window: time.Minute}))

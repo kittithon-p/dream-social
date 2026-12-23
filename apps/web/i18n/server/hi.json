@@ -129,5 +129,17 @@
   "notify.series_stopped.title": "दोहराई जाने वाली पोस्ट समाप्त हुई",
   "notify.series_stopped.body": "मूल पोस्ट हटा दी गई है, इसलिए और पोस्ट नहीं बनेंगी।",
   "notify.brand_archived.title": "संग्रहीत ब्रांड की पोस्ट रोकी गईं",
-  "notify.brand_archived.body": "ब्रांड संग्रहीत होने के कारण {count} निर्धारित पोस्ट रोकी गई हैं। ब्रांड फिर सक्रिय करें या पोस्ट रद्द करें।"
+  "notify.brand_archived.body": "ब्रांड संग्रहीत होने के कारण {count} निर्धारित पोस्ट रोकी गई हैं। ब्रांड फिर सक्रिय करें या पोस्ट रद्द करें।",
+  "digest.subject": "{workspace} का रोज़ाना सार",
+  "digest.first": "आप {workspace} के सदस्य हैं, इसलिए यह सार रोज़ मिलता है। अंत के लिंक से इसे बंद करें।",
+  "digest.today": "आज प्रकाशित होंगी ({count}):",
+  "digest.waiting": "{count, plural, one {# पोस्ट मंज़ूरी की प्रतीक्षा में है।} other {# पोस्ट मंज़ूरी की प्रतीक्षा में हैं।}}",
+  "digest.failed": "{count, plural, one {पिछले 24 घंटों में # गंतव्य विफल हुआ।} other {पिछले 24 घंटों में # गंतव्य विफल हुए।}}",
+  "digest.late": "{count, plural, one {# पोस्ट को देर हो गई है और वह फ़ैसले की प्रतीक्षा में है।} other {# पोस्ट को देर हो गई है और वे फ़ैसले की प्रतीक्षा में हैं।}}",
+  "digest.reconnect": "{count, plural, one {# खाता फिर जोड़ना होगा:} other {# खाते फिर जोड़ने होंगे:}}",
+  "digest.notices": "सूचनाएँ ({count}):",
+  "digest.more": "और {count} अन्य",
+  "digest.yesterday": "कल: {published} प्रकाशित, {failed} विफल।",
+  "digest.open": "खोलें: {link}",
+  "digest.unsubscribe": "यह रोज़ाना सार बंद करें: {link}"
 }

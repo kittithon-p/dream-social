@@ -11,6 +11,7 @@ import (
 	"maps"
 	"net/http"
 	"slices"
+	"strconv"
 	"strings"
 	"time"
 
@@ -111,13 +112,24 @@ func (n *Notifier) Send(ctx context.Context, q *store.Queries, m Message, recipi
 			continue
 		}
 		seen[u] = true
+		kind := KindOf(m.Code, m.Type)
+		pref, chosen, err := preference(ctx, q, m.WorkspaceID, u, kind)
+		if err != nil {
+			return sent, fmt.Errorf("notify: preferences: %w", err)
+		}
 		row, err := q.CreateNotificationReturning(ctx, store.CreateNotificationReturningParams{WorkspaceID: m.WorkspaceID, UserID: u, BrandID: m.BrandID, Type: m.Type,
 			Severity: m.Severity, Title: clip(m.Title, 200), Body: clip(m.Body, 2000), LinkPath: link, Data: data})
 		if err != nil {
 			return sent, fmt.Errorf("notify: create: %w", err)
 		}
 		sent++
-		if m.Severity == SeverityCritical && n.EmailCritical && n.Keys != nil {
+		// The row is kept even when the person does not want to see it: producers count rows to tell only once.
+		if err := q.NotificationSetKind(ctx, store.NotificationSetKindParams{Kind: kind, Channels: pref.channels(), ID: row.ID}); err != nil {
+			return sent, fmt.Errorf("notify: create: %w", err)
+		}
+		// Something critical is mailed at once unless the person has said otherwise for its kind.
+		urgent := pref.Email == EmailNow || (!chosen && m.Severity == SeverityCritical)
+		if urgent && n.EmailCritical && n.Keys != nil {
 			if err := n.email(ctx, q, row, m); err != nil {
 				return sent, err
 			}
@@ -324,6 +336,8 @@ func clip(s string, n int) string {
 func (n *Notifier) Routes(r chi.Router) {
 	r.With(workspace.Require(rbac.PermWorkspaceRead)).Get("/notifications", httpx.Handle(n.handleList))
 	r.With(workspace.Require(rbac.PermWorkspaceRead)).Post("/notifications/read", httpx.Handle(n.handleRead))
+	r.With(workspace.RequireSession, workspace.Require(rbac.PermWorkspaceRead)).Get("/notification-preferences", httpx.Handle(n.handlePreferences))
+	r.With(workspace.RequireSession, workspace.Require(rbac.PermWorkspaceRead)).Put("/notification-preferences", httpx.Handle(n.handleSetPreferences))
 }
 
 // DTO is the API view of a notification.
@@ -331,6 +345,7 @@ type DTO struct {
 	ID        uuid.UUID       `json:"id"`
 	BrandID   *uuid.UUID      `json:"brand_id"`
 	Type      string          `json:"type"`
+	Kind      string          `json:"kind"`
 	Severity  string          `json:"severity"`
 	Title     string          `json:"title"`
 	Body      string          `json:"body"`
@@ -355,34 +370,61 @@ func localized(x store.Notification, locale, zone string) (title, body string) {
 	return x.Title, x.Body
 }
 
+// handleList is a page of the person's notices, newest first. Notices of brands the person cannot see (any more) are
+// left out by the query, so that pages stay full.
 func (n *Notifier) handleList(w http.ResponseWriter, r *http.Request) error {
 	ctx := r.Context()
 	a := identity.AccessFrom(ctx)
 	p := identity.PrincipalFrom(ctx)
-	unread := r.URL.Query().Get("unread") == "true"
+	query := r.URL.Query()
+	arg := store.NotificationPageParams{WorkspaceID: a.WorkspaceID, UserID: p.UserID, UnreadOnly: query.Get("unread") == "true", AllBrands: a.AllBrands, BrandIds: a.BrandIDs, RowLimit: 30}
+	v := httpx.Validation{}
+	if kind := query.Get("kind"); kind != "" {
+		_, ok := kindByName(kind)
+		v.Check(ok, "kind", "unknown kind")
+		arg.Kind = &kind
+	}
+	id := func(name string) *uuid.UUID {
+		raw := query.Get(name)
+		if raw == "" {
+			return nil
+		}
+		u, err := uuid.Parse(raw)
+		v.Check(err == nil, name, "not an id")
+		return &u
+	}
+	arg.BrandID, arg.Before = id("brand_id"), id("before")
+	if raw := query.Get("limit"); raw != "" {
+		l, err := strconv.Atoi(raw)
+		v.Check(err == nil && l >= 1 && l <= 100, "limit", "must be 1-100")
+		arg.RowLimit = int32(l) //nolint:gosec // G115: checked
+	}
+	if err := v.Err(); err != nil {
+		return err
+	}
+	limit := int(arg.RowLimit)
+	arg.RowLimit++ // one more tells whether there is a next page
 	q := store.New(n.Pool)
-	rows, err := q.ListNotifications(ctx, store.ListNotificationsParams{WorkspaceID: a.WorkspaceID, UserID: p.UserID, UnreadOnly: unread})
+	rows, err := q.NotificationPage(ctx, arg)
 	if err != nil {
 		return err
+	}
+	var next *uuid.UUID
+	if len(rows) > limit {
+		rows = rows[:limit]
+		next = &rows[limit-1].ID
 	}
 	out := make([]DTO, 0, len(rows))
-	unreadCount := 0
 	for _, x := range rows {
-		if x.BrandID != nil && !a.CanAccessBrand(*x.BrandID) {
-			continue // brand access may have been narrowed since the notification was created
-		}
-		if x.ReadAt == nil {
-			unreadCount++
-		}
 		title, body := localized(x, p.Locale, p.Timezone)
-		out = append(out, DTO{ID: x.ID, BrandID: x.BrandID, Type: x.Type, Severity: x.Severity, Title: title, Body: body, LinkPath: x.LinkPath, Data: x.Data,
+		out = append(out, DTO{ID: x.ID, BrandID: x.BrandID, Type: x.Type, Kind: x.Kind, Severity: x.Severity, Title: title, Body: body, LinkPath: x.LinkPath, Data: x.Data,
 			ReadAt: x.ReadAt, CreatedAt: x.CreatedAt})
 	}
-	total, err := q.CountUnreadNotifications(ctx, store.CountUnreadNotificationsParams{WorkspaceID: a.WorkspaceID, UserID: p.UserID})
+	unread, err := q.NotificationUnreadVisible(ctx, store.NotificationUnreadVisibleParams{WorkspaceID: a.WorkspaceID, UserID: p.UserID, AllBrands: a.AllBrands, BrandIds: a.BrandIDs})
 	if err != nil {
 		return err
 	}
-	httpx.WriteJSON(w, http.StatusOK, map[string]any{"data": out, "unread_count": max(total, int64(unreadCount))})
+	httpx.WriteJSON(w, http.StatusOK, map[string]any{"data": out, "unread_count": unread, "next_cursor": next})
 	return nil
 }
 

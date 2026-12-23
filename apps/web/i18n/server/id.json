@@ -129,5 +129,17 @@
   "notify.series_stopped.title": "Postingan berulang berakhir",
   "notify.series_stopped.body": "Postingan yang diulang telah dihapus, jadi tidak ada postingan baru.",
   "notify.brand_archived.title": "Postingan merek yang diarsipkan ditahan",
-  "notify.brand_archived.body": "{count} postingan terjadwal ditahan karena merek diarsipkan. Aktifkan lagi mereknya atau batalkan postingannya."
+  "notify.brand_archived.body": "{count} postingan terjadwal ditahan karena merek diarsipkan. Aktifkan lagi mereknya atau batalkan postingannya.",
+  "digest.subject": "Ringkasan harian {workspace}",
+  "digest.first": "Anda menerima ringkasan harian ini karena menjadi anggota {workspace}. Tautan di akhir mematikannya.",
+  "digest.today": "Terbit hari ini ({count}):",
+  "digest.waiting": "{count, plural, other {# postingan menunggu persetujuan.}}",
+  "digest.failed": "{count, plural, other {# tujuan gagal dalam 24 jam terakhir.}}",
+  "digest.late": "{count, plural, other {# postingan terlambat dan menunggu keputusan.}}",
+  "digest.reconnect": "{count, plural, other {# akun perlu dihubungkan lagi:}}",
+  "digest.notices": "Pemberitahuan ({count}):",
+  "digest.more": "dan {count} lainnya",
+  "digest.yesterday": "Kemarin: {published} terbit, {failed} gagal.",
+  "digest.open": "Buka: {link}",
+  "digest.unsubscribe": "Hentikan ringkasan harian ini: {link}"
 }

@@ -129,5 +129,17 @@
   "notify.series_stopped.title": "A recurring post ended",
   "notify.series_stopped.body": "The post it repeats was removed, so no more posts are created.",
   "notify.brand_archived.title": "Posts held for an archived brand",
-  "notify.brand_archived.body": "{count, plural, one {# scheduled post is held} other {# scheduled posts are held}} because the brand was archived. Make it active again, or cancel the posts."
+  "notify.brand_archived.body": "{count, plural, one {# scheduled post is held} other {# scheduled posts are held}} because the brand was archived. Make it active again, or cancel the posts.",
+  "digest.subject": "Daily summary for {workspace}",
+  "digest.first": "You get this daily summary because you are a member of {workspace}. The link at the end switches it off.",
+  "digest.today": "Going out today ({count}):",
+  "digest.waiting": "{count, plural, one {# post is waiting for approval.} other {# posts are waiting for approval.}}",
+  "digest.failed": "{count, plural, one {# destination failed in the last 24 hours.} other {# destinations failed in the last 24 hours.}}",
+  "digest.late": "{count, plural, one {# post is late and waits for a decision.} other {# posts are late and wait for a decision.}}",
+  "digest.reconnect": "{count, plural, one {# account needs to be connected again:} other {# accounts need to be connected again:}}",
+  "digest.notices": "Notices ({count}):",
+  "digest.more": "and {count} more",
+  "digest.yesterday": "Yesterday: {published} published, {failed} failed.",
+  "digest.open": "Open: {link}",
+  "digest.unsubscribe": "Stop this daily summary: {link}"
 }

@@ -6,10 +6,12 @@ import (
 	"crypto/tls"
 	"errors"
 	"fmt"
+	"maps"
 	"mime"
 	"net"
 	"net/mail"
 	"net/smtp"
+	"slices"
 	"strconv"
 	"strings"
 	"sync"
@@ -21,6 +23,8 @@ type Message struct {
 	To      string `json:"to"`
 	Subject string `json:"subject"`
 	Body    string `json:"body"`
+	// Headers are extra header lines (List-Unsubscribe); names and values must be single lines.
+	Headers map[string]string `json:"headers,omitempty"`
 }
 
 // Sender delivers messages.
@@ -99,7 +103,7 @@ func (s *SMTP) Send(ctx context.Context, m Message) error {
 	if err != nil {
 		return err
 	}
-	if _, err := w.Write(Render(s.cfg.From, to.String(), m.Subject, withFooter(m.Body, s.cfg.Footer), time.Now())); err != nil {
+	if _, err := w.Write(Render(s.cfg.From, to.String(), m.Subject, withFooter(m.Body, s.cfg.Footer), time.Now(), m.Headers)); err != nil {
 		return err
 	}
 	if err := w.Close(); err != nil {
@@ -109,12 +113,19 @@ func (s *SMTP) Send(ctx context.Context, m Message) error {
 }
 
 // Render builds an RFC 5322 message with a UTF-8 (Thai-safe) subject and body.
-func Render(from, to, subject, body string, now time.Time) []byte {
+func Render(from, to, subject, body string, now time.Time, headers ...map[string]string) []byte {
 	var b strings.Builder
 	b.WriteString("From: " + from + "\r\n")
 	b.WriteString("To: " + to + "\r\n")
 	b.WriteString("Subject: " + mime.BEncoding.Encode("utf-8", subject) + "\r\n")
 	b.WriteString("Date: " + now.Format(time.RFC1123Z) + "\r\n")
+	for _, h := range headers {
+		for _, name := range slices.Sorted(maps.Keys(h)) {
+			if !strings.ContainsAny(name+h[name], "\r\n") {
+				b.WriteString(name + ": " + h[name] + "\r\n")
+			}
+		}
+	}
 	b.WriteString("MIME-Version: 1.0\r\nContent-Type: text/plain; charset=utf-8\r\nContent-Transfer-Encoding: 8bit\r\n\r\n")
 	b.WriteString(strings.ReplaceAll(strings.ReplaceAll(body, "\r\n", "\n"), "\n", "\r\n"))
 	return []byte(b.String())
