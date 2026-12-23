@@ -1,6 +1,19 @@
 # First trial with a real account
 
-Status: **prepared, not run.** Nothing below has been done against a real platform. It starts only when the owner has made the account and has said in writing that we may post. Bluesky first, Mastodon afterwards. Thai version for the owner: [REAL_ACCOUNT_TRIAL.th.md](REAL_ACCOUNT_TRIAL.th.md).
+Status: **Bluesky done on 2026-12-23**, Mastodon not yet.
+
+**Result for Bluesky** (new account, posts deleted afterwards): steps 1 to 11, 13 and 14 as expected; every post was public exactly once.
+
+| Checked | Result |
+|---|---|
+| Thai, emoji, link, hashtag | unchanged, link and tag can be clicked; about 4 seconds from "publish now" to public |
+| One and four pictures | right order, every alternative text there, no camera data or location in the public files |
+| Video | portrait video was first shown cropped to a square, because its size was not sent; fixed (sizes are read from the file) and repeated successfully |
+| Scheduled | public 5 seconds after the planned time |
+| First comment, delete | comment under the post; deleting in the app removed both |
+| Lost answer | found by itself after about 2.5 minutes, no second copy |
+| Metrics | first values one hour after publishing |
+| Not tried | step 12, reconnecting after the app password was revoked |
 
 ## 1. What the owner does
 
