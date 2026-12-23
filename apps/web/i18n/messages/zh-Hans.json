@@ -2905,6 +2905,20 @@
         "title": "退回草稿",
         "body": "不发送任何迟到的帖子。由您检查后重新定时。"
       }
+    },
+    "counts": {
+      "spread": "{count, plural, =0 {没有任何目标获得新时间。} other {# 个发布目标获得新时间。}}",
+      "publish_now": "{count, plural, =0 {现在不发送任何内容。} other {# 个发布目标现在发送。}}",
+      "draft": "{count, plural, =0 {没有帖子退回草稿。} other {# 篇帖子退回草稿。}}",
+      "stay": "{count, plural, other {# 个仍在等待您决定。}}",
+      "onTime": "{count, plural, other {# 个尚未到时间的发布目标保持原时间。}}",
+      "expired": "{count, plural, other {# 个内容已过期，不会发布。}}"
+    },
+    "left": {
+      "waitsForDecision": "{count, plural, other {# 个发布目标仍在等待您决定。}}",
+      "inProgress": "{count, plural, other {# 个发布目标正在发送，保持原状。}}",
+      "noTime": "{count, plural, other {# 个发布目标找不到空闲时间。}}",
+      "delayed": "{count, plural, other {# 个发布目标因发布规则被安排到更晚的时间。}}"
     }
   },
   "overdue": {
@@ -2925,7 +2939,12 @@
     "title": "从 {platform}（{account}）删除此帖子？",
     "body": "帖子将从 {platform} 上对所有人删除。此操作无法撤销。",
     "done": "已从平台删除",
-    "removed": "已从平台删除 {time}"
+    "removed": "已从平台删除 {time}",
+    "mark": "标记为已删除",
+    "markTitle": "将 {account} 的 {platform} 帖子标记为已删除？",
+    "markBody": "当您已经自行在 {platform} 上删除它时使用。现在不会在那里删除任何内容，只是在此记录，且无法撤销。",
+    "marked": "已标记为已删除",
+    "markedRemoved": "由用户标记为已删除 {time}"
   },
   "cancelArticle": {
     "title": "{count, plural, other {本文章有 # 篇帖子在等待发布}}",

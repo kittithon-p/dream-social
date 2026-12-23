@@ -2905,6 +2905,20 @@
         "title": "下書きに戻す",
         "body": "遅れた投稿は送信しません。確認してから予約し直してください。"
       }
+    },
+    "counts": {
+      "spread": "{count, plural, =0 {新しい時刻になるものはありません。} other {# 件の投稿先に新しい時刻が割り当てられます。}}",
+      "publish_now": "{count, plural, =0 {今は何も送信しません。} other {# 件の投稿先に今すぐ送信します。}}",
+      "draft": "{count, plural, =0 {下書きに戻る投稿はありません。} other {# 件の投稿が下書きに戻ります。}}",
+      "stay": "{count, plural, other {# 件は引き続きあなたの判断を待ちます。}}",
+      "onTime": "{count, plural, other {まだ予定時刻前の # 件の投稿先は時刻が変わりません。}}",
+      "expired": "{count, plural, other {# 件は内容の期限が切れているため公開されません。}}"
+    },
+    "left": {
+      "waitsForDecision": "{count, plural, other {# 件の投稿先は引き続きあなたの判断を待っています。}}",
+      "inProgress": "{count, plural, other {# 件の投稿先は送信中のため、そのままにしました。}}",
+      "noTime": "{count, plural, other {# 件の投稿先は空き時間が見つかりませんでした。}}",
+      "delayed": "{count, plural, other {# 件の投稿先は投稿ルールにより後の時刻になります。}}"
     }
   },
   "overdue": {
@@ -2925,7 +2939,12 @@
     "title": "この投稿を {platform}（{account}）から削除しますか？",
     "body": "投稿は {platform} 上から全員に対して削除されます。元に戻せません。",
     "done": "プラットフォームから削除しました",
-    "removed": "プラットフォームから削除済み {time}"
+    "removed": "プラットフォームから削除済み {time}",
+    "mark": "削除済みにする",
+    "markTitle": "{account} の {platform} の投稿を削除済みにしますか？",
+    "markBody": "{platform} で自分ですでに削除した場合に使います。今ここから向こうを削除することはありません。ここに記録するだけで、元に戻せません。",
+    "marked": "削除済みにしました",
+    "markedRemoved": "人の操作により削除済み {time}"
   },
   "cancelArticle": {
     "title": "{count, plural, other {この記事の投稿 # 件が公開待ちです}}",

@@ -2905,6 +2905,20 @@
         "title": "초안으로 되돌리기",
         "body": "늦은 게시물은 보내지 않습니다. 검토한 뒤 다시 예약하세요."
       }
+    },
+    "counts": {
+      "spread": "{count, plural, =0 {새 시간을 받는 항목이 없습니다.} other {게시 대상 #곳이 새 시간을 받습니다.}}",
+      "publish_now": "{count, plural, =0 {지금 보내는 항목이 없습니다.} other {게시 대상 #곳에 지금 보냅니다.}}",
+      "draft": "{count, plural, =0 {초안으로 돌아가는 게시물이 없습니다.} other {게시물 #개가 초안으로 돌아갑니다.}}",
+      "stay": "{count, plural, other {#개는 계속 결정을 기다립니다.}}",
+      "onTime": "{count, plural, other {아직 시간이 되지 않은 게시 대상 #곳은 시간이 유지됩니다.}}",
+      "expired": "{count, plural, other {#개는 콘텐츠가 만료되어 게시되지 않습니다.}}"
+    },
+    "left": {
+      "waitsForDecision": "{count, plural, other {게시 대상 #곳이 여전히 결정을 기다립니다.}}",
+      "inProgress": "{count, plural, other {게시 대상 #곳은 전송 중이어서 그대로 두었습니다.}}",
+      "noTime": "{count, plural, other {게시 대상 #곳은 빈 시간을 찾지 못했습니다.}}",
+      "delayed": "{count, plural, other {게시 대상 #곳은 게시 규칙 때문에 더 늦은 시간을 받습니다.}}"
     }
   },
   "overdue": {
@@ -2925,7 +2939,12 @@
     "title": "{platform}({account})에서 이 게시물을 삭제할까요?",
     "body": "게시물이 {platform}에서 모든 사람에게 삭제됩니다. 되돌릴 수 없습니다.",
     "done": "플랫폼에서 삭제했습니다",
-    "removed": "플랫폼에서 삭제됨 {time}"
+    "removed": "플랫폼에서 삭제됨 {time}",
+    "mark": "삭제됨으로 표시",
+    "markTitle": "{account}의 {platform} 게시물을 삭제됨으로 표시할까요?",
+    "markBody": "{platform}에서 이미 직접 삭제했을 때 사용합니다. 지금 거기에서 삭제되는 것은 없으며 여기에 기록만 하고, 되돌릴 수 없습니다.",
+    "marked": "삭제됨으로 표시했습니다",
+    "markedRemoved": "사람이 삭제됨으로 표시함 {time}"
   },
   "cancelArticle": {
     "title": "{count, plural, other {이 글의 게시물 #개가 대기 중입니다}}",

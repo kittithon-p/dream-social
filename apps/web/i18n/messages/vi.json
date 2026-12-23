@@ -2905,6 +2905,20 @@
         "title": "Đưa về bản nháp",
         "body": "Không gửi bài trễ nào. Bạn xem lại và lên lịch lại."
       }
+    },
+    "counts": {
+      "spread": "{count, plural, =0 {Không có gì nhận giờ mới.} other {# nơi đăng nhận giờ mới.}}",
+      "publish_now": "{count, plural, =0 {Bây giờ không gửi gì.} other {# nơi đăng được gửi ngay.}}",
+      "draft": "{count, plural, =0 {Không bài nào trở về bản nháp.} other {# bài trở về bản nháp.}}",
+      "stay": "{count, plural, other {# vẫn chờ bạn quyết định.}}",
+      "onTime": "{count, plural, other {# nơi đăng chưa đến giờ giữ nguyên giờ.}}",
+      "expired": "{count, plural, other {# có nội dung đã hết hạn và sẽ không được đăng.}}"
+    },
+    "left": {
+      "waitsForDecision": "{count, plural, other {# nơi đăng vẫn chờ bạn quyết định.}}",
+      "inProgress": "{count, plural, other {# nơi đăng đang được gửi nên được giữ nguyên.}}",
+      "noTime": "{count, plural, other {Không tìm được giờ trống cho # nơi đăng.}}",
+      "delayed": "{count, plural, other {# nơi đăng nhận giờ muộn hơn do quy tắc đăng.}}"
     }
   },
   "overdue": {
@@ -2925,7 +2939,12 @@
     "title": "Xóa bài này khỏi {platform} ({account})?",
     "body": "Bài sẽ bị gỡ khỏi {platform} với tất cả mọi người. Không thể hoàn tác.",
     "done": "Đã xóa khỏi nền tảng",
-    "removed": "Đã xóa khỏi nền tảng {time}"
+    "removed": "Đã xóa khỏi nền tảng {time}",
+    "mark": "Đánh dấu đã xóa",
+    "markTitle": "Đánh dấu bài trên {platform} của {account} là đã xóa?",
+    "markBody": "Dùng khi bạn đã tự xóa bài trên {platform}. Bây giờ không xóa gì ở đó; chỉ ghi nhận tại đây và không thể hoàn tác.",
+    "marked": "Đã đánh dấu là đã xóa",
+    "markedRemoved": "Được người dùng đánh dấu đã xóa {time}"
   },
   "cancelArticle": {
     "title": "{count, plural, other {# bài từ bài viết này đang chờ}}",
