@@ -66,6 +66,7 @@ export function useConnectFlow({ registered, brandId, accountCounts }: { registe
       {brandId ? <DirectConnectDialog provider={direct} brandId={brandId} onClose={() => setDirect(null)} /> : null}
       <SetupAppDialog
         family={setup ? familyOf(setup) : null}
+        connectName={setup ? providerLabel(setup) : undefined}
         onClose={() => setSetup(null)}
         onConnect={
           setup && brandId

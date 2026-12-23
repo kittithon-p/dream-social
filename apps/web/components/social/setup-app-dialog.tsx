@@ -35,15 +35,15 @@ export function useGuide(family: string): { title: string | null; steps: string[
 }
 
 /** Guided entry of the keys of a platform app: what to do there, the address to paste, the two keys, check, connect. */
-export function SetupAppDialog({ family, onClose, onConnect }: { family: string | null; onClose: () => void; onConnect?: () => void }) {
+export function SetupAppDialog({ family, onClose, onConnect, connectName }: { family: string | null; onClose: () => void; onConnect?: () => void; connectName?: string }) {
   return (
     <Dialog open={family !== null} onOpenChange={(open) => (open ? undefined : onClose())}>
-      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-xl">{family ? <Setup key={family} family={family} onClose={onClose} onConnect={onConnect} /> : null}</DialogContent>
+      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-xl">{family ? <Setup key={family} family={family} onClose={onClose} onConnect={onConnect} connectName={connectName} /> : null}</DialogContent>
     </Dialog>
   )
 }
 
-function Setup({ family, onClose, onConnect }: { family: string; onClose: () => void; onConnect?: () => void }) {
+function Setup({ family, onClose, onConnect, connectName }: { family: string; onClose: () => void; onConnect?: () => void; connectName?: string }) {
   const { dict, t } = useI18n()
   const { workspaceId, user } = useApp()
   const copy = dict.platformApps
@@ -72,7 +72,8 @@ function Setup({ family, onClose, onConnect }: { family: string; onClose: () => 
       ) : null}
       <ol className="list-decimal space-y-1.5 ps-5 text-sm">
         {guide.steps.map((step, index) => (
-          <li key={index}>{step}</li>
+          // A step may name the address to paste: Meta's one app takes both of its two.
+          <li key={index} className="break-words">{step.replace('{callback}', app?.redirect_uris.join('  ') || '…')}</li>
         ))}
       </ol>
       {CONSOLE_URLS[family] ? (
@@ -86,7 +87,7 @@ function Setup({ family, onClose, onConnect }: { family: string; onClose: () => 
       ) : query.isError ? (
         <ErrorState error={query.error} onRetry={() => void query.refetch()} />
       ) : app ? (
-        <KeysForm key={`${scope}-${app.own?.updated_at ?? ''}`} app={app} scope={scope} name={name} onClose={onClose} onConnect={onConnect} />
+        <KeysForm key={`${scope}-${app.own?.updated_at ?? ''}`} app={app} scope={scope} name={name} connectName={connectName ?? name} onClose={onClose} onConnect={onConnect} />
       ) : (
         <p className="text-sm text-muted-foreground">{copy.unknownPlatform}</p>
       )}
@@ -94,7 +95,7 @@ function Setup({ family, onClose, onConnect }: { family: string; onClose: () => 
   )
 }
 
-function KeysForm({ app, scope, name, onClose, onConnect }: { app: PlatformApp; scope: AppScope; name: string; onClose: () => void; onConnect?: () => void }) {
+function KeysForm({ app, scope, name, connectName, onClose, onConnect }: { app: PlatformApp; scope: AppScope; name: string; connectName: string; onClose: () => void; onConnect?: () => void }) {
   const { dict, t, locale } = useI18n()
   const { workspaceId, user } = useApp()
   const copy = dict.platformApps
@@ -213,7 +214,7 @@ function KeysForm({ app, scope, name, onClose, onConnect }: { app: PlatformApp; 
         {result && onConnect ? (
           <Button type="button" onClick={onConnect}>
             <Plug aria-hidden />
-            {t(copy.connectNow, { platform: name })}
+            {t(copy.connectNow, { platform: connectName })}
           </Button>
         ) : null}
       </div>
