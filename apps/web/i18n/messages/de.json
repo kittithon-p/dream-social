@@ -414,7 +414,7 @@
     "emptyBody": "Noch nichts geplant. Planen Sie im Editor oder aus den Entwürfen.",
     "upcoming": "{count, plural, one {# Beitrag wartet} other {# Beiträge warten}}",
     "noTime": "Kein Zeitpunkt festgelegt",
-    "overdueNote": "Beiträge, die mehr als einen Tag zu spät sind, warten auf deine Entscheidung.",
+    "overdueNote": "Beiträge, die mehr als einen Tag zu spät sind, warten auf Ihre Entscheidung.",
     "brandArchivedPause": "Zurückgehalten, weil die Marke archiviert ist."
   },
   "approvalsPage": {
@@ -659,8 +659,8 @@
     "testAccount": "Testkonto",
     "testAccountNote": "Testkonten veröffentlichen nur innerhalb von {app}. Nichts gelangt auf eine echte Plattform.",
     "healthPause": "Die tägliche Prüfung hat festgestellt, dass dieses Konto nicht mehr veröffentlichen kann.",
-    "broken": "Das Konto kann nicht veröffentlichen, geplante Beiträge warten. Verbinde es neu oder prüfe es jetzt, nachdem du das Problem auf der Plattform behoben hast.",
-    "noDailyCheck": "Keine tägliche Prüfung: Das Lesen dieser Plattform kostet Geld. Prüfe, wenn du sicher sein willst."
+    "broken": "Das Konto kann nicht veröffentlichen, geplante Beiträge warten. Verbinden Sie es neu oder prüfen Sie es jetzt, nachdem Sie das Problem auf der Plattform behoben haben.",
+    "noDailyCheck": "Keine tägliche Prüfung: Das Lesen dieser Plattform kostet Geld. Prüfen Sie, wenn Sie sicher sein wollen."
   },
   "oauthCallback": {
     "title": "{platform}-Konto verbinden",
@@ -766,7 +766,7 @@
   },
   "gettingStarted": {
     "title": "Erste Schritte",
-    "intro": "Vier Schritte bis zu deinem ersten Beitrag.",
+    "intro": "Vier Schritte bis zu Ihrem ersten Beitrag.",
     "done": "Erledigt",
     "mockHint": "Noch keine Plattform-App? Legen Sie ein simuliertes Konto an und probieren Sie alles aus, ohne etwas zu veröffentlichen.",
     "askAdmin": "Bitten Sie einen Administrator des Arbeitsbereichs um diesen Schritt.",
@@ -787,8 +787,8 @@
         "action": "Beitrag schreiben"
       },
       "publish": {
-        "title": "Veröffentliche deinen ersten Beitrag",
-        "body": "Öffne den Beitrag und veröffentliche ihn auf einem Testkonto, um den ganzen Ablauf zu sehen. Verlangt die Marke eine Freigabe, reiche ihn zuerst ein und gib ihn frei.",
+        "title": "Veröffentlichen Sie Ihren ersten Beitrag",
+        "body": "Öffnen Sie den Beitrag und veröffentlichen Sie ihn auf einem Testkonto, um den ganzen Ablauf zu sehen. Verlangt die Marke eine Freigabe, reichen Sie ihn zuerst ein und geben Sie ihn frei.",
         "action": "Meine Entwürfe öffnen",
         "approve": "Prüfen",
         "open": "Beitrag öffnen"
@@ -1106,16 +1106,16 @@
       "sheet_row_bad_date": "Das Datum muss wie 2026-12-31 oder 2026-12-31 18:00 aussehen.",
       "plan_limit_reached": "Tariflimit erreicht: {limit_key, select, brands {Marken} social_accounts {Social-Konten} members {Mitglieder und Einladungen} scheduled_posts_per_month {geplante Beiträge in diesem Monat} storage_bytes {Speicherplatz} ai_usd_per_month {KI-Budget in diesem Monat} api_calls_per_month {API-Anfragen in diesem Monat} owned_free_workspaces {Ihre Arbeitsbereiche ohne Tarif} other {dieses Limit}}.",
       "plan_feature_off": "{feature, select, ai {Der KI-Assistent ist} automation {Die Automatisierung ist} integrations {Inhaltsquellen sind} api_access {Der API-Zugriff ist} other {Diese Funktion ist}} nicht in Ihrem Tarif enthalten.",
-      "billing_subscription_exists": "Dieser Arbeitsbereich hat bereits ein Abonnement. Ändere es im Abrechnungsportal.",
-      "billing_no_customer": "Dieser Arbeitsbereich hat noch kein Abrechnungskonto. Wähle zuerst einen Tarif.",
-      "billing_unavailable": "Der Zahlungsdienst hat nicht geantwortet. Versuche es gleich noch einmal.",
+      "billing_subscription_exists": "Dieser Arbeitsbereich hat bereits ein Abonnement. Ändern Sie es im Abrechnungsportal.",
+      "billing_no_customer": "Dieser Arbeitsbereich hat noch kein Abrechnungskonto. Wählen Sie zuerst einen Tarif.",
+      "billing_unavailable": "Der Zahlungsdienst hat nicht geantwortet. Versuchen Sie es gleich noch einmal.",
       "billing_plan_set_by_operator": "Der Betreiber hat den Tarif dieses Arbeitsbereichs festgelegt, ein anderer Kauf würde nichts ändern.",
-      "bulk_not_processed": "Nicht erledigt: Die Anfrage endete vor diesem Beitrag. Versuche es für die übrigen erneut.",
+      "bulk_not_processed": "Nicht erledigt: Die Anfrage endete vor diesem Beitrag. Versuchen Sie es für die übrigen erneut.",
       "delete_not_published": "Nur ein veröffentlichtes, noch nicht gelöschtes Ziel kann gelöscht werden.",
       "delete_account_gone": "Das Konto dieses Beitrags wurde entfernt, Löschen ist von hier aus nicht möglich.",
-      "delete_unsupported": "Diese Plattform erlaubt Apps kein Löschen. Lösche den Beitrag dort.",
+      "delete_unsupported": "Diese Plattform erlaubt Apps kein Löschen. Löschen Sie den Beitrag dort.",
       "delete_real_disabled": "Echtes Veröffentlichen ist für diesen Server oder das Konto aus, nichts wurde gelöscht.",
-      "delete_reconnect": "Verbinde zuerst das Konto neu und lösche dann den Beitrag.",
+      "delete_reconnect": "Verbinden Sie zuerst das Konto neu und löschen Sie dann den Beitrag.",
       "delete_failed_comment_gone": "Unser erster Kommentar wurde gelöscht, der Beitrag ist aber noch online: {detail}",
       "delete_failed": "Die Plattform hat den Beitrag nicht gelöscht: {detail}",
       "no_webhook": "Diese Quelle hat kein Webhook-Secret.",
@@ -1208,7 +1208,7 @@
       "account_unavailable": "Das Konto {account} wurde deaktiviert oder entfernt.",
       "brand_mismatch": "Das Zielkonto gehört nicht zur selben Marke wie der Beitrag.",
       "no_available_slot": "Für {account} wurde kein freier Zeitpunkt gefunden, der den Regeln entspricht.",
-      "brand_inactive": "Diese Marke ist archiviert. Aktiviere sie wieder, um Beiträge zu erstellen, einzureichen oder zu veröffentlichen.",
+      "brand_inactive": "Diese Marke ist archiviert. Aktivieren Sie sie wieder, um Beiträge zu erstellen, einzureichen oder zu veröffentlichen.",
       "version_superseded": "Der Beitrag wurde bearbeitet. Planen Sie die neue Version, statt die alte erneut zu senden.",
       "invalid_external_url": "Geben Sie den Link zum veröffentlichten Beitrag ein (https://...).",
       "preview_failed": "Die Linkvorschau konnte nicht geladen werden.",
@@ -1238,10 +1238,10 @@
       "webhook_limit": "Ein Arbeitsbereich kann höchstens {max} Ereignis-Webhooks haben.",
       "webhook_disabled": "Dieser Webhook ist abgeschaltet. Schalten Sie ihn zuerst ein.",
       "series_stopped": "Dieser wiederkehrende Beitrag wurde beendet und kann nicht mehr geändert werden.",
-      "app_check_failed": "Die Plattform hat diese App-ID und dieses Secret abgelehnt. Prüfe beides und versuche es erneut.",
-      "workspace_apps_off": "Diese Installation erlaubt Arbeitsbereichen keine eigenen Plattform-Apps. Frag die Person, die sie betreibt.",
-      "account_maybe_same": "Das sieht nach „{name}“ aus, früher über eine andere App verbunden. Gib an, ob es dasselbe Konto ist.",
-      "account_maybe_same_hidden": "Dieses Konto ist vielleicht schon in einer Marke verbunden, die du nicht siehst. Bitte jemanden mit Zugriff auf alle Marken, es zu verbinden."
+      "app_check_failed": "Die Plattform hat diese App-ID und dieses Secret abgelehnt. Prüfen Sie beides und versuchen Sie es erneut.",
+      "workspace_apps_off": "Diese Installation erlaubt Arbeitsbereichen keine eigenen Plattform-Apps. Fragen Sie die Person, die sie betreibt.",
+      "account_maybe_same": "Das sieht nach „{name}“ aus, früher über eine andere App verbunden. Geben Sie an, ob es dasselbe Konto ist.",
+      "account_maybe_same_hidden": "Dieses Konto ist vielleicht schon in einer Marke verbunden, die Sie nicht sehen. Bitten Sie jemanden mit Zugriff auf alle Marken, es zu verbinden."
     },
     "google": {
       "google_disabled": "Die Google-Anmeldung ist nicht aktiviert.",
@@ -1556,7 +1556,7 @@
       },
       "saveBrandFirst": "Speichern Sie zuerst die Marke und fügen Sie dann Websites hinzu."
     },
-    "archiveWarning": "Geplante Beiträge einer archivierten Marke werden zurückgehalten und nicht veröffentlicht. Ist die Marke wieder aktiv, erhalten sie neue Zeiten; mehr als einen Tag überfällige warten auf deine Entscheidung."
+    "archiveWarning": "Geplante Beiträge einer archivierten Marke werden zurückgehalten und nicht veröffentlicht. Ist die Marke wieder aktiv, erhalten sie neue Zeiten; mehr als einen Tag überfällige warten auf Ihre Entscheidung."
   },
   "team": {
     "title": "Team",
@@ -2650,11 +2650,11 @@
   },
   "eventWebhooks": {
     "tab": "Ereignis-Webhooks",
-    "intro": "{app} kann dein eigenes System informieren, wenn etwas passiert: Eine signierte Nachricht wird an deine Adresse gesendet.",
+    "intro": "{app} kann Ihr eigenes System informieren, wenn etwas passiert: Eine signierte Nachricht wird an Ihre Adresse gesendet.",
     "add": "Webhook hinzufügen",
     "formIntro": "Die Adresse erhält für jedes gewählte Ereignis eine signierte POST-Anfrage.",
     "emptyTitle": "Noch keine Ereignis-Webhooks",
-    "emptyBody": "Füge einen hinzu, um deine Website, deinen Chat oder dein Automatisierungstool über deine Beiträge zu informieren.",
+    "emptyBody": "Fügen Sie einen hinzu, um Ihre Website, Ihren Chat oder Ihr Automatisierungstool über Ihre Beiträge zu informieren.",
     "name": "Name",
     "url": "Adresse (URL)",
     "urlHint": "Muss mit https:// beginnen",
@@ -2663,7 +2663,7 @@
     "events": "Zu sendende Ereignisse",
     "create": "Webhook erstellen",
     "secretTitle": "Signaturschlüssel",
-    "secretBody": "Kopiere ihn jetzt. Er wird nur dieses eine Mal angezeigt.",
+    "secretBody": "Kopieren Sie ihn jetzt. Er wird nur dieses eine Mal angezeigt.",
     "signatureNote": "Jede Nachricht wird mit diesem Schlüssel im Header signiert",
     "secretSaved": "Ich habe den Schlüssel gespeichert",
     "deliveries": "Zustellungen",
@@ -2674,13 +2674,13 @@
     "enabled": "Webhook eingeschaltet",
     "rotate": "Neuer Schlüssel",
     "rotateTitle": "Neuen Schlüssel erstellen?",
-    "rotateBody": "24 Stunden lang werden Nachrichten mit dem alten und dem neuen Schlüssel signiert, damit du dein System aktualisieren kannst.",
+    "rotateBody": "24 Stunden lang werden Nachrichten mit dem alten und dem neuen Schlüssel signiert, damit Sie Ihr System aktualisieren können.",
     "delete": "Löschen",
     "deleteTitle": "Diesen Webhook löschen?",
     "deleteBody": "„{name}“ erhält nichts mehr, und das Zustellprotokoll wird entfernt.",
     "deleted": "Webhook gelöscht",
-    "disabledFailing": "Abgeschaltet, weil das Senden immer wieder fehlschlug. Korrigiere die Adresse und schalte ihn ein.",
-    "disabledAccess": "Abgeschaltet, weil die einrichtende Person keinen Zugriff mehr hat. Schalte ihn ein, um ihn zu übernehmen.",
+    "disabledFailing": "Abgeschaltet, weil das Senden immer wieder fehlschlug. Korrigieren Sie die Adresse und schalten Sie ihn ein.",
+    "disabledAccess": "Abgeschaltet, weil die einrichtende Person keinen Zugriff mehr hat. Schalten Sie ihn ein, um ihn zu übernehmen.",
     "failingCount": "{count, plural, one {# fehlgeschlagener Versuch} other {# fehlgeschlagene Versuche}} seit",
     "states": {
       "on": "Ein",
@@ -2696,8 +2696,8 @@
     "redeliver": "Erneut senden",
     "redelivered": "Zum erneuten Senden eingereiht",
     "attemptOk": "Empfangen",
-    "attemptStatus": "Dein Server antwortete mit {status}",
-    "attemptUnreachable": "Dein Server war nicht erreichbar",
+    "attemptStatus": "Ihr Server antwortete mit {status}",
+    "attemptUnreachable": "Ihr Server war nicht erreichbar",
     "noAttempts": "Noch nicht gesendet",
     "payload": "Inhalt der Nachricht",
     "refresh": "Aktualisieren",
@@ -2712,7 +2712,7 @@
   },
   "hashtagSets": {
     "title": "Hashtag-Sets",
-    "hint": "Gespeicherte Hashtag-Gruppen, die du mit einem Klick in Beiträge einfügst.",
+    "hint": "Gespeicherte Hashtag-Gruppen, die Sie mit einem Klick in Beiträge einfügen.",
     "empty": "Noch keine gespeicherten Sets.",
     "add": "Set hinzufügen",
     "name": "Name",
@@ -2727,7 +2727,7 @@
   "setupPage": {
     "tab": "Servereinrichtung",
     "title": "Was auf diesem Server eingerichtet ist",
-    "intro": "Nur die Person, die diese Installation betreibt, sieht diese Seite. Es werden keine Passwörter oder Schlüssel angezeigt. Ändere dies in der Serverumgebung und starte neu.",
+    "intro": "Nur die Person, die diese Installation betreibt, sieht diese Seite. Es werden keine Passwörter oder Schlüssel angezeigt. Ändern Sie dies in der Serverumgebung und starten Sie neu.",
     "address": "Öffentliche Adresse",
     "states": {
       "ok": "Bereit",
@@ -2745,16 +2745,16 @@
     },
     "codes": {
       "ok": "Nichts zu tun.",
-      "local_address": "Die Adresse funktioniert nur auf diesem Rechner. Setze APP_URL auf die Adresse, die die Leute nutzen, damit Links in E-Mails und Plattform-Anmeldungen funktionieren.",
-      "not_https": "Die Adresse nutzt kein https. Setze einen TLS-Proxy vor die Anwendung.",
+      "local_address": "Die Adresse funktioniert nur auf diesem Rechner. Setzen Sie APP_URL auf die Adresse, die die Leute nutzen, damit Links in E-Mails und Plattform-Anmeldungen funktionieren.",
+      "not_https": "Die Adresse nutzt kein https. Setzen Sie einen TLS-Proxy vor die Anwendung.",
       "not_configured": "Nicht eingerichtet. Einladungen, Passwortzurücksetzungen und Hinweise können nicht zugestellt werden.",
       "test_server": "E-Mails gehen an einen Testserver und erreichen niemanden.",
       "unencrypted": "E-Mails werden unverschlüsselt gesendet.",
-      "local_disk": "Dateien liegen auf der Festplatte dieses Servers. Nimm sie in deine Sicherungen auf oder nutze S3-kompatiblen Speicher.",
+      "local_disk": "Dateien liegen auf der Festplatte dieses Servers. Nehmen Sie sie in Ihre Sicherungen auf oder nutzen Sie S3-kompatiblen Speicher.",
       "storage_not_configured": "Objektspeicher ist gewählt, aber kein Bucket eingestellt.",
-      "never": "Noch keine Sicherung erfasst. Plane scripts/ops/backup.sh ein.",
+      "never": "Noch keine Sicherung erfasst. Planen Sie scripts/ops/backup.sh ein.",
       "stale": "Die letzte Sicherung ist älter als zwei Tage.",
-      "same_machine": "Die letzte Sicherung blieb auf diesem Rechner. Kopiere Sicherungen woandershin (BACKUP_S3_URI).",
+      "same_machine": "Die letzte Sicherung blieb auf diesem Rechner. Kopieren Sie Sicherungen woandershin (BACKUP_S3_URI).",
       "not_running": "Kein Prozess läuft, deshalb wird nichts veröffentlicht.",
       "unreachable": "Die Warteschlange des Prozesses konnte nicht geprüft werden.",
       "test_only": "Das Veröffentlichen auf echten Plattformen ist ausgeschaltet. Nur Testkonten veröffentlichen.",
@@ -2762,13 +2762,13 @@
     },
     "lastBackup": "Letzte Sicherung",
     "platforms": "Plattform-Apps",
-    "platformsNote": "Diese Plattformen brauchen eine App, die du bei ihnen registrierst. Die anderen verbinden sich mit den Kontodaten der Nutzer.",
+    "platformsNote": "Diese Plattformen brauchen eine App, die Sie bei ihnen registrieren. Die anderen verbinden sich mit den Kontodaten der Nutzer.",
     "configured": "Schlüssel hinterlegt",
     "notConfigured": "Keine Schlüssel"
   },
   "templates": {
     "title": "Vorlagen",
-    "intro": "Texte, die du immer wieder nutzt. Beginne im Editor einen Beitrag damit.",
+    "intro": "Texte, die Sie immer wieder nutzen. Beginnen Sie im Editor einen Beitrag damit.",
     "use": "Vorlage verwenden",
     "useHint": "Eine Auswahl füllt Text, Hashtags und Texte je Plattform aus.",
     "save": "Als Vorlage speichern",
@@ -2777,8 +2777,8 @@
     "shareAll": "Mit allen Marken teilen",
     "saved": "Vorlage gespeichert",
     "emptyTitle": "Noch keine Vorlagen",
-    "emptyBody": "Speichere einen Beitrag als Vorlage, um ihn wiederzuverwenden.",
-    "replaceTitle": "Deinen Text ersetzen?",
+    "emptyBody": "Speichern Sie einen Beitrag als Vorlage, um ihn wiederzuverwenden.",
+    "replaceTitle": "Ihren Text ersetzen?",
     "replaceBody": "Der geschriebene Text wird durch die Vorlage ersetzt.",
     "replace": "Ersetzen",
     "create": "Neue Vorlage",
@@ -2792,13 +2792,13 @@
   },
   "planPage": {
     "tab": "Tarif",
-    "current": "Dein Tarif: {name}",
+    "current": "Ihr Tarif: {name}",
     "noPlan": "Kein Tarif",
     "sources": {
       "default": "Der Standardtarif dieser Installation.",
       "operator": "Vom Administrator dieser Installation festgelegt.",
-      "subscription": "Aus deinem Abonnement.",
-      "lapsed": "Dein Abonnement ist beendet, daher gilt vorerst dieser Tarif.",
+      "subscription": "Aus Ihrem Abonnement.",
+      "lapsed": "Ihr Abonnement ist beendet, daher gilt vorerst dieser Tarif.",
       "none": "Für diesen Arbeitsbereich gelten keine Grenzen."
     },
     "unlimited": "Dieser Tarif hat keine Grenzen.",
@@ -2835,9 +2835,9 @@
       "paused": "Das Abonnement ist pausiert."
     },
     "banner": {
-      "pastDue": "Die letzte Zahlung ist fehlgeschlagen. Aktualisiere deine Zahlungsdaten, um deinen Tarif zu behalten.",
-      "pastDueUntil": "Die letzte Zahlung ist fehlgeschlagen. Dein Tarif bleibt bis {date}; aktualisiere vorher deine Zahlungsdaten.",
-      "lapsed": "Dein Abonnement ist beendet. Jetzt gilt ein kleinerer Tarif; nichts Vorhandenes wurde entfernt.",
+      "pastDue": "Die letzte Zahlung ist fehlgeschlagen. Aktualisieren Sie Ihre Zahlungsdaten, um Ihren Tarif zu behalten.",
+      "pastDueUntil": "Die letzte Zahlung ist fehlgeschlagen. Ihr Tarif bleibt bis {date}; aktualisieren Sie vorher Ihre Zahlungsdaten.",
+      "lapsed": "Ihr Abonnement ist beendet. Jetzt gilt ein kleinerer Tarif; nichts Vorhandenes wurde entfernt.",
       "action": "Tarif und Abrechnung ansehen"
     },
     "operator": {
@@ -2859,17 +2859,17 @@
       "saved": "Gespeichert",
       "workspaces": "Arbeitsbereiche",
       "search": "Arbeitsbereiche suchen",
-      "override": "Von dir festgelegter Tarif",
+      "override": "Von Ihnen festgelegter Tarif",
       "noOverride": "Keine Festlegung"
     },
-    "featureOff": "Dein Tarif enthält das nicht: {name}."
+    "featureOff": "Ihr Tarif enthält das nicht: {name}."
   },
   "series": {
     "repeat": "Wiederholen",
     "title": "Wiederkehrender Beitrag",
     "hint": "Jeder Termin ist ein eigener Beitrag, der einige Wochen vorher erstellt wird. Er braucht wie jeder Beitrag eine Freigabe.",
     "repeatTitle": "Diesen Beitrag wiederholen",
-    "repeatHint": "Wähle mehrere Termine oder eine Regel mit Ende.",
+    "repeatHint": "Wählen Sie mehrere Termine oder eine Regel mit Ende.",
     "kind": "Wie oft",
     "kinds": {
       "weekly": "Jede Woche",
@@ -2939,12 +2939,12 @@
     "cancelBody": "Sie werden nicht veröffentlicht. Die Beiträge bleiben erhalten.",
     "done": "{count, plural, one {# Beitrag erledigt} other {# Beiträge erledigt}}",
     "failedTitle": "{count, plural, one {# Beitrag wurde nicht geändert} other {# Beiträge wurden nicht geändert}}",
-    "failedBody": "Die anderen wurden bearbeitet. Öffne diese, um zu sehen, was fehlt.",
-    "scheduleHelp": "„In die Warteschlange“ veröffentlicht nacheinander mit den Abständen deiner Veröffentlichungsregeln. „Nächste freie Zeiten“ nutzt die Veröffentlichungszeiten jedes Kontos."
+    "failedBody": "Die anderen wurden bearbeitet. Öffnen Sie diese, um zu sehen, was fehlt.",
+    "scheduleHelp": "„In die Warteschlange“ veröffentlicht nacheinander mit den Abständen Ihrer Veröffentlichungsregeln. „Nächste freie Zeiten“ nutzt die Veröffentlichungszeiten jedes Kontos."
   },
   "resumeDialog": {
     "title": "Veröffentlichung fortsetzen",
-    "body": "Beiträge, deren Zeit während der Pause verstrichen ist, werden so behandelt, wie du wählst.",
+    "body": "Beiträge, deren Zeit während der Pause verstrichen ist, werden so behandelt, wie Sie wählen.",
     "returned": "{count, plural, one {# Beitrag ist wieder ein Entwurf} other {# Beiträge sind wieder Entwürfe}}",
     "options": {
       "spread": {
@@ -2957,23 +2957,23 @@
       },
       "draft": {
         "title": "Zurück zu Entwürfen",
-        "body": "Nichts Überfälliges wird gesendet. Du prüfst und planst neu."
+        "body": "Nichts Überfälliges wird gesendet. Sie prüfen und planen neu."
       }
     }
   },
   "overdue": {
     "newTime": "Neue Zeit geben",
-    "waiting": "Dieser Beitrag ist überfällig und wartet auf deine Entscheidung."
+    "waiting": "Dieser Beitrag ist überfällig und wartet auf Ihre Entscheidung."
   },
   "deletePublished": {
     "comment": {
       "with_post": "Unser erster Kommentar wird vor dem Beitrag ebenfalls gelöscht.",
       "stays": "Unser erster Kommentar lässt sich von hier nicht löschen und bleibt.",
-      "unknown": "Dieser Beitrag sollte einen ersten Kommentar haben, wir haben aber keinen Eintrag dazu. Prüfe auf der Plattform."
+      "unknown": "Dieser Beitrag sollte einen ersten Kommentar haben, wir haben aber keinen Eintrag dazu. Prüfen Sie auf der Plattform."
     },
     "left": {
-      "stays": "Unser erster Kommentar ließ sich nicht löschen und ist noch da. Lösche ihn auf der Plattform.",
-      "unknown": "Zum ersten Kommentar gibt es keinen Eintrag. Prüfe auf der Plattform und lösche ihn dort, falls vorhanden."
+      "stays": "Unser erster Kommentar ließ sich nicht löschen und ist noch da. Löschen Sie ihn auf der Plattform.",
+      "unknown": "Zum ersten Kommentar gibt es keinen Eintrag. Prüfen Sie auf der Plattform und löschen Sie ihn dort, falls vorhanden."
     },
     "action": "Auf {platform} löschen",
     "title": "Diesen Beitrag auf {platform} ({account}) löschen?",
