@@ -142,7 +142,7 @@ Requirement อ้างอิง FR ใน [docs/FUNCTIONAL_REQUIREMENTS.md](do
 ## หลัง release
 
 - ให้คนทำเครื่องหมายว่าโพสต์ถูกลบแล้ว (Facebook, Instagram, Threads อาจไม่ตอบว่า "ไม่พบ")
-- เปรียบเทียบ/กู้คืนเวอร์ชันบนเว็บ, app credential ต่อ Workspace, หน้าแจ้งเตือนและการตั้งค่า, ตัวเลือกช่วงวันที่ของสถิติ
+- เปรียบเทียบ/กู้คืนเวอร์ชันบนเว็บ, หน้าแจ้งเตือนและการตั้งค่า, ตัวเลือกช่วงวันที่ของสถิติ
 - รายการที่เหลือทั้งหมดอยู่ใน [docs/REQUIREMENTS_STATUS.md](docs/REQUIREMENTS_STATUS.md)
 
 ## หลัง release: รายการจากการ review
@@ -162,14 +162,18 @@ Requirement อ้างอิง FR ใน [docs/FUNCTIONAL_REQUIREMENTS.md](do
 | A-09 | การตรวจโพสต์ซ้ำกันสำเนาของชุดเดียวกันเอง | ✅ | `db/queries/posts.sql`: โพสต์ในชุดเดียวกันรวมต้นฉบับซ้ำได้ |
 | A-10 | เตือนว่า X อาจปฏิเสธข้อความที่เหมือนกันทุกตัวอักษร | ⏳ | หน้าตั้งชุดไม่มีคำเตือน |
 | A-11 | ปฏิเสธ ":" ใน `BRAND_NAME` | ✅ | `internal/branding` มี test |
-| A-12 | แนะนำให้ตั้ง `CSP_MEDIA_ORIGINS` บน production | ⏳ | `docs/DEPLOYMENT.md` กล่าวถึงเฉพาะ storage แบบ http |
+| A-12 | แนะนำให้ตั้ง `CSP_MEDIA_ORIGINS` บน production | ✅ | คู่มือติดตั้ง (EN/TH) แนะนำ; หน้า Server setup เตือนเมื่อ production ใช้ S3 แล้วไม่ได้ตั้ง (`TestProductionIsToldToNameItsMediaOrigins`) |
 | A-13 | หน้าชำระเงินใบที่สองหลังเขียนฐานข้อมูลไม่สำเร็จ | 🟡 | ลองใหม่ด้วยแพ็กเกจเดิมได้หน้าเดิม (idempotency key); เลือกแพ็กเกจอื่นอาจได้หน้าที่สองโดยใบแรกยังเปิดอยู่ |
 | A-14 | ตัวอักษรศูนย์ (zero byte) ใน webhook ของกฎอัตโนมัติ | ✅ | `internal/automation/inbound.go` ตัดออกจาก title, text, url และ tags |
-| A-15 | การเปลี่ยนรหัสลับ webhook ฝั่งรับของกฎอัตโนมัติ | ⏳ | รหัสเก่าใช้ไม่ได้ทันที (webhook ขาออกใช้สองรหัสซ้อนกัน 24 ชั่วโมง) |
-| A-16 | โพสต์ที่เผยแพร่บางส่วนแล้วผลรวมไม่เปลี่ยน ไม่มี event ใหม่ | ⏳ | `internal/publishing/aggregate.go` ส่งเฉพาะเมื่อสถานะโพสต์เปลี่ยน |
+| A-15 | การเปลี่ยนรหัสลับ webhook ฝั่งรับของกฎอัตโนมัติ | ✅ | รหัสเก่าใช้ได้อีก 24 ชั่วโมง เปลี่ยนสองครั้งเพื่อตัดทันที (`TestInboundWebhookTrigger`) |
+| A-16 | โพสต์ที่เผยแพร่บางส่วนแล้วผลรวมไม่เปลี่ยน ไม่มี event ใหม่ | ✅ | ตั้งใจ และเขียนไว้ใน `docs/API_POLICY.md` กับ API reference; การลองใหม่ส่ง event อีกครั้ง (`TestPartialResultIsAnnouncedWhenThePostStateChanges`) |
 | A-17 | ลดแพ็กเกจแล้วแก้โพสต์ที่ตั้งเวลาไว้ อาจตั้งเวลาใหม่ไม่ได้ | ⏳ | การย้ายเวลาภายในเดือนไม่ติดขีดจำกัด แต่ที่ของโพสต์ที่ถูกถอนเพราะแก้เนื้อหาไม่ถูกคืน (`PlanScheduledByMonth`) |
-| A-18 | รอบทดสอบ API ยังไม่รวม OAuth scope และ billing | ⏳ | หัวไฟล์ `internal/server/qa_test.go` (scope ของ MCP ทดสอบแยกใน `internal/mcpserver`) |
+| A-18 | รอบทดสอบ API ยังไม่รวม OAuth scope และ billing | ✅ | `TestQA`: billing ใช้ผู้ให้บริการจำลอง และ OAuth token ถูกปฏิเสธทุก operation; สิทธิ์ราย scope ทดสอบที่ `TestQAToolPermissions` |
 
-## Phase 7 — Production ⏳ · Phase 8 — SaaS ⏳
+## Phase 7 — Production ✅ โค้ดและเอกสาร · Phase 8 — ส่วนเสริมสำหรับเปิดให้คนอื่นใช้ ✅ โค้ด 🧪
+
+- Phase 7: ตรวจความปลอดภัย, tracing, สำรอง/กู้คืนและตั้งเวลา, คู่มือติดตั้ง (EN/TH) ที่ลองตามทีละขั้นบนเครื่องเดียว, วัดความเร็ว, รอบทดสอบ API ทุก operation · ยังไม่เคยติดตั้งบนเซิร์ฟเวอร์จริง (🔑 รอเจ้าของ)
+- Phase 8: แพ็กเกจและโควตา, เก็บเงิน (Stripe ทดสอบกับของจำลองเท่านั้น), Public API, ชื่อและโลโก้ของผู้ติดตั้ง — ทุกส่วนปิดเป็นค่าเริ่มต้น
+- คีย์ของแอปแพลตฟอร์มกรอกในเว็บได้ ต่อ Workspace หรือทั้งการติดตั้ง และเชื่อมหลายบัญชีต่อแพลตฟอร์มได้ ([docs/CONNECT_PLATFORMS.th.md](docs/CONNECT_PLATFORMS.th.md))
 
 ดู [docs/ROADMAP.md](docs/ROADMAP.md)
