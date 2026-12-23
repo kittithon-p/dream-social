@@ -10,10 +10,10 @@ States: **done** · **done with stubs** (works, but the outside service was only
 
 | State | Count |
 |---|---|
-| done | 326 |
+| done | 329 |
 | done with stubs | 74 |
-| partly | 24 |
-| missing | 17 |
+| partly | 23 |
+| missing | 15 |
 | left out | 1 |
 | all | 442 |
 
@@ -27,7 +27,6 @@ Size: **S** one package or screen, **M** API and screen, **L** several of them o
 |---|---|---|---|
 | High | FR-SOC-031 | On Facebook, Instagram and Threads a post already deleted by hand may answer delete_failed; add a way to mark it removed by hand | S |
 | Medium | FR-CMP-021 | Version diff and restore in the web app | M |
-| Medium | FR-NOTI-001, NOTI-006, NOTI-007 | Notification page, preferences, daily digest | L |
 | Medium | FR-ANL-023, ANL-020 | Date presets; performance by content type | S |
 | Medium | FR-CAL-015 | Colour calendar by brand or status | S |
 | Medium | FR-APR-006 | Per-platform approval requirement | M |
@@ -83,9 +82,6 @@ Known limits of what is done: a picture too large to turn in memory keeps an ori
 | FR-AUTO-022 | partly | No "verification status" condition |
 | FR-AUTO-026 | missing | No "generate media" action |
 | FR-AUTO-033 | missing | No "update Google Sheets" action (marked Later) |
-| FR-NOTI-001 | partly | No notification page; e-mail only for critical notices |
-| FR-NOTI-006 | missing | No notification preferences |
-| FR-NOTI-007 | missing | No daily digest |
 | FR-SET-004 | partly | workspaces.feature_flags and plan_code are unused; no per-provider flag |
 | FR-SET-005 | missing | No instance settings API or screen (the setup page only reads the configuration) |
 
@@ -595,13 +591,13 @@ Known limits of what is done: a picture too large to turn in memory keeps an ori
 
 | Id | Requirement | State | Evidence |
 |---|---|---|---|
-| FR-NOTI-001 | Notification center and channels | partly | notification-bell.tsx; notify |
+| FR-NOTI-001 | Notification center and channels | done | notices page with filters and paging; notify |
 | FR-NOTI-002 | Pending approval notifications | done | notify approval notifications |
 | FR-NOTI-003 | Failed / UNKNOWN publishing alerts | done | publishing TestPartialPublishNotificationKeepsItsCode |
 | FR-NOTI-004 | Token expiring and account health alerts | done | publishing TestExpiryWarningsOncePerDateAndLeadTime, TestRejectedBackgroundRefreshFlagsTheAccount |
 | FR-NOTI-005 | Operational alerts (emergency stop, queue paused, source changed, budget) | done | source changed, AI budget at 80% and 100%, automation failures, emergency stop, long pause (disk nearly full is a Prometheus rule of the optional monitoring stack); posts TestQueueAlerts, ai TestBudgetWarningAt80Percent |
-| FR-NOTI-006 | Notification preferences | missing | — |
-| FR-NOTI-007 | Daily digest | missing | — |
+| FR-NOTI-006 | Notification preferences | done | notify preferences per person and kind; locked kinds |
+| FR-NOTI-007 | Daily digest | done | notify digest tests (once per local day, unsubscribe, brand scope) |
 
 ### Interface
 
