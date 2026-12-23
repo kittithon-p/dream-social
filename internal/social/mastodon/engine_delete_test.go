@@ -6,10 +6,12 @@ package mastodon
 import (
 	"context"
 	"encoding/json"
+	"errors"
 	"log/slog"
 	"net/http"
 	"testing"
 
+	"github.com/kittithon-p/dream-social/internal/platform/httpx"
 	"github.com/kittithon-p/dream-social/internal/publishing"
 	"github.com/kittithon-p/dream-social/internal/publishing/pubtest"
 	"github.com/kittithon-p/dream-social/internal/social"
@@ -101,6 +103,16 @@ func TestEngineDeletesAPublishedStatus(t *testing.T) {
 	busy := withComment("20", "21")
 	if err := eng.DeletePublished(context.Background(), f.WorkspaceID, busy.ID, record); err == nil || removed(busy) || len(order) != 0 {
 		t.Fatal("the post went although its comment may still be there", err, order)
+	}
+	// Comment gone, post refused: said and recorded.
+	s.On(http.MethodDelete, "/api/v1/statuses/51", ok)
+	s.On(http.MethodDelete, "/api/v1/statuses/50", pt.Reply(403, map[string]string{"error": "no"}))
+	half := withComment("50", "51")
+	stages = nil
+	err = eng.DeletePublished(context.Background(), f.WorkspaceID, half.ID, record)
+	var coded *httpx.Error
+	if !errors.As(err, &coded) || coded.Code != "delete_failed_comment_gone" || removed(half) || len(stages) != 2 || stages[1] != publishing.DeleteKeptPost || comment != publishing.CommentDeleted {
+		t.Fatal(err, stages, comment)
 	}
 	// A comment the server refuses to delete is reported; the post can still go.
 	s.On(http.MethodDelete, "/api/v1/statuses/31", pt.Reply(403, map[string]string{"error": "no"}))

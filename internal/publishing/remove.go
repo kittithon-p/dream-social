@@ -21,13 +21,18 @@ func (e *Engine) CanDelete(provider string) bool {
 	return e.apps.CanDelete(provider)
 }
 
-// deleteTimeout stays under the time a request may take.
-const deleteTimeout = 20 * time.Second
+// The comment and the post each have their own time, together under the time a request may take.
+const (
+	commentTimeout = 10 * time.Second
+	deleteTimeout  = 15 * time.Second
+)
 
 // The stages DeletePublished reports: before the platform is asked, and together with marking the target removed.
 const (
 	DeleteAttempt = "attempt"
 	DeleteDone    = "removed"
+	// DeleteKeptPost: our first comment is gone but the post could not be deleted.
+	DeleteKeptPost = "kept_post"
 )
 
 // DeletePublished removes one published destination from its platform, our first comment on it first (comment.go). The same guard as publishing applies: nothing
@@ -80,19 +85,29 @@ func (e *Engine) DeletePublished(ctx context.Context, workspaceID, targetID uuid
 		return err
 	}
 	done := context.WithoutCancel(ctx)
-	cctx, cancel := context.WithTimeout(done, min(e.opt.Timeout, deleteTimeout))
-	defer cancel()
 	// Our first comment before the post: once the post is gone, nobody would look for it.
-	comment, err := e.deleteFirstComment(cctx, p, cred, socialAccount(account), t.ID, *t.ExternalPostID)
+	kctx, stop := context.WithTimeout(done, min(e.opt.Timeout, commentTimeout))
+	comment, err := e.deleteFirstComment(kctx, p, cred, socialAccount(account), t.ID, *t.ExternalPostID)
+	stop()
 	if err != nil {
 		e.log.WarnContext(done, "a first comment could not be deleted, the post is kept", "target_id", t.ID, "provider", p.Key(), "err", err)
 		return httpx.Coded(http.StatusBadGateway, "delete_failed", map[string]any{"detail": social.AsError(err).Message})
 	}
+	cctx, cancel := context.WithTimeout(done, min(e.opt.Timeout, deleteTimeout))
+	defer cancel()
 	if err := deleter.Delete(cctx, cred, socialAccount(account), *t.ExternalPostID); err != nil {
 		// Not there any more: removed by hand, or by an earlier try whose answer was lost.
 		if se := social.AsError(err); se.HTTPStatus != http.StatusNotFound && se.HTTPStatus != http.StatusGone {
 			e.log.WarnContext(done, "a published post could not be deleted", "target_id", t.ID, "provider", p.Key(), "err", err)
-			return httpx.Coded(http.StatusBadGateway, "delete_failed", map[string]any{"detail": se.Message})
+			code := "delete_failed"
+			if comment == CommentDeleted {
+				// Half done: say so, and leave a trace of the half.
+				code = "delete_failed_comment_gone"
+				if rerr := pgx.BeginFunc(done, e.pool, func(tx pgx.Tx) error { return record(done, store.New(tx), DeleteKeptPost, comment) }); rerr != nil {
+					e.log.WarnContext(done, "the removal of a first comment could not be recorded", "target_id", t.ID, "err", rerr)
+				}
+			}
+			return httpx.Coded(http.StatusBadGateway, code, map[string]any{"detail": se.Message})
 		}
 	}
 	return pgx.BeginFunc(done, e.pool, func(tx pgx.Tx) error {
