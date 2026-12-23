@@ -675,7 +675,15 @@
     "failedTitle": "Falha na conexão",
     "backToAccounts": "Voltar para as contas",
     "missingParams": "O redirecionamento da plataforma está incompleto. Inicie a conexão de novo.",
-    "expires": "Escolha antes de {time}"
+    "expires": "Escolha antes de {time}",
+    "alreadyConnectedTo": "Já conectada a {brand}",
+    "brandOf": "Marca de {account}",
+    "sameQuestion": "Esta é a mesma conta que “{account}”, já conectada?",
+    "sameAnswers": {
+      "same": "Sim, é a mesma: manter as publicações e configurações. Ela volta para “somente validação” até você ativar a publicação de novo.",
+      "separate": "Não, é outra conta"
+    },
+    "replacedNotice": "Estas contas voltaram para “somente validação”. As publicações já agendadas para elas vão falhar até a publicação real ser ativada de novo."
   },
   "oauthConsent": {
     "title": "Permitir que um app acesse o {app}",
@@ -2978,5 +2986,137 @@
     "action": "Cancelar todas as publicações deste artigo",
     "confirm": "{count, plural, one {Esta publicação não será publicada.} other {Estas # publicações não serão publicadas.}}",
     "reason": "Motivo (opcional, fica no histórico)"
+  },
+  "platformApps": {
+    "ready": "Pronta para conectar",
+    "readyNoApp": "Pronta para conectar. Não precisa de app.",
+    "notSetUp": "O app desta plataforma ainda não foi configurado.",
+    "askWho": "Ainda não configurada. Um proprietário ou administrador do espaço de trabalho (com acesso a todas as marcas) pode configurar.",
+    "connect": "Conectar",
+    "setUp": "Configurar",
+    "keys": "Chaves do app",
+    "setUpFor": "Configurar {platform}",
+    "brandFor": "Marca das novas contas",
+    "title": "Configurar {platform}",
+    "intro": "Uma vez por plataforma: registre um app lá e informe aqui as duas chaves dele. Depois conecte quantas contas quiser.",
+    "scope": "Usar estas chaves para",
+    "scopes": {
+      "workspace": "Somente este espaço de trabalho",
+      "installation": "A instalação inteira (todos os espaços de trabalho)"
+    },
+    "openConsole": "Abrir a página de desenvolvedores do {platform}",
+    "callback": "Endereço para colar como URL de redirecionamento (callback)",
+    "clientId": "ID do app (client ID)",
+    "secret": "Segredo do app (client secret)",
+    "secretHint": "É armazenado criptografado e nunca é mostrado de novo.",
+    "savedOn": "Salvo em {date}. Deixe vazio para manter.",
+    "advanced": "Mais configurações",
+    "version": "Versão da API",
+    "configId": "ID da configuração de login",
+    "save": "Salvar e verificar",
+    "checking": "Verificando…",
+    "checked": "A plataforma aceitou estas chaves.",
+    "checkLater": "Salvo. As chaves são verificadas quando a primeira conta se conectar.",
+    "reconnectCount": "{count, plural, one {# conta ainda usa o app antigo e deve ser conectada de novo.} other {# contas ainda usam o app antigo e devem ser conectadas de novo.}}",
+    "remove": "Remover chaves",
+    "removed": "Chaves removidas",
+    "removeTitle": "Remover as chaves do {platform}?",
+    "removeBody": "Nenhuma conta nova poderá ser conectada com estas chaves. As contas já conectadas continuam funcionando.",
+    "connectNow": "Conectar {platform}",
+    "unknownPlatform": "Este servidor não tem configurações para esta plataforma.",
+    "sources": {
+      "workspace": "As chaves deste espaço de trabalho estão em uso.",
+      "installation": "As chaves da instalação inteira estão em uso. Informar as suas aqui as substitui neste espaço de trabalho.",
+      "environment": "As chaves da configuração do servidor estão em uso. Informá-las aqui as substitui."
+    },
+    "genericStep1": "Abra a página de desenvolvedores da plataforma e crie um app.",
+    "genericStep2": "Adicione o endereço abaixo como URL de redirecionamento (callback) permitida do app.",
+    "genericStep3": "Copie o ID e o segredo do app nos campos abaixo.",
+    "addAnother": "Adicionar outra conta do {platform}",
+    "leavingTitle": "Antes de ir para o {platform}",
+    "switchLogin": "O {platform} conecta a conta em que este navegador está conectado. Para adicionar outra, saia do {platform} antes ou use uma janela privativa.",
+    "continueTo": "Continuar para o {platform}",
+    "retired": "Esta conta ainda usa um app que foi substituído.",
+    "reconnect": "Reconectar",
+    "needsHttps": "Este endereço não é https. A maioria das plataformas o recusa: a instalação precisa de um endereço https público (APP_URL).",
+    "keysFor": "Chaves do app do {platform}",
+    "erase": "{count, plural, =0 {Apagar também as chaves armazenadas.} one {Apagar também as chaves armazenadas. # conta terá de ser conectada de novo.} other {Apagar também as chaves armazenadas. # contas terão de ser conectadas de novo.}}",
+    "unreachable": "Salvo. Não foi possível falar com a plataforma, então as chaves ainda não foram verificadas.",
+    "tiktokAudited": "O TikTok auditou este app (sem isso, as publicações ficam visíveis só para você)",
+    "youtubeApproved": "O Google aprovou este app para as análises do YouTube",
+    "secretDiffers": "As contas conectadas com as chaves das configurações do servidor continuaram com elas, porque o segredo informado aqui é diferente."
+  },
+  "platformGuide": {
+    "meta": {
+      "title": "Facebook e Instagram",
+      "step1": "Cadastre-se como desenvolvedor com sua conta do Facebook e clique em Create App.",
+      "step2": "Escolha os casos de uso “Manage everything on your Page” e, para o Instagram, “Manage messaging and content on Instagram”.",
+      "step3": "Abra Dashboard → Customize em cada caso de uso e adicione as permissões. Facebook: pages_show_list, pages_read_engagement, pages_manage_posts, pages_manage_engagement, pages_manage_metadata, read_insights. Instagram: instagram_basic, instagram_content_publish, instagram_manage_comments, instagram_manage_insights, pages_show_list, pages_read_engagement.",
+      "step4": "Em Facebook Login for Business → Settings adicione estes dois endereços de redirecionamento e salve: {callback}",
+      "step5": "Copie App ID e App Secret em App settings → Basic e cole aqui.",
+      "step6": "Antes de conectar outra pessoa, adicione-a em App roles → Roles (Tester basta); ela precisa aceitar o convite.",
+      "switchLogin": "Um único login pode liberar várias páginas: marque todas. Para outra pessoa, saia do facebook.com antes ou use uma janela privativa."
+    },
+    "threads": {
+      "title": "Threads",
+      "step1": "Crie um app com o caso de uso “Access the Threads API”.",
+      "step2": "Abra Dashboard → Customize no caso de uso e adicione as permissões: threads_basic, threads_content_publish, threads_manage_replies, threads_read_replies, threads_manage_insights, threads_delete.",
+      "step3": "Adicione este endereço de redirecionamento nas configurações do Threads: {callback}",
+      "step4": "Copie Threads App ID e Threads App secret (não o Meta App ID) em App settings → Basic e cole aqui.",
+      "step5": "Adicione cada perfil em App roles → Roles como Threads Tester; aceite no Threads em Account settings → Website permissions.",
+      "switchLogin": "Para conectar outro perfil, saia do Threads antes ou use uma janela privativa."
+    },
+    "x": {
+      "title": "X",
+      "step1": "No X Developer Console crie um app.",
+      "step2": "Ative o OAuth 2.0 (tipo Web App) e adicione este endereço de callback: {callback}",
+      "step3": "Copie Client ID e Client Secret (mostrado uma única vez) e cole aqui.",
+      "step4": "Compre créditos: o X cobra por publicação (uma publicação com link custa mais).",
+      "switchLogin": "Para conectar outra conta, saia do x.com antes ou use uma janela privativa."
+    },
+    "tiktok": {
+      "title": "TikTok",
+      "step1": "Saiba antes: sem a auditoria do TikTok suas publicações ficam visíveis só para você, e a auditoria rejeita ferramentas para contas próprias.",
+      "step2": "No TikTok for Developers: Manage apps → Connect an app; depois adicione Login Kit e Content Posting API (Direct Post). Em Scopes adicione user.info.basic, user.info.profile, video.publish, video.list.",
+      "step3": "Adicione este URI de redirecionamento no Login Kit (somente https): {callback}",
+      "step4": "Para testar, mude para Sandbox e adicione sua conta do TikTok em Target users.",
+      "step5": "Copie Client key e Client secret e cole aqui.",
+      "switchLogin": "Para conectar outra conta, saia do tiktok.com antes ou use uma janela privativa."
+    },
+    "youtube": {
+      "title": "YouTube",
+      "step1": "No Google Cloud crie um projeto e ative a YouTube Data API v3.",
+      "step2": "Configure o Google Auth platform (público External) e adicione os escopos youtube.upload, youtube.force-ssl e youtube.readonly.",
+      "step3": "Em Audience defina o status In production, senão a conexão para de funcionar após 7 dias.",
+      "step4": "Clients → Create Client → Web application, com este URI de redirecionamento: {callback}",
+      "step5": "Cole aqui Client ID e Client secret. O aviso de “app não verificado” do Google é esperado para uso próprio.",
+      "switchLogin": "O Google pergunta qual conta usar; escolha a outra."
+    },
+    "linkedin": {
+      "title": "Página de empresa no LinkedIn",
+      "step1": "Saiba antes: só empresas registradas recebem acesso, e o LinkedIn analisa o pedido.",
+      "step2": "Crie um app vinculado à página da sua empresa e peça a um superadministrador da página que o verifique.",
+      "step3": "Em Products solicite a Community Management API.",
+      "step4": "Na aba Auth adicione esta URL de redirecionamento: {callback}",
+      "step5": "Copie Client ID e Client Secret da aba Auth e cole aqui.",
+      "switchLogin": "Para conectar com outra pessoa, saia do linkedin.com antes ou use uma janela privativa."
+    },
+    "pinterest": {
+      "title": "Pinterest",
+      "step1": "Com uma conta comercial do Pinterest abra My apps → Connect app e aguarde o acesso de teste.",
+      "step2": "Em Manage → Configure adicione este URI de redirecionamento: {callback}",
+      "step3": "Copie o app ID e o app secret key e cole aqui.",
+      "step4": "Os Pins ficam visíveis só para você até você passar para Standard access (é preciso um vídeo de demonstração).",
+      "switchLogin": "Para conectar outra conta, saia do pinterest.com antes ou use uma janela privativa."
+    },
+    "google_business": {
+      "title": "Perfil da Empresa no Google",
+      "step1": "Saiba antes: você precisa de um perfil verificado há 60 dias, um site e a aprovação do pedido pelo Google.",
+      "step2": "Crie um projeto no Google Cloud e envie “Application for Basic API Access” com o número do projeto.",
+      "step3": "Após a aprovação ative as Business Profile APIs e configure a tela de consentimento (In production). Adicione o escopo business.manage.",
+      "step4": "Create Client → Web application com este URI de redirecionamento: {callback}",
+      "step5": "Cole aqui Client ID e Client secret.",
+      "switchLogin": "O Google pergunta qual conta usar; escolha a outra."
+    }
   }
 }

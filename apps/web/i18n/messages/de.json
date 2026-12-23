@@ -675,7 +675,15 @@
     "failedTitle": "Verbindung fehlgeschlagen",
     "backToAccounts": "Zurück zu den Konten",
     "missingParams": "Die Weiterleitung der Plattform ist unvollständig. Starten Sie die Verbindung neu.",
-    "expires": "Wählen Sie bis {time}"
+    "expires": "Wählen Sie bis {time}",
+    "alreadyConnectedTo": "Bereits mit {brand} verbunden",
+    "brandOf": "Marke von {account}",
+    "sameQuestion": "Ist das dasselbe Konto wie das bereits verbundene „{account}“?",
+    "sameAnswers": {
+      "same": "Ja, dasselbe: Beiträge und Einstellungen behalten. Es steht wieder auf „Nur prüfen“, bis Sie das Veröffentlichen erneut einschalten.",
+      "separate": "Nein, es ist ein anderes Konto"
+    },
+    "replacedNotice": "Diese Konten stehen wieder auf „Nur prüfen“. Bereits geplante Beiträge schlagen fehl, bis das echte Veröffentlichen wieder eingeschaltet ist."
   },
   "oauthConsent": {
     "title": "Einer App Zugriff auf {app} erlauben",
@@ -2978,5 +2986,137 @@
     "action": "Alle Beiträge zu diesem Artikel abbrechen",
     "confirm": "{count, plural, one {Dieser Beitrag wird nicht veröffentlicht.} other {Diese # Beiträge werden nicht veröffentlicht.}}",
     "reason": "Grund (optional, wird im Verlauf vermerkt)"
+  },
+  "platformApps": {
+    "ready": "Bereit zum Verbinden",
+    "readyNoApp": "Bereit zum Verbinden. Keine App nötig.",
+    "notSetUp": "Die App für diese Plattform ist noch nicht eingerichtet.",
+    "askWho": "Noch nicht eingerichtet. Ein Eigentümer oder Administrator des Arbeitsbereichs (mit Zugriff auf alle Marken) kann das tun.",
+    "connect": "Verbinden",
+    "setUp": "Einrichten",
+    "keys": "App-Schlüssel",
+    "setUpFor": "{platform} einrichten",
+    "brandFor": "Marke für neue Konten",
+    "title": "{platform} einrichten",
+    "intro": "Einmal je Plattform: Registrieren Sie dort eine App und tragen Sie hier ihre zwei Schlüssel ein. Danach verbinden Sie beliebig viele Konten.",
+    "scope": "Diese Schlüssel verwenden für",
+    "scopes": {
+      "workspace": "Nur diesen Arbeitsbereich",
+      "installation": "Die ganze Installation (alle Arbeitsbereiche)"
+    },
+    "openConsole": "Entwicklerseite von {platform} öffnen",
+    "callback": "Adresse, die als Weiterleitungs-URL (Callback) einzufügen ist",
+    "clientId": "App-ID (Client-ID)",
+    "secret": "App-Secret (Client-Secret)",
+    "secretHint": "Es wird verschlüsselt gespeichert und nie wieder angezeigt.",
+    "savedOn": "Gespeichert am {date}. Leer lassen, um es zu behalten.",
+    "advanced": "Weitere Einstellungen",
+    "version": "API-Version",
+    "configId": "ID der Login-Konfiguration",
+    "save": "Speichern und prüfen",
+    "checking": "Wird geprüft…",
+    "checked": "Die Plattform hat diese Schlüssel angenommen.",
+    "checkLater": "Gespeichert. Die Schlüssel werden geprüft, wenn das erste Konto verbunden wird.",
+    "reconnectCount": "{count, plural, one {# Konto nutzt noch die alte App und sollte neu verbunden werden.} other {# Konten nutzen noch die alte App und sollten neu verbunden werden.}}",
+    "remove": "Schlüssel entfernen",
+    "removed": "Schlüssel entfernt",
+    "removeTitle": "Schlüssel für {platform} entfernen?",
+    "removeBody": "Mit diesen Schlüsseln kann kein neues Konto mehr verbunden werden. Bereits verbundene Konten funktionieren weiter.",
+    "connectNow": "{platform} verbinden",
+    "unknownPlatform": "Dieser Server hat keine Einstellungen für diese Plattform.",
+    "sources": {
+      "workspace": "Die Schlüssel dieses Arbeitsbereichs werden verwendet.",
+      "installation": "Die Schlüssel der ganzen Installation werden verwendet. Eigene hier eingetragene Schlüssel ersetzen sie für diesen Arbeitsbereich.",
+      "environment": "Die Schlüssel aus der Serverkonfiguration werden verwendet. Hier eingetragene ersetzen sie."
+    },
+    "genericStep1": "Öffnen Sie die Entwicklerseite der Plattform und erstellen Sie eine App.",
+    "genericStep2": "Tragen Sie die Adresse unten als erlaubte Weiterleitungs-URL (Callback) der App ein.",
+    "genericStep3": "Kopieren Sie App-ID und Secret in die Felder unten.",
+    "addAnother": "Weiteres {platform}-Konto hinzufügen",
+    "leavingTitle": "Bevor Sie zu {platform} wechseln",
+    "switchLogin": "{platform} verbindet das Konto, bei dem dieser Browser angemeldet ist. Um ein weiteres hinzuzufügen, melden Sie sich zuerst bei {platform} ab oder nutzen Sie ein privates Fenster.",
+    "continueTo": "Weiter zu {platform}",
+    "retired": "Dieses Konto nutzt noch eine App, die ersetzt wurde.",
+    "reconnect": "Neu verbinden",
+    "needsHttps": "Diese Adresse ist nicht https. Die meisten Plattformen lehnen sie ab: Die Installation braucht eine öffentliche https-Adresse (APP_URL).",
+    "keysFor": "App-Schlüssel von {platform}",
+    "erase": "{count, plural, =0 {Auch die gespeicherten Schlüssel löschen.} one {Auch die gespeicherten Schlüssel löschen. # Konto muss dann neu verbunden werden.} other {Auch die gespeicherten Schlüssel löschen. # Konten müssen dann neu verbunden werden.}}",
+    "unreachable": "Gespeichert. Die Plattform war nicht erreichbar, die Schlüssel sind daher noch nicht geprüft.",
+    "tiktokAudited": "TikTok hat diese App geprüft (ohne Prüfung sind Beiträge nur für Sie sichtbar)",
+    "youtubeApproved": "Google hat diese App für YouTube-Analysen freigegeben",
+    "secretDiffers": "Die mit den Schlüsseln aus den Servereinstellungen verbundenen Konten bleiben bei diesen, weil das hier eingetragene Secret abweicht."
+  },
+  "platformGuide": {
+    "meta": {
+      "title": "Facebook und Instagram",
+      "step1": "Registrieren Sie sich mit Ihrem Facebook-Konto als Entwickler und klicken Sie auf Create App.",
+      "step2": "Wählen Sie die Anwendungsfälle “Manage everything on your Page” und für Instagram “Manage messaging and content on Instagram”.",
+      "step3": "Öffnen Sie Dashboard → Customize für jeden Anwendungsfall und fügen Sie die Berechtigungen hinzu. Facebook: pages_show_list, pages_read_engagement, pages_manage_posts, pages_manage_engagement, pages_manage_metadata, read_insights. Instagram: instagram_basic, instagram_content_publish, instagram_manage_comments, instagram_manage_insights, pages_show_list, pages_read_engagement.",
+      "step4": "Tragen Sie unter Facebook Login for Business → Settings diese zwei Weiterleitungsadressen ein und speichern Sie: {callback}",
+      "step5": "Kopieren Sie App ID und App Secret aus App settings → Basic und fügen Sie sie hier ein.",
+      "step6": "Bevor Sie eine weitere Person verbinden, fügen Sie sie unter App roles → Roles hinzu (Tester genügt); sie muss die Einladung annehmen.",
+      "switchLogin": "Eine Anmeldung kann mehrere Seiten freigeben: Haken Sie alle an. Für eine andere Person melden Sie sich zuerst bei facebook.com ab oder nutzen ein privates Fenster."
+    },
+    "threads": {
+      "title": "Threads",
+      "step1": "Erstellen Sie eine App mit dem Anwendungsfall “Access the Threads API”.",
+      "step2": "Öffnen Sie Dashboard → Customize für den Anwendungsfall und fügen Sie die Berechtigungen hinzu: threads_basic, threads_content_publish, threads_manage_replies, threads_read_replies, threads_manage_insights, threads_delete.",
+      "step3": "Tragen Sie diese Weiterleitungsadresse in den Threads-Einstellungen ein: {callback}",
+      "step4": "Kopieren Sie Threads App ID und Threads App secret (nicht die Meta App ID) aus App settings → Basic und fügen Sie sie hier ein.",
+      "step5": "Fügen Sie jedes Profil unter App roles → Roles als Threads Tester hinzu; nehmen Sie in Threads unter Account settings → Website permissions an.",
+      "switchLogin": "Um ein anderes Profil zu verbinden, melden Sie sich zuerst bei Threads ab oder nutzen Sie ein privates Fenster."
+    },
+    "x": {
+      "title": "X",
+      "step1": "Erstellen Sie in der X Developer Console eine App.",
+      "step2": "Aktivieren Sie OAuth 2.0 (Typ Web App) und tragen Sie diese Callback-Adresse ein: {callback}",
+      "step3": "Kopieren Sie Client ID und Client Secret (nur einmal sichtbar) und fügen Sie sie hier ein.",
+      "step4": "Kaufen Sie Guthaben: X berechnet jeden Beitrag (ein Beitrag mit Link kostet mehr).",
+      "switchLogin": "Um ein anderes Konto zu verbinden, melden Sie sich zuerst bei x.com ab oder nutzen Sie ein privates Fenster."
+    },
+    "tiktok": {
+      "title": "TikTok",
+      "step1": "Vorab: Ohne die Prüfung durch TikTok sind Ihre Beiträge nur für Sie sichtbar, und die Prüfung lehnt Werkzeuge für eigene Konten ab.",
+      "step2": "Bei TikTok for Developers: Manage apps → Connect an app, dann Login Kit und Content Posting API (Direct Post) hinzufügen. Fügen Sie unter Scopes user.info.basic, user.info.profile, video.publish, video.list hinzu.",
+      "step3": "Tragen Sie diese Redirect-URI in Login Kit ein (nur https): {callback}",
+      "step4": "Zum Ausprobieren wechseln Sie zu Sandbox und fügen Ihr TikTok-Konto unter Target users hinzu.",
+      "step5": "Kopieren Sie Client key und Client secret und fügen Sie sie hier ein.",
+      "switchLogin": "Um ein anderes Konto zu verbinden, melden Sie sich zuerst bei tiktok.com ab oder nutzen Sie ein privates Fenster."
+    },
+    "youtube": {
+      "title": "YouTube",
+      "step1": "Erstellen Sie in Google Cloud ein Projekt und aktivieren Sie die YouTube Data API v3.",
+      "step2": "Richten Sie die Google Auth platform ein (Zielgruppe External) und fügen Sie die Bereiche youtube.upload, youtube.force-ssl und youtube.readonly hinzu.",
+      "step3": "Stellen Sie unter Audience den Status auf In production, sonst endet die Verbindung nach 7 Tagen.",
+      "step4": "Clients → Create Client → Web application mit dieser Redirect-URI: {callback}",
+      "step5": "Fügen Sie Client ID und Client secret hier ein. Googles Warnung „nicht überprüfte App“ ist bei eigener Nutzung normal.",
+      "switchLogin": "Google fragt, welches Konto verwendet werden soll; wählen Sie das andere."
+    },
+    "linkedin": {
+      "title": "LinkedIn-Unternehmensseite",
+      "step1": "Vorab: Nur eingetragene Unternehmen erhalten Zugang, und LinkedIn prüft den Antrag.",
+      "step2": "Erstellen Sie eine mit Ihrer Unternehmensseite verknüpfte App und lassen Sie sie von einem Super-Admin der Seite bestätigen.",
+      "step3": "Beantragen Sie unter Products die Community Management API.",
+      "step4": "Tragen Sie auf dem Tab Auth diese Weiterleitungs-URL ein: {callback}",
+      "step5": "Kopieren Sie Client ID und Client Secret vom Tab Auth und fügen Sie sie hier ein.",
+      "switchLogin": "Um mit einer anderen Person zu verbinden, melden Sie sich zuerst bei linkedin.com ab oder nutzen Sie ein privates Fenster."
+    },
+    "pinterest": {
+      "title": "Pinterest",
+      "step1": "Öffnen Sie mit einem Pinterest-Unternehmenskonto My apps → Connect app und warten Sie auf den Testzugang.",
+      "step2": "Tragen Sie unter Manage → Configure diese Redirect-URI ein: {callback}",
+      "step3": "Kopieren Sie App ID und App secret key und fügen Sie sie hier ein.",
+      "step4": "Pins bleiben nur für Sie sichtbar, bis Sie auf Standard access wechseln (ein Demovideo ist nötig).",
+      "switchLogin": "Um ein anderes Konto zu verbinden, melden Sie sich zuerst bei pinterest.com ab oder nutzen Sie ein privates Fenster."
+    },
+    "google_business": {
+      "title": "Google-Unternehmensprofil",
+      "step1": "Vorab: Sie brauchen ein seit 60 Tagen bestätigtes Profil, eine Website und Googles Zustimmung zu Ihrem Antrag.",
+      "step2": "Erstellen Sie ein Google-Cloud-Projekt und senden Sie “Application for Basic API Access” mit der Projektnummer.",
+      "step3": "Nach der Zustimmung aktivieren Sie die Business Profile APIs und richten den Zustimmungsbildschirm ein (In production). Fügen Sie den Bereich business.manage hinzu.",
+      "step4": "Create Client → Web application mit dieser Redirect-URI: {callback}",
+      "step5": "Fügen Sie Client ID und Client secret hier ein.",
+      "switchLogin": "Google fragt, welches Konto verwendet werden soll; wählen Sie das andere."
+    }
   }
 }
