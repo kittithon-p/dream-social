@@ -306,6 +306,8 @@ export const postTargetSchema = z.object({
   /** Set once a published destination was deleted on its platform; can_delete says whether that is possible. */
   removed_at: nullableTimestamp,
   can_delete: z.boolean().default(false),
+  /** What deleting would do with our first comment; absent when there is none. */
+  delete_first_comment: z.enum(['with_post', 'stays', 'unknown']).optional(),
   last_error_code: nullableString,
   last_error_message: nullableString,
   last_attempt: attemptSchema.nullish().transform((value) => value ?? null),

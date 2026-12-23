@@ -2956,6 +2956,15 @@
     "waiting": "Cette publication est en retard et attend votre décision."
   },
   "deletePublished": {
+    "comment": {
+      "with_post": "Notre premier commentaire est aussi supprimé, avant la publication.",
+      "stays": "Notre premier commentaire ne peut pas être supprimé d’ici et restera.",
+      "unknown": "Cette publication devrait avoir un premier commentaire, mais nous n’en avons pas trace. Vérifiez sur la plateforme."
+    },
+    "left": {
+      "stays": "Notre premier commentaire n’a pas pu être supprimé et est toujours là. Supprimez-le sur la plateforme.",
+      "unknown": "Aucune trace du premier commentaire. Vérifiez sur la plateforme et supprimez-le là-bas s’il y est."
+    },
     "action": "Supprimer de {platform}",
     "title": "Supprimer cette publication de {platform} ({account}) ?",
     "body": "La publication est retirée de {platform} pour tout le monde. C’est définitif.",

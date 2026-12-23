@@ -2893,6 +2893,15 @@
     "waiting": "Bài này đã trễ và đang chờ bạn quyết định."
   },
   "deletePublished": {
+    "comment": {
+      "with_post": "Bình luận đầu tiên của chúng ta cũng bị xoá, trước bài đăng.",
+      "stays": "Không xoá được bình luận đầu tiên từ đây, nó sẽ còn lại.",
+      "unknown": "Bài này lẽ ra có bình luận đầu tiên nhưng không có bản ghi. Hãy kiểm tra trên nền tảng."
+    },
+    "left": {
+      "stays": "Không xoá được bình luận đầu tiên, nó vẫn còn. Hãy xoá trên nền tảng.",
+      "unknown": "Không có bản ghi về bình luận đầu tiên. Hãy kiểm tra trên nền tảng và xoá nếu có."
+    },
     "action": "Xóa khỏi {platform}",
     "title": "Xóa bài này khỏi {platform} ({account})?",
     "body": "Bài sẽ bị gỡ khỏi {platform} với tất cả mọi người. Không thể hoàn tác.",

@@ -110,8 +110,12 @@ func (e *stubEngine) ApplyPause(context.Context, *store.Queries, store.QueuePaus
 
 func (e *stubEngine) CanDelete(string) bool { return true }
 
-func (e *stubEngine) DeletePublished(context.Context, uuid.UUID, uuid.UUID, func(context.Context, *store.Queries, string) error) error {
+func (e *stubEngine) DeletePublished(context.Context, uuid.UUID, uuid.UUID, func(context.Context, *store.Queries, string, string) error) error {
 	return nil
+}
+
+func (e *stubEngine) FirstCommentPlan(context.Context, *store.Queries, string, uuid.UUID) (string, error) {
+	return "", nil
 }
 
 func (e *stubEngine) OverduePosts(context.Context, *store.Queries, store.QueuePause) ([]uuid.UUID, error) {

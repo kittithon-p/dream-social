@@ -2956,6 +2956,15 @@
     "waiting": "Dieser Beitrag ist überfällig und wartet auf deine Entscheidung."
   },
   "deletePublished": {
+    "comment": {
+      "with_post": "Unser erster Kommentar wird vor dem Beitrag ebenfalls gelöscht.",
+      "stays": "Unser erster Kommentar lässt sich von hier nicht löschen und bleibt.",
+      "unknown": "Dieser Beitrag sollte einen ersten Kommentar haben, wir haben aber keinen Eintrag dazu. Prüfe auf der Plattform."
+    },
+    "left": {
+      "stays": "Unser erster Kommentar ließ sich nicht löschen und ist noch da. Lösche ihn auf der Plattform.",
+      "unknown": "Zum ersten Kommentar gibt es keinen Eintrag. Prüfe auf der Plattform und lösche ihn dort, falls vorhanden."
+    },
     "action": "Auf {platform} löschen",
     "title": "Diesen Beitrag auf {platform} ({account}) löschen?",
     "body": "Der Beitrag wird für alle von {platform} entfernt. Das lässt sich nicht rückgängig machen.",

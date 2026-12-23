@@ -238,6 +238,15 @@ func (r *Resolver) CanDelete(provider string) bool {
 	return ok
 }
 
+// CanDeleteComment reports whether our first comment can be deleted on a platform, whichever app is used.
+func (r *Resolver) CanDeleteComment(provider string) bool {
+	p, ok := r.shape(provider)
+	if ok {
+		_, ok = p.(social.CommentDeleter)
+	}
+	return ok
+}
+
 // CanRefresh reports whether a provider's tokens can be renewed, whichever app is used.
 func (r *Resolver) CanRefresh(provider string) bool {
 	p, ok := r.shape(provider)

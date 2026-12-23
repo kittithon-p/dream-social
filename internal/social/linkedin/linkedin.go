@@ -44,6 +44,7 @@ var (
 	_ social.OAuthConnector = (*Provider)(nil)
 	_ social.Refresher      = (*Provider)(nil)
 	_ social.Deleter        = (*Provider)(nil)
+	_ social.CommentDeleter = (*Provider)(nil)
 )
 
 // New builds the adapter.
@@ -159,6 +160,14 @@ func (p *Provider) ValidateAccount(ctx context.Context, cred social.Credential, 
 func (p *Provider) Delete(ctx context.Context, cred social.Credential, _ social.Account, externalID string) error {
 	_, err := p.http(cred.AccessToken).Raw(ctx, http.MethodDelete, p.rest("/posts/"+url.QueryEscape(externalID)), "", nil, nil,
 		http.Header{"X-RestLi-Method": {"DELETE"}})
+	return err
+}
+
+// DeleteComment implements social.CommentDeleter: DELETE /rest/socialActions/{post}/comments/{id}?actor=
+// (https://learn.microsoft.com/en-us/linkedin/marketing/community-management/shares/comments-api).
+func (p *Provider) DeleteComment(ctx context.Context, cred social.Credential, acct social.Account, postURN, commentID string) error {
+	path := "/socialActions/" + url.QueryEscape(postURN) + "/comments/" + url.PathEscape(commentID) + "?actor=" + url.QueryEscape(acct.ExternalAccountID)
+	_, err := p.http(cred.AccessToken).Raw(ctx, http.MethodDelete, p.rest(path), "", nil, nil, nil)
 	return err
 }
 

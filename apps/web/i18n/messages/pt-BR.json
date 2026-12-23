@@ -2956,6 +2956,15 @@
     "waiting": "Esta publicação está atrasada e espera sua decisão."
   },
   "deletePublished": {
+    "comment": {
+      "with_post": "Nosso primeiro comentário também é excluído, antes da publicação.",
+      "stays": "Nosso primeiro comentário não pode ser excluído daqui e vai ficar.",
+      "unknown": "Esta publicação deveria ter um primeiro comentário, mas não há registro. Verifique na plataforma."
+    },
+    "left": {
+      "stays": "Não foi possível excluir nosso primeiro comentário, que continua lá. Exclua na plataforma.",
+      "unknown": "Não há registro do primeiro comentário. Verifique na plataforma e exclua lá se existir."
+    },
     "action": "Excluir do {platform}",
     "title": "Excluir esta publicação do {platform} ({account})?",
     "body": "A publicação é removida do {platform} para todos. Não dá para desfazer.",

@@ -46,6 +46,7 @@ var (
 	_ social.OAuthConnector = (*Provider)(nil)
 	_ social.Refresher      = (*Provider)(nil)
 	_ social.Deleter        = (*Provider)(nil)
+	_ social.CommentDeleter = (*Provider)(nil)
 )
 
 // New builds the adapter.
@@ -135,6 +136,14 @@ func (p *Provider) ValidateAccount(ctx context.Context, cred social.Credential, 
 func (p *Provider) Delete(ctx context.Context, cred social.Credential, _ social.Account, externalID string) error {
 	q := url.Values{"id": {externalID}}
 	_, err := p.http(cred.AccessToken).Raw(ctx, http.MethodDelete, p.api("/videos")+"?"+q.Encode(), "", nil, nil, nil)
+	return err
+}
+
+// DeleteComment implements social.CommentDeleter: comments.delete, by the comment's author
+// (https://developers.google.com/youtube/v3/docs/comments/delete). The id of a comment thread is that of its comment.
+func (p *Provider) DeleteComment(ctx context.Context, cred social.Credential, _ social.Account, _, commentID string) error {
+	q := url.Values{"id": {commentID}}
+	_, err := p.http(cred.AccessToken).Raw(ctx, http.MethodDelete, p.api("/comments")+"?"+q.Encode(), "", nil, nil, nil)
 	return err
 }
 

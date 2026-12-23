@@ -56,7 +56,9 @@ type Engine interface {
 	// ApplyResume moves held destinations on; with now, what is overdue goes out at once where the rules allow.
 	ApplyResume(ctx context.Context, q *store.Queries, p store.QueuePause, now ...bool) (int, error)
 	LockHeldPosts(ctx context.Context, q *store.Queries, p store.QueuePause) error
-	DeletePublished(ctx context.Context, workspaceID, targetID uuid.UUID, record func(context.Context, *store.Queries, string) error) error
+	DeletePublished(ctx context.Context, workspaceID, targetID uuid.UUID, record func(context.Context, *store.Queries, string, string) error) error
+	// FirstCommentPlan says what deleting a destination would do with its first comment.
+	FirstCommentPlan(ctx context.Context, q *store.Queries, provider string, targetID uuid.UUID) (string, error)
 	// OverduePosts lists the posts a pause holds whose time has passed.
 	OverduePosts(ctx context.Context, q *store.Queries, p store.QueuePause) ([]uuid.UUID, error)
 	// CanDelete reports whether the platform's API can delete a published post.

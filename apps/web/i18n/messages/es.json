@@ -2956,6 +2956,15 @@
     "waiting": "Esta publicación va con retraso y espera tu decisión."
   },
   "deletePublished": {
+    "comment": {
+      "with_post": "Nuestro primer comentario también se elimina, antes que la publicación.",
+      "stays": "Nuestro primer comentario no se puede eliminar desde aquí y se quedará.",
+      "unknown": "Esta publicación debería tener un primer comentario, pero no tenemos registro. Compruébalo en la plataforma."
+    },
+    "left": {
+      "stays": "No se pudo eliminar nuestro primer comentario y sigue ahí. Elimínalo en la plataforma.",
+      "unknown": "No hay registro del primer comentario. Compruébalo en la plataforma y elimínalo allí si está."
+    },
     "action": "Eliminar de {platform}",
     "title": "¿Eliminar esta publicación de {platform} ({account})?",
     "body": "La publicación se quita de {platform} para todos. No se puede deshacer.",

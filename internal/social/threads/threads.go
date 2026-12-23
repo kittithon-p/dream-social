@@ -35,6 +35,7 @@ var (
 	_ social.OAuthConnector = (*Provider)(nil)
 	_ social.Refresher      = (*Provider)(nil)
 	_ social.Deleter        = (*Provider)(nil)
+	_ social.CommentDeleter = (*Provider)(nil)
 )
 
 // New builds the adapter.
@@ -138,6 +139,11 @@ func (p *Provider) Delete(ctx context.Context, cred social.Credential, _ social.
 	q := url.Values{"access_token": {cred.AccessToken}}
 	_, err := p.http(cred.AccessToken).Raw(ctx, http.MethodDelete, p.api()+"/"+url.PathEscape(externalID)+"?"+q.Encode(), "", nil, nil, nil)
 	return err
+}
+
+// DeleteComment implements social.CommentDeleter: the comment is a Threads post of our own (DELETE /{threads-media-id}).
+func (p *Provider) DeleteComment(ctx context.Context, cred social.Credential, acct social.Account, _, commentID string) error {
+	return p.Delete(ctx, cred, acct, commentID)
 }
 
 type call struct {

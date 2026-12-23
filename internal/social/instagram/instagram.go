@@ -113,6 +113,12 @@ func (p *Provider) Delete(ctx context.Context, cred social.Credential, _ social.
 	return p.graph().Delete(ctx, cred.AccessToken, externalID)
 }
 
+// DeleteComment implements social.CommentDeleter: DELETE /{ig-comment-id}, for comments on our own media
+// (https://developers.facebook.com/docs/instagram-platform/instagram-graph-api/reference/ig-comment).
+func (p *Provider) DeleteComment(ctx context.Context, cred social.Credential, acct social.Account, _, commentID string) error {
+	return p.Delete(ctx, cred, acct, commentID)
+}
+
 type call struct {
 	p     *Provider
 	g     metagraph.Graph

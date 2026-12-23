@@ -2893,6 +2893,15 @@
     "waiting": "This post is late and waits for your decision."
   },
   "deletePublished": {
+    "comment": {
+      "with_post": "Our first comment is deleted too, before the post.",
+      "stays": "Our first comment cannot be deleted from here and will stay.",
+      "unknown": "This post should have a first comment, but we have no record of it. Check the platform."
+    },
+    "left": {
+      "stays": "Our first comment could not be deleted and is still there. Delete it on the platform.",
+      "unknown": "We have no record of the first comment. Check the platform and delete it there if it is there."
+    },
     "action": "Delete from {platform}",
     "title": "Delete this post from {platform} ({account})?",
     "body": "The post is removed from {platform} for everyone. This cannot be undone.",

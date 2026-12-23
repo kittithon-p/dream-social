@@ -65,7 +65,7 @@ func (a publishingAdapter) ApplyResume(ctx context.Context, q *store.Queries, p 
 	return a.e.ApplyResume(ctx, q, p, now...)
 }
 
-func (a publishingAdapter) DeletePublished(ctx context.Context, workspaceID, targetID uuid.UUID, record func(context.Context, *store.Queries, string) error) error {
+func (a publishingAdapter) DeletePublished(ctx context.Context, workspaceID, targetID uuid.UUID, record func(context.Context, *store.Queries, string, string) error) error {
 	return a.e.DeletePublished(ctx, workspaceID, targetID, record)
 }
 
@@ -74,3 +74,7 @@ func (a publishingAdapter) OverduePosts(ctx context.Context, q *store.Queries, p
 }
 
 func (a publishingAdapter) CanDelete(provider string) bool { return a.e.CanDelete(provider) }
+
+func (a publishingAdapter) FirstCommentPlan(ctx context.Context, q *store.Queries, provider string, targetID uuid.UUID) (string, error) {
+	return a.e.FirstCommentPlan(ctx, q, provider, targetID)
+}

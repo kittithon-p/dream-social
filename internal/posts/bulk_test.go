@@ -194,3 +194,31 @@ func TestDeletePublishedPost(t *testing.T) {
 	}
 	f.o.C.Do("POST", path, nil).ExpectErr(409, "delete_not_published")
 }
+
+// The first comment is recorded when it is published, offered for deletion and removed with the post.
+func TestDeletePublishedPostTakesTheFirstComment(t *testing.T) {
+	f := newBulkEnv(t)
+	cr := apitest.Data[createResp](f.o.C.Do("POST", f.path("/posts"), map[string]any{"brand_id": f.o.BrandA, "caption": "x #mock:ok", "first_comment": "and more",
+		"targets": []map[string]any{{"social_account_id": f.acct}}}).Expect(201))
+	id := cr.Post.ID
+	f.o.C.Do("POST", f.path("/posts/"+id.String()+"/submit"), nil).Expect(200)
+	f.o.C.Do("POST", f.path("/posts/"+id.String()+"/publish-now"), nil).Expect(200)
+	target := f.scalar("SELECT id FROM post_targets WHERE post_id = $1", id)
+	if err := f.eng.ProcessJob(context.Background(), uuid.MustParse(f.scalar("SELECT id FROM publishing_jobs WHERE post_target_id = $1", target))); err != nil {
+		t.Fatal(err)
+	}
+	detail := apitest.Data[struct {
+		Version struct {
+			Targets []struct {
+				Plan string `json:"delete_first_comment"`
+			} `json:"targets"`
+		} `json:"version"`
+	}](f.o.C.Do("GET", f.path("/posts/"+id.String()), nil).Expect(200))
+	if len(detail.Version.Targets) != 1 || detail.Version.Targets[0].Plan != publishing.CommentGoes {
+		t.Fatalf("%+v", detail)
+	}
+	out := apitest.Data[map[string]any](f.o.C.Do("POST", f.path("/posts/"+id.String()+"/targets/"+target+"/delete-published"), nil).Expect(200))
+	if out["first_comment"] != publishing.CommentDeleted {
+		t.Fatal(out)
+	}
+}

@@ -43,8 +43,10 @@ func TestEngineDeletesAPublishedStatus(t *testing.T) {
 		return got.RemovedAt != nil
 	}
 	var stages []string
-	record := func(_ context.Context, _ *store.Queries, stage string) error {
+	var comment string
+	record := func(_ context.Context, _ *store.Queries, stage, outcome string) error {
 		stages = append(stages, stage)
+		comment = outcome
 		return nil
 	}
 	// The person who asked goes away while the server is deleting.
@@ -66,6 +68,52 @@ func TestEngineDeletesAPublishedStatus(t *testing.T) {
 	gone := published("2")
 	if err := eng.DeletePublished(context.Background(), f.WorkspaceID, gone.ID, record); err != nil || !removed(gone) {
 		t.Fatal(err)
+	}
+	// Our first comment goes first, then the post.
+	withComment := func(external, commentID string) store.PostTarget {
+		tg := published(external)
+		f.Exec(t, "UPDATE post_targets SET first_comment_override = 'hello' WHERE id = $1", tg.ID)
+		f.Exec(t, "INSERT INTO publishing_jobs (workspace_id, brand_id, post_target_id, social_account_id, kind, status, run_at, max_attempts, provider_idempotency_key, created_by_type) VALUES ($1, $2, $3, $4, 'publish', 'succeeded', now(), 5, $5, 'user')",
+			f.WorkspaceID, brand.ID, tg.ID, account.ID, publishing.ProviderKey(tg.ID))
+		if commentID != "" {
+			f.Exec(t, "INSERT INTO publishing_attempts (workspace_id, publishing_job_id, attempt_no, idempotency_key, worker_id, fencing_token, request_hash, provider_state) SELECT workspace_id, id, 1, provider_idempotency_key, 'w', 1, 'h', jsonb_build_object('first_comment_id', $2::text) FROM publishing_jobs WHERE post_target_id = $1", tg.ID, commentID)
+		}
+		return tg
+	}
+	ok := pt.Reply(200, map[string]any{})
+	var order []string
+	noted := func(name string, h pt.Handler) pt.Handler {
+		return func(w http.ResponseWriter, r pt.Request, n int) { order = append(order, name); h(w, r, n) }
+	}
+	s.On(http.MethodDelete, "/api/v1/statuses/10", noted("post", ok))
+	s.On(http.MethodDelete, "/api/v1/statuses/11", noted("comment", ok))
+	both := withComment("10", "11")
+	if err := eng.DeletePublished(context.Background(), f.WorkspaceID, both.ID, record); err != nil || !removed(both) || comment != publishing.CommentDeleted {
+		t.Fatal(err, comment)
+	}
+	if len(order) != 2 || order[0] != "comment" || order[1] != "post" {
+		t.Fatal(order)
+	}
+	// Trouble that may pass keeps the post, so that both can be tried again.
+	s.On(http.MethodDelete, "/api/v1/statuses/21", pt.Reply(503, map[string]string{"error": "busy"}))
+	s.On(http.MethodDelete, "/api/v1/statuses/20", noted("post", ok))
+	order = nil
+	busy := withComment("20", "21")
+	if err := eng.DeletePublished(context.Background(), f.WorkspaceID, busy.ID, record); err == nil || removed(busy) || len(order) != 0 {
+		t.Fatal("the post went although its comment may still be there", err, order)
+	}
+	// A comment the server refuses to delete is reported; the post can still go.
+	s.On(http.MethodDelete, "/api/v1/statuses/31", pt.Reply(403, map[string]string{"error": "no"}))
+	s.On(http.MethodDelete, "/api/v1/statuses/30", ok)
+	refused := withComment("30", "31")
+	if err := eng.DeletePublished(context.Background(), f.WorkspaceID, refused.ID, record); err != nil || !removed(refused) || comment != publishing.CommentStays {
+		t.Fatal(err, comment)
+	}
+	// No record of a comment the post was to have: said so.
+	s.On(http.MethodDelete, "/api/v1/statuses/40", ok)
+	lost := withComment("40", "")
+	if err := eng.DeletePublished(context.Background(), f.WorkspaceID, lost.ID, record); err != nil || comment != publishing.CommentUnknown {
+		t.Fatal(err, comment)
 	}
 	// A refusal does not.
 	s.On(http.MethodDelete, "/api/v1/statuses/3", pt.Reply(403, map[string]string{"error": "no"}))

@@ -191,6 +191,11 @@ type Deleter interface {
 	Delete(ctx context.Context, cred Credential, acct Account, externalID string) error
 }
 
+// CommentDeleter is implemented by providers whose API can delete the first comment we added under a post.
+type CommentDeleter interface {
+	DeleteComment(ctx context.Context, cred Credential, acct Account, postID, commentID string) error
+}
+
 // OAuthConnector is implemented by providers connected through an OAuth authorization-code flow.
 type OAuthConnector interface {
 	AuthorizeURL(state, codeVerifier, redirectURI string) string

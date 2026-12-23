@@ -68,17 +68,19 @@ func (s *Service) handleDeletePublished(w http.ResponseWriter, r *http.Request) 
 		return err
 	}
 	agent := r.UserAgent()
-	record := func(ctx context.Context, q *store.Queries, stage string) error {
+	comment := "" // what became of our first comment
+	record := func(ctx context.Context, q *store.Queries, stage, outcome string) error {
+		comment = outcome
 		action := "post.delete_published"
 		if stage == publishing.DeleteAttempt {
 			action = "post.delete_published_attempt"
 		}
 		return audit.Record(ctx, q, agent, audit.Entry{WorkspaceID: &a.WorkspaceID, BrandID: &post.BrandID, Action: action, TargetType: "post",
-			TargetID: post.ID.String(), Metadata: map[string]any{"target_id": targetID.String()}})
+			TargetID: post.ID.String(), Metadata: map[string]any{"target_id": targetID.String(), "first_comment": comment}})
 	}
 	if err := s.Engine.DeletePublished(ctx, a.WorkspaceID, targetID, record); err != nil {
 		return err
 	}
-	httpx.Data(w, http.StatusOK, map[string]any{"post_id": post.ID, "target_id": targetID, "removed": true})
+	httpx.Data(w, http.StatusOK, map[string]any{"post_id": post.ID, "target_id": targetID, "removed": true, "first_comment": comment})
 	return nil
 }

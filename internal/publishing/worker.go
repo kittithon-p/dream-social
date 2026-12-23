@@ -859,6 +859,12 @@ func (e *Engine) handleOutcome(ctx context.Context, r *run, res social.PublishRe
 		if !res.PublishedAt.IsZero() {
 			f.publishedAt = &res.PublishedAt
 		}
+		// Kept so that the comment can be removed with the post.
+		if res.FirstCommentID != "" {
+			if err := store.New(e.pool).AttemptSetFirstComment(context.WithoutCancel(ctx), store.AttemptSetFirstCommentParams{CommentID: res.FirstCommentID, ID: r.attempt.ID}); err != nil {
+				e.log.WarnContext(ctx, "the id of a first comment could not be kept", "target_id", r.target.ID, "err", err)
+			}
+		}
 		if res.FirstCommentErr != nil {
 			f.code, f.message, f.reason = CodeFirstCommentFailed, res.FirstCommentErr.Message, msgFirstComment
 			f.data["first_comment_error"] = res.FirstCommentErr.Code

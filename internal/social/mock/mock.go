@@ -167,6 +167,19 @@ func (p *Provider) Delete(_ context.Context, _ social.Credential, _ social.Accou
 	return nil
 }
 
+// DeleteComment implements social.CommentDeleter.
+func (p *Provider) DeleteComment(_ context.Context, _ social.Credential, _ social.Account, postID, _ string) error {
+	p.mu.Lock()
+	defer p.mu.Unlock()
+	post, ok := p.posts[postID]
+	if !ok || post.FirstComment == "" {
+		return &social.Error{Kind: social.Permanent, Code: "not_found", Message: "mock: comment not found", HTTPStatus: 404}
+	}
+	post.FirstComment = ""
+	p.posts[postID] = post
+	return nil
+}
+
 // Posts returns the published posts (for tests).
 func (p *Provider) Posts() []Post {
 	p.mu.Lock()

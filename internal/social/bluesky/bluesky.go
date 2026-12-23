@@ -46,8 +46,9 @@ type Provider struct {
 }
 
 var (
-	_ social.Refresher = (*Provider)(nil)
-	_ social.Deleter   = (*Provider)(nil)
+	_ social.Refresher      = (*Provider)(nil)
+	_ social.Deleter        = (*Provider)(nil)
+	_ social.CommentDeleter = (*Provider)(nil)
 )
 
 // New builds the adapter. Its HTTP client is always the SSRF-safe one.
@@ -226,6 +227,11 @@ func (p *Provider) Delete(ctx context.Context, cred social.Credential, acct soci
 	body := map[string]any{"repo": acct.ExternalAccountID, "collection": collection, "rkey": rkey}
 	_, err = p.http(cred.AccessToken).JSON(ctx, http.MethodPost, host+"/xrpc/com.atproto.repo.deleteRecord", body, nil, nil)
 	return err
+}
+
+// DeleteComment implements social.CommentDeleter: the comment is a post record of our own.
+func (p *Provider) DeleteComment(ctx context.Context, cred social.Credential, acct social.Account, _, commentID string) error {
+	return p.Delete(ctx, cred, acct, commentID)
 }
 
 const tidAlphabet = "234567abcdefghijklmnopqrstuvwxyz"

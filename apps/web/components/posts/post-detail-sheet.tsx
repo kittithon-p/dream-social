@@ -144,8 +144,10 @@ export function PostDetailContent({ detail, onClose, page = false }: { detail: P
   })
   const deletePublished = useMutation({
     mutationFn: (targetId: string) => bulkApi.deletePublished(workspaceId, post.id, targetId),
-    onSuccess: async () => {
-      toast.success(dict.deletePublished.done)
+    onSuccess: async (result) => {
+      // A comment that is still on the platform, or may be, is not something to celebrate quietly.
+      if (result.first_comment === 'stays' || result.first_comment === 'unknown') toast.warning(dict.deletePublished.done, { description: dict.deletePublished.left[result.first_comment], duration: 10_000 })
+      else toast.success(dict.deletePublished.done)
       setDeleting(null)
       await invalidate()
     },
@@ -410,7 +412,10 @@ export function PostDetailContent({ detail, onClose, page = false }: { detail: P
         open={deleting !== null}
         onOpenChange={(open) => (open ? undefined : setDeleting(null))}
         title={t(dict.deletePublished.title, { platform: providerLabel(deleting?.provider ?? ''), account: deleting?.account_name ?? '' })}
-        description={t(dict.deletePublished.body, { platform: providerLabel(deleting?.provider ?? '') })}
+        description={[
+          t(dict.deletePublished.body, { platform: providerLabel(deleting?.provider ?? '') }),
+          deleting?.delete_first_comment ? dict.deletePublished.comment[deleting.delete_first_comment] : '',
+        ].filter(Boolean).join(' ')}
         confirmLabel={t(dict.deletePublished.action, { platform: providerLabel(deleting?.provider ?? '') })}
         onConfirm={() => deleting && deletePublished.mutate(deleting.id)}
         pending={deletePublished.isPending}

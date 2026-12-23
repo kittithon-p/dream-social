@@ -2893,6 +2893,15 @@
     "waiting": "Postingan ini terlambat dan menunggu keputusan Anda."
   },
   "deletePublished": {
+    "comment": {
+      "with_post": "Komentar pertama kita juga dihapus, sebelum postingannya.",
+      "stays": "Komentar pertama kita tidak bisa dihapus dari sini dan akan tetap ada.",
+      "unknown": "Postingan ini seharusnya punya komentar pertama, tetapi tidak ada catatannya. Periksa di platform."
+    },
+    "left": {
+      "stays": "Komentar pertama kita tidak bisa dihapus dan masih ada. Hapus di platformnya.",
+      "unknown": "Tidak ada catatan komentar pertama. Periksa di platform dan hapus di sana jika ada."
+    },
     "action": "Hapus dari {platform}",
     "title": "Hapus postingan ini dari {platform} ({account})?",
     "body": "Postingan dihapus dari {platform} untuk semua orang. Ini tidak bisa dibatalkan.",

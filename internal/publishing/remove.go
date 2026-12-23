@@ -30,10 +30,10 @@ const (
 	DeleteDone    = "removed"
 )
 
-// DeletePublished removes one published destination from its platform. The same guard as publishing applies: nothing
+// DeletePublished removes one published destination from its platform, our first comment on it first (comment.go). The same guard as publishing applies: nothing
 // reaches a real platform unless the server and the account are set to publish for real. record writes who did it, in
 // the transaction of each stage; what was done at the platform is recorded even when the caller has gone away.
-func (e *Engine) DeletePublished(ctx context.Context, workspaceID, targetID uuid.UUID, record func(context.Context, *store.Queries, string) error) error {
+func (e *Engine) DeletePublished(ctx context.Context, workspaceID, targetID uuid.UUID, record func(context.Context, *store.Queries, string, string) error) error {
 	q := store.New(e.pool)
 	t, err := q.GetPostTarget(ctx, targetID)
 	if errors.Is(err, pgx.ErrNoRows) || (err == nil && t.WorkspaceID != workspaceID) {
@@ -76,12 +76,18 @@ func (e *Engine) DeletePublished(ctx context.Context, workspaceID, targetID uuid
 	if !ok {
 		return httpx.Coded(http.StatusConflict, "delete_unsupported", nil)
 	}
-	if err := pgx.BeginFunc(ctx, e.pool, func(tx pgx.Tx) error { return record(ctx, store.New(tx), DeleteAttempt) }); err != nil {
+	if err := pgx.BeginFunc(ctx, e.pool, func(tx pgx.Tx) error { return record(ctx, store.New(tx), DeleteAttempt, "") }); err != nil {
 		return err
 	}
 	done := context.WithoutCancel(ctx)
 	cctx, cancel := context.WithTimeout(done, min(e.opt.Timeout, deleteTimeout))
 	defer cancel()
+	// Our first comment before the post: once the post is gone, nobody would look for it.
+	comment, err := e.deleteFirstComment(cctx, p, cred, socialAccount(account), t.ID, *t.ExternalPostID)
+	if err != nil {
+		e.log.WarnContext(done, "a first comment could not be deleted, the post is kept", "target_id", t.ID, "provider", p.Key(), "err", err)
+		return httpx.Coded(http.StatusBadGateway, "delete_failed", map[string]any{"detail": social.AsError(err).Message})
+	}
 	if err := deleter.Delete(cctx, cred, socialAccount(account), *t.ExternalPostID); err != nil {
 		// Not there any more: removed by hand, or by an earlier try whose answer was lost.
 		if se := social.AsError(err); se.HTTPStatus != http.StatusNotFound && se.HTTPStatus != http.StatusGone {
@@ -94,6 +100,6 @@ func (e *Engine) DeletePublished(ctx context.Context, workspaceID, targetID uuid
 		if n, err := q.TargetMarkRemoved(done, t.ID); err != nil || n == 0 {
 			return err
 		}
-		return record(done, q, DeleteDone)
+		return record(done, q, DeleteDone, comment)
 	})
 }
