@@ -2447,7 +2447,7 @@
     "notMet": "Nicht erfüllt",
     "rotate": "Neues Webhook-Secret",
     "rotateTitle": "Neues Webhook-Secret erzeugen?",
-    "rotateBody": "Das alte Secret funktioniert sofort nicht mehr.",
+    "rotateBody": "Das alte Geheimnis gilt noch 24 Stunden. Wurde es bekannt, erzeugen Sie zweimal ein neues.",
     "secretBody": "Es wird nur dieses eine Mal angezeigt. Tragen Sie es in das System auf der Gegenseite ein.",
     "deleteTitle": "„{name}“ löschen?",
     "deleteBody": "Die Regel läuft nicht mehr. Von ihr erstellte Beiträge bleiben erhalten.",

@@ -2447,7 +2447,7 @@
     "notMet": "불충족",
     "rotate": "새 webhook 시크릿",
     "rotateTitle": "새 webhook 시크릿을 만들까요?",
-    "rotateBody": "이전 시크릿은 즉시 작동을 멈춥니다.",
+    "rotateBody": "이전 시크릿은 24시간 동안 계속 작동합니다. 유출되었다면 새 시크릿을 두 번 만드세요.",
     "secretBody": "지금 한 번만 표시됩니다. 상대 시스템에 입력하세요.",
     "deleteTitle": "“{name}”을(를) 삭제할까요?",
     "deleteBody": "규칙 실행이 중지됩니다. 이미 만든 게시물은 남습니다.",

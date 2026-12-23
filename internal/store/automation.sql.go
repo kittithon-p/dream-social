@@ -36,7 +36,7 @@ INSERT INTO automations (workspace_id, brand_id, name, description, trigger_type
   created_by_type, created_by_user_id)
 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10,
   $11, $12)
-RETURNING id, workspace_id, brand_id, name, description, trigger_type, trigger_config, conditions, actions, status, max_runs_per_hour, version, created_by_type, created_by_user_id, last_run_at, created_at, updated_at, deleted_at, updated_by_user_id, ai_authored, webhook_secret_enc
+RETURNING id, workspace_id, brand_id, name, description, trigger_type, trigger_config, conditions, actions, status, max_runs_per_hour, version, created_by_type, created_by_user_id, last_run_at, created_at, updated_at, deleted_at, updated_by_user_id, ai_authored, webhook_secret_enc, webhook_secret_prev_enc, webhook_secret_prev_expires_at
 `
 
 type AutoCreateParams struct {
@@ -93,6 +93,8 @@ func (q *Queries) AutoCreate(ctx context.Context, arg AutoCreateParams) (Automat
 		&i.UpdatedByUserID,
 		&i.AiAuthored,
 		&i.WebhookSecretEnc,
+		&i.WebhookSecretPrevEnc,
+		&i.WebhookSecretPrevExpiresAt,
 	)
 	return i, err
 }
@@ -119,7 +121,7 @@ func (q *Queries) AutoFinishRun(ctx context.Context, arg AutoFinishRunParams) er
 }
 
 const autoGet = `-- name: AutoGet :one
-SELECT id, workspace_id, brand_id, name, description, trigger_type, trigger_config, conditions, actions, status, max_runs_per_hour, version, created_by_type, created_by_user_id, last_run_at, created_at, updated_at, deleted_at, updated_by_user_id, ai_authored, webhook_secret_enc FROM automations WHERE workspace_id = $1 AND id = $2 AND deleted_at IS NULL
+SELECT id, workspace_id, brand_id, name, description, trigger_type, trigger_config, conditions, actions, status, max_runs_per_hour, version, created_by_type, created_by_user_id, last_run_at, created_at, updated_at, deleted_at, updated_by_user_id, ai_authored, webhook_secret_enc, webhook_secret_prev_enc, webhook_secret_prev_expires_at FROM automations WHERE workspace_id = $1 AND id = $2 AND deleted_at IS NULL
 `
 
 type AutoGetParams struct {
@@ -152,12 +154,14 @@ func (q *Queries) AutoGet(ctx context.Context, arg AutoGetParams) (Automation, e
 		&i.UpdatedByUserID,
 		&i.AiAuthored,
 		&i.WebhookSecretEnc,
+		&i.WebhookSecretPrevEnc,
+		&i.WebhookSecretPrevExpiresAt,
 	)
 	return i, err
 }
 
 const autoGetForUpdate = `-- name: AutoGetForUpdate :one
-SELECT id, workspace_id, brand_id, name, description, trigger_type, trigger_config, conditions, actions, status, max_runs_per_hour, version, created_by_type, created_by_user_id, last_run_at, created_at, updated_at, deleted_at, updated_by_user_id, ai_authored, webhook_secret_enc FROM automations WHERE workspace_id = $1 AND id = $2 AND deleted_at IS NULL FOR UPDATE
+SELECT id, workspace_id, brand_id, name, description, trigger_type, trigger_config, conditions, actions, status, max_runs_per_hour, version, created_by_type, created_by_user_id, last_run_at, created_at, updated_at, deleted_at, updated_by_user_id, ai_authored, webhook_secret_enc, webhook_secret_prev_enc, webhook_secret_prev_expires_at FROM automations WHERE workspace_id = $1 AND id = $2 AND deleted_at IS NULL FOR UPDATE
 `
 
 type AutoGetForUpdateParams struct {
@@ -190,6 +194,8 @@ func (q *Queries) AutoGetForUpdate(ctx context.Context, arg AutoGetForUpdatePara
 		&i.UpdatedByUserID,
 		&i.AiAuthored,
 		&i.WebhookSecretEnc,
+		&i.WebhookSecretPrevEnc,
+		&i.WebhookSecretPrevExpiresAt,
 	)
 	return i, err
 }
@@ -284,7 +290,7 @@ func (q *Queries) AutoInsertRun(ctx context.Context, arg AutoInsertRunParams) (A
 }
 
 const autoList = `-- name: AutoList :many
-SELECT id, workspace_id, brand_id, name, description, trigger_type, trigger_config, conditions, actions, status, max_runs_per_hour, version, created_by_type, created_by_user_id, last_run_at, created_at, updated_at, deleted_at, updated_by_user_id, ai_authored, webhook_secret_enc FROM automations WHERE workspace_id = $1 AND deleted_at IS NULL
+SELECT id, workspace_id, brand_id, name, description, trigger_type, trigger_config, conditions, actions, status, max_runs_per_hour, version, created_by_type, created_by_user_id, last_run_at, created_at, updated_at, deleted_at, updated_by_user_id, ai_authored, webhook_secret_enc, webhook_secret_prev_enc, webhook_secret_prev_expires_at FROM automations WHERE workspace_id = $1 AND deleted_at IS NULL
   AND ($2::uuid[] IS NULL OR brand_id = ANY($2::uuid[]))
   AND ($3::uuid IS NULL OR brand_id = $3::uuid)
 ORDER BY created_at DESC
@@ -327,6 +333,8 @@ func (q *Queries) AutoList(ctx context.Context, arg AutoListParams) ([]Automatio
 			&i.UpdatedByUserID,
 			&i.AiAuthored,
 			&i.WebhookSecretEnc,
+			&i.WebhookSecretPrevEnc,
+			&i.WebhookSecretPrevExpiresAt,
 		); err != nil {
 			return nil, err
 		}
@@ -339,7 +347,7 @@ func (q *Queries) AutoList(ctx context.Context, arg AutoListParams) ([]Automatio
 }
 
 const autoListActiveForTrigger = `-- name: AutoListActiveForTrigger :many
-SELECT id, workspace_id, brand_id, name, description, trigger_type, trigger_config, conditions, actions, status, max_runs_per_hour, version, created_by_type, created_by_user_id, last_run_at, created_at, updated_at, deleted_at, updated_by_user_id, ai_authored, webhook_secret_enc FROM automations
+SELECT id, workspace_id, brand_id, name, description, trigger_type, trigger_config, conditions, actions, status, max_runs_per_hour, version, created_by_type, created_by_user_id, last_run_at, created_at, updated_at, deleted_at, updated_by_user_id, ai_authored, webhook_secret_enc, webhook_secret_prev_enc, webhook_secret_prev_expires_at FROM automations
 WHERE workspace_id = $1 AND brand_id = $2 AND trigger_type = $3 AND status = 'active' AND deleted_at IS NULL
 ORDER BY created_at
 `
@@ -381,6 +389,8 @@ func (q *Queries) AutoListActiveForTrigger(ctx context.Context, arg AutoListActi
 			&i.UpdatedByUserID,
 			&i.AiAuthored,
 			&i.WebhookSecretEnc,
+			&i.WebhookSecretPrevEnc,
+			&i.WebhookSecretPrevExpiresAt,
 		); err != nil {
 			return nil, err
 		}
@@ -393,34 +403,36 @@ func (q *Queries) AutoListActiveForTrigger(ctx context.Context, arg AutoListActi
 }
 
 const autoListActiveScheduled = `-- name: AutoListActiveScheduled :many
-SELECT a.id, a.workspace_id, a.brand_id, a.name, a.description, a.trigger_type, a.trigger_config, a.conditions, a.actions, a.status, a.max_runs_per_hour, a.version, a.created_by_type, a.created_by_user_id, a.last_run_at, a.created_at, a.updated_at, a.deleted_at, a.updated_by_user_id, a.ai_authored, a.webhook_secret_enc, b.timezone AS brand_timezone FROM automations a JOIN brands b ON b.id = a.brand_id
+SELECT a.id, a.workspace_id, a.brand_id, a.name, a.description, a.trigger_type, a.trigger_config, a.conditions, a.actions, a.status, a.max_runs_per_hour, a.version, a.created_by_type, a.created_by_user_id, a.last_run_at, a.created_at, a.updated_at, a.deleted_at, a.updated_by_user_id, a.ai_authored, a.webhook_secret_enc, a.webhook_secret_prev_enc, a.webhook_secret_prev_expires_at, b.timezone AS brand_timezone FROM automations a JOIN brands b ON b.id = a.brand_id
 WHERE a.trigger_type = 'scheduled_time' AND a.status = 'active' AND a.deleted_at IS NULL AND b.deleted_at IS NULL
 ORDER BY a.id
 `
 
 type AutoListActiveScheduledRow struct {
-	ID               uuid.UUID       `json:"id"`
-	WorkspaceID      uuid.UUID       `json:"workspace_id"`
-	BrandID          uuid.UUID       `json:"brand_id"`
-	Name             string          `json:"name"`
-	Description      string          `json:"description"`
-	TriggerType      string          `json:"trigger_type"`
-	TriggerConfig    json.RawMessage `json:"trigger_config"`
-	Conditions       json.RawMessage `json:"conditions"`
-	Actions          json.RawMessage `json:"actions"`
-	Status           string          `json:"status"`
-	MaxRunsPerHour   int32           `json:"max_runs_per_hour"`
-	Version          int32           `json:"version"`
-	CreatedByType    string          `json:"created_by_type"`
-	CreatedByUserID  *uuid.UUID      `json:"created_by_user_id"`
-	LastRunAt        *time.Time      `json:"last_run_at"`
-	CreatedAt        time.Time       `json:"created_at"`
-	UpdatedAt        time.Time       `json:"updated_at"`
-	DeletedAt        *time.Time      `json:"deleted_at"`
-	UpdatedByUserID  *uuid.UUID      `json:"updated_by_user_id"`
-	AiAuthored       bool            `json:"ai_authored"`
-	WebhookSecretEnc *string         `json:"webhook_secret_enc"`
-	BrandTimezone    string          `json:"brand_timezone"`
+	ID                         uuid.UUID       `json:"id"`
+	WorkspaceID                uuid.UUID       `json:"workspace_id"`
+	BrandID                    uuid.UUID       `json:"brand_id"`
+	Name                       string          `json:"name"`
+	Description                string          `json:"description"`
+	TriggerType                string          `json:"trigger_type"`
+	TriggerConfig              json.RawMessage `json:"trigger_config"`
+	Conditions                 json.RawMessage `json:"conditions"`
+	Actions                    json.RawMessage `json:"actions"`
+	Status                     string          `json:"status"`
+	MaxRunsPerHour             int32           `json:"max_runs_per_hour"`
+	Version                    int32           `json:"version"`
+	CreatedByType              string          `json:"created_by_type"`
+	CreatedByUserID            *uuid.UUID      `json:"created_by_user_id"`
+	LastRunAt                  *time.Time      `json:"last_run_at"`
+	CreatedAt                  time.Time       `json:"created_at"`
+	UpdatedAt                  time.Time       `json:"updated_at"`
+	DeletedAt                  *time.Time      `json:"deleted_at"`
+	UpdatedByUserID            *uuid.UUID      `json:"updated_by_user_id"`
+	AiAuthored                 bool            `json:"ai_authored"`
+	WebhookSecretEnc           *string         `json:"webhook_secret_enc"`
+	WebhookSecretPrevEnc       *string         `json:"webhook_secret_prev_enc"`
+	WebhookSecretPrevExpiresAt *time.Time      `json:"webhook_secret_prev_expires_at"`
+	BrandTimezone              string          `json:"brand_timezone"`
 }
 
 func (q *Queries) AutoListActiveScheduled(ctx context.Context) ([]AutoListActiveScheduledRow, error) {
@@ -454,6 +466,8 @@ func (q *Queries) AutoListActiveScheduled(ctx context.Context) ([]AutoListActive
 			&i.UpdatedByUserID,
 			&i.AiAuthored,
 			&i.WebhookSecretEnc,
+			&i.WebhookSecretPrevEnc,
+			&i.WebhookSecretPrevExpiresAt,
 			&i.BrandTimezone,
 		); err != nil {
 			return nil, err
@@ -551,7 +565,7 @@ func (q *Queries) AutoReclaimStaleRun(ctx context.Context, arg AutoReclaimStaleR
 }
 
 const autoSetStatus = `-- name: AutoSetStatus :one
-UPDATE automations SET status = $1 WHERE workspace_id = $2 AND id = $3 AND deleted_at IS NULL RETURNING id, workspace_id, brand_id, name, description, trigger_type, trigger_config, conditions, actions, status, max_runs_per_hour, version, created_by_type, created_by_user_id, last_run_at, created_at, updated_at, deleted_at, updated_by_user_id, ai_authored, webhook_secret_enc
+UPDATE automations SET status = $1 WHERE workspace_id = $2 AND id = $3 AND deleted_at IS NULL RETURNING id, workspace_id, brand_id, name, description, trigger_type, trigger_config, conditions, actions, status, max_runs_per_hour, version, created_by_type, created_by_user_id, last_run_at, created_at, updated_at, deleted_at, updated_by_user_id, ai_authored, webhook_secret_enc, webhook_secret_prev_enc, webhook_secret_prev_expires_at
 `
 
 type AutoSetStatusParams struct {
@@ -585,6 +599,8 @@ func (q *Queries) AutoSetStatus(ctx context.Context, arg AutoSetStatusParams) (A
 		&i.UpdatedByUserID,
 		&i.AiAuthored,
 		&i.WebhookSecretEnc,
+		&i.WebhookSecretPrevEnc,
+		&i.WebhookSecretPrevExpiresAt,
 	)
 	return i, err
 }
@@ -619,7 +635,7 @@ const autoUpdate = `-- name: AutoUpdate :one
 UPDATE automations SET name = $1, description = $2, trigger_type = $3, trigger_config = $4,
   conditions = $5, actions = $6, max_runs_per_hour = $7, version = version + 1
 WHERE workspace_id = $8 AND id = $9 AND deleted_at IS NULL
-RETURNING id, workspace_id, brand_id, name, description, trigger_type, trigger_config, conditions, actions, status, max_runs_per_hour, version, created_by_type, created_by_user_id, last_run_at, created_at, updated_at, deleted_at, updated_by_user_id, ai_authored, webhook_secret_enc
+RETURNING id, workspace_id, brand_id, name, description, trigger_type, trigger_config, conditions, actions, status, max_runs_per_hour, version, created_by_type, created_by_user_id, last_run_at, created_at, updated_at, deleted_at, updated_by_user_id, ai_authored, webhook_secret_enc, webhook_secret_prev_enc, webhook_secret_prev_expires_at
 `
 
 type AutoUpdateParams struct {
@@ -669,6 +685,8 @@ func (q *Queries) AutoUpdate(ctx context.Context, arg AutoUpdateParams) (Automat
 		&i.UpdatedByUserID,
 		&i.AiAuthored,
 		&i.WebhookSecretEnc,
+		&i.WebhookSecretPrevEnc,
+		&i.WebhookSecretPrevExpiresAt,
 	)
 	return i, err
 }

@@ -2447,7 +2447,7 @@
     "notMet": "Non remplie",
     "rotate": "Nouveau secret de webhook",
     "rotateTitle": "Créer un nouveau secret de webhook ?",
-    "rotateBody": "L’ancien secret cesse de fonctionner immédiatement.",
+    "rotateBody": "L’ancien secret reste valable 24 heures. S’il a fuité, créez-en un nouveau deux fois.",
     "secretBody": "Il n’est affiché que cette fois. Renseignez-le dans le système distant.",
     "deleteTitle": "Supprimer « {name} » ?",
     "deleteBody": "La règle cesse de s’exécuter. Les publications qu’elle a créées sont conservées.",

@@ -53,7 +53,8 @@ SELECT * FROM automation_runs WHERE id = @id FOR UPDATE;
 SELECT * FROM automations WHERE id = @id AND deleted_at IS NULL;
 
 -- name: AutoSetWebhookSecret :exec
-UPDATE automations SET webhook_secret_enc = sqlc.narg(webhook_secret_enc) WHERE id = @id;
+UPDATE automations SET webhook_secret_prev_enc = webhook_secret_enc, webhook_secret_prev_expires_at = sqlc.narg(previous_expires_at),
+  webhook_secret_enc = sqlc.narg(webhook_secret_enc) WHERE id = @id;
 
 -- name: AutoListLatestMetrics :many
 -- The newest real (never simulated) numbers of each published target of a brand, fetched after the given instant.

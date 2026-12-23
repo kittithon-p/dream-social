@@ -51,7 +51,11 @@ func (s *Service) PublicRoutes(r chi.Router) {
 
 func secretAAD(id uuid.UUID) string { return "automation:" + id.String() + ":webhook_secret" }
 
-// issueSecret stores a new secret for the rule and returns it; it is shown only this once.
+// previousSecretTTL is how long a replaced secret still works, as for the other webhooks.
+const previousSecretTTL = 24 * time.Hour
+
+// issueSecret stores a new secret for the rule and returns it; it is shown only this once. The secret it replaces keeps
+// working for previousSecretTTL. Rotating twice ends a leaked one at once.
 func (s *Service) issueSecret(ctx context.Context, q *store.Queries, a *store.Automation) (string, error) {
 	secret := security.RandomToken(32)
 	enc, err := s.Keys.Encrypt([]byte(secret), secretAAD(a.ID))
@@ -59,7 +63,8 @@ func (s *Service) issueSecret(ctx context.Context, q *store.Queries, a *store.Au
 		return "", err
 	}
 	a.WebhookSecretEnc = &enc
-	return secret, q.AutoSetWebhookSecret(ctx, store.AutoSetWebhookSecretParams{WebhookSecretEnc: &enc, ID: a.ID})
+	expires := s.Now().Add(previousSecretTTL)
+	return secret, q.AutoSetWebhookSecret(ctx, store.AutoSetWebhookSecretParams{WebhookSecretEnc: &enc, PreviousExpiresAt: &expires, ID: a.ID})
 }
 
 // ensureSecret gives a webhook rule its first secret.
@@ -70,7 +75,7 @@ func (s *Service) ensureSecret(ctx context.Context, q *store.Queries, a *store.A
 	return s.issueSecret(ctx, q, a)
 }
 
-// handleRotateSecret replaces the secret; the old one stops working at once.
+// handleRotateSecret replaces the secret; the old one works for another day.
 func (s *Service) handleRotateSecret(w http.ResponseWriter, r *http.Request) error {
 	ctx := r.Context()
 	var out DTO
@@ -115,11 +120,20 @@ func (s *Service) handleInbound(w http.ResponseWriter, r *http.Request) error {
 	if err != nil {
 		return &httpx.Error{Status: http.StatusRequestEntityTooLarge, Code: "payload_too_large", Message: "webhook body is larger than 1 MiB"}
 	}
-	secret, err := s.Keys.Decrypt(*a.WebhookSecretEnc, secretAAD(a.ID))
-	if err != nil {
-		return err
+	accepted := []string{*a.WebhookSecretEnc}
+	if a.WebhookSecretPrevEnc != nil && a.WebhookSecretPrevExpiresAt != nil && a.WebhookSecretPrevExpiresAt.After(s.Now()) {
+		accepted = append(accepted, *a.WebhookSecretPrevEnc)
 	}
-	stamp, err := integrations.VerifySignature(r.Header.Get("X-DS-Signature"), body, secret, s.Now())
+	var stamp string
+	for _, sealed := range accepted {
+		secret, derr := s.Keys.Decrypt(sealed, secretAAD(a.ID))
+		if derr != nil {
+			return derr
+		}
+		if stamp, err = integrations.VerifySignature(r.Header.Get("X-DS-Signature"), body, secret, s.Now()); err == nil {
+			break
+		}
+	}
 	if err != nil {
 		return httpx.Unauthorized("invalid_signature", "webhook signature or timestamp is not valid")
 	}

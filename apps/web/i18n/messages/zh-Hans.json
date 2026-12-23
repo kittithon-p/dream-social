@@ -2447,7 +2447,7 @@
     "notMet": "不满足",
     "rotate": "更换 webhook 密钥",
     "rotateTitle": "生成新的 webhook 密钥？",
-    "rotateBody": "旧密钥立即失效。",
+    "rotateBody": "旧密钥在 24 小时内仍然有效。如果它已泄露，请连续创建两次新密钥。",
     "secretBody": "密钥只显示这一次。请填入对方系统。",
     "deleteTitle": "删除“{name}”？",
     "deleteBody": "规则将停止执行。它创建的帖子会保留。",

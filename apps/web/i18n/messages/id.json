@@ -2447,7 +2447,7 @@
     "notMet": "Tidak terpenuhi",
     "rotate": "Rahasia webhook baru",
     "rotateTitle": "Buat rahasia webhook baru?",
-    "rotateBody": "Rahasia lama langsung tidak berlaku.",
+    "rotateBody": "Secret lama tetap berfungsi selama 24 jam. Jika bocor, buat yang baru dua kali.",
     "secretBody": "Ini satu-satunya kesempatan rahasia ditampilkan. Pasang di sistem di sisi lain.",
     "deleteTitle": "Hapus “{name}”?",
     "deleteBody": "Aturan berhenti berjalan. Postingan yang sudah dibuatnya tetap ada.",

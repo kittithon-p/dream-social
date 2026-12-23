@@ -56,8 +56,18 @@ func TestInboundWebhookTrigger(t *testing.T) {
 	}
 	rot := apitest.Data[automation.DTO](f.o.C.Do("POST", apitest.WS(f.o.WS, "/automations/"+rule.ID.String()+"/webhook-secret"), nil).Expect(200))
 	b2 := []byte(`{"title":"x","tags":["promo"]}`)
-	f.env.Raw("POST", url, b2, signed(rule.WebhookSecret, b2, time.Now())).Expect(401)
+	// The replaced secret keeps working, so the sender can be changed without losing events.
+	f.env.Raw("POST", url, b2, signed(rule.WebhookSecret, b2, time.Now())).Expect(200)
 	f.env.Raw("POST", url, b2, signed(rot.WebhookSecret, b2, time.Now())).Expect(200)
+	// A day later it does not.
+	f.exec("UPDATE automations SET webhook_secret_prev_expires_at = now() - interval '1 second'")
+	f.env.Raw("POST", url, b2, signed(rule.WebhookSecret, b2, time.Now())).Expect(401)
+	// Rotating twice ends a leaked secret at once.
+	again := apitest.Data[automation.DTO](f.o.C.Do("POST", apitest.WS(f.o.WS, "/automations/"+rule.ID.String()+"/webhook-secret"), nil).Expect(200))
+	third := apitest.Data[automation.DTO](f.o.C.Do("POST", apitest.WS(f.o.WS, "/automations/"+rule.ID.String()+"/webhook-secret"), nil).Expect(200))
+	f.env.Raw("POST", url, b2, signed(rot.WebhookSecret, b2, time.Now())).Expect(401)
+	f.env.Raw("POST", url, b2, signed(again.WebhookSecret, b2, time.Now())).Expect(200)
+	rot = third
 	f.o.C.Do("POST", apitest.WS(f.o.WS, "/automations/"+rule.ID.String()+"/pause"), nil).Expect(200)
 	f.env.Raw("POST", url, b2, signed(rot.WebhookSecret, b2, time.Now())).Expect(404)
 }

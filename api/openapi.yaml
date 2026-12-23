@@ -813,7 +813,7 @@ paths:
     delete: {tags: [automation], operationId: deleteAutomationWebhook, x-permission: automation.manage, responses: {'204': {description: Done}, '404': {$ref: '#/components/responses/NotFound'}}}
   /api/v1/workspaces/{workspaceID}/automations/{automationID}/webhook-secret:
     parameters: [{$ref: '#/components/parameters/WorkspaceID'}, {name: automationID, in: path, required: true, schema: {type: string, format: uuid}}]
-    post: {tags: [automation], operationId: rotateAutomationWebhookSecret, x-permission: automation.manage, responses: {'200': {description: OK, content: {application/json: {schema: {type: object, properties: {data: {$ref: '#/components/schemas/Automation'}}}}}}, '404': {$ref: '#/components/responses/NotFound'}, '409': {$ref: '#/components/responses/Conflict'}}}
+    post: {tags: [automation], operationId: rotateAutomationWebhookSecret, x-permission: automation.manage, summary: 'New secret of the inbound webhook; the replaced one works for another 24 hours (rotate twice to end it at once)', responses: {'200': {description: OK, content: {application/json: {schema: {type: object, properties: {data: {$ref: '#/components/schemas/Automation'}}}}}}, '404': {$ref: '#/components/responses/NotFound'}, '409': {$ref: '#/components/responses/Conflict'}}}
   /api/v1/workspaces/{workspaceID}/event-webhooks:
     parameters: [{$ref: '#/components/parameters/WorkspaceID'}]
     get: {x-stability: stable, tags: [event-webhooks], operationId: listEventWebhooks, x-permission: integrations.manage, summary: 'Endpoints that receive events (never their secrets)', responses: {'200': {description: OK, content: {application/json: {schema: {type: object, properties: {data: {type: array, items: {$ref: '#/components/schemas/EventWebhook'}}}}}}}}}

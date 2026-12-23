@@ -2447,7 +2447,7 @@
     "notMet": "Không đạt",
     "rotate": "Secret webhook mới",
     "rotateTitle": "Tạo secret webhook mới?",
-    "rotateBody": "Secret cũ ngừng hoạt động ngay.",
+    "rotateBody": "Secret cũ vẫn dùng được trong 24 giờ. Nếu đã lộ, hãy tạo secret mới hai lần.",
     "secretBody": "Đây là lần duy nhất secret được hiển thị. Hãy nhập vào hệ thống phía bên kia.",
     "deleteTitle": "Xóa “{name}”?",
     "deleteBody": "Quy tắc ngừng chạy. Bài nó đã tạo vẫn được giữ.",

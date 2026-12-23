@@ -2447,7 +2447,7 @@
     "notMet": "Not met",
     "rotate": "New webhook secret",
     "rotateTitle": "Create a new webhook secret?",
-    "rotateBody": "The old secret stops working immediately.",
+    "rotateBody": "The old secret keeps working for 24 hours. If it has leaked, create a new one twice.",
     "secretBody": "This is the only time it is shown. Put it into the system on the other side.",
     "deleteTitle": "Delete “{name}”?",
     "deleteBody": "The rule stops running. Posts it created are kept.",
