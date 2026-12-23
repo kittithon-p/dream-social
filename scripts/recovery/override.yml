@@ -38,7 +38,7 @@ services:
   web: {profiles: [unused]}
   caddy: {profiles: [unused]}
   holder: # keeps the size-limited volumes mounted across restarts, and fills them on request
-    image: alpine:3.23
+    image: alpine:3.25
     command: ["sleep", "infinity"]
     volumes: ["pgdata:/pg", "workertmp:/wtmp", "transcodertmp:/ttmp"]
     networks: [backend]

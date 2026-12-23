@@ -19,7 +19,7 @@ RUN --mount=type=cache,target=/go/pkg/mod --mount=type=cache,target=/root/.cache
     && cp internal/analytics/fonts/Sarabun-OFL.txt /out-licenses/
 
 # Fonts for PDF export in other scripts (SIL OFL 1.1, licence texts beside them), pinned to one google/fonts commit.
-FROM alpine:3.23 AS fonts
+FROM alpine:3.25 AS fonts
 ADD --checksum=sha256:bfb7bb691513f12e734dc346c03a03f784912432d7e3fa8e56efcf906fe86b3d \
     https://raw.githubusercontent.com/google/fonts/ba5b6e57f9ba58c967fbe54dafb5eaa12fcc77c9/ofl/notosans/NotoSans%5Bwdth%2Cwght%5D.ttf /fonts/NotoSans-Regular.ttf
 ADD --checksum=sha256:cee9892f9f0cc8fe882c9e9537ee6a89621d86ee7ceaf70b02e2b2b1c25c061a \
@@ -44,7 +44,7 @@ RUN chmod 0444 /fonts/*
 
 # Video conversion only (docker compose --profile video): the same binaries plus ffmpeg (GPL, see NOTICE). The default
 # image below stays without it.
-FROM alpine:3.23 AS transcoder
+FROM alpine:3.25 AS transcoder
 RUN apk add --no-cache ffmpeg ca-certificates tzdata
 COPY --from=build /out/ /app/
 COPY LICENSE.md NOTICE /app/
