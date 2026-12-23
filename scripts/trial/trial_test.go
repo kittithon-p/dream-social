@@ -72,15 +72,11 @@ func newWorld(t *testing.T, provider, name string) *world {
 		t.Fatal(err)
 	}
 	del := &fake{Provider: mock.New(), key: provider}
-	reg, err := social.NewRegistry(false, del)
-	if err != nil {
-		t.Fatal(err)
-	}
 	stub := pt.New(t)
 	out := &bytes.Buffer{}
-	tool := &Trial{Settings: Settings{Provider: provider, Account: name}, Pool: pool, Keys: keys, Registry: reg, Out: out, RealPublishing: true,
-		Token: func(context.Context, social.Provider, Account) (social.Credential, error) {
-			return social.Credential{}, nil
+	tool := &Trial{Settings: Settings{Provider: provider, Account: name}, Pool: pool, Keys: keys, Out: out, RealPublishing: true,
+		Token: func(context.Context, Account) (social.Provider, social.Credential, error) {
+			return del, social.Credential{}, nil
 		},
 		Public: PublicHosts{PDS: stub.URL, AppView: stub.URL, Mastodon: stub.URL, Client: stub.Client}}
 	if err := tool.valid(); err != nil {

@@ -50,10 +50,9 @@ type Trial struct {
 	Settings
 	Pool           *pgxpool.Pool
 	Keys           *security.Keyring
-	Registry       *social.Registry
 	Out            io.Writer
 	RealPublishing bool
-	Token          func(context.Context, social.Provider, Account) (social.Credential, error)
+	Token          func(context.Context, Account) (social.Provider, social.Credential, error)
 	Public         PublicHosts
 }
 
@@ -300,17 +299,13 @@ func (t *Trial) Cleanup(ctx context.Context, yes bool) error {
 		t.say("%d post(s). Run again with --yes to delete them.", len(del))
 		return nil
 	}
-	provider, ok := t.Registry.Get(a.Provider)
-	if !ok {
-		return errors.New("the provider is not registered")
+	provider, cred, err := t.Token(ctx, a)
+	if err != nil {
+		return err
 	}
 	deleter, ok := provider.(social.Deleter)
 	if !ok {
 		return errors.New("this platform does not let apps delete posts")
-	}
-	cred, err := t.Token(ctx, provider, a)
-	if err != nil {
-		return err
 	}
 	acct := social.Account{ID: a.ID.String(), ExternalAccountID: a.ExternalAccountID}
 	if a.InstanceUrl != nil {

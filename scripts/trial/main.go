@@ -51,10 +51,12 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 	if err != nil {
 		return err
 	}
-	t := &Trial{Settings: set, Pool: rt.Pool, Keys: rt.Keys, Registry: content.Registry, Out: out, RealPublishing: rt.Cfg.Publishing.AllowRealPublishing,
-		Token: func(ctx context.Context, p social.Provider, a Account) (social.Credential, error) {
-			res, err := content.Engine.Tokens().Fresh(ctx, p, a.ID, time.Minute, nil)
-			return usable(res, err)
+	t := &Trial{Settings: set, Pool: rt.Pool, Keys: rt.Keys, Out: out, RealPublishing: rt.Cfg.Publishing.AllowRealPublishing,
+		// The adapter comes with the token: it is the one of the app the token was issued to.
+		Token: func(ctx context.Context, a Account) (social.Provider, social.Credential, error) {
+			res, err := content.Engine.Tokens().Fresh(ctx, a.ID, time.Minute, nil)
+			cred, err := usable(res, err)
+			return res.Provider, cred, err
 		}}
 	switch args[0] {
 	case "preflight":
