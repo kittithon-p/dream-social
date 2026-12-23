@@ -121,7 +121,7 @@ function Setup({ family, onClose, onConnect, connectName }: { family: string; on
         scope === 'workspace' && query.data.workspace_apps_allowed === false ? (
           <p className="rounded-md border border-border bg-muted/40 px-3 py-2 text-sm">{dict.errors.codes.workspace_apps_off}</p>
         ) : (
-        <KeysForm key={`${scope}-${app.own?.updated_at ?? ''}`} app={app} scope={scope} name={name} connectName={connectName ?? name} onClose={onClose} onConnect={onConnect} />
+        <KeysForm key={scope} app={app} scope={scope} name={name} connectName={connectName ?? name} onClose={onClose} onConnect={onConnect} />
         )
       ) : (
         <p className="text-sm text-muted-foreground">{copy.unknownPlatform}</p>

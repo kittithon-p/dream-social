@@ -1,8 +1,15 @@
+import { readFileSync } from 'node:fs'
+
 import { describe, expect, it } from 'vitest'
 
 import { familyOf, groupAccounts, orderForConnecting } from '@/lib/pages/platform-apps'
 
 describe('platform apps', () => {
+  it('keeps the set-up form, with what it just reported, when the list is read again after saving', () => {
+    const dialog = readFileSync(new URL('../components/social/setup-app-dialog.tsx', import.meta.url), 'utf8')
+    expect(dialog).toContain('<KeysForm key={scope} ')
+  })
+
   it('knows which app a platform connects through', () => {
     expect(familyOf('facebook')).toBe('meta')
     expect(familyOf('instagram')).toBe('meta')
