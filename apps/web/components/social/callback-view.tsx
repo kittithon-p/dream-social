@@ -18,10 +18,12 @@ import { Checkbox } from '@/components/ui/checkbox'
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select'
 import { contentApi } from '@/lib/api/content-endpoints'
 import { contentKeys } from '@/lib/api/content-keys'
-import type { ConnectCallback } from '@/lib/api/content-schemas'
+import type { ConnectCallback, SocialAccount } from '@/lib/api/content-schemas'
 import { providerLabel } from '@/lib/composer/capabilities'
 import { errorMessage } from '@/lib/errors'
-import { finishEntry, type SameAnswer } from '@/lib/pages/social'
+import { backOnValidateOnly, finishEntry, type SameAnswer } from '@/lib/pages/social'
+
+import { ReplacedAccounts } from './replaced-accounts'
 
 /** Landing page of the platform redirect: exchanges code+state through the API, then lets the user pick accounts. */
 export function CallbackView() {
@@ -84,6 +86,7 @@ function Candidates({ result }: { result: ConnectCallback }) {
   // Each page goes to a brand of its own; it starts as the brand the connection was begun for, or the one it has.
   const [chosenBrand, setChosenBrand] = useState<Record<string, string>>({})
   const [answers, setAnswers] = useState<Record<string, SameAnswer>>({})
+  const [replaced, setReplaced] = useState<SocialAccount[]>([])
   const brandOf = (candidate: ConnectCallback['candidates'][number]) => chosenBrand[candidate.external_account_id] ?? candidate.connected_brand_id ?? result.brand_id
   const chosen = result.candidates.filter((candidate) => selected.includes(candidate.external_account_id))
   const entries = chosen.map((candidate) => finishEntry(candidate, brandOf(candidate), answers[candidate.external_account_id]))
@@ -97,11 +100,14 @@ function Candidates({ result }: { result: ConnectCallback }) {
     onSuccess: async (accounts) => {
       toast.success(t(copy.done, { count: accounts.length }))
       await queryClient.invalidateQueries({ queryKey: contentKeys.socialAccountsRoot(result.workspace_id) })
-      router.replace('/social-accounts')
+      const silent = backOnValidateOnly(accounts, entries)
+      if (silent.length > 0) setReplaced(silent)
+      else router.replace('/social-accounts')
     },
     onError: (error) => toast.error(errorMessage(error, dict)),
   })
 
+  if (replaced.length > 0) return <ReplacedAccounts workspaceId={result.workspace_id} accounts={replaced} />
   if (result.candidates.length === 0) return <p className="text-sm text-muted-foreground">{copy.noCandidates}</p>
   return (
     <form

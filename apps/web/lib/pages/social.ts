@@ -45,3 +45,9 @@ export function finishEntry(
   if (answer === 'same') return { ...entry, replaces_account_id: candidate.possibly_same_as.account_id }
   return answer === 'separate' ? { ...entry, separate: true } : null
 }
+
+/** The accounts that took the place of earlier ones and came back on "validate only". */
+export function backOnValidateOnly<T extends { id: string; publish_mode: string }>(accounts: readonly T[], entries: readonly (object | null)[]): T[] {
+  const replaced = new Set(entries.map((entry) => (entry && 'replaces_account_id' in entry ? entry.replaces_account_id : undefined)).filter(Boolean))
+  return accounts.filter((account) => replaced.has(account.id) && account.publish_mode === 'validate_only')
+}

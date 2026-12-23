@@ -680,9 +680,10 @@
     "brandOf": "Brand of {account}",
     "sameQuestion": "Is this the same account as “{account}”, which is already connected?",
     "sameAnswers": {
-      "same": "Yes, the same one: keep its posts and settings",
+      "same": "Yes, the same one: keep its posts and settings. It goes back to validate only until you turn publishing on again.",
       "separate": "No, it is another account"
-    }
+    },
+    "replacedNotice": "These accounts are back on “validate only”. Posts already scheduled for them will fail until publishing for real is switched on again."
   },
   "oauthConsent": {
     "title": "Allow an app to access {app}",

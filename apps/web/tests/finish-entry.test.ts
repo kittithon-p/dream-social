@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { finishEntry } from '@/lib/pages/social'
+import { backOnValidateOnly, finishEntry } from '@/lib/pages/social'
 
 const page = { external_account_id: '1', possibly_same_as: null }
 const maybe = { external_account_id: '2', possibly_same_as: { account_id: 'a1' } }
@@ -14,5 +14,12 @@ describe('finishEntry', () => {
     expect(finishEntry(maybe, 'b1', undefined)).toBeNull()
     expect(finishEntry(maybe, 'b1', 'same')).toEqual({ external_account_id: '2', brand_id: 'b1', replaces_account_id: 'a1' })
     expect(finishEntry(maybe, 'b1', 'separate')).toEqual({ external_account_id: '2', brand_id: 'b1', separate: true })
+  })
+})
+
+describe('backOnValidateOnly', () => {
+  it('names the replaced accounts that can no longer publish', () => {
+    const accounts = [{ id: 'a1', publish_mode: 'validate_only' }, { id: 'a2', publish_mode: 'validate_only' }, { id: 'a3', publish_mode: 'live' }]
+    expect(backOnValidateOnly(accounts, [{ replaces_account_id: 'a1' }, {}, { replaces_account_id: 'a3' }, null]).map((a) => a.id)).toEqual(['a1'])
   })
 })
