@@ -70,15 +70,32 @@ WHERE workspace_id = @workspace_id AND created_at >= @month_start AND status IN 
 
 -- name: PlanScheduledByMonth :many
 -- Places per calendar month (UTC) of their publishing time: destinations that are planned or were published. A failed,
--- cancelled or expired one holds no place. "own" are the places the slots being written already have: the targets
--- about to move, and those of the same posts that the system itself took off the schedule (the source article or the
--- deadline changed), so that such a post gets its place back.
-SELECT date_trunc('month', scheduled_at AT TIME ZONE 'UTC')::date AS month,
-  count(*) FILTER (WHERE status IN ('SCHEDULED', 'QUEUED', 'PROCESSING', 'PAUSED', 'UNKNOWN', 'PUBLISHED') AND id <> ALL(@moving::uuid[])) AS others,
-  count(DISTINCT (post_id, social_account_id)) FILTER (WHERE
-    (status IN ('SCHEDULED', 'QUEUED', 'PROCESSING', 'PAUSED', 'UNKNOWN', 'PUBLISHED') AND id = ANY(@moving::uuid[]))
-    OR (status = 'CANCELLED' AND post_id = ANY(@posts::uuid[]) AND status_reason_code IN ('source_changed', 'deadline_changed', 'awaiting_verification'))) AS own
-FROM post_targets WHERE workspace_id = @workspace_id AND scheduled_at >= @from_time AND scheduled_at < @to_time
+-- cancelled or expired one holds no place, with one exception: a post edited after scheduling keeps its place (per
+-- post and account) until it is scheduled again, or editing would free the month for other posts. It loses it when the
+-- post is deleted, cancelled or published. Only the latest scheduled destination of a pair can still hold a place:
+-- once the pair was scheduled again, on a later version or live, the older one is given up. "own" are the places the
+-- slots being written already have: the targets about to move, and those of the same posts still held for them after
+-- what they say changed (an edit, the source article, the deadline).
+SELECT date_trunc('month', x.scheduled_at AT TIME ZONE 'UTC')::date AS month,
+  (count(*) FILTER (WHERE x.live AND x.id <> ALL(@moving::uuid[]))
+    + count(DISTINCT (x.post_id, x.social_account_id)) FILTER (WHERE x.kept AND x.post_id <> ALL(@posts::uuid[])))::bigint AS others,
+  count(DISTINCT (x.post_id, x.social_account_id)) FILTER (WHERE (x.live AND x.id = ANY(@moving::uuid[]))
+    OR (x.post_id = ANY(@posts::uuid[]) AND (x.kept
+      OR (x.status = 'CANCELLED' AND x.status_reason_code IN ('source_changed', 'deadline_changed', 'awaiting_verification') AND NOT x.superseded)))) AS own
+FROM (
+  SELECT t.id, t.post_id, t.social_account_id, t.scheduled_at, t.status, t.status_reason_code,
+    t.status IN ('SCHEDULED', 'QUEUED', 'PROCESSING', 'PAUSED', 'UNKNOWN', 'PUBLISHED') AS live,
+    COALESCE(t.status = 'CANCELLED' AND t.status_reason_code = 'content_edited'
+      AND EXISTS (SELECT 1 FROM posts p WHERE p.id = t.post_id AND p.deleted_at IS NULL AND p.status NOT IN ('CANCELLED', 'PUBLISHED'))
+      AND NOT s.superseded, false)::boolean AS kept, s.superseded
+  FROM post_targets t
+    JOIN post_versions v ON v.id = t.post_version_id,
+    LATERAL (SELECT EXISTS (SELECT 1 FROM post_targets l JOIN post_versions lv ON lv.id = l.post_version_id
+      WHERE l.post_id = t.post_id AND l.social_account_id = t.social_account_id AND l.id <> t.id
+        AND (l.status IN ('SCHEDULED', 'QUEUED', 'PROCESSING', 'PAUSED', 'UNKNOWN', 'PUBLISHED')
+          OR (lv.version_no > v.version_no AND l.scheduled_at IS NOT NULL)))::boolean AS superseded) s
+  WHERE t.workspace_id = @workspace_id AND t.scheduled_at >= @from_time AND t.scheduled_at < @to_time
+) x
 GROUP BY 1;
 
 -- name: PlanCountCall :one
