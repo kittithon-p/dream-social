@@ -138,6 +138,17 @@ func sum(values ...*int64) *int64 {
 
 // --- Meta ----------------------------------------------------------------------------------------------------------
 
+// ExtraAppSecret carries, in a credential handed to a source, the secret of the app the account was connected with.
+const ExtraAppSecret = "platform_app_secret" //nolint:gosec // G101: a map key, not a secret
+
+// appSecret prefers the secret of the account's own app over the environment's.
+func appSecret(cred social.Credential, env string) string {
+	if s, ok := cred.Extra[ExtraAppSecret]; ok {
+		return s
+	}
+	return env
+}
+
 type graphInsights struct {
 	Data []struct {
 		Name       string `json:"name"`
@@ -174,12 +185,12 @@ func insights(ctx context.Context, g metagraph.Graph, token, path string, q url.
 
 type facebookSource struct{ c SourceConfig }
 
-func (s facebookSource) graph() metagraph.Graph {
-	return metagraph.Graph{Base: s.c.host(social.Facebook, "https://graph.facebook.com") + "/v27.0", AppSecret: s.c.MetaAppSecret, Client: s.c.Client}
+func (s facebookSource) graph(cred social.Credential) metagraph.Graph {
+	return metagraph.Graph{Base: s.c.host(social.Facebook, "https://graph.facebook.com") + "/v27.0", AppSecret: appSecret(cred, s.c.MetaAppSecret), Client: s.c.Client}
 }
 
 func (s facebookSource) Post(ctx context.Context, cred social.Credential, _ social.Account, post PostRef) (Metrics, error) {
-	v, err := insights(ctx, s.graph(), cred.AccessToken, "/"+url.PathEscape(post.ExternalID)+"/insights",
+	v, err := insights(ctx, s.graph(cred), cred.AccessToken, "/"+url.PathEscape(post.ExternalID)+"/insights",
 		url.Values{"metric": {"post_media_view,post_total_media_view_unique,post_reactions_like_total"}})
 	if err != nil {
 		return Metrics{}, err
@@ -188,7 +199,7 @@ func (s facebookSource) Post(ctx context.Context, cred social.Credential, _ soci
 }
 
 func (s facebookSource) Account(ctx context.Context, cred social.Credential, acct social.Account) (AccountMetrics, error) {
-	v, err := insights(ctx, s.graph(), cred.AccessToken, "/"+url.PathEscape(acct.ExternalAccountID)+"/insights",
+	v, err := insights(ctx, s.graph(cred), cred.AccessToken, "/"+url.PathEscape(acct.ExternalAccountID)+"/insights",
 		url.Values{"metric": {"page_follows,page_total_media_view_unique"}, "period": {"day"}})
 	if err != nil {
 		return AccountMetrics{}, err
@@ -198,12 +209,12 @@ func (s facebookSource) Account(ctx context.Context, cred social.Credential, acc
 
 type instagramSource struct{ c SourceConfig }
 
-func (s instagramSource) graph() metagraph.Graph {
-	return metagraph.Graph{Base: s.c.host(social.Instagram, "https://graph.facebook.com") + "/v27.0", AppSecret: s.c.MetaAppSecret, Client: s.c.Client}
+func (s instagramSource) graph(cred social.Credential) metagraph.Graph {
+	return metagraph.Graph{Base: s.c.host(social.Instagram, "https://graph.facebook.com") + "/v27.0", AppSecret: appSecret(cred, s.c.MetaAppSecret), Client: s.c.Client}
 }
 
 func (s instagramSource) Post(ctx context.Context, cred social.Credential, _ social.Account, post PostRef) (Metrics, error) {
-	v, err := insights(ctx, s.graph(), cred.AccessToken, "/"+url.PathEscape(post.ExternalID)+"/insights",
+	v, err := insights(ctx, s.graph(cred), cred.AccessToken, "/"+url.PathEscape(post.ExternalID)+"/insights",
 		url.Values{"metric": {"views,reach,likes,comments,saved,shares,total_interactions"}})
 	if err != nil {
 		return Metrics{}, err
@@ -213,7 +224,7 @@ func (s instagramSource) Post(ctx context.Context, cred social.Credential, _ soc
 }
 
 func (s instagramSource) Account(ctx context.Context, cred social.Credential, acct social.Account) (AccountMetrics, error) {
-	v, err := insights(ctx, s.graph(), cred.AccessToken, "/"+url.PathEscape(acct.ExternalAccountID)+"/insights",
+	v, err := insights(ctx, s.graph(cred), cred.AccessToken, "/"+url.PathEscape(acct.ExternalAccountID)+"/insights",
 		url.Values{"metric": {"reach,profile_views"}, "period": {"day"}, "metric_type": {"total_value"}})
 	if err != nil {
 		return AccountMetrics{}, err
@@ -224,12 +235,12 @@ func (s instagramSource) Account(ctx context.Context, cred social.Credential, ac
 
 type threadsSource struct{ c SourceConfig }
 
-func (s threadsSource) graph() metagraph.Graph {
-	return metagraph.Graph{Base: s.c.host(social.Threads, "https://graph.threads.com") + "/v1.0", AppSecret: s.c.ThreadsAppSecret, Client: s.c.Client}
+func (s threadsSource) graph(cred social.Credential) metagraph.Graph {
+	return metagraph.Graph{Base: s.c.host(social.Threads, "https://graph.threads.com") + "/v1.0", AppSecret: appSecret(cred, s.c.ThreadsAppSecret), Client: s.c.Client}
 }
 
 func (s threadsSource) Post(ctx context.Context, cred social.Credential, _ social.Account, post PostRef) (Metrics, error) {
-	v, err := insights(ctx, s.graph(), cred.AccessToken, "/"+url.PathEscape(post.ExternalID)+"/insights",
+	v, err := insights(ctx, s.graph(cred), cred.AccessToken, "/"+url.PathEscape(post.ExternalID)+"/insights",
 		url.Values{"metric": {"views,likes,replies,reposts,quotes,shares"}})
 	if err != nil {
 		return Metrics{}, err
@@ -238,7 +249,7 @@ func (s threadsSource) Post(ctx context.Context, cred social.Credential, _ socia
 }
 
 func (s threadsSource) Account(ctx context.Context, cred social.Credential, acct social.Account) (AccountMetrics, error) {
-	v, err := insights(ctx, s.graph(), cred.AccessToken, "/"+url.PathEscape(acct.ExternalAccountID)+"/threads_insights",
+	v, err := insights(ctx, s.graph(cred), cred.AccessToken, "/"+url.PathEscape(acct.ExternalAccountID)+"/threads_insights",
 		url.Values{"metric": {"followers_count"}})
 	if err != nil {
 		return AccountMetrics{}, err

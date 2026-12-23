@@ -10,6 +10,7 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/kittithon-p/dream-social/internal/audit"
+	"github.com/kittithon-p/dream-social/internal/platformapps"
 	"github.com/kittithon-p/dream-social/internal/social"
 	"github.com/kittithon-p/dream-social/internal/store"
 )
@@ -71,14 +72,23 @@ func (e *Engine) checkAccount(ctx context.Context, id uuid.UUID) error {
 	if err != nil {
 		return err
 	}
-	provider, ok := e.reg.Get(acct.Provider)
-	if !ok {
-		return nil
-	}
-	token, err := e.tokens.Fresh(ctx, provider, id, expiringNow, nil)
-	if err != nil || token.Missing {
+	token, err := e.tokens.Fresh(ctx, id, expiringNow, nil)
+	if err != nil || token.Missing || errors.Is(token.NoApp, platformapps.ErrNotConfigured) {
 		return err
 	}
+	if token.NoApp != nil { // the account's own app cannot be used: only a new connection helps
+		if acct.Status == "needs_reconnect" {
+			return nil
+		}
+		return pgx.BeginFunc(ctx, e.pool, func(tx pgx.Tx) error {
+			q := store.New(tx)
+			if err := MarkNeedsReconnect(ctx, q, acct.ID, CodeAppUnusable); err != nil {
+				return err
+			}
+			return e.announceBroken(ctx, q, acct, "needs_reconnect", social.AuthExpired)
+		})
+	}
+	provider := token.Provider
 	if token.NeedsReconnect {
 		// Only a person can change that. A refresh refused just now has flagged and held the account: tell them.
 		if acct.Status == "needs_reconnect" {

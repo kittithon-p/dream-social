@@ -31,7 +31,7 @@ func (k KeyringCredentials) LoadCredential(ctx context.Context, q *store.Queries
 // Decode decrypts a social_credentials row.
 func (k KeyringCredentials) Decode(row store.SocialCredential) (social.Credential, error) {
 	aad := CredentialAAD(row.SocialAccountID)
-	c := social.Credential{Scopes: row.Scopes, ExpiresAt: row.ExpiresAt, RefreshExpiresAt: row.RefreshExpiresAt}
+	c := social.Credential{AppID: row.PlatformAppID, Scopes: row.Scopes, ExpiresAt: row.ExpiresAt, RefreshExpiresAt: row.RefreshExpiresAt}
 	dec := func(v *string) (string, error) {
 		if v == nil || *v == "" {
 			return "", nil
@@ -97,5 +97,5 @@ func (k KeyringCredentials) SaveCredential(ctx context.Context, q *store.Queries
 		scopes = []string{}
 	}
 	return q.UpsertSocialCredential(ctx, store.UpsertSocialCredentialParams{WorkspaceID: workspaceID, SocialAccountID: accountID, AuthType: authType,
-		AccessTokenEnc: access, RefreshTokenEnc: refresh, ExtraEnc: extra, Scopes: scopes, ExpiresAt: c.ExpiresAt, RefreshExpiresAt: c.RefreshExpiresAt})
+		AccessTokenEnc: access, RefreshTokenEnc: refresh, ExtraEnc: extra, Scopes: scopes, ExpiresAt: c.ExpiresAt, RefreshExpiresAt: c.RefreshExpiresAt, PlatformAppID: c.AppID})
 }

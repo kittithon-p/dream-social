@@ -596,6 +596,23 @@ type PlanNotice struct {
 	Month       pgtype.Date `json:"month"`
 }
 
+type PlatformApp struct {
+	ID                       uuid.UUID  `json:"id"`
+	WorkspaceID              *uuid.UUID `json:"workspace_id"`
+	Family                   string     `json:"family"`
+	ClientID                 string     `json:"client_id"`
+	SecretEnc                *string    `json:"secret_enc"`
+	Version                  string     `json:"version"`
+	ConfigID                 string     `json:"config_id"`
+	RetiredAt                *time.Time `json:"retired_at"`
+	SecretSetAt              time.Time  `json:"secret_set_at"`
+	CreatedBy                *uuid.UUID `json:"created_by"`
+	TiktokAudited            bool       `json:"tiktok_audited"`
+	YoutubeAnalyticsApproved bool       `json:"youtube_analytics_approved"`
+	CreatedAt                time.Time  `json:"created_at"`
+	UpdatedAt                time.Time  `json:"updated_at"`
+}
+
 type Post struct {
 	ID                 uuid.UUID       `json:"id"`
 	WorkspaceID        uuid.UUID       `json:"workspace_id"`
@@ -929,6 +946,7 @@ type SocialCredential struct {
 	RefreshFailures  int32      `json:"refresh_failures"`
 	CreatedAt        time.Time  `json:"created_at"`
 	UpdatedAt        time.Time  `json:"updated_at"`
+	PlatformAppID    *uuid.UUID `json:"platform_app_id"`
 }
 
 type SystemSetting struct {

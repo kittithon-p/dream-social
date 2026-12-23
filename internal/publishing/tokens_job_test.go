@@ -79,7 +79,7 @@ func TestBackgroundRefreshAndSingleRefresher(t *testing.T) {
 		wg.Add(1)
 		go func() {
 			defer wg.Done()
-			res, err := e.eng.Tokens().Fresh(context.Background(), refreshingStub{stub}, e.acct.ID, 7*24*time.Hour, nil)
+			res, err := e.eng.Tokens().Fresh(context.Background(), e.acct.ID, 7*24*time.Hour, nil)
 			if err != nil || res.Credential.AccessToken != "access-new-123456" {
 				t.Errorf("fresh = %v %v", res.Failure, err)
 			}

@@ -61,7 +61,7 @@ func SaveCredential(ctx context.Context, q *store.Queries, keys *security.Keyrin
 		scopes = []string{}
 	}
 	return q.UpsertSocialCredential(ctx, store.UpsertSocialCredentialParams{WorkspaceID: workspaceID, SocialAccountID: accountID, AuthType: authType,
-		AccessTokenEnc: access, RefreshTokenEnc: refresh, ExtraEnc: extra, Scopes: scopes, ExpiresAt: c.ExpiresAt, RefreshExpiresAt: c.RefreshExpiresAt})
+		AccessTokenEnc: access, RefreshTokenEnc: refresh, ExtraEnc: extra, Scopes: scopes, ExpiresAt: c.ExpiresAt, RefreshExpiresAt: c.RefreshExpiresAt, PlatformAppID: c.AppID})
 }
 
 // LoadCredential decrypts the credential of an account. When the account has no credential row the returned error
@@ -83,7 +83,7 @@ func decryptCredential(keys *security.Keyring, row store.SocialCredential) (soci
 		b, err := keys.Decrypt(*p, aad)
 		return string(b), err
 	}
-	c := social.Credential{Scopes: row.Scopes, ExpiresAt: row.ExpiresAt, RefreshExpiresAt: row.RefreshExpiresAt}
+	c := social.Credential{AppID: row.PlatformAppID, Scopes: row.Scopes, ExpiresAt: row.ExpiresAt, RefreshExpiresAt: row.RefreshExpiresAt}
 	var err error
 	if c.AccessToken, err = dec(row.AccessTokenEnc); err != nil {
 		return social.Credential{}, fmt.Errorf("socialaccounts: decrypt access token: %w", err)

@@ -10,7 +10,6 @@ import (
 	"github.com/jackc/pgx/v5"
 
 	"github.com/kittithon-p/dream-social/internal/notify"
-	"github.com/kittithon-p/dream-social/internal/social"
 	"github.com/kittithon-p/dream-social/internal/store"
 )
 
@@ -70,18 +69,13 @@ func (e *Engine) maintainToken(ctx context.Context, accountID uuid.UUID) error {
 		return err
 	}
 	now := e.now()
-	provider, registered := e.reg.Get(acct.Provider)
-	renews := false
-	if registered {
-		_, ok := provider.(social.Refresher)
-		renews = ok && selfRenewing(acct.Provider, row.RefreshTokenEnc != nil)
-	}
+	renews := e.apps.CanRefresh(acct.Provider) && selfRenewing(acct.Provider, row.RefreshTokenEnc != nil)
 	notes, _ := e.notifier.(tokenNotifier)
 	rejected := false
 	due := row.ExpiresAt != nil && row.ExpiresAt.Before(now.Add(tokenHorizon)) &&
 		(row.LastRefreshedAt == nil || now.Sub(*row.LastRefreshedAt) >= tokenRefreshEvery)
 	if renews && due && acct.Status != "needs_reconnect" {
-		res, err := e.tokens.Fresh(ctx, provider, accountID, tokenHorizon, func(ctx context.Context, tx pgx.Tx, res FreshToken) error {
+		res, err := e.tokens.Fresh(ctx, accountID, tokenHorizon, func(ctx context.Context, tx pgx.Tx, res FreshToken) error {
 			if res.Failure == nil || !res.NeedsReconnect || notes == nil {
 				return nil
 			}

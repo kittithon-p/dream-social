@@ -18,11 +18,7 @@ import (
 
 // CanDelete reports whether posts published on a platform can be deleted through its API.
 func (e *Engine) CanDelete(provider string) bool {
-	p, ok := e.reg.Get(provider)
-	if ok {
-		_, ok = p.(social.Deleter)
-	}
-	return ok
+	return e.apps.CanDelete(provider)
 }
 
 // deleteTimeout stays under the time a request may take.
@@ -56,27 +52,29 @@ func (e *Engine) DeletePublished(ctx context.Context, workspaceID, targetID uuid
 	if err != nil {
 		return err
 	}
-	p, found := e.reg.Get(account.Provider)
-	if !found {
+	if !e.apps.CanDelete(account.Provider) {
+		return httpx.Coded(http.StatusConflict, "delete_unsupported", nil)
+	}
+	if account.Provider != social.Mock && (!e.opt.RealPublishingEnabled || account.PublishMode != "live") {
+		return httpx.Coded(http.StatusConflict, "delete_real_disabled", nil)
+	}
+	var cred social.Credential
+	var p social.Provider
+	if e.creds != nil {
+		res, err := e.tokens.Fresh(ctx, account.ID, e.opt.RefreshSkew, nil)
+		if err != nil {
+			return err
+		}
+		if res.Failure != nil || res.NoApp != nil || (res.Missing && account.Provider != social.Mock) {
+			return httpx.Coded(http.StatusConflict, "delete_reconnect", nil)
+		}
+		cred, p = res.Credential, res.Provider
+	} else if p, err = e.apps.For(ctx, q, account.Provider, workspaceID, nil); err != nil {
 		return httpx.Coded(http.StatusConflict, "delete_unsupported", nil)
 	}
 	deleter, ok := p.(social.Deleter)
 	if !ok {
 		return httpx.Coded(http.StatusConflict, "delete_unsupported", nil)
-	}
-	if p.Key() != social.Mock && (!e.opt.RealPublishingEnabled || account.PublishMode != "live") {
-		return httpx.Coded(http.StatusConflict, "delete_real_disabled", nil)
-	}
-	var cred social.Credential
-	if e.creds != nil {
-		res, err := e.tokens.Fresh(ctx, p, account.ID, e.opt.RefreshSkew, nil)
-		if err != nil {
-			return err
-		}
-		if res.Failure != nil || (res.Missing && p.Key() != social.Mock) {
-			return httpx.Coded(http.StatusConflict, "delete_reconnect", nil)
-		}
-		cred = res.Credential
 	}
 	if err := pgx.BeginFunc(ctx, e.pool, func(tx pgx.Tx) error { return record(ctx, store.New(tx), DeleteAttempt) }); err != nil {
 		return err

@@ -21,6 +21,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/kittithon-p/dream-social/internal/plans"
+	"github.com/kittithon-p/dream-social/internal/platformapps"
 	"github.com/kittithon-p/dream-social/internal/scheduling"
 	"github.com/kittithon-p/dream-social/internal/social"
 	"github.com/kittithon-p/dream-social/internal/social/pricing"
@@ -71,6 +72,7 @@ const (
 	CodeBrandMismatch          = "brand_mismatch"
 	CodeRealPublishingDisabled = "real_publishing_disabled"
 	CodeAuthExpired            = "auth_expired"
+	CodeAppUnusable            = "app_unusable"
 	CodeContentExpired         = "content_expired"
 	CodeNotApproved            = "not_approved"
 	CodeVersionSuperseded      = "version_superseded"
@@ -196,8 +198,10 @@ func (o *Options) defaults() {
 
 // Deps are the engine's collaborators. Media and Notifier are optional.
 type Deps struct {
-	Pool        *pgxpool.Pool
-	Registry    *social.Registry
+	Pool     *pgxpool.Pool
+	Registry *social.Registry
+	// Apps picks the adapter of an account's platform app; nil uses the registry alone.
+	Apps        *platformapps.Resolver
 	Credentials CredentialStore
 	Media       MediaResolver
 	Notifier    Notifier
@@ -211,6 +215,7 @@ type Deps struct {
 type Engine struct {
 	pool     *pgxpool.Pool
 	reg      *social.Registry
+	apps     *platformapps.Resolver
 	creds    CredentialStore
 	tokens   *TokenRefresher
 	media    MediaResolver
@@ -240,9 +245,12 @@ func New(d Deps, opt Options) *Engine {
 	if d.Registry == nil {
 		d.Registry, _ = social.NewRegistry(false)
 	}
-	tokens := NewTokenRefresher(d.Pool, d.Credentials, opt.RefreshTimeout)
+	if d.Apps == nil {
+		d.Apps = platformapps.New(d.Registry, nil, "")
+	}
+	tokens := NewTokenRefresher(d.Pool, d.Credentials, d.Apps, opt.RefreshTimeout)
 	tokens.now = opt.Now
-	return &Engine{pool: d.Pool, reg: d.Registry, creds: d.Credentials, tokens: tokens, media: d.Media, notifier: d.Notifier, log: d.Log, sched: d.Scheduling, plans: d.Plans, opt: opt}
+	return &Engine{apps: d.Apps, pool: d.Pool, reg: d.Registry, creds: d.Credentials, tokens: tokens, media: d.Media, notifier: d.Notifier, log: d.Log, sched: d.Scheduling, plans: d.Plans, opt: opt}
 }
 
 // Tokens returns the shared token refresher; analytics and other callers of platform APIs must use it.

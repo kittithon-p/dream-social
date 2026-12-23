@@ -28,6 +28,7 @@ import (
 	"github.com/kittithon-p/dream-social/internal/platform/httpx"
 	"github.com/kittithon-p/dream-social/internal/platform/ratelimit"
 	"github.com/kittithon-p/dream-social/internal/platform/security"
+	"github.com/kittithon-p/dream-social/internal/platformapps"
 	"github.com/kittithon-p/dream-social/internal/publishing"
 	"github.com/kittithon-p/dream-social/internal/rbac"
 	"github.com/kittithon-p/dream-social/internal/social"
@@ -40,6 +41,8 @@ type Service struct {
 	Pool     *pgxpool.Pool
 	Keys     *security.Keyring
 	Registry *social.Registry
+	// Apps picks adapters by platform app; nil uses the registry alone.
+	Apps     *platformapps.Resolver
 	Notifier *notify.Notifier // optional
 	// AppURL is the public web origin; the OAuth redirect URI is AppURL + "/social-accounts/callback/<provider>"
 	// (a web page that forwards code+state to GET /api/v1/social-accounts/callback/<provider>).
@@ -59,6 +62,13 @@ func New(pool *pgxpool.Pool, keys *security.Keyring, registry *social.Registry, 
 }
 
 func (s *Service) q() *store.Queries { return store.New(s.Pool) }
+
+func (s *Service) apps() *platformapps.Resolver {
+	if s.Apps != nil {
+		return s.Apps
+	}
+	return platformapps.New(s.Registry, s.Keys, s.AppURL)
+}
 
 func (s *Service) provider(key string) (social.Provider, bool) {
 	if s.Registry == nil {
@@ -395,15 +405,15 @@ func (s *Service) handleValidate(w http.ResponseWriter, r *http.Request) error {
 	if err != nil {
 		return err
 	}
-	p, ok := s.provider(acct.Provider)
-	if !ok {
+	token, err := s.freshToken(ctx, acct.ID)
+	if err != nil {
+		return err
+	}
+	p := token.Provider
+	if token.NoApp != nil || p == nil {
 		e := apiError(http.StatusUnprocessableEntity, "provider_unavailable", nil)
 		e.Details = map[string]string{"provider": acct.Provider}
 		return e
-	}
-	token, err := s.freshToken(ctx, p, acct.ID)
-	if err != nil {
-		return err
 	}
 	flags := map[string]bool{}
 	_ = json.Unmarshal(acct.CapabilityFlags, &flags)

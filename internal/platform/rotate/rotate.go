@@ -36,6 +36,7 @@ var Columns = []Column{
 	{"webhooks", "previous_secret_enc", "id", aad("webhook:", ":secret")},
 	{"automations", "webhook_secret_enc", "id", aad("automation:", ":webhook_secret")},
 	{"ai_providers", "api_key_enc", "id", aad("ai_provider:", ":api_key")},
+	{"platform_apps", "secret_enc", "id", aad("platform_app:", ":secret")},
 }
 
 // Queued e-mails keep their ciphertext inside the event payload.

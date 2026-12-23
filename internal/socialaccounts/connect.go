@@ -247,8 +247,8 @@ func (s *Service) handleInstanceStart(w http.ResponseWriter, r *http.Request) er
 }
 
 // freshToken returns the account's credential, renewing an expired token through the one shared refresher first.
-func (s *Service) freshToken(ctx context.Context, p social.Provider, accountID uuid.UUID) (publishing.FreshToken, error) {
-	return publishing.NewTokenRefresher(s.Pool, publishing.KeyringCredentials{Keys: s.Keys}, 0).Fresh(ctx, p, accountID, 5*time.Minute, nil)
+func (s *Service) freshToken(ctx context.Context, accountID uuid.UUID) (publishing.FreshToken, error) {
+	return publishing.NewTokenRefresher(s.Pool, publishing.KeyringCredentials{Keys: s.Keys}, s.apps(), 0).Fresh(ctx, accountID, 5*time.Minute, nil)
 }
 
 // handlePinterestBoards lists the boards a Pinterest account can pin to.
@@ -262,17 +262,13 @@ func (s *Service) handlePinterestBoards(w http.ResponseWriter, r *http.Request) 
 	if acct.Provider != social.Pinterest {
 		return apiError(http.StatusUnprocessableEntity, "not_pinterest", nil)
 	}
-	p, err := s.adapter(acct.Provider)
+	res, err := s.freshToken(ctx, acct.ID)
 	if err != nil {
 		return err
 	}
-	lister, ok := p.(boardLister)
-	if !ok {
+	lister, ok := res.Provider.(boardLister)
+	if res.NoApp != nil || !ok {
 		return apiError(http.StatusUnprocessableEntity, "provider_unavailable", nil)
-	}
-	res, err := s.freshToken(ctx, p, acct.ID)
-	if err != nil {
-		return err
 	}
 	if res.Missing {
 		return apiError(http.StatusUnprocessableEntity, "credential_missing", nil)

@@ -13,6 +13,7 @@ import (
 	"github.com/kittithon-p/dream-social/internal/media"
 	"github.com/kittithon-p/dream-social/internal/notify"
 	"github.com/kittithon-p/dream-social/internal/platform/storage"
+	"github.com/kittithon-p/dream-social/internal/platformapps"
 	"github.com/kittithon-p/dream-social/internal/posts"
 	"github.com/kittithon-p/dream-social/internal/publishing"
 	"github.com/kittithon-p/dream-social/internal/series"
@@ -28,6 +29,8 @@ import (
 type Content struct {
 	Storage  storage.Storage
 	Registry *social.Registry
+	// Apps picks adapters by the platform app of an account; keys entered in the web app take effect at once.
+	Apps     *platformapps.Resolver
 	Media    *media.Service
 	Notifier *notify.Notifier
 	Engine   *publishing.Engine
@@ -75,8 +78,10 @@ func (rt *Runtime) BuildContent(ctx context.Context) (*Content, error) {
 	if err != nil {
 		return nil, fmt.Errorf("API_PRICE_OVERRIDES: %w", err)
 	}
+	apps := platformapps.New(reg, rt.Keys, rt.Cfg.AppURL.String())
+	apps.Build = providers.All
 	eng := publishing.New(publishing.Deps{
-		Pool: rt.Pool, Registry: reg, Credentials: publishing.KeyringCredentials{Keys: rt.Keys}, Media: mediaSvc, Notifier: n, Log: rt.Log, Plans: guard,
+		Pool: rt.Pool, Registry: reg, Apps: apps, Credentials: publishing.KeyringCredentials{Keys: rt.Keys}, Media: mediaSvc, Notifier: n, Log: rt.Log, Plans: guard,
 	}, publishing.Options{
 		RealPublishingEnabled: p.AllowRealPublishing, Timeout: p.Timeout, VideoTimeout: p.VideoTimeout, MaxAttempts: p.MaxAttempts,
 		LogRetention: p.LogRetention, OverdueAfter: p.OverdueAfter, Prices: prices, MediaURLTTL: rt.Cfg.Media.URLTTL,
@@ -85,10 +90,10 @@ func (rt *Runtime) BuildContent(ctx context.Context) (*Content, error) {
 		rt.Log.Warn("ALLOW_REAL_PUBLISHING=true: accounts in publish_mode=live will post to real platforms")
 	}
 	approvals := approval.New(rt.Pool, n, eng)
-	c := &Content{Storage: st, Registry: reg, Media: mediaSvc, Notifier: n, Engine: eng,
+	c := &Content{Storage: st, Registry: reg, Apps: apps, Media: mediaSvc, Notifier: n, Engine: eng,
 		Integrations: integrations.New(rt.Pool, rt.Keys, nil, eng, approvals, n)}
 	c.Billing = BillingService(rt.Cfg, rt.Pool, n, rt.Log)
-	c.Collector = &analytics.Collector{Pool: rt.Pool, Log: rt.Log, Credentials: analytics.SharedCredentials(rt.Pool, eng.Tokens(), reg),
+	c.Collector = &analytics.Collector{Pool: rt.Pool, Log: rt.Log, Credentials: analytics.SharedCredentials(rt.Pool, eng.Tokens(), apps),
 		Sources: analytics.Sources(analytics.SourceConfig{MetaAppSecret: rt.Cfg.Providers["META_APP_SECRET"], ThreadsAppSecret: rt.Cfg.Providers["THREADS_APP_SECRET"]}),
 		Options: analytics.CollectorOptions{Enabled: rt.Cfg.Analytics.Collect, PaidReads: rt.Cfg.Analytics.PaidReads,
 			CollectPinterest: rt.Cfg.Analytics.Pinterest, RetentionDays: rt.Cfg.Analytics.RetentionDays}}

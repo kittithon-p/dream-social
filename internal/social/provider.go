@@ -9,6 +9,8 @@ import (
 	"strconv"
 	"strings"
 	"time"
+
+	"github.com/google/uuid"
 )
 
 // Provider keys stored in social_accounts.provider. They match the capability matrix keys except that YouTube Shorts
@@ -54,6 +56,8 @@ type Credential struct {
 	Scopes           []string
 	ExpiresAt        *time.Time
 	RefreshExpiresAt *time.Time
+	// AppID is the platform app the tokens were issued to (nil = the environment's). Storage keeps it with them.
+	AppID *uuid.UUID
 }
 
 // String implements fmt.Stringer without exposing secrets.

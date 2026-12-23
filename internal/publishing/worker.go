@@ -18,6 +18,7 @@ import (
 
 	"github.com/kittithon-p/dream-social/internal/platform/httpx"
 	"github.com/kittithon-p/dream-social/internal/platform/tracing"
+	"github.com/kittithon-p/dream-social/internal/platformapps"
 	"github.com/kittithon-p/dream-social/internal/scheduling"
 	"github.com/kittithon-p/dream-social/internal/social"
 	"github.com/kittithon-p/dream-social/internal/store"
@@ -393,19 +394,16 @@ func (e *Engine) recheck(ctx context.Context, tx pgx.Tx, r *run) (bool, error) {
 
 // recheckProvider applies the real-publishing guard and the account rate limit.
 func (e *Engine) recheckProvider(ctx context.Context, tx pgx.Tx, r *run) (bool, error) {
-	p, ok := e.reg.Get(r.account.Provider)
-	if !ok {
-		return true, e.applyFinish(ctx, tx, r, failTarget("permanent", CodeProviderUnavailable, msgNoProvider, "recheck"))
-	}
-	if p.Key() != social.Mock && (!e.opt.RealPublishingEnabled || r.account.PublishMode != "live") {
+	// The adapter itself is chosen with the token, in prepareCredential: it depends on the app the token belongs to.
+	name := r.account.Provider
+	if name != social.Mock && (!e.opt.RealPublishingEnabled || r.account.PublishMode != "live") {
 		f := failTarget("permanent", CodeRealPublishingDisabled, msgRealDisabled, "recheck")
 		if r.reconcile { // an earlier attempt may have published; without network access a human has to decide
 			f.targetStatus, f.reason, f.reasonParams = StatusUnknown, "reconcile_blocked", map[string]any{"cause": CodeRealPublishingDisabled}
 		}
-		f.data = map[string]any{"provider": p.Key(), "publish_mode": r.account.PublishMode, "allow_real_publishing": e.opt.RealPublishingEnabled}
+		f.data = map[string]any{"provider": name, "publish_mode": r.account.PublishMode, "allow_real_publishing": e.opt.RealPublishingEnabled}
 		return true, e.applyFinish(ctx, tx, r, f)
 	}
-	r.provider = p
 	// (g) honour the account's rate limit window
 	if until := r.account.RateLimitedUntil; until != nil && until.After(e.now()) {
 		runAt := *until
@@ -456,16 +454,29 @@ func cancelTarget(code, msg string) finish {
 
 // prepareCredential loads the credential, refreshing it through TokenRefresher when it is about to expire.
 func (e *Engine) prepareCredential(ctx context.Context, r *run) (bool, error) {
-	isMock := r.provider.Key() == social.Mock
+	isMock := r.account.Provider == social.Mock
 	if e.creds == nil {
+		p, err := e.apps.For(ctx, store.New(e.pool), r.account.Provider, r.account.WorkspaceID, nil)
+		if err != nil {
+			if !noApp(err) {
+				return false, err
+			}
+			return false, e.finishTx(ctx, r, failTarget("permanent", CodeProviderUnavailable, msgNoProvider, "recheck"))
+		}
+		r.provider = p
 		if isMock {
 			return true, nil
 		}
 		return false, e.finishTx(ctx, r, failTarget("permanent", CodeCredentialMissing, msgNoCredential, "token_refresh"))
 	}
-	res, err := e.tokens.Fresh(ctx, r.provider, r.account.ID, e.opt.RefreshSkew, func(ctx context.Context, tx pgx.Tx, res FreshToken) error {
+	res, err := e.tokens.Fresh(ctx, r.account.ID, e.opt.RefreshSkew, func(ctx context.Context, tx pgx.Tx, res FreshToken) error {
 		q := store.New(tx)
 		switch {
+		case errors.Is(res.NoApp, platformapps.ErrNotConfigured):
+			return e.applyLocked(ctx, tx, r, failTarget("permanent", CodeProviderUnavailable, msgNoProvider, "recheck"))
+		case res.NoApp != nil:
+			// The account's own app cannot be used: the post waits, the account is flagged and its people are told.
+			return e.holdForApp(ctx, tx, r)
 		case res.Missing && !isMock:
 			return e.applyLocked(ctx, tx, r, failTarget("permanent", CodeCredentialMissing, msgNoCredential, "token_refresh"))
 		case res.Failure != nil:
@@ -493,8 +504,25 @@ func (e *Engine) prepareCredential(ctx context.Context, r *run) (bool, error) {
 	if err != nil {
 		return false, err
 	}
-	r.cred = res.Credential
-	return res.Failure == nil && (!res.Missing || isMock), nil
+	r.cred, r.provider = res.Credential, res.Provider
+	return res.Failure == nil && res.NoApp == nil && (!res.Missing || isMock), nil
+}
+
+// holdForApp keeps a post whose account's app cannot be used: nothing is sent with another app.
+func (e *Engine) holdForApp(ctx context.Context, tx pgx.Tx, r *run) error {
+	q := store.New(tx)
+	if err := MarkNeedsReconnect(ctx, q, r.account.ID, CodeAppUnusable); err != nil {
+		return err
+	}
+	if err := e.announceBroken(ctx, q, r.account, "needs_reconnect", social.AuthExpired); err != nil {
+		return err
+	}
+	runAt := e.now().Add(e.opt.PauseRecheckDelay)
+	f := finish{targetStatus: StatusPaused, reason: "account_unhealthy", jobStatus: JobQueued, runAt: &runAt, level: "error", step: "token_refresh", logMsg: "platform app unusable"}
+	if r.reconcile { // an earlier attempt may have published
+		f.targetStatus, f.reason, f.reasonParams, f.jobStatus, f.runAt = StatusUnknown, "reconcile_blocked", map[string]any{"cause": CodeAuthExpired}, JobFailed, nil
+	}
+	return e.applyLocked(ctx, tx, r, f)
 }
 
 // applyLocked writes a finish inside a transaction that does not hold the post/target/job locks yet.

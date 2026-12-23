@@ -28,11 +28,11 @@ WHERE workspace_id = @workspace_id AND id = @id AND deleted_at IS NULL RETURNING
 UPDATE social_accounts SET deleted_at = now(), status = 'disabled' WHERE workspace_id = $1 AND id = $2 AND deleted_at IS NULL;
 
 -- name: UpsertSocialCredential :exec
-INSERT INTO social_credentials (workspace_id, social_account_id, auth_type, access_token_enc, refresh_token_enc, extra_enc, scopes, expires_at, refresh_expires_at, last_refreshed_at)
-VALUES (@workspace_id, @social_account_id, @auth_type, sqlc.narg(access_token_enc), sqlc.narg(refresh_token_enc), sqlc.narg(extra_enc), @scopes, sqlc.narg(expires_at), sqlc.narg(refresh_expires_at), now())
+INSERT INTO social_credentials (workspace_id, social_account_id, auth_type, access_token_enc, refresh_token_enc, extra_enc, scopes, expires_at, refresh_expires_at, last_refreshed_at, platform_app_id)
+VALUES (@workspace_id, @social_account_id, @auth_type, sqlc.narg(access_token_enc), sqlc.narg(refresh_token_enc), sqlc.narg(extra_enc), @scopes, sqlc.narg(expires_at), sqlc.narg(refresh_expires_at), now(), sqlc.narg(platform_app_id))
 ON CONFLICT (social_account_id) DO UPDATE SET auth_type = EXCLUDED.auth_type, access_token_enc = EXCLUDED.access_token_enc,
   refresh_token_enc = EXCLUDED.refresh_token_enc, extra_enc = EXCLUDED.extra_enc, scopes = EXCLUDED.scopes, expires_at = EXCLUDED.expires_at,
-  refresh_expires_at = EXCLUDED.refresh_expires_at, last_refreshed_at = now(), refresh_failures = 0;
+  refresh_expires_at = EXCLUDED.refresh_expires_at, last_refreshed_at = now(), refresh_failures = 0, platform_app_id = EXCLUDED.platform_app_id;
 
 -- name: GetSocialCredential :one
 SELECT * FROM social_credentials WHERE social_account_id = $1;

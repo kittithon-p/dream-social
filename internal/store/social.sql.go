@@ -190,7 +190,7 @@ func (q *Queries) GetSocialAccountByID(ctx context.Context, id uuid.UUID) (Socia
 }
 
 const getSocialCredential = `-- name: GetSocialCredential :one
-SELECT id, workspace_id, social_account_id, auth_type, access_token_enc, refresh_token_enc, extra_enc, scopes, expires_at, refresh_expires_at, last_refreshed_at, refresh_failures, created_at, updated_at FROM social_credentials WHERE social_account_id = $1
+SELECT id, workspace_id, social_account_id, auth_type, access_token_enc, refresh_token_enc, extra_enc, scopes, expires_at, refresh_expires_at, last_refreshed_at, refresh_failures, created_at, updated_at, platform_app_id FROM social_credentials WHERE social_account_id = $1
 `
 
 func (q *Queries) GetSocialCredential(ctx context.Context, socialAccountID uuid.UUID) (SocialCredential, error) {
@@ -211,12 +211,13 @@ func (q *Queries) GetSocialCredential(ctx context.Context, socialAccountID uuid.
 		&i.RefreshFailures,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.PlatformAppID,
 	)
 	return i, err
 }
 
 const listExpiringCredentials = `-- name: ListExpiringCredentials :many
-SELECT c.id, c.workspace_id, c.social_account_id, c.auth_type, c.access_token_enc, c.refresh_token_enc, c.extra_enc, c.scopes, c.expires_at, c.refresh_expires_at, c.last_refreshed_at, c.refresh_failures, c.created_at, c.updated_at, a.brand_id, a.provider, a.display_name FROM social_credentials c JOIN social_accounts a ON a.id = c.social_account_id
+SELECT c.id, c.workspace_id, c.social_account_id, c.auth_type, c.access_token_enc, c.refresh_token_enc, c.extra_enc, c.scopes, c.expires_at, c.refresh_expires_at, c.last_refreshed_at, c.refresh_failures, c.created_at, c.updated_at, c.platform_app_id, a.brand_id, a.provider, a.display_name FROM social_credentials c JOIN social_accounts a ON a.id = c.social_account_id
 WHERE (c.expires_at < $1 OR c.refresh_expires_at < $1) AND a.deleted_at IS NULL AND a.status <> 'disabled'
 ORDER BY c.expires_at LIMIT $2
 `
@@ -241,6 +242,7 @@ type ListExpiringCredentialsRow struct {
 	RefreshFailures  int32      `json:"refresh_failures"`
 	CreatedAt        time.Time  `json:"created_at"`
 	UpdatedAt        time.Time  `json:"updated_at"`
+	PlatformAppID    *uuid.UUID `json:"platform_app_id"`
 	BrandID          uuid.UUID  `json:"brand_id"`
 	Provider         string     `json:"provider"`
 	DisplayName      string     `json:"display_name"`
@@ -270,6 +272,7 @@ func (q *Queries) ListExpiringCredentials(ctx context.Context, arg ListExpiringC
 			&i.RefreshFailures,
 			&i.CreatedAt,
 			&i.UpdatedAt,
+			&i.PlatformAppID,
 			&i.BrandID,
 			&i.Provider,
 			&i.DisplayName,
@@ -343,7 +346,7 @@ func (q *Queries) ListSocialAccounts(ctx context.Context, arg ListSocialAccounts
 }
 
 const lockSocialCredential = `-- name: LockSocialCredential :one
-SELECT id, workspace_id, social_account_id, auth_type, access_token_enc, refresh_token_enc, extra_enc, scopes, expires_at, refresh_expires_at, last_refreshed_at, refresh_failures, created_at, updated_at FROM social_credentials WHERE social_account_id = $1 FOR UPDATE
+SELECT id, workspace_id, social_account_id, auth_type, access_token_enc, refresh_token_enc, extra_enc, scopes, expires_at, refresh_expires_at, last_refreshed_at, refresh_failures, created_at, updated_at, platform_app_id FROM social_credentials WHERE social_account_id = $1 FOR UPDATE
 `
 
 // Locks the credential row so only one worker refreshes a rotating refresh token at a time.
@@ -365,6 +368,7 @@ func (q *Queries) LockSocialCredential(ctx context.Context, socialAccountID uuid
 		&i.RefreshFailures,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.PlatformAppID,
 	)
 	return i, err
 }
@@ -515,11 +519,11 @@ func (q *Queries) UpdateSocialAccountStatus(ctx context.Context, arg UpdateSocia
 }
 
 const upsertSocialCredential = `-- name: UpsertSocialCredential :exec
-INSERT INTO social_credentials (workspace_id, social_account_id, auth_type, access_token_enc, refresh_token_enc, extra_enc, scopes, expires_at, refresh_expires_at, last_refreshed_at)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, now())
+INSERT INTO social_credentials (workspace_id, social_account_id, auth_type, access_token_enc, refresh_token_enc, extra_enc, scopes, expires_at, refresh_expires_at, last_refreshed_at, platform_app_id)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, now(), $10)
 ON CONFLICT (social_account_id) DO UPDATE SET auth_type = EXCLUDED.auth_type, access_token_enc = EXCLUDED.access_token_enc,
   refresh_token_enc = EXCLUDED.refresh_token_enc, extra_enc = EXCLUDED.extra_enc, scopes = EXCLUDED.scopes, expires_at = EXCLUDED.expires_at,
-  refresh_expires_at = EXCLUDED.refresh_expires_at, last_refreshed_at = now(), refresh_failures = 0
+  refresh_expires_at = EXCLUDED.refresh_expires_at, last_refreshed_at = now(), refresh_failures = 0, platform_app_id = EXCLUDED.platform_app_id
 `
 
 type UpsertSocialCredentialParams struct {
@@ -532,6 +536,7 @@ type UpsertSocialCredentialParams struct {
 	Scopes           []string   `json:"scopes"`
 	ExpiresAt        *time.Time `json:"expires_at"`
 	RefreshExpiresAt *time.Time `json:"refresh_expires_at"`
+	PlatformAppID    *uuid.UUID `json:"platform_app_id"`
 }
 
 func (q *Queries) UpsertSocialCredential(ctx context.Context, arg UpsertSocialCredentialParams) error {
@@ -545,6 +550,7 @@ func (q *Queries) UpsertSocialCredential(ctx context.Context, arg UpsertSocialCr
 		arg.Scopes,
 		arg.ExpiresAt,
 		arg.RefreshExpiresAt,
+		arg.PlatformAppID,
 	)
 	return err
 }
