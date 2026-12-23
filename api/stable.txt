@@ -108,6 +108,7 @@ error plan_feature_off
 error plan_limit_reached
 error platform_check_needed
 error post_processing
+error preference_locked
 error preview_failed
 error provider_unavailable
 error rate_limited
@@ -117,6 +118,7 @@ error schedule_rule_violation
 error scope_escalation
 error self_approval_forbidden
 error self_change
+error series_limit
 error series_stopped
 error service_unavailable
 error session_expired
