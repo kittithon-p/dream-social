@@ -959,7 +959,8 @@
       "info": "Thông tin",
       "warning": "Cảnh báo",
       "critical": "Nghiêm trọng"
-    }
+    },
+    "seeAll": "Xem tất cả"
   },
   "dashboardWidgets": {
     "todayCount": "{count, plural, other {# nơi đăng hôm nay}}",
@@ -2002,7 +2003,9 @@
     "brand": "Thương hiệu",
     "newBrand": "Thương hiệu mới",
     "connectAccount": "Kết nối tài khoản",
-    "verifyRegistration": "Hoàn tất tạo tài khoản"
+    "verifyRegistration": "Hoàn tất tạo tài khoản",
+    "notifications": "Thông báo",
+    "unsubscribe": "Hủy đăng ký"
   },
   "errorPage": {
     "title": "Đã xảy ra sự cố ngoài dự kiến"
@@ -3124,5 +3127,94 @@
       "step5": "Dán Client ID và Client secret vào đây.",
       "switchLogin": "Google sẽ hỏi dùng tài khoản nào; chọn tài khoản kia."
     }
+  },
+  "noticeKinds": {
+    "approval_waiting": {
+      "title": "Đang chờ duyệt",
+      "hint": "Có bài đang chờ bạn xem xét."
+    },
+    "approval_decided": {
+      "title": "Đã có quyết định duyệt",
+      "hint": "Bài của bạn đã được duyệt, bị từ chối hoặc trả lại."
+    },
+    "post_published": {
+      "title": "Bài đã đăng",
+      "hint": "Một bài đã được đăng."
+    },
+    "post_problem": {
+      "title": "Sự cố bài đăng",
+      "hint": "Bài đăng thất bại hoặc chưa rõ kết quả."
+    },
+    "decision_needed": {
+      "title": "Cần bạn quyết định",
+      "hint": "Có việc đang chờ người quyết định."
+    },
+    "account": {
+      "title": "Tài khoản mạng xã hội",
+      "hint": "Tài khoản cần kết nối lại hoặc hoạt động bất thường."
+    },
+    "emergency_stop": {
+      "title": "Dừng khẩn cấp",
+      "hint": "Mọi việc đăng bài đã bị dừng."
+    },
+    "queue": {
+      "title": "Hàng đợi",
+      "hint": "Hàng đợi đã tạm dừng hoặc tiếp tục."
+    },
+    "budget": {
+      "title": "Ngân sách",
+      "hint": "Chi phí AI hoặc nền tảng sắp đạt hoặc đã vượt giới hạn."
+    },
+    "automation": {
+      "title": "Tự động hóa",
+      "hint": "Một quy tắc gặp sự cố hoặc có điều cần báo."
+    },
+    "billing": {
+      "title": "Thanh toán",
+      "hint": "Thanh toán và gói của bạn."
+    },
+    "security": {
+      "title": "Bảo mật",
+      "hint": "Đăng nhập, khóa và các vấn đề bảo mật khác."
+    }
+  },
+  "noticesPage": {
+    "subtitle": "Mọi thông báo gửi cho bạn trong không gian làm việc này.",
+    "preferences": "Cài đặt thông báo",
+    "show": "Hiển thị",
+    "all": "Tất cả",
+    "kind": "Loại",
+    "allKinds": "Mọi loại",
+    "noneForFilter": "Không có mục nào khớp bộ lọc này"
+  },
+  "noticePreferences": {
+    "title": "Bạn muốn được báo về điều gì",
+    "intro": "Với mỗi loại, chọn có hiện trong ứng dụng và có gửi email hay không. Đây là cài đặt riêng của bạn cho không gian làm việc này.",
+    "inApp": "Trong ứng dụng",
+    "inAppFor": "Hiện trong ứng dụng: {kind}",
+    "emailFor": "Email: {kind}",
+    "email": {
+      "now": "Gửi email ngay",
+      "digest": "Đưa vào tóm tắt hằng ngày",
+      "off": "Không gửi email"
+    },
+    "locked": "Luôn bật.",
+    "noEmail": "Máy chủ này không gửi được email nên chỉ có thông báo trong ứng dụng.",
+    "digest": "Tóm tắt hằng ngày",
+    "digestEnabled": "Gửi cho tôi tóm tắt hằng ngày qua email",
+    "hour": "Gửi lúc",
+    "zone": "Giờ tính theo {zone}.",
+    "changeZone": "Đổi múi giờ",
+    "saved": "Đã lưu cài đặt thông báo"
+  },
+  "unsubscribe": {
+    "title": "Ngừng tóm tắt hằng ngày?",
+    "body": "Bạn sẽ không còn nhận email hằng ngày của không gian làm việc này. Email khẩn và thông báo trong ứng dụng vẫn giữ nguyên.",
+    "confirm": "Ngừng tóm tắt hằng ngày",
+    "doneTitle": "Đã ngừng tóm tắt hằng ngày",
+    "doneBody": "Sẽ không còn email hằng ngày của {workspace}. Bạn có thể bật lại trong cài đặt thông báo.",
+    "invalidTitle": "Liên kết này không dùng được",
+    "invalidBody": "Liên kết có thể không đầy đủ hoặc quá cũ. Bạn có thể thay đổi trong cài đặt thông báo sau khi đăng nhập.",
+    "settings": "Cài đặt thông báo"
   }
 }

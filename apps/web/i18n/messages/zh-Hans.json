@@ -959,7 +959,8 @@
       "info": "提示",
       "warning": "警告",
       "critical": "严重"
-    }
+    },
+    "seeAll": "查看全部"
   },
   "dashboardWidgets": {
     "todayCount": "{count, plural, other {今天 # 个目标}}",
@@ -2002,7 +2003,9 @@
     "brand": "品牌",
     "newBrand": "新建品牌",
     "connectAccount": "连接账号",
-    "verifyRegistration": "完成账号创建"
+    "verifyRegistration": "完成账号创建",
+    "notifications": "通知",
+    "unsubscribe": "取消订阅"
   },
   "errorPage": {
     "title": "发生了意外情况"
@@ -3124,5 +3127,94 @@
       "step5": "在此粘贴 Client ID 和 Client secret。",
       "switchLogin": "Google 会询问使用哪个账号，请选择另一个。"
     }
+  },
+  "noticeKinds": {
+    "approval_waiting": {
+      "title": "等待审核",
+      "hint": "有帖子在等待您审核。"
+    },
+    "approval_decided": {
+      "title": "审核已有结果",
+      "hint": "您的帖子已通过、被驳回或退回。"
+    },
+    "post_published": {
+      "title": "帖子已发布",
+      "hint": "有帖子发出了。"
+    },
+    "post_problem": {
+      "title": "帖子问题",
+      "hint": "帖子发布失败或结果未知。"
+    },
+    "decision_needed": {
+      "title": "需要您决定",
+      "hint": "有事项要等人决定后才能继续。"
+    },
+    "account": {
+      "title": "社交账号",
+      "hint": "账号需要重新连接，或表现异常。"
+    },
+    "emergency_stop": {
+      "title": "紧急停止",
+      "hint": "所有发布已停止。"
+    },
+    "queue": {
+      "title": "队列",
+      "hint": "队列已暂停或恢复。"
+    },
+    "budget": {
+      "title": "预算",
+      "hint": "AI 或平台支出接近或超过上限。"
+    },
+    "automation": {
+      "title": "自动化",
+      "hint": "规则遇到问题或有内容要报告。"
+    },
+    "billing": {
+      "title": "账单",
+      "hint": "付款和您的套餐。"
+    },
+    "security": {
+      "title": "安全",
+      "hint": "登录、密钥及其他安全事项。"
+    }
+  },
+  "noticesPage": {
+    "subtitle": "此工作区中发给您的所有通知。",
+    "preferences": "通知设置",
+    "show": "显示",
+    "all": "全部",
+    "kind": "类型",
+    "allKinds": "所有类型",
+    "noneForFilter": "没有符合此筛选条件的内容"
+  },
+  "noticePreferences": {
+    "title": "要接收哪些通知",
+    "intro": "为每种类型选择是否在应用内显示，以及是否发送邮件。这是您个人在此工作区的设置。",
+    "inApp": "应用内",
+    "inAppFor": "在应用内显示：{kind}",
+    "emailFor": "邮件：{kind}",
+    "email": {
+      "now": "立即发邮件",
+      "digest": "放入每日摘要",
+      "off": "不发邮件"
+    },
+    "locked": "始终开启。",
+    "noEmail": "此服务器无法发送邮件，只能使用应用内通知。",
+    "digest": "每日摘要",
+    "digestEnabled": "通过邮件向我发送每日摘要",
+    "hour": "发送时间",
+    "zone": "时间按 {zone} 时区。",
+    "changeZone": "更改时区",
+    "saved": "通知设置已保存"
+  },
+  "unsubscribe": {
+    "title": "停止每日摘要？",
+    "body": "您将不再收到此工作区的每日邮件。紧急邮件和应用内通知保持不变。",
+    "confirm": "停止每日摘要",
+    "doneTitle": "每日摘要已停止",
+    "doneBody": "不会再收到 {workspace} 的每日邮件。可在通知设置中重新开启。",
+    "invalidTitle": "此链接无效",
+    "invalidBody": "链接可能不完整或已过期。登录后可在通知设置中更改。",
+    "settings": "通知设置"
   }
 }

@@ -959,7 +959,8 @@
       "info": "情報",
       "warning": "注意",
       "critical": "重大"
-    }
+    },
+    "seeAll": "すべて表示"
   },
   "dashboardWidgets": {
     "todayCount": "{count, plural, other {今日の投稿先 # 件}}",
@@ -1117,7 +1118,7 @@
       "delete_real_disabled": "このサーバーまたはアカウントでは実際の公開がオフのため、何も削除していません。",
       "delete_reconnect": "先にアカウントを再接続してから削除してください。",
       "delete_failed_comment_gone": "最初のコメントは削除しましたが、投稿は残っています：{detail}",
-      "preference_locked": "この通知は停止できません。",
+      "preference_locked": "この通知はオフにできません。",
       "delete_failed": "プラットフォームが投稿を削除しませんでした：{detail}",
       "no_webhook": "このソースには webhook シークレットがありません。",
       "unauthenticated": "先にサインインしてください。",
@@ -2002,7 +2003,9 @@
     "brand": "ブランド",
     "newBrand": "新しいブランド",
     "connectAccount": "アカウントを接続",
-    "verifyRegistration": "アカウント作成の完了"
+    "verifyRegistration": "アカウント作成の完了",
+    "notifications": "通知",
+    "unsubscribe": "配信停止"
   },
   "errorPage": {
     "title": "予期しない問題が発生しました"
@@ -3124,5 +3127,94 @@
       "step5": "Client ID と Client secret をここに貼り付けます。",
       "switchLogin": "Google がどのアカウントを使うか尋ねます。別のアカウントを選びます。"
     }
+  },
+  "noticeKinds": {
+    "approval_waiting": {
+      "title": "承認待ち",
+      "hint": "あなたの確認を待っている投稿があります。"
+    },
+    "approval_decided": {
+      "title": "承認の結果",
+      "hint": "あなたの投稿が承認、却下、または差し戻されました。"
+    },
+    "post_published": {
+      "title": "投稿を公開",
+      "hint": "投稿が公開されました。"
+    },
+    "post_problem": {
+      "title": "投稿の問題",
+      "hint": "投稿が失敗したか、結果が不明です。"
+    },
+    "decision_needed": {
+      "title": "判断が必要です",
+      "hint": "人が判断するまで保留されている項目があります。"
+    },
+    "account": {
+      "title": "SNS アカウント",
+      "hint": "アカウントの再接続が必要か、通常と違う動きがあります。"
+    },
+    "emergency_stop": {
+      "title": "緊急停止",
+      "hint": "すべての公開が停止されました。"
+    },
+    "queue": {
+      "title": "キュー",
+      "hint": "キューが一時停止または再開されました。"
+    },
+    "budget": {
+      "title": "予算",
+      "hint": "AI やプラットフォームの利用額が上限に近いか超えています。"
+    },
+    "automation": {
+      "title": "自動化",
+      "hint": "ルールで問題が起きたか、報告があります。"
+    },
+    "billing": {
+      "title": "請求",
+      "hint": "支払いとご利用のプラン。"
+    },
+    "security": {
+      "title": "セキュリティ",
+      "hint": "サインイン、キー、その他のセキュリティに関すること。"
+    }
+  },
+  "noticesPage": {
+    "subtitle": "このワークスペースであなたに届いたすべてのお知らせです。",
+    "preferences": "通知設定",
+    "show": "表示",
+    "all": "すべて",
+    "kind": "種類",
+    "allKinds": "すべての種類",
+    "noneForFilter": "この絞り込みに一致するものはありません"
+  },
+  "noticePreferences": {
+    "title": "受け取る通知",
+    "intro": "種類ごとに、アプリに表示するか、メールを送るかを選びます。このワークスペースでのあなた個人の設定です。",
+    "inApp": "アプリ内",
+    "inAppFor": "アプリに表示：{kind}",
+    "emailFor": "メール：{kind}",
+    "email": {
+      "now": "すぐにメール",
+      "digest": "日次まとめに含める",
+      "off": "メールなし"
+    },
+    "locked": "常にオンです。",
+    "noEmail": "このサーバーはメールを送れないため、アプリ内のお知らせのみ利用できます。",
+    "digest": "日次まとめ",
+    "digestEnabled": "日次まとめをメールで受け取る",
+    "hour": "送信時刻",
+    "zone": "時刻は {zone} です。",
+    "changeZone": "タイムゾーンを変更",
+    "saved": "通知設定を保存しました"
+  },
+  "unsubscribe": {
+    "title": "日次まとめを停止しますか？",
+    "body": "このワークスペースの日次メールは届かなくなります。緊急のメールとアプリ内のお知らせは変わりません。",
+    "confirm": "日次まとめを停止",
+    "doneTitle": "日次まとめを停止しました",
+    "doneBody": "{workspace} の日次メールは今後届きません。通知設定で再びオンにできます。",
+    "invalidTitle": "このリンクは使えません",
+    "invalidBody": "リンクが不完全か古い可能性があります。サインイン後、通知設定で変更できます。",
+    "settings": "通知設定"
   }
 }
