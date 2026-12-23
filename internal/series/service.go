@@ -288,6 +288,9 @@ func (s *Service) settle(ctx context.Context, w store.WaitingOccurrencesRow) err
 			return set(stateSkipped, "rejected")
 		case post.Status == "CANCELLED":
 			return set(stateCancelled, "")
+		case post.Status == "PROCESSING" || post.Status == "PARTIALLY_PUBLISHED" || post.Status == "FAILED" || post.Status == "PAUSED":
+			// A person sent or scheduled it: what became of it shows on the post, it was not missed for want of approval.
+			return set(stateScheduled, "")
 		case !occ.DueAt.After(s.Now()):
 			// Never published late: a person decides what happens with the approved or unapproved post.
 			return set(stateMissed, "not_approved_in_time")

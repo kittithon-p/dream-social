@@ -251,3 +251,26 @@ func TestAnArchivedBrandGetsNoPostFromASeries(t *testing.T) {
 		t.Fatal("the archived brand got a post, or lost its planned time")
 	}
 }
+
+// A copy a person published by hand is not reported as "not approved in time", however the publishing went.
+func TestACopyPublishedByHandIsNotMissed(t *testing.T) {
+	for _, status := range []string{"PROCESSING", "PARTIALLY_PUBLISHED", "FAILED", "PAUSED"} {
+		t.Run(status, func(t *testing.T) {
+			e := newEnv(t)
+			o := e.NewOwner("owner@example.com", map[string]any{"mode": "manual", "levels": 1})
+			post := e.source(o)
+			d := time.Now().UTC().AddDate(0, 0, 3).Format(time.DateOnly)
+			apitest.Data[series.DTO](o.C.Do("POST", apitest.WS(o.WS, "/posts/"+post.String()+"/series"), map[string]any{"kind": "dates", "dates": []string{d + " 10:00"}}).Expect(201))
+			if _, err := e.Pool.Exec(context.Background(), "UPDATE posts SET status = $1 WHERE source = 'recurring'", status); err != nil {
+				t.Fatal(err)
+			}
+			e.svc.Now = func() time.Time { return time.Now().AddDate(0, 0, 5) }
+			if err := e.svc.Tick(context.Background()); err != nil {
+				t.Fatal(err)
+			}
+			if e.count("SELECT count(*) FROM post_occurrences WHERE state = 'scheduled'") != 1 {
+				t.Fatal("reported as not published")
+			}
+		})
+	}
+}
