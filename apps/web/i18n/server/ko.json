@@ -129,5 +129,17 @@
   "notify.series_stopped.title": "반복 게시물이 종료되었습니다",
   "notify.series_stopped.body": "원본 게시물이 삭제되어 더 이상 게시물이 생성되지 않습니다.",
   "notify.brand_archived.title": "보관된 브랜드의 게시물을 보류했습니다",
-  "notify.brand_archived.body": "브랜드가 보관되어 예약 게시물 {count}개를 보류했습니다. 브랜드를 다시 활성화하거나 게시물을 취소하세요."
+  "notify.brand_archived.body": "브랜드가 보관되어 예약 게시물 {count}개를 보류했습니다. 브랜드를 다시 활성화하거나 게시물을 취소하세요.",
+  "digest.subject": "{workspace} 일일 요약",
+  "digest.first": "{workspace}의 구성원이라서 이 일일 요약을 받습니다. 맨 끝의 링크로 끌 수 있습니다.",
+  "digest.today": "오늘 게시 예정({count}):",
+  "digest.waiting": "{count, plural, other {게시물 #개가 승인을 기다리고 있습니다.}}",
+  "digest.failed": "{count, plural, other {지난 24시간 동안 게시 대상 #곳에서 실패했습니다.}}",
+  "digest.late": "{count, plural, other {게시물 #개가 늦어져 결정을 기다립니다.}}",
+  "digest.reconnect": "{count, plural, other {계정 #개를 다시 연결해야 합니다:}}",
+  "digest.notices": "알림({count}):",
+  "digest.more": "외 {count}건",
+  "digest.yesterday": "어제: 게시 {published}건, 실패 {failed}건.",
+  "digest.open": "열기: {link}",
+  "digest.unsubscribe": "일일 요약 받지 않기: {link}"
 }

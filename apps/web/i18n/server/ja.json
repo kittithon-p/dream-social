@@ -129,5 +129,17 @@
   "notify.series_stopped.title": "繰り返し投稿が終了しました",
   "notify.series_stopped.body": "元の投稿が削除されたため、これ以上投稿は作成されません。",
   "notify.brand_archived.title": "アーカイブしたブランドの投稿を保留しました",
-  "notify.brand_archived.body": "ブランドがアーカイブされたため、{count} 件の予約投稿を保留しました。ブランドを再度有効にするか、投稿をキャンセルしてください。"
+  "notify.brand_archived.body": "ブランドがアーカイブされたため、{count} 件の予約投稿を保留しました。ブランドを再度有効にするか、投稿をキャンセルしてください。",
+  "digest.subject": "{workspace} の日次まとめ",
+  "digest.first": "{workspace} のメンバーのため、この日次まとめをお届けしています。末尾のリンクで停止できます。",
+  "digest.today": "本日の公開予定（{count}）：",
+  "digest.waiting": "{count, plural, other {# 件の投稿が承認待ちです。}}",
+  "digest.failed": "{count, plural, other {過去24時間に # 件の投稿先で失敗しました。}}",
+  "digest.late": "{count, plural, other {# 件の投稿が遅れていて、判断を待っています。}}",
+  "digest.reconnect": "{count, plural, other {# 件のアカウントの再接続が必要です：}}",
+  "digest.notices": "お知らせ（{count}）：",
+  "digest.more": "ほか {count} 件",
+  "digest.yesterday": "昨日：公開 {published} 件、失敗 {failed} 件。",
+  "digest.open": "開く：{link}",
+  "digest.unsubscribe": "日次まとめを停止する：{link}"
 }

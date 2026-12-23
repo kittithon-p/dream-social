@@ -129,5 +129,17 @@
   "notify.series_stopped.title": "Bài đăng lặp lại đã kết thúc",
   "notify.series_stopped.body": "Bài gốc đã bị xóa nên không tạo thêm bài nào.",
   "notify.brand_archived.title": "Đã giữ bài của thương hiệu lưu trữ",
-  "notify.brand_archived.body": "{count} bài đã lên lịch bị giữ vì thương hiệu đã được lưu trữ. Hãy kích hoạt lại hoặc hủy các bài."
+  "notify.brand_archived.body": "{count} bài đã lên lịch bị giữ vì thương hiệu đã được lưu trữ. Hãy kích hoạt lại hoặc hủy các bài.",
+  "digest.subject": "Tóm tắt hằng ngày của {workspace}",
+  "digest.first": "Bạn nhận bản tóm tắt này vì là thành viên của {workspace}. Liên kết ở cuối dùng để tắt.",
+  "digest.today": "Sẽ đăng hôm nay ({count}):",
+  "digest.waiting": "{count, plural, other {# bài đang chờ duyệt.}}",
+  "digest.failed": "{count, plural, other {# nơi đăng bị lỗi trong 24 giờ qua.}}",
+  "digest.late": "{count, plural, other {# bài đã trễ và đang chờ quyết định.}}",
+  "digest.reconnect": "{count, plural, other {# tài khoản cần kết nối lại:}}",
+  "digest.notices": "Thông báo ({count}):",
+  "digest.more": "và {count} mục nữa",
+  "digest.yesterday": "Hôm qua: đăng {published}, lỗi {failed}.",
+  "digest.open": "Mở: {link}",
+  "digest.unsubscribe": "Ngừng nhận tóm tắt hằng ngày: {link}"
 }
