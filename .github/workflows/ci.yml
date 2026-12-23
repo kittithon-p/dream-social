@@ -15,7 +15,8 @@ concurrency:
   cancel-in-progress: true
 
 env:
-  SQLC_VERSION: v1.31.1
+  SQLC_VERSION: 1.31.1
+  SQLC_SHA256: 497ae4fcdfa64c5b0c311ffe4c2bd991e43991e82e5367792ed78bc2dca27354 # linux_amd64.tar.gz
   GOLANGCI_LINT_VERSION: v2.16.0
   GOVULNCHECK_VERSION: v1.11.0
   # The package list of the Makefile: ./... would also walk apps/web/node_modules.
@@ -34,8 +35,13 @@ jobs:
         with:
           go-version-file: go.mod
           cache-dependency-path: go.sum
+      # The released program: building sqlc from source compiles a whole PostgreSQL parser and takes minutes.
       - name: Generated database code is up to date
-        run: go run "github.com/sqlc-dev/sqlc/cmd/sqlc@${SQLC_VERSION}" diff
+        run: |
+          curl -fsSL -o "${RUNNER_TEMP}/sqlc.tgz" "https://github.com/sqlc-dev/sqlc/releases/download/v${SQLC_VERSION}/sqlc_${SQLC_VERSION}_linux_amd64.tar.gz"
+          echo "${SQLC_SHA256}  ${RUNNER_TEMP}/sqlc.tgz" | sha256sum --check --quiet
+          tar -xzf "${RUNNER_TEMP}/sqlc.tgz" -C "${RUNNER_TEMP}" sqlc
+          "${RUNNER_TEMP}/sqlc" diff
       - name: Formatting
         run: test -z "$(gofmt -l cmd internal api db scripts apps/web/i18n | tee /dev/stderr)"
       - name: Vet
