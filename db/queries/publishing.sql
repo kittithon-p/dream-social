@@ -13,7 +13,8 @@ SELECT * FROM publishing_jobs WHERE id = $1 FOR UPDATE;
 -- ClaimDueJobs hands due jobs to this dispatcher. SKIP LOCKED makes concurrent schedulers safe; the lease lets a
 -- crashed worker's job be recovered by RecoverStaleJobs. An account publishes one post at a time, so only one job of
 -- each account is handed out: the one planned first. Handing out all of them would make them collide and wait, and the
--- order would be left to chance. Held posts come last.
+-- order would be left to chance. Held posts come last, so one whose pause ended without giving it a new time also
+-- waits behind every due post of its account.
 -- name: ClaimDueJobs :many
 UPDATE publishing_jobs SET status = 'dispatched', dispatched_at = now(), locked_by = @locked_by, locked_until = now() + make_interval(secs => @lease_seconds::float8)
 WHERE id IN (

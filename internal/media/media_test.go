@@ -392,4 +392,15 @@ func TestAVideoKeepsItsShapeWithoutFFprobe(t *testing.T) {
 	if got := shape(); got != "720x1280 15000" {
 		t.Fatal("not caught up:", got)
 	}
+	// A file that is gone is not asked about again.
+	if _, err := me.Pool.Exec(ctx, "UPDATE media_assets SET width = NULL, height = NULL, metadata = metadata - 'video_boxes', storage_key = 'videos/gone.mp4' WHERE id = $1", id); err != nil {
+		t.Fatal(err)
+	}
+	if err := me.svc.DescribeVideos(ctx); err != nil {
+		t.Fatal(err)
+	}
+	var marked string
+	if err := me.Pool.QueryRow(ctx, "SELECT COALESCE(metadata->>'video_boxes', '') FROM media_assets WHERE id = $1", id).Scan(&marked); err != nil || marked != "false" {
+		t.Fatal(marked, err)
+	}
 }

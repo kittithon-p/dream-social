@@ -12,6 +12,7 @@ import (
 
 	"github.com/google/uuid"
 
+	"github.com/kittithon-p/dream-social/internal/platform/storage"
 	"github.com/kittithon-p/dream-social/internal/store"
 )
 
@@ -168,6 +169,11 @@ func (s *Service) DescribeVideo(ctx context.Context, assetID uuid.UUID) (store.M
 		return m, nil
 	}
 	info, ok, err := s.objectInfo(ctx, m.StorageKey)
+	// A file that is gone is marked as read too, or the newest of them would be asked about for ever and older videos
+	// never.
+	if errors.Is(err, storage.ErrNotFound) {
+		ok, err = false, nil
+	}
 	if err != nil {
 		return m, err
 	}

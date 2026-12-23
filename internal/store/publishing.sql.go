@@ -68,7 +68,8 @@ type ClaimDueJobsParams struct {
 // ClaimDueJobs hands due jobs to this dispatcher. SKIP LOCKED makes concurrent schedulers safe; the lease lets a
 // crashed worker's job be recovered by RecoverStaleJobs. An account publishes one post at a time, so only one job of
 // each account is handed out: the one planned first. Handing out all of them would make them collide and wait, and the
-// order would be left to chance. Held posts come last.
+// order would be left to chance. Held posts come last, so one whose pause ended without giving it a new time also
+// waits behind every due post of its account.
 func (q *Queries) ClaimDueJobs(ctx context.Context, arg ClaimDueJobsParams) ([]PublishingJob, error) {
 	rows, err := q.db.Query(ctx, claimDueJobs, arg.LockedBy, arg.LeaseSeconds, arg.RowLimit)
 	if err != nil {
