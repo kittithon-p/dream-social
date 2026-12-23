@@ -313,6 +313,8 @@ export const postTargetSchema = z.object({
   attempt_count: z.number().int().nullish().transform((value) => value ?? 0),
   /** Set once a published destination was deleted on its platform; can_delete says whether that is possible. */
   removed_at: nullableTimestamp,
+  /** A person said it was deleted on the platform; we did not delete it. */
+  removed_by_hand: z.boolean().default(false),
   can_delete: z.boolean().default(false),
   /** What deleting would do with our first comment; absent when there is none. */
   delete_first_comment: z.enum(['with_post', 'stays', 'unknown']).optional(),
@@ -562,7 +564,20 @@ export type QueuePause = z.infer<typeof queuePauseSchema>
 export const queueResponseSchema = z.object({ items: list(queueItemSchema), pauses: list(queuePauseSchema) })
 export type QueueResponse = z.infer<typeof queueResponseSchema>
 
-export const pauseResponseSchema = z.object({ pause: queuePauseSchema, affected_targets: z.number().int(), returned_to_draft: z.number().int().default(0) })
+const count = z.number().int().default(0)
+
+export const pauseResponseSchema = z.object({
+  pause: queuePauseSchema,
+  affected_targets: z.number().int(),
+  returned_to_draft: count,
+  /** What a resume left held, by reason. */
+  not_moved: z.object({ in_progress: count, no_time: count, waits_for_decision: count }).nullish().transform((value) => value ?? { in_progress: 0, no_time: 0, waits_for_decision: 0 }),
+  delayed_by_rules: count,
+})
+
+/** How many destinations each way of resuming would touch (internal/publishing ResumeCounts). */
+export const resumePreviewSchema = z.object({ on_time: count, late: count, waiting: count, expired: count, draft_posts: count })
+export type ResumePreview = z.infer<typeof resumePreviewSchema>
 export type PauseResponse = z.infer<typeof pauseResponseSchema>
 
 // ---------- campaigns, templates, link preview ----------

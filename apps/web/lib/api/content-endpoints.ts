@@ -23,6 +23,7 @@ import {
   notificationsEnvelopeSchema,
   pinterestBoardListSchema,
   pauseResponseSchema,
+  resumePreviewSchema,
   postApprovalsSchema,
   postDetailSchema,
   postListSchema,
@@ -257,6 +258,7 @@ export const contentApi = {
       apiData(`${ws(workspaceId)}/queue`, queueResponseSchema, { query: { brand_id: params.brand_id, limit: params.limit ?? 200 } }),
     pause: (workspaceId: string, body: PauseInput) =>
       apiData(`${ws(workspaceId)}/queue/pause`, pauseResponseSchema, { method: 'POST', body, idempotencyKey: newIdempotencyKey() }),
+    resumePreview: (workspaceId: string, pauseId: string) => apiData(`${ws(workspaceId)}/queue/resume-preview`, resumePreviewSchema, { query: { pause_id: pauseId } }),
     resume: (workspaceId: string, pauseId: string, overdue: 'spread' | 'publish_now' | 'draft' = 'spread') =>
       apiData(`${ws(workspaceId)}/queue/resume`, pauseResponseSchema, { method: 'POST', body: { pause_id: pauseId, overdue } }),
   },

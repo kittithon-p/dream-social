@@ -32,4 +32,7 @@ export const bulkApi = {
     apiData(`${ws(workspaceId)}/articles/${encodeURIComponent(articleId)}/cancel-posts`, results, { method: 'POST', body: reason ? { reason } : {}, idempotencyKey: newIdempotencyKey() }),
   deletePublished: (workspaceId: string, postId: string, targetId: string) =>
     apiData(`${ws(workspaceId)}/posts/${encodeURIComponent(postId)}/targets/${encodeURIComponent(targetId)}/delete-published`, z.object({ removed: z.boolean().default(true), first_comment: z.enum(['', 'deleted', 'stays', 'unknown']).optional() }), { method: 'POST' }),
+  /** Records that a person deleted a published post on the platform themselves; nothing is sent there. */
+  markRemoved: (workspaceId: string, postId: string, targetId: string) =>
+    apiData(`/workspaces/${encodeURIComponent(workspaceId)}/posts/${encodeURIComponent(postId)}/targets/${encodeURIComponent(targetId)}/mark-removed`, z.object({ removed: z.boolean().default(true) }), { method: 'POST' }),
 }

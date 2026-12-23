@@ -2905,6 +2905,20 @@
         "title": "Back to drafts",
         "body": "Nothing late is sent. You review and schedule them again."
       }
+    },
+    "counts": {
+      "spread": "{count, plural, =0 {Nothing gets a new time.} one {# destination gets a new time.} other {# destinations get new times.}}",
+      "publish_now": "{count, plural, =0 {Nothing is sent now.} one {# destination is sent now.} other {# destinations are sent now.}}",
+      "draft": "{count, plural, =0 {No post goes back to drafts.} one {# post goes back to drafts.} other {# posts go back to drafts.}}",
+      "stay": "{count, plural, one {# stays waiting for your decision.} other {# stay waiting for your decision.}}",
+      "onTime": "{count, plural, one {# destination not yet due keeps its time.} other {# destinations not yet due keep their times.}}",
+      "expired": "{count, plural, one {# has expired content and will not be published.} other {# have expired content and will not be published.}}"
+    },
+    "left": {
+      "waitsForDecision": "{count, plural, one {# destination still waits for your decision.} other {# destinations still wait for your decision.}}",
+      "inProgress": "{count, plural, one {# destination is being sent and was left as it is.} other {# destinations are being sent and were left as they are.}}",
+      "noTime": "{count, plural, one {No free time was found for # destination.} other {No free time was found for # destinations.}}",
+      "delayed": "{count, plural, one {# destination gets a later time because of the posting rules.} other {# destinations get later times because of the posting rules.}}"
     }
   },
   "overdue": {
@@ -2925,7 +2939,12 @@
     "title": "Delete this post from {platform} ({account})?",
     "body": "The post is removed from {platform} for everyone. This cannot be undone.",
     "done": "Deleted from the platform",
-    "removed": "Deleted from the platform {time}"
+    "removed": "Deleted from the platform {time}",
+    "mark": "Mark as deleted",
+    "markTitle": "Mark the {platform} post of {account} as deleted?",
+    "markBody": "Use this when you have already deleted it on {platform} yourself. Nothing is deleted there now; this only records it here, and cannot be undone.",
+    "marked": "Marked as deleted",
+    "markedRemoved": "Marked as deleted by a person {time}"
   },
   "cancelArticle": {
     "title": "{count, plural, one {# post from this article is waiting} other {# posts from this article are waiting}}",

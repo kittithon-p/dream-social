@@ -1,7 +1,7 @@
 'use client'
 
 import { useMutation } from '@tanstack/react-query'
-import { BookmarkPlus, CalendarClock, Copy, ExternalLink, Pencil, RotateCw, Send, Trash2, XCircle, Zap } from 'lucide-react'
+import { BookmarkPlus, CalendarClock, Copy, ExternalLink, EyeOff, Pencil, RotateCw, Send, Trash2, XCircle, Zap } from 'lucide-react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useMemo, useState } from 'react'
@@ -73,6 +73,7 @@ export function PostDetailContent({ detail, onClose, page = false }: { detail: P
   const [resolving, setResolving] = useState<PostTarget | null>(null)
   const [resending, setResending] = useState<PostTarget | null>(null)
   const [deleting, setDeleting] = useState<PostTarget | null>(null)
+  const [marking, setMarking] = useState<PostTarget | null>(null)
   const [actionError, setActionError] = useState<unknown>(null)
   const [savingTemplate, setSavingTemplate] = useState(false)
 
@@ -141,6 +142,15 @@ export function PostDetailContent({ detail, onClose, page = false }: { detail: P
       setConfirm(null)
       onError(error)
     },
+  })
+  const markRemoved = useMutation({
+    mutationFn: (targetId: string) => bulkApi.markRemoved(workspaceId, post.id, targetId),
+    onSuccess: async () => {
+      toast.success(dict.deletePublished.marked)
+      setMarking(null)
+      await invalidate()
+    },
+    onError,
   })
   const deletePublished = useMutation({
     mutationFn: (targetId: string) => bulkApi.deletePublished(workspaceId, post.id, targetId),
@@ -293,7 +303,7 @@ export function PostDetailContent({ detail, onClose, page = false }: { detail: P
                   <span>{(dict.formats as Record<string, string>)[target.content_format] ?? target.content_format}</span>
                   {target.scheduled_at ? <span><Rich template={dict.postDetail.scheduledFor} values={{ time: <Time value={target.scheduled_at} className="tabular" /> }} /></span> : null}
                   {target.published_at ? <span><Rich template={dict.postDetail.publishedAt} values={{ time: <Time value={target.published_at} className="tabular" /> }} /></span> : null}
-                  {target.removed_at ? <span className="text-destructive"><Rich template={dict.deletePublished.removed} values={{ time: <Time value={target.removed_at} className="tabular" /> }} /></span> : null}
+                  {target.removed_at ? <span className="text-destructive"><Rich template={target.removed_by_hand ? dict.deletePublished.markedRemoved : dict.deletePublished.removed} values={{ time: <Time value={target.removed_at} className="tabular" /> }} /></span> : null}
                   {target.attempt_count > 0 ? <span>{t(dict.postDetail.attempts, { count: target.attempt_count })}</span> : null}
                 </div>
                 {target.status_reason_code || target.last_error_message || target.status_reason ? (
@@ -318,6 +328,12 @@ export function PostDetailContent({ detail, onClose, page = false }: { detail: P
                     <Button type="button" size="xs" variant="outline" className="text-destructive hover:text-destructive" onClick={() => setDeleting(target)} disabled={deletePublished.isPending}>
                       <Trash2 aria-hidden />
                       {t(dict.deletePublished.action, { platform: providerLabel(target.provider) })}
+                    </Button>
+                  ) : null}
+                  {canPublish && can('posts.delete') && target.status === 'PUBLISHED' && !target.removed_at ? (
+                    <Button type="button" size="xs" variant="ghost" onClick={() => setMarking(target)} disabled={markRemoved.isPending}>
+                      <EyeOff aria-hidden />
+                      {dict.deletePublished.mark}
                     </Button>
                   ) : null}
                   {canPublish && target.status === 'FAILED' ? (
@@ -419,6 +435,15 @@ export function PostDetailContent({ detail, onClose, page = false }: { detail: P
         confirmLabel={t(dict.deletePublished.action, { platform: providerLabel(deleting?.provider ?? '') })}
         onConfirm={() => deleting && deletePublished.mutate(deleting.id)}
         pending={deletePublished.isPending}
+      />
+      <ConfirmDialog
+        open={marking !== null}
+        onOpenChange={(open) => (open ? undefined : setMarking(null))}
+        title={t(dict.deletePublished.markTitle, { platform: providerLabel(marking?.provider ?? ''), account: marking?.account_name ?? '' })}
+        description={t(dict.deletePublished.markBody, { platform: providerLabel(marking?.provider ?? '') })}
+        confirmLabel={dict.deletePublished.mark}
+        onConfirm={() => marking && markRemoved.mutate(marking.id)}
+        pending={markRemoved.isPending}
       />
       <ConfirmDialog
         open={resending !== null}

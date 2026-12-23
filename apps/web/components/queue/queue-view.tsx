@@ -27,6 +27,8 @@ import { BulkFailures, useBulkOutcome } from '@/components/posts/bulk-results'
 import { BULK_LIMIT, bulkApi, type BulkResult } from '@/lib/api/bulk'
 
 import { ResumeDialog, type Overdue } from './resume-dialog'
+import { ResumeLeftovers } from './resume-leftovers'
+import type { PauseResponse } from '@/lib/api/content-schemas'
 import { EmergencyDialog, PauseDialog } from './queue-dialogs'
 import { groupByAccount } from '@/lib/pages/queue'
 
@@ -67,11 +69,14 @@ function QueueBoard() {
     },
     onError: (error) => toast.error(errorMessage(error, dict)),
   })
+  // What the last resume could not move stays on screen until it is closed: a toast is gone too soon.
+  const [left, setLeft] = useState<PauseResponse | null>(null)
   const resume = useMutation({
     mutationFn: ({ pauseId, overdue }: { pauseId: string; overdue: Overdue }) => contentApi.queue.resume(workspaceId, pauseId, overdue),
     onSuccess: async (result) => {
       toast.success(t(dict.queuePage.resumed, { count: result.affected_targets }), result.returned_to_draft > 0 ? { description: t(dict.resumeDialog.returned, { count: result.returned_to_draft }), duration: 8000 } : undefined)
       setResuming(null)
+      setLeft(result)
       await invalidate()
     },
     onError: (error) => toast.error(errorMessage(error, dict)),
@@ -133,6 +138,7 @@ function QueueBoard() {
         <ErrorState error={queue.error} onRetry={() => void queue.refetch()} />
       ) : (
         <>
+          {left ? <ResumeLeftovers result={left} onClose={() => setLeft(null)} /> : null}
           <PauseList pauses={pauses} accounts={accounts.data ?? []} canControl={canControl} allBrands={allBrands} pending={resume.isPending} onResume={setResuming} />
           {chosen.length > 0 ? (
             <div role="region" aria-label={t(dict.bulk.selected, { count: chosen.length })} className="sticky top-16 z-10 flex flex-wrap items-center gap-2 rounded-md border border-primary/40 bg-card px-3 py-2 text-sm">
@@ -174,7 +180,7 @@ function QueueBoard() {
       <PauseDialog open={dialog === 'pause'} onOpenChange={(open) => (open ? undefined : setDialog(null))} accounts={accounts.data ?? []} pending={pause.isPending} onSubmit={(input) => pause.mutate(input)} />
       <EmergencyDialog open={dialog === 'emergency'} onOpenChange={(open) => (open ? undefined : setDialog(null))} pending={pause.isPending} onConfirm={(reason) => pause.mutate({ emergency: true, reason })} />
       <PostDetailSheet postId={openPost} onOpenChange={(open) => (open ? undefined : setOpenPost(null))} />
-      <ResumeDialog open={resuming !== null} pending={resume.isPending} onClose={() => setResuming(null)} onResume={(overdue) => resuming && resume.mutate({ pauseId: resuming, overdue })} />
+      <ResumeDialog pauseId={resuming} pending={resume.isPending} onClose={() => setResuming(null)} onResume={(overdue) => resuming && resume.mutate({ pauseId: resuming, overdue })} />
       <ConfirmDialog
         open={cancelling}
         onOpenChange={setCancelling}
