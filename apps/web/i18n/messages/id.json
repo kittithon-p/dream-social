@@ -959,7 +959,8 @@
       "info": "Info",
       "warning": "Peringatan",
       "critical": "Kritis"
-    }
+    },
+    "seeAll": "Lihat semua"
   },
   "dashboardWidgets": {
     "todayCount": "{count, plural, other {# tujuan hari ini}}",
@@ -2002,7 +2003,9 @@
     "brand": "Merek",
     "newBrand": "Merek baru",
     "connectAccount": "Hubungkan akun",
-    "verifyRegistration": "Selesaikan pembuatan akun Anda"
+    "verifyRegistration": "Selesaikan pembuatan akun Anda",
+    "notifications": "Pemberitahuan",
+    "unsubscribe": "Berhenti berlangganan"
   },
   "errorPage": {
     "title": "Terjadi hal tak terduga"
@@ -2730,7 +2733,8 @@
       "storage": "Penyimpanan media",
       "backup": "Cadangan",
       "worker": "Worker penerbitan",
-      "publishing": "Penerbitan ke platform asli"
+      "publishing": "Penerbitan ke platform asli",
+      "media_policy": "Kebijakan keamanan media"
     },
     "codes": {
       "ok": "Tidak perlu apa-apa.",
@@ -2747,7 +2751,8 @@
       "not_running": "Tidak ada worker yang berjalan, jadi tidak ada yang akan terbit.",
       "unreachable": "Antrean worker tidak bisa diperiksa.",
       "test_only": "Posting ke platform asli dimatikan. Hanya akun uji yang menerbitkan.",
-      "test_accounts_allowed": "Akun uji diizinkan di server produksi."
+      "test_accounts_allowed": "Akun uji diizinkan di server produksi.",
+      "media_origins_open": "CSP_MEDIA_ORIGINS belum disetel, sehingga gambar dan video boleh dimuat dari situs https mana pun. Daftarkan alamat penyimpanan Anda di sana."
     },
     "lastBackup": "Cadangan terakhir",
     "platforms": "Aplikasi platform",
@@ -3122,5 +3127,94 @@
       "step5": "Tempel Client ID dan Client secret di sini.",
       "switchLogin": "Google menanyakan akun mana yang dipakai; pilih yang lain."
     }
+  },
+  "noticeKinds": {
+    "approval_waiting": {
+      "title": "Menunggu persetujuan",
+      "hint": "Ada postingan yang menunggu Anda tinjau."
+    },
+    "approval_decided": {
+      "title": "Keputusan persetujuan",
+      "hint": "Postingan Anda disetujui, ditolak, atau dikembalikan."
+    },
+    "post_published": {
+      "title": "Postingan terbit",
+      "hint": "Sebuah postingan sudah keluar."
+    },
+    "post_problem": {
+      "title": "Masalah postingan",
+      "hint": "Postingan gagal atau hasilnya tidak diketahui."
+    },
+    "decision_needed": {
+      "title": "Keputusan Anda diperlukan",
+      "hint": "Ada yang menunggu sampai seseorang memutuskan."
+    },
+    "account": {
+      "title": "Akun sosial",
+      "hint": "Ada akun yang perlu dihubungkan lagi atau berperilaku tidak biasa."
+    },
+    "emergency_stop": {
+      "title": "Penghentian darurat",
+      "hint": "Semua penerbitan dihentikan."
+    },
+    "queue": {
+      "title": "Antrean",
+      "hint": "Antrean dijeda atau dilanjutkan."
+    },
+    "budget": {
+      "title": "Anggaran",
+      "hint": "Belanja AI atau platform mendekati atau melewati batas."
+    },
+    "automation": {
+      "title": "Otomatisasi",
+      "hint": "Sebuah aturan mengalami masalah atau melaporkan sesuatu."
+    },
+    "billing": {
+      "title": "Tagihan",
+      "hint": "Pembayaran dan paket Anda."
+    },
+    "security": {
+      "title": "Keamanan",
+      "hint": "Masuk, kunci, dan urusan keamanan lain."
+    }
+  },
+  "noticesPage": {
+    "subtitle": "Semua yang pernah diberitahukan kepada Anda di ruang kerja ini.",
+    "preferences": "Pengaturan pemberitahuan",
+    "show": "Tampilkan",
+    "all": "Semua",
+    "kind": "Jenis",
+    "allKinds": "Semua jenis",
+    "noneForFilter": "Tidak ada yang cocok dengan saringan ini"
+  },
+  "noticePreferences": {
+    "title": "Apa yang perlu diberitahukan",
+    "intro": "Untuk tiap jenis, pilih apakah muncul di aplikasi dan apakah e-mail dikirim. Ini pengaturan Anda sendiri untuk ruang kerja ini.",
+    "inApp": "Di aplikasi",
+    "inAppFor": "Tampilkan di aplikasi: {kind}",
+    "emailFor": "E-mail: {kind}",
+    "email": {
+      "now": "E-mail langsung",
+      "digest": "Dalam ringkasan harian",
+      "off": "Tanpa e-mail"
+    },
+    "locked": "Selalu aktif.",
+    "noEmail": "Server ini tidak bisa mengirim e-mail, jadi hanya pemberitahuan di aplikasi yang tersedia.",
+    "digest": "Ringkasan harian",
+    "digestEnabled": "Kirimi saya ringkasan harian lewat e-mail",
+    "hour": "Kirim pukul",
+    "zone": "Waktu mengikuti {zone}.",
+    "changeZone": "Ubah zona waktu",
+    "saved": "Pengaturan pemberitahuan disimpan"
+  },
+  "unsubscribe": {
+    "title": "Hentikan ringkasan harian?",
+    "body": "Anda tidak akan lagi menerima e-mail harian untuk ruang kerja ini. E-mail mendesak dan pemberitahuan di aplikasi tetap seperti semula.",
+    "confirm": "Hentikan ringkasan harian",
+    "doneTitle": "Ringkasan harian dihentikan",
+    "doneBody": "Tidak ada lagi e-mail harian untuk {workspace}. Anda bisa menyalakannya lagi di pengaturan pemberitahuan.",
+    "invalidTitle": "Tautan ini tidak berfungsi",
+    "invalidBody": "Mungkin tidak lengkap atau terlalu lama. Anda bisa mengubahnya di pengaturan pemberitahuan setelah masuk.",
+    "settings": "Pengaturan pemberitahuan"
   }
 }
