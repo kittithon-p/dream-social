@@ -60,7 +60,7 @@ Sign in, create a brand, then add a **mock account** under Social Accounts to tr
 
 ## Run it on a server
 
-[docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) describes a setup with Docker Compose and automatic HTTPS on one server, and how to try it on your own computer; [docs/OPERATOR_SECURITY.md](docs/OPERATOR_SECURITY.md) covers keys, backups, restore and reporting. Images and videos need S3-compatible storage there. The complete stack has been started in production mode on one computer, but not yet on a real server.
+**[Install it step by step](docs/INSTALL.md)**: a script checks your server, asks for what it needs, installs everything with HTTPS and sets up daily backups. [docs/DEPLOYMENT.md](docs/DEPLOYMENT.md) has the technical details; [docs/OPERATOR_SECURITY.md](docs/OPERATOR_SECURITY.md) covers keys, backups, restore and reporting. Images and videos need S3-compatible storage there. The complete stack has been started in production mode on one computer, but not yet on a real server.
 
 To publish for real you need your own developer app or credentials on each platform ([how to get them](docs/CONNECT_PLATFORMS.md)). You enter the app keys in the web app under Social Accounts and can then connect as many accounts per platform as you like; Bluesky, Mastodon and LINE need no app. Most platforms only accept a public https address. Some, such as Meta and TikTok, review the app first. [docs/SOCIAL_API_MATRIX.md](docs/SOCIAL_API_MATRIX.md) lists what each platform allows and requires. Posting also has to be allowed twice: `ALLOW_REAL_PUBLISHING=true` for the server, and live mode for each account.
 

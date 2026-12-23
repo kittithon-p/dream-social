@@ -196,6 +196,7 @@ erDiagram
 | [MCP_SPECIFICATION.md](MCP_SPECIFICATION.md) | MCP tools, schema, scopes, annotations | Architect/MCP |
 | [SECURITY.md](SECURITY.md) | threat model, การควบคุมความปลอดภัย | Security |
 | [TEST_PLAN.md](TEST_PLAN.md) | กลยุทธ์ทดสอบ อ้าง FR/NFR IDs | QA |
+| [INSTALL.th.md](INSTALL.th.md) | ติดตั้งบนเซิร์ฟเวอร์ทีละขั้น (ไทย/อังกฤษ) | lead/DevOps |
 | [DEPLOYMENT.md](DEPLOYMENT.md) | การ deploy บน VPS, backup, recovery | lead/DevOps |
 | [ROADMAP.md](ROADMAP.md) | แผน Phase 0-8 | lead |
 | [COST_ESTIMATION.md](COST_ESTIMATION.md) | ประมาณการค่าใช้จ่าย (THB) | doc-matrix |

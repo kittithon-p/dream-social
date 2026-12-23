@@ -2,7 +2,7 @@
 
 [English](DEPLOYMENT.md) · [กุญแจ การสำรอง และการแจ้งช่องโหว่](OPERATOR_SECURITY.md)
 
-> ⚠️ ห้าม Deploy Production โดยไม่ได้รับอนุญาตจากเจ้าของ (กฎข้อ 17) เอกสารนี้คือขั้นตอนที่เตรียมไว้ — ยังไม่ได้ deploy จริง
+> **ติดตั้งครั้งแรก? เริ่มที่ [INSTALL.th.md](INSTALL.th.md)** ซึ่งพาทำทีละขั้น เอกสารนี้เป็นรายละเอียดเชิงเทคนิคสำหรับคนที่อยากตั้งค่าเองหรือดูแลระบบต่อ เคยเปิดทั้งระบบในโหมดใช้งานจริงบนคอมพิวเตอร์เครื่องเดียวแล้ว แต่ยังไม่เคยติดตั้งบนเซิร์ฟเวอร์จริง
 
 ## สถาปัตยกรรมการติดตั้ง
 
@@ -19,8 +19,8 @@ flowchart LR
   WK[worker] --> RD
   WK --> PG
   WK --> SMTP[SMTP / Amazon SES]
-  WK -. Phase 3 .-> SOC[Social APIs]
-  WK -. Phase 2 .-> S3[(S3 dream-social-media)]
+  WK --> SOC[Social APIs]
+  WK --> S3[(ที่เก็บไฟล์ S3)]
 ```
 
 ทุก service อยู่ใน `docker-compose.yml` ไฟล์เดียว: `postgres`, `redis`, `migrate` (รันครั้งเดียวก่อน api), `api`, `worker`, `scheduler`, `web`, `caddy` — image Go ตัวเดียว (distroless, non-root, ~80 MB) มี 4 binary
@@ -29,7 +29,7 @@ flowchart LR
 
 | รายการ | ขั้นต่ำ | แนะนำ |
 |---|---|---|
-| CPU / RAM | 2 vCPU / 4 GB | 4 vCPU / 8 GB (FFmpeg ใน Phase 2) |
+| CPU / RAM | 2 vCPU / 4 GB | 4 vCPU / 8 GB |
 | Disk | 40 GB SSD | 80 GB SSD (media เก็บที่ S3) |
 | OS | Ubuntu 24.04 LTS / Debian 12 | + unattended-upgrades |
 | Software | Docker Engine + Compose plugin | |
@@ -40,7 +40,7 @@ flowchart LR
 1. DNS: ชี้ระเบียน `A` เช่น `social.example.com` มาที่เซิร์ฟเวอร์ Caddy จะขอใบรับรองเอง ไม่จำเป็นต้องใช้ Cloudflare ถ้าใช้ proxy ของ Cloudflare ให้ตั้ง SSL/TLS = **Full (strict)**
 2. บน VPS:
    ```bash
-   git clone <repo> /opt/dream-social && cd /opt/dream-social
+   git clone https://github.com/kittithon-p/dream-social.git /opt/dream-social && cd /opt/dream-social
    cp .env.example .env && chmod 600 .env
    ```
 3. แก้ `.env` อย่างน้อย (ค่าตัวอย่างอย่าง `change-me` จะทำให้ระบบไม่ start):
@@ -48,7 +48,7 @@ flowchart LR
    - `POSTGRES_PASSWORD`, `REDIS_PASSWORD` (สุ่มคนละค่าด้วย `openssl rand -hex 24` เพราะค่านี้อยู่ใน URL ด้วย) และ `DATABASE_URL=postgres://dream_social:<pw>@postgres:5432/dream_social?sslmode=disable`, `REDIS_URL=redis://:<pw>@redis:6379/0`
    - `ENCRYPTION_KEYS=v1:$(openssl rand -base64 32)` — **สำรองค่านี้ไว้นอกเซิร์ฟเวอร์** (ถ้าหาย ข้อมูลที่เข้ารหัสอ่านไม่ได้)
    - **ที่เก็บไฟล์แบบ S3 (จำเป็น)** — ดูหัวข้อ "ที่เก็บไฟล์" ด้านล่าง
-   - **SMTP (จำเป็น)** เช่น `SMTP_TLS=starttls` พอร์ต 587 — คำเชิญ การรีเซ็ตรหัสผ่าน และการสมัครสมาชิกส่งทางอีเมลเท่านั้น (บริการเสียเงินต้องได้รับอนุญาตก่อนเปิดใช้)
+   - **SMTP (จำเป็น)** เช่น `SMTP_TLS=starttls` พอร์ต 587 — คำเชิญ การรีเซ็ตรหัสผ่าน และการสมัครสมาชิกส่งทางอีเมลเท่านั้น
    - `METRICS_TOKEN` (สุ่ม)
 
    `docker-compose.yml` กำหนดค่าเหล่านี้เองและ `.env` เปลี่ยนไม่ได้: `APP_ENV=production`, `COOKIE_SECURE=true`, `ALLOW_MOCK_PROVIDER=false`, `MEDIA_DRIVER=s3`

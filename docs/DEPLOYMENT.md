@@ -2,6 +2,8 @@
 
 [ภาษาไทย](DEPLOYMENT.th.md) · [Keys, backups and reporting](OPERATOR_SECURITY.md)
 
+**Installing for the first time? Start with [INSTALL.md](INSTALL.md)**, which goes step by step. This page has the technical details for setting things up by hand and for running the server.
+
 One server, Docker Compose, automatic HTTPS. The stack has been started in production mode on one computer, but **not yet on a real server**, and publishing to real platforms is switched off unless you turn it on.
 
 ## What runs
