@@ -16,16 +16,17 @@ export function AuthFrame({ children }: { children: React.ReactNode }) {
   return (
     <div className="grid min-h-dvh lg:grid-cols-[minmax(0,1fr)_minmax(0,0.9fr)]">
       <div className="flex flex-col px-6 py-8 sm:px-10">
-        <div className="flex items-center justify-between gap-4">
+        <header className="flex items-center justify-between gap-4">
           <div className="flex items-center gap-2.5">
             <BrandMark />
             <span className="font-semibold tracking-tight">{branding.name}</span>
           </div>
           <LanguageSwitch />
-        </div>
+        </header>
         <main id="main-content" className="flex flex-1 items-center justify-center py-10">
           <div className="w-full max-w-sm">{children}</div>
         </main>
+        <footer>
         <p className="text-xs text-muted-foreground">{dict.auth.trustLine}</p>
         <nav className="mt-2 flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
           {branding.terms_url ? <FooterLink href={branding.terms_url}>{dict.auth.terms}</FooterLink> : null}
@@ -34,6 +35,7 @@ export function AuthFrame({ children }: { children: React.ReactNode }) {
           <FooterLink href={branding.license_url}>{branding.license_name}</FooterLink>
           <FooterLink href={branding.source_url}>{dict.auth.sourceCode}</FooterLink>
         </nav>
+        </footer>
       </div>
       <aside className="relative hidden overflow-hidden bg-sidebar text-sidebar-foreground lg:flex lg:flex-col lg:justify-end lg:p-12">
         <AuthPicture />

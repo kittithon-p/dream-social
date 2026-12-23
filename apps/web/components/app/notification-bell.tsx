@@ -39,9 +39,8 @@ export function NotificationBell() {
         <Button type="button" variant="ghost" size="icon" className="relative" aria-label={t(copy.open, { count: unread })}>
           <Bell aria-hidden />
           {unread > 0 ? (
-            <span aria-hidden className="tabular absolute top-0.5 end-0.5 min-w-4 rounded-full bg-destructive px-1 text-[0.65rem] leading-4 font-semibold text-destructive-foreground">
-              {unread > 99 ? '99+' : unread}
-            </span>
+            // Drawn by CSS: the count is already in the button's name, not one of its words.
+            <span aria-hidden data-count={unread > 99 ? '99+' : unread} className="tabular absolute top-0.5 end-0.5 min-w-4 rounded-full bg-destructive px-1 text-[0.65rem] leading-4 font-semibold text-destructive-foreground before:content-[attr(data-count)]" />
           ) : null}
         </Button>
       </PopoverTrigger>
