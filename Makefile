@@ -19,7 +19,8 @@ dev-down: ## stop local services
 
 test-db: ## start a throw-away PostgreSQL 18 for integration tests on 127.0.0.1:55432
 	@docker ps --format '{{.Names}}' | grep -q '^ds-test-pg$$' || docker run -d --rm --name ds-test-pg -e POSTGRES_USER=test -e POSTGRES_PASSWORD=test -p 127.0.0.1:55432:5432 postgres:18-alpine -c fsync=off -c synchronous_commit=off -c full_page_writes=off -c max_connections=300 >/dev/null
-	@until docker exec ds-test-pg pg_isready -U test >/dev/null 2>&1; do sleep 0.5; done; echo test database ready
+	@# over TCP: while the database is initialised a temporary server already answers on the socket
+	@until docker exec ds-test-pg pg_isready -h 127.0.0.1 -U test >/dev/null 2>&1; do sleep 0.5; done; echo test database ready
 
 test: test-db ## run every Go test (unit + PostgreSQL integration) with the race detector
 	TEST_DATABASE_URL='$(TEST_DATABASE_URL)' go test -race -count=1 -timeout 30m $(GO_PKGS)

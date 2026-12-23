@@ -3,12 +3,33 @@ updates:
   - package-ecosystem: gomod
     directory: /
     schedule: {interval: weekly}
+    groups:
+      go-minor-and-patch: {update-types: [minor, patch]}
   - package-ecosystem: npm
     directory: /apps/web
     schedule: {interval: weekly}
+    groups:
+      web-minor-and-patch: {update-types: [minor, patch]}
+    ignore:
+      # The types must describe the Node.js we ship (24): move both together.
+      - dependency-name: "@types/node"
+        update-types: [version-update:semver-major]
   - package-ecosystem: github-actions
     directory: /
     schedule: {interval: weekly}
+    groups:
+      actions: {patterns: ["*"]}
   - package-ecosystem: docker
+    directories: [/, /apps/web]
+    schedule: {interval: weekly}
+    groups:
+      images-minor-and-patch: {update-types: [minor, patch]}
+    ignore:
+      # Node.js moves on purpose, to the next long-term support release.
+      - dependency-name: node
+        update-types: [version-update:semver-major]
+  - package-ecosystem: docker-compose
     directory: /
     schedule: {interval: weekly}
+    groups:
+      services-minor-and-patch: {update-types: [minor, patch]}
