@@ -1230,7 +1230,8 @@
       "webhook_disabled": "Este webhook está desativado. Ative-o primeiro.",
       "series_stopped": "Esta publicação recorrente foi encerrada e não pode mais ser alterada.",
       "app_check_failed": "A plataforma recusou este ID e segredo do app. Confira os dois e tente de novo.",
-      "workspace_apps_off": "Esta instalação não permite que espaços de trabalho usem apps próprios. Fale com quem a administra."
+      "workspace_apps_off": "Esta instalação não permite que espaços de trabalho usem apps próprios. Fale com quem a administra.",
+      "account_maybe_same": "Parece ser “{name}”, conectada antes por outro app. Diga se é a mesma conta."
     },
     "google": {
       "google_disabled": "O login com Google não está ativado.",

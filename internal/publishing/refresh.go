@@ -150,6 +150,11 @@ func (t *TokenRefresher) refreshLocked(ctx context.Context, q *store.Queries, ro
 	if err := q.RecordCredentialRefreshFailure(ctx, acct.ID); err != nil {
 		return err
 	}
+	// The keys of a stored app were refused: the login is fine, and saving the right secret brings the account back.
+	if cred.AppID != nil && (res.Failure.Code == "invalid_client" || res.Failure.Code == "unauthorized_client") {
+		res.NeedsReconnect = true
+		return MarkNeedsReconnect(ctx, q, acct.ID, CodeAppUnusable)
+	}
 	// A refused grant is certain. Another refusal (a wrong app secret, a retired address) is left to the health check,
 	// which asks twice and looks at the other accounts of the platform.
 	if res.Failure.Kind == social.AuthExpired {

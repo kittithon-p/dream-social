@@ -179,6 +179,11 @@ func (e *Env) As(user uuid.UUID) *Client {
 	return e.client(&identity.Principal{Kind: identity.KindUser, UserID: user, Locale: "th", Timezone: "Asia/Bangkok"})
 }
 
+// AsOperator is As for the person who runs the installation.
+func (e *Env) AsOperator(user uuid.UUID) *Client {
+	return e.client(&identity.Principal{Kind: identity.KindUser, UserID: user, IsSuperAdmin: true, Locale: "th", Timezone: "Asia/Bangkok"})
+}
+
 // AsKey returns a client for an API key created by user (scopes are intersected with the creator's permissions by
 // workspace.Resolve, exactly like production).
 func (e *Env) AsKey(ws, creator uuid.UUID, scopes []string, aiAgent bool) *Client {

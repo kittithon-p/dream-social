@@ -1,10 +1,13 @@
 package socialaccounts
 
 import (
+	"bytes"
 	"context"
 	"encoding/json"
+	"errors"
 	"net/http"
 	"slices"
+	"strings"
 	"time"
 
 	"github.com/go-chi/chi/v5"
@@ -16,6 +19,7 @@ import (
 	"github.com/kittithon-p/dream-social/internal/platform/db"
 	"github.com/kittithon-p/dream-social/internal/platform/httpx"
 	"github.com/kittithon-p/dream-social/internal/platform/security"
+	"github.com/kittithon-p/dream-social/internal/platformapps"
 	"github.com/kittithon-p/dream-social/internal/social"
 	"github.com/kittithon-p/dream-social/internal/social/mastodon"
 	"github.com/kittithon-p/dream-social/internal/store"
@@ -48,6 +52,9 @@ type oauthState struct {
 	Exp         int64     `json:"e"`
 	// App is set for Mastodon, whose OAuth client is registered per server.
 	App *instanceApp `json:"m,omitempty"`
+	// AppID is the platform app chosen when the connection started (nil = the environment's): the code and the tokens
+	// belong to it, whatever is changed in between.
+	AppID *uuid.UUID `json:"a,omitempty"`
 }
 
 type pendingConnection struct {
@@ -58,6 +65,7 @@ type pendingConnection struct {
 	Exp         int64                `json:"e"`
 	Credential  storedCredential     `json:"c"`
 	Accounts    []social.AccountInfo `json:"a"`
+	AppID       *uuid.UUID           `json:"app,omitempty"`
 }
 
 // storedCredential mirrors social.Credential with JSON tags (the type itself has no tags and redacts String()).
@@ -87,6 +95,16 @@ type candidateInfo struct {
 	AccountType       string `json:"account_type"`
 	InstanceURL       string `json:"instance_url"`
 	AlreadyConnected  bool   `json:"already_connected"`
+	// ConnectedBrandID is where it already is, when the caller may see that brand.
+	ConnectedBrandID *uuid.UUID `json:"connected_brand_id"`
+	// SameAs is an account under the same name that has another id: some platforms give each app its own ids.
+	SameAs *sameAccount `json:"possibly_same_as"`
+}
+
+type sameAccount struct {
+	AccountID   uuid.UUID `json:"account_id"`
+	DisplayName string    `json:"display_name"`
+	BrandID     uuid.UUID `json:"brand_id"`
 }
 
 func sealJSON(keys *security.Keyring, v any, aad string) (string, error) {
@@ -109,18 +127,36 @@ func (s *Service) redirectURI(provider string) string {
 	return s.AppURL + "/social-accounts/callback/" + provider
 }
 
-func (s *Service) connector(key string) (social.OAuthConnector, error) {
-	p, ok := s.provider(key)
-	if !ok {
-		e := httpx.NotFound("provider not available")
-		e.Code = "provider_unavailable"
-		return nil, e
+// connector is the adapter a new connection of the workspace uses, and the stored app it belongs to.
+func (s *Service) connector(ctx context.Context, workspaceID uuid.UUID, key string) (social.OAuthConnector, *uuid.UUID, error) {
+	p, appID, source, err := s.apps().Effective(ctx, s.q(), workspaceID, key)
+	if err != nil {
+		return nil, nil, err
+	}
+	if source == platformapps.SourceNone {
+		return nil, nil, unavailable()
 	}
 	c, ok := p.(social.OAuthConnector)
 	if !ok {
-		return nil, apiError(http.StatusUnprocessableEntity, "oauth_not_supported", nil)
+		return nil, nil, apiError(http.StatusUnprocessableEntity, "oauth_not_supported", nil)
 	}
-	return c, nil
+	return c, appID, nil
+}
+
+func unavailable() error {
+	e := httpx.NotFound("provider not available")
+	e.Code = "provider_unavailable"
+	return e
+}
+
+// loginChoice says whether the platform lets a person pick the account while connecting ("asks") or signs them in
+// with whoever the browser knows, so that another account needs a sign-out or a private window ("log_out_first").
+// Only parameters the platforms document are used.
+func loginChoice(provider string) string {
+	if provider == social.YouTube || provider == social.GoogleBusiness {
+		return "asks"
+	}
+	return "log_out_first"
 }
 
 func (s *Service) newState(r *http.Request, provider string, brandID uuid.UUID) oauthState {
@@ -142,7 +178,7 @@ func (s *Service) setStateCookie(w http.ResponseWriter, st oauthState) error {
 func (s *Service) handleConnectStart(w http.ResponseWriter, r *http.Request) error {
 	ctx := r.Context()
 	key := chi.URLParam(r, "provider")
-	conn, err := s.connector(key)
+	conn, appID, err := s.connector(ctx, identity.AccessFrom(ctx).WorkspaceID, key)
 	if err != nil {
 		return err
 	}
@@ -157,11 +193,12 @@ func (s *Service) handleConnectStart(w http.ResponseWriter, r *http.Request) err
 		return err
 	}
 	st := s.newState(r, key, brandID)
+	st.AppID = appID
 	if err := s.setStateCookie(w, st); err != nil {
 		return err
 	}
 	httpx.Data(w, http.StatusOK, map[string]any{"authorize_url": conn.AuthorizeURL(st.State, st.Verifier, s.redirectURI(key)), "redirect_uri": s.redirectURI(key),
-		"expires_at": time.Unix(st.Exp, 0).UTC()})
+		"expires_at": time.Unix(st.Exp, 0).UTC(), "login_choice": loginChoice(key)})
 	return nil
 }
 
@@ -174,15 +211,6 @@ func (s *Service) handleCallback(w http.ResponseWriter, r *http.Request) error {
 		return httpx.Unauthorized("unauthenticated", "sign in to connect an account")
 	}
 	key := chi.URLParam(r, "provider")
-	provider, err := s.adapter(key)
-	if err != nil {
-		return err
-	}
-	conn, isOAuth := provider.(social.OAuthConnector)
-	instance, perInstance := provider.(instanceConnector)
-	if !isOAuth && !perInstance {
-		return apiError(http.StatusUnprocessableEntity, "oauth_not_supported", nil)
-	}
 	qs := r.URL.Query()
 	if e := qs.Get("error"); e != "" {
 		return apiError(http.StatusBadRequest, "oauth_denied", nil)
@@ -197,6 +225,19 @@ func (s *Service) handleCallback(w http.ResponseWriter, r *http.Request) error {
 	}
 	if st.Provider != key || st.UserID != p.UserID || s.now().Unix() > st.Exp || !security.EqualConstantTime([]byte(qs.Get("state")), []byte(st.State)) {
 		return errBadState
+	}
+	// The app the connection started with, even if another one was entered since.
+	provider, err := s.apps().For(ctx, s.q(), key, st.WorkspaceID, st.AppID)
+	if errors.Is(err, platformapps.ErrNotConfigured) || errors.Is(err, platformapps.ErrUnusable) {
+		return unavailable()
+	}
+	if err != nil {
+		return err
+	}
+	conn, isOAuth := provider.(social.OAuthConnector)
+	instance, perInstance := provider.(instanceConnector)
+	if !isOAuth && !perInstance {
+		return apiError(http.StatusUnprocessableEntity, "oauth_not_supported", nil)
 	}
 	code := qs.Get("code")
 	if code == "" || len(code) > 2048 {
@@ -232,26 +273,90 @@ func (s *Service) handleCallback(w http.ResponseWriter, r *http.Request) error {
 		return apiError(http.StatusUnprocessableEntity, "no_accounts", nil)
 	}
 	pc := pendingConnection{Provider: key, WorkspaceID: st.WorkspaceID, BrandID: st.BrandID, UserID: p.UserID, Exp: s.now().Add(connectTTL).Unix(),
-		Credential: fromCredential(cred), Accounts: accounts}
+		Credential: fromCredential(cred), Accounts: accounts, AppID: st.AppID}
 	token, err := sealJSON(s.Keys, pc, "oauth_pending:"+p.UserID.String())
 	if err != nil {
 		return err
 	}
-	q := s.q()
-	cands := make([]candidateInfo, 0, len(accounts))
-	for _, a := range accounts {
-		_, err := q.GetSocialAccountByExternal(ctx, store.GetSocialAccountByExternalParams{WorkspaceID: st.WorkspaceID, Provider: key, ExternalAccountID: a.ExternalAccountID})
-		cands = append(cands, candidateInfo{ExternalAccountID: a.ExternalAccountID, DisplayName: a.DisplayName, Username: a.Username, AvatarURL: a.AvatarURL,
-			AccountType: a.AccountType, InstanceURL: a.InstanceURL, AlreadyConnected: err == nil})
+	cands, err := s.candidates(r, st, key, accounts)
+	if err != nil {
+		return err
 	}
 	httpx.Data(w, http.StatusOK, map[string]any{"provider": key, "workspace_id": st.WorkspaceID, "brand_id": st.BrandID, "candidates": cands,
 		"connection_token": token, "expires_at": time.Unix(pc.Exp, 0).UTC()})
 	return nil
 }
 
+// candidates lists what was found, saying which accounts are connected already.
+func (s *Service) candidates(r *http.Request, st oauthState, key string, accounts []social.AccountInfo) ([]candidateInfo, error) {
+	ctx, q := r.Context(), s.q()
+	// The callback is not workspace-scoped: what the person may see is checked here.
+	m, err := q.GetMembership(ctx, store.GetMembershipParams{WorkspaceID: st.WorkspaceID, UserID: st.UserID})
+	if err != nil && !db.IsNotFound(err) {
+		return nil, err
+	}
+	member := err == nil
+	var brands []uuid.UUID
+	if member && !m.AllBrands {
+		if brands, err = q.ListMemberBrandIDs(ctx, m.ID); err != nil {
+			return nil, err
+		}
+	}
+	visible := func(brand uuid.UUID) bool { return member && (m.AllBrands || slices.Contains(brands, brand)) }
+	have, err := q.ListAccountsWithApp(ctx, store.ListAccountsWithAppParams{WorkspaceID: st.WorkspaceID, Provider: key})
+	if err != nil {
+		return nil, err
+	}
+	out := make([]candidateInfo, 0, len(accounts))
+	for _, a := range accounts {
+		c := candidateInfo{ExternalAccountID: a.ExternalAccountID, DisplayName: a.DisplayName, Username: a.Username, AvatarURL: a.AvatarURL,
+			AccountType: a.AccountType, InstanceURL: a.InstanceURL}
+		for _, h := range have {
+			if h.ExternalAccountID == a.ExternalAccountID {
+				c.AlreadyConnected = true
+				if visible(h.BrandID) {
+					c.ConnectedBrandID = &h.BrandID
+				}
+			}
+		}
+		if !c.AlreadyConnected {
+			if h, ok := sameName(have, a, st.AppID); ok && visible(h.BrandID) {
+				c.SameAs = &sameAccount{AccountID: h.ID, DisplayName: h.DisplayName, BrandID: h.BrandID}
+			}
+		}
+		out = append(out, c)
+	}
+	return out, nil
+}
+
+// sameName finds a connected account that looks like this one but was connected through another app. It is only ever
+// offered to the person: nothing is merged or duplicated without an answer.
+func sameName(have []store.ListAccountsWithAppRow, a social.AccountInfo, app *uuid.UUID) (store.ListAccountsWithAppRow, bool) {
+	for _, h := range have {
+		sameApp := (h.AppID == nil && app == nil) || (h.AppID != nil && app != nil && *h.AppID == *app)
+		if sameApp || h.ExternalAccountID == a.ExternalAccountID {
+			continue
+		}
+		if a.Username != "" && h.Username != nil && strings.EqualFold(*h.Username, a.Username) ||
+			a.Username == "" && a.DisplayName != "" && strings.EqualFold(h.DisplayName, clipName(a.DisplayName)) {
+			return h, true
+		}
+	}
+	return store.ListAccountsWithAppRow{}, false
+}
+
+type finishAccount struct {
+	ExternalAccountID string    `json:"external_account_id"`
+	BrandID           uuid.UUID `json:"brand_id"` // empty = the brand the connection was started for
+	// ReplacesAccountID continues an account that had another id under another app; Separate says it is a new one.
+	ReplacesAccountID *uuid.UUID `json:"replaces_account_id"`
+	Separate          bool       `json:"separate"`
+}
+
 type finishRequest struct {
-	ConnectionToken    string   `json:"connection_token"`
-	ExternalAccountIDs []string `json:"external_account_ids"`
+	ConnectionToken    string          `json:"connection_token"`
+	ExternalAccountIDs []string        `json:"external_account_ids"` // all into the brand of the start
+	Accounts           []finishAccount `json:"accounts"`             // or one brand per account
 }
 
 func authTypeFor(provider string) string {
@@ -280,53 +385,163 @@ func (s *Service) handleConnectFinish(w http.ResponseWriter, r *http.Request) er
 	if pc.Provider != key || pc.WorkspaceID != a.WorkspaceID || pc.UserID != p.UserID || s.now().Unix() > pc.Exp {
 		return errBadState
 	}
-	if len(req.ExternalAccountIDs) == 0 || len(req.ExternalAccountIDs) > 50 {
-		return httpx.Validation{"external_account_ids": "choose 1-50 accounts"}.Err()
+	items, field := req.Accounts, "accounts"
+	if len(items) == 0 {
+		field = "external_account_ids"
+		for _, ext := range req.ExternalAccountIDs {
+			items = append(items, finishAccount{ExternalAccountID: ext})
+		}
+	} else if len(req.ExternalAccountIDs) > 0 {
+		return httpx.Validation{"accounts": "send accounts or external_account_ids, not both"}.Err()
 	}
+	if len(items) == 0 || len(items) > 50 {
+		return httpx.Validation{field: "choose 1-50 accounts"}.Err()
+	}
+	seen := map[string]bool{}
+	var brands []uuid.UUID
+	for i := range items {
+		if items[i].BrandID == uuid.Nil {
+			items[i].BrandID = pc.BrandID
+		}
+		if seen[items[i].ExternalAccountID] {
+			return httpx.Validation{field: "each account once"}.Err()
+		}
+		seen[items[i].ExternalAccountID] = true
+		brands = append(brands, items[i].BrandID)
+	}
+	slices.SortFunc(brands, func(x, y uuid.UUID) int { return bytes.Compare(x[:], y[:]) })
+	brands = slices.Compact(brands)
+	// One order for all connections, so that two of them cannot block each other.
+	slices.SortFunc(items, func(x, y finishAccount) int { return strings.Compare(x.ExternalAccountID, y.ExternalAccountID) })
 	out := []AccountDTO{}
 	err := db.InTx(ctx, s.Pool, func(q *store.Queries) error {
-		b, err := loadBrand(r, q, pc.BrandID)
-		if err != nil {
+		out = out[:0]
+		for _, id := range brands {
+			b, err := loadBrand(r, q, id)
+			if err != nil {
+				return err
+			}
+			if b.Status != "active" {
+				return apiError(http.StatusConflict, "brand_inactive", nil)
+			}
+		}
+		// The keys may have been removed since the connection started.
+		if _, err := s.apps().For(ctx, q, key, a.WorkspaceID, pc.AppID); errors.Is(err, platformapps.ErrNotConfigured) || errors.Is(err, platformapps.ErrUnusable) {
+			return unavailable()
+		} else if err != nil {
 			return err
 		}
 		// Before any account row is locked, so that two connections cannot block each other.
 		if err := s.Plans.Lock(ctx, q, a.WorkspaceID, plans.SocialAccounts); err != nil {
 			return err
 		}
-		for _, ext := range req.ExternalAccountIDs {
-			i := slices.IndexFunc(pc.Accounts, func(x social.AccountInfo) bool { return x.ExternalAccountID == ext })
+		for _, item := range items {
+			i := slices.IndexFunc(pc.Accounts, func(x social.AccountInfo) bool { return x.ExternalAccountID == item.ExternalAccountID })
 			if i < 0 {
-				return httpx.Validation{"external_account_ids": "unknown account " + ext}.Err()
+				return httpx.Validation{field: "unknown account " + item.ExternalAccountID}.Err()
 			}
-			info := pc.Accounts[i]
-			acct, reconnect, err := s.upsertAccount(ctx, q, a.WorkspaceID, b.ID, key, info, userPtr(r))
+			dto, err := s.finishOne(r, q, pc, item, pc.Accounts[i])
 			if err != nil {
 				return err
 			}
-			cred := pc.Credential.credential()
-			if info.Credential != nil { // e.g. a Facebook Page token issued per page
-				cred = *info.Credential
-			}
-			if err := SaveCredential(ctx, q, s.Keys, a.WorkspaceID, acct.ID, authTypeFor(key), cred); err != nil {
-				return err
-			}
-			action := "social_account.connect"
-			if reconnect {
-				action = "social_account.reconnect"
-			}
-			if err := audit.Record(ctx, q, r.UserAgent(), audit.Entry{WorkspaceID: &a.WorkspaceID, BrandID: &b.ID, Action: action, TargetType: "social_account",
-				TargetID: acct.ID.String(), Metadata: map[string]any{"provider": key, "display_name": acct.DisplayName, "scopes": cred.Scopes}}); err != nil {
-				return err
-			}
-			out = append(out, s.toDTO(acct))
+			out = append(out, dto)
 		}
-		return nil
+		return s.withApps(ctx, q, out)
 	})
 	if err != nil {
 		return err
 	}
 	httpx.Data(w, http.StatusCreated, out)
 	return nil
+}
+
+// finishOne connects one chosen account and stores its tokens with the app they were issued to.
+func (s *Service) finishOne(r *http.Request, q *store.Queries, pc pendingConnection, item finishAccount, info social.AccountInfo) (AccountDTO, error) {
+	ctx, a, key := r.Context(), identity.AccessFrom(r.Context()), pc.Provider
+	none := AccountDTO{}
+	existing, err := q.GetSocialAccountByExternal(ctx, store.GetSocialAccountByExternalParams{WorkspaceID: a.WorkspaceID, Provider: key, ExternalAccountID: info.ExternalAccountID})
+	found := err == nil
+	if err != nil && !db.IsNotFound(err) {
+		return none, err
+	}
+	if !found && item.ReplacesAccountID != nil {
+		old, err := q.GetSocialAccount(ctx, store.GetSocialAccountParams{WorkspaceID: a.WorkspaceID, ID: *item.ReplacesAccountID})
+		if db.IsNotFound(err) || (err == nil && (old.Provider != key || !a.CanAccessBrand(old.BrandID))) {
+			return none, errAccountNotFound
+		}
+		if err != nil {
+			return none, err
+		}
+		existing, found = old, true
+	}
+	if !found && !item.Separate {
+		have, err := q.ListAccountsWithApp(ctx, store.ListAccountsWithAppParams{WorkspaceID: a.WorkspaceID, Provider: key})
+		if err != nil {
+			return none, err
+		}
+		if h, ok := sameName(have, info, pc.AppID); ok && a.CanAccessBrand(h.BrandID) {
+			e := apiError(http.StatusConflict, "account_maybe_same", map[string]any{"name": h.DisplayName})
+			e.Details = map[string]string{"external_account_id": info.ExternalAccountID, "account_id": h.ID.String()}
+			return none, e
+		}
+	}
+	var before *uuid.UUID
+	if found {
+		// The credential before the account: the order a refused refresh takes them in.
+		cur, err := q.LockSocialCredential(ctx, existing.ID)
+		if err != nil && !db.IsNotFound(err) {
+			return none, err
+		}
+		before = cur.PlatformAppID
+		if existing.ExternalAccountID != info.ExternalAccountID {
+			if existing.BrandID != item.BrandID {
+				e := apiError(http.StatusConflict, "account_in_other_brand", nil)
+				e.Details = map[string]string{"external_account_id": info.ExternalAccountID}
+				return none, e
+			}
+			if err := q.SetAccountExternalID(ctx, store.SetAccountExternalIDParams{ExternalAccountID: info.ExternalAccountID, ID: existing.ID}); err != nil {
+				return none, err
+			}
+		}
+	}
+	acct, reconnect, err := s.upsertAccount(ctx, q, a.WorkspaceID, item.BrandID, key, info, userPtr(r))
+	if err != nil {
+		return none, err
+	}
+	cred := pc.Credential.credential()
+	if info.Credential != nil { // e.g. a Facebook Page token issued per page
+		cred = *info.Credential
+	}
+	cred.AppID = pc.AppID
+	if err := SaveCredential(ctx, q, s.Keys, a.WorkspaceID, acct.ID, authTypeFor(key), cred); err != nil {
+		return none, err
+	}
+	// TikTok's audit is given to an app: an account carries what its app has, and another app starts without it.
+	if key == social.TikTok && (pc.AppID != nil || before != nil) {
+		audited := false
+		if pc.AppID != nil {
+			row, err := q.GetPlatformApp(ctx, *pc.AppID)
+			if err != nil {
+				return none, err
+			}
+			audited = row.TiktokAudited
+		}
+		if err := q.SetAccountTikTokAudited(ctx, store.SetAccountTikTokAuditedParams{Audited: audited, ID: acct.ID}); err != nil {
+			return none, err
+		}
+		if acct, err = q.GetSocialAccountByID(ctx, acct.ID); err != nil {
+			return none, err
+		}
+	}
+	action := "social_account.connect"
+	if reconnect {
+		action = "social_account.reconnect"
+	}
+	if err := audit.Record(ctx, q, r.UserAgent(), audit.Entry{WorkspaceID: &a.WorkspaceID, BrandID: &item.BrandID, Action: action, TargetType: "social_account",
+		TargetID: acct.ID.String(), Metadata: map[string]any{"provider": key, "display_name": acct.DisplayName, "scopes": cred.Scopes}}); err != nil {
+		return none, err
+	}
+	return s.toDTO(acct), nil
 }
 
 // upsertAccount creates the account, or refreshes the profile of an account already connected to the same brand

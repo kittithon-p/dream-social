@@ -1230,7 +1230,8 @@
       "webhook_disabled": "Dieser Webhook ist abgeschaltet. Schalten Sie ihn zuerst ein.",
       "series_stopped": "Dieser wiederkehrende Beitrag wurde beendet und kann nicht mehr geändert werden.",
       "app_check_failed": "Die Plattform hat diese App-ID und dieses Secret abgelehnt. Prüfe beides und versuche es erneut.",
-      "workspace_apps_off": "Diese Installation erlaubt Arbeitsbereichen keine eigenen Plattform-Apps. Frag die Person, die sie betreibt."
+      "workspace_apps_off": "Diese Installation erlaubt Arbeitsbereichen keine eigenen Plattform-Apps. Frag die Person, die sie betreibt.",
+      "account_maybe_same": "Das sieht nach „{name}“ aus, früher über eine andere App verbunden. Gib an, ob es dasselbe Konto ist."
     },
     "google": {
       "google_disabled": "Die Google-Anmeldung ist nicht aktiviert.",

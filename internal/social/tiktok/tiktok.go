@@ -128,7 +128,9 @@ func envelope(ctx context.Context, h adapterkit.HTTP, method, endpoint string, b
 // AuthorizeURL implements social.OAuthConnector (PKCE is only required for mobile and desktop apps).
 func (p *Provider) AuthorizeURL(state, _ /* codeVerifier */, redirectURI string) string {
 	q := url.Values{"client_key": {p.cfg.ClientID}, "scope": {strings.Join(Scopes, ",")}, "redirect_uri": {redirectURI},
-		"state": {state}, "response_type": {"code"}}
+		"state": {state}, "response_type": {"code"},
+		// Show the authorization page even with a session, so that the person sees which account is signed in.
+		"disable_auto_auth": {"1"}}
 	return p.cfg.AuthEndpoint("https://www.tiktok.com/v2/auth/authorize/") + "?" + q.Encode()
 }
 

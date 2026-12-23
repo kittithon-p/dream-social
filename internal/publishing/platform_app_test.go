@@ -176,3 +176,31 @@ func TestAnAccountCannotPointAtAnotherWorkspacesApp(t *testing.T) {
 		t.Fatal("the resolver handed out another workspace's app")
 	}
 }
+
+// A wrong secret is the app's fault, not the person's login: the account is held for the app, and saving the right
+// secret brings it back.
+func TestARefusedAppSecretHoldsTheAccountForTheApp(t *testing.T) {
+	e := newAppEnv(t)
+	app := e.app(&e.f.WorkspaceID, "ours")
+	acct := e.connected(app, "t")
+	e.resolver.Build = func(map[string]adapterkit.Config, *http.Client) []social.Provider {
+		return []social.Provider{refused{}}
+	}
+	res, err := e.eng.Tokens().Fresh(e.ctx, acct.ID, time.Hour, nil)
+	if err != nil || !res.NeedsReconnect {
+		t.Fatal(res.NeedsReconnect, err)
+	}
+	a, err := e.q.GetSocialAccountByID(e.ctx, acct.ID)
+	if err != nil || a.Status != "needs_reconnect" || a.LastErrorCode == nil || *a.LastErrorCode != CodeAppUnusable {
+		t.Fatal(a.Status, a.LastErrorCode, err)
+	}
+	if n, err := e.q.ReviveAccountsOfApp(e.ctx, app); err != nil || n != 1 {
+		t.Fatal(n, err)
+	}
+}
+
+type refused struct{ appAdapter }
+
+func (refused) Refresh(context.Context, social.Credential) (social.Credential, error) {
+	return social.Credential{}, &social.Error{Kind: social.AuthExpired, Code: "invalid_client"}
+}

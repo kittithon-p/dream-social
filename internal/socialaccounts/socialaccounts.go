@@ -112,10 +112,12 @@ type AccountDTO struct {
 	AvatarURL         *string   `json:"avatar_url"`
 	AccountType       *string   `json:"account_type"`
 	// DailyCheck is false for platforms whose account check costs money.
-	DailyCheck        bool            `json:"daily_check"`
-	Status            string          `json:"status"`
-	PublishMode       string          `json:"publish_mode"`
-	CapabilityFlags   json.RawMessage `json:"capability_flags"`
+	DailyCheck      bool            `json:"daily_check"`
+	Status          string          `json:"status"`
+	PublishMode     string          `json:"publish_mode"`
+	CapabilityFlags json.RawMessage `json:"capability_flags"`
+	// App is the platform app the tokens belong to; null for platforms that need none.
+	App               *AccountApp     `json:"app"`
 	Timezone          *string         `json:"timezone"`
 	RateLimitedUntil  *time.Time      `json:"rate_limited_until"`
 	LastValidatedAt   *time.Time      `json:"last_validated_at"`
@@ -142,6 +144,49 @@ func (s *Service) toDTO(a store.SocialAccount) AccountDTO {
 		Username: a.Username, AvatarURL: a.AvatarUrl, AccountType: a.AccountType, Status: a.Status, PublishMode: a.PublishMode, CapabilityFlags: a.CapabilityFlags,
 		Timezone: a.Timezone, RateLimitedUntil: a.RateLimitedUntil, LastValidatedAt: a.LastValidatedAt, LastErrorCode: a.LastErrorCode, ProviderAvailable: avail,
 		CreatedAt: a.CreatedAt, UpdatedAt: a.UpdatedAt, DailyCheck: !slices.Contains(social.HealthCheckCosts, a.Provider)}
+}
+
+// AccountApp says whose keys an account was connected with. Retired: it keeps working and moves to the current app
+// when it is connected again.
+type AccountApp struct {
+	Source  string `json:"source"` // workspace, installation or environment
+	Retired bool   `json:"retired"`
+}
+
+// withApps fills in the app of each account.
+func (s *Service) withApps(ctx context.Context, q *store.Queries, out []AccountDTO) error {
+	ids := make([]uuid.UUID, 0, len(out))
+	for _, a := range out {
+		ids = append(ids, a.ID)
+	}
+	rows, err := q.ListAccountApps(ctx, ids)
+	if err != nil {
+		return err
+	}
+	for _, x := range rows {
+		i := slices.IndexFunc(out, func(a AccountDTO) bool { return a.ID == x.SocialAccountID })
+		if _, needsApp := platformapps.FamilyOf(out[i].Provider); !needsApp {
+			continue
+		}
+		switch {
+		case x.AppID == nil:
+			out[i].App = &AccountApp{Source: platformapps.SourceEnvironment}
+		case x.AppWorkspaceID == nil:
+			out[i].App = &AccountApp{Source: platformapps.SourceInstallation, Retired: x.Retired}
+			out[i].ProviderAvailable = x.Usable
+		default:
+			out[i].App = &AccountApp{Source: platformapps.SourceWorkspace, Retired: x.Retired}
+			out[i].ProviderAvailable = x.Usable
+		}
+	}
+	return nil
+}
+
+// withApp is withApps for one account.
+func (s *Service) withApp(ctx context.Context, q *store.Queries, a store.SocialAccount) (AccountDTO, error) {
+	out := []AccountDTO{s.toDTO(a)}
+	err := s.withApps(ctx, q, out)
+	return out[0], err
 }
 
 var errAccountNotFound = httpx.NotFound("social account not found")
@@ -179,7 +224,7 @@ func userPtr(r *http.Request) *uuid.UUID {
 	return nil
 }
 
-func (s *Service) handleCapabilities(w http.ResponseWriter, _ *http.Request) error {
+func (s *Service) handleCapabilities(w http.ResponseWriter, r *http.Request) error {
 	m, err := social.Load()
 	if err != nil {
 		return err
@@ -187,8 +232,23 @@ func (s *Service) handleCapabilities(w http.ResponseWriter, _ *http.Request) err
 	registered := []string{}
 	if s.Registry != nil {
 		registered = s.Registry.Keys()
-		slices.Sort(registered)
 	}
+	// Platforms whose app was entered in the web app count as registered too.
+	for _, f := range platformapps.Families {
+		for _, key := range f.Providers {
+			if slices.Contains(registered, key) {
+				continue
+			}
+			_, _, source, err := s.apps().Effective(r.Context(), s.q(), identity.AccessFrom(r.Context()).WorkspaceID, key)
+			if err != nil {
+				return err
+			}
+			if source != platformapps.SourceNone {
+				registered = append(registered, key)
+			}
+		}
+	}
+	slices.Sort(registered)
 	httpx.Data(w, http.StatusOK, map[string]any{"matrix": m, "registered_providers": registered})
 	return nil
 }
@@ -215,6 +275,9 @@ func (s *Service) handleList(w http.ResponseWriter, r *http.Request) error {
 	for _, x := range rows {
 		out = append(out, s.toDTO(x))
 	}
+	if err := s.withApps(ctx, s.q(), out); err != nil {
+		return err
+	}
 	httpx.Data(w, http.StatusOK, out)
 	return nil
 }
@@ -225,7 +288,10 @@ func (s *Service) handleGet(w http.ResponseWriter, r *http.Request) error {
 	if err != nil {
 		return err
 	}
-	dto := s.toDTO(acct)
+	dto, err := s.withApp(r.Context(), q, acct)
+	if err != nil {
+		return err
+	}
 	if c, err := q.GetSocialCredential(r.Context(), acct.ID); err == nil {
 		dto.Credential = &CredentialInfo{AuthType: c.AuthType, Scopes: c.Scopes, ExpiresAt: c.ExpiresAt, RefreshExpiresAt: c.RefreshExpiresAt,
 			LastRefreshedAt: c.LastRefreshedAt, RefreshFailures: c.RefreshFailures}
@@ -328,7 +394,11 @@ func (s *Service) handleUpdate(w http.ResponseWriter, r *http.Request) error {
 	if err != nil {
 		return err
 	}
-	httpx.Data(w, http.StatusOK, s.toDTO(out))
+	dto, err := s.withApp(ctx, s.q(), out)
+	if err != nil {
+		return err
+	}
+	httpx.Data(w, http.StatusOK, dto)
 	return nil
 }
 
@@ -448,7 +518,9 @@ func (s *Service) handleValidate(w http.ResponseWriter, r *http.Request) error {
 				return err
 			}
 			// The health job resumes what this account held, by the posting rules.
-			res.Account = s.toDTO(upd)
+			if res.Account, err = s.withApp(ctx, q, upd); err != nil {
+				return err
+			}
 		} else {
 			pe := social.AsError(verr)
 			res.Error = &ProblemDTO{Kind: string(pe.Kind), Code: pe.Code, Message: pe.Message}
@@ -485,7 +557,9 @@ func (s *Service) handleValidate(w http.ResponseWriter, r *http.Request) error {
 			if err != nil {
 				return err
 			}
-			res.Account = s.toDTO(upd)
+			if res.Account, err = s.withApp(ctx, q, upd); err != nil {
+				return err
+			}
 		}
 		return audit.Record(ctx, q, r.UserAgent(), audit.Entry{WorkspaceID: &a.WorkspaceID, BrandID: &acct.BrandID, Action: "social_account.validate",
 			TargetType: "social_account", TargetID: acct.ID.String(), Metadata: map[string]any{"valid": res.Valid}})

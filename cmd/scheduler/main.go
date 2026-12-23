@@ -23,6 +23,7 @@ import (
 	"github.com/kittithon-p/dream-social/internal/platform/health"
 	"github.com/kittithon-p/dream-social/internal/platform/metrics"
 	"github.com/kittithon-p/dream-social/internal/scheduler"
+	"github.com/kittithon-p/dream-social/internal/store"
 )
 
 func main() {
@@ -95,6 +96,8 @@ func run() error {
 	content.Automation.Deferred = true
 	sch.Every("automation", time.Minute, content.Automation.Tick)
 	sch.Every("post_series", time.Minute, content.Series.Tick)
+	// A retired platform app nothing uses any more is removed with its secret.
+	sch.Every("platform_app_purge", 24*time.Hour, store.New(rt.Pool).PurgeUnusedPlatformApps)
 	if content.TCAS != nil {
 		sch.Every("tcas_reminders", time.Minute, content.TCAS.Tick)
 	}

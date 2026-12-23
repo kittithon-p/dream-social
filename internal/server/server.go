@@ -104,7 +104,7 @@ func New(d Deps) http.Handler {
 	}
 	accountsSvc.Apps = apps
 	appKeys := &appsapi.API{Pool: d.Pool, Apps: apps, Notifier: notifier, Limiter: d.Limiter, Environment: d.Cfg.Providers,
-		WorkspaceApps: d.Cfg.PlatformAppsWorkspace, AppURL: d.Cfg.AppURL.String()}
+		WorkspaceApps: d.Cfg.PlatformAppsWorkspace, AppURL: d.Cfg.AppURL.String(), YouTubeApproved: d.Cfg.Analytics.YouTubeApproved}
 	// OAuth 2.1 authorization server for MCP clients (ChatGPT, Claude). Client metadata documents are user-supplied URLs,
 	// so they are fetched with the SSRF-safe client.
 	oauthSvc := oauthserver.New(d.Pool, oauthserver.Config{Issuer: d.Cfg.AppURL.String()}, d.Limiter, safehttp.New(safehttp.Options{MaxBodyBytes: 64 << 10}))

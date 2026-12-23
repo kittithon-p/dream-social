@@ -74,11 +74,30 @@ FROM social_credentials c WHERE c.social_account_id = a.id AND c.platform_app_id
 
 -- YouTube accounts whose app has no approval for derived metrics (the environment's approval covers its own).
 -- name: CountYouTubeWithoutApproval :one
-SELECT count(*) FROM social_accounts a JOIN social_credentials c ON c.social_account_id = a.id LEFT JOIN platform_apps p ON p.id = c.platform_app_id
-WHERE a.workspace_id = @workspace_id AND a.provider = 'youtube' AND a.deleted_at IS NULL
+-- Disconnected accounts count too: their numbers stay. Without a credential the environment's approval applies.
+SELECT count(*) FROM social_accounts a LEFT JOIN social_credentials c ON c.social_account_id = a.id LEFT JOIN platform_apps p ON p.id = c.platform_app_id
+WHERE a.workspace_id = @workspace_id AND a.provider = 'youtube'
   AND NOT COALESCE(p.youtube_analytics_approved, @environment_approved::boolean);
 
 -- Keys entered again for a row whose keys were removed: its accounts have good tokens and are tried again.
 -- name: ReviveAccountsOfApp :execrows
 UPDATE social_accounts a SET status = 'active', last_error_code = NULL, next_health_check_at = now() FROM social_credentials c
 WHERE c.social_account_id = a.id AND c.platform_app_id = @app_id::uuid AND a.status = 'needs_reconnect' AND a.last_error_code = 'app_unusable';
+
+-- Accounts of one platform with the app of their tokens, for matching at connect time.
+-- name: ListAccountsWithApp :many
+SELECT a.id, a.brand_id, a.external_account_id, a.display_name, a.username, c.platform_app_id AS app_id FROM social_accounts a
+LEFT JOIN social_credentials c ON c.social_account_id = a.id
+WHERE a.workspace_id = @workspace_id AND a.provider = @provider AND a.deleted_at IS NULL ORDER BY a.created_at;
+
+-- name: SetAccountExternalID :exec
+UPDATE social_accounts SET external_account_id = @external_account_id WHERE id = @id;
+
+-- name: SetAccountTikTokAudited :exec
+UPDATE social_accounts SET capability_flags = capability_flags || jsonb_build_object('tiktok.direct_post_audited', @audited::boolean) WHERE id = @id;
+
+-- What the account list says about each account's app.
+-- name: ListAccountApps :many
+SELECT c.social_account_id, c.platform_app_id AS app_id, p.workspace_id AS app_workspace_id,
+  COALESCE(p.retired_at IS NOT NULL, false)::boolean AS retired, COALESCE(p.secret_enc IS NOT NULL, false)::boolean AS usable
+FROM social_credentials c LEFT JOIN platform_apps p ON p.id = c.platform_app_id WHERE c.social_account_id = ANY(@account_ids::uuid[]);

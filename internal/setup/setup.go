@@ -20,6 +20,7 @@ import (
 	"github.com/kittithon-p/dream-social/internal/identity"
 	"github.com/kittithon-p/dream-social/internal/platform/db"
 	"github.com/kittithon-p/dream-social/internal/platform/httpx"
+	"github.com/kittithon-p/dream-social/internal/platformapps"
 	"github.com/kittithon-p/dream-social/internal/social"
 	"github.com/kittithon-p/dream-social/internal/store"
 )
@@ -126,6 +127,14 @@ func (a *API) Status(ctx context.Context) (Status, error) {
 		configured := false
 		if a.Registry != nil {
 			_, configured = a.Registry.Get(key)
+		}
+		// Keys the operator entered in the web app count like those of the environment.
+		if family, needsApp := platformapps.FamilyOf(key); !configured && needsApp && a.Pool != nil {
+			row, err := store.New(a.Pool).ActivePlatformApp(ctx, store.ActivePlatformAppParams{Family: family})
+			if err != nil && !db.IsNotFound(err) {
+				return out, err
+			}
+			configured = err == nil && row.SecretEnc != nil
 		}
 		out.Platforms = append(out.Platforms, Platform{Provider: key, Configured: configured})
 	}

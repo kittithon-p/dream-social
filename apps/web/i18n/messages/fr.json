@@ -1230,7 +1230,8 @@
       "webhook_disabled": "Ce webhook est désactivé. Activez-le d’abord.",
       "series_stopped": "Cette publication récurrente a été arrêtée et ne peut plus être modifiée.",
       "app_check_failed": "La plateforme a refusé cet identifiant et ce secret d’application. Vérifiez-les et réessayez.",
-      "workspace_apps_off": "Cette installation ne permet pas aux espaces de travail d’utiliser leurs propres applications. Demandez à la personne qui la gère."
+      "workspace_apps_off": "Cette installation ne permet pas aux espaces de travail d’utiliser leurs propres applications. Demandez à la personne qui la gère.",
+      "account_maybe_same": "On dirait « {name} », connecté auparavant avec une autre application. Indiquez s’il s’agit du même compte."
     },
     "google": {
       "google_disabled": "La connexion avec Google n’est pas activée.",

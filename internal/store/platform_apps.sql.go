@@ -114,8 +114,8 @@ func (q *Queries) CountEnvironmentAccounts(ctx context.Context, arg CountEnviron
 }
 
 const countYouTubeWithoutApproval = `-- name: CountYouTubeWithoutApproval :one
-SELECT count(*) FROM social_accounts a JOIN social_credentials c ON c.social_account_id = a.id LEFT JOIN platform_apps p ON p.id = c.platform_app_id
-WHERE a.workspace_id = $1 AND a.provider = 'youtube' AND a.deleted_at IS NULL
+SELECT count(*) FROM social_accounts a LEFT JOIN social_credentials c ON c.social_account_id = a.id LEFT JOIN platform_apps p ON p.id = c.platform_app_id
+WHERE a.workspace_id = $1 AND a.provider = 'youtube'
   AND NOT COALESCE(p.youtube_analytics_approved, $2::boolean)
 `
 
@@ -125,6 +125,7 @@ type CountYouTubeWithoutApprovalParams struct {
 }
 
 // YouTube accounts whose app has no approval for derived metrics (the environment's approval covers its own).
+// Disconnected accounts count too: their numbers stay. Without a credential the environment's approval applies.
 func (q *Queries) CountYouTubeWithoutApproval(ctx context.Context, arg CountYouTubeWithoutApprovalParams) (int64, error) {
 	row := q.db.QueryRow(ctx, countYouTubeWithoutApproval, arg.WorkspaceID, arg.EnvironmentApproved)
 	var count int64
@@ -240,6 +241,47 @@ func (q *Queries) InsertPlatformApp(ctx context.Context, arg InsertPlatformAppPa
 	return i, err
 }
 
+const listAccountApps = `-- name: ListAccountApps :many
+SELECT c.social_account_id, c.platform_app_id AS app_id, p.workspace_id AS app_workspace_id,
+  COALESCE(p.retired_at IS NOT NULL, false)::boolean AS retired, COALESCE(p.secret_enc IS NOT NULL, false)::boolean AS usable
+FROM social_credentials c LEFT JOIN platform_apps p ON p.id = c.platform_app_id WHERE c.social_account_id = ANY($1::uuid[])
+`
+
+type ListAccountAppsRow struct {
+	SocialAccountID uuid.UUID  `json:"social_account_id"`
+	AppID           *uuid.UUID `json:"app_id"`
+	AppWorkspaceID  *uuid.UUID `json:"app_workspace_id"`
+	Retired         bool       `json:"retired"`
+	Usable          bool       `json:"usable"`
+}
+
+// What the account list says about each account's app.
+func (q *Queries) ListAccountApps(ctx context.Context, accountIds []uuid.UUID) ([]ListAccountAppsRow, error) {
+	rows, err := q.db.Query(ctx, listAccountApps, accountIds)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListAccountAppsRow{}
+	for rows.Next() {
+		var i ListAccountAppsRow
+		if err := rows.Scan(
+			&i.SocialAccountID,
+			&i.AppID,
+			&i.AppWorkspaceID,
+			&i.Retired,
+			&i.Usable,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listAccountsOfApp = `-- name: ListAccountsOfApp :many
 SELECT a.id, a.workspace_id, a.brand_id, a.display_name, a.status FROM social_accounts a
 JOIN social_credentials c ON c.social_account_id = a.id
@@ -269,6 +311,54 @@ func (q *Queries) ListAccountsOfApp(ctx context.Context, appID uuid.UUID) ([]Lis
 			&i.BrandID,
 			&i.DisplayName,
 			&i.Status,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const listAccountsWithApp = `-- name: ListAccountsWithApp :many
+SELECT a.id, a.brand_id, a.external_account_id, a.display_name, a.username, c.platform_app_id AS app_id FROM social_accounts a
+LEFT JOIN social_credentials c ON c.social_account_id = a.id
+WHERE a.workspace_id = $1 AND a.provider = $2 AND a.deleted_at IS NULL ORDER BY a.created_at
+`
+
+type ListAccountsWithAppParams struct {
+	WorkspaceID uuid.UUID `json:"workspace_id"`
+	Provider    string    `json:"provider"`
+}
+
+type ListAccountsWithAppRow struct {
+	ID                uuid.UUID  `json:"id"`
+	BrandID           uuid.UUID  `json:"brand_id"`
+	ExternalAccountID string     `json:"external_account_id"`
+	DisplayName       string     `json:"display_name"`
+	Username          *string    `json:"username"`
+	AppID             *uuid.UUID `json:"app_id"`
+}
+
+// Accounts of one platform with the app of their tokens, for matching at connect time.
+func (q *Queries) ListAccountsWithApp(ctx context.Context, arg ListAccountsWithAppParams) ([]ListAccountsWithAppRow, error) {
+	rows, err := q.db.Query(ctx, listAccountsWithApp, arg.WorkspaceID, arg.Provider)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListAccountsWithAppRow{}
+	for rows.Next() {
+		var i ListAccountsWithAppRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.BrandID,
+			&i.ExternalAccountID,
+			&i.DisplayName,
+			&i.Username,
+			&i.AppID,
 		); err != nil {
 			return nil, err
 		}
@@ -398,6 +488,34 @@ func (q *Queries) ReviveAccountsOfApp(ctx context.Context, appID uuid.UUID) (int
 		return 0, err
 	}
 	return result.RowsAffected(), nil
+}
+
+const setAccountExternalID = `-- name: SetAccountExternalID :exec
+UPDATE social_accounts SET external_account_id = $1 WHERE id = $2
+`
+
+type SetAccountExternalIDParams struct {
+	ExternalAccountID string    `json:"external_account_id"`
+	ID                uuid.UUID `json:"id"`
+}
+
+func (q *Queries) SetAccountExternalID(ctx context.Context, arg SetAccountExternalIDParams) error {
+	_, err := q.db.Exec(ctx, setAccountExternalID, arg.ExternalAccountID, arg.ID)
+	return err
+}
+
+const setAccountTikTokAudited = `-- name: SetAccountTikTokAudited :exec
+UPDATE social_accounts SET capability_flags = capability_flags || jsonb_build_object('tiktok.direct_post_audited', $1::boolean) WHERE id = $2
+`
+
+type SetAccountTikTokAuditedParams struct {
+	Audited bool      `json:"audited"`
+	ID      uuid.UUID `json:"id"`
+}
+
+func (q *Queries) SetAccountTikTokAudited(ctx context.Context, arg SetAccountTikTokAuditedParams) error {
+	_, err := q.db.Exec(ctx, setAccountTikTokAudited, arg.Audited, arg.ID)
+	return err
 }
 
 const setPlatformAppApprovals = `-- name: SetPlatformAppApprovals :exec

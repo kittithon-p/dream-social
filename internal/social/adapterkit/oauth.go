@@ -25,6 +25,10 @@ func TokenError(res social.Response) *social.Error {
 	if json.Unmarshal(res.Body, &b) == nil && (b.Error == "invalid_grant" || b.Error == "invalid_token") {
 		e.Kind, e.Code = social.AuthExpired, b.Error
 	}
+	// The app, not the person's login, was refused (RFC 6749 §5.2).
+	if b.Error == "invalid_client" || b.Error == "unauthorized_client" {
+		e.Code = b.Error
+	}
 	return e
 }
 

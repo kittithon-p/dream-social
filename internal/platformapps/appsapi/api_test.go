@@ -45,7 +45,7 @@ func newEnv(t *testing.T, workspaceApps bool) *env {
 		}
 		r := platformapps.New(reg, a.Keys, "https://app.test")
 		r.Build, r.InstallationOnly = providers.All, !workspaceApps
-		api := &appsapi.API{Pool: a.Pool, Apps: r, Limiter: ratelimit.NewMemory(), Environment: map[string]string{}, WorkspaceApps: workspaceApps, AppURL: "https://app.test", GraphURL: stub.URL}
+		api := &appsapi.API{Pool: a.Pool, Apps: r, Limiter: ratelimit.NewMemory(), Environment: map[string]string{"X_CLIENT_ID": "envClient1", "X_CLIENT_SECRET": "env-secret"}, WorkspaceApps: workspaceApps, AppURL: "https://app.test", GraphURL: stub.URL}
 		api.WorkspaceRoutes(m.WS)
 		api.AdminRoutes(m.API)
 	})
@@ -200,5 +200,49 @@ func TestWhoMayEnterApps(t *testing.T) {
 	off.o.C.Do("PUT", off.url("/x"), body).ExpectErr(403, "workspace_apps_off")
 	if got := apitest.Data[appsapi.List](off.o.C.Do("GET", off.url(""), nil).Expect(200)); got.CanEdit || got.WorkspaceAppsAllowed {
 		t.Fatalf("%+v", got)
+	}
+}
+
+// An account of the environment moves to the installation's row only when both halves of the pair were typed, and a
+// disconnected YouTube account never turns derived numbers on.
+func TestAdoptingNeedsTheEnvironmentsSecretAndApprovalIsNotAssumed(t *testing.T) {
+	e := newEnv(t, true)
+	ctx := context.Background()
+	operator := e.AsOperator(e.o.UserID)
+	account := func(provider string) store.SocialAccount {
+		a, err := e.Q().CreateSocialAccount(ctx, store.CreateSocialAccountParams{WorkspaceID: e.o.WS, BrandID: e.o.BrandA, Provider: provider,
+			ExternalAccountID: provider + "1", DisplayName: provider, PublishMode: "validate_only", CapabilityFlags: []byte("{}")})
+		if err != nil {
+			t.Fatal(err)
+		}
+		return a
+	}
+	acct := account("x")
+	if _, err := e.Pool.Exec(ctx, "INSERT INTO social_credentials (workspace_id, social_account_id, auth_type) VALUES ($1, $2, 'oauth2')", e.o.WS, acct.ID); err != nil {
+		t.Fatal(err)
+	}
+	adopted := func() (ok bool) {
+		if err := e.Pool.QueryRow(ctx, "SELECT platform_app_id IS NOT NULL FROM social_credentials WHERE social_account_id = $1", acct.ID).Scan(&ok); err != nil {
+			t.Fatal(err)
+		}
+		return ok
+	}
+	put := func(secret string) appsapi.Saved {
+		return apitest.Data[appsapi.Saved](operator.Do("PUT", "/api/v1/admin/platform-apps/x", map[string]any{"client_id": "envClient1", "client_secret": secret}).Expect(200))
+	}
+	if got := put("env-secreT"); !got.EnvironmentSecretDiffers || adopted() {
+		t.Fatalf("a mistyped secret reached a working account: %+v", got)
+	}
+	if got := put("env-secret"); got.EnvironmentSecretDiffers || !adopted() {
+		t.Fatalf("%+v", got)
+	}
+
+	youtube := account("youtube")
+	if _, err := e.Pool.Exec(ctx, "UPDATE social_accounts SET deleted_at = now() WHERE id = $1", youtube.ID); err != nil {
+		t.Fatal(err)
+	}
+	n, err := e.Q().CountYouTubeWithoutApproval(ctx, store.CountYouTubeWithoutApprovalParams{WorkspaceID: e.o.WS})
+	if err != nil || n != 1 {
+		t.Fatal(n, err)
 	}
 }

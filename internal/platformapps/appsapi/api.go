@@ -4,6 +4,7 @@ package appsapi
 
 import (
 	"context"
+	"crypto/subtle"
 	"net/http"
 	"regexp"
 	"slices"
@@ -34,6 +35,10 @@ import (
 var environmentID = map[string]string{"meta": "META_APP_ID", "threads": "THREADS_APP_ID", "x": "X_CLIENT_ID", "tiktok": "TIKTOK_CLIENT_KEY",
 	"youtube": "YOUTUBE_CLIENT_ID", "linkedin": "LINKEDIN_CLIENT_ID", "pinterest": "PINTEREST_APP_ID", "google_business": "GBP_CLIENT_ID"}
 
+// environmentSecret names, per family, the variable of the client secret.
+var environmentSecret = map[string]string{"meta": "META_APP_SECRET", "threads": "THREADS_APP_SECRET", "x": "X_CLIENT_SECRET", "tiktok": "TIKTOK_CLIENT_SECRET",
+	"youtube": "YOUTUBE_CLIENT_SECRET", "linkedin": "LINKEDIN_CLIENT_SECRET", "pinterest": "PINTEREST_APP_SECRET", "google_business": "GBP_CLIENT_SECRET"}
+
 var (
 	// Client ids and config ids are put into addresses and forms: a strict set of characters, no spaces, no slashes.
 	clientIDRe = regexp.MustCompile(`^[A-Za-z0-9._\-]{3,200}$`)
@@ -57,6 +62,8 @@ type API struct {
 	// WorkspaceApps lets workspaces use apps of their own (PLATFORM_APPS_WORKSPACE).
 	WorkspaceApps bool
 	AppURL        string
+	// YouTubeApproved is the environment's approval for derived YouTube metrics; accounts moved to a row keep it.
+	YouTubeApproved bool
 	// GraphURL overrides Meta's host in tests.
 	GraphURL string
 }
@@ -253,8 +260,8 @@ type saveRequest struct {
 	ClientSecret             string `json:"client_secret"` // write-only; may be left out to change the rest
 	Version                  string `json:"version"`
 	ConfigID                 string `json:"config_id"`
-	TikTokAudited            bool   `json:"tiktok_audited"`
-	YouTubeAnalyticsApproved bool   `json:"youtube_analytics_approved"`
+	TikTokAudited            *bool  `json:"tiktok_audited"`             // left out = unchanged
+	YouTubeAnalyticsApproved *bool  `json:"youtube_analytics_approved"` // left out = unchanged
 }
 
 // Saved is the answer of PUT.
@@ -264,6 +271,8 @@ type Saved struct {
 	Reason  string `json:"reason"` // why it could not be checked: "unreachable" or "first_connection"
 	// AccountsOnOld is how many accounts go on working with the previous client id until they are connected again.
 	AccountsOnOld int `json:"accounts_on_old"`
+	// EnvironmentSecretDiffers: the client id is the environment's but the secret is not, so its accounts stayed there.
+	EnvironmentSecretDiffers bool `json:"environment_secret_differs"`
 }
 
 func (req *saveRequest) check(family string) error {
@@ -280,8 +289,8 @@ func (req *saveRequest) check(family string) error {
 	vr := versionRe[family]
 	v.Check(req.Version == "" || (vr != nil && vr.MatchString(req.Version)), "version", "not a version of this platform")
 	v.Check(req.ConfigID == "" || (family == "meta" && configIDRe.MatchString(req.ConfigID)), "config_id", "digits, for Meta only")
-	v.Check(!req.TikTokAudited || family == "tiktok", "tiktok_audited", "for TikTok only")
-	v.Check(!req.YouTubeAnalyticsApproved || family == "youtube", "youtube_analytics_approved", "for YouTube only")
+	v.Check(req.TikTokAudited == nil || !*req.TikTokAudited || family == "tiktok", "tiktok_audited", "for TikTok only")
+	v.Check(req.YouTubeAnalyticsApproved == nil || !*req.YouTubeAnalyticsApproved || family == "youtube", "youtube_analytics_approved", "for YouTube only")
 	return v.Err()
 }
 
@@ -399,7 +408,6 @@ func (a *API) save(of func(*http.Request) scope) httpx.HandlerFunc {
 				}
 				enc = &ct
 			}
-			revive := exists && row.SecretEnc == nil
 			if exists {
 				row, err = q.UpdatePlatformApp(ctx, store.UpdatePlatformAppParams{SecretEnc: enc, Version: req.Version, ConfigID: req.ConfigID, ID: id})
 			} else {
@@ -409,21 +417,39 @@ func (a *API) save(of func(*http.Request) scope) httpx.HandlerFunc {
 			if err != nil {
 				return err
 			}
-			if revive {
+			// A saved secret is worth another try for the accounts that were held for the app.
+			if enc != nil {
 				if _, err := q.ReviveAccountsOfApp(ctx, id); err != nil {
 					return err
 				}
 			}
-			if err := q.SetPlatformAppApprovals(ctx, store.SetPlatformAppApprovalsParams{TiktokAudited: req.TikTokAudited, YoutubeAnalyticsApproved: req.YouTubeAnalyticsApproved, ID: id}); err != nil {
+			// The accounts of the environment move only when both halves of its pair were typed: a mistyped secret must
+			// not reach accounts that work.
+			adopt := false
+			if sc.workspace == nil && req.ClientSecret != "" && a.Environment[environmentID[family]] == req.ClientID {
+				adopt = subtle.ConstantTimeCompare([]byte(a.Environment[environmentSecret[family]]), []byte(req.ClientSecret)) == 1
+				out.EnvironmentSecretDiffers = !adopt
+			}
+			// Approvals left out stay as they are.
+			audited, approved := row.TiktokAudited, row.YoutubeAnalyticsApproved
+			if req.TikTokAudited != nil {
+				audited = *req.TikTokAudited
+			}
+			if req.YouTubeAnalyticsApproved != nil {
+				approved = *req.YouTubeAnalyticsApproved
+			} else if adopt && family == "youtube" {
+				approved = a.YouTubeApproved
+			}
+			if err := q.SetPlatformAppApprovals(ctx, store.SetPlatformAppApprovalsParams{TiktokAudited: audited, YoutubeAnalyticsApproved: approved, ID: id}); err != nil {
 				return err
 			}
-			if sc.workspace == nil && a.Environment[environmentID[family]] == req.ClientID {
+			if adopt {
 				if _, err := q.AdoptEnvironmentAccounts(ctx, store.AdoptEnvironmentAccountsParams{AppID: id, Providers: platformapps.ProvidersOf(family)}); err != nil {
 					return err
 				}
 			}
-			if family == "tiktok" {
-				if err := q.SetTikTokAuditedOfApp(ctx, store.SetTikTokAuditedOfAppParams{Audited: req.TikTokAudited, AppID: id}); err != nil {
+			if family == "tiktok" && req.TikTokAudited != nil {
+				if err := q.SetTikTokAuditedOfApp(ctx, store.SetTikTokAuditedOfAppParams{Audited: audited, AppID: id}); err != nil {
 					return err
 				}
 			}

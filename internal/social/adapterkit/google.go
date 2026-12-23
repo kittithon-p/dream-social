@@ -24,7 +24,7 @@ type GoogleOAuth struct {
 // AuthorizeURL builds the consent URL (offline access, so a refresh token is issued; PKCE S256).
 func (g GoogleOAuth) AuthorizeURL(state, codeVerifier, redirectURI string) string {
 	q := url.Values{"client_id": {g.Config.ClientID}, "redirect_uri": {redirectURI}, "response_type": {"code"}, "state": {state},
-		"scope": {strings.Join(g.Scopes, " ")}, "access_type": {"offline"}, "prompt": {"consent"}, "include_granted_scopes": {"true"}}
+		"scope": {strings.Join(g.Scopes, " ")}, "access_type": {"offline"}, "prompt": {"select_account consent"}, "include_granted_scopes": {"true"}}
 	if codeVerifier != "" {
 		q.Set("code_challenge", PKCEChallenge(codeVerifier))
 		q.Set("code_challenge_method", "S256")
