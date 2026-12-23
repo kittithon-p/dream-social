@@ -6,7 +6,7 @@ GO_PKGS := ./cmd/... ./internal/... ./api/... ./db/... ./apps/web/i18n ./scripts
 VERSION ?= $(shell git describe --tags --always --dirty 2>/dev/null || echo dev)
 LDFLAGS := -s -w -X github.com/kittithon-p/dream-social/internal/app.Version=$(VERSION)
 
-.PHONY: seed-test-users help dev-up dev-down test-db test test-unit lint vet fmt sqlc build web-install web-check migrate-up migrate-down migrate-status bootstrap run-api run-worker run-scheduler vuln check
+.PHONY: seed-test-users help dev-up dev-down test-db test test-unit lint vet fmt sqlc build web-install web-check migrate-up migrate-down migrate-status bootstrap run-api run-worker run-scheduler vuln check clean-cache
 
 help: ## list targets
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "%-16s %s\n", $$1, $$2}'
@@ -42,6 +42,9 @@ vuln: ## scan Go dependencies for known vulnerabilities
 
 sqlc: ## regenerate internal/store from db/queries
 	sqlc generate
+
+clean-cache: ## delete Go's build and test caches (race builds make them very large)
+	go clean -cache -testcache
 
 build: ## build all Go binaries into bin/
 	CGO_ENABLED=0 go build -trimpath -ldflags='$(LDFLAGS)' -o bin/ ./cmd/...
