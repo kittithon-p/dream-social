@@ -9,10 +9,13 @@ package server_test
 //
 // Who may: nobody without credentials, nobody of another workspace, members and API keys limited to another brand, and
 // every system role without the operation's x-permission. Plans are on (with a plan that allows everything), rate
-// limits are on (the clock moves on between single requests, not within a burst) and TCAS is on. The network is cut.
+// limits are on (the clock moves on between single requests, not within a burst), TCAS is on and billing is on with a
+// stand-in for the payment provider. An OAuth access token with every scope is refused by every operation: it is good
+// for the MCP server only. The network is cut.
 //
-// Not covered here: OAuth scopes and the MCP tools (TestQAToolPermissions in internal/mcpserver), plan limits being
-// reached (plans_test.go), billing (there is no billing endpoint), real platforms and the worker.
+// Not covered here: what each OAuth scope allows, which is per MCP tool (TestQAToolPermissions in internal/mcpserver),
+// plan limits being reached (plans_test.go), billing with a real payment provider (internal/billing has a stand-in for
+// its API), real platforms and the worker.
 
 import (
 	"context"
@@ -28,6 +31,8 @@ import (
 	"testing"
 
 	"github.com/google/uuid"
+
+	"github.com/kittithon-p/dream-social/internal/oauthserver"
 )
 
 type qaReq struct {
@@ -70,8 +75,10 @@ func TestQA(t *testing.T) {
 			t.Errorf("a member of another brand changed the first brand: %s", table)
 		}
 	}
+	oauthToken := r.oauthToken(t)
 	parallel(r.spec.ops, func(op qaOp) {
 		r.anonymous(op)
+		r.oauthRefused(op, oauthToken)
 		r.permissions(op)
 		r.otherWorkspaceRefused(op)
 	})
@@ -387,6 +394,39 @@ func (r *qaRun) anonymous(op qaOp) {
 	res, ok := r.try(op, principal{name: "anonymous", c: r.q.client()}, "not signed in", req)
 	if ok && res.Status != 401 && res.Status != 403 && res.Status != 404 {
 		r.find(op, "answers a request without credentials", fmt.Sprintf("%d %.300s", res.Status, res.Body))
+	}
+}
+
+// oauthToken is an access token the owner consented to, with every scope there is.
+func (r *qaRun) oauthToken(t *testing.T) string {
+	t.Helper()
+	form, code := r.oauthFlow(r.w.owner, true, oauthserver.Scopes...)
+	form.Set("grant_type", "authorization_code")
+	form.Set("code", code)
+	res, err := r.q.call(r.q.client(), "POST", "/oauth/token", "application/x-www-form-urlencoded", []byte(form.Encode()))
+	var out struct {
+		AccessToken string `json:"access_token"`
+		Scope       string `json:"scope"`
+	}
+	if err != nil || res.Status != 200 || json.Unmarshal(res.Body, &out) != nil || out.AccessToken == "" {
+		t.Fatalf("token: %d %s %v", res.Status, res.Body, err)
+	}
+	if got := len(strings.Fields(out.Scope)); got != len(oauthserver.Scopes) {
+		t.Fatalf("the token has the scopes %q", out.Scope)
+	}
+	return out.AccessToken
+}
+
+// oauthRefused: a token for the MCP server opens nothing of the REST API, whatever its scopes.
+func (r *qaRun) oauthRefused(op qaOp, token string) {
+	if op.public {
+		return
+	}
+	who := principal{name: "OAuth token", c: r.q.client()}
+	who.c.bearer = token
+	res, ok := r.try(op, who, "with an OAuth access token", r.valid(op, r.w.ids))
+	if ok && res.Status != 401 && res.Status != 403 && res.Status != 404 {
+		r.find(op, "accepts an OAuth access token", fmt.Sprintf("%d %.300s", res.Status, res.Body))
 	}
 }
 

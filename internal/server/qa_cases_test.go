@@ -151,10 +151,13 @@ func sign(secret string, body []byte) string {
 }
 
 // oauthFlow registers a client and consents for the owner; it returns the request of the consent and the code.
-func (r *qaRun) oauthFlow(who principal, consent bool) (form url.Values, code string) {
+func (r *qaRun) oauthFlow(who principal, consent bool, scopes ...string) (form url.Values, code string) {
 	t := r.q.t
 	t.Helper()
 	redirect := "http://127.0.0.1:9/callback"
+	if len(scopes) == 0 {
+		scopes = []string{"social:read"}
+	}
 	var client struct {
 		ClientID string `json:"client_id"`
 	}
@@ -163,12 +166,12 @@ func (r *qaRun) oauthFlow(who principal, consent bool) (form url.Values, code st
 	_ = json.Unmarshal(res.Body, &client)
 	verifier := strings.Repeat("v", 64)
 	sum := sha256.Sum256([]byte(verifier))
-	form = url.Values{"response_type": {"code"}, "client_id": {client.ClientID}, "redirect_uri": {redirect}, "scope": {"social:read"}, "state": {"s"},
+	form = url.Values{"response_type": {"code"}, "client_id": {client.ClientID}, "redirect_uri": {redirect}, "scope": {strings.Join(scopes, " ")}, "state": {"s"},
 		"resource": {"http://app.test/mcp"}, "code_challenge": {base64.RawURLEncoding.EncodeToString(sum[:])}, "code_challenge_method": {"S256"}, "code_verifier": {verifier}}
 	if !consent {
 		return form, ""
 	}
-	decision := obj{"approve": true, "workspace_id": r.w.ids["workspaceID"], "brand_ids": nil, "scopes": []any{"social:read"}}
+	decision := obj{"approve": true, "workspace_id": r.w.ids["workspaceID"], "brand_ids": nil, "scopes": scopes}
 	for k := range form {
 		if k != "code_verifier" {
 			decision[k] = form.Get(k)
