@@ -675,7 +675,15 @@
     "failedTitle": "Не удалось подключить",
     "backToAccounts": "Назад к аккаунтам",
     "missingParams": "Платформа вернула неполный ответ. Начните подключение заново.",
-    "expires": "Выберите до {time}"
+    "expires": "Выберите до {time}",
+    "alreadyConnectedTo": "Уже подключён к бренду {brand}",
+    "brandOf": "Бренд для {account}",
+    "sameQuestion": "Это тот же аккаунт, что и уже подключённый «{account}»?",
+    "sameAnswers": {
+      "same": "Да, тот же: сохранить его посты и настройки. Он вернётся в режим «только проверка», пока вы снова не включите публикацию.",
+      "separate": "Нет, это другой аккаунт"
+    },
+    "replacedNotice": "Эти аккаунты вернулись в режим «Только проверка». Уже запланированные для них посты не выйдут, пока боевая публикация не будет включена снова."
   },
   "oauthConsent": {
     "title": "Разрешить приложению доступ к {app}",
@@ -2977,6 +2985,138 @@
       "creator_lost_access": "настроивший человек потерял доступ",
       "source_removed": "исходный пост удалён",
       "plan_limit_reached": "достигнут лимит тарифа"
+    }
+  },
+  "platformApps": {
+    "ready": "Готово к подключению",
+    "readyNoApp": "Готово к подключению. Приложение не нужно.",
+    "notSetUp": "Приложение для этой платформы ещё не настроено.",
+    "askWho": "Ещё не настроено. Настроить может владелец или администратор рабочего пространства (с доступом ко всем брендам).",
+    "connect": "Подключить",
+    "setUp": "Настроить",
+    "keys": "Ключи приложения",
+    "setUpFor": "Настроить {platform}",
+    "brandFor": "Бренд для новых аккаунтов",
+    "title": "Настройка {platform}",
+    "intro": "Один раз на платформу: зарегистрируйте там приложение и введите здесь два его ключа. Затем подключайте сколько угодно аккаунтов.",
+    "scope": "Использовать эти ключи для",
+    "scopes": {
+      "workspace": "Только это рабочее пространство",
+      "installation": "Вся установка (все пространства)"
+    },
+    "openConsole": "Открыть страницу разработчика {platform}",
+    "callback": "Адрес для поля redirect (callback) URL",
+    "clientId": "ID приложения (client ID)",
+    "secret": "Секрет приложения (client secret)",
+    "secretHint": "Хранится зашифрованным и больше не показывается.",
+    "savedOn": "Сохранён {date}. Оставьте пустым, чтобы не менять.",
+    "advanced": "Дополнительно",
+    "version": "Версия API",
+    "configId": "ID конфигурации входа",
+    "save": "Сохранить и проверить",
+    "checking": "Проверяем…",
+    "checked": "Платформа приняла эти ключи.",
+    "checkLater": "Сохранено. Ключи проверятся при подключении первого аккаунта.",
+    "reconnectCount": "{count, plural, one {# аккаунт всё ещё использует старое приложение, его нужно подключить заново.} few {# аккаунта всё ещё используют старое приложение, их нужно подключить заново.} many {# аккаунтов всё ещё используют старое приложение, их нужно подключить заново.} other {# аккаунта всё ещё используют старое приложение, их нужно подключить заново.}}",
+    "remove": "Удалить ключи",
+    "removed": "Ключи удалены",
+    "removeTitle": "Удалить ключи {platform}?",
+    "removeBody": "С этими ключами нельзя будет подключить новые аккаунты. Уже подключённые продолжат работать.",
+    "connectNow": "Подключить {platform}",
+    "unknownPlatform": "На этом сервере нет настроек для этой платформы.",
+    "sources": {
+      "workspace": "Используются ключи этого рабочего пространства.",
+      "installation": "Используются ключи всей установки. Ваши ключи, введённые здесь, заменят их для этого пространства.",
+      "environment": "Используются ключи из конфигурации сервера. Введённые здесь заменят их."
+    },
+    "genericStep1": "Откройте страницу разработчика платформы и создайте приложение.",
+    "genericStep2": "Добавьте адрес ниже в разрешённые redirect (callback) URL приложения.",
+    "genericStep3": "Скопируйте ID и секрет приложения в поля ниже.",
+    "addAnother": "Добавить ещё аккаунт {platform}",
+    "leavingTitle": "Перед переходом в {platform}",
+    "switchLogin": "{platform} подключает тот аккаунт, в который выполнен вход в этом браузере. Чтобы добавить другой, сначала выйдите из {platform} или откройте приватное окно.",
+    "continueTo": "Перейти в {platform}",
+    "retired": "Этот аккаунт всё ещё использует приложение, которое заменили.",
+    "reconnect": "Подключить заново",
+    "needsHttps": "Это не https-адрес. Большинство платформ его не примут: установке нужен публичный https-адрес (APP_URL).",
+    "keysFor": "Ключи приложения {platform}",
+    "erase": "{count, plural, =0 {Также удалить сохранённые ключи.} one {Также удалить сохранённые ключи. # аккаунт придётся подключить заново.} few {Также удалить сохранённые ключи. # аккаунта придётся подключить заново.} many {Также удалить сохранённые ключи. # аккаунтов придётся подключить заново.} other {Также удалить сохранённые ключи. # аккаунта придётся подключить заново.}}",
+    "unreachable": "Сохранено. Связаться с платформой не удалось, поэтому ключи ещё не проверены.",
+    "tiktokAudited": "TikTok провёл аудит этого приложения (без него посты видны только вам)",
+    "youtubeApproved": "Google одобрил это приложение для аналитики YouTube",
+    "secretDiffers": "Аккаунты, подключённые ключами из настроек сервера, остались на них, потому что введённый здесь секрет другой."
+  },
+  "platformGuide": {
+    "meta": {
+      "title": "Facebook и Instagram",
+      "step1": "Зарегистрируйтесь разработчиком под своим аккаунтом Facebook и нажмите Create App.",
+      "step2": "Выберите сценарии “Manage everything on your Page” и, для Instagram, “Manage messaging and content on Instagram”.",
+      "step3": "Откройте Dashboard → Customize для каждого сценария и добавьте разрешения. Facebook: pages_show_list, pages_read_engagement, pages_manage_posts, pages_manage_engagement, pages_manage_metadata, read_insights. Instagram: instagram_basic, instagram_content_publish, instagram_manage_comments, instagram_manage_insights, pages_show_list, pages_read_engagement.",
+      "step4": "В Facebook Login for Business → Settings добавьте эти два адреса перенаправления и сохраните: {callback}",
+      "step5": "Скопируйте App ID и App Secret из App settings → Basic и вставьте здесь.",
+      "step6": "Прежде чем подключать другого человека, добавьте его в App roles → Roles (достаточно Tester); он должен принять приглашение.",
+      "switchLogin": "Один вход может дать доступ к нескольким Страницам: отметьте все. Для другого человека сначала выйдите из facebook.com или откройте приватное окно."
+    },
+    "threads": {
+      "title": "Threads",
+      "step1": "Создайте приложение со сценарием «Access the Threads API».",
+      "step2": "Откройте Dashboard → Customize для сценария и добавьте разрешения: threads_basic, threads_content_publish, threads_manage_replies, threads_read_replies, threads_manage_insights, threads_delete.",
+      "step3": "Добавьте этот адрес перенаправления в настройках Threads: {callback}",
+      "step4": "Скопируйте Threads App ID и Threads App secret (не Meta App ID) из App settings → Basic и вставьте здесь.",
+      "step5": "Добавьте каждый профиль в App roles → Roles как Threads Tester; примите в Threads в Account settings → Website permissions.",
+      "switchLogin": "Чтобы подключить другой профиль, сначала выйдите из Threads или откройте приватное окно."
+    },
+    "x": {
+      "title": "X",
+      "step1": "Создайте приложение в X Developer Console.",
+      "step2": "Включите OAuth 2.0 (тип Web App) и добавьте этот callback-адрес: {callback}",
+      "step3": "Скопируйте Client ID и Client Secret (показывается один раз) и вставьте здесь.",
+      "step4": "Купите кредиты: X берёт плату за каждый пост (пост со ссылкой дороже).",
+      "switchLogin": "Чтобы подключить другой аккаунт, сначала выйдите из x.com или откройте приватное окно."
+    },
+    "tiktok": {
+      "title": "TikTok",
+      "step1": "Сначала учтите: без аудита TikTok посты видны только вам, а аудит отклоняет инструменты для собственных аккаунтов.",
+      "step2": "В TikTok for Developers: Manage apps → Connect an app, затем добавьте Login Kit и Content Posting API (Direct Post). В Scopes добавьте user.info.basic, user.info.profile, video.publish, video.list.",
+      "step3": "Добавьте этот redirect URI в Login Kit (только https): {callback}",
+      "step4": "Для пробы переключитесь в Sandbox и добавьте свой аккаунт TikTok в Target users.",
+      "step5": "Скопируйте Client key и Client secret и вставьте здесь.",
+      "switchLogin": "Чтобы подключить другой аккаунт, сначала выйдите из tiktok.com или откройте приватное окно."
+    },
+    "youtube": {
+      "title": "YouTube",
+      "step1": "В Google Cloud создайте проект и включите YouTube Data API v3.",
+      "step2": "Настройте Google Auth platform (audience External) и добавьте scopes youtube.upload, youtube.force-ssl и youtube.readonly.",
+      "step3": "В Audience установите статус In production, иначе подключение перестанет работать через 7 дней.",
+      "step4": "Clients → Create Client → Web application с этим redirect URI: {callback}",
+      "step5": "Вставьте Client ID и Client secret здесь. Предупреждение Google «unverified app» для личного использования ожидаемо.",
+      "switchLogin": "Google спросит, какой аккаунт использовать; выберите другой."
+    },
+    "linkedin": {
+      "title": "Страница компании LinkedIn",
+      "step1": "Сначала учтите: доступ получают только зарегистрированные компании, и LinkedIn проверяет заявку.",
+      "step2": "Создайте приложение, связанное со Страницей компании, и пусть суперадмин Страницы подтвердит его.",
+      "step3": "В Products запросите Community Management API.",
+      "step4": "На вкладке Auth добавьте этот redirect URL: {callback}",
+      "step5": "Скопируйте Client ID и Client Secret на вкладке Auth и вставьте здесь.",
+      "switchLogin": "Чтобы подключить другого человека, сначала выйдите из linkedin.com или откройте приватное окно."
+    },
+    "pinterest": {
+      "title": "Pinterest",
+      "step1": "Под бизнес-аккаунтом Pinterest откройте My apps → Connect app и дождитесь пробного доступа.",
+      "step2": "В Manage → Configure добавьте этот redirect URI: {callback}",
+      "step3": "Скопируйте app ID и app secret key и вставьте здесь.",
+      "step4": "Пины видны только вам, пока не получен доступ Standard (нужно демо-видео).",
+      "switchLogin": "Чтобы подключить другой аккаунт, сначала выйдите из pinterest.com или откройте приватное окно."
+    },
+    "google_business": {
+      "title": "Google Business Profile",
+      "step1": "Сначала учтите: нужен профиль, подтверждённый не менее 60 дней, сайт и одобрение вашей заявки Google.",
+      "step2": "Создайте проект Google Cloud и отправьте «Application for Basic API Access» с номером проекта.",
+      "step3": "После одобрения включите Business Profile APIs и настройте экран согласия (In production). Добавьте scope business.manage.",
+      "step4": "Create Client → Web application с этим redirect URI: {callback}",
+      "step5": "Вставьте Client ID и Client secret здесь.",
+      "switchLogin": "Google спросит, какой аккаунт использовать; выберите другой."
     }
   }
 }

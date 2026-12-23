@@ -675,7 +675,15 @@
     "failedTitle": "जुड़ नहीं सका",
     "backToAccounts": "सोशल खातों पर लौटें",
     "missingParams": "प्लेटफ़ॉर्म से अधूरा रीडायरेक्ट मिला। दोबारा जोड़ना शुरू करें।",
-    "expires": "{time} से पहले चुनें"
+    "expires": "{time} से पहले चुनें",
+    "alreadyConnectedTo": "पहले से {brand} से जुड़ा है",
+    "brandOf": "{account} का ब्रांड",
+    "sameQuestion": "क्या यह वही खाता है जो पहले से जुड़ा “{account}” है?",
+    "sameAnswers": {
+      "same": "हाँ, वही है: उसकी पोस्ट और सेटिंग रखें। जब तक आप प्रकाशन फिर चालू न करें, वह ‘सिर्फ़ जाँच’ पर रहेगा।",
+      "separate": "नहीं, यह दूसरा खाता है"
+    },
+    "replacedNotice": "ये खाते ‘सिर्फ़ जाँच’ पर लौट आए हैं। इनके लिए पहले से शेड्यूल पोस्ट तब तक विफल होंगी जब तक असली प्रकाशन फिर चालू न हो।"
   },
   "oauthConsent": {
     "title": "ऐप को {app} का एक्सेस दें",
@@ -2977,6 +2985,138 @@
       "creator_lost_access": "लगाने वाले व्यक्ति की पहुँच नहीं रही",
       "source_removed": "मूल पोस्ट हटा दी गई",
       "plan_limit_reached": "प्लान की सीमा पूरी हो गई"
+    }
+  },
+  "platformApps": {
+    "ready": "जोड़ने के लिए तैयार",
+    "readyNoApp": "जोड़ने के लिए तैयार। किसी ऐप की ज़रूरत नहीं।",
+    "notSetUp": "इस प्लेटफ़ॉर्म का ऐप अभी सेट नहीं है।",
+    "askWho": "अभी सेट नहीं है। वर्कस्पेस का मालिक या एडमिन (सभी ब्रांड तक पहुँच वाला) इसे सेट कर सकता है।",
+    "connect": "जोड़ें",
+    "setUp": "सेट करें",
+    "keys": "ऐप की",
+    "setUpFor": "{platform} सेट करें",
+    "brandFor": "नए खातों के लिए ब्रांड",
+    "title": "{platform} सेट करें",
+    "intro": "हर प्लेटफ़ॉर्म के लिए एक बार: वहाँ ऐप पंजीकृत करें और उसकी दो की यहाँ डालें। फिर जितने चाहें खाते जोड़ें।",
+    "scope": "इन की का उपयोग",
+    "scopes": {
+      "workspace": "सिर्फ़ यह वर्कस्पेस",
+      "installation": "पूरा इंस्टॉलेशन (हर वर्कस्पेस)"
+    },
+    "openConsole": "{platform} का डेवलपर पेज खोलें",
+    "callback": "redirect (callback) URL में चिपकाने का पता",
+    "clientId": "ऐप ID (client ID)",
+    "secret": "ऐप सीक्रेट (client secret)",
+    "secretHint": "यह एन्क्रिप्ट करके रखा जाता है और फिर कभी नहीं दिखता।",
+    "savedOn": "{date} को सहेजा गया। इसे रखने के लिए खाली छोड़ें।",
+    "advanced": "और सेटिंग",
+    "version": "API संस्करण",
+    "configId": "लॉगिन कॉन्फ़िगरेशन ID",
+    "save": "सहेजें और जाँचें",
+    "checking": "जाँच हो रही है…",
+    "checked": "प्लेटफ़ॉर्म ने ये की स्वीकार कर लीं।",
+    "checkLater": "सहेजा गया। पहला खाता जुड़ने पर की की जाँच होगी।",
+    "reconnectCount": "{count, plural, one {# खाता अब भी पुराना ऐप इस्तेमाल करता है, उसे फिर जोड़ें।} other {# खाते अब भी पुराना ऐप इस्तेमाल करते हैं, उन्हें फिर जोड़ें।}}",
+    "remove": "की हटाएँ",
+    "removed": "की हटा दी गईं",
+    "removeTitle": "{platform} की की हटाएँ?",
+    "removeBody": "इन की से कोई नया खाता नहीं जुड़ सकेगा। पहले से जुड़े खाते चलते रहेंगे।",
+    "connectNow": "{platform} जोड़ें",
+    "unknownPlatform": "इस सर्वर पर इस प्लेटफ़ॉर्म की कोई सेटिंग नहीं है।",
+    "sources": {
+      "workspace": "इस वर्कस्पेस की की इस्तेमाल हो रही हैं।",
+      "installation": "पूरे इंस्टॉलेशन की की इस्तेमाल हो रही हैं। यहाँ अपनी डालने पर इस वर्कस्पेस के लिए वे बदल जाएँगी।",
+      "environment": "सर्वर कॉन्फ़िगरेशन की की इस्तेमाल हो रही हैं। यहाँ डालने पर वे बदल जाएँगी।"
+    },
+    "genericStep1": "प्लेटफ़ॉर्म का डेवलपर पेज खोलें और ऐप बनाएँ।",
+    "genericStep2": "नीचे का पता ऐप के अनुमत redirect (callback) URL में जोड़ें।",
+    "genericStep3": "ऐप ID और सीक्रेट नीचे के खानों में कॉपी करें।",
+    "addAnother": "एक और {platform} खाता जोड़ें",
+    "leavingTitle": "{platform} पर जाने से पहले",
+    "switchLogin": "{platform} वही खाता जोड़ता है जिसमें यह ब्राउज़र साइन इन है। दूसरा जोड़ने के लिए पहले {platform} से साइन आउट करें या निजी विंडो इस्तेमाल करें।",
+    "continueTo": "{platform} पर जाएँ",
+    "retired": "यह खाता अब भी बदले जा चुके ऐप का उपयोग करता है।",
+    "reconnect": "फिर जोड़ें",
+    "needsHttps": "यह पता https नहीं है। ज़्यादातर प्लेटफ़ॉर्म इसे अस्वीकार करते हैं: इंस्टॉलेशन को सार्वजनिक https पता (APP_URL) चाहिए।",
+    "keysFor": "{platform} की ऐप की",
+    "erase": "{count, plural, =0 {सहेजी हुई की भी मिटाएँ।} one {सहेजी हुई की भी मिटाएँ। # खाते को फिर जोड़ना होगा।} other {सहेजी हुई की भी मिटाएँ। # खातों को फिर जोड़ना होगा।}}",
+    "unreachable": "सहेजा गया। प्लेटफ़ॉर्म से संपर्क नहीं हो सका, इसलिए की अभी जाँची नहीं गईं।",
+    "tiktokAudited": "TikTok ने इस ऐप का ऑडिट किया है (इसके बिना पोस्ट सिर्फ़ आपको दिखती हैं)",
+    "youtubeApproved": "Google ने इस ऐप को YouTube एनालिटिक्स के लिए मंज़ूरी दी है",
+    "secretDiffers": "सर्वर सेटिंग की की से जुड़े खाते उन्हीं पर रहे, क्योंकि यहाँ डाला गया सीक्रेट अलग है।"
+  },
+  "platformGuide": {
+    "meta": {
+      "title": "Facebook और Instagram",
+      "step1": "अपने Facebook खाते से डेवलपर के रूप में पंजीकरण करें, फिर Create App दबाएँ।",
+      "step2": "use case “Manage everything on your Page” और Instagram के लिए “Manage messaging and content on Instagram” चुनें।",
+      "step3": "हर use case के लिए Dashboard → Customize खोलें और अनुमतियाँ जोड़ें। Facebook: pages_show_list, pages_read_engagement, pages_manage_posts, pages_manage_engagement, pages_manage_metadata, read_insights। Instagram: instagram_basic, instagram_content_publish, instagram_manage_comments, instagram_manage_insights, pages_show_list, pages_read_engagement।",
+      "step4": "Facebook Login for Business → Settings में ये दो redirect पते जोड़ें और सहेजें: {callback}",
+      "step5": "App settings → Basic से App ID और App Secret कॉपी करके यहाँ चिपकाएँ।",
+      "step6": "किसी दूसरे व्यक्ति को जोड़ने से पहले उन्हें App roles → Roles में जोड़ें (Tester काफ़ी है); वे निमंत्रण स्वीकार करें।",
+      "switchLogin": "एक साइन-इन से कई Page मिल सकते हैं: सब पर टिक करें। दूसरे व्यक्ति के लिए पहले facebook.com से साइन आउट करें या निजी विंडो इस्तेमाल करें।"
+    },
+    "threads": {
+      "title": "Threads",
+      "step1": "“Access the Threads API” use case वाला ऐप बनाएँ।",
+      "step2": "उस use case के लिए Dashboard → Customize खोलें और ये अनुमतियाँ जोड़ें: threads_basic, threads_content_publish, threads_manage_replies, threads_read_replies, threads_manage_insights, threads_delete।",
+      "step3": "Threads सेटिंग में यह redirect पता जोड़ें: {callback}",
+      "step4": "App settings → Basic से Threads App ID और Threads App secret (Meta App ID नहीं) कॉपी करके यहाँ चिपकाएँ।",
+      "step5": "हर प्रोफ़ाइल को App roles → Roles में Threads Tester जोड़ें; Threads में Account settings → Website permissions से स्वीकार करें।",
+      "switchLogin": "दूसरी प्रोफ़ाइल जोड़ने के लिए पहले Threads से साइन आउट करें या निजी विंडो इस्तेमाल करें।"
+    },
+    "x": {
+      "title": "X",
+      "step1": "X Developer Console में ऐप बनाएँ।",
+      "step2": "OAuth 2.0 (प्रकार Web App) चालू करें और यह callback पता जोड़ें: {callback}",
+      "step3": "Client ID और Client Secret (एक ही बार दिखते हैं) कॉपी करके यहाँ चिपकाएँ।",
+      "step4": "क्रेडिट खरीदें: X हर पोस्ट का पैसा लेता है (लिंक वाली पोस्ट महँगी होती है)।",
+      "switchLogin": "दूसरा खाता जोड़ने के लिए पहले x.com से साइन आउट करें या निजी विंडो इस्तेमाल करें।"
+    },
+    "tiktok": {
+      "title": "TikTok",
+      "step1": "पहले जान लें: TikTok के ऑडिट के बिना आपकी पोस्ट सिर्फ़ आपको दिखती हैं, और अपने खातों के टूल को ऑडिट अस्वीकार करता है।",
+      "step2": "TikTok for Developers पर: Manage apps → Connect an app, फिर Login Kit और Content Posting API (Direct Post) जोड़ें। Scopes में user.info.basic, user.info.profile, video.publish, video.list जोड़ें।",
+      "step3": "Login Kit में यह redirect URI जोड़ें (सिर्फ़ https): {callback}",
+      "step4": "आज़माने के लिए Sandbox पर जाएँ और अपना TikTok खाता Target users में जोड़ें।",
+      "step5": "Client key और Client secret कॉपी करके यहाँ चिपकाएँ।",
+      "switchLogin": "दूसरा खाता जोड़ने के लिए पहले tiktok.com से साइन आउट करें या निजी विंडो इस्तेमाल करें।"
+    },
+    "youtube": {
+      "title": "YouTube",
+      "step1": "Google Cloud में प्रोजेक्ट बनाएँ और YouTube Data API v3 चालू करें।",
+      "step2": "Google Auth platform (audience External) सेट करें और youtube.upload, youtube.force-ssl तथा youtube.readonly scopes जोड़ें।",
+      "step3": "Audience में स्थिति In production रखें, वरना कनेक्शन 7 दिन बाद बंद हो जाएगा।",
+      "step4": "Clients → Create Client → Web application, इस redirect URI के साथ: {callback}",
+      "step5": "Client ID और Client secret यहाँ चिपकाएँ। अपने उपयोग में Google की “unverified app” चेतावनी सामान्य है।",
+      "switchLogin": "Google पूछेगा कि कौन-सा खाता इस्तेमाल करें; दूसरा चुनें।"
+    },
+    "linkedin": {
+      "title": "LinkedIn कंपनी Page",
+      "step1": "पहले जान लें: पहुँच सिर्फ़ पंजीकृत कंपनियों को मिलती है, और LinkedIn अनुरोध की समीक्षा करता है।",
+      "step2": "अपनी कंपनी Page से जुड़ा ऐप बनाएँ और Page के super admin से उसे सत्यापित करवाएँ।",
+      "step3": "Products में Community Management API का अनुरोध करें।",
+      "step4": "Auth टैब पर यह redirect URL जोड़ें: {callback}",
+      "step5": "Auth टैब से Client ID और Client Secret कॉपी करके यहाँ चिपकाएँ।",
+      "switchLogin": "दूसरे व्यक्ति से जोड़ने के लिए पहले linkedin.com से साइन आउट करें या निजी विंडो इस्तेमाल करें।"
+    },
+    "pinterest": {
+      "title": "Pinterest",
+      "step1": "Pinterest बिज़नेस खाते से My apps → Connect app खोलें और ट्रायल पहुँच की प्रतीक्षा करें।",
+      "step2": "Manage → Configure में यह redirect URI जोड़ें: {callback}",
+      "step3": "app ID और app secret key कॉपी करके यहाँ चिपकाएँ।",
+      "step4": "Standard access में अपग्रेड होने तक पिन सिर्फ़ आपको दिखते हैं (वीडियो डेमो चाहिए)।",
+      "switchLogin": "दूसरा खाता जोड़ने के लिए पहले pinterest.com से साइन आउट करें या निजी विंडो इस्तेमाल करें।"
+    },
+    "google_business": {
+      "title": "Google Business Profile",
+      "step1": "पहले जान लें: आपको 60 दिन से सत्यापित प्रोफ़ाइल, वेबसाइट और अपने अनुरोध पर Google की मंज़ूरी चाहिए।",
+      "step2": "Google Cloud प्रोजेक्ट बनाएँ और उसके प्रोजेक्ट नंबर के साथ “Application for Basic API Access” भेजें।",
+      "step3": "मंज़ूरी के बाद Business Profile APIs चालू करें और सहमति स्क्रीन सेट करें (In production)। business.manage scope जोड़ें।",
+      "step4": "Create Client → Web application, इस redirect URI के साथ: {callback}",
+      "step5": "Client ID और Client secret यहाँ चिपकाएँ।",
+      "switchLogin": "Google पूछेगा कि कौन-सा खाता इस्तेमाल करें; दूसरा चुनें।"
     }
   }
 }

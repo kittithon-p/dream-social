@@ -675,7 +675,15 @@
     "failedTitle": "Koneksi gagal",
     "backToAccounts": "Kembali ke akun media sosial",
     "missingParams": "Pengalihan dari platform tidak lengkap. Mulai hubungkan lagi.",
-    "expires": "Pilih sebelum {time}"
+    "expires": "Pilih sebelum {time}",
+    "alreadyConnectedTo": "Sudah terhubung ke {brand}",
+    "brandOf": "Merek untuk {account}",
+    "sameQuestion": "Apakah ini akun yang sama dengan “{account}” yang sudah terhubung?",
+    "sameAnswers": {
+      "same": "Ya, akun yang sama: pertahankan postingan dan pengaturannya. Akun kembali ke mode hanya validasi sampai Anda menyalakan penerbitan lagi.",
+      "separate": "Bukan, ini akun lain"
+    },
+    "replacedNotice": "Akun-akun ini kembali ke “hanya validasi”. Postingan yang sudah dijadwalkan untuknya akan gagal sampai penerbitan live dinyalakan lagi."
   },
   "oauthConsent": {
     "title": "Izinkan aplikasi mengakses {app}",
@@ -2977,6 +2985,138 @@
       "creator_lost_access": "orang yang menyiapkannya kehilangan akses",
       "source_removed": "postingan asli dihapus",
       "plan_limit_reached": "batas paket tercapai"
+    }
+  },
+  "platformApps": {
+    "ready": "Siap dihubungkan",
+    "readyNoApp": "Siap dihubungkan. Tidak perlu aplikasi.",
+    "notSetUp": "Aplikasi untuk platform ini belum disiapkan.",
+    "askWho": "Belum disiapkan. Pemilik atau administrator ruang kerja (dengan akses ke semua merek) dapat menyiapkannya.",
+    "connect": "Hubungkan",
+    "setUp": "Siapkan",
+    "keys": "Kunci aplikasi",
+    "setUpFor": "Siapkan {platform}",
+    "brandFor": "Merek untuk akun baru",
+    "title": "Siapkan {platform}",
+    "intro": "Sekali per platform: daftarkan aplikasi di sana dan masukkan dua kuncinya di sini. Lalu hubungkan akun sebanyak yang Anda mau.",
+    "scope": "Gunakan kunci ini untuk",
+    "scopes": {
+      "workspace": "Hanya ruang kerja ini",
+      "installation": "Seluruh instalasi (semua ruang kerja)"
+    },
+    "openConsole": "Buka halaman pengembang {platform}",
+    "callback": "Alamat yang ditempel sebagai URL pengalihan (callback)",
+    "clientId": "ID aplikasi (client ID)",
+    "secret": "Rahasia aplikasi (client secret)",
+    "secretHint": "Disimpan terenkripsi dan tidak pernah ditampilkan lagi.",
+    "savedOn": "Disimpan pada {date}. Kosongkan untuk mempertahankannya.",
+    "advanced": "Pengaturan lain",
+    "version": "Versi API",
+    "configId": "ID konfigurasi login",
+    "save": "Simpan dan periksa",
+    "checking": "Memeriksa…",
+    "checked": "Platform menerima kunci ini.",
+    "checkLater": "Tersimpan. Kunci diperiksa saat akun pertama dihubungkan.",
+    "reconnectCount": "{count, plural, other {# akun masih memakai aplikasi lama dan perlu dihubungkan lagi.}}",
+    "remove": "Hapus kunci",
+    "removed": "Kunci dihapus",
+    "removeTitle": "Hapus kunci {platform}?",
+    "removeBody": "Tidak ada akun baru yang bisa dihubungkan dengan kunci ini. Akun yang sudah terhubung tetap berfungsi.",
+    "connectNow": "Hubungkan {platform}",
+    "unknownPlatform": "Server ini tidak punya pengaturan untuk platform ini.",
+    "sources": {
+      "workspace": "Kunci ruang kerja ini yang dipakai.",
+      "installation": "Kunci seluruh instalasi yang dipakai. Memasukkan kunci Anda sendiri di sini menggantikannya untuk ruang kerja ini.",
+      "environment": "Kunci dari konfigurasi server yang dipakai. Memasukkannya di sini menggantikannya."
+    },
+    "genericStep1": "Buka halaman pengembang platform dan buat aplikasi.",
+    "genericStep2": "Tambahkan alamat di bawah sebagai URL pengalihan (callback) yang diizinkan.",
+    "genericStep3": "Salin ID dan rahasia aplikasi ke kotak di bawah.",
+    "addAnother": "Tambah akun {platform} lain",
+    "leavingTitle": "Sebelum Anda ke {platform}",
+    "switchLogin": "{platform} menghubungkan akun yang sedang masuk di peramban ini. Untuk menambah akun lain, keluar dari {platform} dulu atau pakai jendela pribadi.",
+    "continueTo": "Lanjut ke {platform}",
+    "retired": "Akun ini masih memakai aplikasi yang sudah diganti.",
+    "reconnect": "Hubungkan ulang",
+    "needsHttps": "Alamat ini bukan https. Sebagian besar platform menolaknya: instalasi memerlukan alamat https publik (APP_URL).",
+    "keysFor": "Kunci aplikasi {platform}",
+    "erase": "{count, plural, =0 {Hapus juga kunci yang tersimpan.} other {Hapus juga kunci yang tersimpan. # akun harus dihubungkan lagi.}}",
+    "unreachable": "Tersimpan. Platform tidak bisa dihubungi, jadi kunci belum diperiksa.",
+    "tiktokAudited": "TikTok sudah mengaudit aplikasi ini (tanpa itu, postingan hanya terlihat oleh Anda)",
+    "youtubeApproved": "Google sudah menyetujui aplikasi ini untuk analitik YouTube",
+    "secretDiffers": "Akun yang dihubungkan dengan kunci di pengaturan server tetap memakainya, karena rahasia yang dimasukkan di sini berbeda."
+  },
+  "platformGuide": {
+    "meta": {
+      "title": "Facebook dan Instagram",
+      "step1": "Daftar sebagai pengembang dengan akun Facebook Anda, lalu tekan Create App.",
+      "step2": "Pilih use case “Manage everything on your Page” dan, untuk Instagram, “Manage messaging and content on Instagram”.",
+      "step3": "Buka Dashboard → Customize untuk tiap use case dan tambahkan izinnya. Facebook: pages_show_list, pages_read_engagement, pages_manage_posts, pages_manage_engagement, pages_manage_metadata, read_insights. Instagram: instagram_basic, instagram_content_publish, instagram_manage_comments, instagram_manage_insights, pages_show_list, pages_read_engagement.",
+      "step4": "Di Facebook Login for Business → Settings tambahkan dua alamat pengalihan ini lalu simpan: {callback}",
+      "step5": "Salin App ID dan App Secret dari App settings → Basic dan tempel di sini.",
+      "step6": "Sebelum menghubungkan orang lain, tambahkan di App roles → Roles (Tester cukup); mereka menerima undangannya.",
+      "switchLogin": "Satu kali masuk bisa memberi akses ke beberapa Halaman: centang semuanya. Untuk orang lain, keluar dari facebook.com dulu atau pakai jendela pribadi."
+    },
+    "threads": {
+      "title": "Threads",
+      "step1": "Buat aplikasi dengan use case “Access the Threads API”.",
+      "step2": "Buka Dashboard → Customize untuk use case itu dan tambahkan izin: threads_basic, threads_content_publish, threads_manage_replies, threads_read_replies, threads_manage_insights, threads_delete.",
+      "step3": "Tambahkan alamat pengalihan ini di pengaturan Threads: {callback}",
+      "step4": "Salin Threads App ID dan Threads App secret (bukan Meta App ID) dari App settings → Basic dan tempel di sini.",
+      "step5": "Tambahkan tiap profil di App roles → Roles sebagai Threads Tester; terima di Threads pada Account settings → Website permissions.",
+      "switchLogin": "Keluar dari Threads dulu, atau pakai jendela pribadi, untuk menghubungkan profil lain."
+    },
+    "x": {
+      "title": "X",
+      "step1": "Di X Developer Console buat aplikasi.",
+      "step2": "Nyalakan OAuth 2.0 (tipe Web App) dan tambahkan alamat callback ini: {callback}",
+      "step3": "Salin Client ID dan Client Secret (hanya tampil sekali) dan tempel di sini.",
+      "step4": "Beli kredit: X menagih tiap postingan (postingan dengan tautan lebih mahal).",
+      "switchLogin": "Keluar dari x.com dulu, atau pakai jendela pribadi, untuk menghubungkan akun lain."
+    },
+    "tiktok": {
+      "title": "TikTok",
+      "step1": "Ketahui dulu: tanpa audit TikTok, postingan Anda hanya terlihat oleh Anda, dan audit menolak alat untuk akun sendiri.",
+      "step2": "Di TikTok for Developers: Manage apps → Connect an app, lalu tambahkan Login Kit dan Content Posting API (Direct Post). Di Scopes tambahkan user.info.basic, user.info.profile, video.publish, video.list.",
+      "step3": "Tambahkan redirect URI ini di Login Kit (hanya https): {callback}",
+      "step4": "Untuk mencoba, pindah ke Sandbox dan tambahkan akun TikTok Anda di Target users.",
+      "step5": "Salin Client key dan Client secret lalu tempel di sini.",
+      "switchLogin": "Keluar dari tiktok.com dulu, atau pakai jendela pribadi, untuk menghubungkan akun lain."
+    },
+    "youtube": {
+      "title": "YouTube",
+      "step1": "Di Google Cloud buat proyek dan aktifkan YouTube Data API v3.",
+      "step2": "Siapkan Google Auth platform (audience External) dan tambahkan scope youtube.upload, youtube.force-ssl dan youtube.readonly.",
+      "step3": "Di Audience setel status ke In production, atau koneksinya berhenti setelah 7 hari.",
+      "step4": "Clients → Create Client → Web application, dengan redirect URI ini: {callback}",
+      "step5": "Tempel Client ID dan Client secret di sini. Peringatan Google “unverified app” wajar untuk pemakaian sendiri.",
+      "switchLogin": "Google menanyakan akun mana yang dipakai; pilih yang lain."
+    },
+    "linkedin": {
+      "title": "Halaman perusahaan LinkedIn",
+      "step1": "Ketahui dulu: hanya perusahaan terdaftar yang mendapat akses, dan LinkedIn meninjau permintaannya.",
+      "step2": "Buat aplikasi yang ditautkan ke Halaman perusahaan Anda dan minta super admin Halaman memverifikasinya.",
+      "step3": "Di Products ajukan Community Management API.",
+      "step4": "Di tab Auth tambahkan redirect URL ini: {callback}",
+      "step5": "Salin Client ID dan Client Secret dari tab Auth dan tempel di sini.",
+      "switchLogin": "Keluar dari linkedin.com dulu, atau pakai jendela pribadi, untuk menghubungkan orang lain."
+    },
+    "pinterest": {
+      "title": "Pinterest",
+      "step1": "Dengan akun bisnis Pinterest buka My apps → Connect app dan tunggu akses percobaan.",
+      "step2": "Di Manage → Configure tambahkan redirect URI ini: {callback}",
+      "step3": "Salin app ID dan app secret key lalu tempel di sini.",
+      "step4": "Pin hanya terlihat oleh Anda sampai Anda naik ke akses Standard (perlu video demo).",
+      "switchLogin": "Keluar dari pinterest.com dulu, atau pakai jendela pribadi, untuk menghubungkan akun lain."
+    },
+    "google_business": {
+      "title": "Google Business Profile",
+      "step1": "Ketahui dulu: Anda perlu profil yang terverifikasi selama 60 hari, situs web, dan persetujuan Google atas permintaan Anda.",
+      "step2": "Buat proyek Google Cloud dan kirim “Application for Basic API Access” beserta nomor proyeknya.",
+      "step3": "Setelah disetujui, aktifkan Business Profile APIs dan siapkan layar persetujuan (In production). Tambahkan scope business.manage.",
+      "step4": "Create Client → Web application dengan redirect URI ini: {callback}",
+      "step5": "Tempel Client ID dan Client secret di sini.",
+      "switchLogin": "Google menanyakan akun mana yang dipakai; pilih yang lain."
     }
   }
 }

@@ -675,7 +675,15 @@
     "failedTitle": "فشل الربط",
     "backToAccounts": "العودة إلى الحسابات الاجتماعية",
     "missingParams": "التحويل من المنصة غير مكتمل. ابدأ الربط من جديد.",
-    "expires": "اختر قبل {time}"
+    "expires": "اختر قبل {time}",
+    "alreadyConnectedTo": "متصل بالفعل بـ {brand}",
+    "brandOf": "علامة {account}",
+    "sameQuestion": "هل هذا هو الحساب نفسه «{account}» المتصل بالفعل؟",
+    "sameAnswers": {
+      "same": "نعم، هو نفسه: احتفظ بمنشوراته وإعداداته. يعود إلى «تحقق فقط» إلى أن تشغّل النشر من جديد.",
+      "separate": "لا، إنه حساب آخر"
+    },
+    "replacedNotice": "عادت هذه الحسابات إلى «تحقق فقط». ستفشل المنشورات المجدولة لها إلى أن يُشغَّل النشر المباشر من جديد."
   },
   "oauthConsent": {
     "title": "السماح لتطبيق بالوصول إلى {app}",
@@ -2977,6 +2985,138 @@
       "creator_lost_access": "فقد من أعدّه صلاحية الوصول",
       "source_removed": "حُذف المنشور الأصلي",
       "plan_limit_reached": "بلغت الخطة حدها"
+    }
+  },
+  "platformApps": {
+    "ready": "جاهز للربط",
+    "readyNoApp": "جاهز للربط. لا حاجة إلى تطبيق.",
+    "notSetUp": "تطبيق هذه المنصة لم يُعدّ بعد.",
+    "askWho": "لم يُعدّ بعد. يمكن لمالك مساحة العمل أو مديرها (بصلاحية على كل العلامات) إعداده.",
+    "connect": "ربط",
+    "setUp": "إعداد",
+    "keys": "مفاتيح التطبيق",
+    "setUpFor": "إعداد {platform}",
+    "brandFor": "العلامة للحسابات الجديدة",
+    "title": "إعداد {platform}",
+    "intro": "مرة واحدة لكل منصة: سجّل تطبيقًا هناك وأدخل مفتاحيه هنا. ثم اربط ما تشاء من الحسابات.",
+    "scope": "استخدم هذه المفاتيح لـ",
+    "scopes": {
+      "workspace": "مساحة العمل هذه فقط",
+      "installation": "التثبيت كله (كل مساحات العمل)"
+    },
+    "openConsole": "افتح صفحة مطوّري {platform}",
+    "callback": "العنوان الذي تلصقه رابط إعادة توجيه (callback)",
+    "clientId": "معرّف التطبيق (client ID)",
+    "secret": "سر التطبيق (client secret)",
+    "secretHint": "يُحفظ مشفّرًا ولا يُعرض مجددًا.",
+    "savedOn": "حُفظ في {date}. اتركه فارغًا للإبقاء عليه.",
+    "advanced": "إعدادات أخرى",
+    "version": "إصدار API",
+    "configId": "معرّف إعداد تسجيل الدخول",
+    "save": "احفظ وتحقق",
+    "checking": "جارٍ التحقق…",
+    "checked": "قبلت المنصة هذه المفاتيح.",
+    "checkLater": "حُفظ. تُفحص المفاتيح عند ربط أول حساب.",
+    "reconnectCount": "{count, plural, zero {# حساب يستخدم التطبيق القديم ويجب ربطه من جديد.} one {حساب واحد ما زال يستخدم التطبيق القديم ويجب ربطه من جديد.} two {حسابان ما زالا يستخدمان التطبيق القديم ويجب ربطهما من جديد.} few {# حسابات ما زالت تستخدم التطبيق القديم ويجب ربطها من جديد.} many {# حسابًا ما زال يستخدم التطبيق القديم ويجب ربطه من جديد.} other {# حساب ما زال يستخدم التطبيق القديم ويجب ربطه من جديد.}}",
+    "remove": "إزالة المفاتيح",
+    "removed": "أُزيلت المفاتيح",
+    "removeTitle": "إزالة مفاتيح {platform}؟",
+    "removeBody": "لن يمكن ربط حساب جديد بهذه المفاتيح. الحسابات المتصلة تستمر في العمل.",
+    "connectNow": "اربط {platform}",
+    "unknownPlatform": "لا توجد إعدادات لهذه المنصة على هذا الخادم.",
+    "sources": {
+      "workspace": "تُستخدم مفاتيح مساحة العمل هذه.",
+      "installation": "تُستخدم مفاتيح التثبيت كله. إدخال مفاتيحك هنا يحل محلها لمساحة العمل هذه.",
+      "environment": "تُستخدم مفاتيح من إعدادات الخادم. إدخالها هنا يحل محلها."
+    },
+    "genericStep1": "افتح صفحة مطوّري المنصة وأنشئ تطبيقًا.",
+    "genericStep2": "أضف العنوان أدناه ضمن روابط إعادة التوجيه (callback) المسموحة للتطبيق.",
+    "genericStep3": "انسخ معرّف التطبيق وسره في الخانتين أدناه.",
+    "addAnother": "أضف حساب {platform} آخر",
+    "leavingTitle": "قبل الانتقال إلى {platform}",
+    "switchLogin": "تربط {platform} الحساب المسجَّل دخوله في هذا المتصفح. لإضافة حساب آخر سجّل الخروج من {platform} أولًا أو استخدم نافذة خاصة.",
+    "continueTo": "المتابعة إلى {platform}",
+    "retired": "ما زال هذا الحساب يستخدم تطبيقًا استُبدل.",
+    "reconnect": "إعادة الربط",
+    "needsHttps": "هذا العنوان ليس https. ترفضه معظم المنصات: يحتاج التثبيت إلى عنوان https عام (APP_URL).",
+    "keysFor": "مفاتيح تطبيق {platform}",
+    "erase": "{count, plural, =0 {امسح المفاتيح المحفوظة أيضًا.} zero {امسح المفاتيح المحفوظة أيضًا.} one {امسح المفاتيح المحفوظة أيضًا. سيلزم ربط حساب واحد من جديد.} two {امسح المفاتيح المحفوظة أيضًا. سيلزم ربط حسابين من جديد.} few {امسح المفاتيح المحفوظة أيضًا. سيلزم ربط # حسابات من جديد.} many {امسح المفاتيح المحفوظة أيضًا. سيلزم ربط # حسابًا من جديد.} other {امسح المفاتيح المحفوظة أيضًا. سيلزم ربط # حساب من جديد.}}",
+    "unreachable": "حُفظ. تعذر الوصول إلى المنصة، فلم تُفحص المفاتيح بعد.",
+    "tiktokAudited": "دقّقت TikTok هذا التطبيق (دون ذلك لا تظهر المنشورات إلا لك)",
+    "youtubeApproved": "وافقت Google على هذا التطبيق لتحليلات YouTube",
+    "secretDiffers": "بقيت الحسابات المربوطة بمفاتيح إعدادات الخادم عليها، لأن السر المُدخل هنا مختلف."
+  },
+  "platformGuide": {
+    "meta": {
+      "title": "Facebook وInstagram",
+      "step1": "سجّل مطوّرًا بحسابك على Facebook ثم اضغط Create App.",
+      "step2": "اختر حالتي الاستخدام “Manage everything on your Page” و، لـ Instagram، “Manage messaging and content on Instagram”.",
+      "step3": "افتح Dashboard → Customize لكل حالة استخدام وأضف الأذونات. Facebook: pages_show_list, pages_read_engagement, pages_manage_posts, pages_manage_engagement, pages_manage_metadata, read_insights. Instagram: instagram_basic, instagram_content_publish, instagram_manage_comments, instagram_manage_insights, pages_show_list, pages_read_engagement.",
+      "step4": "في Facebook Login for Business → Settings أضف عنواني إعادة التوجيه هذين واحفظ: {callback}",
+      "step5": "انسخ App ID وApp Secret من App settings → Basic والصقهما هنا.",
+      "step6": "قبل ربط شخص آخر أضفه في App roles → Roles (يكفي Tester) ليقبل الدعوة.",
+      "switchLogin": "قد يمنح تسجيل دخول واحد عدة صفحات: حدّدها كلها. لشخص آخر سجّل الخروج من facebook.com أولًا أو استخدم نافذة خاصة."
+    },
+    "threads": {
+      "title": "Threads",
+      "step1": "أنشئ تطبيقًا بحالة الاستخدام «Access the Threads API».",
+      "step2": "افتح Dashboard → Customize لحالة الاستخدام وأضف الأذونات: threads_basic, threads_content_publish, threads_manage_replies, threads_read_replies, threads_manage_insights, threads_delete.",
+      "step3": "أضف عنوان إعادة التوجيه هذا في إعدادات Threads: {callback}",
+      "step4": "انسخ Threads App ID وThreads App secret (وليس Meta App ID) من App settings → Basic والصقهما هنا.",
+      "step5": "أضف كل ملف شخصي في App roles → Roles بصفة Threads Tester، واقبل في Threads من Account settings → Website permissions.",
+      "switchLogin": "لربط ملف شخصي آخر سجّل الخروج من Threads أولًا أو استخدم نافذة خاصة."
+    },
+    "x": {
+      "title": "X",
+      "step1": "أنشئ تطبيقًا في X Developer Console.",
+      "step2": "شغّل OAuth 2.0 (نوع Web App) وأضف عنوان callback هذا: {callback}",
+      "step3": "انسخ Client ID وClient Secret (يظهر مرة واحدة) والصقهما هنا.",
+      "step4": "اشترِ رصيدًا: تحاسب X على كل منشور (المنشور ذو الرابط أغلى).",
+      "switchLogin": "لربط حساب آخر سجّل الخروج من x.com أولًا أو استخدم نافذة خاصة."
+    },
+    "tiktok": {
+      "title": "TikTok",
+      "step1": "اعلم أولًا: دون تدقيق TikTok لا تظهر منشوراتك إلا لك، والتدقيق يرفض الأدوات المخصصة لحساباتك أنت.",
+      "step2": "في TikTok for Developers: Manage apps → Connect an app ثم أضف Login Kit وContent Posting API (Direct Post). تحت Scopes أضف user.info.basic, user.info.profile, video.publish, video.list.",
+      "step3": "أضف redirect URI هذا في Login Kit (https فقط): {callback}",
+      "step4": "للتجربة انتقل إلى Sandbox وأضف حساب TikTok الخاص بك في Target users.",
+      "step5": "انسخ Client key وClient secret والصقهما هنا.",
+      "switchLogin": "لربط حساب آخر سجّل الخروج من tiktok.com أولًا أو استخدم نافذة خاصة."
+    },
+    "youtube": {
+      "title": "YouTube",
+      "step1": "في Google Cloud أنشئ مشروعًا وفعّل YouTube Data API v3.",
+      "step2": "أعدّ Google Auth platform (الجمهور External) وأضف النطاقات youtube.upload وyoutube.force-ssl وyoutube.readonly.",
+      "step3": "تحت Audience اضبط الحالة على In production وإلا توقف الاتصال بعد 7 أيام.",
+      "step4": "Clients → Create Client → Web application مع redirect URI هذا: {callback}",
+      "step5": "الصق Client ID وClient secret هنا. تحذير Google «unverified app» متوقع لاستخدامك الخاص.",
+      "switchLogin": "تسألك Google أي حساب تستخدم؛ اختر الآخر."
+    },
+    "linkedin": {
+      "title": "صفحة شركة على LinkedIn",
+      "step1": "اعلم أولًا: لا تحصل على الوصول إلا الشركات المسجلة، وتراجع LinkedIn الطلب.",
+      "step2": "أنشئ تطبيقًا مرتبطًا بصفحة شركتك ودع المشرف الأعلى للصفحة يتحقق منه.",
+      "step3": "تحت Products اطلب Community Management API.",
+      "step4": "في تبويب Auth أضف redirect URL هذا: {callback}",
+      "step5": "انسخ Client ID وClient Secret من تبويب Auth والصقهما هنا.",
+      "switchLogin": "لربط شخص آخر سجّل الخروج من linkedin.com أولًا أو استخدم نافذة خاصة."
+    },
+    "pinterest": {
+      "title": "Pinterest",
+      "step1": "بحساب أعمال على Pinterest افتح My apps → Connect app وانتظر الوصول التجريبي.",
+      "step2": "تحت Manage → Configure أضف redirect URI هذا: {callback}",
+      "step3": "انسخ app ID وapp secret key والصقهما هنا.",
+      "step4": "تبقى المنشورات المثبتة (Pins) مرئية لك فقط حتى ترتقي إلى وصول Standard (يلزم عرض فيديو).",
+      "switchLogin": "لربط حساب آخر سجّل الخروج من pinterest.com أولًا أو استخدم نافذة خاصة."
+    },
+    "google_business": {
+      "title": "Google Business Profile",
+      "step1": "اعلم أولًا: تحتاج إلى ملف مُتحقق منه منذ 60 يومًا وموقع إلكتروني وموافقة Google على طلبك.",
+      "step2": "أنشئ مشروع Google Cloud وأرسل «Application for Basic API Access» مع رقم المشروع.",
+      "step3": "بعد الموافقة فعّل Business Profile APIs وأعدّ شاشة الموافقة (In production). أضف النطاق business.manage.",
+      "step4": "Create Client → Web application مع redirect URI هذا: {callback}",
+      "step5": "الصق Client ID وClient secret هنا.",
+      "switchLogin": "تسألك Google أي حساب تستخدم؛ اختر الآخر."
     }
   }
 }
