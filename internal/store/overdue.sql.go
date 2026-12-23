@@ -7,13 +7,18 @@ package store
 
 import (
 	"context"
+	"time"
 
 	"github.com/google/uuid"
 )
 
 const claimHeldOverdueTargets = `-- name: ClaimHeldOverdueTargets :many
-UPDATE post_targets SET overdue_notified_at = now()
-WHERE status = 'PAUSED' AND status_reason_code = 'overdue_needs_decision' AND overdue_notified_at IS NULL
+UPDATE post_targets SET overdue_reminders = CASE WHEN overdue_notified_at IS NULL THEN 0 ELSE overdue_reminders + 1 END,
+  overdue_notified_at = $1::timestamptz
+WHERE status = 'PAUSED' AND status_reason_code = 'overdue_needs_decision'
+  AND (overdue_notified_at IS NULL
+    OR (overdue_reminders = 0 AND overdue_notified_at <= $1::timestamptz - make_interval(days => 2))
+    OR overdue_notified_at <= $1::timestamptz - make_interval(days => 7))
 RETURNING workspace_id, brand_id
 `
 
@@ -22,8 +27,9 @@ type ClaimHeldOverdueTargetsRow struct {
 	BrandID     uuid.UUID `json:"brand_id"`
 }
 
-func (q *Queries) ClaimHeldOverdueTargets(ctx context.Context) ([]ClaimHeldOverdueTargetsRow, error) {
-	rows, err := q.db.Query(ctx, claimHeldOverdueTargets)
+// Waiting targets to tell about: new ones at once, then after two days, then every week.
+func (q *Queries) ClaimHeldOverdueTargets(ctx context.Context, atTime time.Time) ([]ClaimHeldOverdueTargetsRow, error) {
+	rows, err := q.db.Query(ctx, claimHeldOverdueTargets, atTime)
 	if err != nil {
 		return nil, err
 	}
@@ -44,7 +50,7 @@ func (q *Queries) ClaimHeldOverdueTargets(ctx context.Context) ([]ClaimHeldOverd
 
 const resetOverdueNotice = `-- name: ResetOverdueNotice :exec
 
-UPDATE post_targets SET overdue_notified_at = NULL WHERE id = $1
+UPDATE post_targets SET overdue_notified_at = NULL, overdue_reminders = 0 WHERE id = $1
 `
 
 // Posts that are too late to go out by themselves.

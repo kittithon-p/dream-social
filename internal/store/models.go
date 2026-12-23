@@ -756,6 +756,7 @@ type PostTarget struct {
 	StatusReasonParams   json.RawMessage `json:"status_reason_params"`
 	OverdueNotifiedAt    *time.Time      `json:"overdue_notified_at"`
 	RemovedAt            *time.Time      `json:"removed_at"`
+	OverdueReminders     int32           `json:"overdue_reminders"`
 }
 
 type PostVersion struct {

@@ -2,6 +2,7 @@ package publishing
 
 import (
 	"testing"
+	"time"
 
 	"github.com/kittithon-p/dream-social/internal/notify"
 	"github.com/kittithon-p/dream-social/internal/social"
@@ -122,4 +123,37 @@ func TestAPostMoreThanADayLateWaitsForAPerson(t *testing.T) {
 		t.Fatal(err)
 	}
 	held(fourth.Targets[0].ID)
+}
+
+// A post nobody decides about is told again after two days, then weekly, and not in between.
+func TestAWaitingPostIsRemindedAfterTwoDaysThenWeekly(t *testing.T) {
+	now := time.Now()
+	e := newEnv(t, Options{Now: func() time.Time { return now }})
+	e.deps.Notifier = notify.New(e.f.Pool, e.keys, "http://app.test", true)
+	e.eng = e.restart()
+	acct := e.account(social.Mock, "validate_only")
+	p := e.f.Post(t, e.spec(acct))
+	if err := e.q.SetTargetStatus(e.ctx, store.SetTargetStatusParams{Status: StatusPaused, StatusReasonCode: strPtr(reasonOverdue), ID: p.Targets[0].ID}); err != nil {
+		t.Fatal(err)
+	}
+	told := func(after time.Duration) int {
+		now = now.Add(after)
+		if err := e.eng.NotifyOverdue(e.ctx); err != nil {
+			t.Fatal(err)
+		}
+		var n int
+		if err := e.f.Pool.QueryRow(e.ctx, "SELECT overdue_reminders + (overdue_notified_at IS NOT NULL)::int FROM post_targets WHERE id = $1", p.Targets[0].ID).Scan(&n); err != nil {
+			t.Fatal(err)
+		}
+		return n
+	}
+	day := 24 * time.Hour
+	for _, step := range []struct {
+		after time.Duration
+		want  int
+	}{{0, 1}, {day, 1}, {day + time.Minute, 2}, {3 * day, 2}, {4*day + time.Minute, 3}, {7*day + time.Minute, 4}} {
+		if got := told(step.after); got != step.want {
+			t.Fatalf("after %s: told %d times, want %d", step.after, got, step.want)
+		}
+	}
 }

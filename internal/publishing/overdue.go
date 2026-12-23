@@ -80,7 +80,7 @@ func (e *Engine) NotifyOverdue(ctx context.Context) error {
 	}
 	return pgx.BeginFunc(ctx, e.pool, func(tx pgx.Tx) error {
 		q := store.New(tx)
-		rows, err := q.ClaimHeldOverdueTargets(ctx)
+		rows, err := q.ClaimHeldOverdueTargets(ctx, e.now().UTC())
 		if err != nil {
 			return err
 		}
