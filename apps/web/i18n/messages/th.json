@@ -3031,24 +3031,27 @@
     "switchLogin": "{platform} จะเชื่อมต่อบัญชีที่เบราว์เซอร์นี้ล็อกอินอยู่ ถ้าจะเพิ่มบัญชีอื่น ให้ออกจากระบบ {platform} ก่อน หรือใช้หน้าต่างส่วนตัว",
     "continueTo": "ไปต่อที่ {platform}",
     "retired": "บัญชีนี้ยังใช้แอปที่ถูกเปลี่ยนแล้ว",
-    "reconnect": "เชื่อมต่อใหม่"
+    "reconnect": "เชื่อมต่อใหม่",
+    "needsHttps": "ที่อยู่นี้ไม่ใช่ https แพลตฟอร์มส่วนใหญ่จะไม่รับ ระบบต้องมีที่อยู่ https สาธารณะ (APP_URL)"
   },
   "platformGuide": {
     "meta": {
       "title": "Facebook และ Instagram",
       "step1": "ลงทะเบียนนักพัฒนาด้วยบัญชี Facebook แล้วกด Create App",
       "step2": "เลือก use case “Manage everything on your Page” และถ้าใช้ Instagram เลือก “Manage messaging and content on Instagram” ด้วย",
-      "step3": "ที่ Facebook Login for Business → Settings เพิ่ม redirect สองที่อยู่นี้แล้วบันทึก: {callback}",
-      "step4": "คัดลอก App ID และ App Secret จาก App settings → Basic มาวางที่นี่",
-      "step5": "ก่อนเชื่อมบัญชีของคนอื่น เพิ่มเขาที่ App roles → Roles (Tester ก็พอ) แล้วให้เขากดรับคำเชิญ",
+      "step3": "เปิด Dashboard → Customize ของแต่ละ use case แล้วเพิ่มสิทธิ์ Facebook: pages_show_list, pages_read_engagement, pages_manage_posts, pages_manage_engagement, pages_manage_metadata, read_insights · Instagram: instagram_basic, instagram_content_publish, instagram_manage_comments, instagram_manage_insights, pages_show_list, pages_read_engagement",
+      "step4": "ที่ Facebook Login for Business → Settings เพิ่ม redirect สองที่อยู่นี้แล้วบันทึก: {callback}",
+      "step5": "คัดลอก App ID และ App Secret จาก App settings → Basic มาวางที่นี่",
+      "step6": "ก่อนเชื่อมบัญชีของคนอื่น เพิ่มเขาที่ App roles → Roles (Tester ก็พอ) แล้วให้เขากดรับคำเชิญ",
       "switchLogin": "เข้าสู่ระบบครั้งเดียวเลือกได้หลายเพจ ติ๊กให้ครบ ถ้าเป็นอีกคน ให้ออกจาก facebook.com ก่อน หรือใช้หน้าต่างส่วนตัว"
     },
     "threads": {
       "title": "Threads",
       "step1": "สร้างแอปด้วย use case “Access the Threads API”",
-      "step2": "เพิ่ม redirect address นี้ในการตั้งค่า Threads: {callback}",
-      "step3": "คัดลอก Threads App ID และ Threads App secret (ไม่ใช่ Meta App ID) จาก App settings → Basic มาวางที่นี่",
-      "step4": "เพิ่มแต่ละโปรไฟล์ที่ App roles → Roles เป็น Threads Tester แล้วกดรับใน Threads ที่ Account settings → Website permissions",
+      "step2": "เปิด Dashboard → Customize ของ use case แล้วเพิ่มสิทธิ์: threads_basic, threads_content_publish, threads_manage_replies, threads_read_replies, threads_manage_insights, threads_delete",
+      "step3": "เพิ่ม redirect address นี้ในการตั้งค่า Threads: {callback}",
+      "step4": "คัดลอก Threads App ID และ Threads App secret (ไม่ใช่ Meta App ID) จาก App settings → Basic มาวางที่นี่",
+      "step5": "เพิ่มแต่ละโปรไฟล์ที่ App roles → Roles เป็น Threads Tester แล้วกดรับใน Threads ที่ Account settings → Website permissions",
       "switchLogin": "ออกจาก Threads ก่อน หรือใช้หน้าต่างส่วนตัว เพื่อเชื่อมอีกโปรไฟล์"
     },
     "x": {
@@ -3062,7 +3065,7 @@
     "tiktok": {
       "title": "TikTok",
       "step1": "ทราบก่อน: ถ้าไม่ผ่าน audit ของ TikTok โพสต์จะเห็นได้แค่คุณ และ audit ไม่รับเครื่องมือสำหรับบัญชีของตัวเอง",
-      "step2": "ที่ TikTok for Developers: Manage apps → Connect an app แล้วเพิ่ม Login Kit และ Content Posting API (Direct Post)",
+      "step2": "ที่ TikTok for Developers: Manage apps → Connect an app แล้วเพิ่ม Login Kit และ Content Posting API (Direct Post) ที่ Scopes เพิ่ม user.info.basic, user.info.profile, video.publish, video.list",
       "step3": "เพิ่ม redirect URI นี้ใน Login Kit (https เท่านั้น): {callback}",
       "step4": "ทดลองโดยสลับเป็น Sandbox แล้วเพิ่มบัญชี TikTok ของคุณที่ Target users",
       "step5": "คัดลอก Client key และ Client secret มาวางที่นี่",
@@ -3098,7 +3101,7 @@
       "title": "Google Business Profile",
       "step1": "ทราบก่อน: ต้องมีโปรไฟล์ที่ยืนยันแล้ว 60 วัน มีเว็บไซต์ และ Google ต้องอนุมัติคำขอ",
       "step2": "สร้างโปรเจกต์ Google Cloud แล้วส่ง “Application for Basic API Access” พร้อม project number",
-      "step3": "เมื่ออนุมัติแล้ว เปิดใช้ Business Profile APIs และตั้งหน้าขออนุญาต (In production)",
+      "step3": "เมื่ออนุมัติแล้ว เปิดใช้ Business Profile APIs และตั้งหน้าขออนุญาต (In production) เพิ่ม scope business.manage",
       "step4": "Create Client → Web application ใส่ redirect URI นี้: {callback}",
       "step5": "วาง Client ID และ Client secret ที่นี่",
       "switchLogin": "Google จะถามให้เลือกบัญชี เลือกอีกบัญชีหนึ่ง"

@@ -34,6 +34,27 @@ export function useGuide(family: string): { title: string | null; steps: string[
   return { title: guide?.title ?? null, steps: steps.length > 0 ? steps : [t(dict.platformApps.genericStep1), dict.platformApps.genericStep2, dict.platformApps.genericStep3], switchLogin: guide?.switchLogin ?? null }
 }
 
+/** The addresses the platform sends people back to, each with its copy button. */
+function Callbacks({ uris }: { uris: readonly string[] }) {
+  const { dict } = useI18n()
+  return (
+    <div className="mt-2 grid gap-2">
+      {uris.map((uri) => (
+        <div key={uri} className="grid gap-1">
+          <span className="text-xs font-medium">{dict.platformApps.callback}</span>
+          <div className="flex items-start gap-2">
+            <code dir="ltr" className="min-w-0 flex-1 rounded bg-muted px-2 py-1.5 font-mono text-xs break-all">
+              {uri}
+            </code>
+            <CopyButton value={uri} />
+          </div>
+        </div>
+      ))}
+      {uris.some((uri) => !uri.startsWith('https://')) ? <p className="text-xs text-warning-subtle-foreground">{dict.platformApps.needsHttps}</p> : null}
+    </div>
+  )
+}
+
 /** Guided entry of the keys of a platform app: what to do there, the address to paste, the two keys, check, connect. */
 export function SetupAppDialog({ family, onClose, onConnect, connectName }: { family: string | null; onClose: () => void; onConnect?: () => void; connectName?: string }) {
   return (
@@ -70,18 +91,28 @@ function Setup({ family, onClose, onConnect, connectName }: { family: string; on
           ))}
         </fieldset>
       ) : null}
-      <ol className="list-decimal space-y-1.5 ps-5 text-sm">
-        {guide.steps.map((step, index) => (
-          // A step may name the address to paste: Meta's one app takes both of its two.
-          <li key={index} className="break-words">{step.replace('{callback}', app?.redirect_uris.join('  ') || '…')}</li>
-        ))}
-      </ol>
       {CONSOLE_URLS[family] ? (
         <a href={CONSOLE_URLS[family]} target="_blank" rel="noopener noreferrer" className={buttonVariants({ variant: 'outline', size: 'sm', className: 'w-fit' })}>
           <ExternalLink aria-hidden />
           {t(copy.openConsole, { platform: name })}
         </a>
       ) : null}
+      {/* The address to paste belongs to the step that asks for it; a platform whose steps do not name it gets it after. */}
+      <ol className="list-decimal space-y-2 ps-5 text-sm">
+        {guide.steps.map((step, index) => (
+          <li key={index} className="break-words">
+            {step.includes('{callback}') ? (
+              <>
+                {step.replace(/[:：]?\s*\{callback\}/, '')}
+                {app ? <Callbacks uris={app.redirect_uris} /> : null}
+              </>
+            ) : (
+              step
+            )}
+          </li>
+        ))}
+      </ol>
+      {app && !guide.steps.some((step) => step.includes('{callback}')) ? <Callbacks uris={app.redirect_uris} /> : null}
       {query.isPending ? (
         <LoadingState rows={3} />
       ) : query.isError ? (
@@ -148,17 +179,6 @@ function KeysForm({ app, scope, name, connectName, onClose, onConnect }: { app: 
       }}
     >
       {inUse ? <p className="rounded-md border border-border bg-muted/40 px-3 py-2 text-sm">{inUse}</p> : null}
-      {app.redirect_uris.map((uri) => (
-        <div key={uri} className="grid gap-1">
-          <span className="text-sm font-medium">{copy.callback}</span>
-          <div className="flex items-start gap-2">
-            <code dir="ltr" className="min-w-0 flex-1 rounded bg-muted px-2 py-1.5 font-mono text-xs break-all">
-              {uri}
-            </code>
-            <CopyButton value={uri} />
-          </div>
-        </div>
-      ))}
       <div className="grid gap-1.5">
         <Label htmlFor={`${id}-client`}>{copy.clientId}</Label>
         <Input id={`${id}-client`} dir="ltr" autoComplete="off" spellCheck={false} value={clientId} required onChange={(event) => setClientId(event.target.value)} />

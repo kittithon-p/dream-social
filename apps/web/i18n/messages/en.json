@@ -3031,24 +3031,27 @@
     "switchLogin": "{platform} connects the account this browser is signed in to. To add another one, sign out of {platform} first, or use a private window.",
     "continueTo": "Continue to {platform}",
     "retired": "This account still uses an app that was replaced.",
-    "reconnect": "Reconnect"
+    "reconnect": "Reconnect",
+    "needsHttps": "This address is not https. Most platforms refuse it: the installation needs a public https address (APP_URL)."
   },
   "platformGuide": {
     "meta": {
       "title": "Facebook and Instagram",
       "step1": "Register as a developer with your Facebook account, then press Create App.",
       "step2": "Choose the use cases “Manage everything on your Page” and, for Instagram, “Manage messaging and content on Instagram”.",
-      "step3": "In Facebook Login for Business → Settings add these two redirect addresses and save: {callback}",
-      "step4": "Copy the App ID and App Secret from App settings → Basic and paste them here.",
-      "step5": "Before connecting another person, add them under App roles → Roles (Tester is enough); they accept the invitation.",
+      "step3": "Open Dashboard → Customize for each use case and add the permissions. Facebook: pages_show_list, pages_read_engagement, pages_manage_posts, pages_manage_engagement, pages_manage_metadata, read_insights. Instagram: instagram_basic, instagram_content_publish, instagram_manage_comments, instagram_manage_insights, pages_show_list, pages_read_engagement.",
+      "step4": "In Facebook Login for Business → Settings add these two redirect addresses and save: {callback}",
+      "step5": "Copy the App ID and App Secret from App settings → Basic and paste them here.",
+      "step6": "Before connecting another person, add them under App roles → Roles (Tester is enough); they accept the invitation.",
       "switchLogin": "One sign-in can grant several Pages: tick them all. For another person, sign out of facebook.com first or use a private window."
     },
     "threads": {
       "title": "Threads",
       "step1": "Create an app with the use case “Access the Threads API”.",
-      "step2": "Add this redirect address in the Threads settings: {callback}",
-      "step3": "Copy the Threads App ID and Threads App secret (not the Meta App ID) from App settings → Basic and paste them here.",
-      "step4": "Add each profile under App roles → Roles as Threads Tester; accept in Threads under Account settings → Website permissions.",
+      "step2": "Open Dashboard → Customize for the use case and add the permissions: threads_basic, threads_content_publish, threads_manage_replies, threads_read_replies, threads_manage_insights, threads_delete.",
+      "step3": "Add this redirect address in the Threads settings: {callback}",
+      "step4": "Copy the Threads App ID and Threads App secret (not the Meta App ID) from App settings → Basic and paste them here.",
+      "step5": "Add each profile under App roles → Roles as Threads Tester; accept in Threads under Account settings → Website permissions.",
       "switchLogin": "Sign out of Threads first, or use a private window, to connect another profile."
     },
     "x": {
@@ -3062,7 +3065,7 @@
     "tiktok": {
       "title": "TikTok",
       "step1": "Know first: without TikTok’s audit your posts are visible only to you, and the audit rejects tools for your own accounts.",
-      "step2": "At TikTok for Developers: Manage apps → Connect an app, then add Login Kit and Content Posting API (Direct Post).",
+      "step2": "At TikTok for Developers: Manage apps → Connect an app, then add Login Kit and Content Posting API (Direct Post). Under Scopes add user.info.basic, user.info.profile, video.publish, video.list.",
       "step3": "Add this redirect URI in Login Kit (https only): {callback}",
       "step4": "To try it, switch to Sandbox and add your TikTok account under Target users.",
       "step5": "Copy the Client key and Client secret and paste them here.",
@@ -3098,7 +3101,7 @@
       "title": "Google Business Profile",
       "step1": "Know first: you need a profile verified for 60 days, a website, and Google’s approval of your request.",
       "step2": "Create a Google Cloud project and send “Application for Basic API Access” with its project number.",
-      "step3": "After approval enable the Business Profile APIs and set up the consent screen (In production).",
+      "step3": "After approval enable the Business Profile APIs and set up the consent screen (In production). Add the scope business.manage.",
       "step4": "Create Client → Web application with this redirect URI: {callback}",
       "step5": "Paste the Client ID and Client secret here.",
       "switchLogin": "Google asks which account to use; choose the other one."
