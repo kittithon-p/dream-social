@@ -1,6 +1,6 @@
 # Requirements status
 
-Audit of `docs/FUNCTIONAL_REQUIREMENTS.md` (every FR number) and `docs/requirements/MASTER_PROMPT.md` sections 5 to 16 against the code, first audited 2026-12-22 and updated 2026-12-23 to `main` at 0049fd4.
+Audit of `docs/FUNCTIONAL_REQUIREMENTS.md` (every FR number) and `docs/requirements/MASTER_PROMPT.md` sections 5 to 16 against the code, first audited 2026-12-22 and updated 2026-12-23 to `main` at 969a9fc.
 
 States: **done** · **done with stubs** (works, but the outside service was only ever a stub or a mock: no real platform, AI provider, Stripe or Google call) · **partly** · **missing** · **left out** (on purpose).
 

@@ -23,7 +23,7 @@ python3 scripts/recovery/run.py . down
 
 ## Results
 
-Final run on 2026-12-23 with images built from commit `af866be`.
+Final run on 2026-12-23 with images built from commit `5810e3e`.
 
 | Fault | Result |
 |---|---|
@@ -35,7 +35,7 @@ Final run on 2026-12-23 with images built from commit `af866be`.
 | Encryption key added, made active, `api keys rotate`, old key removed, with posts scheduled | Everything re-encrypted, nothing left; posts scheduled before and after the change published once |
 | Database clock 5 minutes ahead, and 5 minutes behind, with posts due | All published once |
 
-Earlier runs, on images built from `1352b4c` and the first fixes on it, also covered a full PostgreSQL data disk for 75 s (all published once after space was freed; the log says "no space left" while `/readyz` stays OK) and network cuts of about 75 s to Redis, PostgreSQL and the platform (all published once). They were not repeated in the final run.
+Earlier runs, on images built from `1ac5ca9` and the first fixes on it, also covered a full PostgreSQL data disk for 75 s (all published once after space was freed; the log says "no space left" while `/readyz` stays OK) and network cuts of about 75 s to Redis, PostgreSQL and the platform (all published once). They were not repeated in the final run.
 
 ### Two entries in the working files of the earlier runs
 
