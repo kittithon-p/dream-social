@@ -13,13 +13,13 @@ updates:
     ignore:
       # The types must describe the Node.js we ship (24): move both together.
       - dependency-name: "@types/node"
-        update-types: [version-update:semver-major]
+        update-types: ["version-update:semver-major"]
       # Wait for eslint-config-next: its plugins (react, jsx-a11y, import) do not declare ESLint 10, and
       # typescript-eslint does not run on TypeScript 7. Remove these two when a release says otherwise.
       - dependency-name: eslint
-        update-types: [version-update:semver-major]
+        update-types: ["version-update:semver-major"]
       - dependency-name: typescript
-        update-types: [version-update:semver-major]
+        update-types: ["version-update:semver-major"]
   - package-ecosystem: github-actions
     directory: /
     schedule: {interval: weekly}
@@ -33,7 +33,7 @@ updates:
     ignore:
       # Node.js moves on purpose, to the next long-term support release.
       - dependency-name: node
-        update-types: [version-update:semver-major]
+        update-types: ["version-update:semver-major"]
   - package-ecosystem: docker-compose
     directory: /
     schedule: {interval: weekly}
@@ -43,8 +43,8 @@ updates:
       # A new PostgreSQL major version cannot read the data of the old one: every installation has to move its data by
       # hand (docs/DEPLOYMENT.md, "A new PostgreSQL major version"). It is never a simple update.
       - dependency-name: postgres
-        update-types: [version-update:semver-major]
+        update-types: ["version-update:semver-major"]
       # Redis keeps queued work in its own files; a new major version can write them in a form the old one cannot read,
       # so there is no going back. Move on purpose, after reading its release notes.
       - dependency-name: redis
-        update-types: [version-update:semver-major]
+        update-types: ["version-update:semver-major"]
