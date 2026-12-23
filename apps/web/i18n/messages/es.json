@@ -959,7 +959,8 @@
       "info": "Información",
       "warning": "Aviso",
       "critical": "Crítica"
-    }
+    },
+    "seeAll": "Ver todas"
   },
   "dashboardWidgets": {
     "todayCount": "{count, plural, one {# destino hoy} other {# destinos hoy}}",
@@ -1242,7 +1243,8 @@
       "workspace_apps_off": "Esta instalación no permite que los espacios de trabajo usen sus propias aplicaciones. Pregunta a quien la administra.",
       "account_maybe_same": "Parece ser «{name}», conectada antes con otra aplicación. Indica si es la misma cuenta.",
       "account_maybe_same_hidden": "Puede que esta cuenta ya esté conectada en una marca que no puedes ver. Pide a alguien con acceso a todas las marcas que la conecte.",
-      "series_limit": "Esta marca ya tiene {max} publicaciones recurrentes con fechas pendientes. Detén una primero."
+      "series_limit": "Esta marca ya tiene {max} publicaciones recurrentes con fechas pendientes. Detén una primero.",
+      "preference_locked": "Esta notificación no se puede desactivar."
     },
     "google": {
       "google_disabled": "El acceso con Google no está activado.",
@@ -2000,7 +2002,9 @@
     "brand": "Marca",
     "newBrand": "Nueva marca",
     "connectAccount": "Conectar cuenta",
-    "verifyRegistration": "Termina de crear tu cuenta"
+    "verifyRegistration": "Termina de crear tu cuenta",
+    "notifications": "Notificaciones",
+    "unsubscribe": "Darse de baja"
   },
   "errorPage": {
     "title": "Ha ocurrido algo inesperado"
@@ -2742,7 +2746,8 @@
       "storage": "Almacenamiento de archivos",
       "backup": "Copias de seguridad",
       "worker": "Proceso de publicación",
-      "publishing": "Publicación en plataformas reales"
+      "publishing": "Publicación en plataformas reales",
+      "media_policy": "Política de seguridad de contenidos multimedia"
     },
     "codes": {
       "ok": "No hay nada que hacer.",
@@ -2759,7 +2764,8 @@
       "not_running": "No hay ningún proceso en marcha, así que no se publicará nada.",
       "unreachable": "No se pudo comprobar la cola del proceso.",
       "test_only": "La publicación en plataformas reales está desactivada. Solo publican las cuentas de prueba.",
-      "test_accounts_allowed": "Las cuentas de prueba están permitidas en un servidor de producción."
+      "test_accounts_allowed": "Las cuentas de prueba están permitidas en un servidor de producción.",
+      "media_origins_open": "CSP_MEDIA_ORIGINS no está definido, así que las imágenes y los vídeos pueden cargarse desde cualquier sitio https. Indica ahí la dirección de tu almacenamiento."
     },
     "lastBackup": "Última copia",
     "platforms": "Aplicaciones de las plataformas",
@@ -3120,5 +3126,94 @@
       "step5": "Pega aquí Client ID y Client secret.",
       "switchLogin": "Google pregunta qué cuenta usar; elige la otra."
     }
+  },
+  "noticeKinds": {
+    "approval_waiting": {
+      "title": "Esperando aprobación",
+      "hint": "Una publicación espera tu revisión."
+    },
+    "approval_decided": {
+      "title": "Aprobación decidida",
+      "hint": "Tu publicación se aprobó, se rechazó o se devolvió."
+    },
+    "post_published": {
+      "title": "Publicación enviada",
+      "hint": "Una publicación ha salido."
+    },
+    "post_problem": {
+      "title": "Problema con una publicación",
+      "hint": "Una publicación falló o no se conoce su resultado."
+    },
+    "decision_needed": {
+      "title": "Hace falta tu decisión",
+      "hint": "Algo espera hasta que una persona decida."
+    },
+    "account": {
+      "title": "Cuentas sociales",
+      "hint": "Hay que volver a conectar una cuenta o se comporta de forma inusual."
+    },
+    "emergency_stop": {
+      "title": "Parada de emergencia",
+      "hint": "Se detuvo toda la publicación."
+    },
+    "queue": {
+      "title": "Cola",
+      "hint": "La cola se pausó o se reanudó."
+    },
+    "budget": {
+      "title": "Presupuesto",
+      "hint": "El gasto en IA o plataformas está cerca del límite o lo ha superado."
+    },
+    "automation": {
+      "title": "Automatización",
+      "hint": "Una regla tuvo un problema o informa de algo."
+    },
+    "billing": {
+      "title": "Facturación",
+      "hint": "Pagos y tu plan."
+    },
+    "security": {
+      "title": "Seguridad",
+      "hint": "Inicios de sesión, claves y otros asuntos de seguridad."
+    }
+  },
+  "noticesPage": {
+    "subtitle": "Todo lo que se te ha comunicado en este espacio de trabajo.",
+    "preferences": "Ajustes de notificaciones",
+    "show": "Mostrar",
+    "all": "Todas",
+    "kind": "Tipo",
+    "allKinds": "Todos los tipos",
+    "noneForFilter": "Nada coincide con este filtro"
+  },
+  "noticePreferences": {
+    "title": "De qué quieres que te avisemos",
+    "intro": "Para cada tipo, elige si aparece en la aplicación y si se envía un correo. Son tus ajustes personales para este espacio de trabajo.",
+    "inApp": "En la aplicación",
+    "inAppFor": "Mostrar en la aplicación: {kind}",
+    "emailFor": "Correo: {kind}",
+    "email": {
+      "now": "Correo al momento",
+      "digest": "En el resumen diario",
+      "off": "Sin correo"
+    },
+    "locked": "Siempre activado.",
+    "noEmail": "Este servidor no puede enviar correo, así que solo hay avisos en la aplicación.",
+    "digest": "Resumen diario",
+    "digestEnabled": "Enviarme un resumen diario por correo",
+    "hour": "Enviar a las",
+    "zone": "Las horas están en {zone}.",
+    "changeZone": "Cambiar la zona horaria",
+    "saved": "Ajustes de notificaciones guardados"
+  },
+  "unsubscribe": {
+    "title": "¿Detener el resumen diario?",
+    "body": "Dejarás de recibir el correo diario de este espacio de trabajo. Los correos urgentes y los avisos en la aplicación no cambian.",
+    "confirm": "Detener el resumen diario",
+    "doneTitle": "El resumen diario está detenido",
+    "doneBody": "No habrá más correos diarios de {workspace}. Puedes volver a activarlos en tus ajustes de notificaciones.",
+    "invalidTitle": "Este enlace no funciona",
+    "invalidBody": "Puede estar incompleto o ser demasiado antiguo. Puedes cambiarlo en tus ajustes de notificaciones tras iniciar sesión.",
+    "settings": "Ajustes de notificaciones"
   }
 }

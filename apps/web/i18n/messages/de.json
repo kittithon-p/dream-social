@@ -959,7 +959,8 @@
       "info": "Info",
       "warning": "Warnung",
       "critical": "Kritisch"
-    }
+    },
+    "seeAll": "Alle anzeigen"
   },
   "dashboardWidgets": {
     "todayCount": "{count, plural, one {# Ziel heute} other {# Ziele heute}}",
@@ -1242,7 +1243,8 @@
       "workspace_apps_off": "Diese Installation erlaubt Arbeitsbereichen keine eigenen Plattform-Apps. Fragen Sie die Person, die sie betreibt.",
       "account_maybe_same": "Das sieht nach „{name}“ aus, früher über eine andere App verbunden. Geben Sie an, ob es dasselbe Konto ist.",
       "account_maybe_same_hidden": "Dieses Konto ist vielleicht schon in einer Marke verbunden, die Sie nicht sehen. Bitten Sie jemanden mit Zugriff auf alle Marken, es zu verbinden.",
-      "series_limit": "Diese Marke hat bereits {max} wiederkehrende Beiträge mit ausstehenden Terminen. Beenden Sie zuerst einen."
+      "series_limit": "Diese Marke hat bereits {max} wiederkehrende Beiträge mit ausstehenden Terminen. Beenden Sie zuerst einen.",
+      "preference_locked": "Diese Benachrichtigung kann nicht abgeschaltet werden."
     },
     "google": {
       "google_disabled": "Die Google-Anmeldung ist nicht aktiviert.",
@@ -2000,7 +2002,9 @@
     "brand": "Marke",
     "newBrand": "Neue Marke",
     "connectAccount": "Konto verbinden",
-    "verifyRegistration": "Konto fertig anlegen"
+    "verifyRegistration": "Konto fertig anlegen",
+    "notifications": "Benachrichtigungen",
+    "unsubscribe": "Abmelden"
   },
   "errorPage": {
     "title": "Etwas Unerwartetes ist passiert"
@@ -2742,7 +2746,8 @@
       "storage": "Medienspeicher",
       "backup": "Sicherungen",
       "worker": "Veröffentlichungsprozess",
-      "publishing": "Veröffentlichung auf echten Plattformen"
+      "publishing": "Veröffentlichung auf echten Plattformen",
+      "media_policy": "Sicherheitsrichtlinie für Medien"
     },
     "codes": {
       "ok": "Nichts zu tun.",
@@ -2759,7 +2764,8 @@
       "not_running": "Kein Prozess läuft, deshalb wird nichts veröffentlicht.",
       "unreachable": "Die Warteschlange des Prozesses konnte nicht geprüft werden.",
       "test_only": "Das Veröffentlichen auf echten Plattformen ist ausgeschaltet. Nur Testkonten veröffentlichen.",
-      "test_accounts_allowed": "Testkonten sind auf einem Produktivserver erlaubt."
+      "test_accounts_allowed": "Testkonten sind auf einem Produktivserver erlaubt.",
+      "media_origins_open": "CSP_MEDIA_ORIGINS ist nicht gesetzt, daher können Bilder und Videos von jeder https-Seite geladen werden. Tragen Sie dort die Adresse Ihres Speichers ein."
     },
     "lastBackup": "Letzte Sicherung",
     "platforms": "Plattform-Apps",
@@ -3120,5 +3126,94 @@
       "step5": "Fügen Sie Client ID und Client secret hier ein.",
       "switchLogin": "Google fragt, welches Konto verwendet werden soll; wählen Sie das andere."
     }
+  },
+  "noticeKinds": {
+    "approval_waiting": {
+      "title": "Wartet auf Freigabe",
+      "hint": "Ein Beitrag wartet auf Ihre Prüfung."
+    },
+    "approval_decided": {
+      "title": "Über Freigabe entschieden",
+      "hint": "Ihr Beitrag wurde freigegeben, abgelehnt oder zurückgegeben."
+    },
+    "post_published": {
+      "title": "Beitrag veröffentlicht",
+      "hint": "Ein Beitrag ist rausgegangen."
+    },
+    "post_problem": {
+      "title": "Problem mit einem Beitrag",
+      "hint": "Ein Beitrag ist fehlgeschlagen oder sein Ergebnis ist unbekannt."
+    },
+    "decision_needed": {
+      "title": "Ihre Entscheidung ist nötig",
+      "hint": "Etwas wartet, bis eine Person entscheidet."
+    },
+    "account": {
+      "title": "Social-Media-Konten",
+      "hint": "Ein Konto muss neu verbunden werden oder verhält sich ungewöhnlich."
+    },
+    "emergency_stop": {
+      "title": "Notfallstopp",
+      "hint": "Das Veröffentlichen wurde komplett angehalten."
+    },
+    "queue": {
+      "title": "Warteschlange",
+      "hint": "Die Warteschlange wurde pausiert oder fortgesetzt."
+    },
+    "budget": {
+      "title": "Budget",
+      "hint": "Die Ausgaben für KI oder Plattformen sind nahe am Limit oder darüber."
+    },
+    "automation": {
+      "title": "Automatisierung",
+      "hint": "Eine Regel hatte ein Problem oder meldet etwas."
+    },
+    "billing": {
+      "title": "Abrechnung",
+      "hint": "Zahlungen und Ihr Tarif."
+    },
+    "security": {
+      "title": "Sicherheit",
+      "hint": "Anmeldungen, Schlüssel und andere Sicherheitsfragen."
+    }
+  },
+  "noticesPage": {
+    "subtitle": "Alles, was Ihnen in diesem Arbeitsbereich gemeldet wurde.",
+    "preferences": "Benachrichtigungseinstellungen",
+    "show": "Anzeigen",
+    "all": "Alle",
+    "kind": "Art",
+    "allKinds": "Alle Arten",
+    "noneForFilter": "Nichts passt zu diesem Filter"
+  },
+  "noticePreferences": {
+    "title": "Worüber Sie informiert werden",
+    "intro": "Wählen Sie für jede Art, ob sie in der App erscheint und ob eine E-Mail gesendet wird. Das sind Ihre eigenen Einstellungen für diesen Arbeitsbereich.",
+    "inApp": "In der App",
+    "inAppFor": "In der App anzeigen: {kind}",
+    "emailFor": "E-Mail: {kind}",
+    "email": {
+      "now": "E-Mail sofort",
+      "digest": "In der Tageszusammenfassung",
+      "off": "Keine E-Mail"
+    },
+    "locked": "Immer aktiv.",
+    "noEmail": "Dieser Server kann keine E-Mails senden, daher gibt es nur Hinweise in der App.",
+    "digest": "Tageszusammenfassung",
+    "digestEnabled": "Mir täglich eine Zusammenfassung per E-Mail senden",
+    "hour": "Senden um",
+    "zone": "Zeiten in {zone}.",
+    "changeZone": "Zeitzone ändern",
+    "saved": "Benachrichtigungseinstellungen gespeichert"
+  },
+  "unsubscribe": {
+    "title": "Tageszusammenfassung beenden?",
+    "body": "Sie erhalten dann keine tägliche E-Mail mehr für diesen Arbeitsbereich. Dringende E-Mails und Hinweise in der App bleiben unverändert.",
+    "confirm": "Tageszusammenfassung beenden",
+    "doneTitle": "Die Tageszusammenfassung ist beendet",
+    "doneBody": "Keine täglichen E-Mails mehr für {workspace}. Sie können sie in den Benachrichtigungseinstellungen wieder einschalten.",
+    "invalidTitle": "Dieser Link funktioniert nicht",
+    "invalidBody": "Er ist vielleicht unvollständig oder zu alt. Nach dem Anmelden können Sie dies in den Benachrichtigungseinstellungen ändern.",
+    "settings": "Benachrichtigungseinstellungen"
   }
 }

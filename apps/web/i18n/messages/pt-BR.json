@@ -959,7 +959,8 @@
       "info": "Informação",
       "warning": "Aviso",
       "critical": "Crítica"
-    }
+    },
+    "seeAll": "Ver todas"
   },
   "dashboardWidgets": {
     "todayCount": "{count, plural, one {# destino hoje} other {# destinos hoje}}",
@@ -1242,7 +1243,8 @@
       "workspace_apps_off": "Esta instalação não permite que espaços de trabalho usem apps próprios. Fale com quem a administra.",
       "account_maybe_same": "Parece ser “{name}”, conectada antes por outro app. Diga se é a mesma conta.",
       "account_maybe_same_hidden": "Esta conta pode já estar conectada em uma marca que você não vê. Peça a alguém com acesso a todas as marcas para conectá-la.",
-      "series_limit": "Esta marca já tem {max} publicações recorrentes com datas por vir. Encerre uma primeiro."
+      "series_limit": "Esta marca já tem {max} publicações recorrentes com datas por vir. Encerre uma primeiro.",
+      "preference_locked": "Esta notificação não pode ser desativada."
     },
     "google": {
       "google_disabled": "O login com Google não está ativado.",
@@ -2000,7 +2002,9 @@
     "brand": "Marca",
     "newBrand": "Nova marca",
     "connectAccount": "Conectar conta",
-    "verifyRegistration": "Conclua a criação da conta"
+    "verifyRegistration": "Conclua a criação da conta",
+    "notifications": "Notificações",
+    "unsubscribe": "Cancelar inscrição"
   },
   "errorPage": {
     "title": "Aconteceu algo inesperado"
@@ -2742,7 +2746,8 @@
       "storage": "Armazenamento de mídia",
       "backup": "Backups",
       "worker": "Processo de publicação",
-      "publishing": "Publicação em plataformas reais"
+      "publishing": "Publicação em plataformas reais",
+      "media_policy": "Política de segurança de mídia"
     },
     "codes": {
       "ok": "Nada a fazer.",
@@ -2759,7 +2764,8 @@
       "not_running": "Nenhum processo está em execução, então nada será publicado.",
       "unreachable": "Não foi possível verificar a fila do processo.",
       "test_only": "A publicação em plataformas reais está desligada. Só contas de teste publicam.",
-      "test_accounts_allowed": "Contas de teste estão permitidas em um servidor de produção."
+      "test_accounts_allowed": "Contas de teste estão permitidas em um servidor de produção.",
+      "media_origins_open": "CSP_MEDIA_ORIGINS não está definido, então imagens e vídeos podem carregar de qualquer site https. Informe ali o endereço do seu armazenamento."
     },
     "lastBackup": "Último backup",
     "platforms": "Apps das plataformas",
@@ -3120,5 +3126,94 @@
       "step5": "Cole aqui Client ID e Client secret.",
       "switchLogin": "O Google pergunta qual conta usar; escolha a outra."
     }
+  },
+  "noticeKinds": {
+    "approval_waiting": {
+      "title": "Aguardando aprovação",
+      "hint": "Uma publicação espera sua revisão."
+    },
+    "approval_decided": {
+      "title": "Aprovação decidida",
+      "hint": "Sua publicação foi aprovada, rejeitada ou devolvida."
+    },
+    "post_published": {
+      "title": "Publicação enviada",
+      "hint": "Uma publicação saiu."
+    },
+    "post_problem": {
+      "title": "Problema com publicação",
+      "hint": "Uma publicação falhou ou o resultado é desconhecido."
+    },
+    "decision_needed": {
+      "title": "Sua decisão é necessária",
+      "hint": "Algo espera até uma pessoa decidir."
+    },
+    "account": {
+      "title": "Contas sociais",
+      "hint": "Uma conta precisa ser conectada de novo ou está se comportando de forma incomum."
+    },
+    "emergency_stop": {
+      "title": "Parada de emergência",
+      "hint": "A publicação foi interrompida por completo."
+    },
+    "queue": {
+      "title": "Fila",
+      "hint": "A fila foi pausada ou retomada."
+    },
+    "budget": {
+      "title": "Orçamento",
+      "hint": "O gasto com IA ou plataformas está perto do limite ou passou dele."
+    },
+    "automation": {
+      "title": "Automação",
+      "hint": "Uma regra teve um problema ou avisa algo."
+    },
+    "billing": {
+      "title": "Cobrança",
+      "hint": "Pagamentos e seu plano."
+    },
+    "security": {
+      "title": "Segurança",
+      "hint": "Logins, chaves e outros assuntos de segurança."
+    }
+  },
+  "noticesPage": {
+    "subtitle": "Tudo o que foi comunicado a você neste espaço de trabalho.",
+    "preferences": "Configurações de notificação",
+    "show": "Mostrar",
+    "all": "Todas",
+    "kind": "Tipo",
+    "allKinds": "Todos os tipos",
+    "noneForFilter": "Nada corresponde a este filtro"
+  },
+  "noticePreferences": {
+    "title": "Sobre o que avisar você",
+    "intro": "Para cada tipo, escolha se aparece no app e se um e-mail é enviado. São suas configurações pessoais para este espaço de trabalho.",
+    "inApp": "No app",
+    "inAppFor": "Mostrar no app: {kind}",
+    "emailFor": "E-mail: {kind}",
+    "email": {
+      "now": "E-mail na hora",
+      "digest": "No resumo diário",
+      "off": "Sem e-mail"
+    },
+    "locked": "Sempre ativado.",
+    "noEmail": "Este servidor não consegue enviar e-mail, então há apenas avisos no app.",
+    "digest": "Resumo diário",
+    "digestEnabled": "Enviar-me um resumo diário por e-mail",
+    "hour": "Enviar às",
+    "zone": "Os horários estão em {zone}.",
+    "changeZone": "Mudar o fuso horário",
+    "saved": "Configurações de notificação salvas"
+  },
+  "unsubscribe": {
+    "title": "Parar o resumo diário?",
+    "body": "Você não receberá mais o e-mail diário deste espaço de trabalho. E-mails urgentes e avisos no app continuam como estão.",
+    "confirm": "Parar o resumo diário",
+    "doneTitle": "O resumo diário foi parado",
+    "doneBody": "Não haverá mais e-mails diários de {workspace}. Você pode reativá-los nas configurações de notificação.",
+    "invalidTitle": "Este link não funciona",
+    "invalidBody": "Pode estar incompleto ou ser antigo demais. Você pode mudar isso nas configurações de notificação depois de entrar.",
+    "settings": "Configurações de notificação"
   }
 }

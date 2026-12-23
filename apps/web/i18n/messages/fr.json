@@ -959,7 +959,8 @@
       "info": "Info",
       "warning": "Avertissement",
       "critical": "Critique"
-    }
+    },
+    "seeAll": "Tout voir"
   },
   "dashboardWidgets": {
     "todayCount": "{count, plural, one {# destination aujourd’hui} other {# destinations aujourd’hui}}",
@@ -1242,7 +1243,8 @@
       "workspace_apps_off": "Cette installation ne permet pas aux espaces de travail d’utiliser leurs propres applications. Demandez à la personne qui la gère.",
       "account_maybe_same": "On dirait « {name} », connecté auparavant avec une autre application. Indiquez s’il s’agit du même compte.",
       "account_maybe_same_hidden": "Ce compte est peut-être déjà connecté dans une marque que vous ne voyez pas. Demandez à une personne ayant accès à toutes les marques de le connecter.",
-      "series_limit": "Cette marque a déjà {max} publications récurrentes avec des dates à venir. Arrêtez-en une d’abord."
+      "series_limit": "Cette marque a déjà {max} publications récurrentes avec des dates à venir. Arrêtez-en une d’abord.",
+      "preference_locked": "Cette notification ne peut pas être désactivée."
     },
     "google": {
       "google_disabled": "La connexion avec Google n’est pas activée.",
@@ -2000,7 +2002,9 @@
     "brand": "Marque",
     "newBrand": "Nouvelle marque",
     "connectAccount": "Connecter un compte",
-    "verifyRegistration": "Terminez la création de votre compte"
+    "verifyRegistration": "Terminez la création de votre compte",
+    "notifications": "Notifications",
+    "unsubscribe": "Se désabonner"
   },
   "errorPage": {
     "title": "Un imprévu s’est produit"
@@ -2742,7 +2746,8 @@
       "storage": "Stockage des médias",
       "backup": "Sauvegardes",
       "worker": "Processus de publication",
-      "publishing": "Publication sur les vraies plateformes"
+      "publishing": "Publication sur les vraies plateformes",
+      "media_policy": "Politique de sécurité des médias"
     },
     "codes": {
       "ok": "Rien à faire.",
@@ -2759,7 +2764,8 @@
       "not_running": "Aucun processus ne tourne : rien ne sera publié.",
       "unreachable": "La file du processus n’a pas pu être vérifiée.",
       "test_only": "La publication sur les vraies plateformes est désactivée. Seuls les comptes de test publient.",
-      "test_accounts_allowed": "Les comptes de test sont autorisés sur un serveur de production."
+      "test_accounts_allowed": "Les comptes de test sont autorisés sur un serveur de production.",
+      "media_origins_open": "CSP_MEDIA_ORIGINS n’est pas défini : les images et vidéos peuvent donc être chargées depuis n’importe quel site https. Indiquez-y l’adresse de votre stockage."
     },
     "lastBackup": "Dernière sauvegarde",
     "platforms": "Applications des plateformes",
@@ -3120,5 +3126,94 @@
       "step5": "Collez ici Client ID et Client secret.",
       "switchLogin": "Google demande quel compte utiliser ; choisissez l’autre."
     }
+  },
+  "noticeKinds": {
+    "approval_waiting": {
+      "title": "En attente d’approbation",
+      "hint": "Une publication attend votre relecture."
+    },
+    "approval_decided": {
+      "title": "Approbation rendue",
+      "hint": "Votre publication a été approuvée, refusée ou renvoyée."
+    },
+    "post_published": {
+      "title": "Publication envoyée",
+      "hint": "Une publication est partie."
+    },
+    "post_problem": {
+      "title": "Problème de publication",
+      "hint": "Une publication a échoué ou son résultat est inconnu."
+    },
+    "decision_needed": {
+      "title": "Votre décision est attendue",
+      "hint": "Quelque chose attend qu’une personne décide."
+    },
+    "account": {
+      "title": "Comptes sociaux",
+      "hint": "Un compte doit être reconnecté ou se comporte de manière inhabituelle."
+    },
+    "emergency_stop": {
+      "title": "Arrêt d’urgence",
+      "hint": "Toute publication a été arrêtée."
+    },
+    "queue": {
+      "title": "File d’attente",
+      "hint": "La file a été suspendue ou reprise."
+    },
+    "budget": {
+      "title": "Budget",
+      "hint": "La dépense IA ou plateforme approche ou dépasse sa limite."
+    },
+    "automation": {
+      "title": "Automatisation",
+      "hint": "Une règle a rencontré un problème ou signale quelque chose."
+    },
+    "billing": {
+      "title": "Facturation",
+      "hint": "Paiements et votre offre."
+    },
+    "security": {
+      "title": "Sécurité",
+      "hint": "Connexions, clés et autres questions de sécurité."
+    }
+  },
+  "noticesPage": {
+    "subtitle": "Tout ce qui vous a été signalé dans cet espace de travail.",
+    "preferences": "Réglages des notifications",
+    "show": "Afficher",
+    "all": "Toutes",
+    "kind": "Type",
+    "allKinds": "Tous les types",
+    "noneForFilter": "Rien ne correspond à ce filtre"
+  },
+  "noticePreferences": {
+    "title": "De quoi vous informer",
+    "intro": "Pour chaque type, choisissez s’il apparaît dans l’application et si un e-mail est envoyé. Ce sont vos réglages personnels pour cet espace de travail.",
+    "inApp": "Dans l’application",
+    "inAppFor": "Afficher dans l’application : {kind}",
+    "emailFor": "E-mail : {kind}",
+    "email": {
+      "now": "E-mail immédiat",
+      "digest": "Dans le résumé quotidien",
+      "off": "Pas d’e-mail"
+    },
+    "locked": "Toujours activé.",
+    "noEmail": "Ce serveur ne peut pas envoyer d’e-mails : seuls les avis dans l’application sont disponibles.",
+    "digest": "Résumé quotidien",
+    "digestEnabled": "M’envoyer un résumé quotidien par e-mail",
+    "hour": "Envoyer à",
+    "zone": "Les heures sont en {zone}.",
+    "changeZone": "Changer de fuseau horaire",
+    "saved": "Réglages des notifications enregistrés"
+  },
+  "unsubscribe": {
+    "title": "Arrêter le résumé quotidien ?",
+    "body": "Vous ne recevrez plus l’e-mail quotidien de cet espace de travail. Les e-mails urgents et les avis dans l’application restent inchangés.",
+    "confirm": "Arrêter le résumé quotidien",
+    "doneTitle": "Le résumé quotidien est arrêté",
+    "doneBody": "Plus d’e-mails quotidiens pour {workspace}. Vous pouvez les réactiver dans vos réglages de notifications.",
+    "invalidTitle": "Ce lien ne fonctionne pas",
+    "invalidBody": "Il est peut-être incomplet ou trop ancien. Vous pouvez modifier cela dans vos réglages de notifications après connexion.",
+    "settings": "Réglages des notifications"
   }
 }
