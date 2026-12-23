@@ -2905,6 +2905,20 @@
         "title": "Kembali ke draf",
         "body": "Yang terlambat tidak dikirim. Anda meninjau dan menjadwalkannya lagi."
       }
+    },
+    "counts": {
+      "spread": "{count, plural, =0 {Tidak ada yang mendapat waktu baru.} other {# tujuan mendapat waktu baru.}}",
+      "publish_now": "{count, plural, =0 {Tidak ada yang dikirim sekarang.} other {# tujuan dikirim sekarang.}}",
+      "draft": "{count, plural, =0 {Tidak ada postingan yang kembali ke draf.} other {# postingan kembali ke draf.}}",
+      "stay": "{count, plural, other {# tetap menunggu keputusan Anda.}}",
+      "onTime": "{count, plural, other {# tujuan yang belum jatuh tempo tetap pada waktunya.}}",
+      "expired": "{count, plural, other {# berisi konten kedaluwarsa dan tidak akan diterbitkan.}}"
+    },
+    "left": {
+      "waitsForDecision": "{count, plural, other {# tujuan masih menunggu keputusan Anda.}}",
+      "inProgress": "{count, plural, other {# tujuan sedang dikirim dan dibiarkan apa adanya.}}",
+      "noTime": "{count, plural, other {Tidak ditemukan waktu kosong untuk # tujuan.}}",
+      "delayed": "{count, plural, other {# tujuan mendapat waktu lebih lambat karena aturan posting.}}"
     }
   },
   "overdue": {
@@ -2925,7 +2939,12 @@
     "title": "Hapus postingan ini dari {platform} ({account})?",
     "body": "Postingan dihapus dari {platform} untuk semua orang. Ini tidak bisa dibatalkan.",
     "done": "Dihapus dari platform",
-    "removed": "Dihapus dari platform {time}"
+    "removed": "Dihapus dari platform {time}",
+    "mark": "Tandai sudah dihapus",
+    "markTitle": "Tandai postingan {platform} milik {account} sudah dihapus?",
+    "markBody": "Pakai ini jika Anda sudah menghapusnya sendiri di {platform}. Tidak ada yang dihapus di sana sekarang; ini hanya mencatatnya di sini dan tidak bisa dibatalkan.",
+    "marked": "Ditandai sudah dihapus",
+    "markedRemoved": "Ditandai sudah dihapus oleh seseorang {time}"
   },
   "cancelArticle": {
     "title": "{count, plural, other {# postingan dari artikel ini sedang menunggu}}",
