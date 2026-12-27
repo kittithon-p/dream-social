@@ -101,6 +101,10 @@ let cleanup = async () => {}; // set once signed in; removes what this run creat
   const order = [page.locator('main select'), page.locator('main input[type=file]').locator('xpath=ancestor::section'), page.getByRole('checkbox', { name: new RegExp(account) }), caption, page.locator('main input[type=url]'), page.getByLabel(/^ชื่อโพสต์/)];
   const tops = []; for (const field of order) tops.push(await y(field));
   if (tops.some((top, i) => i > 0 && top <= tops[i - 1])) throw new Error('composer order: ' + tops.map(Math.round));
+  // Start from the last field, so that the accounts are out of sight before the button is pressed.
+  await page.getByLabel(/^ชื่อโพสต์/).evaluate((field) => field.scrollIntoView({ block: 'start', behavior: 'instant' }));
+  const box = await page.getByRole('checkbox', { name: new RegExp(account) }).boundingBox();
+  if (box.y + box.height > 0) throw new Error('the accounts are still on the screen, the scroll check would prove nothing');
   await page.getByRole('button', { name: 'ส่งอนุมัติ' }).click();
   const refusal = page.locator('main section', { has: page.getByRole('checkbox', { name: new RegExp(account) }) }).getByRole('alert');
   await refusal.waitFor({ timeout: 5000 });
