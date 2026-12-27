@@ -2,7 +2,7 @@
 
 import { useIsMutating, useMutation, useQuery } from '@tanstack/react-query'
 import { ExternalLink } from 'lucide-react'
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
 
 import { useApp } from '@/components/app/app-context'
@@ -41,8 +41,15 @@ export function useConnectFlow({ registered, brandId, accountCounts }: { registe
     return app ? app.effective !== 'none' : canConnectProvider(provider, [...registered])
   }
 
-  // Only the newest question counts: an answer that comes after the dialog was closed must not open it again.
+  // Only the newest question counts: an answer that comes after the dialog was closed must not open it again, and one
+  // that comes after the person went to another page must not take them away from there.
   const asked = useRef(0)
+  useEffect(
+    () => () => {
+      asked.current += 1
+    },
+    [],
+  )
   const connect = useMutation({
     mutationKey: CONNECT_MUTATION,
     mutationFn: (target: { provider: string; brandId: string; reconnect?: Reconnect; ask: number }) => contentApi.socialAccounts.connectStart(workspaceId, target.provider, target.brandId),

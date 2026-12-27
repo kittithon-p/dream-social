@@ -35,15 +35,16 @@ export function releaseNotice(post: Pick<Post, 'status'> | null | undefined, cop
 
 /**
  * What has to happen before the composer can schedule or publish; null when it can be done now. For somebody who may
- * publish that is almost always: what is unsaved is saved first, and no approval is needed.
+ * publish that is almost always: what is unsaved is saved first, and no approval is needed. dirty: something is unsaved.
+ * edited: more than the name of the post is, so saving takes it out of the queue.
  */
-export function scheduleWaitsFor(post: Pick<Post, 'status' | 'approved_version_id' | 'current_version_id'> | null, dirty: boolean, mayPublish = false): 'submit' | 'save' | 'approval' | 'queued' | null {
-  if (mayPublish) return post?.status === 'QUEUED' && !dirty ? 'queued' : null
+export function scheduleWaitsFor(post: Pick<Post, 'status' | 'approved_version_id' | 'current_version_id'> | null, { dirty, edited }: { dirty: boolean; edited: boolean }, mayPublish = false): 'submit' | 'save' | 'approval' | 'queued' | null {
+  if (post?.status === 'QUEUED' && !edited) return 'queued'
+  if (mayPublish) return null
   if (!post) return 'submit'
   // Saving these sends the new text for approval again by itself.
   if (dirty) return RESET_ON_EDIT_STATUSES.has(post.status) ? 'save' : 'submit'
   if (canSchedule(post)) return null
-  if (post.status === 'QUEUED') return 'queued'
   return SUBMITTABLE_STATUSES.has(post.status) ? 'submit' : 'approval'
 }
 

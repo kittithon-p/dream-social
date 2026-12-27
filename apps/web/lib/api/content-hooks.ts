@@ -1,6 +1,6 @@
 'use client'
 
-import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
+import { queryOptions, useInfiniteQuery, useQuery } from '@tanstack/react-query'
 
 import { contentApi, type MediaListParams, type PostListParams } from './content-endpoints'
 import { contentKeys } from './content-keys'
@@ -42,6 +42,14 @@ export function usePost(workspaceId: string, postId: string | null) {
     staleTime: 0,
     // While a post is on its way out, look again: nobody should have to reload to learn how it went.
     refetchInterval: (query) => (query.state.data && IN_FLIGHT.has(query.state.data.post.status) ? 4000 : false),
+  })
+}
+
+/** What one version sends to each account: its texts per platform, hashtags and link put together by the server. */
+export function postPreviewQuery(workspaceId: string, postId: string, versionId: string) {
+  return queryOptions({
+    queryKey: contentKeys.postPreview(workspaceId, postId, versionId),
+    queryFn: () => contentApi.posts.preview(workspaceId, postId, versionId),
   })
 }
 

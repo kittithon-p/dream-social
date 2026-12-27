@@ -27,17 +27,18 @@ import { unreadable } from '@/lib/api/query-state'
 import { providerLabel } from '@/lib/composer/capabilities'
 import { contentIssues, isEngineUnavailable, isVersionConflict } from '@/lib/composer/errors'
 import { errorMessage } from '@/lib/errors'
+import { useLeft } from '@/lib/hooks/use-left'
 import { openApprovalRequest, stillPublished } from '@/lib/pages/post-review'
 
 import { OVERDUE_REASON, OverdueNotice } from './overdue-notice'
 import { CANCELLABLE_STATUSES, canSchedule, needsResendConfirmation, EDITABLE_STATUSES, postLabel, releaseNotice, SUBMITTABLE_STATUSES } from './post-labels'
-import { PostText } from './post-text'
 import { ResolveDialog } from './resolve-dialog'
 import { ContentIssueList } from './rule-violations'
 import { SeriesButtons } from '@/components/series/series-buttons'
 import { ScheduleDialog } from './schedule-dialog'
 import { BrandDot, ProviderMark, StatusBadge } from './status-badge'
 import { useInvalidateContent } from './use-content-invalidate'
+import { VersionText } from './version-text'
 
 /** Slide-over with a post's current version, targets, approval history and every post action. */
 export function PostDetailSheet({ postId, onOpenChange }: { postId: string | null; onOpenChange: (open: boolean) => void }) {
@@ -76,6 +77,7 @@ export function PostDetailContent({ detail, onClose, page = false }: { detail: P
   const { workspaceId, brands, can } = useApp()
   const router = useRouter()
   const invalidate = useInvalidateContent()
+  const left = useLeft()
   const { post, version } = detail
   const brand = brands.find((entry) => entry.id === post.brand_id)
   const [scheduleOpen, setScheduleOpen] = useState(false)
@@ -128,7 +130,7 @@ export function PostDetailContent({ detail, onClose, page = false }: { detail: P
       toast.success(dict.postDetail.deleted)
       setConfirm(null)
       await invalidate()
-      onClose()
+      if (!left.current) onClose()
     },
     onError,
   })
@@ -137,7 +139,7 @@ export function PostDetailContent({ detail, onClose, page = false }: { detail: P
     onSuccess: async (result) => {
       toast.success(dict.postDetail.duplicated)
       await invalidate()
-      router.push(`/posts/new?post=${result.post.id}`)
+      if (!left.current) router.push(`/posts/new?post=${result.post.id}`)
     },
     onError,
   })
@@ -406,7 +408,7 @@ export function PostDetailContent({ detail, onClose, page = false }: { detail: P
         <Part id="pd-caption" className="text-sm font-medium">
           {dict.postDetail.caption}
         </Part>
-        <PostText version={version} />
+        <VersionText postId={post.id} versionId={version.id} version={version} />
       </section>
 
       <ApprovalHistory postId={post.id} heading={Part} />

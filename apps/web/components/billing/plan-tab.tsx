@@ -12,6 +12,7 @@ import { Button } from '@/components/ui/button'
 import { plansApi } from '@/lib/api/plans'
 import { unreadable } from '@/lib/api/query-state'
 import { errorMessage } from '@/lib/errors'
+import { useLeft } from '@/lib/hooks/use-left'
 import { intlLocale } from '@/lib/i18n'
 import { Rich } from '@/lib/i18n/rich'
 import { formatBytes, usageShare } from '@/lib/pages/plans'
@@ -80,10 +81,13 @@ function Billing() {
   const copy = dict.planPage
   const plan = usePlan()
   const billing = useBilling(plan.data?.enabled ?? false)
+  const left = useLeft()
   const open = useMutation({
     mutationFn: (code: string | null) => (code ? plansApi.checkout(workspaceId, code) : plansApi.portal(workspaceId)),
-    // The payment provider's own page.
-    onSuccess: ({ url }) => window.location.assign(url),
+    // The payment provider's own page, unless the person went elsewhere meanwhile.
+    onSuccess: ({ url }) => {
+      if (!left.current) window.location.assign(url)
+    },
     onError: (error) => toast.error(errorMessage(error, dict)),
   })
   // No billing on this installation (404), or the person may not pay.

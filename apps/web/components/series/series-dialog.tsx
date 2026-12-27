@@ -11,11 +11,12 @@ import { ConfirmDialog } from '@/components/common/confirm-dialog'
 import { RefreshFailed } from '@/components/common/refresh-failed'
 import { ErrorState, LoadingState } from '@/components/common/states'
 import { useI18n } from '@/components/providers/i18n-provider'
-import { PostText } from '@/components/posts/post-text'
+import { VersionText } from '@/components/posts/version-text'
 import { useInvalidateContent } from '@/components/posts/use-content-invalidate'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { contentApi } from '@/lib/api/content-endpoints'
+import { postPreviewQuery } from '@/lib/api/content-hooks'
 import type { PostDetail } from '@/lib/api/content-schemas'
 import { unreadable } from '@/lib/api/query-state'
 import { seriesApi, seriesKey, useSeries, type Series } from '@/lib/api/series'
@@ -61,7 +62,16 @@ function Body({ seriesId, onClose }: { seriesId: string; onClose: () => void }) 
     toast.error(errorMessage(error, dict))
   }
   const act = useMutation({ mutationFn: (action: 'pause' | 'resume' | 'stop') => seriesApi.action(workspaceId, seriesId, action, cancelPosts), onSuccess, onError })
-  const read = useMutation({ mutationFn: (postId: string) => contentApi.posts.get(workspaceId, postId), onSuccess: setAdopting, onError })
+  const read = useMutation({
+    mutationFn: async (postId: string) => {
+      const detail = await contentApi.posts.get(workspaceId, postId)
+      // Read before the question opens: nobody answers for a text that could not be shown.
+      await queryClient.fetchQuery(postPreviewQuery(workspaceId, postId, detail.version.id))
+      return detail
+    },
+    onSuccess: setAdopting,
+    onError,
+  })
   const adopt = useMutation({ mutationFn: (versionId: string) => seriesApi.updateContent(workspaceId, seriesId, versionId), onSuccess, onError })
   const busy = act.isPending || read.isPending || adopt.isPending
   if (series.isPending) return <LoadingState rows={4} />
@@ -146,7 +156,11 @@ function Body({ seriesId, onClose }: { seriesId: string; onClose: () => void }) 
         pending={adopt.isPending}
         destructive={false}
       >
-        {adopting ? <PostText version={adopting.version} className="max-h-60 overflow-y-auto" /> : null}
+        {adopting ? (
+          <div className="max-h-[50vh] overflow-y-auto">
+            <VersionText postId={adopting.post.id} versionId={adopting.version.id} version={adopting.version} />
+          </div>
+        ) : null}
       </ConfirmDialog>
     </div>
   )

@@ -2,7 +2,7 @@
 
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Loader2 } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
+import { useState } from 'react'
 import { toast } from 'sonner'
 
 import { useApp } from '@/components/app/app-context'
@@ -18,6 +18,7 @@ import { providerLabel } from '@/lib/composer/capabilities'
 import { validationDetails } from '@/lib/composer/errors'
 import { fieldText } from '@/lib/i18n/field-text'
 import { errorMessage } from '@/lib/errors'
+import { useLeft } from '@/lib/hooks/use-left'
 import { brandToShow, CONNECT_MUTATION, DIRECT_CONNECT_FIELDS, isSafeAuthorizeUrl, missingFields, type DirectProvider, type Reconnect } from '@/lib/pages/social'
 import { useWorkspaceStore } from '@/lib/stores/workspace-store'
 
@@ -57,13 +58,7 @@ function ConnectForm({ provider, initialBrandId, reconnect, onDone }: { provider
   const [failure, setFailure] = useState<string | null>(null)
   const value = (name: string) => (values[name] ?? '').trim()
 
-  const closed = useRef(false)
-  useEffect(() => {
-    closed.current = false
-    return () => {
-      closed.current = true
-    }
-  }, [])
+  const closed = useLeft()
 
   const connect = useMutation({
     mutationKey: CONNECT_MUTATION,
@@ -87,10 +82,11 @@ function ConnectForm({ provider, initialBrandId, reconnect, onDone }: { provider
         return
       }
       toast.success(copy.connected)
-      const show = brandToShow(useWorkspaceStore.getState().brandId, [brandId])
+      // Closed meanwhile: the person may be looking at another brand or have another dialog open by now.
+      const show = closed.current ? null : brandToShow(useWorkspaceStore.getState().brandId, [brandId])
       if (show) setBrand(show)
       await queryClient.invalidateQueries({ queryKey: contentKeys.socialAccountsRoot(workspaceId) })
-      onDone()
+      if (!closed.current) onDone()
     },
     // Secrets are dropped as soon as the request is over, whatever its outcome.
     onSettled: () =>

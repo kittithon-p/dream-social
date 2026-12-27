@@ -101,10 +101,10 @@ export function CampaignForm({ campaign, onDone }: { campaign: Campaign | null; 
       </Field>
       <div className="grid gap-4 sm:grid-cols-2">
         <Field label={fields.startsOn} error={errors.starts_on?.message} optional>
-          {(control) => <Controller control={formControl} name="starts_on" render={({ field }) => <DateField {...control} timeZone={timeZone} value={field.value} onChange={field.onChange} />} />}
+          {(control) => <Controller control={formControl} name="starts_on" render={({ field }) => <DateField {...control} ref={field.ref} timeZone={timeZone} value={field.value} onChange={field.onChange} />} />}
         </Field>
         <Field label={fields.endsOn} error={errors.ends_on?.message} optional>
-          {(control) => <Controller control={formControl} name="ends_on" render={({ field }) => <DateField {...control} timeZone={timeZone} value={field.value} onChange={field.onChange} />} />}
+          {(control) => <Controller control={formControl} name="ends_on" render={({ field }) => <DateField {...control} ref={field.ref} timeZone={timeZone} value={field.value} onChange={field.onChange} />} />}
         </Field>
         <Field label={fields.status}>
           {(control) => (

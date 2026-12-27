@@ -7,6 +7,7 @@ export const contentKeys = {
   postsRoot: (workspaceId: string) => ['workspaces', workspaceId, 'posts'] as const,
   posts: (workspaceId: string, params: object) => ['workspaces', workspaceId, 'posts', 'list', params] as const,
   post: (workspaceId: string, postId: string) => ['workspaces', workspaceId, 'posts', 'detail', postId] as const,
+  postPreview: (workspaceId: string, postId: string, versionId: string) => ['workspaces', workspaceId, 'posts', 'detail', postId, 'preview', versionId] as const,
   postApprovals: (workspaceId: string, postId: string) => ['workspaces', workspaceId, 'posts', 'approvals', postId] as const,
   approvals: (workspaceId: string) => ['workspaces', workspaceId, 'approvals'] as const,
   calendarRoot: (workspaceId: string) => ['workspaces', workspaceId, 'calendar'] as const,

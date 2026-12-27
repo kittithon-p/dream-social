@@ -1,26 +1,24 @@
 'use client'
 
-import { useMutation, useQuery } from '@tanstack/react-query'
+import { useMutation } from '@tanstack/react-query'
 import { Loader2, MessageSquare, X } from 'lucide-react'
 import { useRouter } from 'next/navigation'
 import { useId, useState } from 'react'
 import { toast } from 'sonner'
 
-import { issueText } from '@/lib/i18n/server-text'
 import { useApp } from '@/components/app/app-context'
 import { Field, FormError } from '@/components/common/field'
 import { RefreshFailed } from '@/components/common/refresh-failed'
 import { ErrorState, LoadingState } from '@/components/common/states'
 import { useInvalidateContent } from '@/components/posts/use-content-invalidate'
-import { ProviderMark } from '@/components/posts/status-badge'
 import { postLabel } from '@/components/posts/post-labels'
+import { VersionText } from '@/components/posts/version-text'
 import { useI18n } from '@/components/providers/i18n-provider'
 import { Button } from '@/components/ui/button'
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet'
 import { Textarea } from '@/components/ui/textarea'
 import { contentApi } from '@/lib/api/content-endpoints'
 import { usePost, usePostApprovals } from '@/lib/api/content-hooks'
-import { contentKeys } from '@/lib/api/content-keys'
 import type { ApprovalRequest, PostDetail } from '@/lib/api/content-schemas'
 import { unreadable } from '@/lib/api/query-state'
 import { changedFields, diffText, previousVersion } from '@/lib/composer/diff'
@@ -78,11 +76,6 @@ function ReviewContent({ request, detail, onClose }: { request: ApprovalRequest;
   const fields = version ? changedFields(previous, version) : []
   const parts = version && previous ? diffText(previous.caption, version.caption) : []
 
-  const preview = useQuery({
-    queryKey: [...contentKeys.post(workspaceId, request.post_id), 'preview', request.post_version_id],
-    queryFn: () => contentApi.posts.preview(workspaceId, request.post_id, request.post_version_id),
-  })
-
   const decide = useMutation({
     mutationFn: ({ decision, text }: { decision: Decision; text: string }) => {
       const hash = request.content_hash
@@ -117,7 +110,6 @@ function ReviewContent({ request, detail, onClose }: { request: ApprovalRequest;
   }
 
   const fieldLabels = dict.approvalsPage.fields
-  const targetNames = new Map((version?.targets ?? []).map((target) => [target.social_account_id, target.account_name]))
 
   return (
     <div className="space-y-6 p-4 text-sm">
@@ -165,45 +157,7 @@ function ReviewContent({ request, detail, onClose }: { request: ApprovalRequest;
         <h3 id="review-preview" className="font-semibold">
           {dict.approvalsPage.renderedPreview}
         </h3>
-        <RefreshFailed query={preview} />
-        {preview.isPending ? (
-          <LoadingState rows={2} />
-        ) : unreadable(preview) ? (
-          <ErrorState compact error={preview.error} onRetry={() => void preview.refetch()} />
-        ) : (
-          preview.data.targets.map((target) => (
-            <div key={target.social_account_id} className="space-y-1 rounded-md border border-border p-3">
-              <p className="flex items-center gap-2 font-medium">
-                <ProviderMark provider={target.provider} />
-                <bdi>{target.account_name || targetNames.get(target.social_account_id)}</bdi>
-              </p>
-              <p className="whitespace-pre-wrap">{target.caption}</p>
-              {target.link_url ? <p className="text-xs break-all text-muted-foreground">{target.link_url}</p> : null}
-              {target.first_comment ? <p className="text-xs whitespace-pre-wrap text-muted-foreground">{target.first_comment}</p> : null}
-              {target.issues.map((issue) => (
-                <p key={issue.code} className="text-xs text-destructive">
-                  {issueText(issue, dict)}
-                </p>
-              ))}
-            </div>
-          ))
-        )}
-        {version && version.media.length > 0 ? (
-          <ul className="flex flex-wrap gap-2">
-            {version.media.map((media) => (
-              <li key={`${media.media_asset_id}-${media.position}`}>
-                {media.url && media.kind !== 'video' ? (
-                  // eslint-disable-next-line @next/next/no-img-element -- signed, short-lived media URL
-                  <img src={media.url} alt={media.alt_text} className="size-24 rounded-md border border-border object-cover" />
-                ) : media.url ? (
-                  <video src={media.url} controls className="h-24 rounded-md border border-border" aria-label={media.alt_text || media.kind} />
-                ) : (
-                  <span className="text-xs text-muted-foreground">{media.alt_text || media.kind}</span>
-                )}
-              </li>
-            ))}
-          </ul>
-        ) : null}
+        <VersionText postId={request.post_id} versionId={request.post_version_id} version={version} issues />
       </section>
 
       {can('posts.approve') ? (

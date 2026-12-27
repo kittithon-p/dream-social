@@ -1,7 +1,7 @@
 'use client'
 
 import { CalendarDays, ChevronLeft, ChevronRight } from 'lucide-react'
-import { useEffect, useId, useMemo, useRef, useState } from 'react'
+import { useEffect, useId, useImperativeHandle, useMemo, useRef, useState } from 'react'
 
 import { useViewerTimeZone } from '@/components/app/app-context'
 import { DateEraHint } from '@/components/common/date-era-hint'
@@ -38,6 +38,8 @@ interface DateFieldProps extends ControlProps {
   required?: boolean
   /** Whose today is marked; the viewer's when omitted. */
   timeZone?: string
+  /** The button, so that a form can move the focus to a wrong date. */
+  ref?: React.Ref<HTMLButtonElement>
 }
 
 /** Picks a day; the value is YYYY-MM-DD or ''. */
@@ -50,12 +52,13 @@ export function DateField({ className, ...props }: DateFieldProps) {
   )
 }
 
-function DateBox({ id, value, onChange, required, timeZone, ...aria }: Omit<DateFieldProps, 'className'>) {
+function DateBox({ id, value, onChange, required, timeZone, ref, ...aria }: Omit<DateFieldProps, 'className'>) {
   const { dict, locale } = useI18n()
   const viewerZone = useViewerTimeZone()
   const [open, setOpen] = useState(false)
   const boxId = useId()
   const trigger = useRef<HTMLButtonElement>(null)
+  useImperativeHandle(ref, () => trigger.current as HTMLButtonElement)
   const field = useFieldError<HTMLInputElement>(aria)
   const problem = value ? null : field.message
   const pick = (day: string) => {

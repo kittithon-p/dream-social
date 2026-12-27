@@ -12,6 +12,10 @@ import type { Post } from '@/lib/api/content-schemas'
 import { canSchedule, EDITABLE_STATUSES, releaseNotice, RESET_ON_EDIT_STATUSES, scheduleWaitsFor, sentBySaving } from '@/components/posts/post-labels'
 
 const now = new Date('2026-12-21T05:00:00Z') // 12:00 in Bangkok
+// What is unsaved in the composer: nothing, only the name of the post, or what goes out.
+const clean = { dirty: false, edited: false }
+const renamed = { dirty: true, edited: false }
+const changed = { dirty: true, edited: true }
 
 describe('time zone conversion', () => {
   it('converts Asia/Bangkok wall time to UTC', () => {
@@ -68,21 +72,22 @@ describe('what scheduling waits for', () => {
   const post = (status: string, approved = false) => ({ status: status as Post['status'], current_version_id: 'v1', approved_version_id: approved ? 'v1' : null })
 
   it('gives a reason for every status in which the buttons are grey', () => {
-    expect(scheduleWaitsFor(null, false)).toBe('submit')
-    expect(Object.fromEntries(Array.from(EDITABLE_STATUSES, (status) => [status, scheduleWaitsFor(post(status), false)]))).toEqual({
+    expect(scheduleWaitsFor(null, clean)).toBe('submit')
+    expect(Object.fromEntries(Array.from(EDITABLE_STATUSES, (status) => [status, scheduleWaitsFor(post(status), clean)]))).toEqual({
       DRAFT: 'submit', REJECTED: 'submit', FAILED: 'submit', CANCELLED: 'submit', EXPIRED: 'submit',
       PENDING_REVIEW: 'approval', APPROVED: 'approval', SCHEDULED: 'approval', PAUSED: 'approval', QUEUED: 'queued',
     })
-    expect(scheduleWaitsFor(post('APPROVED', true), false)).toBeNull()
-    expect(scheduleWaitsFor(post('QUEUED', true), false)).toBe('queued')
+    expect(scheduleWaitsFor(post('APPROVED', true), clean)).toBeNull()
+    expect(scheduleWaitsFor(post('QUEUED', true), clean)).toBe('queued')
   })
 
   it('waits for nothing when the person may publish, except for a post that is already on its way', () => {
-    expect(scheduleWaitsFor(null, false, true)).toBeNull()
-    expect(scheduleWaitsFor(null, true, true)).toBeNull()
+    expect(scheduleWaitsFor(null, clean, true)).toBeNull()
+    expect(scheduleWaitsFor(null, changed, true)).toBeNull()
     for (const status of EDITABLE_STATUSES) {
-      expect(scheduleWaitsFor(post(status), true, true)).toBeNull()
-      expect(scheduleWaitsFor(post(status), false, true)).toBe(status === 'QUEUED' ? 'queued' : null)
+      expect(scheduleWaitsFor(post(status), changed, true)).toBeNull()
+      // A new name alone does not take a post out of the queue.
+      for (const unsaved of [clean, renamed]) expect(scheduleWaitsFor(post(status), unsaved, true)).toBe(status === 'QUEUED' ? 'queued' : null)
     }
   })
 
@@ -109,7 +114,8 @@ describe('what scheduling waits for', () => {
   })
 
   it('asks to save where saving sends the change for approval by itself, else to submit', () => {
-    for (const status of ['PENDING_REVIEW', 'APPROVED', 'SCHEDULED', 'QUEUED', 'PAUSED']) expect(scheduleWaitsFor(post(status, true), true)).toBe('save')
-    for (const status of ['DRAFT', 'REJECTED', 'FAILED', 'CANCELLED', 'EXPIRED']) expect(scheduleWaitsFor(post(status, true), true)).toBe('submit')
+    for (const status of ['PENDING_REVIEW', 'APPROVED', 'SCHEDULED', 'QUEUED', 'PAUSED']) expect(scheduleWaitsFor(post(status, true), changed)).toBe('save')
+    expect(scheduleWaitsFor(post('QUEUED', true), renamed)).toBe('queued')
+    for (const status of ['DRAFT', 'REJECTED', 'FAILED', 'CANCELLED', 'EXPIRED']) expect(scheduleWaitsFor(post(status, true), changed)).toBe('submit')
   })
 })

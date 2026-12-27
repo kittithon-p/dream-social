@@ -183,7 +183,7 @@ func (s *Service) create(ctx context.Context, tx pgx.Tx, seriesID, occurrenceID 
 	var postID uuid.UUID
 	err = pgx.BeginFunc(ctx, tx, func(sp pgx.Tx) error {
 		q := store.New(sp)
-		post, v, content, err := posts.CopyForOccurrence(ctx, q, src, version, ser.CreatedBy)
+		post, v, content, asSeen, err := posts.CopyForOccurrence(ctx, q, src, version, ser.CreatedBy)
 		if err != nil {
 			return err
 		}
@@ -215,8 +215,9 @@ func (s *Service) create(ctx context.Context, tx pgx.Tx, seriesID, occurrenceID 
 		}
 		creator := ser.CreatedBy
 		actor := approval.Actor{Type: "user", UserID: &creator, Person: &creator, Via: "automation", IsAI: ser.MadeByAi || v.CreatedByType == "mcp_oauth" || v.CreatedByType == "automation"}
-		// Whoever set the series up and may still publish needs no approval for its posts, as for a single one.
-		if direct {
+		// Whoever set the series up and may still publish needs no approval for its posts, as for a single one. A
+		// campaign or expiry that was changed since is not what they saw, so such a copy asks like any other.
+		if direct && asSeen {
 			if err := s.Approval.Release(ctx, q, locked, v, content, actor); err != nil {
 				return err
 			}

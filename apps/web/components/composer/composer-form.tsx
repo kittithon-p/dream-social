@@ -43,6 +43,7 @@ import { fieldText } from '@/lib/i18n/field-text'
 import { withoutFirstComment } from '@/lib/composer/capabilities'
 import { composerProblems, unansweredProblems } from '@/lib/forms/content-schemas'
 import { useDebouncedValue } from '@/lib/hooks/use-debounced-value'
+import { useLeft } from '@/lib/hooks/use-left'
 import { reviewNote } from '@/lib/pages/post-review'
 import { clearPrefill, readPrefill } from '@/lib/pages/prefill'
 import { adoptPost, composerTarget, followUrl, INITIAL_COMPOSER_SESSION } from '@/lib/pages/composer-session'
@@ -116,6 +117,7 @@ function ComposerForm({ initialDetail, onCreated }: { initialDetail: PostDetail 
   const { workspaceId, brands, brandsQuery, selectedBrand, can } = useApp()
   const timeZone = useViewerTimeZone()
   const router = useRouter()
+  const left = useLeft()
   const invalidate = useInvalidateContent()
   const activeBrands = brands.filter((brand) => brand.status === 'active')
 
@@ -178,7 +180,8 @@ function ComposerForm({ initialDetail, onCreated }: { initialDetail: PostDetail 
   const signature = composerSignature(view)
   const dirty = saved ? signature !== saved.signature : hasContent(view)
   // Only then does saving give up the approval and the scheduled time.
-  const givesUpApproval = saved !== null && resetOnEdit && contentChanged(saved.signature, signature)
+  const edited = saved !== null && contentChanged(saved.signature, signature)
+  const givesUpApproval = resetOnEdit && edited
 
   // Server-side validation preview (authoritative counts + capability issues).
   const previewBody = useMemo(() => buildContentInput(view, { accounts, timeZone, mode: 'create' }), [view, accounts, timeZone])
@@ -227,7 +230,8 @@ function ComposerForm({ initialDetail, onCreated }: { initialDetail: PostDetail 
       setConflict(null)
       if (result.created) {
         onCreated(result.post.id)
-        router.replace(`/posts/new?post=${result.post.id}`, { scroll: false })
+        // Whoever left while the draft was being saved stays where they are.
+        if (!left.current) router.replace(`/posts/new?post=${result.post.id}`, { scroll: false })
         if (!vars.silent) toast.success(dict.composer.created)
       } else if (vars.publishing) {
         // The next step says how it went.
@@ -413,7 +417,7 @@ function ComposerForm({ initialDetail, onCreated }: { initialDetail: PostDetail 
   // A new title alone leaves an approved or scheduled post as it is: there is nothing to approve again.
   const submittable = saved === null || SUBMITTABLE_STATUSES.has(status) || givesUpApproval
   // Scheduling and publishing are greyed out until then, so the reason is there from the first moment.
-  const waitsFor = scheduleWaitsFor(saved?.post ?? null, dirty, mayPublish)
+  const waitsFor = scheduleWaitsFor(saved?.post ?? null, { dirty, edited }, mayPublish)
   const schedulable = waitsFor === null
   const waitingFor = (can('posts.schedule') || mayPublish) && waitsFor && {
     submit: t(dict.composer.needsApproval, { button: dict.composer.actions.submit }),
@@ -782,11 +786,12 @@ function ReadOnlyBanner({ postId, status }: { postId: string; status: string }) 
   const { dict, t } = useI18n()
   const { workspaceId, can } = useApp()
   const router = useRouter()
+  const left = useLeft()
   const duplicate = useMutation({
     mutationFn: () => contentApi.posts.duplicate(workspaceId, postId),
     onSuccess: (result) => {
       toast.success(dict.postDetail.duplicated)
-      router.push(`/posts/new?post=${result.post.id}`)
+      if (!left.current) router.push(`/posts/new?post=${result.post.id}`)
     },
     onError: (error) => toast.error(errorMessage(error, dict)),
   })

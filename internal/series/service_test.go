@@ -462,6 +462,51 @@ func TestTakingOverASeriesReleasesNothingNew(t *testing.T) {
 	}
 }
 
+// The campaign and the expiry are kept with the post, not with its version. Whoever set the series up has not seen a later one.
+func TestASeriesAsksAfterTheSourceWasChanged(t *testing.T) {
+	soon, far := time.Now().UTC().AddDate(0, 0, 3).Format(time.DateOnly)+" 10:00", time.Now().UTC().AddDate(0, 0, 40).Format(time.DateOnly)+" 10:00"
+	campaign := func(e *env, o apitest.Owner) map[string]any {
+		made := apitest.Data[struct {
+			ID uuid.UUID `json:"id"`
+		}](o.C.Do("POST", apitest.WS(o.WS, "/campaigns"), map[string]any{"brand_id": o.BrandA, "name": "Later", "utm_campaign": "later"}).Expect(201))
+		return map[string]any{"campaign_id": made.ID}
+	}
+	for name, tc := range map[string]struct {
+		change func(e *env, o apitest.Owner) map[string]any
+		want   string
+	}{
+		"nothing changed":  {want: "scheduled"},
+		"another name":     {change: func(*env, apitest.Owner) map[string]any { return map[string]any{"title": "Only the name"} }, want: "scheduled"},
+		"another text":     {change: func(*env, apitest.Owner) map[string]any { return map[string]any{"caption": "Not taken over"} }, want: "scheduled"},
+		"another campaign": {change: campaign, want: "waiting"},
+		"another expiry": {change: func(*env, apitest.Owner) map[string]any {
+			return map[string]any{"expires_at": time.Now().AddDate(0, 0, 90)}
+		}, want: "waiting"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			e := newEnv(t)
+			o := e.NewOwner("owner@example.com", map[string]any{"mode": "manual", "levels": 1})
+			post := e.source(o)
+			e.picture(o, post)
+			got := apitest.Data[series.DTO](o.C.Do("POST", apitest.WS(o.WS, "/posts/"+post.String()+"/series"),
+				map[string]any{"kind": "dates", "dates": []string{soon, far}, "version_id": e.version(post)}).Expect(201))
+			if tc.change != nil {
+				e.member(o, "writer", writer...).Do("PATCH", apitest.WS(o.WS, "/posts/"+post.String()), tc.change(e, o)).Expect(200)
+			}
+			e.svc.Now = func() time.Time { return time.Now().Add(20 * 24 * time.Hour) }
+			if err := e.svc.Tick(context.Background()); err != nil {
+				t.Fatal(err)
+			}
+			if n := e.count("SELECT count(*) FROM post_occurrences WHERE series_id = $1 AND state = $2 AND local_at = $3", got.ID, tc.want, far); n != 1 {
+				t.Fatalf("the copy is not %s", tc.want)
+			}
+			if n := e.count("SELECT count(*) FROM post_occurrences WHERE series_id = $1 AND state = 'scheduled' AND local_at = $2", got.ID, soon); n != 1 {
+				t.Fatal("a copy that was made before is left alone")
+			}
+		})
+	}
+}
+
 // Somebody who looked at an older text is not made to answer for a newer one.
 func TestASeriesOfAnotherVersionIsRefused(t *testing.T) {
 	e := newEnv(t)

@@ -23,6 +23,7 @@ import { queryKeys } from '@/lib/api/query-keys'
 import { unreadable } from '@/lib/api/query-state'
 import { DEFAULT_TIMEZONE } from '@/lib/datetime'
 import { errorMessage } from '@/lib/errors'
+import { useLeft } from '@/lib/hooks/use-left'
 
 import { BrandForm, FormSection } from './brand-form'
 import { ConnectAccountStep } from './connect-account-step'
@@ -58,6 +59,7 @@ export function NewBrand() {
 export function BrandDetail({ brandId }: { brandId: string }) {
   const { dict, t } = useI18n()
   const router = useRouter()
+  const left = useLeft()
   const queryClient = useQueryClient()
   const { workspaceId, can, workspaceSummary } = useApp()
   const brand = useBrand(workspaceId, brandId)
@@ -71,7 +73,7 @@ export function BrandDetail({ brandId }: { brandId: string }) {
       queryClient.removeQueries({ queryKey: queryKeys.brand(workspaceId, brandId) })
       await queryClient.invalidateQueries({ queryKey: queryKeys.brands(workspaceId) })
       toast.success(t(dict.brands.deleted, { name }))
-      router.replace('/brands')
+      if (!left.current) router.replace('/brands')
     },
     onError: (error) => toast.error(errorMessage(error, dict)),
   })

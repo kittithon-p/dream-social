@@ -1,0 +1,105 @@
+'use client'
+
+import { useQuery } from '@tanstack/react-query'
+import { MessageCircle } from 'lucide-react'
+
+import { useApp } from '@/components/app/app-context'
+import { RefreshFailed } from '@/components/common/refresh-failed'
+import { ErrorState, LoadingState } from '@/components/common/states'
+import { useI18n } from '@/components/providers/i18n-provider'
+import { postPreviewQuery } from '@/lib/api/content-hooks'
+import type { PostVersion, VersionMedia } from '@/lib/api/content-schemas'
+import { unreadable } from '@/lib/api/query-state'
+import { groupRendered, mediaDiffer } from '@/lib/composer/rendered'
+import { issueText } from '@/lib/i18n/server-text'
+
+import { ProviderMark } from './status-badge'
+
+/**
+ * What a version sends to each account. A platform or an account may have a text, a first comment or pictures of its
+ * own, so the main text alone would not show what goes out.
+ */
+export function VersionText({ postId, versionId, version, issues = false }: { postId: string; versionId: string; version: PostVersion | null; issues?: boolean }) {
+  const { dict } = useI18n()
+  const { workspaceId } = useApp()
+  const preview = useQuery(postPreviewQuery(workspaceId, postId, versionId))
+  if (preview.isPending) return <LoadingState rows={2} />
+  if (unreadable(preview)) return <ErrorState compact error={preview.error} onRetry={() => void preview.refetch()} />
+  const names = new Map((version?.targets ?? []).map((target) => [target.social_account_id, target.account_name]))
+  const media = version?.media ?? []
+  const groups = groupRendered(preview.data.targets)
+  const apart = mediaDiffer(groups)
+  return (
+    <div className="space-y-2 text-sm">
+      <RefreshFailed query={preview} />
+      {groups.length === 0 ? <Text caption={version?.caption ?? ''} firstComment={version?.first_comment ?? ''} /> : null}
+      {groups.map((group) => {
+        const [first] = group
+        if (!first) return null
+        return (
+          <div key={first.social_account_id} className="space-y-2 rounded-md border border-border p-3">
+            <ul className="flex flex-wrap gap-x-3 gap-y-1 text-xs font-medium">
+              {group.map((target) => (
+                <li key={target.social_account_id} className="inline-flex min-w-0 items-center gap-1.5">
+                  <ProviderMark provider={target.provider} />
+                  <bdi className="truncate">{target.account_name || names.get(target.social_account_id)}</bdi>
+                </li>
+              ))}
+            </ul>
+            <Text caption={first.caption} firstComment={first.first_comment} />
+            {first.link_url && !first.caption.includes(first.link_url) ? <p className="text-xs break-all text-muted-foreground">{first.link_url}</p> : null}
+            {apart ? <Pictures media={media.filter((item) => first.media_ids.includes(item.media_asset_id) && (item.target_social_account_id === null || group.some((target) => target.social_account_id === item.target_social_account_id)))} /> : null}
+            {issues
+              ? first.issues.map((issue, index) => (
+                  <p key={`${issue.code}-${index}`} className="text-xs text-destructive">
+                    {issueText(issue, dict)}
+                  </p>
+                ))
+              : null}
+          </div>
+        )
+      })}
+      {apart ? null : <Pictures media={media} />}
+    </div>
+  )
+}
+
+function Text({ caption, firstComment }: { caption: string; firstComment: string }) {
+  const { dict } = useI18n()
+  return (
+    <>
+      <p dir="auto" className={caption ? 'break-words whitespace-pre-wrap' : 'text-muted-foreground italic'}>
+        {caption || dict.composer.previewNoText}
+      </p>
+      {firstComment ? (
+        <div className="flex gap-2 rounded-md bg-muted/60 px-2.5 py-2 text-xs">
+          <MessageCircle className="mt-0.5 size-3.5 shrink-0 text-muted-foreground" aria-hidden />
+          <p dir="auto" className="min-w-0 break-words whitespace-pre-wrap">
+            <span className="sr-only">{dict.composer.firstCommentPreview}: </span>
+            {firstComment}
+          </p>
+        </div>
+      ) : null}
+    </>
+  )
+}
+
+function Pictures({ media }: { media: VersionMedia[] }) {
+  if (media.length === 0) return null
+  return (
+    <ul className="flex flex-wrap gap-2">
+      {media.map((item) => (
+        <li key={`${item.media_asset_id}-${item.target_social_account_id ?? ''}-${item.position}`}>
+          {item.url && item.kind !== 'video' ? (
+            // eslint-disable-next-line @next/next/no-img-element -- signed, short-lived media URL
+            <img src={item.url} alt={item.alt_text} className="size-24 rounded-md border border-border object-cover" />
+          ) : item.url ? (
+            <video src={item.url} controls className="h-24 rounded-md border border-border" aria-label={item.alt_text || item.kind} />
+          ) : (
+            <span className="text-xs text-muted-foreground">{item.alt_text || item.kind}</span>
+          )}
+        </li>
+      ))}
+    </ul>
+  )
+}

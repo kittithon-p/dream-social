@@ -31,6 +31,7 @@ import {
   type BrandFormOutput,
   type BrandFormValues,
 } from '@/lib/forms/schemas'
+import { useLeft } from '@/lib/hooks/use-left'
 import { CONTENT_LANGUAGES, languageName } from '@/lib/i18n/language'
 import { brandsUsingColor } from '@/lib/pages/brands'
 import { cn } from '@/lib/utils'
@@ -121,6 +122,7 @@ function SwitchRow({ control, name, label, hint, disabled }: { control: Control<
 export function BrandForm({ mode, brand, workspaceId, workspaceTimezone, readOnly }: { mode: 'create' | 'edit'; brand?: Brand; workspaceId: string; workspaceTimezone: string; readOnly: boolean }) {
   const { dict, t, locale } = useI18n()
   const router = useRouter()
+  const left = useLeft()
   const queryClient = useQueryClient()
   const [formError, setFormError] = useState<string | null>(null)
   const [slugTouched, setSlugTouched] = useState(mode === 'edit')
@@ -150,7 +152,7 @@ export function BrandForm({ mode, brand, workspaceId, workspaceTimezone, readOnl
       void queryClient.invalidateQueries({ queryKey: queryKeys.brands(workspaceId) })
       if (mode === 'create') {
         toast.success(t(dict.brands.created, { name: saved.name }))
-        router.replace(`/brands/${saved.id}`)
+        if (!left.current) router.replace(`/brands/${saved.id}`)
       } else {
         toast.success(t(dict.brands.updated, { name: saved.name }))
         form.reset(brandToFormValues(saved))

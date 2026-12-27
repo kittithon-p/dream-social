@@ -50,11 +50,11 @@ export function PeriodsEditor({ value, onChange, timeZone, readOnly = false }: {
             <div className="flex flex-wrap items-end gap-3">
               <div className="grid gap-1.5">
                 <Label htmlFor={`${id}-from`}>{copy.from}</Label>
-                <TimeField id={`${id}-from`} value={draft.from} onChange={(from) => setDraft({ ...draft, from })} />
+                <TimeField id={`${id}-from`} aria-label={copy.from} value={draft.from} onChange={(from) => setDraft({ ...draft, from })} />
               </div>
               <div className="grid gap-1.5">
                 <Label htmlFor={`${id}-to`}>{copy.to}</Label>
-                <TimeField id={`${id}-to`} value={draft.to} onChange={(to) => setDraft({ ...draft, to })} />
+                <TimeField id={`${id}-to`} aria-label={copy.to} value={draft.to} onChange={(to) => setDraft({ ...draft, to })} />
               </div>
               <Button type="button" variant="outline" size="sm" disabled={!draft.from || !draft.to} onClick={() => onChange({ ...value, blackouts: [...value.blackouts, draft] })}>
                 <Plus aria-hidden />
