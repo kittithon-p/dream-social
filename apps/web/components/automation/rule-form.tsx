@@ -111,7 +111,7 @@ export function RuleForm({ rule, onDone, onSecret }: { rule: Automation | null; 
       {draft.trigger === 'scheduled_time' ? (
         <>
           <Field label={copy.time} hint={copy.timeHint} error={errors.time}>
-            {(control) => <TimeField {...control} value={draft.time} onChange={(time) => patch({ time })} />}
+            {(control) => <TimeField {...control} aria-label={copy.time} value={draft.time} onChange={(time) => patch({ time })} />}
           </Field>
           <fieldset className="flex flex-wrap gap-3 text-sm">
             <legend className="mb-1 text-sm font-medium">{copy.weekdays}</legend>

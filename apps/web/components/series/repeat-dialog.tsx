@@ -149,7 +149,7 @@ function RepeatForm({ postId, versionId, onClose, onCreated }: Props) {
             </div>
             <div className="grid gap-1.5">
               <Label htmlFor={`${id}-time`}>{dict.scheduleDialog.time}</Label>
-              <TimeField id={`${id}-time`} value={time} onChange={setTime} />
+              <TimeField id={`${id}-time`} aria-label={dict.scheduleDialog.time} value={time} onChange={setTime} />
             </div>
             <div className="grid gap-1.5">
               <Label htmlFor={`${id}-every`}>{copy.interval[kind]}</Label>

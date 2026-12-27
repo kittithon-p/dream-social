@@ -80,10 +80,10 @@ function ReviewContent({ request, detail, onClose }: { request: ApprovalRequest;
 
   const decide = useMutation({
     mutationFn: ({ decision, text }: { decision: Decision; text: string }) => {
-      const hash = request.content_hash
-      if (decision === 'approve') return contentApi.approvals.approve(workspaceId, request.post_id, { content_hash: hash, ...(text ? { comment: text } : {}) })
-      if (decision === 'reject') return contentApi.approvals.reject(workspaceId, request.post_id, { content_hash: hash, comment: text })
-      return contentApi.approvals.requestChanges(workspaceId, request.post_id, { content_hash: hash, comment: text })
+      const read = { version_id: request.post_version_id, content_hash: request.content_hash }
+      if (decision === 'approve') return contentApi.approvals.approve(workspaceId, request.post_id, { ...read, ...(text ? { comment: text } : {}) })
+      if (decision === 'reject') return contentApi.approvals.reject(workspaceId, request.post_id, { ...read, comment: text })
+      return contentApi.approvals.requestChanges(workspaceId, request.post_id, { ...read, comment: text })
     },
     onSuccess: async (_result, { decision }) => {
       toast.success(

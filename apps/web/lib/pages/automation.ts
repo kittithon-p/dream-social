@@ -1,4 +1,5 @@
 import { OPERATORS, type Action, type Automation, type AutomationRule, type Condition, type ConditionField, type Trigger, type TriggerConfig } from '@/lib/api/automation'
+import { formatClock, formatPlainDate } from '@/lib/datetime'
 import { intlLocale, type AppLocale } from '@/lib/i18n'
 
 export interface RuleDraft {
@@ -126,6 +127,14 @@ export function ruleDetailField(key: string): string | null {
 /** Short name of a day; 0 is Sunday. 2023-12-31 was one. */
 export function weekdayName(day: number, locale: AppLocale): string {
   return new Intl.DateTimeFormat(intlLocale(locale), { weekday: 'short', timeZone: 'UTC' }).format(new Date(Date.UTC(2023, 11, 31 + day)))
+}
+
+/** The value of a condition as a person reads it: days and times follow the language like everywhere else. */
+export function conditionValue(condition: Condition, locale: AppLocale): string {
+  const value = condition.value ?? ''
+  if (condition.op === 'weekday_is') return weekdayName(Number(value), locale)
+  if (condition.field === 'date') return formatPlainDate(value, locale)
+  return condition.field === 'time' ? formatClock(value, locale) : value
 }
 
 /** The same condition with another operator. A day of the week and a date are written differently, so the value starts anew. */

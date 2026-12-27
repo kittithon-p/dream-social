@@ -66,6 +66,7 @@ func (s *Service) Release(ctx context.Context, q *store.Queries, post store.Post
 		if err != nil {
 			return err
 		}
+		policy.auto = false // a person released it, whatever the brand would have approved by itself
 		if req, err = s.open(ctx, q, post, v, policy, 0, actor); err != nil {
 			return err
 		}

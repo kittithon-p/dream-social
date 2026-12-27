@@ -31,8 +31,8 @@ import { Input } from '@/components/ui/input'
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select'
 import { isApiError } from '@/lib/api/client'
 import { contentApi } from '@/lib/api/content-endpoints'
-import { useCampaigns, useCapabilities, usePost, usePostApprovals, useSocialAccounts } from '@/lib/api/content-hooks'
-import { CONTENT_KINDS, type ContentKind, type Post, type PostDetail, type PostVersion } from '@/lib/api/content-schemas'
+import { postPreviewQuery, useCampaigns, useCapabilities, usePost, usePostApprovals, useSocialAccounts } from '@/lib/api/content-hooks'
+import { CONTENT_KINDS, type ContentKind, type MediaAsset, type Post, type PostDetail, type PostVersion } from '@/lib/api/content-schemas'
 import { unreadable } from '@/lib/api/query-state'
 import { contentIssues, isEngineUnavailable, isVersionConflict, ruleViolations, validationDetails } from '@/lib/composer/errors'
 import { buildContentInput, commentStopsChoice, composerSignature, contentChanged, emptyComposerState, hasContent, stateFromDetail, targetProviders, withBrand, dropUnusableBrand, campaignIsGone, type ComposerMedia, type ComposerState } from '@/lib/composer/payload'
@@ -59,7 +59,8 @@ import { CaptionEditor } from './caption-editor'
 import { HashtagInput } from './hashtag-input'
 import { HashtagSetsPicker } from './hashtag-sets-picker'
 import { LinkSection, useLinkPreview } from './link-section'
-import { MediaSection } from './media-section'
+import { useMediaUpload } from '../media/use-media-upload'
+import { MediaSection, toComposerMedia } from './media-section'
 import { PinterestBoards } from './pinterest-boards'
 import { PreviewPanel } from './preview-panel'
 import { WritingHelp } from './writing-help'
@@ -154,6 +155,8 @@ function ComposerForm({ initialDetail, onCreated }: { initialDetail: PostDetail 
   const view = useMemo<ComposerState>(() => withBrand(written, saved?.post.brand_id, fallbackBrand), [written, saved, fallbackBrand])
   const patch = useCallback((value: Partial<ComposerState>) => setState((current) => ({ ...current, ...value })), [])
   const setMedia = useCallback((updater: (current: ComposerMedia[]) => ComposerMedia[]) => setState((current) => ({ ...current, media: updater(current.media) })), [])
+  const onUploaded = useCallback((asset: MediaAsset) => setMedia((current) => [...current, toComposerMedia(asset)]), [setMedia])
+  const uploader = useMediaUpload({ brandId: view.brandId || null, contentKind: view.contentKind, onUploaded })
 
   // Whoever may publish needs no approval; the server decides the same (internal/approval/direct.go).
   const mayPublish = can('posts.publish')
@@ -188,14 +191,18 @@ function ComposerForm({ initialDetail, onCreated }: { initialDetail: PostDetail 
   // Server-side validation preview (authoritative counts + capability issues).
   const previewBody = useMemo(() => buildContentInput(view, { accounts, timeZone, mode: 'create' }), [view, accounts, timeZone])
   const debouncedPreviewBody = useDebouncedValue(JSON.stringify(previewBody), 900)
+  // Unchanged content is checked as the version that goes out: a draft would be checked with the campaign of today.
+  const asSaved = saved !== null && !edited
+  const savedPreview = useQuery({ ...postPreviewQuery(workspaceId, saved?.post.id ?? 'none', saved?.version.id ?? 'none'), enabled: asSaved && view.accountIds.length > 0, retry: false })
   const serverPreview = useQuery({
     queryKey: ['workspaces', workspaceId, 'posts', 'preview-draft', debouncedPreviewBody],
     queryFn: ({ signal }) => contentApi.posts.previewDraft(workspaceId, JSON.parse(debouncedPreviewBody) as typeof previewBody, signal),
     // Wait for the debounce to catch up: a stale body (no brand or targets yet) is rejected with 400.
-    enabled: can('posts.draft') && Boolean(view.brandId) && view.accountIds.length > 0 && debouncedPreviewBody === JSON.stringify(previewBody),
-    placeholderData: (previous) => previous,
+    enabled: !asSaved && can('posts.draft') && Boolean(view.brandId) && view.accountIds.length > 0 && debouncedPreviewBody === JSON.stringify(previewBody),
+    placeholderData: (previous) => previous ?? savedPreview.data,
     retry: false,
   })
+  const checked = asSaved ? (savedPreview.data ?? serverPreview.data) : serverPreview.data
   const linkPreview = useLinkPreview(view.linkUrl)
   // Platforms without first comments. The saved destinations stand in for accounts that could not be read.
   const unread = (saved?.version.targets ?? []).filter((target) => view.accountIds.includes(target.social_account_id) && !accounts.some((account) => account.id === target.social_account_id))
@@ -296,6 +303,15 @@ function ComposerForm({ initialDetail, onCreated }: { initialDetail: PostDetail 
     }
     setSaved((previous) => (previous ? { ...previous, post: detail.post, version: detail.version } : previous))
   }
+  /** After a step that went through. When only the newest state cannot be read, the step has not failed: the page shows the status it was answered with. */
+  const refreshAfter = async (postId: string, versionId: string, answered: string) => {
+    try {
+      await refreshPost(postId, versionId)
+    } catch {
+      setSaved((previous) => (previous?.post.id === postId ? { ...previous, post: { ...previous.post, status: answered as Post['status'] } } : previous))
+      toast.warning(dict.states.stale)
+    }
+  }
 
   const validate = (forSubmit: boolean): boolean => {
     const errors = composerProblems(view, forSubmit, dict)
@@ -309,7 +325,10 @@ function ComposerForm({ initialDetail, onCreated }: { initialDetail: PostDetail 
     if (refused > 0) revealFirstError(formRef.current, summaryRef.current)
   }, [refused])
 
+  // While the page is saved for the next step nothing on it changes: what goes on is what the person sees.
+  const [held, setHeld] = useState(false)
   const submit = useMutation({
+    onMutate: () => setHeld(true),
     mutationFn: async () => {
       let page: Pick<Saved, 'post' | 'version'> | null = saved
       if (!saved || dirty) {
@@ -321,20 +340,22 @@ function ComposerForm({ initialDetail, onCreated }: { initialDetail: PostDetail 
           // The save has already said so when an approval or a scheduled time was given up.
           const told = result.approval_reset || result.requires_reschedule
           const sent = result.post.status === 'PENDING_REVIEW'
-          return { ...page, message: autoApproved ? dict.composer.autoApproved : told ? null : sent ? dict.composer.submitted : savedText(result.post.status) }
+          return { ...page, answered: result.post.status, message: autoApproved ? dict.composer.autoApproved : told ? null : sent ? dict.composer.submitted : savedText(result.post.status) }
         }
       }
       if (!page) throw new Error('missing post')
-      const result = await contentApi.approvals.submit(workspaceId, page.post.id, page.version.content_hash, view.changeNote.trim() || undefined)
-      return { ...page, message: result.auto_approved ? dict.composer.autoApproved : dict.composer.submitted }
+      const result = await contentApi.approvals.submit(workspaceId, page.post.id, page.version, view.changeNote.trim() || undefined)
+      return { ...page, answered: result.post_status, message: result.auto_approved ? dict.composer.autoApproved : dict.composer.submitted }
     },
-    onSuccess: async ({ post, version, message }) => {
+    onSuccess: async ({ post, version, message, answered }) => {
+      setHeld(false)
       setActionError(null)
       if (message) toast.success(message)
-      await refreshPost(post.id, version.id)
+      await refreshAfter(post.id, version.id, answered)
       await invalidate()
     },
     onError: (error) => {
+      setHeld(false)
       // Someone else saved in the meantime: the dialog asks what to do.
       if (askAboutConflict(error)) return
       setActionError(error)
@@ -353,14 +374,14 @@ function ComposerForm({ initialDetail, onCreated }: { initialDetail: PostDetail 
       timeLost.current = false
       const { post, version, requires_reschedule } = await savedNow(true)
       timeLost.current = requires_reschedule === true
-      await contentApi.posts.publishNow(workspaceId, post.id, version.id)
-      return { postId: post.id, versionId: version.id }
+      const result = await contentApi.posts.publishNow(workspaceId, post.id, version.id)
+      return { postId: post.id, versionId: version.id, answered: result.post_status }
     },
-    onSuccess: async ({ postId, versionId }) => {
+    onSuccess: async ({ postId, versionId, answered }) => {
       setActionError(null)
       setConfirm(null)
       toast.success(dict.composer.publishQueued)
-      await refreshPost(postId, versionId)
+      await refreshAfter(postId, versionId, answered)
       await invalidate()
     },
     onError: (error) => {
@@ -376,12 +397,15 @@ function ComposerForm({ initialDetail, onCreated }: { initialDetail: PostDetail 
 
   // The time picker works on a saved post, so what is on the page is saved before it opens.
   const planTime = useMutation({
+    onMutate: () => setHeld(true),
     mutationFn: () => savedNow(false),
     onSuccess: () => {
+      setHeld(false)
       setActionError(null)
       setScheduleOpen(true)
     },
     onError: (error) => {
+      setHeld(false)
       if (isVersionConflict(error)) return
       setActionError(error)
       setRefused((count) => count + 1)
@@ -427,6 +451,8 @@ function ComposerForm({ initialDetail, onCreated }: { initialDetail: PostDetail 
   }
 
   const busy = save.isPending || submit.isPending || publishNow.isPending || planTime.isPending
+  // A post that goes on without its picture would lose its time or approval as soon as the picture arrives.
+  const waitsForFile = uploader.uploading
   // A new title alone leaves an approved or scheduled post as it is: there is nothing to approve again.
   const submittable = saved === null || SUBMITTABLE_STATUSES.has(status) || givesUpApproval
   // Scheduling and publishing are greyed out until then, so the reason is there from the first moment.
@@ -440,7 +466,7 @@ function ComposerForm({ initialDetail, onCreated }: { initialDetail: PostDetail 
   }[waitsFor]
   const notice = mayPublish ? releaseNotice(saved?.post, dict.composer) : null
   // Why the buttons are grey, or that no approval is needed although the brand asks others for one.
-  const barText = waitingFor || (mayPublish && !cleared ? (notice ?? dict.composer.mayPublish) : null)
+  const barText = (waitsForFile ? dict.mediaPage.statuses.uploading : null) || waitingFor || (mayPublish && !cleared ? (notice ?? dict.composer.mayPublish) : null)
   const autosaveText = save.isPending
     ? dict.composer.autosave.saving
     : conflict
@@ -496,7 +522,7 @@ function ComposerForm({ initialDetail, onCreated }: { initialDetail: PostDetail 
       ) : null}
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,24rem)]">
-        <fieldset ref={formRef} disabled={readOnly} className="min-w-0 space-y-6">
+        <fieldset ref={formRef} disabled={readOnly || held} className="min-w-0 space-y-6">
           <legend className="sr-only">{dict.composer.title}</legend>
           <Section title={dict.composer.sections.setup}>
             <Field label={dict.composer.brand} error={fieldError('brandId') ?? fieldError('brand_id')} hint={saved ? dict.composer.brandLocked : undefined} required>
@@ -544,10 +570,10 @@ function ComposerForm({ initialDetail, onCreated }: { initialDetail: PostDetail 
           <Section title={dict.composer.sections.media} description={dict.composer.mediaHint}>
             <MediaSection
               brandId={view.brandId}
-              contentKind={view.contentKind}
+              uploader={uploader}
               media={view.media}
               onChange={setMedia}
-              disabled={readOnly}
+              disabled={readOnly || held}
               canUpload={can('media.manage')}
               canBrowse={can('media.read')}
             />
@@ -644,7 +670,7 @@ function ComposerForm({ initialDetail, onCreated }: { initialDetail: PostDetail 
               </Field>
               <Field label={dict.composer.expiresAt} hint={t(dict.composer.expiresAtHint, { timezone: timeZone })} error={fieldError('expires_at')} optional>
                 {/* A day alone means until its end. */}
-                {(props) => <DateTimeField {...props} value={view.expiresAt} defaultTime="23:59" onChange={(expiresAt) => patch({ expiresAt })} />}
+                {(props) => <DateTimeField {...props} aria-label={dict.composer.expiresAt} value={view.expiresAt} defaultTime="23:59" onChange={(expiresAt) => patch({ expiresAt })} />}
               </Field>
               {saved ? (
                 <Field label={dict.composer.changeNote} hint={dict.composer.changeNoteHint} className="sm:col-span-2" optional>
@@ -660,8 +686,8 @@ function ComposerForm({ initialDetail, onCreated }: { initialDetail: PostDetail 
             state={view}
             accounts={selectedAccounts}
             campaignUtm={campaignUtm}
-            serverPreview={view.accountIds.length > 0 ? serverPreview.data : undefined}
-            checking={serverPreview.isFetching}
+            serverPreview={view.accountIds.length > 0 ? checked : undefined}
+            checking={asSaved ? savedPreview.isFetching : serverPreview.isFetching}
             linkPreview={linkPreview.data ?? null}
           />
         </aside>
@@ -693,19 +719,19 @@ function ComposerForm({ initialDetail, onCreated }: { initialDetail: PostDetail 
             {save.isPending ? dict.composer.actions.saving : AUTOSAVE_STATUSES.has(status) ? dict.composer.actions.saveDraft : dict.common.saveChanges}
           </Button>
           {submittable ? (
-            <Button type="button" variant={schedulable ? 'outline' : 'default'} onClick={doSubmit} disabled={busy} aria-busy={submit.isPending}>
+            <Button type="button" variant={schedulable ? 'outline' : 'default'} onClick={doSubmit} disabled={busy || waitsForFile} aria-busy={submit.isPending} aria-describedby={waitsForFile ? reasonId : undefined}>
               {submit.isPending ? <Loader2 className="animate-spin" aria-hidden /> : <Send aria-hidden />}
               {submit.isPending ? dict.composer.actions.submitting : dict.composer.actions.submit}
             </Button>
           ) : null}
           {can('posts.schedule') ? (
-            <Button type="button" onClick={doSchedule} disabled={busy || !schedulable} aria-busy={planTime.isPending} aria-describedby={barText ? reasonId : undefined}>
+            <Button type="button" onClick={doSchedule} disabled={busy || waitsForFile || !schedulable} aria-busy={planTime.isPending} aria-describedby={barText ? reasonId : undefined}>
               {planTime.isPending ? <Loader2 className="animate-spin" aria-hidden /> : <CalendarClock aria-hidden />}
               {dict.composer.actions.schedule}
             </Button>
           ) : null}
           {mayPublish ? (
-            <Button type="button" variant="destructive" onClick={doPublish} disabled={busy || !schedulable} aria-describedby={barText ? reasonId : undefined}>
+            <Button type="button" variant="destructive" onClick={doPublish} disabled={busy || waitsForFile || !schedulable} aria-describedby={barText ? reasonId : undefined}>
               <Zap aria-hidden />
               {dict.composer.actions.publishNow}
             </Button>
@@ -721,7 +747,7 @@ function ComposerForm({ initialDetail, onCreated }: { initialDetail: PostDetail 
           versionId={saved.version.id}
           notice={notice}
           accountNames={accountNames}
-          onScheduled={() => void refreshPost(saved.post.id, saved.version.id)}
+          onScheduled={(result) => void refreshAfter(saved.post.id, saved.version.id, result.post_status)}
           onConflict={setConflict}
         />
       ) : null}

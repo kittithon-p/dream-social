@@ -175,6 +175,9 @@ func (s *Server) previewPost(ctx context.Context, g *grant, postID, action strin
 	if p.Version != nil {
 		out.ContentHash = p.Version.ContentHash
 	}
+	if p.Post.CurrentVersionID != nil {
+		out.VersionID = p.Post.CurrentVersionID.String()
+	}
 	return out, nil
 }
 

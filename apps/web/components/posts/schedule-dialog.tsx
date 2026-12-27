@@ -149,7 +149,7 @@ function ScheduleForm({ postId, versionId, notice, accountNames, initialAt, onOp
           </div>
           <div className="grid gap-1.5">
             <Label htmlFor={`${baseId}-time`}>{dict.scheduleDialog.time}</Label>
-            <TimeField id={`${baseId}-time`} value={time} onChange={setTime} aria-invalid={inputError ? true : undefined} />
+            <TimeField id={`${baseId}-time`} aria-label={dict.scheduleDialog.time} value={time} onChange={setTime} aria-invalid={inputError ? true : undefined} />
           </div>
           <p className="text-xs text-muted-foreground sm:col-span-2">
             {t(dict.scheduleDialog.timezone, { timezone: timeZone })}

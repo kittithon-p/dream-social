@@ -107,7 +107,7 @@ export function PostDetailContent({ detail, onClose, page = false }: { detail: P
   }
 
   const submit = useMutation({
-    mutationFn: () => contentApi.approvals.submit(workspaceId, post.id, version.content_hash),
+    mutationFn: () => contentApi.approvals.submit(workspaceId, post.id, version),
     onSuccess: async (result) => {
       setActionError(null)
       toast.success(result.auto_approved ? dict.composer.autoApproved : dict.composer.submitted)

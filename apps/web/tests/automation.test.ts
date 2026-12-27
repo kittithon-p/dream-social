@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { newCondition, ruleProblem, toDraft, toRule, weekdayName, withOperator } from '@/lib/pages/automation'
+import { conditionValue, newCondition, ruleProblem, toDraft, toRule, weekdayName, withOperator } from '@/lib/pages/automation'
 
 describe('automation rules', () => {
   it('keeps attach_picture when a saved rule is edited and saved again', () => {
@@ -25,6 +25,14 @@ describe('automation rules', () => {
     expect(ruleProblem({ ...draft(), conditions: [newCondition('tag')] })?.problem).toBe('condition')
     expect(ruleProblem({ ...draft(), conditions: [newCondition('media_available')] })).toBeNull()
     expect(ruleProblem({ ...draft(), actions: [{ type: 'call_webhook' }] })?.problem).toBe('webhook')
+  })
+
+  it('writes days and times of a condition in the chosen language', () => {
+    const value = (field: string, op: string, raw: string, locale: 'en' | 'th' | 'id' | 'ja') => conditionValue({ field, op, value: raw }, locale)
+    expect(value('date', 'before', '2026-12-27', 'th')).toBe('27 ธ.ค. 2569')
+    expect(value('date', 'after', '2026-12-27', 'ja')).toBe('2026年12月27日')
+    expect([value('time', 'before', '9:30', 'en'), value('time', 'after', '18:05', 'id')]).toEqual(['09:30', '18.05'])
+    expect([value('date', 'weekday_is', '1', 'en'), value('tag', 'has', '2026-12-27', 'th')]).toEqual(['Mon', '2026-12-27'])
   })
 
   it('never takes a date for a day of the week', () => {

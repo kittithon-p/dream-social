@@ -50,14 +50,25 @@ type previewed struct {
 	State string
 	// ContentHash is the version the preview showed, for tools that act on exactly that content.
 	ContentHash string
+	// VersionID is that version of a post.
+	VersionID string
 }
 
-type verifiedHashKey struct{}
+type (
+	verifiedHashKey    struct{}
+	verifiedVersionKey struct{}
+)
 
 // verifiedHash is the content hash of the preview that the confirmation token was checked against.
 func verifiedHash(ctx context.Context) string {
 	h, _ := ctx.Value(verifiedHashKey{}).(string)
 	return h
+}
+
+// verifiedVersion is the version of the post in that preview.
+func verifiedVersion(ctx context.Context) string {
+	id, _ := ctx.Value(verifiedVersionKey{}).(string)
+	return id
 }
 
 // Argument pieces shared by tools. The pipeline reads and clears them through the methods.
@@ -246,7 +257,7 @@ func dispatch[In any](ctx context.Context, s *Server, t tool[In], g *oauthserver
 		}); err != nil {
 			return none, err
 		}
-		ctx = context.WithValue(ctx, verifiedHashKey{}, seen.ContentHash)
+		ctx = context.WithValue(context.WithValue(ctx, verifiedHashKey{}, seen.ContentHash), verifiedVersionKey{}, seen.VersionID)
 	}
 	res, err := t.run(ctx, g, in)
 	if err != nil {

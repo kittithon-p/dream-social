@@ -239,14 +239,15 @@ export const contentApi = {
   approvals: {
     pending: (workspaceId: string) => apiData(`${ws(workspaceId)}/approvals`, approvalRequestListSchema),
     forPost: (workspaceId: string, postId: string) => apiData(`${post(workspaceId, postId)}/approvals`, postApprovalsSchema),
-    /** `contentHash` is that of the version on the page: a newer one is refused instead of being sent unseen. */
-    submit: (workspaceId: string, postId: string, contentHash: string, comment?: string) =>
-      apiData(`${post(workspaceId, postId)}/submit`, submitResponseSchema, { method: 'POST', body: { content_hash: contentHash, ...(comment ? { comment } : {}) } }),
-    approve: (workspaceId: string, postId: string, body: { comment?: string; content_hash?: string }) =>
+    /** `version` is the one on the page: a newer one is refused instead of being sent unseen. */
+    submit: (workspaceId: string, postId: string, version: { id: string; content_hash: string }, comment?: string) =>
+      apiData(`${post(workspaceId, postId)}/submit`, submitResponseSchema, { method: 'POST', body: { version_id: version.id, content_hash: version.content_hash, ...(comment ? { comment } : {}) } }),
+    /** The decisions name the version that was read: the same text may go out with another link. */
+    approve: (workspaceId: string, postId: string, body: { comment?: string; content_hash?: string; version_id: string }) =>
       apiData(`${post(workspaceId, postId)}/approve`, decisionResponseSchema, { method: 'POST', body }),
-    reject: (workspaceId: string, postId: string, body: { comment: string; content_hash?: string }) =>
+    reject: (workspaceId: string, postId: string, body: { comment: string; content_hash?: string; version_id: string }) =>
       apiData(`${post(workspaceId, postId)}/reject`, decisionResponseSchema, { method: 'POST', body }),
-    requestChanges: (workspaceId: string, postId: string, body: { comment: string; content_hash?: string }) =>
+    requestChanges: (workspaceId: string, postId: string, body: { comment: string; content_hash?: string; version_id: string }) =>
       apiData(`${post(workspaceId, postId)}/request-changes`, decisionResponseSchema, { method: 'POST', body }),
     revoke: (workspaceId: string, postId: string, body: { comment: string }) =>
       apiData(`${post(workspaceId, postId)}/revoke`, decisionResponseSchema, { method: 'POST', body }),

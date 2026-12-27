@@ -148,12 +148,16 @@ func (s *Server) registerApprovalTools() {
 			return s.previewPost(ctx, g, in.PostID, "approve_post")
 		},
 		run: func(ctx context.Context, g *grant, in approveArgs) (Result, error) {
-			// Approve exactly what was previewed: the handler refuses if the pending version has another hash.
+			// Approve exactly what was previewed: the handler refuses if another version is pending.
 			hash := verifiedHash(ctx)
 			if hash == "" || (in.ContentHash != "" && !strings.EqualFold(in.ContentHash, hash)) {
 				return Result{}, errMismatch
 			}
-			return s.decide(ctx, g, in.PostID, "/approve", map[string]string{"comment": in.Comment, "content_hash": hash})
+			body := map[string]string{"comment": in.Comment, "content_hash": hash}
+			if id := verifiedVersion(ctx); id != "" {
+				body["version_id"] = id
+			}
+			return s.decide(ctx, g, in.PostID, "/approve", body)
 		}})
 	register(s, tool[rejectArgs]{spec: approve("reject_post", "Reject post", "Reject the pending version with a reason."),
 		preview: func(ctx context.Context, g *grant, in rejectArgs) (previewed, error) {

@@ -3062,7 +3062,8 @@ Permission แยก Read / Draft / Schedule / Approve / Publish / Delete ด้
 - **รายละเอียด:** รองรับ ChatGPT (OAuth 2.1 + PKCE เท่านั้น, CIMD/redirect ตามเอกสาร OpenAI), Claude และ MCP agent อื่น ทุกตัวเชื่อมต่อด้วย OAuth 2.1 เท่านั้น (MCP ไม่รับ API key; `dsk_` ใช้กับ REST API) และเข้าสู่ชั้น authorization เดียวกัน
 - **Acceptance criteria:**
   1. **Given** ChatGPT เพิ่ม custom MCP server ด้วย URL `https://social.example.com/mcp` **When** ผู้ใช้ทำ OAuth สำเร็จ **Then** ChatGPT เรียก read tool ได้
-  2. **Given** Claude custom connector ที่ใช้ static header API key แบบ AI agent **When** เรียก `approve_post` **Then** ได้ tool error `forbidden`
+  2. **Given** client ที่ส่ง API key (`dsk_`) แทน access token **When** เรียก MCP **Then** ถูกปฏิเสธ 401 ก่อนถึง tool ใด ๆ
+  3. **Given** Claude ที่เชื่อมต่อด้วย OAuth โดยไม่ได้ scope อนุมัติ **When** เรียก `approve_post` **Then** ได้ tool error `insufficient_scope`
 
 #### FR-MCP-003 · MCP tool list_workspaces
 

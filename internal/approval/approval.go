@@ -340,6 +340,8 @@ func LoadPost(r *http.Request, q *store.Queries, forUpdate bool) (store.Post, er
 type actionRequest struct {
 	Comment     string `json:"comment"`
 	ContentHash string `json:"content_hash"` // hex sha256 the person saw; must match the version that is submitted or decided
+	// The version the person saw. The hash alone does not tell two versions with the same content but another campaign value apart.
+	VersionID *uuid.UUID `json:"version_id"`
 }
 
 func decodeAction(w http.ResponseWriter, r *http.Request) (actionRequest, error) {
@@ -508,6 +510,9 @@ func (s *Service) handleSubmit(w http.ResponseWriter, r *http.Request) error {
 		if req.ContentHash != "" && !strings.EqualFold(req.ContentHash, hex.EncodeToString(v.ContentHash)) {
 			return versionConflict(p)
 		}
+		if err := CheckSeen(p, req.VersionID); err != nil {
+			return err
+		}
 		c, err := compose.LoadVersion(ctx, q, p, v)
 		if err != nil {
 			return err
@@ -594,7 +599,8 @@ func (s *Service) decision(action string) httpx.HandlerFunc {
 			if p.CurrentVersionID == nil || *p.CurrentVersionID != req.PostVersionID {
 				return httpx.Coded(http.StatusConflict, "content_changed", map[string]any{"reason": "edited"})
 			}
-			if body.ContentHash != "" && !strings.EqualFold(body.ContentHash, hex.EncodeToString(req.ContentHash)) {
+			if (body.ContentHash != "" && !strings.EqualFold(body.ContentHash, hex.EncodeToString(req.ContentHash))) ||
+				(body.VersionID != nil && *body.VersionID != req.PostVersionID) {
 				return httpx.Coded(http.StatusConflict, "content_changed", map[string]any{"reason": "stale"})
 			}
 			policy := parsePolicy(req.PolicySnapshot)

@@ -176,7 +176,7 @@ function Slots({ workspaceId, brandId, data, canManage }: PartProps) {
           <div className="flex flex-wrap items-end gap-3">
             <div className="grid gap-1.5">
               <Label htmlFor={`${id}-time`}>{copy.time}</Label>
-              <TimeField id={`${id}-time`} value={time} onChange={setTime} />
+              <TimeField id={`${id}-time`} aria-label={copy.time} value={time} onChange={setTime} />
             </div>
             <div className="grid gap-1.5">
               <Label htmlFor={`${id}-account`}>{copy.account}</Label>

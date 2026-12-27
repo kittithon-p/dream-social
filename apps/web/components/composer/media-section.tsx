@@ -1,7 +1,7 @@
 'use client'
 
 import { ArrowDown, ArrowUp, Images, X } from 'lucide-react'
-import { useCallback, useState } from 'react'
+import { useState } from 'react'
 
 import { useI18n } from '@/components/providers/i18n-provider'
 import { Button } from '@/components/ui/button'
@@ -12,7 +12,7 @@ import type { ComposerMedia } from '@/lib/composer/payload'
 import { MediaPickerDialog } from '../media/media-picker-dialog'
 import { MediaThumb } from '../media/media-thumb'
 import { UploadDropzone } from '../media/upload-dropzone'
-import { useMediaUpload } from '../media/use-media-upload'
+import type { useMediaUpload } from '../media/use-media-upload'
 
 export function toComposerMedia(asset: MediaAsset): ComposerMedia {
   return {
@@ -29,7 +29,7 @@ export function toComposerMedia(asset: MediaAsset): ComposerMedia {
 /** Attachments: drag & drop upload with progress, library picker, alt text and ordering. */
 export function MediaSection({
   brandId,
-  contentKind,
+  uploader,
   media,
   onChange,
   disabled = false,
@@ -37,7 +37,8 @@ export function MediaSection({
   canBrowse,
 }: {
   brandId: string
-  contentKind: string
+  /** Kept by the form, which must not send a post while one of its files is still on the way. */
+  uploader: ReturnType<typeof useMediaUpload>
   media: ComposerMedia[]
   onChange: (updater: (current: ComposerMedia[]) => ComposerMedia[]) => void
   disabled?: boolean
@@ -46,8 +47,6 @@ export function MediaSection({
 }) {
   const { dict, t } = useI18n()
   const [pickerOpen, setPickerOpen] = useState(false)
-  const onUploaded = useCallback((asset: MediaAsset) => onChange((current) => [...current, toComposerMedia(asset)]), [onChange])
-  const uploader = useMediaUpload({ brandId: brandId || null, contentKind, onUploaded })
   const move = (index: number, delta: number) =>
     onChange((current) => {
       const next = [...current]

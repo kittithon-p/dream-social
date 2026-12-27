@@ -310,7 +310,7 @@ export function TimeField({ id, value, onChange, className, disabled, 'aria-labe
         {list(HOURS, hour)}
       </select>
       <span aria-hidden>{names.timeSeparator}</span>
-      <select title={names.word('minute')} aria-label={label ? `${label}: ${names.word('minute')}` : names.word('minute')} disabled={disabled} className={part} value={minute} onChange={(event) => onChange(`${hour || '00'}:${event.target.value}`)}>
+      <select title={names.word('minute')} aria-label={label ? `${label}: ${names.word('minute')}` : names.word('minute')} disabled={disabled} className={part} value={minute} onChange={(event) => onChange(`${hour || '00'}:${event.target.value}`)} {...aria}>
         {list(MINUTES, minute)}
       </select>
     </div>
@@ -327,7 +327,7 @@ export function DateTimeField({ value, onChange, defaultTime, className, ...prop
         <div className="grid min-w-0 flex-1 gap-1.5">
           <DateBox {...props} value={day} onChange={(next) => onChange(next ? `${next}T${time.slice(0, 5) || defaultTime}` : '')} />
         </div>
-        <TimeField aria-label={[props['aria-label'], dict.scheduleDialog.time].filter(Boolean).join(': ')} disabled={!day} value={time.slice(0, 5)} onChange={(next) => onChange(`${day}T${next}`)} />
+        <TimeField aria-label={[props['aria-label'], dict.scheduleDialog.time].filter(Boolean).join(': ')} aria-invalid={props['aria-invalid']} aria-describedby={props['aria-describedby']} disabled={!day} value={time.slice(0, 5)} onChange={(next) => onChange(`${day}T${next}`)} />
       </div>
       <DateEraHint value={day} />
     </div>

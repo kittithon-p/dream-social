@@ -2,6 +2,7 @@ package posts_test
 
 import (
 	"context"
+	"strconv"
 	"strings"
 	"testing"
 	"time"
@@ -41,6 +42,50 @@ func (pe *postEnv) scan(query string, args ...any) (n int) {
 		pe.T.Fatal(err)
 	}
 	return n
+}
+
+// A release is the decision of a person, also where the brand would have approved the text by itself.
+func TestAReleaseIsNotAnAutomaticApproval(t *testing.T) {
+	pe := newPostEnv(t)
+	for i, mode := range []string{"automatic", "risk_based"} {
+		o := pe.NewOwner("owner-"+strconv.Itoa(i)+"@example.com", map[string]any{"mode": mode})
+		acct := pe.account(o.WS, o.BrandA, "mock", "Mock")
+		cr := pe.create(o.C, o.WS, map[string]any{"brand_id": o.BrandA, "caption": "Open house", "targets": []map[string]any{{"social_account_id": acct}}})
+		o.C.Do("POST", postPath(o.WS, cr.Post.ID, "/publish-now"), map[string]any{"version_id": cr.Version.ID}).Expect(200)
+		if a := pe.approvals(o.C, o.WS, cr.Post.ID); len(a.History) != 1 || a.History[0].Action != "released" {
+			t.Fatalf("%s: history = %+v", mode, a.History)
+		}
+		if n := pe.scan("SELECT count(*) FROM approval_requests WHERE post_id = $1 AND (policy_snapshot->>'auto_approved')::boolean", cr.Post.ID); n != 0 {
+			t.Fatalf("%s: the record says that the brand approved it", mode)
+		}
+	}
+}
+
+// Two versions can hold the same content and still send another link, because the campaign changed in between.
+func TestADecisionCountsForTheVersionThatWasRead(t *testing.T) {
+	pe := newPostEnv(t)
+	o := pe.NewOwner("owner@example.com", strict)
+	acct := pe.account(o.WS, o.BrandA, "mock", "Mock")
+	campaign := apitest.Data[posts.CampaignDTO](o.C.Do("POST", apitest.WS(o.WS, "/campaigns"), map[string]any{"brand_id": o.BrandA, "name": "Spring", "utm_campaign": "spring27"}).Expect(201))
+	editor, _ := pe.member(o, apitest.RoleEditor)
+	reviewer, _ := pe.member(o, apitest.RoleReviewer)
+	read := pe.create(editor, o.WS, map[string]any{"brand_id": o.BrandA, "campaign_id": campaign.ID, "caption": "Read more", "link_url": "https://example.com/news",
+		"targets": []map[string]any{{"social_account_id": acct}}})
+	p := postPath(o.WS, read.Post.ID, "")
+	editor.Do("POST", p+"/submit", map[string]any{"version_id": read.Version.ID}).Expect(200)
+	o.C.Do("PATCH", apitest.WS(o.WS, "/campaigns/"+campaign.ID.String()), map[string]any{"utm_campaign": "autumn27"}).Expect(200)
+	editor.Do("PATCH", p, map[string]any{"caption": "Read much more"}).Expect(200)
+	now := apitest.Data[createResp](editor.Do("PATCH", p, map[string]any{"caption": "Read more"}).Expect(200))
+	if now.Version.ContentHash != read.Version.ContentHash || now.Version.CampaignUTM == read.Version.CampaignUTM {
+		t.Fatalf("the case needs the same content with another campaign value: %+v", now.Version)
+	}
+	for _, action := range []string{"/approve", "/reject", "/request-changes"} {
+		reviewer.Do("POST", p+action, map[string]any{"comment": "x", "content_hash": read.Version.ContentHash, "version_id": read.Version.ID}).ExpectErr(409, "content_changed")
+	}
+	reviewer.Do("POST", p+"/request-changes", map[string]any{"comment": "x", "content_hash": now.Version.ContentHash, "version_id": now.Version.ID}).Expect(200)
+	editor.Do("POST", p+"/submit", map[string]any{"content_hash": read.Version.ContentHash, "version_id": read.Version.ID}).ExpectErr(409, "version_conflict")
+	editor.Do("POST", p+"/submit", map[string]any{"content_hash": now.Version.ContentHash, "version_id": now.Version.ID}).Expect(200)
+	reviewer.Do("POST", p+"/approve", map[string]any{"version_id": now.Version.ID}).Expect(200)
 }
 
 // Whoever may publish does so at once, whatever the policy of the brand says, and the record names them.

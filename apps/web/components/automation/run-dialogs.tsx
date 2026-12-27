@@ -22,7 +22,7 @@ import { integrationsApi } from '@/lib/api/integrations'
 import { unreadable } from '@/lib/api/query-state'
 import { errorMessage } from '@/lib/errors'
 import { actionIcon, statusIcon } from '@/lib/icons/map'
-import { weekdayName } from '@/lib/pages/automation'
+import { conditionValue } from '@/lib/pages/automation'
 
 function Steps({ checks, steps }: { checks: DryRun['checks']; steps: DryRun['steps'] }) {
   const { dict, locale } = useI18n()
@@ -35,7 +35,7 @@ function Steps({ checks, steps }: { checks: DryRun['checks']; steps: DryRun['ste
         <ul className="space-y-1">
           {checks.map((check, index) => (
             <li key={index} className="flex items-start justify-between gap-2">
-              <span>{check.condition.any ? copy.anyGroup : `${fields[check.condition.field ?? ''] ?? check.condition.field} ${operators[check.condition.op ?? ''] ?? check.condition.op} ${check.condition.op === 'weekday_is' ? weekdayName(Number(check.condition.value), locale) : check.condition.value}`}</span>
+              <span>{check.condition.any ? copy.anyGroup : `${fields[check.condition.field ?? ''] ?? check.condition.field} ${operators[check.condition.op ?? ''] ?? check.condition.op} ${conditionValue(check.condition, locale)}`}</span>
               <ToneBadge tone={check.result ? 'success' : 'warning'} status={check.result ? 'met' : 'not_met'}>{check.result ? copy.met : copy.notMet}</ToneBadge>
             </li>
           ))}
