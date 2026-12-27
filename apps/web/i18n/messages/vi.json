@@ -181,7 +181,7 @@
       "overwrite": "Ghi đè bằng nội dung của tôi"
     },
     "readOnly": "Không thể sửa bài ở trạng thái “{status}”. Hãy nhân bản để tạo bài mới từ nội dung này.",
-    "approvalWillReset": "Lưu sẽ tạo phiên bản mới, đặt lại phê duyệt và hủy lịch. Bạn phải gửi duyệt và lên lịch lại.",
+    "approvalWillReset": "Lưu sẽ tạo phiên bản mới và tự gửi duyệt lại. Lịch đã đặt bị hủy; hãy lên lịch lại sau khi được duyệt.",
     "actions": {
       "saveDraft": "Lưu nháp",
       "saving": "Đang lưu…",

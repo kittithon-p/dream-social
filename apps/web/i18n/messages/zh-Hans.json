@@ -181,7 +181,7 @@
       "overwrite": "用我的内容覆盖"
     },
     "readOnly": "状态为“{status}”的帖子不能编辑。请复制，以此内容新建帖子。",
-    "approvalWillReset": "保存会生成新版本、重置审批并取消已定的发布时间。您需要重新提交并重新定时。",
+    "approvalWillReset": "保存会生成新版本，并自动重新提交审批。已定的发布时间会取消，请在审批通过后重新定时。",
     "actions": {
       "saveDraft": "保存草稿",
       "saving": "正在保存…",

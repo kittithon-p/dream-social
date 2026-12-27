@@ -34,7 +34,7 @@ import { contentApi } from '@/lib/api/content-endpoints'
 import { useCampaigns, useCapabilities, usePost, useSocialAccounts } from '@/lib/api/content-hooks'
 import { CONTENT_KINDS, type ContentKind, type Post, type PostDetail, type PostVersion } from '@/lib/api/content-schemas'
 import { contentIssues, isEngineUnavailable, isVersionConflict, ruleViolations, validationDetails } from '@/lib/composer/errors'
-import { buildContentInput, composerSignature, emptyComposerState, firstCommentFor, hasContent, stateFromDetail, withBrand, dropUnusableBrand, type ComposerMedia, type ComposerState } from '@/lib/composer/payload'
+import { buildContentInput, commentStopsChoice, composerSignature, emptyComposerState, hasContent, stateFromDetail, withBrand, dropUnusableBrand, type ComposerMedia, type ComposerState } from '@/lib/composer/payload'
 import { normalizeHashtags } from '@/lib/composer/render'
 import { formatDateTime, isBuddhistEraInput } from '@/lib/datetime'
 import { errorMessage } from '@/lib/errors'
@@ -45,7 +45,7 @@ import { clearPrefill, readPrefill } from '@/lib/pages/prefill'
 import { adoptPost, composerTarget, followUrl, INITIAL_COMPOSER_SESSION } from '@/lib/pages/composer-session'
 import { cn } from '@/lib/utils'
 
-import { AUTOSAVE_STATUSES, canSchedule, EDITABLE_STATUSES, RESET_ON_EDIT_STATUSES, scheduleWaitsFor, SUBMITTABLE_STATUSES } from '../posts/post-labels'
+import { AUTOSAVE_STATUSES, canSchedule, EDITABLE_STATUSES, RESET_ON_EDIT_STATUSES, scheduleWaitsFor, sentBySaving, SUBMITTABLE_STATUSES } from '../posts/post-labels'
 import { ContentIssueList, RuleViolationList } from '../posts/rule-violations'
 import { ScheduleDialog } from '../posts/schedule-dialog'
 import { StatusBadge } from '../posts/status-badge'
@@ -131,8 +131,9 @@ function ComposerForm({ initialDetail, onCreated }: { initialDetail: PostDetail 
   const [actionError, setActionError] = useState<unknown>(null)
   const [conflict, setConflict] = useState<string | null>(null)
   const [scheduleOpen, setScheduleOpen] = useState(false)
-  const [confirm, setConfirm] = useState<'publish' | 'save-reset' | null>(null)
+  const [confirm, setConfirm] = useState<'publish' | 'save-reset' | 'submit-reset' | null>(null)
   const formRef = useRef<HTMLFieldSetElement>(null)
+  const summaryRef = useRef<HTMLDivElement>(null)
   const [refused, setRefused] = useState(0)
   const accountsId = useId()
   const reasonId = useId()
@@ -191,7 +192,7 @@ function ComposerForm({ initialDetail, onCreated }: { initialDetail: PostDetail 
     mutationFn: async ({ snapshot, base, lockOverride }: SaveVars) => {
       if (!base) {
         const created = await contentApi.posts.create(workspaceId, buildContentInput(snapshot, { accounts, timeZone, mode: 'create' }))
-        return { ...created, created: true, approval_reset: false, requires_reschedule: false }
+        return { ...created, created: true, new_version: true, approval_reset: false, requires_reschedule: false }
       }
       const updated = await contentApi.posts.update(
         workspaceId,
@@ -225,7 +226,10 @@ function ComposerForm({ initialDetail, onCreated }: { initialDetail: PostDetail 
       }
       const details = validationDetails(error)
       if (Object.keys(details).length > 0) setFieldErrors((current) => ({ ...(vars.silent ? unansweredProblems(current, vars.snapshot, dict) : {}), ...details }))
-      if (!vars.silent) toast.error(errorMessage(error, dict))
+      if (!vars.silent) {
+        toast.error(errorMessage(error, dict))
+        setRefused((count) => count + 1)
+      }
     },
   })
 
@@ -258,7 +262,7 @@ function ComposerForm({ initialDetail, onCreated }: { initialDetail: PostDetail 
   }
   // The buttons stay at the bottom while the field may be far above: without this a refused click looks like no answer.
   useEffect(() => {
-    if (refused > 0) revealFirstError(formRef.current)
+    if (refused > 0) revealFirstError(formRef.current, summaryRef.current)
   }, [refused])
 
   const submit = useMutation({
@@ -267,19 +271,30 @@ function ComposerForm({ initialDetail, onCreated }: { initialDetail: PostDetail 
       if (!saved || dirty) {
         const result = await save.mutateAsync({ snapshot: view, base: saved, silent: true })
         postId = result.post.id
+        // Editing a post that was waiting, approved or scheduled sends it for approval again: a second time is refused.
+        if (sentBySaving(result.post)) {
+          const autoApproved = result.new_version && result.post.status === 'APPROVED'
+          // The save has already said so when an approval or a scheduled time was given up.
+          const told = result.approval_reset || result.requires_reschedule
+          const sent = result.post.status === 'PENDING_REVIEW'
+          return { postId, message: autoApproved ? dict.composer.autoApproved : told ? null : sent ? dict.composer.submitted : dict.composer.saved }
+        }
       }
       if (!postId) throw new Error('missing post')
       const result = await contentApi.approvals.submit(workspaceId, postId, view.changeNote.trim() || undefined)
-      return { result, postId }
+      return { postId, message: result.auto_approved ? dict.composer.autoApproved : dict.composer.submitted }
     },
-    onSuccess: async ({ result, postId }) => {
+    onSuccess: async ({ postId, message }) => {
       setActionError(null)
-      toast.success(result.auto_approved ? dict.composer.autoApproved : dict.composer.submitted)
+      if (message) toast.success(message)
       await refreshPost(postId)
       await invalidate()
     },
     onError: (error) => {
+      // Someone else saved in the meantime: the dialog asks what to do.
+      if (isVersionConflict(error)) return
       setActionError(error)
+      setRefused((count) => count + 1)
       toast.error(errorMessage(error, dict))
     },
   })
@@ -295,6 +310,7 @@ function ComposerForm({ initialDetail, onCreated }: { initialDetail: PostDetail 
     },
     onError: (error) => {
       setActionError(error)
+      setRefused((count) => count + 1)
       setConfirm(null)
       toast.error(errorMessage(error, dict))
     },
@@ -320,7 +336,10 @@ function ComposerForm({ initialDetail, onCreated }: { initialDetail: PostDetail 
     else save.mutate({ snapshot: view, base: saved })
   }
   const doSubmit = () => {
-    if (validate(true)) submit.mutate()
+    if (!validate(true)) return
+    // Like saving: a change gives up the approval and the scheduled time, so it is asked about first.
+    if (resetOnEdit && dirty) setConfirm('submit-reset')
+    else submit.mutate()
   }
 
   const busy = save.isPending || submit.isPending || publishNow.isPending
@@ -466,7 +485,7 @@ function ComposerForm({ initialDetail, onCreated }: { initialDetail: PostDetail 
                 }}
                 kind={view.contentKind}
                 mediaKinds={mediaKinds}
-                hasFirstComment={(account) => firstCommentFor(view, account) !== ''}
+                hasFirstComment={(account) => commentStopsChoice(view, account, providers)}
                 labelledBy={accountsId}
                 errorId={accountsError ? `${accountsId}-error` : undefined}
               />
@@ -547,7 +566,7 @@ function ComposerForm({ initialDetail, onCreated }: { initialDetail: PostDetail 
         </aside>
       </div>
 
-      <div className="space-y-3">
+      <div ref={summaryRef} tabIndex={-1} className="scroll-mt-20 space-y-3 outline-none">
         {unmatched.length > 0 ? <FormError message={unmatched.map(([key, message]) => `${key}: ${message}`).join(' · ')} /> : null}
         {isEngineUnavailable(actionError) ? (
           <p role="alert" className="rounded-md border border-warning/30 bg-warning-subtle px-3 py-2 text-sm text-warning-subtle-foreground">
@@ -612,15 +631,16 @@ function ComposerForm({ initialDetail, onCreated }: { initialDetail: PostDetail 
         pending={publishNow.isPending}
       />
       <ConfirmDialog
-        open={confirm === 'save-reset'}
-        onOpenChange={(open) => setConfirm(open ? 'save-reset' : null)}
-        title={dict.composer.actions.saveDraft}
+        open={confirm === 'save-reset' || confirm === 'submit-reset'}
+        onOpenChange={(open) => (open ? undefined : setConfirm(null))}
+        title={confirm === 'submit-reset' ? dict.composer.actions.submit : dict.composer.actions.saveDraft}
         description={dict.composer.approvalWillReset}
-        confirmLabel={dict.common.save}
+        confirmLabel={confirm === 'submit-reset' ? dict.composer.actions.submit : dict.common.save}
         destructive={false}
         onConfirm={() => {
           setConfirm(null)
-          save.mutate({ snapshot: view, base: saved })
+          if (confirm === 'submit-reset') submit.mutate()
+          else save.mutate({ snapshot: view, base: saved })
         }}
       />
       <AlertDialog open={conflict !== null}>
@@ -643,11 +663,16 @@ function ComposerForm({ initialDetail, onCreated }: { initialDetail: PostDetail 
   )
 }
 
-/** Brings the first field with an error into view and puts the keyboard there. */
-function revealFirstError(form: HTMLElement | null) {
-  const target = form?.querySelector<HTMLElement>('[data-field-error], [aria-invalid="true"]')
-  if (!target) return
+/** Brings the first field with an error into view and puts the keyboard there; without one, the reasons below the form. */
+function revealFirstError(form: HTMLElement | null, summary: HTMLElement | null) {
   const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  const target = form?.querySelector<HTMLElement>('[data-field-error], [aria-invalid="true"]')
+  if (!target) {
+    if (!summary?.firstElementChild) return
+    summary.scrollIntoView({ behavior: calm ? 'auto' : 'smooth', block: 'center' })
+    summary.focus({ preventScroll: true })
+    return
+  }
   target.scrollIntoView({ behavior: calm ? 'auto' : 'smooth', block: target.tagName === 'SECTION' ? 'start' : 'center' })
   const control = target.matches('input, textarea, select') ? target : target.querySelector<HTMLElement>('[role="checkbox"]:not(:disabled), a[href]')
   control?.focus({ preventScroll: true })

@@ -8,7 +8,7 @@ import { ConfirmDialog } from '@/components/common/confirm-dialog'
 import { useI18n } from '@/components/providers/i18n-provider'
 import { Button } from '@/components/ui/button'
 import type { Template } from '@/lib/api/content-schemas'
-import type { ComposerState } from '@/lib/composer/payload'
+import { templateReplaces, type ComposerState } from '@/lib/composer/payload'
 import { normalizeHashtags } from '@/lib/composer/render'
 
 import { SaveTemplateDialog, UseTemplateDialog } from './template-dialogs'
@@ -41,7 +41,7 @@ export function UseTemplate({ state, onPatch, disabled }: { state: ComposerState
         onUse={(template) => {
           setOpen(false)
           // Writing that would be lost is asked about first.
-          if (state.caption.trim() && state.caption !== template.body) setPending(template)
+          if (templateReplaces(state, template)) setPending(template)
           else apply(template)
         }}
       />

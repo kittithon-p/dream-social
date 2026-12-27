@@ -35,6 +35,11 @@ export function scheduleWaitsFor(post: Pick<Post, 'status' | 'approved_version_i
   return SUBMITTABLE_STATUSES.has(post.status) ? 'submit' : 'approval'
 }
 
+/** After a save: the post is already where sending it for approval would take it, because editing it sent it again by itself. */
+export function sentBySaving(post: Pick<Post, 'status'>): boolean {
+  return !SUBMITTABLE_STATUSES.has(post.status)
+}
+
 /** UNKNOWN because the platform could not confirm the first attempt: only an explicit single-target retry resends it. */
 export function needsResendConfirmation(target: { status: string; last_error_code: string | null }): boolean {
   return target.status === 'UNKNOWN' && target.last_error_code === 'resend_needs_confirmation'

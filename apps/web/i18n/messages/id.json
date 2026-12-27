@@ -181,7 +181,7 @@
       "overwrite": "Timpa dengan konten saya"
     },
     "readOnly": "Postingan berstatus {status} tidak bisa diedit. Duplikatkan untuk membuat postingan baru dari konten ini.",
-    "approvalWillReset": "Menyimpan akan membuat versi baru, mengulang persetujuan, dan membatalkan jadwal. Anda perlu mengajukan dan menjadwalkan lagi.",
+    "approvalWillReset": "Menyimpan akan membuat versi baru yang otomatis diajukan lagi untuk persetujuan. Jadwal dibatalkan; jadwalkan lagi setelah disetujui.",
     "actions": {
       "saveDraft": "Simpan draf",
       "saving": "Menyimpan…",

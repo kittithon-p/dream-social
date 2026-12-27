@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { capabilityMatrixSchema } from '@/lib/api/content-schemas'
 import { thDict } from './dicts'
 import { accountGate, canConnectProvider, capabilityGate, formatCapability, formatFor, groupByProvider, withoutFirstComment } from '@/lib/composer/capabilities'
-import { emptyComposerState, firstCommentFor } from '@/lib/composer/payload'
+import { commentStopsChoice, emptyComposerState, firstCommentFor, templateReplaces } from '@/lib/composer/payload'
 import { composerProblems, unansweredProblems } from '@/lib/forms/content-schemas'
 
 const matrix = capabilityMatrixSchema.parse({
@@ -66,6 +66,35 @@ describe('first comment', () => {
     expect(firstCommentFor(everyone, facebook)).toBe('Details here')
     expect(firstCommentFor(everyone, line)).toBe('Own')
     expect(firstCommentFor({ ...everyone, overrides: { facebook: { first_comment: '  ' } } }, facebook)).toBe('Main')
+  })
+})
+
+describe('a comment written for one platform', () => {
+  const line = { id: 'a1', provider: 'line_oa' as const }
+
+  it('does not keep the platform from being chosen again once its tab is gone', () => {
+    const state = { ...emptyComposerState('b'), overrides: { line_oa: { first_comment: 'Left over' } } }
+    expect(commentStopsChoice(state, line, [])).toBe(false)
+    expect(commentStopsChoice(state, line, ['line_oa'])).toBe(true)
+    // The main comment is always on the page, so it still counts.
+    expect(commentStopsChoice({ ...state, firstComment: 'Main' }, line, [])).toBe(true)
+  })
+})
+
+describe('using a template', () => {
+  const template = { body: 'Template', platform_overrides: { x: { caption: 'Short' } } }
+
+  it('asks before it takes away the caption or the text of one platform', () => {
+    const empty = emptyComposerState('b')
+    expect(templateReplaces(empty, template)).toBe(false)
+    expect(templateReplaces({ ...empty, caption: 'Mine' }, template)).toBe(true)
+    expect(templateReplaces({ ...empty, overrides: { x: { caption: 'Mine for X' } } }, template)).toBe(true)
+    expect(templateReplaces({ ...empty, overrides: { x: { first_comment: 'Comment' } } }, template)).toBe(true)
+  })
+
+  it('does not ask when nothing would be lost', () => {
+    const state = { ...emptyComposerState('b'), caption: 'Template', overrides: { x: { caption: 'Short' }, facebook: { caption: 'Stays' } } }
+    expect(templateReplaces(state, template)).toBe(false)
   })
 })
 

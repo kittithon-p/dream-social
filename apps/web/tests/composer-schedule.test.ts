@@ -9,7 +9,7 @@ import {
   zonedLocalToUtc,
 } from '@/lib/composer/schedule'
 import type { Post } from '@/lib/api/content-schemas'
-import { EDITABLE_STATUSES, scheduleWaitsFor } from '@/components/posts/post-labels'
+import { EDITABLE_STATUSES, RESET_ON_EDIT_STATUSES, scheduleWaitsFor, sentBySaving } from '@/components/posts/post-labels'
 
 const now = new Date('2026-12-21T05:00:00Z') // 12:00 in Bangkok
 
@@ -75,6 +75,13 @@ describe('what scheduling waits for', () => {
     })
     expect(scheduleWaitsFor(post('APPROVED', true), false)).toBeNull()
     expect(scheduleWaitsFor(post('QUEUED', true), false)).toBe('queued')
+  })
+
+  it('knows when saving has already sent the post, so that it is not sent twice', () => {
+    for (const status of RESET_ON_EDIT_STATUSES) expect(sentBySaving(post(status))).toBe(true)
+    // Not valid enough to be sent by itself: the server leaves it a draft and sending it shows what is missing.
+    expect(sentBySaving(post('DRAFT'))).toBe(false)
+    expect(sentBySaving(post('REJECTED'))).toBe(false)
   })
 
   it('asks to save where saving sends the change for approval by itself, else to submit', () => {

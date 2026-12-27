@@ -181,7 +181,7 @@
       "overwrite": "Mit meinem Inhalt überschreiben"
     },
     "readOnly": "Beiträge im Status {status} können nicht bearbeitet werden. Duplizieren Sie ihn, um mit diesem Inhalt einen neuen zu erstellen.",
-    "approvalWillReset": "Beim Speichern entsteht eine neue Version, die Freigabe wird aufgehoben und die Planung abgebrochen. Sie müssen erneut einreichen und planen.",
+    "approvalWillReset": "Beim Speichern entsteht eine neue Version, die automatisch erneut zur Freigabe geht. Eine geplante Zeit wird aufgehoben; planen Sie nach der Freigabe neu.",
     "actions": {
       "saveDraft": "Entwurf speichern",
       "saving": "Speichern…",

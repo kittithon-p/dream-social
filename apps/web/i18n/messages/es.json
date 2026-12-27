@@ -181,7 +181,7 @@
       "overwrite": "Sobrescribir con mi contenido"
     },
     "readOnly": "Las publicaciones en estado {status} no se pueden editar. Duplícala para crear una nueva con este contenido.",
-    "approvalWillReset": "Al guardar se crea una versión nueva, se anula la aprobación y se cancela la hora programada. Tendrás que volver a enviarla y programarla.",
+    "approvalWillReset": "Al guardar se crea una versión nueva que se envía de nuevo a aprobación automáticamente. La hora programada se cancela; vuelve a programar cuando esté aprobada.",
     "actions": {
       "saveDraft": "Guardar borrador",
       "saving": "Guardando…",

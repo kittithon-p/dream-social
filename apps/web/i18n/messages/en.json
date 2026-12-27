@@ -181,7 +181,7 @@
       "overwrite": "Overwrite with my content"
     },
     "readOnly": "Posts with status {status} cannot be edited. Duplicate to start a new post from this content.",
-    "approvalWillReset": "Saving creates a new version, resets approval and cancels the scheduled time. You will need to resubmit and reschedule.",
+    "approvalWillReset": "Saving creates a new version and sends it for approval again by itself. A scheduled time is cancelled; schedule again once it is approved.",
     "actions": {
       "saveDraft": "Save draft",
       "saving": "Saving…",

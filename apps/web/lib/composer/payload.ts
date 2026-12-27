@@ -184,6 +184,24 @@ export function firstCommentFor(state: Pick<ComposerState, 'firstComment' | 'ove
   return texts.map((text) => text?.trim() ?? '').find(Boolean) ?? ''
 }
 
+/**
+ * Whether a first comment stands in the way of choosing an account. A comment written for one platform is edited in that
+ * platform's tab, and the tab is only there while one of its accounts is chosen: it must not keep them from being chosen
+ * again, or the comment could never be taken away.
+ */
+export function commentStopsChoice(state: Pick<ComposerState, 'firstComment' | 'overrides' | 'targetOverrides'>, account: Pick<SocialAccount, 'id' | 'provider'>, chosenProviders: readonly string[]): boolean {
+  return (chosenProviders.includes(account.provider) ? firstCommentFor(state, account) : state.firstComment.trim()) !== ''
+}
+
+/** Whether using a template would take away text that was written here: the caption or the text of one platform. */
+export function templateReplaces(state: Pick<ComposerState, 'caption' | 'overrides'>, template: { body: string; platform_overrides: Readonly<Record<string, OverrideText>> }): boolean {
+  const lost = (written: string | undefined, next: string | undefined) => Boolean(written?.trim()) && written !== (next ?? '')
+  return (
+    lost(state.caption, template.body) ||
+    Object.entries(template.platform_overrides).some(([provider, next]) => lost(state.overrides[provider]?.caption, next.caption) || lost(state.overrides[provider]?.first_comment, next.first_comment))
+  )
+}
+
 /** Stable string of everything that is saved (used for dirty detection / autosave). */
 export function composerSignature(state: ComposerState): string {
   return JSON.stringify({

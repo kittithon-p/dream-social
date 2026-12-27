@@ -181,7 +181,7 @@
       "overwrite": "Écraser avec mon contenu"
     },
     "readOnly": "Les publications à l’état {status} ne peuvent pas être modifiées. Dupliquez-la pour en créer une nouvelle avec ce contenu.",
-    "approvalWillReset": "L’enregistrement crée une nouvelle version, annule l’approbation et annule la programmation. Il faudra renvoyer et reprogrammer.",
+    "approvalWillReset": "L’enregistrement crée une nouvelle version, renvoyée automatiquement pour approbation. L’heure programmée est annulée ; reprogrammez après l’approbation.",
     "actions": {
       "saveDraft": "Enregistrer le brouillon",
       "saving": "Enregistrement…",

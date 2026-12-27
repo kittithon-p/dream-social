@@ -181,7 +181,7 @@
       "overwrite": "Sobrescrever com o meu conteúdo"
     },
     "readOnly": "Publicações com status {status} não podem ser editadas. Duplique para criar uma nova com este conteúdo.",
-    "approvalWillReset": "Salvar cria uma nova versão, anula a aprovação e cancela o agendamento. Será preciso enviar e agendar de novo.",
+    "approvalWillReset": "Salvar cria uma nova versão, que é enviada de novo para aprovação automaticamente. O agendamento é cancelado; agende de novo depois da aprovação.",
     "actions": {
       "saveDraft": "Salvar rascunho",
       "saving": "Salvando…",

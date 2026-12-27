@@ -99,10 +99,9 @@ export interface RenderedText {
 /** Final caption of one provider: override → hashtags not already present → link (inline providers). */
 export function renderForProvider(input: RenderInput, provider: string, format: string): RenderedText {
   const override = input.overrides[provider]
-  let caption = normalizeText(override?.caption !== undefined && override.caption !== '' ? override.caption : input.caption)
-  const firstComment = normalizeText(
-    override?.first_comment !== undefined && override.first_comment !== '' ? override.first_comment : input.firstComment,
-  )
+  // Only spaces means "use the main text", as in compactOverrides: the preview must show what is sent.
+  let caption = normalizeText(override?.caption?.trim() ? override.caption : input.caption)
+  const firstComment = normalizeText(override?.first_comment?.trim() ? override.first_comment : input.firstComment)
   const present = new Set(extractHashtags(caption).map((tag) => tag.slice(1).toLowerCase()))
   const add = normalizeHashtags(input.hashtags)
     .filter((tag) => !present.has(tag.toLowerCase()))

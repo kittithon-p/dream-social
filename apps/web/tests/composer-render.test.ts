@@ -49,6 +49,12 @@ describe('renderForProvider', () => {
     expect(renderForProvider(input, 'facebook', 'feed').caption).toBe(base.caption)
   })
 
+  it('takes a field with only spaces as empty, as the server does', () => {
+    const input = { ...base, firstComment: 'Main comment', overrides: { x: { caption: '  ', first_comment: ' \n ' } } }
+    expect(renderForProvider(input, 'x', 'feed').caption).toBe(base.caption)
+    expect(renderForProvider(input, 'x', 'feed').firstComment).toBe('Main comment')
+  })
+
   it('appends hashtags that are not already in the caption', () => {
     const input = { ...base, caption: 'อัปเดต #SALE24', hashtags: ['sale24', 'newmenu'] }
     const out = renderForProvider(input, 'facebook', 'feed')
