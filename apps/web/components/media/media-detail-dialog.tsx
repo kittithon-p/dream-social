@@ -43,6 +43,9 @@ export function MediaDetailDialog({ mediaId, folders, onClose }: { mediaId: stri
   )
 }
 
+/** The server names at most this many uses (MediaUsage in db/queries/media.sql). */
+const USAGE_LIMIT = 50
+
 function DetailBody({ mediaId, folders, onClose }: { mediaId: string; folders: MediaFolder[]; onClose: () => void }) {
   const { workspaceId } = useApp()
   const asset = useQuery({ queryKey: [...contentKeys.mediaRoot(workspaceId), 'asset', mediaId], queryFn: () => contentApi.media.get(workspaceId, mediaId) })
@@ -60,6 +63,7 @@ function DetailForm({ asset, folders, onClose }: { asset: MediaAsset; folders: M
   const [altText, setAltText] = useState(asset.alt_text)
   const [tags, setTags] = useState(asset.tags.join(', '))
   const [folderId, setFolderId] = useState(asset.folder_id ?? '')
+  const [asking, setAsking] = useState(false)
   const [confirming, setConfirming] = useState(false)
   const [blocked, setBlocked] = useState(false)
   const refresh = () => queryClient.invalidateQueries({ queryKey: contentKeys.mediaRoot(workspaceId) })
@@ -93,8 +97,19 @@ function DetailForm({ asset, folders, onClose }: { asset: MediaAsset; folders: M
     },
   })
 
+  // The question names the posts that would lose the file, so the list has to be the current one.
+  // The button stays enabled meanwhile, so the focus can come back to it.
+  const askToDelete = async () => {
+    if (asking) return
+    setAsking(true)
+    const latest = await usage.refetch()
+    setAsking(false)
+    if (latest.isError) toast.error(errorMessage(latest.error, dict))
+    else setConfirming(true)
+  }
+
   const losing = unpublishedUses(usage.data ?? [], dict.postList.untitled)
-  const losingList = new Intl.ListFormat(intlLocale(locale)).format(losing.slice(0, 5)) + (losing.length > 5 ? ' …' : '')
+  const losingList = new Intl.ListFormat(intlLocale(locale)).format(losing.slice(0, 5)) + (losing.length > 5 || (usage.data?.length ?? 0) >= USAGE_LIMIT ? ' …' : '')
   const dirty = altText !== asset.alt_text || tags !== asset.tags.join(', ') || folderId !== (asset.folder_id ?? '')
 
   return (
@@ -166,7 +181,7 @@ function DetailForm({ asset, folders, onClose }: { asset: MediaAsset; folders: M
               <Save aria-hidden />
               {dict.common.save}
             </Button>
-            <Button type="button" variant="destructive" disabled={usage.isPending} onClick={() => setConfirming(true)}>
+            <Button type="button" variant="destructive" disabled={usage.isPending} aria-busy={asking} onClick={() => void askToDelete()}>
               <Trash2 aria-hidden />
               {dict.mediaPage.delete}
             </Button>

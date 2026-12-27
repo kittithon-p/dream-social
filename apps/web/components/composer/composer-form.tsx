@@ -439,7 +439,8 @@ function ComposerForm({ initialDetail, onCreated }: { initialDetail: PostDetail 
                   onChange={(event) => patch({ brandId: event.target.value, accountIds: [], media: [], campaignId: '' })}
                 >
                   <NativeSelectOption value="">{dict.composer.validation.brandRequired}</NativeSelectOption>
-                  {activeBrands.map((brand) => (
+                  {/* A saved post keeps its brand, also one that was archived since. */}
+                  {brands.filter((brand) => brand.status === 'active' || (saved !== null && brand.id === view.brandId)).map((brand) => (
                     <NativeSelectOption key={brand.id} value={brand.id}>
                       {brand.name}
                     </NativeSelectOption>

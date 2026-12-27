@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import type { NotificationPreferences } from '@/lib/api/notifications'
-import { editedPreferences, NO_EDITS, remainingEdits } from '@/lib/pages/notification-preferences'
+import { editedPreferences, NO_EDITS, remainingEdits, withoutPutBack } from '@/lib/pages/notification-preferences'
 
 const saved = {
   email_enabled: true,
@@ -30,6 +30,10 @@ describe('unsaved notification choices', () => {
     const sent = { kinds: { a: { in_app: false } }, digest: { hour: 9 } }
     expect(remainingEdits(sent, sent)).toEqual(NO_EDITS)
     expect(remainingEdits({ kinds: { a: { in_app: true }, b: { email: 'now' } }, digest: { hour: 9, enabled: true } }, sent)).toEqual({ kinds: { a: { in_app: true }, b: { email: 'now' } }, digest: { enabled: true } })
+  })
+
+  it('forgets a choice that was put back, so it cannot cover a newer one', () => {
+    expect(withoutPutBack({ kinds: { a: { in_app: true, email: 'off' }, b: { email: 'off' } }, digest: { enabled: false, hour: 9 } }, saved)).toEqual({ kinds: { a: { email: 'off' } }, digest: { hour: 9 } })
   })
 
   it('is unchanged again when a choice is put back', () => {

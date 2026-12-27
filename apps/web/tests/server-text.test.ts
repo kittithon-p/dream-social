@@ -36,6 +36,11 @@ describe('server codes', () => {
     expect(codeText(enDict.errors.codes, 'toString', {}, enDict)).toBeNull()
   })
 
+  it('words an answer that did not come from the API', () => {
+    expect(errorMessage(errorFromResponse(502, null, new Headers()), thDict)).toBe(thDict.errors.network)
+    expect(errorMessage(errorFromResponse(413, null, new Headers()), enDict)).toBe('Something went wrong. Please try again. (HTTP 413)')
+  })
+
   it('keeps a plain date on the same day in every zone', () => {
     expect(formatMessage('{date, date}', { date: '2026-12-31' }, 'en-GB', 'America/Los_Angeles')).toContain('31')
     expect(formatMessage('{at, datetime}', { at: '2026-12-31T23:30:00Z' }, 'en-GB', 'Asia/Bangkok')).toContain('2027')

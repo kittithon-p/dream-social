@@ -17,7 +17,7 @@ import { EMAIL_CHOICES, noticesApi, type EmailChoice, type NotificationPreferenc
 import { unreadable } from '@/lib/api/query-state'
 import { errorMessage } from '@/lib/errors'
 import { intlLocale } from '@/lib/i18n'
-import { editedPreferences, NO_EDITS, remainingEdits, type PreferenceEdits } from '@/lib/pages/notification-preferences'
+import { editedPreferences, NO_EDITS, remainingEdits, withoutPutBack, type PreferenceEdits } from '@/lib/pages/notification-preferences'
 
 const preferencesKey = (workspaceId: string) => ['workspaces', workspaceId, 'notification-preferences'] as const
 
@@ -46,12 +46,17 @@ function Preferences({ saved }: { saved: NotificationPreferences }) {
     onSuccess: (result, sent) => {
       toast.success(copy.saved)
       queryClient.setQueryData(preferencesKey(workspaceId), result)
-      setEdits((current) => remainingEdits(current, sent))
+      setEdits((current) => withoutPutBack(remainingEdits(current, sent), result))
     },
-    onError: (error) => toast.error(errorMessage(error, dict)),
+    onError: (error) => {
+      toast.error(errorMessage(error, dict))
+      setEdits((current) => withoutPutBack(current, saved))
+    },
   })
-  const set = (kind: string, patch: { in_app?: boolean; email?: EmailChoice }) => setEdits((current) => ({ ...current, kinds: { ...current.kinds, [kind]: { ...current.kinds[kind], ...patch } } }))
-  const setDigest = (patch: { enabled?: boolean; hour?: number }) => setEdits((current) => ({ ...current, digest: { ...current.digest, ...patch } }))
+  // While a save is under way the saved copy is about to change: a choice put back then is a change of its own.
+  const edit = (change: (current: PreferenceEdits) => PreferenceEdits) => setEdits((current) => (save.isPending ? change(current) : withoutPutBack(change(current), saved)))
+  const set = (kind: string, patch: { in_app?: boolean; email?: EmailChoice }) => edit((current) => ({ ...current, kinds: { ...current.kinds, [kind]: { ...current.kinds[kind], ...patch } } }))
+  const setDigest = (patch: { enabled?: boolean; hour?: number }) => edit((current) => ({ ...current, digest: { ...current.digest, ...patch } }))
   // The hours of a day, written as this language writes a time.
   const hourName = (hour: number) => new Intl.DateTimeFormat(intlLocale(locale), { hour: '2-digit', minute: '2-digit', timeZone: 'UTC' }).format(new Date(Date.UTC(2026, 0, 1, hour)))
 

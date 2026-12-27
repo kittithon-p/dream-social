@@ -13,6 +13,8 @@ export function errorMessage(error: unknown, dict: Dictionary): string {
     }
     const translated = codeText(dict.errors.codes, error.code, error.params, dict)
     if (translated) return translated
+    // An answer that did not come from the API, as from a proxy while the server restarts.
+    if (error.code.startsWith('http_')) return error.status >= 502 && error.status <= 504 ? dict.errors.network : `${dict.errors.generic} (${error.message})`
     return error.message || dict.errors.generic
   }
   return dict.errors.generic

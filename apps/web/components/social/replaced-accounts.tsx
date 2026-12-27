@@ -6,6 +6,7 @@ import Link from 'next/link'
 import { useState } from 'react'
 import { toast } from 'sonner'
 
+import { useApp } from '@/components/app/app-context'
 import { useI18n } from '@/components/providers/i18n-provider'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { contentApi } from '@/lib/api/content-endpoints'
@@ -21,6 +22,7 @@ import { GoLiveDialog } from './go-live-dialog'
  */
 export function ReplacedAccounts({ workspaceId, accounts }: { workspaceId: string; accounts: SocialAccount[] }) {
   const { dict } = useI18n()
+  const { setWorkspace } = useApp()
   return (
     <div className="space-y-4">
       <div role="alert" className="flex items-start gap-2 rounded-md border border-warning/40 bg-warning-subtle px-3 py-3 text-sm text-warning-subtle-foreground">
@@ -32,7 +34,7 @@ export function ReplacedAccounts({ workspaceId, accounts }: { workspaceId: strin
           <Row key={account.id} workspaceId={workspaceId} account={account} />
         ))}
       </ul>
-      <Link href="/social-accounts" className={buttonVariants({ size: 'sm' })}>
+      <Link href="/social-accounts" onClick={() => setWorkspace(workspaceId)} className={buttonVariants({ size: 'sm' })}>
         {dict.oauthCallback.backToAccounts}
       </Link>
     </div>

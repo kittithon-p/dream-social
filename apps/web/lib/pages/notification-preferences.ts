@@ -8,6 +8,12 @@ export interface PreferenceEdits {
 
 export const NO_EDITS: PreferenceEdits = { kinds: {}, digest: {} }
 
+/** Leaves out what was put back to the saved value, so it cannot cover a newer choice made elsewhere. */
+export function withoutPutBack(edits: PreferenceEdits, saved: NotificationPreferences): PreferenceEdits {
+  const before: PreferenceEdits = { kinds: Object.fromEntries(saved.kinds.map(({ kind, in_app, email }) => [kind, { in_app, email }])), digest: { enabled: saved.digest.enabled, hour: saved.digest.hour } }
+  return remainingEdits(edits, before)
+}
+
 /** What is still unsaved after `sent` was saved: choices made while the request was under way stay. */
 export function remainingEdits(current: PreferenceEdits, sent: PreferenceEdits): PreferenceEdits {
   const left = <T extends object>(now: T, before: T | undefined): Partial<T> => Object.fromEntries(Object.entries(now).filter(([key, value]) => value !== (before as Record<string, unknown> | undefined)?.[key])) as Partial<T>

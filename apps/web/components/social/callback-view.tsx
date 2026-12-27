@@ -4,7 +4,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Loader2 } from 'lucide-react'
 import Link from 'next/link'
 import { useParams, useRouter, useSearchParams } from 'next/navigation'
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { toast } from 'sonner'
 
 import { Rich } from '@/lib/i18n/rich'
@@ -20,6 +20,8 @@ import { contentApi } from '@/lib/api/content-endpoints'
 import { contentKeys } from '@/lib/api/content-keys'
 import type { ConnectCallback, SocialAccount } from '@/lib/api/content-schemas'
 import { providerLabel } from '@/lib/composer/capabilities'
+import { useBrands } from '@/lib/api/hooks'
+import { unreadable } from '@/lib/api/query-state'
 import { errorMessage } from '@/lib/errors'
 import { backOnValidateOnly, brandToShow, finishEntry, type SameAnswer } from '@/lib/pages/social'
 import { useWorkspaceStore } from '@/lib/stores/workspace-store'
@@ -30,7 +32,6 @@ import { ReplacedAccounts } from './replaced-accounts'
 export function CallbackView() {
   const { dict, t } = useI18n()
   const { provider } = useParams<{ provider: string }>()
-  const router = useRouter()
   const search = useSearchParams()
   const code = search.get('code') ?? undefined
   const state = search.get('state') ?? undefined
@@ -38,17 +39,12 @@ export function CallbackView() {
   const complete = Boolean(state) && Boolean(code || platformError)
   const copy = dict.oauthCallback
   const platform = providerLabel(provider)
-  const { workspaceId, workspaces, setWorkspace } = useApp()
+  const { workspaceId, workspaces } = useApp()
 
   // The state is single use: never retry or refetch this request.
   const exchange = useQuery({
     queryKey: ['oauth-callback', provider, state],
-    queryFn: async () => {
-      const result = await contentApi.socialAccounts.callback(provider, { code, state, error: platformError })
-      // Another tab may have moved on to another workspace meanwhile: the brands here and the list afterwards are those of the connection.
-      if (workspaces.some((workspace) => workspace.id === result.workspace_id)) setWorkspace(result.workspace_id)
-      return result
-    },
+    queryFn: () => contentApi.socialAccounts.callback(provider, { code, state, error: platformError }),
     enabled: complete,
     retry: false,
     staleTime: Number.POSITIVE_INFINITY,
@@ -56,12 +52,9 @@ export function CallbackView() {
     refetchOnReconnect: false,
   })
 
-  // Whoever chooses another workspace after that leaves this connection: its accounts and brands do not exist there.
+  // Another tab may have moved on to another workspace meanwhile. The connection still belongs to the one it was begun in, so that one is named.
   const home = exchange.data?.workspace_id
-  const left = home !== undefined && home !== workspaceId && workspaces.some((workspace) => workspace.id === home)
-  useEffect(() => {
-    if (left) router.replace('/social-accounts')
-  }, [left, router])
+  const elsewhere = home === workspaceId ? undefined : workspaces.find((workspace) => workspace.id === home)?.name
 
   const back = (
     <Link href="/social-accounts" className={buttonVariants({ variant: 'outline', size: 'sm' })}>
@@ -71,12 +64,12 @@ export function CallbackView() {
 
   return (
     <div className="space-y-6">
-      <PageHeader title={t(copy.title, { platform })} actions={back} />
+      <PageHeader title={t(copy.title, { platform })} description={elsewhere ? `${dict.shell.workspace}: ${elsewhere}` : undefined} actions={back} />
       {!complete ? (
         <p role="alert" className="text-sm text-destructive">
           {copy.missingParams}
         </p>
-      ) : exchange.isPending || left ? (
+      ) : exchange.isPending ? (
         <LoadingState label={t(copy.exchanging, { platform })} rows={3} />
       ) : exchange.isError ? (
         <div className="space-y-2">
@@ -95,7 +88,9 @@ function Candidates({ result }: { result: ConnectCallback }) {
   const router = useRouter()
   const queryClient = useQueryClient()
   const copy = dict.oauthCallback
-  const { brands, setBrand } = useApp()
+  const { setBrand, setWorkspace } = useApp()
+  const brandsQuery = useBrands(result.workspace_id)
+  const brands = brandsQuery.data ?? []
   const active = brands.filter((brand) => brand.status === 'active')
   const [selected, setSelected] = useState<string[]>([])
   // Each page goes to a brand of its own; it starts as the brand the connection was begun for. A connected one stays where it is.
@@ -114,16 +109,22 @@ function Candidates({ result }: { result: ConnectCallback }) {
       }),
     onSuccess: async (accounts) => {
       toast.success(t(copy.done, { count: accounts.length }))
-      const show = brandToShow(useWorkspaceStore.getState().brandId, accounts.map((account) => account.brand_id))
-      if (show) setBrand(show)
       await queryClient.invalidateQueries({ queryKey: contentKeys.socialAccountsRoot(result.workspace_id) })
-      const silent = backOnValidateOnly(accounts, entries)
-      if (silent.length > 0) setReplaced(silent)
-      else router.replace('/social-accounts')
     },
     onError: (error) => toast.error(errorMessage(error, dict)),
   })
+  // Only for someone still on this page: whoever has gone elsewhere meanwhile is left where they are.
+  const showResult = (accounts: SocialAccount[]) => {
+    const silent = backOnValidateOnly(accounts, entries)
+    if (silent.length > 0) return setReplaced(silent)
+    setWorkspace(result.workspace_id)
+    const show = brandToShow(useWorkspaceStore.getState().brandId, accounts.map((account) => account.brand_id))
+    if (show) setBrand(show)
+    router.replace('/social-accounts')
+  }
 
+  if (brandsQuery.isPending) return <LoadingState rows={3} />
+  if (unreadable(brandsQuery)) return <ErrorState error={brandsQuery.error} onRetry={() => void brandsQuery.refetch()} />
   if (replaced.length > 0) return <ReplacedAccounts workspaceId={result.workspace_id} accounts={replaced} />
   if (result.candidates.length === 0) return <p className="text-sm text-muted-foreground">{copy.noCandidates}</p>
   return (
@@ -131,7 +132,7 @@ function Candidates({ result }: { result: ConnectCallback }) {
       className="space-y-4"
       onSubmit={(event) => {
         event.preventDefault()
-        if (selected.length > 0 && !unanswered) finish.mutate()
+        if (selected.length > 0 && !unanswered) finish.mutate(undefined, { onSuccess: showResult })
       }}
     >
       <fieldset className="space-y-2">
@@ -142,11 +143,14 @@ function Candidates({ result }: { result: ConnectCallback }) {
             const name = candidate.display_name || candidate.external_account_id
             const picked = selected.includes(candidate.external_account_id)
             const connectedTo = brands.find((brand) => brand.id === candidate.connected_brand_id)?.name
+            // It belongs to a brand this person may not see: connecting it to any other is refused.
+            const taken = candidate.already_connected && !candidate.connected_brand_id
             return (
               <li key={candidate.external_account_id} className="flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3 text-sm">
                 <label className="flex min-w-0 flex-1 basis-52 cursor-pointer items-center gap-3">
                   <Checkbox
                     checked={picked}
+                    disabled={taken}
                     onCheckedChange={(value) =>
                       setSelected((current) => (value === true ? [...current, candidate.external_account_id] : current.filter((id) => id !== candidate.external_account_id)))
                     }
@@ -155,11 +159,11 @@ function Candidates({ result }: { result: ConnectCallback }) {
                     <span dir="auto" className="block truncate font-medium">{name}</span>
                     <span className="block text-xs text-muted-foreground">{[candidate.username, candidate.account_type].filter(Boolean).join(' · ')}</span>
                     {candidate.already_connected ? (
-                      <span className="block text-xs text-warning-subtle-foreground">{connectedTo ? t(copy.alreadyConnectedTo, { brand: connectedTo }) : copy.alreadyConnected}</span>
+                      <span className="block text-xs text-warning-subtle-foreground">{taken ? dict.errors.codes.account_in_other_brand : connectedTo ? t(copy.alreadyConnectedTo, { brand: connectedTo }) : copy.alreadyConnected}</span>
                     ) : null}
                   </span>
                 </label>
-                {picked && active.length > 1 && !candidate.connected_brand_id ? (
+                {picked && active.length > 1 && !candidate.already_connected ? (
                   <NativeSelect size="sm" aria-label={t(copy.brandOf, { account: name })} value={brandOf(candidate)} onChange={(event) => setChosenBrand((current) => ({ ...current, [candidate.external_account_id]: event.target.value }))}>
                     {active.map((brand) => (
                       <NativeSelectOption key={brand.id} value={brand.id}>
