@@ -507,6 +507,25 @@ func TestASeriesAsksAfterTheSourceWasChanged(t *testing.T) {
 	}
 }
 
+// A copy carries the value the campaign had in the text that was read, not the one of the day it is made.
+func TestCopiesKeepTheValueOfTheCampaign(t *testing.T) {
+	soon, far := time.Now().UTC().AddDate(0, 0, 3).Format(time.DateOnly)+" 10:00", time.Now().UTC().AddDate(0, 0, 40).Format(time.DateOnly)+" 10:00"
+	e := newEnv(t)
+	o := e.NewOwner("owner@example.com", map[string]any{"mode": "manual", "levels": 1})
+	post := e.source(o)
+	campaign := apitest.Data[posts.CampaignDTO](o.C.Do("POST", apitest.WS(o.WS, "/campaigns"), map[string]any{"brand_id": o.BrandA, "name": "Spring", "utm_campaign": "spring27"}).Expect(201))
+	o.C.Do("PATCH", apitest.WS(o.WS, "/posts/"+post.String()), map[string]any{"campaign_id": campaign.ID, "link_url": "https://example.com/news"}).Expect(200)
+	o.C.Do("POST", apitest.WS(o.WS, "/posts/"+post.String()+"/series"), map[string]any{"kind": "dates", "dates": []string{soon, far}, "version_id": e.version(post)}).Expect(201)
+	o.C.Do("PATCH", apitest.WS(o.WS, "/campaigns/"+campaign.ID.String()), map[string]any{"utm_campaign": "autumn27"}).Expect(200)
+	e.svc.Now = func() time.Time { return time.Now().Add(20 * 24 * time.Hour) }
+	if err := e.svc.Tick(context.Background()); err != nil {
+		t.Fatal(err)
+	}
+	if n := e.count("SELECT count(*) FROM post_occurrences o JOIN post_versions v ON v.post_id = o.post_id WHERE o.state = 'scheduled' AND v.campaign_utm = 'spring27'"); n != 2 {
+		t.Fatalf("%d copies with the value that was read", n)
+	}
+}
+
 // Somebody who looked at an older text is not made to answer for a newer one.
 func TestASeriesOfAnotherVersionIsRefused(t *testing.T) {
 	e := newEnv(t)

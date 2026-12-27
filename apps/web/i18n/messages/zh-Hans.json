@@ -208,6 +208,7 @@
     "requiresReschedule": "由于内容有改动，已定的发布时间被取消。批准后请重新定时。",
     "publishConfirmTitle": "现在发布？",
     "publishConfirmBody": "帖子现在就进入发布队列，目标为 {count, plural, other {# 个账号}}。处于正式发布模式的账号会发布到真实平台。",
+    "publishLosesTime": "系统会先保存您的更改，这会取消已定的发布时间。如果发布被拒绝，帖子将保留为没有时间的草稿。",
     "releaseWaiting": "这条帖子正在等待审核。发布或定时后，审批申请会关闭。",
     "releaseRejected": "审核人拒绝了这条帖子。",
     "publishConfirm": "发布",
@@ -581,7 +582,7 @@
       "startsOn": "开始日期",
       "endsOn": "结束日期",
       "utm": "utm_campaign",
-      "utmHint": "应用于活动内所有帖子的链接（帖子自行设置时除外）。"
+      "utmHint": "应用于活动内所有帖子的链接（帖子自行设置时除外）。已保存的帖子沿用原来的值，直到内容更改。"
     },
     "noPeriod": "未设时间段",
     "created": "活动已创建",

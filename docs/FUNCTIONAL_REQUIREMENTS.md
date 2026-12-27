@@ -3059,7 +3059,7 @@ Permission แยก Read / Draft / Schedule / Approve / Publish / Delete ด้
 
 - **ที่มา:** "สร้าง MCP Server ที่รองรับการเชื่อมต่อกับ ChatGPT, Claude และ AI Agent ที่รองรับ MCP" · **Priority:** MVP · **Phase:** 4
 - **สถานะ:** ⏳ Planned (Phase 4) · 🔑 ChatGPT แผนที่รองรับ custom MCP แบบ write (ยืนยันแล้วเฉพาะ Business/Enterprise/Edu)
-- **รายละเอียด:** รองรับ ChatGPT (OAuth 2.1 + PKCE เท่านั้น, CIMD/redirect ตามเอกสาร OpenAI), Claude (OAuth หรือ static header/API key สำหรับ custom connector) และ MCP agent อื่น (OAuth หรือ API key `dsk_` สำหรับงานอัตโนมัติภายใน) ทุกช่องทางเข้าสู่ชั้น authorization เดียวกัน
+- **รายละเอียด:** รองรับ ChatGPT (OAuth 2.1 + PKCE เท่านั้น, CIMD/redirect ตามเอกสาร OpenAI), Claude และ MCP agent อื่น ทุกตัวเชื่อมต่อด้วย OAuth 2.1 เท่านั้น (MCP ไม่รับ API key; `dsk_` ใช้กับ REST API) และเข้าสู่ชั้น authorization เดียวกัน
 - **Acceptance criteria:**
   1. **Given** ChatGPT เพิ่ม custom MCP server ด้วย URL `https://social.example.com/mcp` **When** ผู้ใช้ทำ OAuth สำเร็จ **Then** ChatGPT เรียก read tool ได้
   2. **Given** Claude custom connector ที่ใช้ static header API key แบบ AI agent **When** เรียก `approve_post` **Then** ได้ tool error `forbidden`
@@ -3537,7 +3537,7 @@ Permission แยก Read / Draft / Schedule / Approve / Publish / Delete ด้
 
 - **ที่มา:** "Authentication" · **Priority:** MVP · **Phase:** 4
 - **สถานะ:** ⏳ Planned (Phase 4)
-- **รายละเอียด:** MCP server เป็น OAuth 2.1 resource server: เผยแพร่ Protected Resource Metadata (`/.well-known/oauth-protected-resource`), ตรวจ signature/`iss`/`aud`/`exp`/scope ทุก request, ตอบ 401 + `WWW-Authenticate` เมื่อไม่มี/ผิด token, ห้าม token passthrough ไปยัง API ภายนอก; รองรับ API key `dsk_` สำหรับ agent ภายใน/Claude static header
+- **รายละเอียด:** MCP server เป็น OAuth 2.1 resource server: เผยแพร่ Protected Resource Metadata (`/.well-known/oauth-protected-resource`), ตรวจ signature/`iss`/`aud`/`exp`/scope ทุก request, ตอบ 401 + `WWW-Authenticate` เมื่อไม่มี/ผิด token, ห้าม token passthrough ไปยัง API ภายนอก; ไม่รับ API key `dsk_` (ใช้กับ REST API เท่านั้น)
 - **Acceptance criteria:**
   1. **Given** request ไม่มี token **When** เรียก `/mcp` **Then** ได้ 401 พร้อม `WWW-Authenticate: Bearer resource_metadata=...`
   2. **Given** token ที่ `aud` เป็น resource อื่น **When** เรียก tool **Then** ได้ 401

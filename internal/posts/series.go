@@ -39,7 +39,7 @@ func CopyForOccurrence(ctx context.Context, q *store.Queries, src store.Post, v 
 	if err := q.IntgCopyPostSync(ctx, store.IntgCopyPostSyncParams{PostID: post.ID, SourceID: src.ID, WorkspaceID: src.WorkspaceID}); err != nil {
 		return post, nv, c, false, err
 	}
-	if nv, err = createVersionAs(ctx, q, post, c, "occurrence of "+src.ID.String(), v.CreatedByType, &creator, nil); err != nil {
+	if nv, err = createVersionAs(ctx, q, post, c, v.CampaignUtm, "occurrence of "+src.ID.String(), v.CreatedByType, &creator, nil); err != nil {
 		return post, nv, c, false, err
 	}
 	post, err = q.GetPost(ctx, store.GetPostParams{WorkspaceID: src.WorkspaceID, ID: post.ID})

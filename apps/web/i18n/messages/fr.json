@@ -208,6 +208,7 @@
     "requiresReschedule": "La programmation a été annulée car le contenu a changé. Reprogrammez après approbation.",
     "publishConfirmTitle": "Publier maintenant ?",
     "publishConfirmBody": "La publication est mise en file immédiatement pour {count, plural, one {# compte} other {# comptes}}. Les comptes en mode direct publient sur la vraie plateforme.",
+    "publishLosesTime": "Vos modifications sont d’abord enregistrées, ce qui annule l’heure programmée. Si la mise en ligne est refusée, la publication reste un brouillon sans heure.",
     "releaseWaiting": "Cette publication attend une relecture. La publier ou la programmer clôt la demande.",
     "releaseRejected": "Un relecteur a refusé cette publication.",
     "publishConfirm": "Publier",
@@ -581,7 +582,7 @@
       "startsOn": "Date de début",
       "endsOn": "Date de fin",
       "utm": "utm_campaign",
-      "utmHint": "Appliqué aux liens de toutes les publications de la campagne (sauf si la publication définit le sien)."
+      "utmHint": "Appliqué aux liens de toutes les publications de la campagne (sauf si la publication définit le sien). Les publications déjà enregistrées gardent l’ancienne valeur jusqu’à ce que leur contenu change."
     },
     "noPeriod": "Sans période",
     "created": "Campagne créée",

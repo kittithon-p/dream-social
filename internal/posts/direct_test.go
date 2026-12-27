@@ -260,7 +260,8 @@ func TestTheHistoryOfAReleaseSurvivesARollback(t *testing.T) {
 	pe := newPostEnv(t)
 	o := pe.NewOwner("owner@example.com", strict)
 	acct := pe.account(o.WS, o.BrandA, "mock", "Mock")
-	cr := pe.create(o.C, o.WS, map[string]any{"brand_id": o.BrandA, "caption": "Open house", "targets": []map[string]any{{"social_account_id": acct}}})
+	camp := apitest.Data[posts.CampaignDTO](o.C.Do("POST", apitest.WS(o.WS, "/campaigns"), map[string]any{"brand_id": o.BrandA, "name": "Spring", "utm_campaign": "spring27"}).Expect(201))
+	cr := pe.create(o.C, o.WS, map[string]any{"brand_id": o.BrandA, "campaign_id": camp.ID, "caption": "Open house", "targets": []map[string]any{{"social_account_id": acct}}})
 	o.C.Do("POST", postPath(o.WS, cr.Post.ID, "/publish-now"), map[string]any{"version_id": cr.Version.ID}).Expect(200)
 	ctx, history := context.Background(), func(action string) int {
 		return pe.scan("SELECT count(*) FROM approval_history WHERE action = $1", action)
@@ -287,5 +288,12 @@ func TestTheHistoryOfAReleaseSurvivesARollback(t *testing.T) {
 	}
 	if history("released") != 1 || history("commented") != 1 {
 		t.Fatalf("after the update: released %d, commented %d", history("released"), history("commented"))
+	}
+	// Versions from before the update take the value their campaign has now, and stay unchangeable.
+	if n := pe.scan("SELECT count(*) FROM post_versions WHERE id = $1 AND campaign_utm = 'spring27'", cr.Version.ID); n != 1 {
+		t.Fatal("the value of the campaign is missing")
+	}
+	if _, err := pe.Pool.Exec(ctx, "UPDATE post_versions SET campaign_utm = 'other'"); err == nil {
+		t.Fatal("a version was changed")
 	}
 }

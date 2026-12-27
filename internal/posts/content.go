@@ -332,10 +332,11 @@ func actorFields(ctx context.Context) (typ string, userID, keyID *uuid.UUID) {
 // createVersion stores an immutable version with its targets and media and makes it current.
 func createVersion(ctx context.Context, q *store.Queries, post store.Post, c compose.Content, note string) (store.PostVersion, error) {
 	typ, uid, kid := actorFields(ctx)
-	return createVersionAs(ctx, q, post, c, note, typ, uid, kid)
+	return createVersionAs(ctx, q, post, c, compose.CampaignUTM(ctx, q, post), note, typ, uid, kid)
 }
 
-func createVersionAs(ctx context.Context, q *store.Queries, post store.Post, c compose.Content, note, typ string, uid, kid *uuid.UUID) (store.PostVersion, error) {
+// campaignUTM is what the campaign adds to the link; it stays with the version, whatever happens to the campaign later.
+func createVersionAs(ctx context.Context, q *store.Queries, post store.Post, c compose.Content, campaignUTM, note, typ string, uid, kid *uuid.UUID) (store.PostVersion, error) {
 	n := c.Normalize()
 	no, err := q.NextVersionNo(ctx, post.ID)
 	if err != nil {
@@ -351,7 +352,7 @@ func createVersionAs(ctx context.Context, q *store.Queries, post store.Post, c c
 		uid = nil
 	}
 	v, err := q.CreatePostVersion(ctx, store.CreatePostVersionParams{WorkspaceID: post.WorkspaceID, BrandID: post.BrandID, PostID: post.ID, VersionNo: no, Caption: n.Caption,
-		FirstComment: n.FirstComment, LinkUrl: link, Utm: utm, Hashtags: n.Hashtags, PlatformOverrides: ovr, ContentHash: c.Hash(), ChangeNote: strings.TrimSpace(note),
+		FirstComment: n.FirstComment, LinkUrl: link, Utm: utm, CampaignUtm: campaignUTM, Hashtags: n.Hashtags, PlatformOverrides: ovr, ContentHash: c.Hash(), ChangeNote: strings.TrimSpace(note),
 		CreatedByType: typ, CreatedByUserID: uid, CreatedByApiKeyID: kid})
 	if err != nil {
 		return v, err
@@ -439,6 +440,7 @@ type VersionDTO struct {
 	FirstComment      string                      `json:"first_comment"`
 	LinkURL           *string                     `json:"link_url"`
 	UTM               map[string]string           `json:"utm"`
+	CampaignUTM       string                      `json:"campaign_utm"` // of the campaign when this version was written
 	Hashtags          []string                    `json:"hashtags"`
 	PlatformOverrides map[string]compose.Override `json:"platform_overrides"`
 	ContentHash       string                      `json:"content_hash"`
@@ -451,7 +453,7 @@ type VersionDTO struct {
 }
 
 func toVersionDTO(v store.PostVersion) VersionDTO {
-	d := VersionDTO{ID: v.ID, VersionNo: v.VersionNo, Caption: v.Caption, FirstComment: v.FirstComment, LinkURL: v.LinkUrl, Hashtags: v.Hashtags,
+	d := VersionDTO{ID: v.ID, CampaignUTM: v.CampaignUtm, VersionNo: v.VersionNo, Caption: v.Caption, FirstComment: v.FirstComment, LinkURL: v.LinkUrl, Hashtags: v.Hashtags,
 		ContentHash: hex.EncodeToString(v.ContentHash), ChangeNote: v.ChangeNote, CreatedByType: v.CreatedByType, CreatedByUserID: v.CreatedByUserID, CreatedAt: v.CreatedAt,
 		UTM: map[string]string{}, PlatformOverrides: map[string]compose.Override{}}
 	_ = json.Unmarshal(v.Utm, &d.UTM)
@@ -637,7 +639,7 @@ func (s *Service) handleCreate(w http.ResponseWriter, r *http.Request) error {
 		if err != nil {
 			return err
 		}
-		_, issues := compose.Check(st.Content, compose.CampaignUTM(ctx, q, post), false)
+		_, issues := compose.Check(st.Content, v.CampaignUtm, false)
 		out = CreateResponse{Post: toPostDTO(post), Version: vd, Issues: nonNil(issues)}
 		return audit.Record(ctx, q, r.UserAgent(), audit.Entry{WorkspaceID: &a.WorkspaceID, BrandID: &b.ID, Action: "post.create", TargetType: "post", TargetID: post.ID.String(),
 			Metadata: map[string]any{"version_id": v.ID.String(), "targets": len(st.Content.Targets), "media": len(st.Content.Media)}})
@@ -778,7 +780,7 @@ func (s *Service) handleUpdate(w http.ResponseWriter, r *http.Request) error {
 					}
 				}
 				// Resubmit automatically when the new content is valid; otherwise the post stays a draft.
-				if _, issues := compose.Check(st.Content, compose.CampaignUTM(ctx, q, post), true); !compose.HasErrors(issues) {
+				if _, issues := compose.Check(st.Content, v.CampaignUtm, true); !compose.HasErrors(issues) {
 					if _, err := s.Approval.SubmitVersion(ctx, q, post, v, st.Content, approval.ActorFrom(ctx), "auto-resubmitted after edit", opts...); err != nil {
 						return err
 					}
@@ -792,7 +794,7 @@ func (s *Service) handleUpdate(w http.ResponseWriter, r *http.Request) error {
 		if err != nil {
 			return err
 		}
-		_, issues := compose.Check(st.Content, compose.CampaignUTM(ctx, q, post), false)
+		_, issues := compose.Check(st.Content, v.CampaignUtm, false)
 		out.CreateResponse = CreateResponse{Post: toPostDTO(post), Version: vd, Issues: nonNil(issues)}
 		return audit.Record(ctx, q, r.UserAgent(), audit.Entry{WorkspaceID: &a.WorkspaceID, BrandID: &post.BrandID, Action: "post.update", TargetType: "post",
 			TargetID: post.ID.String(), Metadata: map[string]any{"new_version": out.NewVersion, "version_id": v.ID.String(), "previous_status": out.PreviousStatus,
@@ -848,7 +850,7 @@ func (s *Service) handleGet(w http.ResponseWriter, r *http.Request) error {
 			return err
 		}
 		if c, err := compose.LoadVersion(ctx, q, post, v); err == nil {
-			_, issues := compose.Check(c, compose.CampaignUTM(ctx, q, post), false)
+			_, issues := compose.Check(c, v.CampaignUtm, false)
 			out.Issues = nonNil(issues)
 		}
 	}
@@ -1057,7 +1059,7 @@ func (s *Service) handleDuplicate(w http.ResponseWriter, r *http.Request) error 
 		if err != nil {
 			return err
 		}
-		_, issues := compose.Check(c, compose.CampaignUTM(ctx, q, post), false)
+		_, issues := compose.Check(c, nv.CampaignUtm, false)
 		out = CreateResponse{Post: toPostDTO(post), Version: vd, Issues: nonNil(issues)}
 		return audit.Record(ctx, q, r.UserAgent(), audit.Entry{WorkspaceID: &a.WorkspaceID, BrandID: &post.BrandID, Action: "post.duplicate", TargetType: "post",
 			TargetID: post.ID.String(), Metadata: map[string]any{"source_post_id": src.ID.String()}})
@@ -1119,7 +1121,7 @@ func (s *Service) handlePreview(w http.ResponseWriter, r *http.Request) error {
 	if err != nil {
 		return err
 	}
-	httpx.Data(w, http.StatusOK, preview(c, compose.CampaignUTM(ctx, q, post)))
+	httpx.Data(w, http.StatusOK, preview(c, v.CampaignUtm))
 	return nil
 }
 

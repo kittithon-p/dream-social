@@ -973,6 +973,7 @@ response GET /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.post.statu
 response GET /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.post.title string
 response GET /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.post.updated_at string (date-time)
 response GET /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.version object
+response GET /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.version.campaign_utm string
 response GET /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.version.caption string
 response GET /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.version.change_note string
 response GET /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.version.content_hash string
@@ -1038,6 +1039,7 @@ response GET /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.version.ut
 response GET /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.version.version_no integer
 response GET /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.versions array
 response GET /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.versions[] object
+response GET /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.versions[].campaign_utm string
 response GET /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.versions[].caption string
 response GET /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.versions[].change_note string
 response GET /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.versions[].content_hash string
@@ -1280,6 +1282,7 @@ response PATCH /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.post.upd
 response PATCH /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.previous_status string
 response PATCH /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.requires_reschedule boolean
 response PATCH /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.version object
+response PATCH /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.version.campaign_utm string
 response PATCH /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.version.caption string
 response PATCH /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.version.change_note string
 response PATCH /api/v1/workspaces/{workspaceID}/posts/{postID} 200 data.version.content_hash string
@@ -1611,6 +1614,7 @@ response POST /api/v1/workspaces/{workspaceID}/posts 201 data.post.status_reason
 response POST /api/v1/workspaces/{workspaceID}/posts 201 data.post.title string
 response POST /api/v1/workspaces/{workspaceID}/posts 201 data.post.updated_at string (date-time)
 response POST /api/v1/workspaces/{workspaceID}/posts 201 data.version object
+response POST /api/v1/workspaces/{workspaceID}/posts 201 data.version.campaign_utm string
 response POST /api/v1/workspaces/{workspaceID}/posts 201 data.version.caption string
 response POST /api/v1/workspaces/{workspaceID}/posts 201 data.version.change_note string
 response POST /api/v1/workspaces/{workspaceID}/posts 201 data.version.content_hash string

@@ -208,6 +208,7 @@
     "requiresReschedule": "Die Planung wurde abgebrochen, weil sich der Inhalt geändert hat. Planen Sie nach der Freigabe erneut.",
     "publishConfirmTitle": "Jetzt veröffentlichen?",
     "publishConfirmBody": "Der Beitrag wird sofort für {count, plural, one {# Konto} other {# Konten}} eingereiht. Konten im Live-Modus veröffentlichen auf der echten Plattform.",
+    "publishLosesTime": "Ihre Änderungen werden zuerst gespeichert; dadurch entfällt die geplante Zeit. Wird das Veröffentlichen abgelehnt, bleibt der Beitrag ein Entwurf ohne Termin.",
     "releaseWaiting": "Dieser Beitrag wartet auf eine Prüfung. Wenn Sie ihn veröffentlichen oder planen, wird die Anfrage geschlossen.",
     "releaseRejected": "Dieser Beitrag wurde bei der Prüfung abgelehnt.",
     "publishConfirm": "Veröffentlichen",
@@ -581,7 +582,7 @@
       "startsOn": "Startdatum",
       "endsOn": "Enddatum",
       "utm": "utm_campaign",
-      "utmHint": "Gilt für die Links aller Beiträge der Kampagne (außer der Beitrag setzt einen eigenen Wert)."
+      "utmHint": "Gilt für die Links aller Beiträge der Kampagne (außer der Beitrag setzt einen eigenen Wert). Bereits gespeicherte Beiträge behalten den bisherigen Wert, bis ihr Inhalt geändert wird."
     },
     "noPeriod": "Ohne Zeitraum",
     "created": "Kampagne erstellt",

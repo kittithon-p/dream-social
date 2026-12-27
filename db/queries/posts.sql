@@ -52,9 +52,9 @@ GROUP BY status;
 SELECT COALESCE(max(version_no), 0)::int + 1 FROM post_versions WHERE post_id = $1;
 
 -- name: CreatePostVersion :one
-INSERT INTO post_versions (workspace_id, brand_id, post_id, version_no, caption, first_comment, link_url, utm, hashtags, platform_overrides, content_hash, change_note,
+INSERT INTO post_versions (workspace_id, brand_id, post_id, version_no, caption, first_comment, link_url, utm, campaign_utm, hashtags, platform_overrides, content_hash, change_note,
   created_by_type, created_by_user_id, created_by_api_key_id)
-VALUES (@workspace_id, @brand_id, @post_id, @version_no, @caption, @first_comment, sqlc.narg(link_url), @utm, @hashtags, @platform_overrides, @content_hash, @change_note,
+VALUES (@workspace_id, @brand_id, @post_id, @version_no, @caption, @first_comment, sqlc.narg(link_url), @utm, @campaign_utm, @hashtags, @platform_overrides, @content_hash, @change_note,
   @created_by_type, sqlc.narg(created_by_user_id), sqlc.narg(created_by_api_key_id))
 RETURNING *;
 

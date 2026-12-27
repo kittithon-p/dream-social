@@ -55,7 +55,7 @@ func CreateDraft(ctx context.Context, q *store.Queries, d Draft) (store.Post, st
 	if err != nil {
 		return post, v, err
 	}
-	if v, err = createVersionAs(ctx, q, post, d.Content, d.Note, d.Author, nil, nil); err != nil {
+	if v, err = createVersionAs(ctx, q, post, d.Content, compose.CampaignUTM(ctx, q, post), d.Note, d.Author, nil, nil); err != nil {
 		return post, v, err
 	}
 	post, err = q.GetPost(ctx, store.GetPostParams{WorkspaceID: d.WorkspaceID, ID: post.ID})
@@ -78,7 +78,7 @@ func ReviseDraft(ctx context.Context, q *store.Queries, post store.Post, d Draft
 	if err != nil {
 		return post, v, err
 	}
-	if v, err = createVersionAs(ctx, q, post, d.Content, d.Note, d.Author, nil, nil); err != nil {
+	if v, err = createVersionAs(ctx, q, post, d.Content, compose.CampaignUTM(ctx, q, post), d.Note, d.Author, nil, nil); err != nil {
 		return post, v, err
 	}
 	post, err = q.GetPost(ctx, store.GetPostParams{WorkspaceID: post.WorkspaceID, ID: post.ID})

@@ -208,6 +208,7 @@
     "requiresReschedule": "The scheduled time was cancelled because the content changed. Reschedule after approval.",
     "publishConfirmTitle": "Publish now?",
     "publishConfirmBody": "The post goes to the publishing queue now for {count, plural, one {# account} other {# accounts}}. Accounts in live mode post to the real platform.",
+    "publishLosesTime": "Your changes are saved first, which cancels the scheduled time. If publishing is refused, the post stays a draft without a time.",
     "releaseWaiting": "This post is waiting for a reviewer. Publishing or scheduling it closes the request.",
     "releaseRejected": "A reviewer rejected this post.",
     "publishConfirm": "Publish",
@@ -581,7 +582,7 @@
       "startsOn": "Start date",
       "endsOn": "End date",
       "utm": "utm_campaign",
-      "utmHint": "Applied to links of every post in the campaign (unless the post sets its own)."
+      "utmHint": "Applied to links of every post in the campaign (unless the post sets its own). Posts saved before keep the earlier value until their content changes."
     },
     "noPeriod": "No period",
     "created": "Campaign created",

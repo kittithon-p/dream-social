@@ -16,6 +16,8 @@ export const RELEASABLE_STATUSES = new Set(['DRAFT', 'PENDING_REVIEW', 'REJECTED
 export const CANCELLABLE_STATUSES = new Set(['SCHEDULED', 'QUEUED', 'PAUSED'])
 /** Statuses autosave may PATCH without resetting an approval. */
 export const AUTOSAVE_STATUSES = new Set(['DRAFT', 'REJECTED'])
+/** Statuses with a time, which a change of the content cancels. */
+export const TIMED_STATUSES = new Set(['SCHEDULED', 'QUEUED', 'PAUSED'])
 /** Editing these resets approval and cancels scheduled targets. */
 export const RESET_ON_EDIT_STATUSES = new Set(['PENDING_REVIEW', 'APPROVED', 'SCHEDULED', 'QUEUED', 'PAUSED'])
 

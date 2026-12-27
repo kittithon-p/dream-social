@@ -208,6 +208,7 @@
     "requiresReschedule": "O agendamento foi cancelado porque o conteúdo mudou. Agende de novo após a aprovação.",
     "publishConfirmTitle": "Publicar agora?",
     "publishConfirmBody": "A publicação entra na fila imediatamente para {count, plural, one {# conta} other {# contas}}. Contas em modo ao vivo publicam na plataforma real.",
+    "publishLosesTime": "Suas alterações são salvas primeiro, e isso cancela o agendamento. Se a publicação for recusada, ela fica como rascunho sem horário.",
     "releaseWaiting": "Esta publicação aguarda revisão. Publicar ou agendar encerra o pedido.",
     "releaseRejected": "Um revisor recusou esta publicação.",
     "publishConfirm": "Publicar",
@@ -581,7 +582,7 @@
       "startsOn": "Data de início",
       "endsOn": "Data de término",
       "utm": "utm_campaign",
-      "utmHint": "Aplicado aos links de todas as publicações da campanha (a menos que a publicação defina o próprio)."
+      "utmHint": "Aplicado aos links de todas as publicações da campanha (a menos que a publicação defina o próprio). As publicações já salvas mantêm o valor anterior até que o conteúdo mude."
     },
     "noPeriod": "Sem período",
     "created": "Campanha criada",

@@ -208,6 +208,7 @@
     "requiresReschedule": "Lịch đã bị hủy vì nội dung thay đổi. Hãy lên lịch lại sau khi được duyệt.",
     "publishConfirmTitle": "Đăng ngay bây giờ?",
     "publishConfirmBody": "Bài đăng vào hàng đợi ngay bây giờ cho {count, plural, other {# tài khoản}}. Tài khoản ở chế độ đăng thật sẽ đăng lên nền tảng thật.",
+    "publishLosesTime": "Thay đổi của bạn được lưu trước, việc này hủy lịch đã đặt. Nếu không đăng được, bài vẫn là bản nháp chưa có lịch.",
     "releaseWaiting": "Bài này đang chờ người duyệt. Đăng hoặc lên lịch bài sẽ đóng yêu cầu duyệt.",
     "releaseRejected": "Người duyệt đã từ chối bài này.",
     "publishConfirm": "Đăng",
@@ -581,7 +582,7 @@
       "startsOn": "Ngày bắt đầu",
       "endsOn": "Ngày kết thúc",
       "utm": "utm_campaign",
-      "utmHint": "Áp dụng cho liên kết của mọi bài trong chiến dịch (trừ bài tự đặt riêng)."
+      "utmHint": "Áp dụng cho liên kết của mọi bài trong chiến dịch (trừ bài tự đặt riêng). Bài đã lưu giữ giá trị cũ cho đến khi nội dung thay đổi."
     },
     "noPeriod": "Không có thời gian",
     "created": "Đã tạo chiến dịch",

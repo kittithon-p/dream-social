@@ -512,8 +512,7 @@ func (s *Service) handleSubmit(w http.ResponseWriter, r *http.Request) error {
 		if err != nil {
 			return err
 		}
-		campaignUTM := compose.CampaignUTM(ctx, q, p)
-		_, issues := compose.Check(c, campaignUTM, true)
+		_, issues := compose.Check(c, v.CampaignUtm, true)
 		if compose.HasErrors(issues) {
 			return ValidationError(issues)
 		}

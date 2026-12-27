@@ -399,11 +399,11 @@ func (q *Queries) CreatePostTarget(ctx context.Context, arg CreatePostTargetPara
 }
 
 const createPostVersion = `-- name: CreatePostVersion :one
-INSERT INTO post_versions (workspace_id, brand_id, post_id, version_no, caption, first_comment, link_url, utm, hashtags, platform_overrides, content_hash, change_note,
+INSERT INTO post_versions (workspace_id, brand_id, post_id, version_no, caption, first_comment, link_url, utm, campaign_utm, hashtags, platform_overrides, content_hash, change_note,
   created_by_type, created_by_user_id, created_by_api_key_id)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12,
-  $13, $14, $15)
-RETURNING id, workspace_id, brand_id, post_id, version_no, caption, first_comment, link_url, utm, hashtags, platform_overrides, content_hash, change_note, created_by_type, created_by_user_id, created_by_api_key_id, created_at
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13,
+  $14, $15, $16)
+RETURNING id, workspace_id, brand_id, post_id, version_no, caption, first_comment, link_url, utm, hashtags, platform_overrides, content_hash, change_note, created_by_type, created_by_user_id, created_by_api_key_id, created_at, campaign_utm
 `
 
 type CreatePostVersionParams struct {
@@ -415,6 +415,7 @@ type CreatePostVersionParams struct {
 	FirstComment      string          `json:"first_comment"`
 	LinkUrl           *string         `json:"link_url"`
 	Utm               json.RawMessage `json:"utm"`
+	CampaignUtm       string          `json:"campaign_utm"`
 	Hashtags          []string        `json:"hashtags"`
 	PlatformOverrides json.RawMessage `json:"platform_overrides"`
 	ContentHash       []byte          `json:"content_hash"`
@@ -434,6 +435,7 @@ func (q *Queries) CreatePostVersion(ctx context.Context, arg CreatePostVersionPa
 		arg.FirstComment,
 		arg.LinkUrl,
 		arg.Utm,
+		arg.CampaignUtm,
 		arg.Hashtags,
 		arg.PlatformOverrides,
 		arg.ContentHash,
@@ -461,6 +463,7 @@ func (q *Queries) CreatePostVersion(ctx context.Context, arg CreatePostVersionPa
 		&i.CreatedByUserID,
 		&i.CreatedByApiKeyID,
 		&i.CreatedAt,
+		&i.CampaignUtm,
 	)
 	return i, err
 }
@@ -745,7 +748,7 @@ func (q *Queries) GetPostTargetForUpdate(ctx context.Context, id uuid.UUID) (Pos
 }
 
 const getPostVersion = `-- name: GetPostVersion :one
-SELECT id, workspace_id, brand_id, post_id, version_no, caption, first_comment, link_url, utm, hashtags, platform_overrides, content_hash, change_note, created_by_type, created_by_user_id, created_by_api_key_id, created_at FROM post_versions WHERE id = $1
+SELECT id, workspace_id, brand_id, post_id, version_no, caption, first_comment, link_url, utm, hashtags, platform_overrides, content_hash, change_note, created_by_type, created_by_user_id, created_by_api_key_id, created_at, campaign_utm FROM post_versions WHERE id = $1
 `
 
 func (q *Queries) GetPostVersion(ctx context.Context, id uuid.UUID) (PostVersion, error) {
@@ -769,6 +772,7 @@ func (q *Queries) GetPostVersion(ctx context.Context, id uuid.UUID) (PostVersion
 		&i.CreatedByUserID,
 		&i.CreatedByApiKeyID,
 		&i.CreatedAt,
+		&i.CampaignUtm,
 	)
 	return i, err
 }
@@ -929,7 +933,7 @@ func (q *Queries) ListPostMedia(ctx context.Context, postVersionID uuid.UUID) ([
 }
 
 const listPostVersions = `-- name: ListPostVersions :many
-SELECT id, workspace_id, brand_id, post_id, version_no, caption, first_comment, link_url, utm, hashtags, platform_overrides, content_hash, change_note, created_by_type, created_by_user_id, created_by_api_key_id, created_at FROM post_versions WHERE post_id = $1 ORDER BY version_no DESC
+SELECT id, workspace_id, brand_id, post_id, version_no, caption, first_comment, link_url, utm, hashtags, platform_overrides, content_hash, change_note, created_by_type, created_by_user_id, created_by_api_key_id, created_at, campaign_utm FROM post_versions WHERE post_id = $1 ORDER BY version_no DESC
 `
 
 func (q *Queries) ListPostVersions(ctx context.Context, postID uuid.UUID) ([]PostVersion, error) {
@@ -959,6 +963,7 @@ func (q *Queries) ListPostVersions(ctx context.Context, postID uuid.UUID) ([]Pos
 			&i.CreatedByUserID,
 			&i.CreatedByApiKeyID,
 			&i.CreatedAt,
+			&i.CampaignUtm,
 		); err != nil {
 			return nil, err
 		}

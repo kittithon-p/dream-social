@@ -780,6 +780,7 @@ type PostVersion struct {
 	CreatedByUserID   *uuid.UUID      `json:"created_by_user_id"`
 	CreatedByApiKeyID *uuid.UUID      `json:"created_by_api_key_id"`
 	CreatedAt         time.Time       `json:"created_at"`
+	CampaignUtm       string          `json:"campaign_utm"`
 }
 
 type PostingRule struct {

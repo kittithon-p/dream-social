@@ -208,6 +208,7 @@
     "requiresReschedule": "Jadwal dibatalkan karena konten berubah. Jadwalkan lagi setelah disetujui.",
     "publishConfirmTitle": "Terbitkan sekarang?",
     "publishConfirmBody": "Postingan langsung masuk antrean penerbitan untuk {count, plural, other {# akun}}. Akun dalam mode live akan memposting ke platform sungguhan.",
+    "publishLosesTime": "Perubahan Anda disimpan dulu, dan itu membatalkan jadwal. Jika penerbitan ditolak, postingan tetap menjadi draf tanpa jadwal.",
     "releaseWaiting": "Postingan ini sedang menunggu peninjau. Menerbitkan atau menjadwalkannya akan menutup permintaan itu.",
     "releaseRejected": "Peninjau menolak postingan ini.",
     "publishConfirm": "Terbitkan",
@@ -581,7 +582,7 @@
       "startsOn": "Tanggal mulai",
       "endsOn": "Tanggal selesai",
       "utm": "utm_campaign",
-      "utmHint": "Diterapkan ke tautan semua postingan dalam kampanye (kecuali postingan menetapkan sendiri)."
+      "utmHint": "Diterapkan ke tautan semua postingan dalam kampanye (kecuali postingan menetapkan sendiri). Postingan yang sudah disimpan tetap memakai nilai lama sampai isinya diubah."
     },
     "noPeriod": "Tanpa periode",
     "created": "Kampanye dibuat",

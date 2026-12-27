@@ -591,7 +591,7 @@ func (e *Engine) buildRequest(ctx context.Context, r *run) error {
 	_ = json.Unmarshal(v.Utm, &c.UTM)
 	_ = json.Unmarshal(v.PlatformOverrides, &c.Overrides)
 	text := compose.RenderTarget(c, compose.Target{SocialAccountID: r.target.SocialAccountID, Provider: r.target.Provider, Format: r.target.ContentFormat,
-		Caption: r.target.CaptionOverride, FirstComment: r.target.FirstCommentOverride}, compose.CampaignUTM(ctx, q, r.post))
+		Caption: r.target.CaptionOverride, FirstComment: r.target.FirstCommentOverride}, v.CampaignUtm)
 	acct := socialAccount(r.account)
 	media, merr := e.loadMedia(ctx, q, r)
 	if merr != nil && !r.reconcile { // reconciling only asks whether the post exists

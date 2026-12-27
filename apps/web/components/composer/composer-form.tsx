@@ -49,7 +49,7 @@ import { clearPrefill, readPrefill } from '@/lib/pages/prefill'
 import { adoptPost, composerTarget, followUrl, INITIAL_COMPOSER_SESSION } from '@/lib/pages/composer-session'
 import { cn } from '@/lib/utils'
 
-import { AUTOSAVE_STATUSES, EDITABLE_STATUSES, isApprovedCurrent, releaseNotice, RESET_ON_EDIT_STATUSES, scheduleWaitsFor, sentBySaving, SUBMITTABLE_STATUSES } from '../posts/post-labels'
+import { AUTOSAVE_STATUSES, EDITABLE_STATUSES, isApprovedCurrent, releaseNotice, RESET_ON_EDIT_STATUSES, scheduleWaitsFor, sentBySaving, SUBMITTABLE_STATUSES, TIMED_STATUSES } from '../posts/post-labels'
 import { ContentIssueList, RuleViolationList } from '../posts/rule-violations'
 import { ScheduleDialog } from '../posts/schedule-dialog'
 import { StatusBadge } from '../posts/status-badge'
@@ -166,7 +166,6 @@ function ComposerForm({ initialDetail, onCreated }: { initialDetail: PostDetail 
   const savedText = (now: string) => (AUTOSAVE_STATUSES.has(now) ? dict.composer.saved : dict.composer.changesSaved)
   const providers = Array.from(new Set(selectedAccounts.map((account) => account.provider)))
   const campaignGone = campaignIsGone(view.campaignId, campaigns)
-  const campaignUtm = campaigns.data?.find((campaign) => campaign.id === view.campaignId)?.utm_campaign ?? ''
   const mediaKinds = view.media.map((item) => item.kind)
 
   const status = saved?.post.status ?? 'DRAFT'
@@ -182,6 +181,9 @@ function ComposerForm({ initialDetail, onCreated }: { initialDetail: PostDetail 
   // Only then does saving give up the approval and the scheduled time.
   const edited = saved !== null && contentChanged(saved.signature, signature)
   const givesUpApproval = resetOnEdit && edited
+  const losesTime = edited && TIMED_STATUSES.has(status)
+  // A saved version keeps the value its campaign had; only new content takes the one of today.
+  const campaignUtm = saved && !edited ? saved.version.campaign_utm : (campaigns.data?.find((campaign) => campaign.id === view.campaignId)?.utm_campaign ?? '')
 
   // Server-side validation preview (authoritative counts + capability issues).
   const previewBody = useMemo(() => buildContentInput(view, { accounts, timeZone, mode: 'create' }), [view, accounts, timeZone])
@@ -342,11 +344,15 @@ function ComposerForm({ initialDetail, onCreated }: { initialDetail: PostDetail 
   })
 
   /** What is on the page, saved: the version that is published or gets a time is the one the person sees. */
-  const savedNow = async (publishing: boolean): Promise<Pick<Saved, 'post' | 'version'>> => (saved && !dirty ? saved : save.mutateAsync({ snapshot: view, base: saved, silent: true, publishing }))
+  const savedNow = async (publishing: boolean): Promise<Pick<Saved, 'post' | 'version'> & { requires_reschedule?: boolean }> => (saved && !dirty ? saved : save.mutateAsync({ snapshot: view, base: saved, silent: true, publishing }))
 
+  // Saving comes before publishing, so a refused publish may already have cost the post its time.
+  const timeLost = useRef(false)
   const publishNow = useMutation({
     mutationFn: async () => {
-      const { post, version } = await savedNow(true)
+      timeLost.current = false
+      const { post, version, requires_reschedule } = await savedNow(true)
+      timeLost.current = requires_reschedule === true
       await contentApi.posts.publishNow(workspaceId, post.id, version.id)
       return { postId: post.id, versionId: version.id }
     },
@@ -359,10 +365,12 @@ function ComposerForm({ initialDetail, onCreated }: { initialDetail: PostDetail 
     },
     onError: (error) => {
       setConfirm(null)
+      // One message at a time: the page itself shows why it was refused.
+      if (timeLost.current) toast.warning(dict.composer.publisherReset)
       if (askAboutConflict(error)) return
       setActionError(error)
       setRefused((count) => count + 1)
-      toast.error(errorMessage(error, dict))
+      if (!timeLost.current) toast.error(errorMessage(error, dict))
     },
   })
 
@@ -721,7 +729,7 @@ function ComposerForm({ initialDetail, onCreated }: { initialDetail: PostDetail 
         open={confirm === 'publish'}
         onOpenChange={(open) => setConfirm(open ? 'publish' : null)}
         title={dict.composer.publishConfirmTitle}
-        description={[t(dict.composer.publishConfirmBody, { count: saved && !dirty ? saved.version.targets.length : view.accountIds.length }), notice].filter(Boolean).join(' ')}
+        description={[t(dict.composer.publishConfirmBody, { count: saved && !dirty ? saved.version.targets.length : view.accountIds.length }), losesTime ? dict.composer.publishLosesTime : null, notice].filter(Boolean).join(' ')}
         confirmLabel={dict.composer.publishConfirm}
         onConfirm={() => publishNow.mutate()}
         pending={publishNow.isPending}

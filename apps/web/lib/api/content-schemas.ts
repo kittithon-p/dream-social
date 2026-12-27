@@ -346,6 +346,8 @@ export const postVersionSchema = z.object({
   first_comment: text,
   link_url: nullableString,
   utm: z.record(z.string(), z.string()).nullish().transform((value) => value ?? {}),
+  /** What the campaign added to the link when this version was written. */
+  campaign_utm: text,
   hashtags: list(z.string()),
   platform_overrides: z.record(z.string(), platformOverrideSchema).nullish().transform((value) => value ?? {}),
   content_hash: text,

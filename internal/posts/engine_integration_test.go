@@ -109,6 +109,10 @@ func TestThePreviewIsWhatIsSent(t *testing.T) {
 		acct := apitest.Data[socialaccounts.AccountDTO](o.C.Do("POST", apitest.WS(o.WS, "/social-accounts/mock"), map[string]any{"brand_id": o.BrandA, "display_name": name}).Expect(201))
 		target := map[string]any{"social_account_id": acct.ID}
 		maps.Copy(target, c.target)
+		utm := func(value string) {
+			o.C.Do("PATCH", apitest.WS(o.WS, "/campaigns/"+campaign.ID.String()), map[string]any{"utm_campaign": value}).Expect(200)
+		}
+		utm("spring27")
 		body := map[string]any{"brand_id": o.BrandA, "campaign_id": campaign.ID, "caption": "Main text", "first_comment": "Main comment", "hashtags": []string{"open", "house"},
 			"link_url": "https://example.com/news", "utm": map[string]string{"utm_content": "post-{provider}"}, "targets": []map[string]any{target}}
 		maps.Copy(body, c.body)
@@ -119,7 +123,12 @@ func TestThePreviewIsWhatIsSent(t *testing.T) {
 			t.Fatalf("%s: preview = %+v", name, shown)
 		}
 		before := len(provider.Posts())
+		utm("changed-before")
+		if now := apitest.Data[posts.PreviewDTO](o.C.Do("GET", p+"/preview?version_id="+cr.Version.ID.String(), nil).Expect(200)).Targets[0]; now.Caption != shown.Caption {
+			t.Fatalf("%s: the campaign changed the version to %q", name, now.Caption)
+		}
 		o.C.Do("POST", p+"/publish-now", map[string]any{"version_id": cr.Version.ID}).Expect(200)
+		utm("changed-after")
 		var job uuid.UUID
 		if err := env.Pool.QueryRow(t.Context(), "UPDATE publishing_jobs SET run_at = now() - interval '1 second' WHERE status = 'queued' RETURNING id").Scan(&job); err != nil {
 			t.Fatal(err)
@@ -131,6 +140,28 @@ func TestThePreviewIsWhatIsSent(t *testing.T) {
 		i := slices.IndexFunc(sent, func(s mock.Post) bool { return s.Caption == shown.Caption && s.FirstComment == shown.FirstComment })
 		if len(sent) != before+1 || i < 0 {
 			t.Fatalf("%s: preview %q / %q, sent %+v", name, shown.Caption, shown.FirstComment, sent)
+		}
+	}
+}
+
+// The value of a campaign stays with the text it was written into; new content takes the value of the day.
+func TestACampaignValueStaysWithTheVersion(t *testing.T) {
+	env, _, _ := withEngine(t)
+	o := env.NewOwner("owner@example.com", nil)
+	campaign := apitest.Data[posts.CampaignDTO](o.C.Do("POST", apitest.WS(o.WS, "/campaigns"), map[string]any{"brand_id": o.BrandA, "name": "Spring", "utm_campaign": "spring27"}).Expect(201))
+	acct := apitest.Data[socialaccounts.AccountDTO](o.C.Do("POST", apitest.WS(o.WS, "/social-accounts/mock"), map[string]any{"brand_id": o.BrandA, "display_name": "Mock"}).Expect(201))
+	cr := apitest.Data[createResp](o.C.Do("POST", apitest.WS(o.WS, "/posts"), map[string]any{"brand_id": o.BrandA, "campaign_id": campaign.ID, "caption": "Read more",
+		"link_url": "https://example.com/news", "targets": []map[string]any{{"social_account_id": acct.ID}}}).Expect(201))
+	p := apitest.WS(o.WS, "/posts/"+cr.Post.ID.String())
+	o.C.Do("PATCH", apitest.WS(o.WS, "/campaigns/"+campaign.ID.String()), map[string]any{"utm_campaign": "autumn27"}).Expect(200)
+	for _, tc := range []struct {
+		change map[string]any
+		want   string
+	}{{map[string]any{"title": "Only the name"}, "spring27"}, {map[string]any{"caption": "Read more today"}, "autumn27"}} {
+		got := apitest.Data[createResp](o.C.Do("PATCH", p, tc.change).Expect(200))
+		shown := apitest.Data[posts.PreviewDTO](o.C.Do("GET", p+"/preview", nil).Expect(200)).Targets[0]
+		if got.Version.CampaignUTM != tc.want || !strings.Contains(shown.Caption, "utm_campaign="+tc.want) {
+			t.Fatalf("%v: version %q, preview %q", tc.change, got.Version.CampaignUTM, shown.Caption)
 		}
 	}
 }

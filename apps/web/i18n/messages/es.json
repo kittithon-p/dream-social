@@ -208,6 +208,7 @@
     "requiresReschedule": "Se canceló la hora programada porque cambió el contenido. Vuelve a programarla tras la aprobación.",
     "publishConfirmTitle": "¿Publicar ahora?",
     "publishConfirmBody": "La publicación entra ya en la cola para {count, plural, one {# cuenta} other {# cuentas}}. Las cuentas en modo en vivo publican en la plataforma real.",
+    "publishLosesTime": "Primero se guardan tus cambios, y eso cancela la hora programada. Si la publicación se rechaza, queda como borrador sin hora.",
     "releaseWaiting": "Esta publicación espera revisión. Al publicarla o programarla se cierra la solicitud.",
     "releaseRejected": "Un revisor rechazó esta publicación.",
     "publishConfirm": "Publicar",
@@ -581,7 +582,7 @@
       "startsOn": "Fecha de inicio",
       "endsOn": "Fecha de fin",
       "utm": "utm_campaign",
-      "utmHint": "Se aplica a los enlaces de todas las publicaciones de la campaña (salvo que la publicación defina el suyo)."
+      "utmHint": "Se aplica a los enlaces de todas las publicaciones de la campaña (salvo que la publicación defina el suyo). Las publicaciones ya guardadas conservan el valor anterior hasta que cambie su contenido."
     },
     "noPeriod": "Sin periodo",
     "created": "Campaña creada",
