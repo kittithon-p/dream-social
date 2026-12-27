@@ -3146,6 +3146,7 @@
     "addAnother": "Tambah akun {platform} lain",
     "leavingTitle": "Sebelum Anda ke {platform}",
     "switchLogin": "{platform} menghubungkan akun yang sedang masuk di peramban ini. Untuk menambah akun lain, keluar dari {platform} dulu atau pakai jendela pribadi.",
+    "reconnectLogin": "Masuk dengan login yang mengelola {account}, akun yang sedang Anda hubungkan ulang. Jika peramban ini masuk di sana sebagai orang lain, keluar dulu.",
     "continueTo": "Lanjut ke {platform}",
     "retired": "Akun ini masih memakai aplikasi yang sudah diganti.",
     "reconnect": "Hubungkan ulang",

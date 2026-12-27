@@ -26,7 +26,7 @@ import type { AccountStatus, SocialAccount } from '@/lib/api/content-schemas'
 import { errorMessage } from '@/lib/errors'
 import { providerLabel } from '@/lib/composer/capabilities'
 import { groupAccounts } from '@/lib/pages/platform-apps'
-import { reconnectBrandId } from '@/lib/pages/social'
+import { reconnectOf } from '@/lib/pages/social'
 
 import { CapabilityTable } from './capability-table'
 import { ConnectPanel } from './connect-panel'
@@ -83,7 +83,7 @@ function SocialAccounts() {
               </div>
               <ul className="divide-y divide-border rounded-lg border border-border bg-card">
                 {group.accounts.map((account) => {
-                  const reconnect = flow.ready(account.provider) ? reconnectBrandId(account, brands) : null
+                  const reconnect = flow.ready(account.provider) ? reconnectOf(account, brands) : null
                   return <AccountRow key={account.id} account={account} canManage={canManage} onReconnect={reconnect ? () => flow.start(account.provider, reconnect) : undefined} />
                 })}
               </ul>

@@ -3146,6 +3146,7 @@
     "addAnother": "Adicionar outra conta do {platform}",
     "leavingTitle": "Antes de ir para o {platform}",
     "switchLogin": "O {platform} conecta a conta em que este navegador está conectado. Para adicionar outra, saia do {platform} antes ou use uma janela privativa.",
+    "reconnectLogin": "Entre com o login que administra {account}, a conta que você está reconectando. Se este navegador estiver conectado lá como outra pessoa, saia antes.",
     "continueTo": "Continuar para o {platform}",
     "retired": "Esta conta ainda usa um app que foi substituído.",
     "reconnect": "Reconectar",

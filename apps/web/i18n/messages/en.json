@@ -3146,6 +3146,7 @@
     "addAnother": "Add another {platform} account",
     "leavingTitle": "Before you go to {platform}",
     "switchLogin": "{platform} connects the account this browser is signed in to. To add another one, sign out of {platform} first, or use a private window.",
+    "reconnectLogin": "Sign in with the login that manages {account}, the account you are reconnecting. If this browser is signed in as someone else there, sign out first.",
     "continueTo": "Continue to {platform}",
     "retired": "This account still uses an app that was replaced.",
     "reconnect": "Reconnect",

@@ -1,23 +1,24 @@
 import { describe, expect, it } from 'vitest'
 
 import { mcpAddress } from '../lib/pages/mcp'
-import { atHandle, reconnectBrandId } from '../lib/pages/social'
+import { atHandle, reconnectOf } from '../lib/pages/social'
 
 const brands = [{ id: 'first', status: 'active' }, { id: 'coffee', status: 'active' }, { id: 'old', status: 'archived' }]
-const account = { provider: 'x', status: 'needs_reconnect', brand_id: 'coffee' }
+const account = { provider: 'x', status: 'needs_reconnect', brand_id: 'coffee', display_name: 'Coffee', username: null }
 
 describe('reconnecting an account', () => {
-  it('starts for the brand of the account', () => {
-    expect(reconnectBrandId(account, brands)).toBe('coffee')
-    expect(reconnectBrandId({ ...account, status: 'error' }, brands)).toBe('coffee')
-    expect(reconnectBrandId({ ...account, status: 'active', app: { retired: true } }, brands)).toBe('coffee')
+  it('starts for the brand of the account and names it', () => {
+    const start = { brandId: 'coffee', name: 'Coffee' }
+    expect(reconnectOf(account, brands)).toEqual(start)
+    expect(reconnectOf({ ...account, status: 'error', username: '@shop' }, brands)).toEqual({ ...start, name: '@shop' })
+    expect(reconnectOf({ ...account, status: 'active', app: { retired: true } }, brands)).toEqual(start)
   })
 
   it('is not offered for a healthy, archived-brand or test account', () => {
-    expect(reconnectBrandId({ ...account, status: 'active' }, brands)).toBeNull()
-    expect(reconnectBrandId({ ...account, brand_id: 'old' }, brands)).toBeNull()
-    expect(reconnectBrandId({ ...account, brand_id: 'unseen' }, brands)).toBeNull()
-    expect(reconnectBrandId({ ...account, provider: 'mock' }, brands)).toBeNull()
+    expect(reconnectOf({ ...account, status: 'active' }, brands)).toBeNull()
+    expect(reconnectOf({ ...account, brand_id: 'old' }, brands)).toBeNull()
+    expect(reconnectOf({ ...account, brand_id: 'unseen' }, brands)).toBeNull()
+    expect(reconnectOf({ ...account, provider: 'mock' }, brands)).toBeNull()
   })
 })
 

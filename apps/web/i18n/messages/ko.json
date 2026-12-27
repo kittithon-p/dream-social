@@ -3146,6 +3146,7 @@
     "addAnother": "{platform} 계정 하나 더 추가",
     "leavingTitle": "{platform}(으)로 이동하기 전에",
     "switchLogin": "{platform}은(는) 이 브라우저에 로그인된 계정을 연결합니다. 다른 계정을 추가하려면 먼저 {platform}에서 로그아웃하거나 비공개 창을 사용하세요.",
+    "reconnectLogin": "다시 연결할 계정 {account}을(를) 관리하는 로그인으로 로그인하세요. 이 브라우저가 다른 사용자로 로그인되어 있으면 먼저 로그아웃하세요.",
     "continueTo": "{platform}(으)로 계속",
     "retired": "이 계정은 교체된 이전 앱을 아직 사용합니다.",
     "reconnect": "다시 연결",

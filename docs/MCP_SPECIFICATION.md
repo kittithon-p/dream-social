@@ -102,7 +102,7 @@ sequenceDiagram
 |---|---|---|---|
 | **AS ในตัว Dream Social (`api`)** | ใช้ login + 2FA + RBAC เดิม, consent เลือก workspace/แบรนด์ได้, ไม่มีค่าใช้จ่าย, ไม่ต้องทำ proxy ไป IdP อื่น | ต้องเขียนและดูแลความปลอดภัยของ AS เอง | **เลือก** |
 | ใช้ IdP ภายนอก (Auth0, Keycloak, Cognito) | มี AS สำเร็จรูป | ต้องผูก RBAC/แบรนด์เอง, อาจมีค่าใช้จ่ายหรือ container เพิ่มบน VPS, ระวัง confused deputy | ไม่เลือกใน Phase 4 |
-| ใช้ API key ของ Dream Social | มีแล้ว ✅ | ChatGPT ส่ง API key ไม่ได้, Claude ใช้ได้แค่แบบ static header (ทั้ง org ใช้ key เดียว) | ใช้ได้เฉพาะ agent ภายใน/Claude แบบ static header |
+| ใช้ API key ของ Dream Social | มีแล้ว ✅ | ChatGPT ส่ง API key ไม่ได้, Claude ใช้ได้แค่แบบ static header (ทั้ง org ใช้ key เดียว) | ไม่ได้ทำ: MCP server รับเฉพาะ OAuth access token; API key ใช้กับ REST API |
 
 ### 3.2 รายละเอียด OAuth 2.1
 
@@ -369,7 +369,7 @@ sequenceDiagram
 | คอลัมน์ `audit_logs` | ค่า |
 |---|---|
 | `workspace_id`, `brand_id` | จาก argument ที่ตรวจแล้ว |
-| `actor_type` | `mcp_oauth` (ต้องเพิ่มค่าใน CHECK ของ `audit_logs.actor_type` ด้วย migration ใหม่ ปัจจุบันรับ `user`, `api_key`, `system`) หรือ `api_key` ถ้าเข้าด้วย API key |
+| `actor_type` | `mcp_oauth` (ต้องเพิ่มค่าใน CHECK ของ `audit_logs.actor_type` ด้วย migration ใหม่ ปัจจุบันรับ `user`, `api_key`, `system`) (MCP server ไม่รับ API key) |
 | `actor_user_id` | `sub` ของ token |
 | `action` | `mcp.<tool>` หรือ `mcp.<tool>.dry_run`, การปฏิเสธ: `mcp.auth_rejected`, `mcp.scope_stepup` |
 | `target_type`, `target_id` | เช่น `post`, `<post_id>` |

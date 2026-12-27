@@ -15,7 +15,7 @@ Requirement ต้นฉบับอยู่ที่ [docs/requirements/MASTER
 | `cmd/api` | REST API + `migrate` + `bootstrap` + `users` + `keys rotate` + `plans` + `healthcheck` |
 | `cmd/worker` | ประมวลผลงานจาก Asynq (Redis) |
 | `cmd/scheduler` | Outbox relay, งานตามรอบ, retention (ใช้ advisory lock) |
-| `cmd/mcp-server` | MCP Server (Streamable HTTP, OAuth 2.1 / API key) |
+| `cmd/mcp-server` | MCP Server (Streamable HTTP, OAuth 2.1 เท่านั้น ไม่รับ API key) |
 | `internal/<module>` | Domain module เช่น `auth`, `workspace`, `posts`, `publishing`, `scheduling`, `social`, `media`, `mcpserver`, `events`, `branding`, `plans` |
 | `internal/platform/*` | Infrastructure ที่ใช้ร่วม: db, httpx, security, safehttp, storage, ratelimit, mail, idempotency, metrics, tracing, health, logging |
 | `internal/store` | **Generated** โดย sqlc จาก `db/queries` — ห้ามแก้มือ |

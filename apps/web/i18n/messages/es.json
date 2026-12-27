@@ -3146,6 +3146,7 @@
     "addAnother": "Añadir otra cuenta de {platform}",
     "leavingTitle": "Antes de ir a {platform}",
     "switchLogin": "{platform} conecta la cuenta con la que este navegador tiene la sesión iniciada. Para añadir otra, cierra antes la sesión de {platform} o usa una ventana privada.",
+    "reconnectLogin": "Inicia sesión con el usuario que administra {account}, la cuenta que vuelves a conectar. Si este navegador tiene allí otra sesión abierta, ciérrala antes.",
     "continueTo": "Continuar a {platform}",
     "retired": "Esta cuenta aún usa una aplicación que se ha sustituido.",
     "reconnect": "Volver a conectar",

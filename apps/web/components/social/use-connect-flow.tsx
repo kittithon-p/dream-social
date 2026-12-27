@@ -14,7 +14,7 @@ import { platformAppsApi, platformAppsKey } from '@/lib/api/platform-apps'
 import { canConnectProvider, providerLabel } from '@/lib/composer/capabilities'
 import { errorMessage } from '@/lib/errors'
 import { familyOf, NO_APP_PROVIDERS } from '@/lib/pages/platform-apps'
-import { isDirectProvider, isSafeAuthorizeUrl, type DirectProvider } from '@/lib/pages/social'
+import { isDirectProvider, isSafeAuthorizeUrl, type DirectProvider, type Reconnect } from '@/lib/pages/social'
 
 import { ConnectBrand } from './connect-brand'
 import { DirectConnectDialog } from './direct-connect-dialog'
@@ -28,10 +28,10 @@ export function useConnectFlow({ registered, brandId, accountCounts }: { registe
   const { dict, t } = useI18n()
   const { workspaceId, can } = useApp()
   const apps = useQuery({ queryKey: platformAppsKey(workspaceId, 'workspace'), queryFn: () => platformAppsApi.list(workspaceId), enabled: can('social_accounts.manage'), retry: false })
-  // `reconnect` is the brand of the account being connected again; a new account has none.
-  const [direct, setDirect] = useState<{ provider: DirectProvider; reconnect?: string } | null>(null)
+  // `reconnect` is the account being connected again; a new account has none.
+  const [direct, setDirect] = useState<{ provider: DirectProvider; reconnect?: Reconnect } | null>(null)
   const [setup, setSetup] = useState<string | null>(null)
-  const [leaving, setLeaving] = useState<{ provider: string; url: string; brandId: string; reconnect?: string } | null>(null)
+  const [leaving, setLeaving] = useState<{ provider: string; url: string; brandId: string; reconnect?: Reconnect } | null>(null)
 
   const appOf = (provider: string) => apps.data?.apps.find((app) => app.family === familyOf(provider)) ?? null
   const needsNoApp = (provider: string) => (NO_APP_PROVIDERS as readonly string[]).includes(provider)
@@ -42,7 +42,7 @@ export function useConnectFlow({ registered, brandId, accountCounts }: { registe
   }
 
   const connect = useMutation({
-    mutationFn: (target: { provider: string; brandId: string; reconnect?: string }) => contentApi.socialAccounts.connectStart(workspaceId, target.provider, target.brandId),
+    mutationFn: (target: { provider: string; brandId: string; reconnect?: Reconnect }) => contentApi.socialAccounts.connectStart(workspaceId, target.provider, target.brandId),
     onSuccess: (result, target) => {
       const { provider } = target
       if (!isSafeAuthorizeUrl(result.authorize_url)) {
@@ -62,15 +62,15 @@ export function useConnectFlow({ registered, brandId, accountCounts }: { registe
   // The dialog about switching logins opens after a request, so the button that asked for it is remembered here.
   const opener = useRef<HTMLElement | null>(null)
 
-  const start = (provider: string, reconnect?: string) => {
+  const start = (provider: string, reconnect?: Reconnect) => {
     opener.current = document.activeElement instanceof HTMLElement ? document.activeElement : null
     if (isDirectProvider(provider)) setDirect({ provider, reconnect })
-    else connect.mutate({ provider, brandId: reconnect ?? brandId, reconnect })
+    else connect.mutate({ provider, brandId: reconnect?.brandId ?? brandId, reconnect })
   }
 
   const dialogs = (
     <>
-      {brandId ? <DirectConnectDialog provider={direct?.provider ?? null} brandId={direct?.reconnect ?? brandId} reconnect={Boolean(direct?.reconnect)} onClose={() => setDirect(null)} /> : null}
+      {brandId ? <DirectConnectDialog provider={direct?.provider ?? null} brandId={direct?.reconnect?.brandId ?? brandId} reconnect={Boolean(direct?.reconnect)} onClose={() => setDirect(null)} /> : null}
       <SetupAppDialog
         family={setup ? familyOf(setup) : null}
         connectName={setup ? providerLabel(setup) : undefined}
@@ -99,6 +99,7 @@ export function useConnectFlow({ registered, brandId, accountCounts }: { registe
               provider={leaving.provider}
               url={leaving.url}
               brandId={leaving.brandId}
+              account={leaving.reconnect?.name}
               pending={connect.isPending}
               // The sign-in address carries the brand, so another choice asks for another address.
               onBrand={leaving.reconnect ? undefined : (next) => connect.mutate({ provider: leaving.provider, brandId: next })}
@@ -113,15 +114,17 @@ export function useConnectFlow({ registered, brandId, accountCounts }: { registe
   return { start, ready, needsNoApp, setUp: setSetup, canEdit: apps.data?.can_edit ?? false, known: apps.data !== undefined, appOf, pending: connect.isPending, dialogs }
 }
 
-function Leaving({ provider, url, brandId, pending, onBrand, onClose }: { provider: string; url: string; brandId: string; pending: boolean; onBrand?: (brandId: string) => void; onClose: () => void }) {
+function Leaving({ provider, url, brandId, account, pending, onBrand, onClose }: { provider: string; url: string; brandId: string; account?: string; pending: boolean; onBrand?: (brandId: string) => void; onClose: () => void }) {
   const { dict, t } = useI18n()
   const guide = useGuide(familyOf(provider))
   const platform = providerLabel(provider)
+  // Reconnecting needs the same login again; the advice for adding another account would lead away from it.
+  const advice = account ? t(dict.platformApps.reconnectLogin, { account }) : (guide.switchLogin ?? t(dict.platformApps.switchLogin, { platform }))
   return (
     <>
       <DialogHeader>
         <DialogTitle>{t(dict.platformApps.leavingTitle, { platform })}</DialogTitle>
-        <DialogDescription>{guide.switchLogin ?? t(dict.platformApps.switchLogin, { platform })}</DialogDescription>
+        <DialogDescription>{advice}</DialogDescription>
       </DialogHeader>
       <ConnectBrand brandId={brandId} onChange={onBrand} disabled={pending} />
       <DialogFooter>

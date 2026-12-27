@@ -3146,6 +3146,7 @@
     "addAnother": "Thêm một tài khoản {platform} nữa",
     "leavingTitle": "Trước khi đến {platform}",
     "switchLogin": "{platform} kết nối tài khoản đang đăng nhập trên trình duyệt này. Muốn thêm tài khoản khác, hãy đăng xuất khỏi {platform} trước, hoặc dùng cửa sổ riêng tư.",
+    "reconnectLogin": "Đăng nhập bằng tài khoản quản lý {account}, tài khoản bạn đang kết nối lại. Nếu trình duyệt này đang đăng nhập ở đó bằng người khác, hãy đăng xuất trước.",
     "continueTo": "Tiếp tục đến {platform}",
     "retired": "Tài khoản này vẫn dùng ứng dụng đã bị thay.",
     "reconnect": "Kết nối lại",

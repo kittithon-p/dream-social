@@ -1043,7 +1043,7 @@ ADR บันทึกการตัดสินใจที่ย้อนก�
 
 - **Context:** ต้องมี API key (§6.1) และ AI agent ห้ามอนุมัติงานตัวเองโดยค่าเริ่มต้น (§6.9)
 - **Decision:** token `dsk_<prefix>_<secret>` เก็บแค่ SHA-256(secret); สิทธิ์จริงคำนวณทุก request = scopes ∩ สิทธิ์ปัจจุบันของผู้สร้าง และแบรนด์ = แบรนด์ของ key ∩ แบรนด์ของผู้สร้าง; key ตายเมื่อผู้สร้างถูกปิด; key ใช้ endpoint ทีม/role/API key/ความปลอดภัยบัญชีไม่ได้; key ที่ `is_ai_agent` ขอ scope `posts.approve`, `posts.publish`, `members.manage`, `roles.manage`, `api_keys.manage`, `workspace.delete`, `billing.manage` ไม่ได้
-- **Consequences:** key ไม่มีวันมีสิทธิ์เกินคนสร้าง แม้คนสร้างถูกลดสิทธิ์ภายหลัง; ChatGPT ใช้ API key ไม่ได้ (ต้อง OAuth ตาม ADR-018) API key จึงเหมาะกับ automation ภายในและ Claude แบบ static header
+- **Consequences:** key ไม่มีวันมีสิทธิ์เกินคนสร้าง แม้คนสร้างถูกลดสิทธิ์ภายหลัง; ChatGPT ใช้ API key ไม่ได้ (ต้อง OAuth ตาม ADR-018) API key จึงใช้กับ REST API เท่านั้น MCP server ไม่รับ
 
 ### ADR-015: เวลาเก็บเป็น UTC กฎเวลาใช้ IANA zone ของแบรนด์
 

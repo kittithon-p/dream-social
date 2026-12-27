@@ -52,15 +52,19 @@ export function backOnValidateOnly<T extends { id: string; publish_mode: string 
   return accounts.filter((account) => replaced.has(account.id) && account.publish_mode === 'validate_only')
 }
 
-/** The brand a reconnect of this account starts for, or null when there is nothing to offer. */
-export function reconnectBrandId(
-  account: { provider: string; status: string; brand_id: string; app?: { retired?: boolean } | null },
+/** An account that is connected again: its brand, and the name that tells which login is needed. */
+export type Reconnect = { brandId: string; name: string }
+
+/** What a reconnect of this account starts with, or null when there is nothing to offer. */
+export function reconnectOf(
+  account: { provider: string; status: string; brand_id: string; display_name: string; username?: string | null; app?: { retired?: boolean } | null },
   brands: readonly { id: string; status: string }[],
-): string | null {
+): Reconnect | null {
   const due = account.status === 'needs_reconnect' || account.status === 'error' || Boolean(account.app?.retired)
   // The API refuses a connection for an archived brand.
   const open = brands.some((brand) => brand.id === account.brand_id && brand.status === 'active')
-  return due && open && account.provider !== 'mock' ? account.brand_id : null
+  if (!due || !open || account.provider === 'mock') return null
+  return { brandId: account.brand_id, name: account.username ? atHandle(account.username) : account.display_name }
 }
 
 /** A username as it is shown: one @, also when the platform stores it with its own. */

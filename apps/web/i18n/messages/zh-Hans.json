@@ -3146,6 +3146,7 @@
     "addAnother": "再添加一个 {platform} 账号",
     "leavingTitle": "前往 {platform} 之前",
     "switchLogin": "{platform} 会连接此浏览器当前登录的账号。要添加另一个，请先退出 {platform}，或使用无痕窗口。",
+    "reconnectLogin": "请用管理 {account} 的登录名登录，这是正在重新连接的账号。如果此浏览器在那里登录的是其他人，请先退出。",
     "continueTo": "继续前往 {platform}",
     "retired": "此账号仍在使用已被替换的应用。",
     "reconnect": "重新连接",
