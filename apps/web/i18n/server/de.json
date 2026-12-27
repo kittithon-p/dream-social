@@ -45,6 +45,8 @@
   "notify.approval_decided.revoked.body": "Die Freigabe von „{title}“ wurde zurückgezogen.",
   "notify.approval_decided.auto_approved.title": "Ergebnis der Freigabe: automatisch freigegeben",
   "notify.approval_decided.auto_approved.body": "„{title}“ wurde automatisch freigegeben.",
+  "notify.approval_decided.released.title": "Ohne Freigabe freigeschaltet",
+  "notify.approval_decided.released.body": "„{title}“ wurde von einer Person freigeschaltet, die ohne Freigabe veröffentlichen darf.",
   "notify.approval_decided.comment": "Kommentar: {comment}",
   "notify.post_published.title": "Veröffentlicht: {title}",
   "notify.post_published.body": "„{title}“ wurde veröffentlicht.",

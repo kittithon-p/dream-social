@@ -45,6 +45,8 @@
   "notify.approval_decided.revoked.body": "Одобрение «{title}» отозвано.",
   "notify.approval_decided.auto_approved.title": "Решение: одобрено автоматически",
   "notify.approval_decided.auto_approved.body": "«{title}» одобрен автоматически.",
+  "notify.approval_decided.released.title": "Разрешено без одобрения",
+  "notify.approval_decided.released.body": "«{title}»: публикацию разрешил сотрудник, которому одобрение не требуется.",
   "notify.approval_decided.comment": "Комментарий: {comment}",
   "notify.post_published.title": "Опубликовано: {title}",
   "notify.post_published.body": "«{title}» опубликован.",

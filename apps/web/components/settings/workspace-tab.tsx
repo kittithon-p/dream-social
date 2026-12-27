@@ -11,7 +11,7 @@ import { useApp } from '@/components/app/app-context'
 import { LanguagePicker } from '@/components/common/language-picker'
 import { Field, FormError } from '@/components/common/field'
 import { ErrorState, LoadingState } from '@/components/common/states'
-import { Time } from '@/components/common/time'
+import { TimeIn } from '@/components/common/time'
 import { TimezoneSelect } from '@/components/common/timezone-select'
 import { useI18n } from '@/components/providers/i18n-provider'
 import { Alert, AlertDescription } from '@/components/ui/alert'
@@ -124,8 +124,7 @@ function WorkspaceForm({ workspace }: { workspace: Workspace }) {
           </div>
           <div className="flex flex-wrap items-center justify-between gap-3">
             <p className="text-xs text-muted-foreground">
-              {dict.settings.workspace.createdAt.split('{date}')[0]}
-              <Time value={workspace.created_at} style="date" />
+              <TimeIn text={dict.settings.workspace.createdAt} value={workspace.created_at} style="date" />
             </p>
             {canManage ? (
               <Button type="submit" disabled={!isDirty || mutation.isPending} aria-busy={mutation.isPending}>

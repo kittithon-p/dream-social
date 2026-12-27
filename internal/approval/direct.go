@@ -40,6 +40,10 @@ func CheckSeen(post store.Post, seen *uuid.UUID) error {
 	if seen == nil || (post.CurrentVersionID != nil && *post.CurrentVersionID == *seen) {
 		return nil
 	}
+	return versionConflict(post)
+}
+
+func versionConflict(post store.Post) error {
 	e := httpx.Coded(http.StatusConflict, "version_conflict", nil)
 	e.Details = map[string]string{"lock_version": strconv.Itoa(int(post.LockVersion))}
 	return e
@@ -66,7 +70,7 @@ func (s *Service) Release(ctx context.Context, q *store.Queries, post store.Post
 			return err
 		}
 	}
-	if err := s.history(ctx, q, req, clampLevel(int(req.LevelsApproved)+1), "released", "", actor); err != nil {
+	if err := s.history(ctx, q, req, clampLevel(int(req.LevelsApproved)+1), actionRelease, "", actor); err != nil {
 		return err
 	}
 	if err := q.UpdateApprovalRequest(ctx, store.UpdateApprovalRequestParams{Status: actionApprove, LevelsApproved: req.LevelsApproved, ID: req.ID}); err != nil {
@@ -75,10 +79,10 @@ func (s *Service) Release(ctx context.Context, q *store.Queries, post store.Post
 	if err := s.markApproved(ctx, q, post, v.ID); err != nil || !waiting {
 		return err
 	}
-	announce(ctx, q, post, events.ApprovalDecided, "APPROVED", actionApprove)
+	announce(ctx, q, post, events.ApprovalDecided, "APPROVED", actionRelease)
 	if s.Notifier == nil {
 		return nil
 	}
-	_, err = s.Notifier.ApprovalDecided(ctx, q, post.WorkspaceID, post.BrandID, post.ID, post.Title, actionApprove, "", decisionRecipients(req, post), actor.UserID)
+	_, err = s.Notifier.ApprovalDecided(ctx, q, post.WorkspaceID, post.BrandID, post.ID, post.Title, actionRelease, "", decisionRecipients(req, post), actor.UserID)
 	return err
 }

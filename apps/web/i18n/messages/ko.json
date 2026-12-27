@@ -125,7 +125,7 @@
     "removeHashtag": "해시태그 {tag} 삭제",
     "hashtagCount": "{count, plural, other {태그 #개}}",
     "link": "링크",
-    "linkHint": "X, Threads, Bluesky, Mastodon, LINE은 링크를 문구에 덧붙이고, 다른 플랫폼은 따로 첨부합니다.",
+    "linkHint": "X, Threads, Bluesky, Mastodon, LinkedIn, YouTube, LINE은 링크를 문구에 덧붙이고, 다른 플랫폼은 따로 첨부합니다.",
     "linkPlaceholder": "https://example.com/news",
     "utm": "UTM 생성기",
     "utmHint": "기본값: utm_source = 플랫폼, utm_medium = social, utm_campaign = 캠페인 값. 플랫폼 이름 자리에는 {provider}를 쓰세요.",
@@ -3099,6 +3099,12 @@
       "cancelled": "취소됨"
     },
     "reasons": {
+      "min_interval": "다른 게시물과 너무 가까움",
+      "daily_limit": "하루 한도에 도달함",
+      "reels_lead_time": "릴스나 쇼츠를 예약하기에는 너무 임박함",
+      "duplicate_content": "같은 콘텐츠가 최근에 게시됨",
+      "blackout": "게시 금지 시간대",
+      "holiday": "게시 휴무일",
       "time_passed": "시간이 지났습니다",
       "content_expired": "그 전에 콘텐츠가 만료됩니다",
       "content_invalid": "콘텐츠가 플랫폼 규칙에 어긋납니다",

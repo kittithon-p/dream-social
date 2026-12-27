@@ -45,6 +45,8 @@
   "notify.approval_decided.revoked.body": "L’approbation de « {title} » a été retirée.",
   "notify.approval_decided.auto_approved.title": "Résultat de l’approbation : approuvée automatiquement",
   "notify.approval_decided.auto_approved.body": "« {title} » a été approuvée automatiquement.",
+  "notify.approval_decided.released.title": "Autorisée sans approbation",
+  "notify.approval_decided.released.body": "« {title} » a été autorisée par une personne qui peut publier sans approbation.",
   "notify.approval_decided.comment": "Commentaire : {comment}",
   "notify.post_published.title": "Publiée : {title}",
   "notify.post_published.body": "« {title} » a été publiée.",

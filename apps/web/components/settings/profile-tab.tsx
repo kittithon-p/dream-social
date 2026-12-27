@@ -10,7 +10,7 @@ import { toast } from 'sonner'
 import { useApp } from '@/components/app/app-context'
 import { LanguagePicker } from '@/components/common/language-picker'
 import { Field, FormError } from '@/components/common/field'
-import { Time } from '@/components/common/time'
+import { TimeIn } from '@/components/common/time'
 import { TimezoneSelect } from '@/components/common/timezone-select'
 import { useI18n } from '@/components/providers/i18n-provider'
 import { Button } from '@/components/ui/button'
@@ -107,8 +107,7 @@ export function ProfileTab() {
         </div>
         <div className="flex flex-wrap items-center justify-between gap-3">
           <p className="text-xs text-muted-foreground">
-            {dict.settings.profile.memberSince.split('{date}')[0]}
-            <Time value={user.created_at} style="date" />
+            <TimeIn text={dict.settings.profile.memberSince} value={user.created_at} style="date" />
           </p>
           <Button type="submit" disabled={!isDirty || mutation.isPending} aria-busy={mutation.isPending}>
             {mutation.isPending ? <Loader2 className="animate-spin" aria-hidden /> : null}

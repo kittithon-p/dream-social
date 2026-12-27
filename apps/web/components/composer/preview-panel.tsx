@@ -6,9 +6,9 @@ import { useState } from 'react'
 import { issueText } from '@/lib/i18n/server-text'
 import { useI18n } from '@/components/providers/i18n-provider'
 import type { ComposerIssue, LinkPreview, PostPreview, SocialAccount } from '@/lib/api/content-schemas'
-import { formatFor, LINK_INLINE_PROVIDERS_SET, providerLabel } from '@/lib/composer/capabilities'
+import { formatFor, providerLabel } from '@/lib/composer/capabilities'
 import type { ComposerState } from '@/lib/composer/payload'
-import { renderForProvider } from '@/lib/composer/render'
+import { LINK_INLINE_PROVIDERS, renderForProvider } from '@/lib/composer/render'
 import { cn } from '@/lib/utils'
 
 import { MediaThumb } from '../media/media-thumb'
@@ -72,7 +72,7 @@ export function PreviewPanel({
             const format = formatFor(account.provider, state.contentKind)
             const rendered = renderForProvider(input, account.provider, format)
             const server = serverPreview?.targets.find((target) => target.social_account_id === account.id)
-            const showLinkCard = rendered.linkUrl && !LINK_INLINE_PROVIDERS_SET.has(account.provider)
+            const showLinkCard = rendered.linkUrl && !LINK_INLINE_PROVIDERS.has(account.provider)
             return (
               <li key={account.id} className={cn('mx-auto w-full', device === 'mobile' ? 'max-w-[22.5rem]' : 'max-w-none')}>
                 <article aria-label={`${providerLabel(account.provider)} · ${account.display_name}`} className="overflow-hidden rounded-xl border border-border bg-card shadow-none">

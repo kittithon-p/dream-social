@@ -1,6 +1,6 @@
 'use client'
 
-import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Pause, Play, RefreshCw, Square } from 'lucide-react'
 import Link from 'next/link'
 import { useState } from 'react'
@@ -22,6 +22,7 @@ import { unreadable } from '@/lib/api/query-state'
 import { seriesApi, seriesKey, useSeries, type Series } from '@/lib/api/series'
 import { formatDateTime } from '@/lib/datetime'
 import { errorMessage } from '@/lib/errors'
+import { timeReasons } from '@/lib/pages/series'
 
 /** The times of a recurring post and what became of each, with pause and stop. */
 export function SeriesDialog({ seriesId, onClose }: { seriesId: string | null; onClose: () => void }) {
@@ -72,13 +73,14 @@ function Body({ seriesId, onClose }: { seriesId: string; onClose: () => void }) 
     onSuccess: setAdopting,
     onError,
   })
+  const shown = useQuery({ ...postPreviewQuery(workspaceId, adopting?.post.id ?? '', adopting?.version.id ?? ''), enabled: adopting !== null })
   const adopt = useMutation({ mutationFn: (versionId: string) => seriesApi.updateContent(workspaceId, seriesId, versionId), onSuccess, onError })
   const busy = act.isPending || read.isPending || adopt.isPending
   if (series.isPending) return <LoadingState rows={4} />
   if (unreadable(series)) return <ErrorState error={series.error} onRetry={() => void series.refetch()} compact />
   const data = series.data
   const states = copy.states as Record<string, string>
-  const reasons = { ...(dict.ruleCodes as Record<string, string>), ...(copy.reasons as Record<string, string>) }
+  const reasons = timeReasons(dict)
   const manage = can('posts.schedule') && data.state !== 'stopped'
   return (
     <div className="grid gap-4 text-sm">
@@ -131,7 +133,7 @@ function Body({ seriesId, onClose }: { seriesId: string; onClose: () => void }) 
             )}
             <span className="text-muted-foreground">
               {states[item.state] ?? item.state}
-              {item.reason_code ? ` · ${(reasons[item.reason_code] ?? item.reason_code).split('{')[0]?.trim()}` : ''}
+              {item.reason_code ? ` · ${reasons[item.reason_code] ?? item.reason_code}` : ''}
             </span>
           </li>
         ))}
@@ -154,6 +156,7 @@ function Body({ seriesId, onClose }: { seriesId: string; onClose: () => void }) 
         confirmLabel={copy.updateContent}
         onConfirm={() => adopting && adopt.mutate(adopting.version.id)}
         pending={adopt.isPending}
+        ready={shown.data !== undefined}
         destructive={false}
       >
         {adopting ? (

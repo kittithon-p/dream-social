@@ -637,7 +637,7 @@ func (s *Service) handleCreate(w http.ResponseWriter, r *http.Request) error {
 		if err != nil {
 			return err
 		}
-		_, issues := compose.Check(st.Content, approval.CampaignUTM(ctx, q, post), false)
+		_, issues := compose.Check(st.Content, compose.CampaignUTM(ctx, q, post), false)
 		out = CreateResponse{Post: toPostDTO(post), Version: vd, Issues: nonNil(issues)}
 		return audit.Record(ctx, q, r.UserAgent(), audit.Entry{WorkspaceID: &a.WorkspaceID, BrandID: &b.ID, Action: "post.create", TargetType: "post", TargetID: post.ID.String(),
 			Metadata: map[string]any{"version_id": v.ID.String(), "targets": len(st.Content.Targets), "media": len(st.Content.Media)}})
@@ -778,7 +778,7 @@ func (s *Service) handleUpdate(w http.ResponseWriter, r *http.Request) error {
 					}
 				}
 				// Resubmit automatically when the new content is valid; otherwise the post stays a draft.
-				if _, issues := compose.Check(st.Content, approval.CampaignUTM(ctx, q, post), true); !compose.HasErrors(issues) {
+				if _, issues := compose.Check(st.Content, compose.CampaignUTM(ctx, q, post), true); !compose.HasErrors(issues) {
 					if _, err := s.Approval.SubmitVersion(ctx, q, post, v, st.Content, approval.ActorFrom(ctx), "auto-resubmitted after edit", opts...); err != nil {
 						return err
 					}
@@ -792,7 +792,7 @@ func (s *Service) handleUpdate(w http.ResponseWriter, r *http.Request) error {
 		if err != nil {
 			return err
 		}
-		_, issues := compose.Check(st.Content, approval.CampaignUTM(ctx, q, post), false)
+		_, issues := compose.Check(st.Content, compose.CampaignUTM(ctx, q, post), false)
 		out.CreateResponse = CreateResponse{Post: toPostDTO(post), Version: vd, Issues: nonNil(issues)}
 		return audit.Record(ctx, q, r.UserAgent(), audit.Entry{WorkspaceID: &a.WorkspaceID, BrandID: &post.BrandID, Action: "post.update", TargetType: "post",
 			TargetID: post.ID.String(), Metadata: map[string]any{"new_version": out.NewVersion, "version_id": v.ID.String(), "previous_status": out.PreviousStatus,
@@ -848,7 +848,7 @@ func (s *Service) handleGet(w http.ResponseWriter, r *http.Request) error {
 			return err
 		}
 		if c, err := compose.LoadVersion(ctx, q, post, v); err == nil {
-			_, issues := compose.Check(c, approval.CampaignUTM(ctx, q, post), false)
+			_, issues := compose.Check(c, compose.CampaignUTM(ctx, q, post), false)
 			out.Issues = nonNil(issues)
 		}
 	}
@@ -1057,7 +1057,7 @@ func (s *Service) handleDuplicate(w http.ResponseWriter, r *http.Request) error 
 		if err != nil {
 			return err
 		}
-		_, issues := compose.Check(c, approval.CampaignUTM(ctx, q, post), false)
+		_, issues := compose.Check(c, compose.CampaignUTM(ctx, q, post), false)
 		out = CreateResponse{Post: toPostDTO(post), Version: vd, Issues: nonNil(issues)}
 		return audit.Record(ctx, q, r.UserAgent(), audit.Entry{WorkspaceID: &a.WorkspaceID, BrandID: &post.BrandID, Action: "post.duplicate", TargetType: "post",
 			TargetID: post.ID.String(), Metadata: map[string]any{"source_post_id": src.ID.String()}})
@@ -1119,7 +1119,7 @@ func (s *Service) handlePreview(w http.ResponseWriter, r *http.Request) error {
 	if err != nil {
 		return err
 	}
-	httpx.Data(w, http.StatusOK, preview(c, approval.CampaignUTM(ctx, q, post)))
+	httpx.Data(w, http.StatusOK, preview(c, compose.CampaignUTM(ctx, q, post)))
 	return nil
 }
 
@@ -1145,7 +1145,7 @@ func (s *Service) handlePreviewDraft(w http.ResponseWriter, r *http.Request) err
 	}
 	camp := ""
 	if st.Content.CampaignID != nil {
-		camp = approval.CampaignUTM(ctx, q, store.Post{WorkspaceID: a.WorkspaceID, CampaignID: st.Content.CampaignID})
+		camp = compose.CampaignUTM(ctx, q, store.Post{WorkspaceID: a.WorkspaceID, CampaignID: st.Content.CampaignID})
 	}
 	httpx.Data(w, http.StatusOK, preview(st.Content, camp))
 	return nil

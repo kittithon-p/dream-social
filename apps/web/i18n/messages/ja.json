@@ -125,7 +125,7 @@
     "removeHashtag": "ハッシュタグ {tag} を削除",
     "hashtagCount": "{count, plural, other {# 個のタグ}}",
     "link": "リンク",
-    "linkHint": "X、Threads、Bluesky、Mastodon、LINE ではリンクをキャプションに追記し、その他では別に添付します。",
+    "linkHint": "X、Threads、Bluesky、Mastodon、LinkedIn、YouTube、LINE ではリンクをキャプションに追記し、その他では別に添付します。",
     "linkPlaceholder": "https://example.com/news",
     "utm": "UTM 作成ツール",
     "utmHint": "初期値：utm_source = プラットフォーム、utm_medium = social、utm_campaign = キャンペーンの値。プラットフォーム名には {provider} を使います。",
@@ -3099,6 +3099,12 @@
       "cancelled": "取消済み"
     },
     "reasons": {
+      "min_interval": "他の投稿との間隔が短すぎます",
+      "daily_limit": "1日の上限に達しています",
+      "reels_lead_time": "リールやショートには直前すぎます",
+      "duplicate_content": "同じ内容が最近投稿されています",
+      "blackout": "投稿禁止時間帯です",
+      "holiday": "投稿休止日です",
       "time_passed": "予定時刻を過ぎていました",
       "content_expired": "その前に内容の期限が切れます",
       "content_invalid": "内容がプラットフォームのルールに反しています",

@@ -45,6 +45,8 @@
   "notify.approval_decided.revoked.body": "سُحبت الموافقة على «{title}».",
   "notify.approval_decided.auto_approved.title": "نتيجة الموافقة: موافقة تلقائية",
   "notify.approval_decided.auto_approved.body": "تمت الموافقة تلقائيًا على «{title}».",
+  "notify.approval_decided.released.title": "أُجيز النشر دون موافقة",
+  "notify.approval_decided.released.body": "أجاز «{title}» شخصٌ يحق له النشر دون موافقة.",
   "notify.approval_decided.comment": "تعليق: {comment}",
   "notify.post_published.title": "نُشر: {title}",
   "notify.post_published.body": "نُشر «{title}».",

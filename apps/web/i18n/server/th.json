@@ -45,6 +45,8 @@
   "notify.approval_decided.revoked.body": "โพสต์ \"{title}\" ถูกถอนการอนุมัติ",
   "notify.approval_decided.auto_approved.title": "ผลการอนุมัติ: อนุมัติอัตโนมัติ",
   "notify.approval_decided.auto_approved.body": "โพสต์ \"{title}\" อนุมัติอัตโนมัติ",
+  "notify.approval_decided.released.title": "เผยแพร่ได้โดยไม่ต้องรออนุมัติ",
+  "notify.approval_decided.released.body": "ผู้มีสิทธิ์เผยแพร่ปล่อยโพสต์ \"{title}\" แล้ว โดยไม่ผ่านการอนุมัติ",
   "notify.approval_decided.comment": "ความเห็น: {comment}",
   "notify.post_published.title": "เผยแพร่สำเร็จ: {title}",
   "notify.post_published.body": "โพสต์ \"{title}\" เผยแพร่แล้ว",

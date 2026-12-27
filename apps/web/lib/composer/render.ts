@@ -12,7 +12,7 @@ export interface OverrideText {
 }
 
 /** Providers whose API has no separate link field: the link is appended to the caption. */
-export const LINK_INLINE_PROVIDERS = new Set(['x', 'threads', 'bluesky', 'mastodon', 'line_oa', 'mock'])
+export const LINK_INLINE_PROVIDERS = new Set(['x', 'threads', 'bluesky', 'mastodon', 'line_oa', 'linkedin', 'youtube', 'mock'])
 
 const HASHTAG_PATTERN = /#[\p{L}\p{M}\p{N}_]+/gu
 
@@ -107,9 +107,11 @@ export function renderForProvider(input: RenderInput, provider: string, format: 
     .filter((tag) => !present.has(tag.toLowerCase()))
     .map((tag) => `#${tag}`)
   if (add.length > 0) caption = caption ? `${caption}\n\n${add.join(' ')}` : add.join(' ')
-  const linkUrl = buildLink(input.linkUrl.trim(), input.utm, provider, input.campaignUtm ?? '')
-  if (linkUrl && LINK_INLINE_PROVIDERS.has(provider) && !caption.includes(input.linkUrl.trim())) {
-    caption = caption ? `${caption}\n${linkUrl}` : linkUrl
+  let linkUrl = buildLink(input.linkUrl.trim(), input.utm, provider, input.campaignUtm ?? '')
+  if (linkUrl && LINK_INLINE_PROVIDERS.has(provider)) {
+    // Written in the text already: it is not added a second time.
+    if (caption.includes(input.linkUrl.trim())) linkUrl = input.linkUrl.trim()
+    else caption = caption ? `${caption}\n${linkUrl}` : linkUrl
   }
   return {
     caption,

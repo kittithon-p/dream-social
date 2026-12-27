@@ -235,7 +235,7 @@ func (n *Notifier) ApprovalRequested(ctx context.Context, q *store.Queries, work
 }
 
 // ApprovalDecided tells the submitter (and post creator) about a decision: approved, rejected, changes_requested,
-// revoked or auto_approved.
+// revoked, auto_approved or released (published by somebody who needs no approval).
 func (n *Notifier) ApprovalDecided(ctx context.Context, q *store.Queries, workspaceID, brandID, postID uuid.UUID, title, decision, comment string, recipients []uuid.UUID, actor *uuid.UUID) (int, error) {
 	sev := SeverityInfo
 	if decision == "rejected" || decision == "changes_requested" || decision == "revoked" {

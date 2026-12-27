@@ -22,7 +22,7 @@ import { isVersionConflict } from '@/lib/composer/errors'
 import { formatDateTime, safeTimeZone } from '@/lib/datetime'
 import { errorMessage } from '@/lib/errors'
 import { usePost } from '@/lib/api/content-hooks'
-import { suggestedStart } from '@/lib/pages/series'
+import { suggestedStart, timeReasons } from '@/lib/pages/series'
 
 interface Props {
   /** The version the person looked at when they asked, or null while closed; another current version is refused. */
@@ -104,7 +104,7 @@ function RepeatForm({ postId, versionId, onClose, onCreated }: Props) {
       void invalidate()
     },
   })
-  const ruleCodes = dict.ruleCodes as Record<string, string>
+  const reasons = timeReasons(dict)
 
   return (
     <form
@@ -184,7 +184,7 @@ function RepeatForm({ postId, versionId, onClose, onCreated }: Props) {
             {preview.data.first.map((item) => (
               <li key={item.local}>
                 {formatDateTime(item.at, { locale, timeZone: preview.data.timezone })}
-                {item.refused.length > 0 ? <span className="text-warning-subtle-foreground"> · {item.refused.map((code) => ruleCodes[code]?.split('{')[0]?.trim() || code).join(', ')}</span> : null}
+                {item.refused.length > 0 ? <span className="text-warning-subtle-foreground"> · {item.refused.map((code) => reasons[code] ?? code).join(', ')}</span> : null}
               </li>
             ))}
           </ul>

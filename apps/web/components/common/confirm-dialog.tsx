@@ -23,6 +23,7 @@ export function ConfirmDialog({
   confirmLabel,
   onConfirm,
   pending = false,
+  ready = true,
   destructive = true,
   children,
 }: {
@@ -33,6 +34,8 @@ export function ConfirmDialog({
   confirmLabel: string
   onConfirm: () => void
   pending?: boolean
+  /** False while what the question is about cannot be read yet: nobody confirms unseen. */
+  ready?: boolean
   destructive?: boolean
   /** What the question is about, when a sentence is not enough. */
   children?: React.ReactNode
@@ -48,7 +51,7 @@ export function ConfirmDialog({
         {children}
         <AlertDialogFooter>
           <AlertDialogCancel disabled={pending}>{dict.common.cancel}</AlertDialogCancel>
-          <Button type="button" variant={destructive ? 'destructive' : 'default'} onClick={onConfirm} disabled={pending} aria-busy={pending}>
+          <Button type="button" variant={destructive ? 'destructive' : 'default'} onClick={onConfirm} disabled={pending || !ready} aria-busy={pending}>
             {pending ? <Loader2 className="animate-spin" aria-hidden /> : null}
             {confirmLabel}
           </Button>

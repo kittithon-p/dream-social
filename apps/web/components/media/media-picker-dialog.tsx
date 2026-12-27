@@ -85,6 +85,7 @@ function PickerBody({ brandId, excludeIds, onPick, onCancel }: { brandId: string
                   <button
                     type="button"
                     aria-pressed={isSelected}
+                    data-choice
                     aria-label={t(dict.mediaPage.select, { name: asset.original_name })}
                     onClick={() => toggle(asset)}
                     className={cn('relative block w-full overflow-hidden rounded-md border-2', isSelected ? 'border-primary' : 'border-transparent')}

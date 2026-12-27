@@ -125,7 +125,7 @@
     "removeHashtag": "移除话题标签 {tag}",
     "hashtagCount": "{count, plural, other {# 个标签}}",
     "link": "链接",
-    "linkHint": "X、Threads、Bluesky、Mastodon 和 LINE 会把链接附在文案后面；其他平台单独附带链接。",
+    "linkHint": "X、Threads、Bluesky、Mastodon、LinkedIn、YouTube 和 LINE 会把链接附在文案后面；其他平台单独附带链接。",
     "linkPlaceholder": "https://example.com/news",
     "utm": "UTM 生成器",
     "utmHint": "默认值：utm_source = 平台，utm_medium = social，utm_campaign = 营销活动值。用 {provider} 代表平台名称。",
@@ -3099,6 +3099,12 @@
       "cancelled": "已取消"
     },
     "reasons": {
+      "min_interval": "与其他帖子间隔太近",
+      "daily_limit": "已达到每日上限",
+      "reels_lead_time": "距离 Reel 或短视频发布时间太近",
+      "duplicate_content": "最近发布过相同内容",
+      "blackout": "处于禁止发帖时段",
+      "holiday": "禁止发帖的假日",
       "time_passed": "时间已过",
       "content_expired": "内容在那之前过期",
       "content_invalid": "内容违反平台规则",

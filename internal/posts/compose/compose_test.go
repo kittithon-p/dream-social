@@ -172,3 +172,23 @@ func TestUnconvertedVideoWarns(t *testing.T) {
 	}
 	t.Fatalf("issues = %+v", issues)
 }
+
+func TestTheLinkIsInTheTextOnce(t *testing.T) {
+	const link = "https://example.com/news"
+	utm := map[string]string{"utm_content": "post"}
+	for _, provider := range []string{social.X, social.Threads, social.Bluesky, social.Mastodon, social.LineOA, social.LinkedIn, social.YouTube} {
+		added := RenderTarget(Content{Caption: "News", LinkURL: link, UTM: utm}, Target{Provider: provider, Format: "feed"}, "")
+		if added.Caption != "News\n"+added.LinkURL || !strings.Contains(added.LinkURL, "utm_content=post") {
+			t.Errorf("%s: link added = %+v", provider, added)
+		}
+		// Written by hand: the adapters look for the link in the text and would add a tagged one again.
+		written := RenderTarget(Content{Caption: "News " + link, LinkURL: link, UTM: utm}, Target{Provider: provider, Format: "feed"}, "")
+		if written.Caption != "News "+link || written.LinkURL != link {
+			t.Errorf("%s: link written = %+v", provider, written)
+		}
+	}
+	card := RenderTarget(Content{Caption: "News " + link, LinkURL: link, UTM: utm}, Target{Provider: social.Facebook, Format: "feed"}, "")
+	if card.Caption != "News "+link || !strings.Contains(card.LinkURL, "utm_source=facebook") {
+		t.Errorf("facebook = %+v", card)
+	}
+}

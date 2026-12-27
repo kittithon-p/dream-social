@@ -207,6 +207,12 @@ function ComposerForm({ initialDetail, onCreated }: { initialDetail: PostDetail 
     return map
   }, [accounts, saved])
 
+  const askAboutConflict = (error: unknown): boolean => {
+    if (!isVersionConflict(error)) return false
+    setConflict(isApiError(error) ? (error.details.lock_version ?? '?') : '?')
+    return true
+  }
+
   const save = useMutation({
     mutationFn: async ({ snapshot, base, lockOverride }: SaveVars) => {
       if (!base) {
@@ -250,10 +256,7 @@ function ComposerForm({ initialDetail, onCreated }: { initialDetail: PostDetail 
       await invalidate()
     },
     onError: (error, vars) => {
-      if (isVersionConflict(error)) {
-        setConflict(isApiError(error) ? (error.details.lock_version ?? '?') : '?')
-        return
-      }
+      if (askAboutConflict(error)) return
       const details = Object.fromEntries(Object.entries(validationDetails(error)).map(([field, message]) => [field, fieldText(message, dict)]))
       if (Object.keys(details).length > 0) setFieldErrors((current) => ({ ...(vars.silent ? unansweredProblems(current, vars.snapshot, dict) : {}), ...details }))
       if (details.campaign_id) void campaigns.refetch()
@@ -282,8 +285,13 @@ function ComposerForm({ initialDetail, onCreated }: { initialDetail: PostDetail 
     if (shouldAutosave) mutateSave({ snapshot: view, base: saved, silent: true })
   }, [shouldAutosave, mutateSave, view, saved])
 
-  const refreshPost = async (postId: string) => {
+  /** Takes over the new state of the post. A version other than the one on the page is not taken over silently: nobody here has read it. */
+  const refreshPost = async (postId: string, versionId: string) => {
     const detail = await contentApi.posts.get(workspaceId, postId)
+    if (detail.version.id !== versionId) {
+      setConflict(String(detail.post.lock_version))
+      return
+    }
     setSaved((previous) => (previous ? { ...previous, post: detail.post, version: detail.version } : previous))
   }
 
@@ -301,32 +309,32 @@ function ComposerForm({ initialDetail, onCreated }: { initialDetail: PostDetail 
 
   const submit = useMutation({
     mutationFn: async () => {
-      let postId = saved?.post.id ?? null
+      let page: Pick<Saved, 'post' | 'version'> | null = saved
       if (!saved || dirty) {
         const result = await save.mutateAsync({ snapshot: view, base: saved, silent: true })
-        postId = result.post.id
+        page = result
         // Editing a post that was waiting, approved or scheduled sends it for approval again: a second time is refused.
         if (sentBySaving(result.post)) {
           const autoApproved = result.new_version && result.post.status === 'APPROVED'
           // The save has already said so when an approval or a scheduled time was given up.
           const told = result.approval_reset || result.requires_reschedule
           const sent = result.post.status === 'PENDING_REVIEW'
-          return { postId, message: autoApproved ? dict.composer.autoApproved : told ? null : sent ? dict.composer.submitted : savedText(result.post.status) }
+          return { ...page, message: autoApproved ? dict.composer.autoApproved : told ? null : sent ? dict.composer.submitted : savedText(result.post.status) }
         }
       }
-      if (!postId) throw new Error('missing post')
-      const result = await contentApi.approvals.submit(workspaceId, postId, view.changeNote.trim() || undefined)
-      return { postId, message: result.auto_approved ? dict.composer.autoApproved : dict.composer.submitted }
+      if (!page) throw new Error('missing post')
+      const result = await contentApi.approvals.submit(workspaceId, page.post.id, page.version.content_hash, view.changeNote.trim() || undefined)
+      return { ...page, message: result.auto_approved ? dict.composer.autoApproved : dict.composer.submitted }
     },
-    onSuccess: async ({ postId, message }) => {
+    onSuccess: async ({ post, version, message }) => {
       setActionError(null)
       if (message) toast.success(message)
-      await refreshPost(postId)
+      await refreshPost(post.id, version.id)
       await invalidate()
     },
     onError: (error) => {
       // Someone else saved in the meantime: the dialog asks what to do.
-      if (isVersionConflict(error)) return
+      if (askAboutConflict(error)) return
       setActionError(error)
       setRefused((count) => count + 1)
       toast.error(errorMessage(error, dict))
@@ -340,21 +348,18 @@ function ComposerForm({ initialDetail, onCreated }: { initialDetail: PostDetail 
     mutationFn: async () => {
       const { post, version } = await savedNow(true)
       await contentApi.posts.publishNow(workspaceId, post.id, version.id)
-      return post.id
+      return { postId: post.id, versionId: version.id }
     },
-    onSuccess: async (postId) => {
+    onSuccess: async ({ postId, versionId }) => {
       setActionError(null)
       setConfirm(null)
       toast.success(dict.composer.publishQueued)
-      await refreshPost(postId)
+      await refreshPost(postId, versionId)
       await invalidate()
     },
     onError: (error) => {
       setConfirm(null)
-      if (isVersionConflict(error)) {
-        setConflict(isApiError(error) ? (error.details.lock_version ?? '?') : '?')
-        return
-      }
+      if (askAboutConflict(error)) return
       setActionError(error)
       setRefused((count) => count + 1)
       toast.error(errorMessage(error, dict))
@@ -708,7 +713,7 @@ function ComposerForm({ initialDetail, onCreated }: { initialDetail: PostDetail 
           versionId={saved.version.id}
           notice={notice}
           accountNames={accountNames}
-          onScheduled={() => void refreshPost(saved.post.id)}
+          onScheduled={() => void refreshPost(saved.post.id, saved.version.id)}
           onConflict={setConflict}
         />
       ) : null}

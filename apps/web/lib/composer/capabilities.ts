@@ -36,9 +36,6 @@ export const PROVIDER_LABELS: Record<string, string> = {
   mock: 'Mock',
 }
 
-/** Providers whose API has no separate link field (link appended to the caption). */
-export const LINK_INLINE_PROVIDERS_SET = new Set(['x', 'threads', 'bluesky', 'mastodon', 'line_oa', 'mock'])
-
 export function providerLabel(provider: string): string {
   return PROVIDER_LABELS[provider] ?? provider
 }

@@ -92,7 +92,7 @@ func (s *Service) readyToPublish(ctx context.Context, q *store.Queries, post sto
 	if err != nil {
 		return v, false, err
 	}
-	if _, issues := compose.Check(c, approval.CampaignUTM(ctx, q, post), true); compose.HasErrors(issues) {
+	if _, issues := compose.Check(c, compose.CampaignUTM(ctx, q, post), true); compose.HasErrors(issues) {
 		return v, false, approval.ValidationError(issues)
 	}
 	if released {

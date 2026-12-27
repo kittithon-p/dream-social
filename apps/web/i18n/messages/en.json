@@ -125,7 +125,7 @@
     "removeHashtag": "Remove hashtag {tag}",
     "hashtagCount": "{count, plural, one {# tag} other {# tags}}",
     "link": "Link",
-    "linkHint": "X, Threads, Bluesky, Mastodon and LINE append the link to the caption; other platforms attach it separately.",
+    "linkHint": "X, Threads, Bluesky, Mastodon, LinkedIn, YouTube and LINE append the link to the caption; other platforms attach it separately.",
     "linkPlaceholder": "https://example.com/news",
     "utm": "UTM builder",
     "utmHint": "Defaults: utm_source = platform, utm_medium = social, utm_campaign = campaign value. Use {provider} for the platform name.",
@@ -3099,6 +3099,12 @@
       "cancelled": "Cancelled"
     },
     "reasons": {
+      "min_interval": "too close to another post",
+      "daily_limit": "the daily limit is reached",
+      "reels_lead_time": "too soon for a Reel or Short",
+      "duplicate_content": "the same content was posted recently",
+      "blackout": "inside a no-posting period",
+      "holiday": "a no-posting holiday",
       "time_passed": "the time had passed",
       "content_expired": "the content expires before then",
       "content_invalid": "the content breaks a platform rule",

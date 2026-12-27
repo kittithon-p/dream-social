@@ -125,7 +125,7 @@
     "removeHashtag": "إزالة الوسم {tag}",
     "hashtagCount": "{count, plural, zero {بلا وسوم} one {وسم واحد} two {وسمان} few {# وسوم} many {# وسمًا} other {# وسم}}",
     "link": "الرابط",
-    "linkHint": "تضيف X وThreads وBluesky وMastodon وLINE الرابط إلى النص؛ أما المنصات الأخرى فترفقه منفصلًا.",
+    "linkHint": "تضيف X وThreads وBluesky وMastodon وLinkedIn وYouTube وLINE الرابط إلى النص؛ أما المنصات الأخرى فترفقه منفصلًا.",
     "linkPlaceholder": "https://example.com/news",
     "utm": "منشئ UTM",
     "utmHint": "الافتراضي: utm_source = المنصة، utm_medium = social، utm_campaign = قيمة الحملة. استخدم {provider} لاسم المنصة.",
@@ -3099,6 +3099,12 @@
       "cancelled": "ملغى"
     },
     "reasons": {
+      "min_interval": "قريب جدًا من منشور آخر",
+      "daily_limit": "اكتمل الحد اليومي",
+      "reels_lead_time": "الوقت مبكر جدًا لمقطع Reel أو Short",
+      "duplicate_content": "نُشر المحتوى نفسه مؤخرًا",
+      "blackout": "ضمن فترة حظر النشر",
+      "holiday": "عطلة يُحظر فيها النشر",
       "time_passed": "كان الوقت قد فات",
       "content_expired": "تنتهي صلاحية المحتوى قبل ذلك",
       "content_invalid": "المحتوى يخالف قاعدة للمنصة",

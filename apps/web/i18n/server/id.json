@@ -45,6 +45,8 @@
   "notify.approval_decided.revoked.body": "Persetujuan “{title}” ditarik.",
   "notify.approval_decided.auto_approved.title": "Hasil persetujuan: disetujui otomatis",
   "notify.approval_decided.auto_approved.body": "“{title}” disetujui otomatis.",
+  "notify.approval_decided.released.title": "Diizinkan tanpa persetujuan",
+  "notify.approval_decided.released.body": "“{title}” diizinkan oleh orang yang boleh menerbitkan tanpa persetujuan.",
   "notify.approval_decided.comment": "Komentar: {comment}",
   "notify.post_published.title": "Terbit: {title}",
   "notify.post_published.body": "“{title}” sudah terbit.",

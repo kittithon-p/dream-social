@@ -1,6 +1,6 @@
 'use client'
 
-import { useMutation } from '@tanstack/react-query'
+import { useMutation, useQuery } from '@tanstack/react-query'
 import { Loader2, MessageSquare, X } from 'lucide-react'
 import { useRouter } from 'next/navigation'
 import { useId, useState } from 'react'
@@ -18,7 +18,7 @@ import { Button } from '@/components/ui/button'
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet'
 import { Textarea } from '@/components/ui/textarea'
 import { contentApi } from '@/lib/api/content-endpoints'
-import { usePost, usePostApprovals } from '@/lib/api/content-hooks'
+import { postPreviewQuery, usePost, usePostApprovals } from '@/lib/api/content-hooks'
 import type { ApprovalRequest, PostDetail } from '@/lib/api/content-schemas'
 import { unreadable } from '@/lib/api/query-state'
 import { changedFields, diffText, previousVersion } from '@/lib/composer/diff'
@@ -66,6 +66,8 @@ function ReviewContent({ request, detail, onClose }: { request: ApprovalRequest;
   // After a failed refresh the older history may miss an approval given from another tab.
   const history = approvals.isError ? undefined : approvals.data?.history
   const refusal = history ? approvalRefusal(request, history, user.id) : null
+  // Nobody approves a text that could not be shown.
+  const preview = useQuery(postPreviewQuery(workspaceId, request.post_id, request.post_version_id))
   const [comment, setComment] = useState('')
   const [commentError, setCommentError] = useState<string>()
   const [failure, setFailure] = useState<string | null>(null)
@@ -173,7 +175,7 @@ function ReviewContent({ request, detail, onClose }: { request: ApprovalRequest;
             </p>
           ) : null}
           <div className="flex flex-wrap gap-2">
-            <Button type="button" disabled={decide.isPending || !version || !history || refusal !== null} aria-describedby={refusal ? refusalId : undefined} onClick={() => submit('approve')}>
+            <Button type="button" disabled={decide.isPending || !version || !history || !preview.data || refusal !== null} aria-describedby={refusal ? refusalId : undefined} onClick={() => submit('approve')}>
               {decide.isPending ? <Loader2 className="animate-spin" aria-hidden /> : null}
               {dict.approvalsPage.approve}
             </Button>

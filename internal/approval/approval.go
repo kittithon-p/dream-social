@@ -339,7 +339,7 @@ func LoadPost(r *http.Request, q *store.Queries, forUpdate bool) (store.Post, er
 
 type actionRequest struct {
 	Comment     string `json:"comment"`
-	ContentHash string `json:"content_hash"` // hex sha256 the reviewer saw; must match the pending version
+	ContentHash string `json:"content_hash"` // hex sha256 the person saw; must match the version that is submitted or decided
 }
 
 func decodeAction(w http.ResponseWriter, r *http.Request) (actionRequest, error) {
@@ -505,11 +505,14 @@ func (s *Service) handleSubmit(w http.ResponseWriter, r *http.Request) error {
 		if err != nil {
 			return err
 		}
+		if req.ContentHash != "" && !strings.EqualFold(req.ContentHash, hex.EncodeToString(v.ContentHash)) {
+			return versionConflict(p)
+		}
 		c, err := compose.LoadVersion(ctx, q, p, v)
 		if err != nil {
 			return err
 		}
-		campaignUTM := CampaignUTM(ctx, q, p)
+		campaignUTM := compose.CampaignUTM(ctx, q, p)
 		_, issues := compose.Check(c, campaignUTM, true)
 		if compose.HasErrors(issues) {
 			return ValidationError(issues)
@@ -532,22 +535,11 @@ func (s *Service) handleSubmit(w http.ResponseWriter, r *http.Request) error {
 	return nil
 }
 
-// CampaignUTM returns the campaign's utm_campaign for UTM defaults ("" when none).
-func CampaignUTM(ctx context.Context, q *store.Queries, p store.Post) string {
-	if p.CampaignID == nil {
-		return ""
-	}
-	c, err := q.GetCampaign(ctx, store.GetCampaignParams{WorkspaceID: p.WorkspaceID, ID: *p.CampaignID})
-	if err != nil || c.UtmCampaign == nil {
-		return ""
-	}
-	return *c.UtmCampaign
-}
-
 const (
 	actionApprove = "approved"
 	actionReject  = "rejected"
 	actionChanges = "changes_requested"
+	actionRelease = "released" // published on somebody's own authority, not approved
 )
 
 func parsePolicy(raw json.RawMessage) Policy {

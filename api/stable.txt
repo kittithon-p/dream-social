@@ -762,7 +762,7 @@ response GET /api/v1/workspaces/{workspaceID}/event-webhooks/{webhookID}/deliver
 response GET /api/v1/workspaces/{workspaceID}/event-webhooks/{webhookID}/deliveries 200 data[].id string (uuid)
 response GET /api/v1/workspaces/{workspaceID}/event-webhooks/{webhookID}/deliveries 200 data[].payload object
 response GET /api/v1/workspaces/{workspaceID}/event-webhooks/{webhookID}/deliveries 200 data[].payload.brand_id string (uuid)
-response GET /api/v1/workspaces/{workspaceID}/event-webhooks/{webhookID}/deliveries 200 data[].payload.decision string [approved, rejected, changes_requested, revoked, auto_approved]
+response GET /api/v1/workspaces/{workspaceID}/event-webhooks/{webhookID}/deliveries 200 data[].payload.decision string [approved, rejected, changes_requested, revoked, auto_approved, released]
 response GET /api/v1/workspaces/{workspaceID}/event-webhooks/{webhookID}/deliveries 200 data[].payload.event string
 response GET /api/v1/workspaces/{workspaceID}/event-webhooks/{webhookID}/deliveries 200 data[].payload.id string (uuid)
 response GET /api/v1/workspaces/{workspaceID}/event-webhooks/{webhookID}/deliveries 200 data[].payload.post_id string (uuid)

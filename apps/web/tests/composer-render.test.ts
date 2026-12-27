@@ -74,6 +74,15 @@ describe('renderForProvider', () => {
     expect(fb.linkUrl).toContain('utm_source=facebook')
   })
 
+  it('puts the link into the text once, for every platform that sends it there', () => {
+    const input = { ...base, linkUrl: 'https://example.com/sale', utm: { utm_campaign: 'r3' } }
+    for (const provider of ['x', 'threads', 'bluesky', 'mastodon', 'line_oa', 'linkedin', 'youtube']) {
+      expect(renderForProvider(input, provider, 'feed').caption, provider).toContain('utm_campaign=r3')
+      const written = renderForProvider({ ...input, caption: 'ดู https://example.com/sale' }, provider, 'feed')
+      expect([written.caption, written.linkUrl], provider).toEqual(['ดู https://example.com/sale', 'https://example.com/sale'])
+    }
+  })
+
   it('normalizes CRLF and trims', () => {
     expect(renderForProvider({ ...base, caption: '  a\r\nb  ' }, 'facebook', 'feed').caption).toBe('a\nb')
   })

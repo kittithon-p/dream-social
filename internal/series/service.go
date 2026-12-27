@@ -192,7 +192,7 @@ func (s *Service) create(ctx context.Context, tx pgx.Tx, seriesID, occurrenceID 
 		if err := q.SetOccurrence(ctx, store.SetOccurrenceParams{State: statePlanned, PostID: &post.ID, ID: occ.ID}); err != nil {
 			return err
 		}
-		if _, issues := compose.Check(content, approval.CampaignUTM(ctx, q, post), true); compose.HasErrors(issues) {
+		if _, issues := compose.Check(content, compose.CampaignUTM(ctx, q, post), true); compose.HasErrors(issues) {
 			return refusal("content_invalid")
 		}
 		for _, t := range content.Targets {

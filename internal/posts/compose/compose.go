@@ -324,9 +324,11 @@ func (c Content) MediaFor(accountID uuid.UUID) []Media {
 var hashtagRe = regexp.MustCompile(`#[\p{L}\p{M}\p{N}_]+`)
 
 // linkInline lists providers whose API has no separate link field: the link is appended to the text.
-var linkInline = map[string]bool{social.X: true, social.Threads: true, social.Bluesky: true, social.Mastodon: true, social.LineOA: true, social.Mock: true}
+var linkInline = map[string]bool{social.X: true, social.Threads: true, social.Bluesky: true, social.Mastodon: true, social.LineOA: true, social.LinkedIn: true,
+	social.YouTube: true, social.Mock: true}
 
-// RenderTarget builds the final caption/first comment/link for one target.
+// RenderTarget builds the final caption/first comment/link for one target. The preview shows it and the publishing engine
+// sends it, so what was approved is what goes out.
 func RenderTarget(c Content, t Target, campaignUTM string) Rendered {
 	r := Rendered{SocialAccountID: t.SocialAccountID, AccountName: t.AccountName, Provider: t.Provider, Format: t.Format, Issues: []Issue{}, MediaIDs: []string{}}
 	caption, first := c.Caption, c.FirstComment
@@ -364,11 +366,15 @@ func RenderTarget(c Content, t Target, campaignUTM string) Rendered {
 	if link, err := BuildLink(c.LinkURL, c.UTM, t.Provider, campaignUTM); err == nil {
 		r.LinkURL = link
 	}
-	if r.LinkURL != "" && linkInline[t.Provider] && !strings.Contains(caption, c.LinkURL) {
-		if caption != "" {
-			caption += "\n"
+	if r.LinkURL != "" && linkInline[t.Provider] {
+		if strings.Contains(caption, c.LinkURL) {
+			r.LinkURL = c.LinkURL // written in the text already: it is not added a second time
+		} else {
+			if caption != "" {
+				caption += "\n"
+			}
+			caption += r.LinkURL
 		}
-		caption += r.LinkURL
 	}
 	r.Caption, r.FirstComment = caption, first
 	r.HashtagCount = len(hashtagRe.FindAllString(caption, -1))
@@ -597,6 +603,18 @@ func checkCap(m *social.Matrix, r *Rendered, add func(*Rendered, string, string,
 // HasErrors reports whether any issue is an error.
 func HasErrors(issues []Issue) bool {
 	return slices.ContainsFunc(issues, func(i Issue) bool { return i.Severity == SeverityError })
+}
+
+// CampaignUTM is the utm_campaign value of the campaign of a post ("" when it has none).
+func CampaignUTM(ctx context.Context, q *store.Queries, p store.Post) string {
+	if p.CampaignID == nil {
+		return ""
+	}
+	c, err := q.GetCampaign(ctx, store.GetCampaignParams{WorkspaceID: p.WorkspaceID, ID: *p.CampaignID})
+	if err != nil || c.UtmCampaign == nil {
+		return ""
+	}
+	return *c.UtmCampaign
 }
 
 // LoadVersion rebuilds the Content of a stored version (targets with account status, media with asset state).

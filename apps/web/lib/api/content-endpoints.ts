@@ -239,8 +239,9 @@ export const contentApi = {
   approvals: {
     pending: (workspaceId: string) => apiData(`${ws(workspaceId)}/approvals`, approvalRequestListSchema),
     forPost: (workspaceId: string, postId: string) => apiData(`${post(workspaceId, postId)}/approvals`, postApprovalsSchema),
-    submit: (workspaceId: string, postId: string, comment?: string) =>
-      apiData(`${post(workspaceId, postId)}/submit`, submitResponseSchema, { method: 'POST', body: comment ? { comment } : {} }),
+    /** `contentHash` is that of the version on the page: a newer one is refused instead of being sent unseen. */
+    submit: (workspaceId: string, postId: string, contentHash: string, comment?: string) =>
+      apiData(`${post(workspaceId, postId)}/submit`, submitResponseSchema, { method: 'POST', body: { content_hash: contentHash, ...(comment ? { comment } : {}) } }),
     approve: (workspaceId: string, postId: string, body: { comment?: string; content_hash?: string }) =>
       apiData(`${post(workspaceId, postId)}/approve`, decisionResponseSchema, { method: 'POST', body }),
     reject: (workspaceId: string, postId: string, body: { comment: string; content_hash?: string }) =>

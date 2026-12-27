@@ -45,6 +45,8 @@
   "notify.approval_decided.revoked.body": "The approval of \"{title}\" was withdrawn.",
   "notify.approval_decided.auto_approved.title": "Approval result: approved automatically",
   "notify.approval_decided.auto_approved.body": "\"{title}\" was approved automatically.",
+  "notify.approval_decided.released.title": "Released without an approval",
+  "notify.approval_decided.released.body": "\"{title}\" was released by someone who may publish without an approval.",
   "notify.approval_decided.comment": "Comment: {comment}",
   "notify.post_published.title": "Published: {title}",
   "notify.post_published.body": "\"{title}\" was published.",

@@ -200,6 +200,7 @@ function Month({ value, today, onPick, onClear }: { value: string; today: string
                       aria-label={formatFieldDate(day, locale, 'weekday-date')}
                       aria-current={day === today ? 'date' : undefined}
                       data-day={day}
+                      data-choice
                       onClick={() => onPick(day)}
                       className={cn(
                         'tabular mx-auto flex size-9 items-center justify-center rounded-md outline-none hover:bg-muted focus-visible:ring-[3px] focus-visible:ring-ring/50',
@@ -217,11 +218,11 @@ function Month({ value, today, onPick, onClear }: { value: string; today: string
         </tbody>
       </table>
       <div className="flex justify-between gap-2 border-t border-border pt-2">
-        <Button type="button" variant="ghost" size="sm" onClick={() => onPick(today)}>
+        <Button type="button" variant="ghost" size="sm" data-choice onClick={() => onPick(today)}>
           {dict.dashboard.calendarToday}
         </Button>
         {onClear ? (
-          <Button type="button" variant="ghost" size="sm" onClick={onClear}>
+          <Button type="button" variant="ghost" size="sm" data-choice onClick={onClear}>
             {copy.clear}
           </Button>
         ) : null}

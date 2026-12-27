@@ -125,7 +125,7 @@
     "removeHashtag": "Xóa hashtag {tag}",
     "hashtagCount": "{count, plural, other {# thẻ}}",
     "link": "Liên kết",
-    "linkHint": "X, Threads, Bluesky, Mastodon và LINE nối liên kết vào chú thích; nền tảng khác gửi riêng.",
+    "linkHint": "X, Threads, Bluesky, Mastodon, LinkedIn, YouTube và LINE nối liên kết vào chú thích; nền tảng khác gửi riêng.",
     "linkPlaceholder": "https://example.com/news",
     "utm": "Trình tạo UTM",
     "utmHint": "Mặc định: utm_source = nền tảng, utm_medium = social, utm_campaign = giá trị chiến dịch. Dùng {provider} thay cho tên nền tảng.",
@@ -3099,6 +3099,12 @@
       "cancelled": "Đã hủy"
     },
     "reasons": {
+      "min_interval": "quá gần bài đăng khác",
+      "daily_limit": "đã đủ số bài trong ngày",
+      "reels_lead_time": "quá gấp cho Reel hoặc Short",
+      "duplicate_content": "nội dung giống hệt vừa được đăng",
+      "blackout": "trong khung giờ cấm đăng",
+      "holiday": "ngày nghỉ không đăng bài",
       "time_passed": "đã quá thời điểm",
       "content_expired": "nội dung hết hạn trước thời điểm đó",
       "content_invalid": "nội dung vi phạm quy tắc của nền tảng",

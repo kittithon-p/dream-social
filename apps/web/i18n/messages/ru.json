@@ -125,7 +125,7 @@
     "removeHashtag": "Удалить хэштег {tag}",
     "hashtagCount": "{count, plural, one {# хэштег} few {# хэштега} many {# хэштегов} other {# хэштега}}",
     "link": "Ссылка",
-    "linkHint": "X, Threads, Bluesky, Mastodon и LINE добавляют ссылку в подпись; остальные платформы прикрепляют её отдельно.",
+    "linkHint": "X, Threads, Bluesky, Mastodon, LinkedIn, YouTube и LINE добавляют ссылку в подпись; остальные платформы прикрепляют её отдельно.",
     "linkPlaceholder": "https://example.com/news",
     "utm": "Конструктор UTM",
     "utmHint": "По умолчанию: utm_source = платформа, utm_medium = social, utm_campaign = значение кампании. {provider} подставит название платформы.",
@@ -3099,6 +3099,12 @@
       "cancelled": "Отменён"
     },
     "reasons": {
+      "min_interval": "слишком близко к другому посту",
+      "daily_limit": "дневной лимит исчерпан",
+      "reels_lead_time": "слишком скоро для Reels или Shorts",
+      "duplicate_content": "такой же контент публиковался недавно",
+      "blackout": "период без публикаций",
+      "holiday": "праздник без публикаций",
       "time_passed": "время уже прошло",
       "content_expired": "содержимое устареет раньше",
       "content_invalid": "содержимое нарушает правило платформы",

@@ -1,3 +1,10 @@
+import type { Dictionary } from '@/lib/i18n'
+
+/** What a refused or skipped time says in a list. The rule's own sentence needs numbers that are not known there. */
+export function timeReasons(dict: Dictionary): Record<string, string> {
+  return { ...dict.ruleCodes, ...dict.series.reasons }
+}
+
 /**
  * The first day a new series is offered: tomorrow as the brand's clock counts, or the next day after today that is one
  * of the chosen weekdays (0 = Sunday, as the API counts). Returned as YYYY-MM-DD.

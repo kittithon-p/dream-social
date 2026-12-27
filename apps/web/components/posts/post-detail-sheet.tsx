@@ -1,6 +1,6 @@
 'use client'
 
-import { useMutation } from '@tanstack/react-query'
+import { useMutation, useQuery } from '@tanstack/react-query'
 import { BadgeCheck, BookmarkPlus, CalendarClock, Copy, ExternalLink, EyeOff, Pencil, RotateCw, Send, Trash2, XCircle, Zap } from 'lucide-react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
@@ -21,7 +21,7 @@ import { Button, buttonVariants } from '@/components/ui/button'
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet'
 import { bulkApi } from '@/lib/api/bulk'
 import { contentApi } from '@/lib/api/content-endpoints'
-import { usePost, usePostApprovals } from '@/lib/api/content-hooks'
+import { postPreviewQuery, usePost, usePostApprovals } from '@/lib/api/content-hooks'
 import type { ApprovalRequest, PostDetail, PostTarget } from '@/lib/api/content-schemas'
 import { unreadable } from '@/lib/api/query-state'
 import { providerLabel } from '@/lib/composer/capabilities'
@@ -31,7 +31,7 @@ import { useLeft } from '@/lib/hooks/use-left'
 import { openApprovalRequest, stillPublished } from '@/lib/pages/post-review'
 
 import { OVERDUE_REASON, OverdueNotice } from './overdue-notice'
-import { CANCELLABLE_STATUSES, canSchedule, needsResendConfirmation, EDITABLE_STATUSES, postLabel, releaseNotice, SUBMITTABLE_STATUSES } from './post-labels'
+import { CANCELLABLE_STATUSES, canSchedule, isApprovedCurrent, needsResendConfirmation, EDITABLE_STATUSES, postLabel, releaseNotice, SUBMITTABLE_STATUSES } from './post-labels'
 import { ResolveDialog } from './resolve-dialog'
 import { ContentIssueList } from './rule-violations'
 import { SeriesButtons } from '@/components/series/series-buttons'
@@ -107,13 +107,16 @@ export function PostDetailContent({ detail, onClose, page = false }: { detail: P
   }
 
   const submit = useMutation({
-    mutationFn: () => contentApi.approvals.submit(workspaceId, post.id),
+    mutationFn: () => contentApi.approvals.submit(workspaceId, post.id, version.content_hash),
     onSuccess: async (result) => {
       setActionError(null)
       toast.success(result.auto_approved ? dict.composer.autoApproved : dict.composer.submitted)
       await invalidate()
     },
-    onError,
+    onError: (error) => {
+      onError(error)
+      if (isVersionConflict(error)) void invalidate()
+    },
   })
   const cancel = useMutation({
     mutationFn: () => contentApi.posts.cancel(workspaceId, post.id),
@@ -213,6 +216,9 @@ export function PostDetailContent({ detail, onClose, page = false }: { detail: P
   const canDraft = can('posts.draft')
   const canPublish = can('posts.publish')
   const canScheduleNow = can('posts.schedule') && canSchedule(post, canPublish)
+  // Whoever releases a post without an approval has read what each account gets, so that text has to be on the screen.
+  const preview = useQuery(postPreviewQuery(workspaceId, post.id, version.id))
+  const unread = !isApprovedCurrent(post) && preview.data === undefined
   const overdue = version.targets.find((target) => target.status_reason_code === OVERDUE_REASON)
   const isScheduled = CANCELLABLE_STATUSES.has(post.status)
   const notice = releaseNotice(post, dict.composer)
@@ -281,13 +287,13 @@ export function PostDetailContent({ detail, onClose, page = false }: { detail: P
         ) : null}
         <SeriesButtons postId={post.id} versionId={version.id} canCreate={can('posts.schedule')} />
         {canScheduleNow && !overdue ? (
-          <Button type="button" size="sm" onClick={askSchedule} disabled={busy}>
+          <Button type="button" size="sm" onClick={askSchedule} disabled={busy || unread}>
             <CalendarClock aria-hidden />
             {isScheduled ? dict.postDetail.actions.reschedule : dict.postDetail.actions.schedule}
           </Button>
         ) : null}
         {canPublish && canSchedule(post, canPublish) && !overdue ? (
-          <Button type="button" size="sm" variant="destructive" onClick={askPublish} disabled={busy}>
+          <Button type="button" size="sm" variant="destructive" onClick={askPublish} disabled={busy || unread}>
             <Zap aria-hidden />
             {dict.composer.actions.publishNow}
           </Button>

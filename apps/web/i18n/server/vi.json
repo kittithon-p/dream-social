@@ -45,6 +45,8 @@
   "notify.approval_decided.revoked.body": "Phê duyệt của “{title}” đã bị thu hồi.",
   "notify.approval_decided.auto_approved.title": "Kết quả phê duyệt: duyệt tự động",
   "notify.approval_decided.auto_approved.body": "“{title}” đã được duyệt tự động.",
+  "notify.approval_decided.released.title": "Cho phép đăng không cần duyệt",
+  "notify.approval_decided.released.body": "“{title}” đã được người có quyền đăng không cần duyệt cho phép.",
   "notify.approval_decided.comment": "Nhận xét: {comment}",
   "notify.post_published.title": "Đã đăng: {title}",
   "notify.post_published.body": "“{title}” đã được đăng.",

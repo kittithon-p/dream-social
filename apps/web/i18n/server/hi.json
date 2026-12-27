@@ -45,6 +45,8 @@
   "notify.approval_decided.revoked.body": "“{title}” की मंज़ूरी वापस ली गई।",
   "notify.approval_decided.auto_approved.title": "मंज़ूरी का फ़ैसला: अपने-आप मंज़ूर",
   "notify.approval_decided.auto_approved.body": "“{title}” अपने-आप मंज़ूर हुई।",
+  "notify.approval_decided.released.title": "बिना मंज़ूरी के जारी",
+  "notify.approval_decided.released.body": "“{title}” को ऐसे व्यक्ति ने जारी किया जो बिना मंज़ूरी के प्रकाशित कर सकता है।",
   "notify.approval_decided.comment": "टिप्पणी: {comment}",
   "notify.post_published.title": "प्रकाशित: {title}",
   "notify.post_published.body": "“{title}” प्रकाशित हो गई।",

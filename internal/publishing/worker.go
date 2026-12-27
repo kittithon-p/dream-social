@@ -7,9 +7,6 @@ import (
 	"errors"
 	"fmt"
 	"io"
-	"net/url"
-	"sort"
-	"strings"
 	"time"
 
 	"github.com/google/uuid"
@@ -19,6 +16,7 @@ import (
 	"github.com/kittithon-p/dream-social/internal/platform/httpx"
 	"github.com/kittithon-p/dream-social/internal/platform/tracing"
 	"github.com/kittithon-p/dream-social/internal/platformapps"
+	"github.com/kittithon-p/dream-social/internal/posts/compose"
 	"github.com/kittithon-p/dream-social/internal/scheduling"
 	"github.com/kittithon-p/dream-social/internal/social"
 	"github.com/kittithon-p/dream-social/internal/store"
@@ -583,24 +581,15 @@ func (e *Engine) buildRequest(ctx context.Context, r *run) error {
 	if len(r.target.Options) > 0 {
 		_ = json.Unmarshal(r.target.Options, &opts)
 	}
-	var overrides map[string]map[string]any
-	_ = json.Unmarshal(v.PlatformOverrides, &overrides)
-	caption := v.Caption
-	if o, ok := overrides[r.target.Provider]["caption"].(string); ok && o != "" {
-		caption = o
-	}
-	if r.target.CaptionOverride != nil && *r.target.CaptionOverride != "" {
-		caption = *r.target.CaptionOverride
-	}
-	caption = appendHashtags(caption, v.Hashtags)
-	first := v.FirstComment
-	if r.target.FirstCommentOverride != nil {
-		first = *r.target.FirstCommentOverride
-	}
-	link := ""
+	// The same rendering as the preview somebody read before this version was released.
+	c := compose.Content{Caption: v.Caption, FirstComment: v.FirstComment, Hashtags: v.Hashtags}
 	if v.LinkUrl != nil {
-		link = withUTM(*v.LinkUrl, v.Utm)
+		c.LinkURL = *v.LinkUrl
 	}
+	_ = json.Unmarshal(v.Utm, &c.UTM)
+	_ = json.Unmarshal(v.PlatformOverrides, &c.Overrides)
+	text := compose.RenderTarget(c, compose.Target{SocialAccountID: r.target.SocialAccountID, Provider: r.target.Provider, Format: r.target.ContentFormat,
+		Caption: r.target.CaptionOverride, FirstComment: r.target.FirstCommentOverride}, compose.CampaignUTM(ctx, q, r.post))
 	acct := socialAccount(r.account)
 	media, merr := e.loadMedia(ctx, q, r)
 	if merr != nil && !r.reconcile { // reconciling only asks whether the post exists
@@ -612,7 +601,7 @@ func (e *Engine) buildRequest(ctx context.Context, r *run) error {
 	} else if !errors.Is(err, pgx.ErrNoRows) {
 		return err
 	}
-	r.req = social.PublishRequest{Account: acct, Format: r.target.ContentFormat, Caption: caption, FirstComment: first, LinkURL: link, Media: media,
+	r.req = social.PublishRequest{Account: acct, Format: r.target.ContentFormat, Caption: text.Caption, FirstComment: text.FirstComment, LinkURL: text.LinkURL, Media: media,
 		Options: opts, IdempotencyKey: r.job.ProviderIdempotencyKey, PriorState: prior}
 	return nil
 }
@@ -710,54 +699,6 @@ func (e *Engine) previewURL(ctx context.Context, q *store.Queries, assetID uuid.
 		return "", nil
 	}
 	return u, nil
-}
-
-func appendHashtags(caption string, tags []string) string {
-	var add []string
-	for _, t := range tags {
-		t = strings.TrimSpace(t)
-		if t == "" {
-			continue
-		}
-		if !strings.HasPrefix(t, "#") {
-			t = "#" + t
-		}
-		if !strings.Contains(caption, t) {
-			add = append(add, t)
-		}
-	}
-	if len(add) == 0 {
-		return caption
-	}
-	return strings.TrimRight(caption, " \n") + "\n\n" + strings.Join(add, " ")
-}
-
-func withUTM(link string, raw json.RawMessage) string {
-	var utm map[string]string
-	if len(raw) == 0 || json.Unmarshal(raw, &utm) != nil || len(utm) == 0 {
-		return link
-	}
-	u, err := url.Parse(link)
-	if err != nil {
-		return link
-	}
-	q := u.Query()
-	keys := make([]string, 0, len(utm))
-	for k := range utm {
-		keys = append(keys, k)
-	}
-	sort.Strings(keys)
-	for _, k := range keys {
-		name := k
-		if !strings.HasPrefix(name, "utm_") {
-			name = "utm_" + name
-		}
-		if q.Get(name) == "" && utm[k] != "" {
-			q.Set(name, utm[k])
-		}
-	}
-	u.RawQuery = q.Encode()
-	return u.String()
 }
 
 // RequestHash is the sha256 of the normalized provider payload (stored on the attempt to detect content drift).

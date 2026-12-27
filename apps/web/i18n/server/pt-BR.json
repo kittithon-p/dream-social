@@ -45,6 +45,8 @@
   "notify.approval_decided.revoked.body": "A aprovação de “{title}” foi retirada.",
   "notify.approval_decided.auto_approved.title": "Resultado da aprovação: aprovada automaticamente",
   "notify.approval_decided.auto_approved.body": "“{title}” foi aprovada automaticamente.",
+  "notify.approval_decided.released.title": "Liberada sem aprovação",
+  "notify.approval_decided.released.body": "“{title}” foi liberada por alguém que pode publicar sem aprovação.",
   "notify.approval_decided.comment": "Comentário: {comment}",
   "notify.post_published.title": "Publicada: {title}",
   "notify.post_published.body": "“{title}” foi publicada.",

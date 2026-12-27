@@ -125,7 +125,7 @@
     "removeHashtag": "Hapus tagar {tag}",
     "hashtagCount": "{count, plural, other {# tagar}}",
     "link": "Tautan",
-    "linkHint": "X, Threads, Bluesky, Mastodon, dan LINE menempelkan tautan ke keterangan; platform lain melampirkannya terpisah.",
+    "linkHint": "X, Threads, Bluesky, Mastodon, LinkedIn, YouTube, dan LINE menempelkan tautan ke keterangan; platform lain melampirkannya terpisah.",
     "linkPlaceholder": "https://example.com/berita",
     "utm": "Pembuat UTM",
     "utmHint": "Bawaan: utm_source = platform, utm_medium = social, utm_campaign = nilai kampanye. Gunakan {provider} untuk nama platform.",
@@ -3099,6 +3099,12 @@
       "cancelled": "Dibatalkan"
     },
     "reasons": {
+      "min_interval": "terlalu dekat dengan postingan lain",
+      "daily_limit": "batas harian sudah tercapai",
+      "reels_lead_time": "terlalu mendadak untuk Reel atau Short",
+      "duplicate_content": "konten yang sama baru saja diposting",
+      "blackout": "dalam periode tanpa posting",
+      "holiday": "hari libur tanpa posting",
       "time_passed": "waktunya sudah lewat",
       "content_expired": "konten kedaluwarsa sebelum itu",
       "content_invalid": "konten melanggar aturan platform",

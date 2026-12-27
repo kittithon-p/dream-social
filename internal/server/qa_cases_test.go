@@ -234,6 +234,7 @@ func (r *qaRun) prepare(op qaOp, who *principal, ids map[string]string) func(*qa
 		}
 	case "POST W/posts/{postID}/submit":
 		ids["postID"] = q.post(owner, ws, ids, unique("qa submit "))
+		return setBody(obj{"content_hash": q.row("SELECT encode(v.content_hash, 'hex') FROM posts p JOIN post_versions v ON v.id = p.current_version_id WHERE p.id = $1", ids["postID"])})
 	case "POST W/posts/{postID}/revoke", "POST W/posts/{postID}/publish-now", "POST W/posts/{postID}/schedule":
 		exec("UPDATE queue_pauses SET resumed_at = now() WHERE workspace_id = $1 AND resumed_at IS NULL", ws)
 		// An account of its own: the posting rules keep posts of one account apart.

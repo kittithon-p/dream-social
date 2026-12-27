@@ -13,7 +13,7 @@ import { CopyButton } from '@/components/common/copy-button'
 import { Field, FormError } from '@/components/common/field'
 import { PasswordInput } from '@/components/common/password-input'
 import { EmptyState, ErrorState, LoadingState } from '@/components/common/states'
-import { Time } from '@/components/common/time'
+import { TimeIn } from '@/components/common/time'
 import { useI18n } from '@/components/providers/i18n-provider'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -479,11 +479,9 @@ function SessionsCard() {
                     <span className="font-mono">{session.ip || dict.common.dash}</span> · {t(dict.settings.sessions.via, { method })}
                   </p>
                   <p className="text-xs text-muted-foreground">
-                    {dict.settings.sessions.lastSeen.split('{time}')[0]}
-                    <Time value={session.last_seen_at} relative />
+                    <TimeIn text={dict.settings.sessions.lastSeen} value={session.last_seen_at} relative />
                     {' · '}
-                    {dict.settings.sessions.expires.split('{time}')[0]}
-                    <Time value={session.expires_at} style="date" />
+                    <TimeIn text={dict.settings.sessions.expires} value={session.expires_at} style="date" />
                   </p>
                 </div>
                 {session.current ? null : (

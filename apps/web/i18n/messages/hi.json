@@ -125,7 +125,7 @@
     "removeHashtag": "हैशटैग {tag} हटाएँ",
     "hashtagCount": "{count, plural, one {# हैशटैग} other {# हैशटैग}}",
     "link": "लिंक",
-    "linkHint": "X, Threads, Bluesky, Mastodon और LINE लिंक को कैप्शन में जोड़ते हैं; बाकी प्लेटफ़ॉर्म उसे अलग से लगाते हैं।",
+    "linkHint": "X, Threads, Bluesky, Mastodon, LinkedIn, YouTube और LINE लिंक को कैप्शन में जोड़ते हैं; बाकी प्लेटफ़ॉर्म उसे अलग से लगाते हैं।",
     "linkPlaceholder": "https://example.com/news",
     "utm": "UTM बिल्डर",
     "utmHint": "डिफ़ॉल्ट: utm_source = प्लेटफ़ॉर्म, utm_medium = social, utm_campaign = कैंपेन मान। प्लेटफ़ॉर्म के नाम के लिए {provider} लिखें।",
@@ -3099,6 +3099,12 @@
       "cancelled": "रद्द"
     },
     "reasons": {
+      "min_interval": "दूसरी पोस्ट के बहुत पास",
+      "daily_limit": "दिन की सीमा पूरी हो चुकी है",
+      "reels_lead_time": "Reel या Short के लिए समय बहुत कम है",
+      "duplicate_content": "यही सामग्री हाल ही में पोस्ट हुई है",
+      "blackout": "पोस्ट न करने वाली अवधि में",
+      "holiday": "पोस्ट न करने वाली छुट्टी",
       "time_passed": "समय निकल चुका था",
       "content_expired": "सामग्री उससे पहले समाप्त हो जाती है",
       "content_invalid": "सामग्री प्लेटफ़ॉर्म का नियम तोड़ती है",

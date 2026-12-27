@@ -125,7 +125,7 @@
     "removeHashtag": "Quitar el hashtag {tag}",
     "hashtagCount": "{count, plural, one {# hashtag} other {# hashtags}}",
     "link": "Enlace",
-    "linkHint": "X, Threads, Bluesky, Mastodon y LINE añaden el enlace al texto; las demás lo adjuntan aparte.",
+    "linkHint": "X, Threads, Bluesky, Mastodon, LinkedIn, YouTube y LINE añaden el enlace al texto; las demás lo adjuntan aparte.",
     "linkPlaceholder": "https://ejemplo.com/noticia",
     "utm": "Generador de UTM",
     "utmHint": "Por defecto: utm_source = plataforma, utm_medium = social, utm_campaign = valor de la campaña. Usa {provider} para el nombre de la plataforma.",
@@ -3020,6 +3020,12 @@
       "cancelled": "Cancelada"
     },
     "reasons": {
+      "min_interval": "demasiado cerca de otra publicación",
+      "daily_limit": "se alcanzó el límite diario",
+      "reels_lead_time": "muy poca antelación para un Reel o Short",
+      "duplicate_content": "el mismo contenido se publicó hace poco",
+      "blackout": "en un periodo sin publicaciones",
+      "holiday": "festivo sin publicaciones",
       "time_passed": "la hora ya había pasado",
       "content_expired": "el contenido caduca antes",
       "content_invalid": "el contenido incumple una regla de la plataforma",

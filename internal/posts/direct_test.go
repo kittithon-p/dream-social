@@ -2,12 +2,14 @@ package posts_test
 
 import (
 	"context"
+	"strings"
 	"testing"
 	"time"
 
 	"github.com/google/uuid"
 
 	"github.com/kittithon-p/dream-social/internal/approval"
+	"github.com/kittithon-p/dream-social/internal/platform/db"
 	"github.com/kittithon-p/dream-social/internal/posts"
 	"github.com/kittithon-p/dream-social/internal/posts/apitest"
 )
@@ -111,8 +113,9 @@ func TestWithoutThePublishPermissionTheApprovalStays(t *testing.T) {
 	if st, approved := pe.status(cr.Post.ID); st != "DRAFT" || approved != nil || len(pe.engine.calls) != 0 {
 		t.Fatalf("status=%s approved=%v engine=%v", st, approved, pe.engine.calls)
 	}
-	// Their own way is unchanged: submit, two reviewers, then the schedule.
-	editor.Do("POST", p+"/submit", nil).Expect(200)
+	// Their own way is unchanged: submit, two reviewers, then the schedule. Only the text they have seen is submitted.
+	editor.Do("POST", p+"/submit", map[string]any{"content_hash": strings.Repeat("0", 64)}).ExpectErr(409, "version_conflict")
+	editor.Do("POST", p+"/submit", map[string]any{"content_hash": cr.Version.ContentHash}).Expect(200)
 	editor.Do("POST", p+"/schedule", map[string]any{"mode": "queue"}).ExpectErr(409, "approval_required")
 	for range 2 {
 		c, _ := pe.member(o, apitest.RoleReviewer)
@@ -141,6 +144,10 @@ func TestAPublisherReleasesAWaitingOrRejectedPost(t *testing.T) {
 	}
 	if n := pe.scan("SELECT count(*) FROM notifications WHERE type = 'approval_decided' AND user_id = $1 AND link_path = $2", editorID, "/posts/"+waiting.Post.ID.String()); n != 1 {
 		t.Fatalf("author notified %d times", n)
+	}
+	// They read who decided: it went out, nobody approved it.
+	if n := pe.scan("SELECT count(*) FROM notifications WHERE type = 'approval_decided' AND data->>'code' = 'approval_decided.released'"); n != 1 {
+		t.Fatalf("release notifications = %d", n)
 	}
 	reviewer.Do("POST", postPath(o.WS, waiting.Post.ID, "/approve"), nil).ExpectErr(409, "no_pending_approval")
 	o.C.Do("POST", postPath(o.WS, rejected.Post.ID, "/schedule"), map[string]any{"mode": "queue", "version_id": rejected.Version.ID}).Expect(200)
@@ -246,4 +253,34 @@ func TestAIAndKeysWithoutAPersonLooking(t *testing.T) {
 	pe.AsKey(o.WS, editorID, scopes, false).Do("POST", postPath(o.WS, byPerson.Post.ID, "/publish-now"), seen(byPerson)).ExpectErr(403, "forbidden")
 	// A person who has looked at it decides, also about what an AI wrote.
 	o.C.Do("POST", postPath(o.WS, byAI.Post.ID, "/publish-now"), seen(byAI)).Expect(200)
+}
+
+// Going back to the version before ADR-022 must not turn a release into an approval nobody gave.
+func TestTheHistoryOfAReleaseSurvivesARollback(t *testing.T) {
+	pe := newPostEnv(t)
+	o := pe.NewOwner("owner@example.com", strict)
+	acct := pe.account(o.WS, o.BrandA, "mock", "Mock")
+	cr := pe.create(o.C, o.WS, map[string]any{"brand_id": o.BrandA, "caption": "Open house", "targets": []map[string]any{{"social_account_id": acct}}})
+	o.C.Do("POST", postPath(o.WS, cr.Post.ID, "/publish-now"), map[string]any{"version_id": cr.Version.ID}).Expect(200)
+	ctx, history := context.Background(), func(action string) int {
+		return pe.scan("SELECT count(*) FROM approval_history WHERE action = $1", action)
+	}
+	for {
+		v, err := db.MigrateDown(ctx, pe.Pool)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if v < 48 {
+			break
+		}
+	}
+	if history("approved") != 0 || history("commented") != 1 {
+		t.Fatalf("after the rollback: approved %d, commented %d", history("approved"), history("commented"))
+	}
+	if _, err := db.MigrateUp(ctx, pe.Pool); err != nil {
+		t.Fatal(err)
+	}
+	if history("released") != 1 || history("commented") != 0 {
+		t.Fatalf("after the update: released %d, commented %d", history("released"), history("commented"))
+	}
 }

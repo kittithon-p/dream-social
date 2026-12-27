@@ -45,6 +45,8 @@
   "notify.approval_decided.revoked.body": "「{title}」の承認が取り消されました。",
   "notify.approval_decided.auto_approved.title": "承認結果：自動承認",
   "notify.approval_decided.auto_approved.body": "「{title}」は自動で承認されました。",
+  "notify.approval_decided.released.title": "承認なしで公開が許可されました",
+  "notify.approval_decided.released.body": "「{title}」は、承認なしで公開できる担当者が公開を許可しました。",
   "notify.approval_decided.comment": "コメント：{comment}",
   "notify.post_published.title": "公開しました：{title}",
   "notify.post_published.body": "「{title}」を公開しました。",

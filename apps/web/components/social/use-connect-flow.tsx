@@ -42,13 +42,13 @@ export function useConnectFlow({ registered, brandId, accountCounts }: { registe
   }
 
   // Only the newest question counts: an answer that comes after the dialog was closed must not open it again, and one
-  // that comes after the person went to another page must not take them away from there.
+  // that comes after the person went to another page or workspace must not take them away from there.
   const asked = useRef(0)
   useEffect(
     () => () => {
       asked.current += 1
     },
-    [],
+    [workspaceId],
   )
   const connect = useMutation({
     mutationKey: CONNECT_MUTATION,
