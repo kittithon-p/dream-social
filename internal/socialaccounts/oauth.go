@@ -188,7 +188,7 @@ func (s *Service) handleConnectStart(w http.ResponseWriter, r *http.Request) err
 	if err != nil {
 		return httpx.Validation{"brand_id": "required"}.Err()
 	}
-	if _, err := loadBrand(r, s.q(), brandID); err != nil {
+	if _, err := loadActiveBrand(r, s.q(), brandID); err != nil {
 		return err
 	}
 	if err := s.limitConnect(ctx); err != nil {
@@ -444,12 +444,8 @@ func (s *Service) handleConnectFinish(w http.ResponseWriter, r *http.Request) er
 	err := db.InTx(ctx, s.Pool, func(q *store.Queries) error {
 		out = out[:0]
 		for _, id := range brands {
-			b, err := loadBrand(r, q, id)
-			if err != nil {
+			if _, err := loadActiveBrand(r, q, id); err != nil {
 				return err
-			}
-			if b.Status != "active" {
-				return apiError(http.StatusConflict, "brand_inactive", nil)
 			}
 		}
 		// The keys may have been removed since the connection started.

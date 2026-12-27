@@ -16,7 +16,7 @@ import { errorMessage } from '@/lib/errors'
 import { familyOf, NO_APP_PROVIDERS } from '@/lib/pages/platform-apps'
 import { CONNECT_MUTATION, isDirectProvider, isSafeAuthorizeUrl, type DirectProvider, type Reconnect } from '@/lib/pages/social'
 
-import { ConnectBrand } from './connect-brand'
+import { ConnectBrand, useBrandOpen } from './connect-brand'
 import { DirectConnectDialog } from './direct-connect-dialog'
 import { SetupAppDialog, useGuide } from './setup-app-dialog'
 
@@ -134,6 +134,7 @@ function Leaving({ provider, url, brandId, account, pending, onBrand, onClose }:
   const { dict, t } = useI18n()
   const guide = useGuide(familyOf(provider))
   const platform = providerLabel(provider)
+  const brandOpen = useBrandOpen(brandId)
   // Reconnecting needs the same login again; the advice for adding another account would lead away from it.
   const advice = account ? t(dict.platformApps.reconnectLogin, { account }) : (guide.switchLogin ?? t(dict.platformApps.switchLogin, { platform }))
   return (
@@ -147,7 +148,7 @@ function Leaving({ provider, url, brandId, account, pending, onBrand, onClose }:
         <Button type="button" variant="outline" onClick={onClose}>
           {dict.common.cancel}
         </Button>
-        <Button type="button" disabled={pending} onClick={() => window.location.assign(url)}>
+        <Button type="button" disabled={pending || !brandOpen} onClick={() => window.location.assign(url)}>
           <ExternalLink aria-hidden />
           {t(dict.platformApps.continueTo, { platform })}
         </Button>

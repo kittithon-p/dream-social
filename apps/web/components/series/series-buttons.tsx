@@ -11,17 +11,18 @@ import { usePostSeries } from '@/lib/api/series'
 import { RepeatDialog } from './repeat-dialog'
 import { SeriesDialog } from './series-dialog'
 
-/** On a post: repeat it, or open the series it belongs to. */
-export function SeriesButtons({ postId, canCreate }: { postId: string; canCreate: boolean }) {
+/** On a post: repeat it, or open the series it belongs to. `versionId` is the version shown next to the buttons. */
+export function SeriesButtons({ postId, versionId, canCreate }: { postId: string; versionId: string; canCreate: boolean }) {
   const { dict } = useI18n()
   const { workspaceId } = useApp()
   const series = usePostSeries(workspaceId, postId)
-  const [repeat, setRepeat] = useState(false)
+  // The version on the screen when the button was pressed: one saved meanwhile has not been seen.
+  const [repeat, setRepeat] = useState<string | null>(null)
   const [open, setOpen] = useState<string | null>(null)
   return (
     <>
       {canCreate ? (
-        <Button type="button" size="sm" variant="outline" onClick={() => setRepeat(true)}>
+        <Button type="button" size="sm" variant="outline" onClick={() => setRepeat(versionId)}>
           <Repeat aria-hidden />
           {dict.series.repeat}
         </Button>
@@ -32,7 +33,7 @@ export function SeriesButtons({ postId, canCreate }: { postId: string; canCreate
           {dict.series.title}
         </Button>
       ))}
-      <RepeatDialog open={repeat} onOpenChange={setRepeat} postId={postId} onCreated={setOpen} />
+      <RepeatDialog versionId={repeat} onClose={() => setRepeat(null)} postId={postId} onCreated={setOpen} />
       <SeriesDialog seriesId={open} onClose={() => setOpen(null)} />
     </>
   )

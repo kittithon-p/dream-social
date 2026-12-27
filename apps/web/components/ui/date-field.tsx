@@ -322,7 +322,7 @@ export function DateTimeField({ value, onChange, defaultTime, className, ...prop
         <div className="grid min-w-0 flex-1 gap-1.5">
           <DateBox {...props} value={day} onChange={(next) => onChange(next ? `${next}T${time.slice(0, 5) || defaultTime}` : '')} />
         </div>
-        <TimeField aria-label={dict.scheduleDialog.time} disabled={!day} value={time.slice(0, 5)} onChange={(next) => onChange(`${day}T${next}`)} />
+        <TimeField aria-label={[props['aria-label'], dict.scheduleDialog.time].filter(Boolean).join(': ')} disabled={!day} value={time.slice(0, 5)} onChange={(next) => onChange(`${day}T${next}`)} />
       </div>
       <DateEraHint value={day} />
     </div>

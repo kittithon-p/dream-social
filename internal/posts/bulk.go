@@ -65,7 +65,7 @@ type bulkRequest struct {
 	PostIDs []uuid.UUID `json:"post_ids"`
 	Reason  string      `json:"reason"`
 	Mode    string      `json:"mode"` // schedule: queue or next_slot
-	// Versions is the version of each post the caller looked at (schedule).
+	// Versions is the version of each post the caller looked at (schedule); a post without an approval needs it.
 	Versions map[uuid.UUID]uuid.UUID `json:"versions"`
 }
 

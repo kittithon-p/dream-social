@@ -21,7 +21,7 @@ func CopyForOccurrence(ctx context.Context, q *store.Queries, src store.Post, v 
 	}
 	// Accounts disconnected since then are left out; media must still be usable.
 	c.Targets = slices.DeleteFunc(c.Targets, func(t compose.Target) bool { return t.AccountStatus == "disabled" })
-	if err := resolveOwnership(ctx, q, src.WorkspaceID, src.BrandID, &c); err != nil {
+	if err := resolveSaved(ctx, q, src.WorkspaceID, src.BrandID, &c); err != nil {
 		return store.Post{}, nv, c, err
 	}
 	srcID := src.ID

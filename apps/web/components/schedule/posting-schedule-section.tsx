@@ -100,7 +100,7 @@ function Periods({ workspaceId, brandId, data, canManage }: PartProps) {
   const save = useMutation({ mutationFn: () => postingScheduleApi.savePeriods(workspaceId, brandId, value), ...saved })
   return (
     <>
-      <PeriodsEditor value={value} onChange={setValue} readOnly={!canManage} />
+      <PeriodsEditor value={value} onChange={setValue} timeZone={data.timezone} readOnly={!canManage} />
       {canManage ? (
         <div>
           <Button type="button" disabled={!changed || save.isPending} aria-busy={save.isPending} onClick={() => save.mutate()}>

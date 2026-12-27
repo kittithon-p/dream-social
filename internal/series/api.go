@@ -179,6 +179,7 @@ type createRequest struct {
 	versionRequest
 }
 
+// versionRequest names the version the caller looked at. Only a named version may go out without an approval.
 type versionRequest struct {
 	VersionID *uuid.UUID `json:"version_id"`
 }
@@ -221,7 +222,7 @@ func (s *Service) handleCreate(w http.ResponseWriter, r *http.Request) error {
 			return err
 		}
 		ser, err = q.CreateSeries(ctx, store.CreateSeriesParams{WorkspaceID: access.WorkspaceID, BrandID: post.BrandID, SourcePostID: post.ID, SourceVersionID: v.ID,
-			Timezone: zone, Rule: marshalRule(rule), CreatedBy: p.UserID, MadeByAi: p.IsAIAgent || p.IsMCP(), SkipsApproval: direct})
+			Timezone: zone, Rule: marshalRule(rule), CreatedBy: p.UserID, MadeByAi: p.IsAIAgent || p.IsMCP(), SkipsApproval: direct && req.VersionID != nil})
 		if err != nil {
 			return err
 		}
@@ -370,13 +371,14 @@ func (s *Service) stateChange(state, action string) httpx.HandlerFunc {
 			if ser.State == "stopped" {
 				return httpx.Conflict("series_stopped", "a stopped series cannot be changed")
 			}
-			// Continuing a series whose creator lost the right to schedule makes the caller responsible for it.
+			// Continuing a series whose creator lost the right to schedule makes the caller responsible for it. The text is not
+			// shown to them, so it still waits for an approval if it did before.
 			if p := identity.PrincipalFrom(ctx); state == "active" && ser.PauseReason == "creator_lost_access" && p != nil {
 				direct, err := mayPublish(ctx, q, ser)
 				if err != nil {
 					return err
 				}
-				if err := q.SetSeriesOwner(ctx, store.SetSeriesOwnerParams{CreatedBy: p.UserID, SkipsApproval: direct, ByAi: p.IsAIAgent || p.IsMCP(), ID: ser.ID}); err != nil {
+				if err := q.SetSeriesOwner(ctx, store.SetSeriesOwnerParams{CreatedBy: p.UserID, SkipsApproval: direct && ser.SkipsApproval, ByAi: p.IsAIAgent || p.IsMCP(), ID: ser.ID}); err != nil {
 					return err
 				}
 			}
@@ -481,7 +483,7 @@ func (s *Service) handleUpdateContent(w http.ResponseWriter, r *http.Request) er
 		if err != nil {
 			return err
 		}
-		if err := q.SetSeriesSource(ctx, store.SetSeriesSourceParams{SourceVersionID: *src.CurrentVersionID, CreatedBy: p.UserID, SkipsApproval: direct, ByAi: p.IsAIAgent || p.IsMCP(), ID: ser.ID}); err != nil {
+		if err := q.SetSeriesSource(ctx, store.SetSeriesSourceParams{SourceVersionID: *src.CurrentVersionID, CreatedBy: p.UserID, SkipsApproval: direct && req.VersionID != nil, ByAi: p.IsAIAgent || p.IsMCP(), ID: ser.ID}); err != nil {
 			return err
 		}
 		return audit.Record(ctx, q, r.UserAgent(), audit.Entry{WorkspaceID: &ser.WorkspaceID, BrandID: &ser.BrandID, Action: "post.series_update",

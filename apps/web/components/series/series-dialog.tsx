@@ -11,11 +11,14 @@ import { ConfirmDialog } from '@/components/common/confirm-dialog'
 import { RefreshFailed } from '@/components/common/refresh-failed'
 import { ErrorState, LoadingState } from '@/components/common/states'
 import { useI18n } from '@/components/providers/i18n-provider'
+import { PostText } from '@/components/posts/post-text'
 import { useInvalidateContent } from '@/components/posts/use-content-invalidate'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { contentApi } from '@/lib/api/content-endpoints'
+import type { PostDetail } from '@/lib/api/content-schemas'
 import { unreadable } from '@/lib/api/query-state'
-import { seriesApi, seriesKey, useSeries } from '@/lib/api/series'
+import { seriesApi, seriesKey, useSeries, type Series } from '@/lib/api/series'
 import { formatDateTime } from '@/lib/datetime'
 import { errorMessage } from '@/lib/errors'
 
@@ -44,16 +47,23 @@ function Body({ seriesId, onClose }: { seriesId: string; onClose: () => void }) 
   const series = useSeries(workspaceId, seriesId)
   const [cancelPosts, setCancelPosts] = useState(false)
   const [confirmStop, setConfirmStop] = useState(false)
-  const act = useMutation({
-    mutationFn: (action: 'pause' | 'resume' | 'stop' | 'update-content') => seriesApi.action(workspaceId, seriesId, action, cancelPosts),
-    onSuccess: async (next) => {
-      queryClient.setQueryData(seriesKey(workspaceId, seriesId), next)
-      setConfirmStop(false)
-      toast.success(copy.saved)
-      await invalidate()
-    },
-    onError: (error) => toast.error(errorMessage(error, dict)),
-  })
+  // The text the coming posts would take over, as it was read when the button was pressed: that one is adopted, no later one.
+  const [adopting, setAdopting] = useState<PostDetail | null>(null)
+  const onSuccess = async (next: Series) => {
+    queryClient.setQueryData(seriesKey(workspaceId, seriesId), next)
+    setConfirmStop(false)
+    setAdopting(null)
+    toast.success(copy.saved)
+    await invalidate()
+  }
+  const onError = (error: unknown) => {
+    setAdopting(null)
+    toast.error(errorMessage(error, dict))
+  }
+  const act = useMutation({ mutationFn: (action: 'pause' | 'resume' | 'stop') => seriesApi.action(workspaceId, seriesId, action, cancelPosts), onSuccess, onError })
+  const read = useMutation({ mutationFn: (postId: string) => contentApi.posts.get(workspaceId, postId), onSuccess: setAdopting, onError })
+  const adopt = useMutation({ mutationFn: (versionId: string) => seriesApi.updateContent(workspaceId, seriesId, versionId), onSuccess, onError })
+  const busy = act.isPending || read.isPending || adopt.isPending
   if (series.isPending) return <LoadingState rows={4} />
   if (unreadable(series)) return <ErrorState error={series.error} onRetry={() => void series.refetch()} compact />
   const data = series.data
@@ -75,22 +85,22 @@ function Body({ seriesId, onClose }: { seriesId: string; onClose: () => void }) 
           </label>
           <div className="flex flex-wrap gap-2">
             {data.state === 'active' ? (
-              <Button type="button" size="sm" variant="outline" disabled={act.isPending} onClick={() => act.mutate('pause')}>
+              <Button type="button" size="sm" variant="outline" disabled={busy} onClick={() => act.mutate('pause')}>
                 <Pause aria-hidden />
                 {copy.pause}
               </Button>
             ) : (
-              <Button type="button" size="sm" variant="outline" disabled={act.isPending} onClick={() => act.mutate('resume')}>
+              <Button type="button" size="sm" variant="outline" disabled={busy} onClick={() => act.mutate('resume')}>
                 <Play aria-hidden />
                 {copy.resume}
               </Button>
             )}
-            <Button type="button" size="sm" variant="destructive" disabled={act.isPending} onClick={() => setConfirmStop(true)}>
+            <Button type="button" size="sm" variant="destructive" disabled={busy} onClick={() => setConfirmStop(true)}>
               <Square aria-hidden />
               {copy.stop}
             </Button>
             {data.content_changed ? (
-              <Button type="button" size="sm" variant="outline" disabled={act.isPending} onClick={() => act.mutate('update-content')}>
+              <Button type="button" size="sm" variant="outline" disabled={busy} onClick={() => read.mutate(data.source_post_id)}>
                 <RefreshCw aria-hidden />
                 {copy.updateContent}
               </Button>
@@ -126,6 +136,18 @@ function Body({ seriesId, onClose }: { seriesId: string; onClose: () => void }) 
         onConfirm={() => act.mutate('stop')}
         pending={act.isPending}
       />
+      <ConfirmDialog
+        open={adopting !== null}
+        onOpenChange={(open) => (open ? undefined : setAdopting(null))}
+        title={copy.updateContent}
+        description={copy.contentChanged}
+        confirmLabel={copy.updateContent}
+        onConfirm={() => adopting && adopt.mutate(adopting.version.id)}
+        pending={adopt.isPending}
+        destructive={false}
+      >
+        {adopting ? <PostText version={adopting.version} className="max-h-60 overflow-y-auto" /> : null}
+      </ConfirmDialog>
     </div>
   )
 }

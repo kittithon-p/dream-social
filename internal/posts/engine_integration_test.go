@@ -61,18 +61,18 @@ func TestWithRealPublishingEngine(t *testing.T) {
 		t.Fatalf("queued jobs = %d", jobs)
 	}
 	// A past time is a rule violation reported by the engine.
-	o.C.Do("PATCH", p, map[string]any{"caption": "แก้ไข #mock:ok"}).Expect(200)
+	up := apitest.Data[updateResp](o.C.Do("PATCH", p, map[string]any{"caption": "แก้ไข #mock:ok"}).Expect(200))
 	_ = env.Pool.QueryRow(context.Background(), "SELECT count(*) FROM publishing_jobs WHERE status = 'cancelled'").Scan(&jobs)
 	if jobs != 1 {
 		t.Fatalf("edit did not cancel the scheduled job (cancelled = %d)", jobs)
 	}
 	// The owner may publish, so the edited post needs nobody. A refused time leaves no trace of a release.
-	o.C.Do("POST", p+"/schedule", map[string]any{"mode": "at", "at": time.Now().Add(-time.Hour).UTC().Format(time.RFC3339)}).ExpectErr(422, "schedule_rule_violation")
+	o.C.Do("POST", p+"/schedule", map[string]any{"mode": "at", "at": time.Now().Add(-time.Hour).UTC().Format(time.RFC3339), "version_id": up.Version.ID}).ExpectErr(422, "schedule_rule_violation")
 	_ = env.Pool.QueryRow(context.Background(), "SELECT count(*) FROM approval_history WHERE action = 'released'").Scan(&jobs)
 	if jobs != 0 {
 		t.Fatalf("released %d times without a schedule", jobs)
 	}
-	nr := apitest.Data[posts.ScheduleResponse](o.C.Do("POST", p+"/publish-now", nil).Expect(200))
+	nr := apitest.Data[posts.ScheduleResponse](o.C.Do("POST", p+"/publish-now", map[string]any{"version_id": up.Version.ID}).Expect(200))
 	if nr.PostStatus != "QUEUED" || len(nr.Targets) != 1 {
 		t.Fatalf("publish now = %+v", nr)
 	}

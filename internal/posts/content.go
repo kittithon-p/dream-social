@@ -299,6 +299,19 @@ func resolveOwnership(ctx context.Context, q *store.Queries, wsID, brandID uuid.
 	return v.Err()
 }
 
+// resolveSaved is resolveOwnership for pictures that were saved before: they keep the description they were saved with. A
+// text the library got since would count as an edit, and would go out without anybody having seen it.
+func resolveSaved(ctx context.Context, q *store.Queries, wsID, brandID uuid.UUID, c *compose.Content) error {
+	saved := slices.Clone(c.Media)
+	if err := resolveOwnership(ctx, q, wsID, brandID, c); err != nil {
+		return err
+	}
+	for i, m := range saved {
+		c.Media[i].AltText = m.AltText
+	}
+	return nil
+}
+
 // actorFields returns the created_by_* columns for the request principal.
 func actorFields(ctx context.Context) (typ string, userID, keyID *uuid.UUID) {
 	p := identity.PrincipalFrom(ctx)
@@ -714,16 +727,12 @@ func (s *Service) handleUpdate(w http.ResponseWriter, r *http.Request) error {
 		if err := req.apply(&st); err != nil {
 			return err
 		}
-		approved := slices.Clone(st.Content.Media)
-		if err := resolveOwnership(ctx, q, a.WorkspaceID, post.BrandID, &st.Content); err != nil {
-			return err
-		}
+		resolve := resolveOwnership
 		if req.Media == nil {
-			// Pictures the request does not mention keep the description they were saved with. A text the library got
-			// since would count as an edit and cancel the schedule.
-			for i, m := range approved {
-				st.Content.Media[i].AltText = m.AltText
-			}
+			resolve = resolveSaved
+		}
+		if err := resolve(ctx, q, a.WorkspaceID, post.BrandID, &st.Content); err != nil {
+			return err
 		}
 		out.PreviousStatus = post.Status
 		changed := !equalBytes(st.Content.Hash(), cur.ContentHash)

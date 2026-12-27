@@ -14,7 +14,7 @@ import { formatClock, formatPlainDate } from '@/lib/datetime'
 import { useWeekdayNames, WeekdayPicker } from './weekdays'
 
 /** Blackout periods and holidays of a brand or an account. */
-export function PeriodsEditor({ value, onChange, readOnly = false }: { value: PostingPeriods; onChange: (next: PostingPeriods) => void; readOnly?: boolean }) {
+export function PeriodsEditor({ value, onChange, timeZone, readOnly = false }: { value: PostingPeriods; onChange: (next: PostingPeriods) => void; /** The zone the schedule counts its days in. */ timeZone: string; readOnly?: boolean }) {
   const { dict, t, locale } = useI18n()
   const copy = dict.postingSchedule
   const names = useWeekdayNames('short')
@@ -83,7 +83,7 @@ export function PeriodsEditor({ value, onChange, readOnly = false }: { value: Po
           <div className="flex flex-wrap items-end gap-3">
             <div className="grid gap-1.5">
               <Label htmlFor={`${id}-day`}>{copy.holidayDate}</Label>
-              <DateField id={`${id}-day`} className="w-56" value={day} onChange={setDay} />
+              <DateField id={`${id}-day`} className="w-56" timeZone={timeZone} value={day} onChange={setDay} />
             </div>
             <Button
               type="button"

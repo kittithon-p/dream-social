@@ -24,6 +24,7 @@ export function ConfirmDialog({
   onConfirm,
   pending = false,
   destructive = true,
+  children,
 }: {
   open: boolean
   onOpenChange: (open: boolean) => void
@@ -33,6 +34,8 @@ export function ConfirmDialog({
   onConfirm: () => void
   pending?: boolean
   destructive?: boolean
+  /** What the question is about, when a sentence is not enough. */
+  children?: React.ReactNode
 }) {
   const { dict } = useI18n()
   return (
@@ -42,6 +45,7 @@ export function ConfirmDialog({
           <AlertDialogTitle>{title}</AlertDialogTitle>
           <AlertDialogDescription>{description}</AlertDialogDescription>
         </AlertDialogHeader>
+        {children}
         <AlertDialogFooter>
           <AlertDialogCancel disabled={pending}>{dict.common.cancel}</AlertDialogCancel>
           <Button type="button" variant={destructive ? 'destructive' : 'default'} onClick={onConfirm} disabled={pending} aria-busy={pending}>

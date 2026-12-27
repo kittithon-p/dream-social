@@ -39,8 +39,10 @@ export const seriesApi = {
     apiData(`${ws(w)}/posts/${enc(postId)}/series`, seriesSchema, { method: 'POST', body: versionId ? { ...body, version_id: versionId } : body }),
   forPost: (w: string, postId: string) => apiData(`${ws(w)}/series`, z.array(seriesSchema), { query: { post_id: postId } }),
   get: (w: string, id: string) => apiData(`${ws(w)}/series/${enc(id)}`, seriesSchema),
-  action: (w: string, id: string, action: 'pause' | 'resume' | 'stop' | 'update-content', cancelPosts = false) =>
-    apiData(`${ws(w)}/series/${enc(id)}/${action}`, seriesSchema, { method: 'POST', body: action === 'pause' || action === 'stop' ? { cancel_posts: cancelPosts } : undefined }),
+  action: (w: string, id: string, action: 'pause' | 'resume' | 'stop', cancelPosts = false) =>
+    apiData(`${ws(w)}/series/${enc(id)}/${action}`, seriesSchema, { method: 'POST', body: action === 'resume' ? undefined : { cancel_posts: cancelPosts } }),
+  /** `versionId` is the version of the source the person looked at; another current version is refused. */
+  updateContent: (w: string, id: string, versionId: string) => apiData(`${ws(w)}/series/${enc(id)}/update-content`, seriesSchema, { method: 'POST', body: { version_id: versionId } }),
 }
 
 export const seriesKey = (w: string, id: string) => ['workspaces', w, 'series', id] as const

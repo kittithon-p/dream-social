@@ -18,14 +18,16 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select'
 import { seriesApi, type SeriesPreview, type SeriesRule } from '@/lib/api/series'
+import { isVersionConflict } from '@/lib/composer/errors'
 import { formatDateTime, safeTimeZone } from '@/lib/datetime'
 import { errorMessage } from '@/lib/errors'
 import { usePost } from '@/lib/api/content-hooks'
 import { suggestedStart } from '@/lib/pages/series'
 
 interface Props {
-  open: boolean
-  onOpenChange: (open: boolean) => void
+  /** The version the person looked at when they asked, or null while closed; another current version is refused. */
+  versionId: string | null
+  onClose: () => void
   postId: string
   onCreated: (seriesId: string) => void
 }
@@ -34,19 +36,19 @@ interface Props {
 export function RepeatDialog(props: Props) {
   const { dict } = useI18n()
   return (
-    <Dialog open={props.open} onOpenChange={props.onOpenChange}>
+    <Dialog open={props.versionId !== null} onOpenChange={(open) => (open ? undefined : props.onClose())}>
       <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>{dict.series.repeatTitle}</DialogTitle>
           <DialogDescription>{dict.series.repeatHint}</DialogDescription>
         </DialogHeader>
-        {props.open ? <RepeatForm {...props} /> : null}
+        {props.versionId !== null ? <RepeatForm {...props} /> : null}
       </DialogContent>
     </Dialog>
   )
 }
 
-function RepeatForm({ postId, onOpenChange, onCreated }: Props) {
+function RepeatForm({ postId, versionId, onClose, onCreated }: Props) {
   const { dict, t, locale } = useI18n()
   const copy = dict.series
   const { workspaceId, brands } = useApp()
@@ -87,14 +89,20 @@ function RepeatForm({ postId, onOpenChange, onCreated }: Props) {
     onError: (e) => setError(errorMessage(e, dict)),
   })
   const create = useMutation({
-    mutationFn: () => seriesApi.create(workspaceId, postId, rule, post.data?.post.current_version_id),
+    mutationFn: () => seriesApi.create(workspaceId, postId, rule, versionId),
     onSuccess: async (series) => {
       toast.success(copy.created)
       await invalidate()
-      onOpenChange(false)
+      onClose()
       onCreated(series.id)
     },
-    onError: (e) => setError(errorMessage(e, dict)),
+    onError: (e) => {
+      if (!isVersionConflict(e)) return setError(errorMessage(e, dict))
+      // The new text has to be looked at before it is repeated.
+      onClose()
+      toast.error(errorMessage(e, dict))
+      void invalidate()
+    },
   })
   const ruleCodes = dict.ruleCodes as Record<string, string>
 
@@ -185,7 +193,7 @@ function RepeatForm({ postId, onOpenChange, onCreated }: Props) {
         </div>
       ) : null}
       <DialogFooter>
-        <Button type="button" variant="outline" onClick={() => onOpenChange(false)}>
+        <Button type="button" variant="outline" onClick={onClose}>
           <X aria-hidden />
           {dict.common.cancel}
         </Button>

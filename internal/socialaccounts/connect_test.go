@@ -136,6 +136,12 @@ func TestConnectLINEAndBluesky(t *testing.T) {
 	o.C.Do("POST", path+"line_oa", map[string]any{"brand_id": o.BrandA}).ExpectErr(422, "validation_failed")
 	o.C.Do("POST", path+"pinterest", body).ExpectErr(422, "manual_connect_not_supported")
 	o.C.Do("POST", path+"mastodon", body).ExpectErr(422, "manual_connect_not_supported")
+	archived := env.Brand(o.WS, "Archived", nil)
+	if _, err := env.Pool.Exec(context.Background(), "UPDATE brands SET status = 'archived' WHERE id = $1", archived); err != nil {
+		t.Fatal(err)
+	}
+	o.C.Do("POST", path+"line_oa", map[string]any{"brand_id": archived, "channel_id": "123", "channel_secret": lineSecret}).ExpectErr(409, "brand_inactive")
+	o.C.Do("POST", path+"mastodon/start", map[string]any{"brand_id": archived, "instance": "mastodon.example"}).ExpectErr(409, "brand_inactive")
 	other := env.NewOwner("other@example.com", nil)
 	o.C.Do("POST", path+"line_oa", map[string]any{"brand_id": other.BrandA, "channel_id": "1", "channel_secret": "x"}).ExpectErr(404, "not_found")
 	key := env.AsKey(o.WS, o.UserID, []string{"social_accounts.read", "social_accounts.manage"}, false)

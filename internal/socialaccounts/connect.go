@@ -154,7 +154,7 @@ func (s *Service) handleConnectManual(w http.ResponseWriter, r *http.Request) er
 	if err := v.Err(); err != nil {
 		return err
 	}
-	if _, err := loadBrand(r, s.q(), req.BrandID); err != nil {
+	if _, err := loadActiveBrand(r, s.q(), req.BrandID); err != nil {
 		return err
 	}
 	if err := s.limitConnect(ctx); err != nil {
@@ -168,7 +168,7 @@ func (s *Service) handleConnectManual(w http.ResponseWriter, r *http.Request) er
 	}
 	var out AccountDTO
 	err = db.InTx(ctx, s.Pool, func(q *store.Queries) error {
-		b, err := loadBrand(r, q, req.BrandID)
+		b, err := loadActiveBrand(r, q, req.BrandID)
 		if err != nil {
 			return err
 		}
@@ -221,7 +221,7 @@ func (s *Service) handleInstanceStart(w http.ResponseWriter, r *http.Request) er
 	if err := v.Err(); err != nil {
 		return err
 	}
-	if _, err := loadBrand(r, s.q(), req.BrandID); err != nil {
+	if _, err := loadActiveBrand(r, s.q(), req.BrandID); err != nil {
 		return err
 	}
 	if err := s.limitConnect(ctx); err != nil {

@@ -35,7 +35,7 @@ func MayPublishDirectly(ctx context.Context, q *store.Queries, post store.Post) 
 }
 
 // CheckSeen refuses to go on when the version the caller looked at is no longer the current one, so that nobody publishes a
-// text somebody else changed in the meantime. A request that names no version is not checked.
+// text somebody else changed in the meantime. A request that names no version is not checked, and releases nothing.
 func CheckSeen(post store.Post, seen *uuid.UUID) error {
 	if seen == nil || (post.CurrentVersionID != nil && *post.CurrentVersionID == *seen) {
 		return nil

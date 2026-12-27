@@ -32,7 +32,8 @@ export function RuleForm({ rule, onDone, onSecret }: { rule: Automation | null; 
   const accounts = useSocialAccounts(workspaceId, draft.brandId || undefined, can('social_accounts.read') && Boolean(draft.brandId))
   const webhooks = useQuery({ queryKey: ['workspaces', workspaceId, 'automation-webhooks'], queryFn: () => automationApi.webhooks(workspaceId), refetchOnWindowFocus: 'always' })
   const brandHooks = (webhooks.data ?? []).filter((hook) => hook.brand_id === draft.brandId)
-  const brandName = brands.find((brand) => brand.id === draft.brandId)?.name ?? ''
+  const brand = brands.find((entry) => entry.id === draft.brandId)
+  const brandName = brand?.name ?? ''
   const usesAi = draft.actions.some((action) => action.type === 'create_draft' && action.use_ai)
   const ai = useQuery({ queryKey: ['workspaces', workspaceId, 'ai', 'status'], queryFn: () => aiApi.status(workspaceId), enabled: usesAi && can('ai.use'), refetchOnWindowFocus: 'always' })
 
@@ -179,7 +180,7 @@ export function RuleForm({ rule, onDone, onSecret }: { rule: Automation | null; 
               ) : condition.field === 'time' ? (
                 <TimeField aria-label={copy.value} {...marked(`condition.${index}`)} value={condition.value ?? ''} onChange={(value) => setCondition(index, { ...condition, value })} />
               ) : condition.field === 'date' ? (
-                <DateField aria-label={copy.value} {...marked(`condition.${index}`)} value={condition.value ?? ''} onChange={(value) => setCondition(index, { ...condition, value })} />
+                <DateField aria-label={copy.value} timeZone={brand?.timezone} {...marked(`condition.${index}`)} value={condition.value ?? ''} onChange={(value) => setCondition(index, { ...condition, value })} />
               ) : (
                 <Input
                   aria-label={copy.value}

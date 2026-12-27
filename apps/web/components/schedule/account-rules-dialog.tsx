@@ -100,7 +100,7 @@ function RulesForm({ workspaceId, brandId, accountId, onOpenChange, schedule }: 
         <input type="checkbox" className="size-4 accent-[var(--primary)]" checked={value.block_expired_content} onChange={(event) => setValue({ ...value, block_expired_content: event.target.checked })} />
         {copy.blockExpired}
       </label>
-      <PeriodsEditor value={value} onChange={(periods) => setValue({ ...value, ...periods })} />
+      <PeriodsEditor value={value} timeZone={schedule.timezone} onChange={(periods) => setValue({ ...value, ...periods })} />
       <DialogFooter>
         {own ? (
           <Button type="button" variant="outline" disabled={busy} onClick={() => follow.mutate()}>

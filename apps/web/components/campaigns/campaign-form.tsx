@@ -4,7 +4,7 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Loader2 } from 'lucide-react'
 import { useMemo, useState } from 'react'
-import { Controller, useForm } from 'react-hook-form'
+import { Controller, useForm, useWatch } from 'react-hook-form'
 import { toast } from 'sonner'
 
 import { useApp } from '@/components/app/app-context'
@@ -43,6 +43,8 @@ export function CampaignForm({ campaign, onDone }: { campaign: Campaign | null; 
     },
   })
   const errors = formState.errors
+  const brandId = useWatch({ control: formControl, name: 'brand_id' })
+  const timeZone = brands.find((brand) => brand.id === brandId)?.timezone
 
   const save = useMutation({
     mutationFn: (values: CampaignFormValues) => {
@@ -99,10 +101,10 @@ export function CampaignForm({ campaign, onDone }: { campaign: Campaign | null; 
       </Field>
       <div className="grid gap-4 sm:grid-cols-2">
         <Field label={fields.startsOn} error={errors.starts_on?.message} optional>
-          {(control) => <Controller control={formControl} name="starts_on" render={({ field }) => <DateField {...control} value={field.value} onChange={field.onChange} />} />}
+          {(control) => <Controller control={formControl} name="starts_on" render={({ field }) => <DateField {...control} timeZone={timeZone} value={field.value} onChange={field.onChange} />} />}
         </Field>
         <Field label={fields.endsOn} error={errors.ends_on?.message} optional>
-          {(control) => <Controller control={formControl} name="ends_on" render={({ field }) => <DateField {...control} value={field.value} onChange={field.onChange} />} />}
+          {(control) => <Controller control={formControl} name="ends_on" render={({ field }) => <DateField {...control} timeZone={timeZone} value={field.value} onChange={field.onChange} />} />}
         </Field>
         <Field label={fields.status}>
           {(control) => (

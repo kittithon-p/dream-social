@@ -51,7 +51,8 @@ function PostList({ variant }: { variant: PostListVariant }) {
   const status = filter === 'all' ? LIST_STATUSES[variant].join(',') : filter
   const list = usePosts(workspaceId, { brand_id: selectedBrand?.id, status, q: q || undefined })
   const posts = useMemo(() => list.data?.pages.flatMap((page) => page.data) ?? [], [list.data])
-  const [selected, setSelected] = useState<ReadonlySet<string>>(new Set())
+  // Post → the version that was in the list when it was ticked: a text saved since then has not been seen.
+  const [selected, setSelected] = useState<ReadonlyMap<string, string>>(new Map())
   const [failures, setFailures] = useState<BulkResult[]>([])
   const outcome = useBulkOutcome()
   const invalidate = useInvalidateContent()
@@ -64,20 +65,20 @@ function PostList({ variant }: { variant: PostListVariant }) {
     const found = posts.find((post) => post.id === postId)
     return found ? postLabel(found, dict.postList.untitled) : dict.postList.untitled
   }
-  const toggle = (postId: string) =>
+  const toggle = (post: PostListItem) =>
     setSelected((current) => {
-      const next = new Set(current)
-      if (!next.delete(postId)) next.add(postId)
+      const next = new Map(current)
+      if (!next.delete(post.id)) next.set(post.id, post.current_version_id ?? '')
       return next
     })
   const schedule = useMutation({
     mutationFn: (mode: 'queue' | 'next_slot') => {
       const ids = chosen.slice(0, BULK_LIMIT)
-      const versions = Object.fromEntries(posts.flatMap((post) => (ids.includes(post.id) && post.current_version_id ? [[post.id, post.current_version_id]] : [])))
+      const versions = Object.fromEntries([...selected].filter(([id, version]) => ids.includes(id) && version))
       return bulkApi.schedule(workspaceId, ids, mode, versions)
     },
     onSuccess: async ({ results }) => {
-      setSelected(new Set())
+      setSelected(new Map())
       outcome(results, setFailures)
       await invalidate()
     },
@@ -125,7 +126,7 @@ function PostList({ variant }: { variant: PostListVariant }) {
         <div role="region" aria-label={t(dict.bulk.selected, { count: chosen.length })} className="sticky top-(--below-bar) z-10 flex flex-wrap items-center gap-2 rounded-md border border-primary/40 bg-card px-3 py-2 text-sm">
           <span className="me-auto font-medium">{t(dict.bulk.selected, { count: chosen.length })}</span>
           {chosen.length > BULK_LIMIT ? <span className="text-xs text-muted-foreground">{t(dict.bulk.limit, { max: BULK_LIMIT })}</span> : null}
-          <Button type="button" size="sm" variant="ghost" onClick={() => setSelected(new Set())}>
+          <Button type="button" size="sm" variant="ghost" onClick={() => setSelected(new Map())}>
             {dict.bulk.clear}
           </Button>
           <Button type="button" size="sm" variant="outline" disabled={schedule.isPending} onClick={() => schedule.mutate('next_slot')}>
@@ -163,7 +164,7 @@ function PostList({ variant }: { variant: PostListVariant }) {
                 links={links.get(post.id) ?? []}
                 onOpen={() => setOpenPost(post.id)}
                 checked={selected.has(post.id)}
-                onCheck={variant === 'drafts' && can('posts.schedule') && plannable(post.status) ? () => toggle(post.id) : undefined}
+                onCheck={variant === 'drafts' && can('posts.schedule') && plannable(post.status) ? () => toggle(post) : undefined}
               />
             ))}
           </ul>

@@ -102,12 +102,23 @@ function Candidates({ result }: { result: ConnectCallback }) {
   // A connected one stays with its brand. The server refuses it when this person may not see that brand, or when it is archived.
   const refusedFor = (candidate: Candidate) => {
     if (!candidate.already_connected) return null
-    if (!candidate.connected_brand_id) return dict.errors.codes.account_in_other_brand
     const brand = connectedTo(candidate)
-    return brand && brand.status !== 'active' ? `${t(copy.alreadyConnectedTo, { brand: brand.name })} · ${dict.statusReasons.brand_inactive}` : null
+    if (!brand) return dict.errors.codes.account_in_other_brand
+    return brand.status === 'active' ? null : inactive(brand.name)
+  }
+  const inactive = (brand: string) => `${t(copy.alreadyConnectedTo, { brand })} · ${dict.statusReasons.brand_inactive}`
+  // The account it may be the same as: it stays with its own brand, and only while that brand takes connections.
+  const matchOf = (candidate: Candidate) => {
+    if (!candidate.possibly_same_as) return null
+    const { brand_id: id } = candidate.possibly_same_as
+    const brand = brands.find((entry) => entry.id === id)
+    if (!brand) return { brand: null, refused: dict.errors.codes.account_in_other_brand }
+    return { brand, refused: brand.status === 'active' ? null : inactive(brand.name) }
   }
   const brandOf = (candidate: Candidate): string | null => {
     if (candidate.already_connected) return candidate.connected_brand_id ?? result.brand_id
+    const match = answers[candidate.external_account_id] === 'same' ? matchOf(candidate) : null
+    if (match) return match.refused === null ? (match.brand?.id ?? null) : null
     const id = chosenBrand[candidate.external_account_id] ?? result.brand_id
     // Archived since then, or closed to this person: another one has to be chosen.
     return active.some((brand) => brand.id === id) ? id : null
@@ -116,7 +127,8 @@ function Candidates({ result }: { result: ConnectCallback }) {
   const chosen = result.candidates.filter((candidate) => selected.includes(candidate.external_account_id) && refusedFor(candidate) === null)
   const full = chosen.length >= MAX_CONNECT
   const entries = chosen.map((candidate) => finishEntry(candidate, brandOf(candidate), answers[candidate.external_account_id]))
-  const unanswered = entries.some((entry) => entry === null)
+  // One refused for a moment can come back on top of a full choice, so the number is checked here too.
+  const sendable = chosen.length > 0 && chosen.length <= MAX_CONNECT && entries.every((entry) => entry !== null)
   const finish = useMutation({
     mutationFn: () =>
       contentApi.socialAccounts.connectFinish(result.workspace_id, result.provider, {
@@ -148,7 +160,7 @@ function Candidates({ result }: { result: ConnectCallback }) {
       className="space-y-4"
       onSubmit={(event) => {
         event.preventDefault()
-        if (chosen.length > 0 && !unanswered) finish.mutate(undefined, { onSuccess: showResult })
+        if (sendable) finish.mutate(undefined, { onSuccess: showResult })
       }}
     >
       <fieldset className="space-y-2">
@@ -162,6 +174,8 @@ function Candidates({ result }: { result: ConnectCallback }) {
             const refused = refusedFor(candidate)
             const home = connectedTo(candidate)
             const brandId = brandOf(candidate)
+            const match = matchOf(candidate)
+            const same = answers[candidate.external_account_id] === 'same'
             return (
               <li key={candidate.external_account_id} className="flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3 text-sm">
                 <label className="flex min-w-0 flex-1 basis-52 cursor-pointer items-center gap-3">
@@ -180,7 +194,8 @@ function Candidates({ result }: { result: ConnectCallback }) {
                     ) : null}
                   </span>
                 </label>
-                {picked && (active.length > 1 || brandId === null) && !candidate.already_connected ? (
+                {picked && same && match?.brand && match.refused === null ? <span className="text-xs text-muted-foreground">{t(copy.alreadyConnectedTo, { brand: match.brand.name })}</span> : null}
+                {picked && (active.length > 1 || brandId === null) && !candidate.already_connected && !same ? (
                   <NativeSelect size="sm" aria-label={t(copy.brandOf, { account: name })} value={brandId ?? ''} onChange={(event) => setChosenBrand((current) => ({ ...current, [candidate.external_account_id]: event.target.value }))}>
                     {brandId === null ? <NativeSelectOption value="">{dict.mediaPage.chooseBrand}</NativeSelectOption> : null}
                     {active.map((brand) => (
@@ -200,11 +215,13 @@ function Candidates({ result }: { result: ConnectCallback }) {
                           name={`same-${candidate.external_account_id}`}
                           className="mt-1 size-4 accent-[var(--primary)]"
                           checked={answers[candidate.external_account_id] === value}
+                          disabled={value === 'same' && match?.refused !== null}
                           onChange={() => setAnswers((current) => ({ ...current, [candidate.external_account_id]: value }))}
                         />
                         {copy.sameAnswers[value]}
                       </label>
                     ))}
+                    {match?.refused ? <p className="text-xs text-warning-subtle-foreground">{match.refused}</p> : null}
                   </fieldset>
                 ) : null}
               </li>
@@ -217,7 +234,7 @@ function Candidates({ result }: { result: ConnectCallback }) {
           <Rich template={copy.expires} values={{ time: <Time value={result.expires_at} /> }} />
         </p>
       ) : null}
-      <Button type="submit" disabled={chosen.length === 0 || finish.isPending || unanswered}>
+      <Button type="submit" disabled={!sendable || finish.isPending}>
         {finish.isPending ? <Loader2 className="animate-spin" aria-hidden /> : null}
         {finish.isPending ? copy.finishing : t(copy.finish, { count: chosen.length })}
       </Button>

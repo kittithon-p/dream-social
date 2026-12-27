@@ -55,7 +55,7 @@ func TestAPublisherNeedsNoApproval(t *testing.T) {
 			t.Fatalf("%s publish now = %+v", name, r)
 		}
 		at := time.Now().Add(5 * time.Hour).UTC().Truncate(time.Second)
-		if r := apitest.Data[posts.ScheduleResponse](c.Do("POST", postPath(o.WS, later.Post.ID, "/schedule"), map[string]any{"mode": "at", "at": at.Format(time.RFC3339)}).Expect(200)); r.PostStatus != "SCHEDULED" {
+		if r := apitest.Data[posts.ScheduleResponse](c.Do("POST", postPath(o.WS, later.Post.ID, "/schedule"), map[string]any{"mode": "at", "at": at.Format(time.RFC3339), "version_id": later.Version.ID}).Expect(200)); r.PostStatus != "SCHEDULED" {
 			t.Fatalf("%s schedule = %+v", name, r)
 		}
 		for _, p := range []createResp{now, later} {
@@ -90,11 +90,12 @@ func TestWithoutThePublishPermissionTheApprovalStays(t *testing.T) {
 	cr := pe.create(o.C, o.WS, map[string]any{"brand_id": o.BrandA, "caption": "Open house", "targets": []map[string]any{{"social_account_id": acct}}})
 	p := postPath(o.WS, cr.Post.ID, "")
 	editor, _ := pe.member(o, apitest.RoleEditor)
-	editor.Do("POST", p+"/schedule", map[string]any{"mode": "queue"}).ExpectErr(409, "approval_required")
-	editor.Do("POST", p+"/publish-now", nil).ExpectErr(403, "forbidden")
+	editor.Do("POST", p+"/schedule", map[string]any{"mode": "queue", "version_id": cr.Version.ID}).ExpectErr(409, "approval_required")
+	editor.Do("POST", p+"/publish-now", map[string]any{"version_id": cr.Version.ID}).ExpectErr(403, "forbidden")
 	bulk := apitest.Data[struct {
 		Results []posts.BulkResult `json:"results"`
-	}](editor.Do("POST", apitest.WS(o.WS, "/posts/bulk/schedule"), map[string]any{"post_ids": []uuid.UUID{cr.Post.ID}, "mode": "queue"}).Expect(200))
+	}](editor.Do("POST", apitest.WS(o.WS, "/posts/bulk/schedule"), map[string]any{"post_ids": []uuid.UUID{cr.Post.ID}, "mode": "queue",
+		"versions": map[string]any{cr.Post.ID.String(): cr.Version.ID}}).Expect(200))
 	if len(bulk.Results) != 1 || bulk.Results[0].OK || bulk.Results[0].Code != "approval_required" {
 		t.Fatalf("bulk = %+v", bulk)
 	}
@@ -105,7 +106,7 @@ func TestWithoutThePublishPermissionTheApprovalStays(t *testing.T) {
 	}
 	// The permission counts for the brands of the member only.
 	elsewhere, _ := pe.member(o, apitest.RoleManager, o.BrandB)
-	elsewhere.Do("POST", p+"/publish-now", nil).ExpectErr(404, "not_found")
+	elsewhere.Do("POST", p+"/publish-now", map[string]any{"version_id": cr.Version.ID}).ExpectErr(404, "not_found")
 	elsewhere.Do("POST", p+"/schedule", map[string]any{"mode": "queue"}).ExpectErr(404, "not_found")
 	if st, approved := pe.status(cr.Post.ID); st != "DRAFT" || approved != nil || len(pe.engine.calls) != 0 {
 		t.Fatalf("status=%s approved=%v engine=%v", st, approved, pe.engine.calls)
@@ -133,7 +134,7 @@ func TestAPublisherReleasesAWaitingOrRejectedPost(t *testing.T) {
 		editor.Do("POST", postPath(o.WS, p.Post.ID, "/submit"), nil).Expect(200)
 	}
 	reviewer.Do("POST", postPath(o.WS, rejected.Post.ID, "/reject"), map[string]any{"comment": "no"}).Expect(200)
-	o.C.Do("POST", postPath(o.WS, waiting.Post.ID, "/publish-now"), nil).Expect(200)
+	o.C.Do("POST", postPath(o.WS, waiting.Post.ID, "/publish-now"), map[string]any{"version_id": waiting.Version.ID}).Expect(200)
 	a := pe.approvals(o.C, o.WS, waiting.Post.ID)
 	if len(a.Requests) != 1 || a.Requests[0].Status != "approved" || a.Requests[0].LevelsApproved != 0 || a.History[len(a.History)-1].Action != "released" {
 		t.Fatalf("waiting = %+v", a)
@@ -142,7 +143,7 @@ func TestAPublisherReleasesAWaitingOrRejectedPost(t *testing.T) {
 		t.Fatalf("author notified %d times", n)
 	}
 	reviewer.Do("POST", postPath(o.WS, waiting.Post.ID, "/approve"), nil).ExpectErr(409, "no_pending_approval")
-	o.C.Do("POST", postPath(o.WS, rejected.Post.ID, "/schedule"), map[string]any{"mode": "queue"}).Expect(200)
+	o.C.Do("POST", postPath(o.WS, rejected.Post.ID, "/schedule"), map[string]any{"mode": "queue", "version_id": rejected.Version.ID}).Expect(200)
 	if a := pe.approvals(o.C, o.WS, rejected.Post.ID); len(a.Requests) != 2 || a.Requests[0].Status != "approved" || a.Requests[1].Status != "rejected" {
 		t.Fatalf("rejected = %+v", a.Requests)
 	}
@@ -160,15 +161,21 @@ func TestOnlyTheVersionSeenAndValidContentIsReleased(t *testing.T) {
 	old := map[string]any{"version_id": cr.Version.ID}
 	o.C.Do("POST", p+"/publish-now", old).ExpectErr(409, "version_conflict")
 	o.C.Do("POST", p+"/schedule", map[string]any{"mode": "queue", "version_id": cr.Version.ID}).ExpectErr(409, "version_conflict")
+	// Naming no version is no way around that: it asks for an approval, as it always did.
+	o.C.Do("POST", p+"/publish-now", nil).ExpectErr(409, "approval_required")
+	o.C.Do("POST", p+"/schedule", map[string]any{"mode": "queue"}).ExpectErr(409, "approval_required")
 	type bulk struct {
 		Results []posts.BulkResult `json:"results"`
+	}
+	if b := apitest.Data[bulk](o.C.Do("POST", apitest.WS(o.WS, "/posts/bulk/schedule"), map[string]any{"post_ids": []uuid.UUID{cr.Post.ID}, "mode": "queue"}).Expect(200)); b.Results[0].OK || b.Results[0].Code != "approval_required" {
+		t.Fatalf("bulk without versions = %+v", b)
 	}
 	b := apitest.Data[bulk](o.C.Do("POST", apitest.WS(o.WS, "/posts/bulk/schedule"), map[string]any{"post_ids": []uuid.UUID{cr.Post.ID}, "mode": "queue", "versions": map[string]any{cr.Post.ID.String(): cr.Version.ID}}).Expect(200))
 	if b.Results[0].OK || b.Results[0].Code != "version_conflict" {
 		t.Fatalf("bulk = %+v", b)
 	}
 	empty := pe.create(o.C, o.WS, map[string]any{"brand_id": o.BrandA, "caption": "No account chosen"})
-	o.C.Do("POST", postPath(o.WS, empty.Post.ID, "/publish-now"), nil).ExpectErr(422, "content_invalid")
+	o.C.Do("POST", postPath(o.WS, empty.Post.ID, "/publish-now"), map[string]any{"version_id": empty.Version.ID}).ExpectErr(422, "content_invalid")
 	if n := pe.scan("SELECT count(*) FROM approval_requests"); n != 0 || len(pe.engine.calls) != 0 {
 		t.Fatalf("requests=%d engine=%v", n, pe.engine.calls)
 	}
@@ -186,8 +193,8 @@ func TestEditingAScheduledPost(t *testing.T) {
 	editor, _ := pe.member(o, apitest.RoleEditor)
 	cr := pe.create(o.C, o.WS, map[string]any{"brand_id": o.BrandA, "caption": "One", "targets": []map[string]any{{"social_account_id": acct}}})
 	p := postPath(o.WS, cr.Post.ID, "")
-	queue := map[string]any{"mode": "queue"}
-	o.C.Do("POST", p+"/schedule", queue).Expect(200)
+	queue := func(v posts.VersionDTO) map[string]any { return map[string]any{"mode": "queue", "version_id": v.ID} }
+	o.C.Do("POST", p+"/schedule", queue(cr.Version)).Expect(200)
 	up := apitest.Data[updateResp](o.C.Do("PATCH", p, map[string]any{"caption": "Two"}).Expect(200))
 	if up.Post.Status != "DRAFT" || !up.ApprovalReset || up.Post.ApprovedVersionID != nil || pe.engine.called("cancel:content_edited") != 1 {
 		t.Fatalf("edit by a publisher = %+v engine=%v", up, pe.engine.calls)
@@ -195,12 +202,12 @@ func TestEditingAScheduledPost(t *testing.T) {
 	if n := pe.scan("SELECT count(*) FROM approval_requests WHERE status = 'pending'"); n != 0 {
 		t.Fatalf("a publisher's edit asked for %d approvals", n)
 	}
-	o.C.Do("POST", p+"/schedule", queue).Expect(200)
+	o.C.Do("POST", p+"/schedule", queue(up.Version)).Expect(200)
 	up = apitest.Data[updateResp](editor.Do("PATCH", p, map[string]any{"caption": "Three"}).Expect(200))
 	if up.Post.Status != "PENDING_REVIEW" {
 		t.Fatalf("edit by an editor = %+v", up.Post)
 	}
-	editor.Do("POST", p+"/schedule", queue).ExpectErr(409, "approval_required")
+	editor.Do("POST", p+"/schedule", queue(up.Version)).ExpectErr(409, "approval_required")
 	// Correcting a post that waits for a reviewer leaves it with the reviewer.
 	if up = apitest.Data[updateResp](o.C.Do("PATCH", p, map[string]any{"caption": "Four"}).Expect(200)); up.Post.Status != "PENDING_REVIEW" {
 		t.Fatalf("edit of a waiting post = %+v", up.Post)
@@ -210,7 +217,7 @@ func TestEditingAScheduledPost(t *testing.T) {
 	acct2 := pe.account(o.WS, auto, "mock", "Mock 2")
 	cr = pe.create(o.C, o.WS, map[string]any{"brand_id": auto, "caption": "One", "targets": []map[string]any{{"social_account_id": acct2}}})
 	p = postPath(o.WS, cr.Post.ID, "")
-	o.C.Do("POST", p+"/schedule", queue).Expect(200)
+	o.C.Do("POST", p+"/schedule", queue(cr.Version)).Expect(200)
 	if up = apitest.Data[updateResp](o.C.Do("PATCH", p, map[string]any{"caption": "Two"}).Expect(200)); up.Post.Status != "APPROVED" {
 		t.Fatalf("automatic policy = %+v", up.Post)
 	}
@@ -226,16 +233,17 @@ func TestAIAndKeysWithoutAPersonLooking(t *testing.T) {
 	scopes := []string{"posts.read", "posts.draft", "posts.schedule", "posts.publish"}
 	ai, key := pe.AsKey(o.WS, o.UserID, scopes, true), pe.AsKey(o.WS, o.UserID, scopes, false)
 	byPerson, byAI, byKey := pe.create(o.C, o.WS, body), pe.create(ai, o.WS, body), pe.create(key, o.WS, body)
+	seen := func(p createResp) map[string]any { return map[string]any{"version_id": p.Version.ID} }
 	for _, p := range []createResp{byPerson, byAI} {
-		ai.Do("POST", postPath(o.WS, p.Post.ID, "/publish-now"), nil).ExpectErr(409, "approval_required")
-		ai.Do("POST", postPath(o.WS, p.Post.ID, "/schedule"), map[string]any{"mode": "queue"}).ExpectErr(409, "approval_required")
+		ai.Do("POST", postPath(o.WS, p.Post.ID, "/publish-now"), seen(p)).ExpectErr(409, "approval_required")
+		ai.Do("POST", postPath(o.WS, p.Post.ID, "/schedule"), map[string]any{"mode": "queue", "version_id": p.Version.ID}).ExpectErr(409, "approval_required")
 	}
-	key.Do("POST", postPath(o.WS, byAI.Post.ID, "/publish-now"), nil).ExpectErr(409, "approval_required")
-	key.Do("POST", postPath(o.WS, byKey.Post.ID, "/publish-now"), nil).Expect(200)
+	key.Do("POST", postPath(o.WS, byAI.Post.ID, "/publish-now"), seen(byAI)).ExpectErr(409, "approval_required")
+	key.Do("POST", postPath(o.WS, byKey.Post.ID, "/publish-now"), seen(byKey)).Expect(200)
 	// The key cannot do more than its scopes or than the person who made it.
-	pe.AsKey(o.WS, o.UserID, []string{"posts.read", "posts.draft", "posts.schedule"}, false).Do("POST", postPath(o.WS, byPerson.Post.ID, "/schedule"), map[string]any{"mode": "queue"}).ExpectErr(409, "approval_required")
+	pe.AsKey(o.WS, o.UserID, []string{"posts.read", "posts.draft", "posts.schedule"}, false).Do("POST", postPath(o.WS, byPerson.Post.ID, "/schedule"), map[string]any{"mode": "queue", "version_id": byPerson.Version.ID}).ExpectErr(409, "approval_required")
 	_, editorID := pe.member(o, apitest.RoleEditor)
-	pe.AsKey(o.WS, editorID, scopes, false).Do("POST", postPath(o.WS, byPerson.Post.ID, "/publish-now"), nil).ExpectErr(403, "forbidden")
+	pe.AsKey(o.WS, editorID, scopes, false).Do("POST", postPath(o.WS, byPerson.Post.ID, "/publish-now"), seen(byPerson)).ExpectErr(403, "forbidden")
 	// A person who has looked at it decides, also about what an AI wrote.
-	o.C.Do("POST", postPath(o.WS, byAI.Post.ID, "/publish-now"), nil).Expect(200)
+	o.C.Do("POST", postPath(o.WS, byAI.Post.ID, "/publish-now"), seen(byAI)).Expect(200)
 }

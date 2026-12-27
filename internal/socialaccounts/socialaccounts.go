@@ -216,6 +216,15 @@ func loadBrand(r *http.Request, q *store.Queries, id uuid.UUID) (store.Brand, er
 	return b, err
 }
 
+// loadActiveBrand is loadBrand for a new connection: an archived brand takes none.
+func loadActiveBrand(r *http.Request, q *store.Queries, id uuid.UUID) (store.Brand, error) {
+	b, err := loadBrand(r, q, id)
+	if err == nil && b.Status != "active" {
+		return b, apiError(http.StatusConflict, "brand_inactive", nil)
+	}
+	return b, err
+}
+
 func userPtr(r *http.Request) *uuid.UUID {
 	if p := identity.PrincipalFrom(r.Context()); p != nil && p.UserID != uuid.Nil {
 		id := p.UserID
@@ -615,7 +624,7 @@ func (s *Service) handleCreateMock(w http.ResponseWriter, r *http.Request) error
 	}
 	var out store.SocialAccount
 	err := db.InTx(ctx, s.Pool, func(q *store.Queries) error {
-		b, err := loadBrand(r, q, req.BrandID)
+		b, err := loadActiveBrand(r, q, req.BrandID)
 		if err != nil {
 			return err
 		}

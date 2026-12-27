@@ -36,7 +36,8 @@ type scheduleRequest struct {
 	versionRequest
 }
 
-// versionRequest names the version the caller looked at; another current version is refused with version_conflict.
+// versionRequest names the version the caller looked at; another current version is refused with version_conflict, and
+// nothing is published without an approval unless it is named.
 type versionRequest struct {
 	VersionID *uuid.UUID `json:"version_id"`
 }
@@ -61,8 +62,8 @@ var schedulable = []string{"APPROVED", "SCHEDULED", "PAUSED", "CANCELLED", "FAIL
 var releasable = []string{"DRAFT", "PENDING_REVIEW", "REJECTED", "CANCELLED", "FAILED", "EXPIRED"}
 
 // readyToPublish checks the approval gate and re-validates content. The current version must be approved, unless the caller
-// may publish without an approval: then it is released in their name, which released reports. seen is the version the
-// caller looked at, when the request names it.
+// may publish without an approval and names the version they looked at (seen): then it is released in their name, which
+// released reports. A request that names none asks for an approval as before, so that no client publishes a text unread.
 func (s *Service) readyToPublish(ctx context.Context, q *store.Queries, post store.Post, seen *uuid.UUID) (v store.PostVersion, released bool, err error) {
 	if err := approval.CheckSeen(post, seen); err != nil {
 		return v, false, err
@@ -73,9 +74,12 @@ func (s *Service) readyToPublish(ctx context.Context, q *store.Queries, post sto
 				return v, false, err
 			}
 		}
-		if !released {
+		if !released || seen == nil {
 			e := codedError(http.StatusConflict, "approval_required", nil)
 			e.Details = map[string]string{"status": post.Status}
+			if released {
+				e.Details["version_id"] = "name the version to publish it without an approval"
+			}
 			return v, false, e
 		}
 	} else if !slices.Contains(schedulable, post.Status) {

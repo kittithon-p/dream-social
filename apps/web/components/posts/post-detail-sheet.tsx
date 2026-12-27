@@ -31,6 +31,7 @@ import { openApprovalRequest, stillPublished } from '@/lib/pages/post-review'
 
 import { OVERDUE_REASON, OverdueNotice } from './overdue-notice'
 import { CANCELLABLE_STATUSES, canSchedule, needsResendConfirmation, EDITABLE_STATUSES, postLabel, releaseNotice, SUBMITTABLE_STATUSES } from './post-labels'
+import { PostText } from './post-text'
 import { ResolveDialog } from './resolve-dialog'
 import { ContentIssueList } from './rule-violations'
 import { SeriesButtons } from '@/components/series/series-buttons'
@@ -78,6 +79,8 @@ export function PostDetailContent({ detail, onClose, page = false }: { detail: P
   const { post, version } = detail
   const brand = brands.find((entry) => entry.id === post.brand_id)
   const [scheduleOpen, setScheduleOpen] = useState(false)
+  // The version on the screen when a question was opened. The page may load a newer one behind it, which nobody has read.
+  const [seen, setSeen] = useState(version.id)
   const [confirm, setConfirm] = useState<'cancel' | 'delete' | 'publish' | null>(null)
   const [resolving, setResolving] = useState<PostTarget | null>(null)
   const [resending, setResending] = useState<PostTarget | null>(null)
@@ -139,7 +142,7 @@ export function PostDetailContent({ detail, onClose, page = false }: { detail: P
     onError,
   })
   const publishNow = useMutation({
-    mutationFn: () => contentApi.posts.publishNow(workspaceId, post.id, version.id),
+    mutationFn: () => contentApi.posts.publishNow(workspaceId, post.id, seen),
     onSuccess: async (result) => {
       setActionError(null)
       setConfirm(null)
@@ -195,6 +198,15 @@ export function PostDetailContent({ detail, onClose, page = false }: { detail: P
     },
     onError,
   })
+
+  const askPublish = () => {
+    setSeen(version.id)
+    setConfirm('publish')
+  }
+  const askSchedule = () => {
+    setSeen(version.id)
+    setScheduleOpen(true)
+  }
 
   const canDraft = can('posts.draft')
   const canPublish = can('posts.publish')
@@ -265,15 +277,15 @@ export function PostDetailContent({ detail, onClose, page = false }: { detail: P
             {dict.postDetail.actions.submit}
           </Button>
         ) : null}
-        <SeriesButtons postId={post.id} canCreate={can('posts.schedule')} />
+        <SeriesButtons postId={post.id} versionId={version.id} canCreate={can('posts.schedule')} />
         {canScheduleNow && !overdue ? (
-          <Button type="button" size="sm" onClick={() => setScheduleOpen(true)} disabled={busy}>
+          <Button type="button" size="sm" onClick={askSchedule} disabled={busy}>
             <CalendarClock aria-hidden />
             {isScheduled ? dict.postDetail.actions.reschedule : dict.postDetail.actions.schedule}
           </Button>
         ) : null}
         {canPublish && canSchedule(post, canPublish) && !overdue ? (
-          <Button type="button" size="sm" variant="destructive" onClick={() => setConfirm('publish')} disabled={busy}>
+          <Button type="button" size="sm" variant="destructive" onClick={askPublish} disabled={busy}>
             <Zap aria-hidden />
             {dict.composer.actions.publishNow}
           </Button>
@@ -308,8 +320,8 @@ export function PostDetailContent({ detail, onClose, page = false }: { detail: P
         <OverdueNotice
           text={codeText(dict.statusReasons, overdue.status_reason_code, overdue.status_reason_params, dict) ?? overdue.status_reason ?? dict.overdue.waiting}
           busy={busy}
-          onPublish={() => setConfirm('publish')}
-          onReschedule={() => setScheduleOpen(true)}
+          onPublish={askPublish}
+          onReschedule={askSchedule}
           onCancel={() => setConfirm('cancel')}
         />
       ) : null}
@@ -394,21 +406,7 @@ export function PostDetailContent({ detail, onClose, page = false }: { detail: P
         <Part id="pd-caption" className="text-sm font-medium">
           {dict.postDetail.caption}
         </Part>
-        <p className="rounded-md border border-border bg-muted/40 px-3 py-2 text-sm whitespace-pre-wrap">{version.caption || dict.composer.previewNoText}</p>
-        {version.media.length > 0 ? (
-          <ul className="flex flex-wrap gap-2">
-            {version.media.map((media) => (
-              <li key={`${media.media_asset_id}-${media.position}`} className="size-16 overflow-hidden rounded border border-border bg-muted">
-                {media.url && media.kind !== 'video' ? (
-                  // eslint-disable-next-line @next/next/no-img-element -- signed storage URLs are not optimisable by next/image
-                  <img src={media.url} alt={media.alt_text} className="size-full object-cover" />
-                ) : (
-                  <span className="flex size-full items-center justify-center text-xs text-muted-foreground">{media.kind}</span>
-                )}
-              </li>
-            ))}
-          </ul>
-        ) : null}
+        <PostText version={version} />
       </section>
 
       <ApprovalHistory postId={post.id} heading={Part} />
@@ -424,7 +422,7 @@ export function PostDetailContent({ detail, onClose, page = false }: { detail: P
         open={scheduleOpen}
         onOpenChange={setScheduleOpen}
         postId={post.id}
-        versionId={version.id}
+        versionId={seen}
         notice={notice}
         accountNames={accountNames}
         reschedule={isScheduled}
@@ -432,7 +430,7 @@ export function PostDetailContent({ detail, onClose, page = false }: { detail: P
       />
       <ConfirmDialog
         open={confirm === 'publish'}
-        onOpenChange={(open) => setConfirm(open ? 'publish' : null)}
+        onOpenChange={(open) => (open ? undefined : setConfirm(null))}
         title={dict.composer.publishConfirmTitle}
         description={[t(dict.composer.publishConfirmBody, { count: version.targets.length }), notice].filter(Boolean).join(' ')}
         confirmLabel={dict.composer.publishConfirm}
