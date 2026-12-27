@@ -420,7 +420,8 @@
     "upcoming": "{count, plural, other {公開待ち # 件}}",
     "noTime": "時刻未設定",
     "overdueNote": "1日以上遅れた投稿は、あなたの判断を待ちます。",
-    "brandArchivedPause": "ブランドがアーカイブされているため保留中です。"
+    "brandArchivedPause": "ブランドがアーカイブされているため保留中です。",
+    "resumeNeedsAllBrands": "再開できるのは、すべてのブランドにアクセスできる人だけです"
   },
   "approvalsPage": {
     "title": "承認",

@@ -420,7 +420,8 @@
     "upcoming": "{count, plural, other {# bài chờ đăng}}",
     "noTime": "Chưa đặt giờ",
     "overdueNote": "Bài trễ hơn một ngày sẽ chờ bạn quyết định.",
-    "brandArchivedPause": "Đang giữ vì thương hiệu đã lưu trữ."
+    "brandArchivedPause": "Đang giữ vì thương hiệu đã lưu trữ.",
+    "resumeNeedsAllBrands": "Chỉ người có quyền truy cập mọi thương hiệu mới tiếp tục được"
   },
   "approvalsPage": {
     "title": "Phê duyệt",

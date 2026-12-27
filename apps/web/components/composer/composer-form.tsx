@@ -119,7 +119,7 @@ function ComposerForm({ initialDetail, onCreated }: { initialDetail: PostDetail 
     if (initialDetail) return stateFromDetail(initialDetail, timeZone)
     const prefill = readPrefill()
     const empty = emptyComposerState(prefill?.brandId ?? selectedBrand?.id ?? '')
-    return prefill ? { ...empty, caption: prefill.caption, linkUrl: prefill.linkUrl } : empty
+    return prefill ? { ...empty, caption: prefill.caption, linkUrl: prefill.linkUrl, campaignId: prefill.campaignId ?? '' } : empty
   })
   // Used once: a later new post starts blank.
   useEffect(() => clearPrefill(), [])

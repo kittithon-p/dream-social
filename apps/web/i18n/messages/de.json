@@ -420,7 +420,8 @@
     "upcoming": "{count, plural, one {# Beitrag wartet} other {# Beiträge warten}}",
     "noTime": "Kein Zeitpunkt festgelegt",
     "overdueNote": "Beiträge, die mehr als einen Tag zu spät sind, warten auf Ihre Entscheidung.",
-    "brandArchivedPause": "Zurückgehalten, weil die Marke archiviert ist."
+    "brandArchivedPause": "Zurückgehalten, weil die Marke archiviert ist.",
+    "resumeNeedsAllBrands": "Nur wer Zugriff auf alle Marken hat, kann das fortsetzen"
   },
   "approvalsPage": {
     "title": "Freigaben",

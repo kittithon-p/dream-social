@@ -420,7 +420,8 @@
     "upcoming": "{count, plural, one {# post waiting} other {# posts waiting}}",
     "noTime": "No time set",
     "overdueNote": "Posts more than a day late will wait for your decision.",
-    "brandArchivedPause": "Held because the brand is archived."
+    "brandArchivedPause": "Held because the brand is archived.",
+    "resumeNeedsAllBrands": "Only someone with access to every brand can resume this"
   },
   "approvalsPage": {
     "title": "Approvals",

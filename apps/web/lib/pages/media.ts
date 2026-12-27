@@ -1,7 +1,7 @@
 import type { MediaUsage } from '@/lib/api/content-schemas'
 
 // Posts in the other states have either published the file or keep the server from deleting it.
-const UNPUBLISHED = ['DRAFT', 'PENDING_REVIEW', 'APPROVED', 'REJECTED', 'FAILED']
+const UNPUBLISHED = ['DRAFT', 'PENDING_REVIEW', 'APPROVED', 'REJECTED', 'FAILED', 'CANCELLED', 'EXPIRED']
 
 /** Titles of the posts that would lose the file when it is deleted, one per post. */
 export function unpublishedUses(rows: readonly MediaUsage[], untitled: string): string[] {

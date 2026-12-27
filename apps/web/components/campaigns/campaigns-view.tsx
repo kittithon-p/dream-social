@@ -178,9 +178,8 @@ function CampaignPostList({ campaign, onOpen }: { campaign: Campaign; onOpen: (p
   const posts = list.data.pages.flatMap((page) => page.data)
   if (posts.length === 0) {
     const writable = can('posts.draft') && brands.some((brand) => brand.id === campaign.brand_id && brand.status === 'active')
-    // The composer takes a brand from the hand-over, not a campaign.
     const write = () => {
-      storePrefill({ brandId: campaign.brand_id, caption: '', linkUrl: '' })
+      storePrefill({ brandId: campaign.brand_id, campaignId: campaign.id, caption: '', linkUrl: '' })
       router.push('/posts/new')
     }
     return (

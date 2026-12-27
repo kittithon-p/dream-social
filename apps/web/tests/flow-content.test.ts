@@ -38,6 +38,6 @@ describe('where a refused form is wrong', () => {
 describe('deleting a media file', () => {
   it('names each unpublished post once', () => {
     const row = (post_id: string, status: string, title = post_id) => ({ post_id, status, title, version_no: 1 })
-    expect(unpublishedUses([row('a', 'DRAFT'), row('a', 'DRAFT'), row('b', 'APPROVED', ''), row('c', 'PUBLISHED')], 'Untitled')).toEqual(['a', 'Untitled'])
+    expect(unpublishedUses([row('a', 'DRAFT'), row('a', 'DRAFT'), row('b', 'APPROVED', ''), row('c', 'PUBLISHED'), row('d', 'CANCELLED')], 'Untitled')).toEqual(['a', 'Untitled', 'd'])
   })
 })

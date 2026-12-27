@@ -420,7 +420,8 @@
     "upcoming": "{count, plural, other {# 条帖子等待发布}}",
     "noTime": "未设定时间",
     "overdueNote": "迟到超过一天的帖子会等待您决定。",
-    "brandArchivedPause": "因品牌已归档而暂缓。"
+    "brandArchivedPause": "因品牌已归档而暂缓。",
+    "resumeNeedsAllBrands": "只有能访问所有品牌的人才能恢复"
   },
   "approvalsPage": {
     "title": "审批",

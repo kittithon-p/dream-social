@@ -246,7 +246,7 @@ function PauseList({
             ) : null}
             {canControl && pause.brand_id === null && pause.social_account_id === null && !allBrands ? (
               <p id={`${pause.id}-why`} className="w-full text-xs text-muted-foreground">
-                {dict.queuePage.emergencyNeedsAllBrands}
+                {dict.queuePage.resumeNeedsAllBrands}
               </p>
             ) : null}
           </li>

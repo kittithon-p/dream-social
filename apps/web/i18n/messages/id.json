@@ -420,7 +420,8 @@
     "upcoming": "{count, plural, other {# postingan menunggu}}",
     "noTime": "Waktu belum ditentukan",
     "overdueNote": "Postingan yang terlambat lebih dari sehari akan menunggu keputusan Anda.",
-    "brandArchivedPause": "Ditahan karena merek diarsipkan."
+    "brandArchivedPause": "Ditahan karena merek diarsipkan.",
+    "resumeNeedsAllBrands": "Hanya orang dengan akses ke semua merek yang dapat melanjutkan ini"
   },
   "approvalsPage": {
     "title": "Persetujuan",

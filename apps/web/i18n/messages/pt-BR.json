@@ -420,7 +420,8 @@
     "upcoming": "{count, plural, one {# publicação aguardando} other {# publicações aguardando}}",
     "noTime": "Sem horário definido",
     "overdueNote": "Publicações com mais de um dia de atraso vão esperar sua decisão.",
-    "brandArchivedPause": "Retidas porque a marca está arquivada."
+    "brandArchivedPause": "Retidas porque a marca está arquivada.",
+    "resumeNeedsAllBrands": "Só quem tem acesso a todas as marcas pode retomar"
   },
   "approvalsPage": {
     "title": "Aprovações",

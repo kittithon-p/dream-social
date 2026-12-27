@@ -8,6 +8,8 @@ export interface ComposerPrefill {
   caption: string
   linkUrl: string
   brandId: string
+  /** Must belong to the brand. */
+  campaignId?: string
 }
 
 export function storePrefill(value: ComposerPrefill): void {
@@ -19,7 +21,7 @@ export function readPrefill(): ComposerPrefill | null {
   try {
     const value = JSON.parse(sessionStorage.getItem(KEY) ?? 'null') as Partial<ComposerPrefill> | null
     if (!value || typeof value.caption !== 'string' || typeof value.linkUrl !== 'string' || typeof value.brandId !== 'string') return null
-    return { caption: value.caption, linkUrl: value.linkUrl, brandId: value.brandId }
+    return { caption: value.caption, linkUrl: value.linkUrl, brandId: value.brandId, campaignId: typeof value.campaignId === 'string' ? value.campaignId : '' }
   } catch {
     return null
   }
