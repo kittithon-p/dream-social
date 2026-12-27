@@ -3,6 +3,7 @@
 import { PanelLeftClose, PanelLeftOpen } from 'lucide-react'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
+import { useEffect } from 'react'
 
 import { useBranding } from '@/components/providers/branding-provider'
 import { useI18n } from '@/components/providers/i18n-provider'
@@ -27,6 +28,9 @@ export function Sidebar() {
   const mobileOpen = useUiStore((state) => state.mobileNavOpen)
   const setMobileOpen = useUiStore((state) => state.setMobileNavOpen)
   const collapsed = isDesktop && collapsedPreference
+  const { workspaceId } = useApp()
+  // Creating or switching a workspace from the drawer ends the job the drawer was opened for.
+  useEffect(() => setMobileOpen(false), [workspaceId, setMobileOpen])
 
   return (
     <>
