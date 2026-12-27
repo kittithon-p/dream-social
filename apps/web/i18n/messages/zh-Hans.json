@@ -183,7 +183,8 @@
       "overwrite": "用我的内容覆盖"
     },
     "readOnly": "状态为“{status}”的帖子不能编辑。请复制，以此内容新建帖子。",
-    "approvalWillReset": "保存会生成新版本，并自动重新提交审批。已定的发布时间会取消，请在审批通过后重新定时。",
+    "approvalWillReset": "保存会生成新版本，需要重新审批。已定的发布时间会取消，请在审批通过后重新定时。",
+    "backToDraft": "已保存为草稿。之前的审批和已定的发布时间不再有效；请补全帖子后重新提交审批。",
     "actions": {
       "saveDraft": "保存草稿",
       "saving": "正在保存…",
@@ -2389,7 +2390,7 @@
     "isDefault": "默认使用此服务商",
     "enabled": "启用",
     "needNameAndModel": "请输入名称和至少一个模型。",
-    "badPrice": "价格必须是不小于 0 的数字。",
+    "badPrice": "价格必须是 0 到 100,000 之间的数字。",
     "needBaseUrl": "请输入服务器地址。",
     "saved": "服务商已保存",
     "deleted": "服务商已删除",

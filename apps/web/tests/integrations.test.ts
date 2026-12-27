@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { integrationSchema } from '@/lib/api/integrations'
-import { buildIntegration, isWebLink, signatureHeader } from '@/lib/pages/integrations'
+import { buildIntegration, integrationDetailField, isWebLink, signatureHeader } from '@/lib/pages/integrations'
 
 describe('buildIntegration', () => {
   it('requires the address and key for Ghost', () => {
@@ -26,6 +26,13 @@ describe('buildIntegration', () => {
 })
 
 describe('integration display', () => {
+  it('finds the field a refused setting belongs to', () => {
+    expect(integrationDetailField('google_sheets', 'config.range')).toBe('range')
+    expect(integrationDetailField('google_sheets', 'credentials')).toBe('service_account')
+    expect(integrationDetailField('google_sheets', 'config.account_ids')).toBeNull()
+    expect(integrationDetailField('rss', 'config.range')).toBeNull()
+  })
+
   it('names the signature header and refuses non-web links', () => {
     expect(signatureHeader('ghost')).toBe('X-Ghost-Signature')
     expect(signatureHeader('custom_cms')).toContain('X-DS-Signature')

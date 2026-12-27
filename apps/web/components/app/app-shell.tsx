@@ -13,7 +13,7 @@ import { redirectToLogin } from '@/lib/auth-redirect'
 import { queryKeys } from '@/lib/api/query-keys'
 import { unreadable } from '@/lib/api/query-state'
 import { accessState, hasPermission } from '@/lib/permissions'
-import { announceSession, watchSession } from '@/lib/session-signal'
+import { watchSession } from '@/lib/session-signal'
 import {
   resolveBrandSelection,
   resolveWorkspaceId,
@@ -55,7 +55,6 @@ function RedirectToLogin({ expired, label }: { expired: boolean; label: string }
 function useSessionWatch(userId: string | undefined) {
   useEffect(() => {
     if (!userId) return
-    announceSession(userId)
     return watchSession(userId, () => window.location.reload())
   }, [userId])
 }

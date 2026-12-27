@@ -30,11 +30,16 @@ describe('a refresh that failed', () => {
 })
 
 describe('the signed-in person', () => {
-  afterEach(() => vi.restoreAllMocks())
+  afterEach(() => {
+    vi.restoreAllMocks()
+    vi.unstubAllGlobals()
+  })
   const me = (id: string) => ({ user: { id }, workspaces: [] }) as unknown as Me
 
   it('takes everything along when somebody else signs in from another tab', async () => {
     const client = new QueryClient()
+    const told = vi.fn()
+    vi.stubGlobal('localStorage', { setItem: told })
     client.setQueryData(queryKeys.me, me('a'))
     client.setQueryData(queryKeys.sessions, ['a'])
     client.setQueryData(['workspaces', 'w'], 'a')
@@ -46,6 +51,7 @@ describe('the signed-in person', () => {
     expect(client.getQueryData(['workspaces', 'w'])).toBeUndefined()
     expect(client.getQueryData(queryKeys.sessions)).toBeUndefined()
     expect(client.getQueryData(queryKeys.me)).toBeDefined()
+    expect(told).toHaveBeenLastCalledWith('dream-social:session', 'b')
   })
 })
 

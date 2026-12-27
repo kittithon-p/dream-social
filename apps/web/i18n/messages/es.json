@@ -183,7 +183,8 @@
       "overwrite": "Sobrescribir con mi contenido"
     },
     "readOnly": "Las publicaciones en estado {status} no se pueden editar. Duplícala para crear una nueva con este contenido.",
-    "approvalWillReset": "Al guardar se crea una versión nueva que se envía de nuevo a aprobación automáticamente. La hora programada se cancela; vuelve a programar cuando esté aprobada.",
+    "approvalWillReset": "Al guardar se crea una versión nueva que debe aprobarse de nuevo. La hora programada se cancela; vuelve a programar cuando esté aprobada.",
+    "backToDraft": "Guardado como borrador. La aprobación anterior y la hora programada ya no valen; completa la publicación y envíala de nuevo a aprobación.",
     "actions": {
       "saveDraft": "Guardar borrador",
       "saving": "Guardando…",
@@ -2389,7 +2390,7 @@
     "isDefault": "Usar este proveedor por defecto",
     "enabled": "Activado",
     "needNameAndModel": "Escribe un nombre y al menos un modelo.",
-    "badPrice": "Los precios deben ser números de 0 o más.",
+    "badPrice": "Los precios deben ser números de 0 a 100.000.",
     "needBaseUrl": "Escribe la dirección del servidor.",
     "saved": "Proveedor guardado",
     "deleted": "Proveedor eliminado",

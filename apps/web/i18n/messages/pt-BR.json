@@ -183,7 +183,8 @@
       "overwrite": "Sobrescrever com o meu conteúdo"
     },
     "readOnly": "Publicações com status {status} não podem ser editadas. Duplique para criar uma nova com este conteúdo.",
-    "approvalWillReset": "Salvar cria uma nova versão, que é enviada de novo para aprovação automaticamente. O agendamento é cancelado; agende de novo depois da aprovação.",
+    "approvalWillReset": "Salvar cria uma nova versão, que precisa ser aprovada de novo. O agendamento é cancelado; agende de novo depois da aprovação.",
+    "backToDraft": "Salvo como rascunho. A aprovação anterior e o agendamento não valem mais; complete a publicação e envie de novo para aprovação.",
     "actions": {
       "saveDraft": "Salvar rascunho",
       "saving": "Salvando…",
@@ -2389,7 +2390,7 @@
     "isDefault": "Usar este provedor por padrão",
     "enabled": "Ativado",
     "needNameAndModel": "Informe um nome e pelo menos um modelo.",
-    "badPrice": "Os preços precisam ser números de 0 ou mais.",
+    "badPrice": "Os preços precisam ser números de 0 a 100.000.",
     "needBaseUrl": "Informe o endereço do servidor.",
     "saved": "Provedor salvo",
     "deleted": "Provedor excluído",

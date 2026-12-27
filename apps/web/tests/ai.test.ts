@@ -7,6 +7,8 @@ describe('AI helpers', () => {
   it('keeps an empty price unknown and 0 free', () => {
     expect(toModels([{ name: ' m ', input: '', output: '0' }, { name: '', input: '1', output: '1' }])).toEqual({ models: [{ name: 'm', output_usd_per_mtok: 0 }], invalid: false })
     expect(toModels([{ name: 'm', input: '-1', output: '' }]).invalid).toBe(true)
+    expect(toModels([{ name: 'm', input: '100000', output: '' }]).invalid).toBe(false)
+    expect(toModels([{ name: 'm', input: '', output: '100001' }]).invalid).toBe(true)
   })
 
   it('sends a key only when one was typed', () => {

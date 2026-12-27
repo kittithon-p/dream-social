@@ -14,11 +14,9 @@ import { Textarea } from '@/components/ui/textarea'
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select'
 import { INTEGRATION_TYPES, integrationsApi, type Integration, type IntegrationType } from '@/lib/api/integrations'
 import { useSocialAccounts } from '@/lib/api/content-hooks'
-import { validationDetails } from '@/lib/composer/errors'
-import { errorMessage } from '@/lib/errors'
-import { fieldText } from '@/lib/i18n/field-text'
-import { buildIntegration, fieldsFor, sheetConfig, type IntegrationField } from '@/lib/pages/integrations'
-import { focusFirstInvalid } from '@/lib/forms/focus-invalid'
+import { errorMessage, splitDetails } from '@/lib/errors'
+import { useRevealProblem } from '@/lib/hooks/use-reveal-problem'
+import { buildIntegration, fieldsFor, integrationDetailField, sheetConfig, type IntegrationField } from '@/lib/pages/integrations'
 
 export const integrationsKey = (workspaceId: string) => ['workspaces', workspaceId, 'integrations'] as const
 
@@ -40,8 +38,7 @@ export function IntegrationForm({ integration, onDone, onSecret }: { integration
   const [accountIds, setAccountIds] = useState<string[]>(() => sheetConfig(integration?.config ?? {}).account_ids ?? [])
   const accounts = useSocialAccounts(workspaceId, brandId || undefined, type === 'google_sheets' && can('social_accounts.read') && Boolean(brandId))
   const stored = () => ({ ...sheetConfig(integration?.config ?? {}), account_ids: accountIds })
-  const [errors, setErrors] = useState<Record<string, string>>({})
-  const [failure, setFailure] = useState<string | null>(null)
+  const [missing, setMissing] = useState<IntegrationField[]>([])
 
   const save = useMutation({
     // The response may hold a one-time secret: do not keep it in the mutation cache.
@@ -58,24 +55,24 @@ export function IntegrationForm({ integration, onDone, onSecret }: { integration
       await queryClient.invalidateQueries({ queryKey: integrationsKey(workspaceId) })
       onDone()
     },
-    onError: (error) => {
-      const details = Object.fromEntries(Object.entries(validationDetails(error)).map(([name, message]) => [name, fieldText(message, dict)]))
-      setErrors('credentials' in details ? { ...details, [type === 'ghost' ? 'admin_api_key' : 'app_password']: details.credentials ?? '' } : details)
-      setFailure(errorMessage(error, dict))
-    },
   })
+  const server = splitDetails(save.error, (key) => integrationDetailField(type, key), dict)
+  const errors: Partial<Record<string, string>> = missing.length > 0 ? Object.fromEntries(missing.map((name) => [name, dict.validation.required])) : server.fields
+  // A reason that belongs to no field stands above them all.
+  const failure = !save.isError || (Object.keys(server.fields).length > 0 && server.other.length === 0) ? null : [errorMessage(save.error, dict), ...server.other].join(' ')
+  const formRef = useRevealProblem(missing.length > 0 ? missing : null, save.error)
 
   return (
     <form
+      ref={formRef}
       noValidate
       className="grid gap-4"
       onSubmit={(event) => {
         event.preventDefault()
-        setFailure(null)
-        const { missing } = buildIntegration(type, values, integration !== null)
-        setErrors(Object.fromEntries(missing.map((name) => [name, dict.validation.required])))
-        if (missing.length === 0 && brandId) save.mutate()
-        else focusFirstInvalid(event.currentTarget)
+        save.reset()
+        const found = buildIntegration(type, values, integration !== null).missing
+        setMissing(found)
+        if (found.length === 0 && brandId) save.mutate()
       }}
     >
       <FormError message={failure} />

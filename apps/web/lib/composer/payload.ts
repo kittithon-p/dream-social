@@ -220,7 +220,14 @@ export function composerSignature(state: ComposerState): string {
   })
 }
 
-/** True when the composer holds anything worth saving. */
+/** True when two signatures differ in what gets approved. The title is only a name: the server keeps the approval and the schedule. */
+export function contentChanged(before: string, after: string): boolean {
+  const content = (signature: string) => JSON.stringify({ ...(JSON.parse(signature) as ComposerState), title: '' })
+  return content(before) !== content(after)
+}
+
+/** True when the composer holds anything worth saving, also a text for one platform only. */
 export function hasContent(state: ComposerState): boolean {
-  return Boolean(state.caption.trim() || state.title.trim() || state.media.length > 0 || state.linkUrl.trim())
+  const texts = [state.caption, state.title, state.firstComment, state.linkUrl]
+  return texts.some((text) => text.trim() !== '') || state.media.length > 0 || state.hashtags.length > 0 || Object.keys(compactOverrides(state.overrides)).length > 0
 }

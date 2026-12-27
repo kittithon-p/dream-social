@@ -1,5 +1,9 @@
 import type { AiModel, AiProviderInput, AiProviderType, AiUsageRow } from '@/lib/api/ai'
 
+/** Limits of the server (internal/ai/api.go). */
+const MAX_PRICE = 100_000
+export const MAX_MODELS = 50
+
 export interface ModelRow {
   name: string
   input: string
@@ -16,7 +20,7 @@ export function toModels(rows: readonly ModelRow[]): { models: AiModel[]; invali
   const price = (value: string) => {
     if (value.trim() === '') return undefined
     const number = Number(value)
-    if (!Number.isFinite(number) || number < 0) invalid = true
+    if (!Number.isFinite(number) || number < 0 || number > MAX_PRICE) invalid = true
     return number
   }
   const models = rows

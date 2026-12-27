@@ -4,7 +4,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Loader2 } from 'lucide-react'
 import Link from 'next/link'
 import { useParams, useRouter, useSearchParams } from 'next/navigation'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 import { toast } from 'sonner'
 
 import { Rich } from '@/lib/i18n/rich'
@@ -37,6 +37,7 @@ export function CallbackView() {
   const complete = Boolean(state) && Boolean(code || platformError)
   const copy = dict.oauthCallback
   const platform = providerLabel(provider)
+  const { workspaceId, workspaces, setWorkspace } = useApp()
 
   // The state is single use: never retry or refetch this request.
   const exchange = useQuery({
@@ -48,6 +49,13 @@ export function CallbackView() {
     refetchOnWindowFocus: false,
     refetchOnReconnect: false,
   })
+
+  // Another tab may have moved on to another workspace meanwhile: the brands here and the list afterwards are those of the connection.
+  const home = exchange.data?.workspace_id
+  const elsewhere = home !== undefined && home !== workspaceId && workspaces.some((workspace) => workspace.id === home)
+  useEffect(() => {
+    if (elsewhere) setWorkspace(home)
+  }, [elsewhere, home, setWorkspace])
 
   const back = (
     <Link href="/social-accounts" className={buttonVariants({ variant: 'outline', size: 'sm' })}>
@@ -62,7 +70,7 @@ export function CallbackView() {
         <p role="alert" className="text-sm text-destructive">
           {copy.missingParams}
         </p>
-      ) : exchange.isPending ? (
+      ) : exchange.isPending || elsewhere ? (
         <LoadingState label={t(copy.exchanging, { platform })} rows={3} />
       ) : exchange.isError ? (
         <div className="space-y-2">

@@ -1,7 +1,7 @@
 /** Holds who is signed in, and nothing after a sign-out. Writing it reaches every other open tab as a storage event. */
 const KEY = 'dream-social:session'
 
-/** Every page of a signed-in person tells it, so it covers each way of signing in, also through Google. */
+/** Told whenever the server has said who is signed in (fetchMe), so it covers each way of signing in and every page. */
 export function announceSession(userId: string | null): void {
   try {
     localStorage.setItem(KEY, userId ?? '')

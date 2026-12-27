@@ -183,7 +183,8 @@
       "overwrite": "Overwrite with my content"
     },
     "readOnly": "Posts with status {status} cannot be edited. Duplicate to start a new post from this content.",
-    "approvalWillReset": "Saving creates a new version and sends it for approval again by itself. A scheduled time is cancelled; schedule again once it is approved.",
+    "approvalWillReset": "Saving creates a new version that needs approval again. A scheduled time is cancelled; schedule again once it is approved.",
+    "backToDraft": "Saved as a draft. The earlier approval and any scheduled time no longer apply; complete the post and submit it for approval again.",
     "actions": {
       "saveDraft": "Save draft",
       "saving": "Saving…",
@@ -2389,7 +2390,7 @@
     "isDefault": "Use this provider by default",
     "enabled": "Enabled",
     "needNameAndModel": "Enter a name and at least one model.",
-    "badPrice": "Prices must be numbers of 0 or more.",
+    "badPrice": "Prices must be numbers from 0 to 100,000.",
     "needBaseUrl": "Enter the server address.",
     "saved": "Provider saved",
     "deleted": "Provider deleted",

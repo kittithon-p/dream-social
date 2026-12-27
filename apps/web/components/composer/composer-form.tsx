@@ -35,7 +35,7 @@ import { useCampaigns, useCapabilities, usePost, usePostApprovals, useSocialAcco
 import { CONTENT_KINDS, type ContentKind, type Post, type PostDetail, type PostVersion } from '@/lib/api/content-schemas'
 import { unreadable } from '@/lib/api/query-state'
 import { contentIssues, isEngineUnavailable, isVersionConflict, ruleViolations, validationDetails } from '@/lib/composer/errors'
-import { buildContentInput, commentStopsChoice, composerSignature, emptyComposerState, hasContent, stateFromDetail, withBrand, dropUnusableBrand, campaignIsGone, type ComposerMedia, type ComposerState } from '@/lib/composer/payload'
+import { buildContentInput, commentStopsChoice, composerSignature, contentChanged, emptyComposerState, hasContent, stateFromDetail, withBrand, dropUnusableBrand, campaignIsGone, type ComposerMedia, type ComposerState } from '@/lib/composer/payload'
 import { normalizeHashtags } from '@/lib/composer/render'
 import { formatDateTime, isBuddhistEraInput } from '@/lib/datetime'
 import { errorMessage } from '@/lib/errors'
@@ -172,6 +172,8 @@ function ComposerForm({ initialDetail, onCreated }: { initialDetail: PostDetail 
   const autosaveAllowed = !readOnly && !eraError && !brandsQuery.isLoading && (!saved || AUTOSAVE_STATUSES.has(status)) && Boolean(view.brandId)
   const signature = composerSignature(view)
   const dirty = saved ? signature !== saved.signature : hasContent(view)
+  // Only then does saving give up the approval and the scheduled time.
+  const givesUpApproval = saved !== null && resetOnEdit && contentChanged(saved.signature, signature)
 
   // Server-side validation preview (authoritative counts + capability issues).
   const previewBody = useMemo(() => buildContentInput(view, { accounts, timeZone, mode: 'create' }), [view, accounts, timeZone])
@@ -219,6 +221,9 @@ function ComposerForm({ initialDetail, onCreated }: { initialDetail: PostDetail 
         onCreated(result.post.id)
         router.replace(`/posts/new?post=${result.post.id}`, { scroll: false })
         if (!vars.silent) toast.success(dict.composer.created)
+      } else if (result.post.status === 'DRAFT' && vars.base && RESET_ON_EDIT_STATUSES.has(vars.base.post.status)) {
+        // Incomplete now, for example without an account: nobody was asked to approve it again.
+        toast.warning(dict.composer.backToDraft)
       } else if (result.requires_reschedule) {
         toast.warning(dict.composer.requiresReschedule)
       } else if (result.approval_reset) {
@@ -342,13 +347,13 @@ function ComposerForm({ initialDetail, onCreated }: { initialDetail: PostDetail 
 
   const doSave = () => {
     if (!validate(false)) return
-    if (resetOnEdit && dirty) setConfirm('save-reset')
+    if (givesUpApproval) setConfirm('save-reset')
     else save.mutate({ snapshot: view, base: saved })
   }
   const doSubmit = () => {
     if (!validate(true)) return
     // Like saving: a change gives up the approval and the scheduled time, so it is asked about first.
-    if (resetOnEdit && dirty) setConfirm('submit-reset')
+    if (givesUpApproval) setConfirm('submit-reset')
     else submit.mutate()
   }
 

@@ -183,7 +183,8 @@
       "overwrite": "Écraser avec mon contenu"
     },
     "readOnly": "Les publications à l’état {status} ne peuvent pas être modifiées. Dupliquez-la pour en créer une nouvelle avec ce contenu.",
-    "approvalWillReset": "L’enregistrement crée une nouvelle version, renvoyée automatiquement pour approbation. L’heure programmée est annulée ; reprogrammez après l’approbation.",
+    "approvalWillReset": "L’enregistrement crée une nouvelle version, qui doit être approuvée de nouveau. L’heure programmée est annulée ; reprogrammez après l’approbation.",
+    "backToDraft": "Enregistré comme brouillon. L’approbation précédente et l’heure programmée ne sont plus valables ; complétez la publication et envoyez-la de nouveau pour approbation.",
     "actions": {
       "saveDraft": "Enregistrer le brouillon",
       "saving": "Enregistrement…",
@@ -2389,7 +2390,7 @@
     "isDefault": "Utiliser ce fournisseur par défaut",
     "enabled": "Activé",
     "needNameAndModel": "Saisissez un nom et au moins un modèle.",
-    "badPrice": "Les prix doivent être des nombres supérieurs ou égaux à 0.",
+    "badPrice": "Les prix doivent être des nombres de 0 à 100 000.",
     "needBaseUrl": "Saisissez l’adresse du serveur.",
     "saved": "Fournisseur enregistré",
     "deleted": "Fournisseur supprimé",

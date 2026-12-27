@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { composerSignature, dropUnusableBrand, emptyComposerState, withBrand } from '@/lib/composer/payload'
+import { composerSignature, contentChanged, dropUnusableBrand, emptyComposerState, hasContent, withBrand } from '@/lib/composer/payload'
 
 describe('withBrand', () => {
   it('keeps a preselected brand after the first save, so the saved post is not seen as edited', () => {
@@ -37,5 +37,25 @@ describe('dropUnusableBrand', () => {
     const fromArticle = emptyComposerState('old')
     const sent = withBrand(dropUnusableBrand(fromArticle, ['b1']), undefined, 'b1')
     expect(composerSignature(withBrand(fromArticle, 'b1', 'b1'))).toBe(composerSignature(sent))
+  })
+})
+
+describe('what counts as a change', () => {
+  const post = { ...emptyComposerState('b1'), title: 'Name', caption: 'hello', accountIds: ['a'] }
+
+  it('keeps the approval when only the title differs, as the server does', () => {
+    const saved = composerSignature(post)
+    expect(contentChanged(saved, composerSignature({ ...post, title: 'Other' }))).toBe(false)
+    expect(contentChanged(saved, composerSignature({ ...post, caption: 'hello!' }))).toBe(true)
+    expect(contentChanged(saved, composerSignature({ ...post, accountIds: [] }))).toBe(true)
+  })
+
+  it('saves a post that has text for one platform only', () => {
+    const empty = emptyComposerState('b1')
+    expect(hasContent({ ...empty, accountIds: ['a'], campaignId: 'c' })).toBe(false)
+    expect(hasContent({ ...empty, overrides: { facebook: { caption: ' ' } } })).toBe(false)
+    expect(hasContent({ ...empty, overrides: { facebook: { caption: 'x' } } })).toBe(true)
+    expect(hasContent({ ...empty, overrides: { facebook: { first_comment: 'x' } } })).toBe(true)
+    expect(hasContent({ ...empty, firstComment: 'x' })).toBe(true)
   })
 })

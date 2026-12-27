@@ -14,7 +14,7 @@ import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select'
 import { AI_PROVIDER_TYPES, aiApi, type AiProvider, type AiProviderType } from '@/lib/api/ai'
 import { errorMessage, splitDetails } from '@/lib/errors'
 import { useRevealProblem } from '@/lib/hooks/use-reveal-problem'
-import { needsBaseUrl, providerBody, providerDetailField, providerProblem, toModelRows, toModels, type ModelRow } from '@/lib/pages/ai'
+import { MAX_MODELS, needsBaseUrl, providerBody, providerDetailField, providerProblem, toModelRows, toModels, type ModelRow } from '@/lib/pages/ai'
 
 export function ProviderForm({ provider, onDone }: { provider: AiProvider | null; onDone: () => void }) {
   const { dict } = useI18n()
@@ -109,7 +109,7 @@ export function ProviderForm({ provider, onDone }: { provider: AiProvider | null
           <div key={index} className="grid gap-2 rounded-md border border-border p-3 sm:grid-cols-[minmax(0,1fr)_7rem_7rem_auto] sm:items-end">
             <label className="grid gap-1 text-xs">
               {copy.modelName}
-              <Input {...marked(`model.${index}`)} value={row.name} spellCheck={false} onChange={(event) => setRow(index, { name: event.target.value })} />
+              <Input {...marked(`model.${index}`)} value={row.name} maxLength={100} spellCheck={false} onChange={(event) => setRow(index, { name: event.target.value })} />
               {reason(`model.${index}`)}
             </label>
             <label className="grid gap-1 text-xs">
@@ -127,7 +127,7 @@ export function ProviderForm({ provider, onDone }: { provider: AiProvider | null
             </Button>
           </div>
         ))}
-        <Button type="button" variant="outline" size="sm" className="justify-self-start" onClick={() => setRows((current) => [...current, { name: '', input: '', output: '' }])}>
+        <Button type="button" variant="outline" size="sm" className="justify-self-start" disabled={rows.length >= MAX_MODELS} onClick={() => setRows((current) => [...current, { name: '', input: '', output: '' }])}>
           <Plus aria-hidden />
           {copy.addModel}
         </Button>

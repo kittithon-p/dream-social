@@ -183,7 +183,8 @@
       "overwrite": "Ghi đè bằng nội dung của tôi"
     },
     "readOnly": "Không thể sửa bài ở trạng thái “{status}”. Hãy nhân bản để tạo bài mới từ nội dung này.",
-    "approvalWillReset": "Lưu sẽ tạo phiên bản mới và tự gửi duyệt lại. Lịch đã đặt bị hủy; hãy lên lịch lại sau khi được duyệt.",
+    "approvalWillReset": "Lưu sẽ tạo phiên bản mới cần được duyệt lại. Lịch đã đặt bị hủy; hãy lên lịch lại sau khi được duyệt.",
+    "backToDraft": "Đã lưu thành bản nháp. Lần duyệt trước và lịch đã đặt không còn hiệu lực; hãy hoàn thiện bài viết rồi gửi duyệt lại.",
     "actions": {
       "saveDraft": "Lưu nháp",
       "saving": "Đang lưu…",
@@ -2389,7 +2390,7 @@
     "isDefault": "Dùng nhà cung cấp này làm mặc định",
     "enabled": "Bật",
     "needNameAndModel": "Nhập tên và ít nhất một mô hình.",
-    "badPrice": "Giá phải là số từ 0 trở lên.",
+    "badPrice": "Giá phải là số từ 0 đến 100.000.",
     "needBaseUrl": "Nhập địa chỉ máy chủ.",
     "saved": "Đã lưu nhà cung cấp",
     "deleted": "Đã xóa nhà cung cấp",

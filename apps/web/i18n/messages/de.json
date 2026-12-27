@@ -183,7 +183,8 @@
       "overwrite": "Mit meinem Inhalt überschreiben"
     },
     "readOnly": "Beiträge im Status {status} können nicht bearbeitet werden. Duplizieren Sie ihn, um mit diesem Inhalt einen neuen zu erstellen.",
-    "approvalWillReset": "Beim Speichern entsteht eine neue Version, die automatisch erneut zur Freigabe geht. Eine geplante Zeit wird aufgehoben; planen Sie nach der Freigabe neu.",
+    "approvalWillReset": "Beim Speichern entsteht eine neue Version, die erneut freigegeben werden muss. Eine geplante Zeit wird aufgehoben; planen Sie nach der Freigabe neu.",
+    "backToDraft": "Als Entwurf gespeichert. Die frühere Freigabe und eine geplante Zeit gelten nicht mehr; vervollständigen Sie den Beitrag und reichen Sie ihn erneut zur Freigabe ein.",
     "actions": {
       "saveDraft": "Entwurf speichern",
       "saving": "Speichern…",
@@ -2389,7 +2390,7 @@
     "isDefault": "Diesen Anbieter standardmäßig verwenden",
     "enabled": "Aktiviert",
     "needNameAndModel": "Geben Sie einen Namen und mindestens ein Modell ein.",
-    "badPrice": "Preise müssen Zahlen ab 0 sein.",
+    "badPrice": "Preise müssen Zahlen von 0 bis 100.000 sein.",
     "needBaseUrl": "Geben Sie die Serveradresse ein.",
     "saved": "Anbieter gespeichert",
     "deleted": "Anbieter gelöscht",

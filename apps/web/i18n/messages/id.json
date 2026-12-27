@@ -183,7 +183,8 @@
       "overwrite": "Timpa dengan konten saya"
     },
     "readOnly": "Postingan berstatus {status} tidak bisa diedit. Duplikatkan untuk membuat postingan baru dari konten ini.",
-    "approvalWillReset": "Menyimpan akan membuat versi baru yang otomatis diajukan lagi untuk persetujuan. Jadwal dibatalkan; jadwalkan lagi setelah disetujui.",
+    "approvalWillReset": "Menyimpan akan membuat versi baru yang perlu disetujui lagi. Jadwal dibatalkan; jadwalkan lagi setelah disetujui.",
+    "backToDraft": "Disimpan sebagai draf. Persetujuan sebelumnya dan jadwal yang ada tidak berlaku lagi; lengkapi postingan lalu ajukan lagi untuk persetujuan.",
     "actions": {
       "saveDraft": "Simpan draf",
       "saving": "Menyimpan…",
@@ -2389,7 +2390,7 @@
     "isDefault": "Pakai penyedia ini sebagai bawaan",
     "enabled": "Aktif",
     "needNameAndModel": "Masukkan nama dan minimal satu model.",
-    "badPrice": "Harga harus angka 0 atau lebih.",
+    "badPrice": "Harga harus angka dari 0 sampai 100.000.",
     "needBaseUrl": "Masukkan alamat server.",
     "saved": "Penyedia disimpan",
     "deleted": "Penyedia dihapus",

@@ -56,6 +56,13 @@ export function buildIntegration(type: IntegrationType, values: Partial<Record<I
   return { body, missing }
 }
 
+/** The form field a server detail key is about; null when the form has none. */
+export function integrationDetailField(type: IntegrationType, key: string): IntegrationField | null {
+  if (key === 'credentials') return ({ ghost: 'admin_api_key', wordpress: 'app_password', google_sheets: 'service_account' } as const)[type as string] ?? null
+  const name = key.replace(/^config\./, '')
+  return fieldsFor(type).find((field) => field.name === name)?.name ?? null
+}
+
 /** Signature header the sender must set on webhook calls, per source type. */
 export function signatureHeader(type: string): string {
   return type === 'ghost' ? 'X-Ghost-Signature' : 'X-DS-Signature: t=<unix seconds>,v1=<hex HMAC-SHA256>'

@@ -13,6 +13,7 @@ import { Button, buttonVariants } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select'
 import { isApiError } from '@/lib/api/client'
+import { useMe } from '@/lib/api/hooks'
 import { oauthApi, type ConsentData, type ConsentWorkspace, type Decision, type ScopeOption } from '@/lib/api/oauth'
 import { unreadable } from '@/lib/api/query-state'
 import { redirectToLogin } from '@/lib/auth-redirect'
@@ -23,6 +24,8 @@ export function ConsentView() {
   const { dict } = useI18n()
   const search = useSearchParams()
   const params = useMemo(() => authorizeParams(search), [search])
+  // Signing in can lead straight here: the other tabs learn who it is now.
+  useMe()
   const query = useQuery({ queryKey: ['oauth-consent', params], queryFn: () => oauthApi.consent(params), retry: false, refetchOnWindowFocus: false })
   const expired = isApiError(query.error) && query.error.status === 401
   useEffect(() => {
