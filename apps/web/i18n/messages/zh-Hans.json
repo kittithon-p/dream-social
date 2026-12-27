@@ -531,7 +531,11 @@
     },
     "needsAttention": "需要处理",
     "purgeDays": "文件将在 {days, plural, other {# 天}}后被永久删除。",
-    "purgeHours": "文件将在 {hours, plural, other {# 小时}}后被永久删除。"
+    "purgeHours": "文件将在 {hours, plural, other {# 小时}}后被永久删除。",
+    "noMatches": "没有符合此搜索或筛选条件的文件",
+    "clearFilters": "清除搜索和筛选",
+    "emptyReadOnly": "团队为此品牌上传的文件会显示在这里。",
+    "unpublishedUse": "使用此文件（当前版本或早期版本）的未发布帖子：{posts}。"
   },
   "campaigns": {
     "title": "营销活动",
@@ -2388,7 +2392,9 @@
       "url": "链接",
       "forbidden_word": "品牌禁用词"
     },
-    "needInput": "请先在文案框中写些内容或给出要求。"
+    "needInput": "请先在文案框中写些内容或给出要求。",
+    "setUp": "设置模型服务商",
+    "askAdmin": "AI 写作尚未设置。请让管理员添加模型服务商。"
   },
   "automationPage": {
     "title": "自动化",
@@ -2542,7 +2548,9 @@
       "planned": "将会执行"
     },
     "attachPicture": "附上文章的图片",
-    "attachPictureHint": "该图片的版权可能属于他人。"
+    "attachPictureHint": "该图片的版权可能属于他人。",
+    "webhookFirst": "{brand} 还没有 webhook。请先在“发出的 webhook”中创建。",
+    "openWebhooks": "创建 webhook（新标签页）"
   },
   "permissions": {
     "workspace.read": "查看工作区",

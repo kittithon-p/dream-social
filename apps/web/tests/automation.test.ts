@@ -20,10 +20,10 @@ describe('automation rules', () => {
 
   it('finds what is missing before asking the server', () => {
     expect(ruleProblem(draft())).toBeNull()
-    expect(ruleProblem({ ...draft(), name: ' ' })).toBe('name')
-    expect(ruleProblem({ ...draft(), trigger: 'engagement_threshold' })).toBe('atLeast')
-    expect(ruleProblem({ ...draft(), conditions: [newCondition('tag')] })).toBe('condition')
+    expect(ruleProblem({ ...draft(), name: ' ' })?.problem).toBe('name')
+    expect(ruleProblem({ ...draft(), trigger: 'engagement_threshold' })?.problem).toBe('atLeast')
+    expect(ruleProblem({ ...draft(), conditions: [newCondition('tag')] })?.problem).toBe('condition')
     expect(ruleProblem({ ...draft(), conditions: [newCondition('media_available')] })).toBeNull()
-    expect(ruleProblem({ ...draft(), actions: [{ type: 'call_webhook' }] })).toBe('webhook')
+    expect(ruleProblem({ ...draft(), actions: [{ type: 'call_webhook' }] })?.problem).toBe('webhook')
   })
 })

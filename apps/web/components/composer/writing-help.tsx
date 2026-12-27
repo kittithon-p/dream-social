@@ -4,6 +4,7 @@ import { useMutation, useQuery } from '@tanstack/react-query'
 import { Check, Loader2, Sparkles, TriangleAlert } from 'lucide-react'
 import { useState } from 'react'
 
+import { AiSetupHint } from '@/components/ai/ai-setup-hint'
 import { useApp } from '@/components/app/app-context'
 import { Field, FormError } from '@/components/common/field'
 import { useI18n } from '@/components/providers/i18n-provider'
@@ -32,9 +33,9 @@ export function WritingHelp(props: Props) {
   const copy = dict.writingHelp
   const { workspaceId, can } = useApp()
   const [open, setOpen] = useState(false)
-  const status = useQuery({ queryKey: ['workspaces', workspaceId, 'ai', 'status'], queryFn: () => aiApi.status(workspaceId), enabled: can('ai.use') })
+  const status = useQuery({ queryKey: ['workspaces', workspaceId, 'ai', 'status'], queryFn: () => aiApi.status(workspaceId), enabled: can('ai.use'), refetchOnWindowFocus: 'always' })
   if (!can('ai.use') || !status.data) return null
-  if (!status.data.configured) return <p className="text-xs text-muted-foreground">{copy.notConfigured}</p>
+  if (!status.data.configured) return <AiSetupHint />
   return (
     <>
       <Button type="button" variant="outline" size="sm" disabled={!props.brandId} onClick={() => setOpen(true)}>

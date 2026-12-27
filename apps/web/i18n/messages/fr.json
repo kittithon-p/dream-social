@@ -531,7 +531,11 @@
     "needsAttention": "À vérifier",
     "purgeDays": "Le fichier est supprimé définitivement après {days, plural, one {# jour} other {# jours}}.",
     "purgeHours": "Le fichier est supprimé définitivement après {hours, plural, one {# heure} other {# heures}}.",
-    "chooseBrand": "Choisissez une marque"
+    "chooseBrand": "Choisissez une marque",
+    "noMatches": "Aucun fichier ne correspond à cette recherche ou à ce filtre",
+    "clearFilters": "Effacer la recherche et les filtres",
+    "emptyReadOnly": "Les fichiers que votre équipe importe pour cette marque apparaissent ici.",
+    "unpublishedUse": "Publications pas encore publiées qui utilisent ce fichier, actuellement ou dans une version antérieure : {posts}."
   },
   "campaigns": {
     "title": "Campagnes",
@@ -2388,7 +2392,9 @@
       "url": "Lien",
       "forbidden_word": "Mot évité par la marque"
     },
-    "needInput": "Écrivez d’abord quelque chose dans la légende ou donnez des consignes."
+    "needInput": "Écrivez d’abord quelque chose dans la légende ou donnez des consignes.",
+    "setUp": "Configurer un fournisseur de modèles",
+    "askAdmin": "La rédaction par IA n’est pas encore configurée. Demandez à un administrateur d’ajouter un fournisseur de modèles."
   },
   "automationPage": {
     "title": "Automatisation",
@@ -2542,7 +2548,9 @@
       "planned": "Serait fait"
     },
     "attachPicture": "Joindre l’image de l’article",
-    "attachPictureHint": "L’image peut appartenir à quelqu’un d’autre."
+    "attachPictureHint": "L’image peut appartenir à quelqu’un d’autre.",
+    "webhookFirst": "{brand} n’a pas encore de webhook. Créez-en d’abord un dans Webhooks sortants.",
+    "openWebhooks": "Créer un webhook (nouvel onglet)"
   },
   "permissions": {
     "workspace.read": "Voir l’espace de travail",

@@ -2,6 +2,7 @@
 
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { ChevronDown, FileText as FileTextIcon, Megaphone as MegaphoneIcon, Pencil, Plus, Trash2 } from 'lucide-react'
+import { useRouter } from 'next/navigation'
 import { useState } from 'react'
 import { toast } from 'sonner'
 
@@ -21,6 +22,7 @@ import { contentKeys } from '@/lib/api/content-keys'
 import type { Campaign } from '@/lib/api/content-schemas'
 import { formatPlainDate } from '@/lib/datetime'
 import { errorMessage } from '@/lib/errors'
+import { storePrefill } from '@/lib/pages/prefill'
 
 import { TemplatesPanel } from '@/components/templates/templates-panel'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
@@ -158,7 +160,7 @@ function CampaignPosts({ campaign, onClose }: { campaign: Campaign | null; onClo
             <DialogTitle dir="auto">{campaign?.name}</DialogTitle>
             <DialogDescription dir="auto" className="sr-only">{campaign?.name}</DialogDescription>
           </DialogHeader>
-          {campaign ? <CampaignPostList key={campaign.id} campaignId={campaign.id} onOpen={setOpenPost} /> : null}
+          {campaign ? <CampaignPostList key={campaign.id} campaign={campaign} onOpen={setOpenPost} /> : null}
         </DialogContent>
       </Dialog>
       <PostDetailSheet postId={openPost} onOpenChange={(open) => (open ? undefined : setOpenPost(null))} />
@@ -166,14 +168,36 @@ function CampaignPosts({ campaign, onClose }: { campaign: Campaign | null; onClo
   )
 }
 
-function CampaignPostList({ campaignId, onOpen }: { campaignId: string; onOpen: (postId: string) => void }) {
+function CampaignPostList({ campaign, onOpen }: { campaign: Campaign; onOpen: (postId: string) => void }) {
   const { dict } = useI18n()
-  const { workspaceId } = useApp()
-  const list = usePosts(workspaceId, { campaign_id: campaignId })
+  const { workspaceId, brands, can } = useApp()
+  const router = useRouter()
+  const list = usePosts(workspaceId, { campaign_id: campaign.id })
   if (list.isPending) return <LoadingState rows={3} />
   if (list.isError) return <ErrorState error={list.error} onRetry={() => void list.refetch()} />
   const posts = list.data.pages.flatMap((page) => page.data)
-  if (posts.length === 0) return <EmptyState icon={FileTextIcon} title={dict.campaigns.noPosts} />
+  if (posts.length === 0) {
+    const writable = can('posts.draft') && brands.some((brand) => brand.id === campaign.brand_id && brand.status === 'active')
+    // The composer takes a brand from the hand-over, not a campaign.
+    const write = () => {
+      storePrefill({ brandId: campaign.brand_id, caption: '', linkUrl: '' })
+      router.push('/posts/new')
+    }
+    return (
+      <EmptyState
+        icon={FileTextIcon}
+        title={dict.campaigns.noPosts}
+        action={
+          writable ? (
+            <Button type="button" size="sm" onClick={write}>
+              <Plus aria-hidden />
+              {dict.composer.title}
+            </Button>
+          ) : undefined
+        }
+      />
+    )
+  }
   return (
     <div className="space-y-3">
       <ul className="divide-y divide-border rounded-lg border border-border">

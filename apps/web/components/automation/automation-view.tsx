@@ -2,6 +2,7 @@
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { History, KeyRound, Pause, Pencil, Play, Plus, ScanEye, Trash2, Workflow as WorkflowIcon } from 'lucide-react'
+import { useRouter, useSearchParams } from 'next/navigation'
 import { useState } from 'react'
 import { toast } from 'sonner'
 
@@ -31,13 +32,14 @@ export function AutomationView() {
   const { dict } = useI18n()
   const copy = dict.automationPage
   const { can } = useApp()
+  const tab = useSearchParams().get('tab') === 'webhooks' ? 'webhooks' : 'rules'
   if (!can('automation.read')) return <ForbiddenState permission="automation.read" />
   return (
     <div className="space-y-6">
       <PageHeader title={copy.title} description={copy.subtitle} />
       <PlanNotice feature="automation" />
       {can('automation.manage') ? (
-        <Tabs defaultValue="rules">
+        <Tabs defaultValue={tab}>
           <TabsList>
             <TabsTrigger value="rules">{copy.tabs.rules}</TabsTrigger>
             <TabsTrigger value="webhooks">{copy.tabs.webhooks}</TabsTrigger>
@@ -64,6 +66,8 @@ function Rules() {
   const query = useQuery({ queryKey: ['workspaces', workspaceId, 'automations'], queryFn: () => automationApi.list(workspaceId) })
   const [editing, setEditing] = useState<Automation | 'new' | null>(null)
   const [secret, setSecret] = useState<Automation | null>(null)
+  const router = useRouter()
+  const historyId = useSearchParams().get('history')
   const rules = (query.data ?? []).filter((rule) => !selectedBrand || rule.brand_id === selectedBrand.id)
   return (
     <div className="space-y-4">
@@ -95,6 +99,8 @@ function Rules() {
           {editing ? <RuleForm rule={editing === 'new' ? null : editing} onDone={() => setEditing(null)} onSecret={setSecret} /> : null}
         </DialogContent>
       </Dialog>
+      {/* Opened from a notification about one rule, whatever brand is chosen above. */}
+      <RunsDialog rule={query.data?.find((rule) => rule.id === historyId) ?? null} onClose={() => router.replace('/automation')} />
       <SecretDialog value={secret ? { url: secret.webhook_path, secret: secret.webhook_secret } : null} onClose={() => setSecret(null)} />
     </div>
   )

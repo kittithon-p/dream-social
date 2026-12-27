@@ -531,7 +531,11 @@
     },
     "needsAttention": "対応が必要",
     "purgeDays": "ファイルは {days, plural, other {# 日}}後に完全に削除されます。",
-    "purgeHours": "ファイルは {hours, plural, other {# 時間}}後に完全に削除されます。"
+    "purgeHours": "ファイルは {hours, plural, other {# 時間}}後に完全に削除されます。",
+    "noMatches": "この検索や絞り込みに一致するファイルはありません",
+    "clearFilters": "検索と絞り込みを解除",
+    "emptyReadOnly": "チームがこのブランド用にアップロードしたファイルがここに表示されます。",
+    "unpublishedUse": "このファイルを現在または以前の版で使っている未公開の投稿: {posts}。"
   },
   "campaigns": {
     "title": "キャンペーン",
@@ -2388,7 +2392,9 @@
       "url": "リンク",
       "forbidden_word": "ブランドの禁止語"
     },
-    "needInput": "先にキャプション欄に何か書くか、指示を入力してください。"
+    "needInput": "先にキャプション欄に何か書くか、指示を入力してください。",
+    "setUp": "モデルのプロバイダーを設定",
+    "askAdmin": "AI による文章作成はまだ設定されていません。管理者にモデルのプロバイダーの追加を依頼してください。"
   },
   "automationPage": {
     "title": "自動化",
@@ -2542,7 +2548,9 @@
       "planned": "実行予定"
     },
     "attachPicture": "記事の画像を添付する",
-    "attachPictureHint": "画像は他者のものである可能性があります。"
+    "attachPictureHint": "画像は他者のものである可能性があります。",
+    "webhookFirst": "{brand} にはまだ webhook がありません。先に「送信 webhook」で作成してください。",
+    "openWebhooks": "webhook を作成（新しいタブ）"
   },
   "permissions": {
     "workspace.read": "ワークスペースの閲覧",

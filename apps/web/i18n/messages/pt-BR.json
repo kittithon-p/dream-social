@@ -531,7 +531,11 @@
     "needsAttention": "Precisa de atenção",
     "purgeDays": "O arquivo é removido definitivamente após {days, plural, one {# dia} other {# dias}}.",
     "purgeHours": "O arquivo é removido definitivamente após {hours, plural, one {# hora} other {# horas}}.",
-    "chooseBrand": "Escolha uma marca"
+    "chooseBrand": "Escolha uma marca",
+    "noMatches": "Nenhum arquivo corresponde a esta busca ou filtro",
+    "clearFilters": "Limpar busca e filtros",
+    "emptyReadOnly": "Os arquivos que sua equipe envia para esta marca aparecem aqui.",
+    "unpublishedUse": "Publicações ainda não publicadas que usam este arquivo, agora ou em uma versão anterior: {posts}."
   },
   "campaigns": {
     "title": "Campanhas",
@@ -2388,7 +2392,9 @@
       "url": "Link",
       "forbidden_word": "Palavra que a marca evita"
     },
-    "needInput": "Primeiro escreva algo na legenda ou dê instruções."
+    "needInput": "Primeiro escreva algo na legenda ou dê instruções.",
+    "setUp": "Configurar um provedor de modelos",
+    "askAdmin": "A escrita com IA ainda não foi configurada. Peça a um administrador para adicionar um provedor de modelos."
   },
   "automationPage": {
     "title": "Automação",
@@ -2542,7 +2548,9 @@
       "planned": "Faria"
     },
     "attachPicture": "Anexar a imagem do artigo",
-    "attachPictureHint": "A imagem pode pertencer a outra pessoa."
+    "attachPictureHint": "A imagem pode pertencer a outra pessoa.",
+    "webhookFirst": "{brand} ainda não tem webhook. Crie um primeiro em Webhooks de saída.",
+    "openWebhooks": "Criar um webhook (nova aba)"
   },
   "permissions": {
     "workspace.read": "Ver o espaço de trabalho",
