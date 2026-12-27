@@ -91,6 +91,22 @@ func TestTextPostAndReply(t *testing.T) {
 	}
 }
 
+// The renderer writes the link into the text: Threads makes the card from it, and must not get the link a second time.
+func TestALinkInTheTextIsNotSentTwice(t *testing.T) {
+	s, p := setup(t)
+	s.On("POST", "/v1.0/"+uid+"/threads", ids("c1"))
+	s.On("GET", "/v1.0/c1", status("FINISHED"))
+	s.On("POST", "/v1.0/"+uid+"/threads_publish", ids("m1"))
+	r := req(social.FormatText, "Hello\nhttps://sunnybooks.example/a", &pt.Checkpoints{})
+	r.LinkURL = "https://sunnybooks.example/a"
+	if _, err := p.Publish(context.Background(), cred(), r); err != nil {
+		t.Fatal(err)
+	}
+	f := s.Last("POST", "/v1.0/"+uid+"/threads").Form
+	pt.Equal(t, "text", f.Get("text"), "Hello\nhttps://sunnybooks.example/a")
+	pt.Equal(t, "link", f.Get("link_attachment"), "")
+}
+
 func TestCarouselResumeAndMediaForms(t *testing.T) {
 	s, p := setup(t)
 	s.On("POST", "/v1.0/"+uid+"/threads", func(w http.ResponseWriter, r pt.Request, _ int) {

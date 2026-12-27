@@ -11,8 +11,11 @@ import { usePostSeries } from '@/lib/api/series'
 import { RepeatDialog } from './repeat-dialog'
 import { SeriesDialog } from './series-dialog'
 
-/** On a post: repeat it, or open the series it belongs to. `versionId` is the version shown next to the buttons. */
-export function SeriesButtons({ postId, versionId, canCreate }: { postId: string; versionId: string; canCreate: boolean }) {
+/**
+ * On a post: repeat it, or open the series it belongs to. `versionId` is the version shown next to the buttons;
+ * `unread` while what it sends to each account is not on the screen yet.
+ */
+export function SeriesButtons({ postId, versionId, canCreate, unread }: { postId: string; versionId: string; canCreate: boolean; unread: boolean }) {
   const { dict } = useI18n()
   const { workspaceId } = useApp()
   const series = usePostSeries(workspaceId, postId)
@@ -22,7 +25,7 @@ export function SeriesButtons({ postId, versionId, canCreate }: { postId: string
   return (
     <>
       {canCreate ? (
-        <Button type="button" size="sm" variant="outline" onClick={() => setRepeat(versionId)}>
+        <Button type="button" size="sm" variant="outline" onClick={() => setRepeat(versionId)} disabled={unread}>
           <Repeat aria-hidden />
           {dict.series.repeat}
         </Button>

@@ -1,6 +1,6 @@
 'use client'
 
-import { useMutation } from '@tanstack/react-query'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { CalendarClock, ExternalLink, FileText as FileTextIcon, ListPlus, Pencil, RotateCw } from 'lucide-react'
 import Link from 'next/link'
 import { useCallback, useMemo, useState } from 'react'
@@ -17,10 +17,10 @@ import { SeriesMark } from '@/components/series/series-mark'
 import { useI18n } from '@/components/providers/i18n-provider'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { useCalendar, usePosts } from '@/lib/api/content-hooks'
-import { BULK_LIMIT, bulkApi, type BulkResult } from '@/lib/api/bulk'
+import { postPreviewQuery, useCalendar, usePosts } from '@/lib/api/content-hooks'
+import { BULK_LIMIT, bulkApi, RELEASE_LIMIT, type BulkResult } from '@/lib/api/bulk'
 import { contentApi } from '@/lib/api/content-endpoints'
-import type { PostListItem } from '@/lib/api/content-schemas'
+import type { PostDetail, PostListItem } from '@/lib/api/content-schemas'
 import { unreadable } from '@/lib/api/query-state'
 import { providerLabel } from '@/lib/composer/capabilities'
 import { errorMessage } from '@/lib/errors'
@@ -32,7 +32,17 @@ import { PostDetailSheet } from './post-detail-sheet'
 import { useInvalidateContent } from './use-content-invalidate'
 import { EDITABLE_STATUSES, postLabel } from './post-labels'
 import { LIST_STATUSES, publishedLinks, RETRYABLE_POST_STATUSES, type PostListVariant, type PublishedLink } from '@/lib/pages/post-list'
+import { ReleaseDrafts } from './release-drafts'
 import { BrandDot, ProviderMark, StatusBadge } from './status-badge'
+
+interface Plan {
+  /** Where the posts are: the answer may come after another workspace was chosen. */
+  workspaceId: string
+  mode: 'queue' | 'next_slot'
+  drafts: PostDetail[]
+  /** Post → the version that may go out. */
+  versions: Map<string, string>
+}
 
 export function PostListView({ variant }: { variant: PostListVariant }) {
   const { can } = useApp()
@@ -60,7 +70,8 @@ function PostList({ variant }: { variant: PostListVariant }) {
   const mayPublish = can('posts.publish')
   const plannable = useCallback((now: string) => now === 'APPROVED' || (mayPublish && now === 'DRAFT'), [mayPublish])
   // Posts that left the list, or were scheduled meanwhile, must not stay chosen.
-  const chosen = useMemo(() => posts.filter((post) => selected.has(post.id) && plannable(post.status)).map((post) => post.id), [posts, selected, plannable])
+  const chosen = useMemo(() => posts.filter((post) => selected.has(post.id) && plannable(post.status)), [posts, selected, plannable])
+  const limit = chosen.some((post) => post.status !== 'APPROVED') ? RELEASE_LIMIT : BULK_LIMIT
   const titleOf = (postId: string) => {
     const found = posts.find((post) => post.id === postId)
     return found ? postLabel(found, dict.postList.untitled) : dict.postList.untitled
@@ -71,19 +82,40 @@ function PostList({ variant }: { variant: PostListVariant }) {
       if (!next.delete(post.id)) next.set(post.id, post.current_version_id ?? '')
       return next
     })
-  const schedule = useMutation({
-    mutationFn: (mode: 'queue' | 'next_slot') => {
-      const ids = chosen.slice(0, BULK_LIMIT)
-      const versions = Object.fromEntries([...selected].filter(([id, version]) => ids.includes(id) && version))
-      return bulkApi.schedule(workspaceId, ids, mode, versions)
+  const queryClient = useQueryClient()
+  // What is about to be planned, with the drafts as they were read for the question: those versions go out, no later ones.
+  const [plan, setPlan] = useState<Plan | null>(null)
+  const prepare = useMutation({
+    mutationFn: async (mode: Plan['mode']): Promise<Plan> => {
+      const picked = chosen.slice(0, limit)
+      const drafts = await Promise.all(
+        picked
+          .filter((post) => post.status !== 'APPROVED')
+          .map(async ({ id }) => {
+            const detail = await contentApi.posts.get(workspaceId, id)
+            await queryClient.fetchQuery(postPreviewQuery(workspaceId, id, detail.version.id))
+            return detail
+          }),
+      )
+      const versions = new Map(picked.map((post) => [post.id, selected.get(post.id) ?? '']))
+      for (const { post, version } of drafts) versions.set(post.id, version.id)
+      return { workspaceId, mode, drafts, versions }
     },
+    onSuccess: (next) => (next.drafts.length > 0 ? setPlan(next) : schedule.mutate(next)),
+    onError: (error) => toast.error(errorMessage(error, dict)),
+  })
+  const schedule = useMutation({
+    mutationFn: ({ workspaceId, mode, versions }: Plan) => bulkApi.schedule(workspaceId, [...versions.keys()], mode, Object.fromEntries([...versions].filter(([, version]) => version))),
     onSuccess: async ({ results }) => {
+      setPlan(null)
       setSelected(new Map())
       outcome(results, setFailures)
       await invalidate()
     },
     onError: (error) => toast.error(errorMessage(error, dict)),
   })
+
+  const planning = prepare.isPending || schedule.isPending
 
   // One calendar request (last 100 days) supplies the public links of published rows.
   const [range] = useState(() => {
@@ -125,15 +157,15 @@ function PostList({ variant }: { variant: PostListVariant }) {
       {chosen.length > 0 ? (
         <div role="region" aria-label={t(dict.bulk.selected, { count: chosen.length })} className="sticky top-(--below-bar) z-10 flex flex-wrap items-center gap-2 rounded-md border border-primary/40 bg-card px-3 py-2 text-sm">
           <span className="me-auto font-medium">{t(dict.bulk.selected, { count: chosen.length })}</span>
-          {chosen.length > BULK_LIMIT ? <span className="text-xs text-muted-foreground">{t(dict.bulk.limit, { max: BULK_LIMIT })}</span> : null}
+          {chosen.length > limit ? <span className="text-xs text-muted-foreground">{t(dict.bulk.limit, { max: limit })}</span> : null}
           <Button type="button" size="sm" variant="ghost" onClick={() => setSelected(new Map())}>
             {dict.bulk.clear}
           </Button>
-          <Button type="button" size="sm" variant="outline" disabled={schedule.isPending} onClick={() => schedule.mutate('next_slot')}>
+          <Button type="button" size="sm" variant="outline" disabled={planning} onClick={() => prepare.mutate('next_slot')}>
             <CalendarClock aria-hidden />
             {dict.bulk.nextSlot}
           </Button>
-          <Button type="button" size="sm" disabled={schedule.isPending} onClick={() => schedule.mutate('queue')}>
+          <Button type="button" size="sm" disabled={planning} onClick={() => prepare.mutate('queue')}>
             <ListPlus aria-hidden />
             {dict.bulk.addToQueue}
           </Button>
@@ -176,6 +208,7 @@ function PostList({ variant }: { variant: PostListVariant }) {
         </>
       )}
       <PostDetailSheet postId={openPost} onOpenChange={(open) => (open ? undefined : setOpenPost(null))} />
+      <ReleaseDrafts drafts={plan?.workspaceId === workspaceId ? plan.drafts : []} confirmLabel={plan?.mode === 'next_slot' ? dict.bulk.nextSlot : dict.bulk.addToQueue} pending={schedule.isPending} onConfirm={() => plan && schedule.mutate(plan)} onClose={() => setPlan(null)} />
       <BulkFailures rows={failures} label={titleOf} onClose={() => setFailures([])} />
     </div>
   )

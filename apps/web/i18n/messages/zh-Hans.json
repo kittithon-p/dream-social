@@ -2981,7 +2981,9 @@
     "done": "{count, plural, other {已完成 # 篇帖子}}",
     "failedTitle": "{count, plural, other {# 篇帖子未更改}}",
     "failedBody": "其他帖子已处理。打开这些帖子查看需要做什么。",
-    "scheduleHelp": "“加入队列”按发布规则的间隔依次发布。“下一个空闲时间”使用每个账号的发布时间。"
+    "scheduleHelp": "“加入队列”按发布规则的间隔依次发布。“下一个空闲时间”使用每个账号的发布时间。",
+    "releaseTitle": "不经审批直接定时？",
+    "releaseBody": "还没有人审批过这些内容。每个账号将收到："
   },
   "resumeDialog": {
     "title": "恢复发布",

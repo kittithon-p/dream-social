@@ -1,0 +1,46 @@
+'use client'
+
+import { useQueries } from '@tanstack/react-query'
+
+import { useApp } from '@/components/app/app-context'
+import { ConfirmDialog } from '@/components/common/confirm-dialog'
+import { useI18n } from '@/components/providers/i18n-provider'
+import { postPreviewQuery } from '@/lib/api/content-hooks'
+import type { PostDetail } from '@/lib/api/content-schemas'
+
+import { postLabel } from './post-labels'
+import { VersionText } from './version-text'
+
+/** Drafts that go onto the schedule without an approval: whoever releases them reads what each account gets first. */
+export function ReleaseDrafts({ drafts, confirmLabel, pending, onConfirm, onClose }: { drafts: PostDetail[]; confirmLabel: string; pending: boolean; onConfirm: () => void; onClose: () => void }) {
+  const { dict } = useI18n()
+  const { workspaceId } = useApp()
+  const ready = useQueries({
+    queries: drafts.map(({ post, version }) => postPreviewQuery(workspaceId, post.id, version.id)),
+    combine: (previews) => previews.every((preview) => preview.data !== undefined),
+  })
+  return (
+    <ConfirmDialog
+      open={drafts.length > 0}
+      onOpenChange={(open) => (open ? undefined : onClose())}
+      title={dict.bulk.releaseTitle}
+      description={dict.bulk.releaseBody}
+      confirmLabel={confirmLabel}
+      onConfirm={onConfirm}
+      pending={pending}
+      ready={ready}
+      destructive={false}
+    >
+      <ul className="max-h-[50vh] space-y-4 overflow-y-auto">
+        {drafts.map(({ post, version }) => (
+          <li key={post.id} className="space-y-2">
+            <h3 dir="auto" className="text-sm font-semibold break-words">
+              {postLabel({ title: post.title, caption: version.caption }, dict.postList.untitled)}
+            </h3>
+            <VersionText postId={post.id} versionId={version.id} version={version} issues />
+          </li>
+        ))}
+      </ul>
+    </ConfirmDialog>
+  )
+}

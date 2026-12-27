@@ -13,17 +13,19 @@ func TestConditions(t *testing.T) {
 		c    Condition
 		want bool
 	}{
-		"tag":           {Condition{Field: "tag", Op: "has", Value: "promo"}, true},
-		"tag not":       {Condition{Field: "tag", Op: "has_not", Value: "promo"}, false},
-		"category":      {Condition{Field: "category", Op: "is", Value: "promo"}, false},
-		"thai keyword":  {Condition{Field: "keyword", Op: "contains", Value: "วันนี้"}, true},
-		"platform":      {Condition{Field: "platform", Op: "is_not", Value: "line"}, true},
-		"date":          {Condition{Field: "date", Op: "after", Value: "2027-01-01"}, true},
-		"weekday":       {Condition{Field: "date", Op: "weekday_is", Value: "1"}, true},
-		"time":          {Condition{Field: "time", Op: "before", Value: "10:00"}, false},
-		"budget":        {Condition{Field: "budget_remaining", Op: "at_least", Value: "10"}, false},
-		"any":           {Condition{Any: []Condition{{Field: "tag", Op: "has", Value: "x"}, {Field: "tag", Op: "has", Value: "news"}}}, true},
-		"unknown field": {Condition{Field: "nope", Op: "is", Value: "x"}, false},
+		"tag":             {Condition{Field: "tag", Op: "has", Value: "promo"}, true},
+		"tag not":         {Condition{Field: "tag", Op: "has_not", Value: "promo"}, false},
+		"category":        {Condition{Field: "category", Op: "is", Value: "promo"}, false},
+		"thai keyword":    {Condition{Field: "keyword", Op: "contains", Value: "วันนี้"}, true},
+		"platform":        {Condition{Field: "platform", Op: "is_not", Value: "line"}, true},
+		"date":            {Condition{Field: "date", Op: "after", Value: "2027-01-01"}, true},
+		"weekday":         {Condition{Field: "date", Op: "weekday_is", Value: "1"}, true},
+		"time":            {Condition{Field: "time", Op: "before", Value: "10:00"}, false},
+		"time, one digit": {Condition{Field: "time", Op: "before", Value: "9:30"}, false},
+		"time after":      {Condition{Field: "time", Op: "after", Value: "9:30"}, true},
+		"budget":          {Condition{Field: "budget_remaining", Op: "at_least", Value: "10"}, false},
+		"any":             {Condition{Any: []Condition{{Field: "tag", Op: "has", Value: "x"}, {Field: "tag", Op: "has", Value: "news"}}}, true},
+		"unknown field":   {Condition{Field: "nope", Op: "is", Value: "x"}, false},
 	} {
 		if got := holds(c.c, f); got != c.want {
 			t.Errorf("%s = %v", name, got)

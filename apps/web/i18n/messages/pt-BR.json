@@ -3054,7 +3054,9 @@
     "done": "{count, plural, one {# publicação concluída} other {# publicações concluídas}}",
     "failedTitle": "{count, plural, one {# publicação não foi alterada} other {# publicações não foram alteradas}}",
     "failedBody": "As outras foram tratadas. Abra estas para ver o que precisam.",
-    "scheduleHelp": "“Adicionar à fila” publica uma após a outra, com o intervalo das suas regras de publicação. “Próximos horários livres” usa os horários de publicação de cada conta."
+    "scheduleHelp": "“Adicionar à fila” publica uma após a outra, com o intervalo das suas regras de publicação. “Próximos horários livres” usa os horários de publicação de cada conta.",
+    "releaseTitle": "Agendar sem aprovação?",
+    "releaseBody": "Ninguém aprovou isto ainda. É isto que cada conta recebe:"
   },
   "resumeDialog": {
     "title": "Retomar a publicação",

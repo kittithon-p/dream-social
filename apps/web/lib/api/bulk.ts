@@ -20,11 +20,13 @@ export type ArticlePost = z.infer<typeof articlePostSchema>
 
 /** The server takes at most this many posts at once. */
 export const BULK_LIMIT = 100
+/** Drafts that skip the approval are read first: no more of them than somebody reads in one go. */
+export const RELEASE_LIMIT = 20
 
 const ws = (workspaceId: string) => `/workspaces/${encodeURIComponent(workspaceId)}`
 
 export const bulkApi = {
-  /** versions: post id → the version shown in the list. */
+  /** versions: post id → the version somebody read; without it only an approved post is scheduled. */
   schedule: (workspaceId: string, postIds: string[], mode: 'queue' | 'next_slot', versions: Record<string, string>) => apiData(`${ws(workspaceId)}/posts/bulk/schedule`, results, { method: 'POST', body: { post_ids: postIds, mode, versions }, idempotencyKey: newIdempotencyKey() }),
   cancel: (workspaceId: string, postIds: string[], reason?: string) => apiData(`${ws(workspaceId)}/posts/bulk/cancel`, results, { method: 'POST', body: { post_ids: postIds, ...(reason ? { reason } : {}) }, idempotencyKey: newIdempotencyKey() }),
   articlePosts: (workspaceId: string, articleId: string) =>

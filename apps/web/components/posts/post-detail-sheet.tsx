@@ -285,7 +285,7 @@ export function PostDetailContent({ detail, onClose, page = false }: { detail: P
             {dict.postDetail.actions.submit}
           </Button>
         ) : null}
-        <SeriesButtons postId={post.id} versionId={version.id} canCreate={can('posts.schedule')} />
+        <SeriesButtons postId={post.id} versionId={version.id} canCreate={can('posts.schedule')} unread={canPublish && preview.data === undefined} />
         {canScheduleNow && !overdue ? (
           <Button type="button" size="sm" onClick={askSchedule} disabled={busy || unread}>
             <CalendarClock aria-hidden />

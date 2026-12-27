@@ -2981,7 +2981,9 @@
     "done": "{count, plural, one {# post done} other {# posts done}}",
     "failedTitle": "{count, plural, one {# post was not changed} other {# posts were not changed}}",
     "failedBody": "The others were handled. Open these to see what they need.",
-    "scheduleHelp": "Add to queue publishes one after another, spaced by your posting rules. Next free times uses each account’s posting times."
+    "scheduleHelp": "Add to queue publishes one after another, spaced by your posting rules. Next free times uses each account’s posting times.",
+    "releaseTitle": "Schedule without an approval?",
+    "releaseBody": "Nobody has approved this yet. This is what each account gets:"
   },
   "resumeDialog": {
     "title": "Resume publishing",

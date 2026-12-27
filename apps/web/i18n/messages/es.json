@@ -3054,7 +3054,9 @@
     "done": "{count, plural, one {# publicación hecha} other {# publicaciones hechas}}",
     "failedTitle": "{count, plural, one {# publicación no se cambió} other {# publicaciones no se cambiaron}}",
     "failedBody": "Las demás se gestionaron. Ábrelas para ver qué necesitan.",
-    "scheduleHelp": "“Añadir a la cola” publica una tras otra, separadas según tus reglas de publicación. “Siguientes huecos libres” usa los horarios de publicación de cada cuenta."
+    "scheduleHelp": "“Añadir a la cola” publica una tras otra, separadas según tus reglas de publicación. “Siguientes huecos libres” usa los horarios de publicación de cada cuenta.",
+    "releaseTitle": "¿Programar sin aprobación?",
+    "releaseBody": "Nadie ha aprobado esto todavía. Esto es lo que recibe cada cuenta:"
   },
   "resumeDialog": {
     "title": "Reanudar la publicación",

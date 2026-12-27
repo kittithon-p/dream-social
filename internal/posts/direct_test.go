@@ -277,10 +277,15 @@ func TestTheHistoryOfAReleaseSurvivesARollback(t *testing.T) {
 	if history("approved") != 0 || history("commented") != 1 {
 		t.Fatalf("after the rollback: approved %d, commented %d", history("approved"), history("commented"))
 	}
+	// A person may write the same words: their comment stays a comment.
+	if _, err := pe.Pool.Exec(ctx, `INSERT INTO approval_history (workspace_id, approval_request_id, action, comment, actor_type, content_hash)
+		SELECT workspace_id, approval_request_id, 'commented', 'Released without an approval.', 'system', content_hash FROM approval_history LIMIT 1`); err != nil {
+		t.Fatal(err)
+	}
 	if _, err := db.MigrateUp(ctx, pe.Pool); err != nil {
 		t.Fatal(err)
 	}
-	if history("released") != 1 || history("commented") != 0 {
+	if history("released") != 1 || history("commented") != 1 {
 		t.Fatalf("after the update: released %d, commented %d", history("released"), history("commented"))
 	}
 }

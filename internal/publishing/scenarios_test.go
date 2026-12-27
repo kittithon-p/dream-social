@@ -1014,6 +1014,49 @@ func TestLostAnswerStaysUnknownUntilSettled(t *testing.T) {
 	})
 }
 
+// After an update that puts texts together differently, the platform's list is searched for a text that was never sent:
+// a missing post must not be sent again.
+func TestAMissingPostIsNotSentAgainWhenItsTextChanged(t *testing.T) {
+	for name, tc := range map[string]struct {
+		changed   bool
+		want      string
+		publishes int
+	}{"the same text": {false, StatusPublished, 2}, "another text": {true, StatusUnknown, 1}} {
+		t.Run(name, func(t *testing.T) {
+			stub := &stubProvider{key: social.Facebook, publishErr: &social.Error{Kind: social.Unknown, Code: "timeout", Message: "no response"},
+				reconcile: social.ReconcileResult{Definitive: true, Listed: true}}
+			e := newEnv(t, Options{RealPublishingEnabled: true, ReconcileSettle: time.Hour, ReconcileListedLimit: 24 * time.Hour}, stub)
+			acct := e.account(social.Facebook, "live")
+			if err := (KeyringCredentials{Keys: e.keys}).SaveCredential(e.ctx, e.q, e.f.WorkspaceID, acct.ID, "oauth2", social.Credential{AccessToken: "tok-123456"}); err != nil {
+				t.Fatal(err)
+			}
+			p := e.f.Post(t, e.spec(acct))
+			id := p.Targets[0].ID
+			e.publishNow(p)
+			e.process(id)
+			e.expectTarget(id, StatusUnknown)
+			if tc.changed {
+				e.f.Exec(t, "UPDATE publishing_attempts SET request_hash = '\\x01' WHERE publishing_job_id = (SELECT id FROM publishing_jobs WHERE post_target_id = $1)", id)
+			}
+			e.f.Exec(t, "UPDATE publishing_attempts SET started_at = started_at - interval '2 hours', finished_at = finished_at - interval '2 hours' WHERE publishing_job_id = (SELECT id FROM publishing_jobs WHERE post_target_id = $1)", id)
+			stub.mu.Lock()
+			stub.publishErr = nil
+			stub.mu.Unlock()
+			for range 4 {
+				if s := e.job(id).Status; s != JobRetryWait && s != JobQueued {
+					break
+				}
+				e.makeDue(id)
+				e.process(id)
+			}
+			e.expectTarget(id, tc.want)
+			if n, _ := stub.counts(); n != tc.publishes {
+				t.Fatalf("sent %d times, want %d", n, tc.publishes)
+			}
+		})
+	}
+}
+
 // A post found after a lost answer keeps the time it went out, not the time it was found.
 func TestAFoundPostKeepsItsOwnTime(t *testing.T) {
 	e := newEnv(t, Options{})

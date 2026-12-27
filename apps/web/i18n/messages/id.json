@@ -2981,7 +2981,9 @@
     "done": "{count, plural, other {# postingan selesai}}",
     "failedTitle": "{count, plural, other {# postingan tidak diubah}}",
     "failedBody": "Yang lain sudah diproses. Buka ini untuk melihat apa yang diperlukan.",
-    "scheduleHelp": "“Tambahkan ke antrean” menerbitkan satu per satu dengan jeda sesuai aturan publikasi. “Waktu kosong berikutnya” memakai jadwal posting setiap akun."
+    "scheduleHelp": "“Tambahkan ke antrean” menerbitkan satu per satu dengan jeda sesuai aturan publikasi. “Waktu kosong berikutnya” memakai jadwal posting setiap akun.",
+    "releaseTitle": "Jadwalkan tanpa persetujuan?",
+    "releaseBody": "Belum ada yang menyetujui ini. Inilah yang diterima setiap akun:"
   },
   "resumeDialog": {
     "title": "Lanjutkan penerbitan",

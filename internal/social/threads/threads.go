@@ -311,7 +311,8 @@ func (c *call) createContainer(ctx context.Context, capability string) (string, 
 	switch capability {
 	case "text":
 		form = url.Values{"media_type": {"TEXT"}}
-		if c.req.LinkURL != "" {
+		// A link in the text gets its card from Threads by itself.
+		if c.req.LinkURL != "" && !strings.Contains(c.req.Caption, c.req.LinkURL) {
 			form.Set("link_attachment", c.req.LinkURL)
 		}
 	case "carousel":

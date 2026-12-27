@@ -169,10 +169,15 @@ func holds(c Condition, f Facts) bool {
 		}
 		return strconv.Itoa(int(f.Now.Weekday())) == c.Value
 	case "time":
-		if c.Op == "before" {
-			return f.Now.Format("15:04") < c.Value
+		at, err := time.Parse("15:04", c.Value) // "9:30" is a valid value too
+		if err != nil {
+			return false
 		}
-		return f.Now.Format("15:04") > c.Value
+		now, want := f.Now.Hour()*60+f.Now.Minute(), at.Hour()*60+at.Minute()
+		if c.Op == "before" {
+			return now < want
+		}
+		return now > want
 	case "approval_status":
 		is = strings.EqualFold(f.ApprovalStatus, c.Value)
 	case "content_status":

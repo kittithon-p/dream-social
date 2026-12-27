@@ -281,7 +281,8 @@ const MINUTES = Array.from({ length: 60 }, (_, minute) => two(minute))
 export function TimeField({ id, value, onChange, className, disabled, 'aria-label': label, ...aria }: ControlProps & { disabled?: boolean }) {
   const { locale } = useI18n()
   const names = useMemo(() => fieldNames(locale), [locale])
-  const [hour = '', minute = ''] = value.split(':')
+  // An automation set up through the API may say 9:30.
+  const [hour = '', minute = ''] = value.split(':').map((part) => part && part.padStart(2, '0'))
   const list = (options: string[], chosen: string) => (
     <>
       {chosen ? null : <NativeSelectOption value="">--</NativeSelectOption>}

@@ -2981,7 +2981,9 @@
     "done": "{count, plural, other {Đã xử lý # bài}}",
     "failedTitle": "{count, plural, other {# bài không được thay đổi}}",
     "failedBody": "Các bài khác đã được xử lý. Mở những bài này để xem cần làm gì.",
-    "scheduleHelp": "“Thêm vào hàng đợi” đăng lần lượt, cách nhau theo quy tắc đăng bài. “Khung giờ trống tiếp theo” dùng giờ đăng của từng tài khoản."
+    "scheduleHelp": "“Thêm vào hàng đợi” đăng lần lượt, cách nhau theo quy tắc đăng bài. “Khung giờ trống tiếp theo” dùng giờ đăng của từng tài khoản.",
+    "releaseTitle": "Lên lịch mà không cần duyệt?",
+    "releaseBody": "Chưa ai duyệt nội dung này. Mỗi tài khoản sẽ nhận:"
   },
   "resumeDialog": {
     "title": "Tiếp tục đăng bài",

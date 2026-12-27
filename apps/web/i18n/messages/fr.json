@@ -3054,7 +3054,9 @@
     "done": "{count, plural, one {# publication traitée} other {# publications traitées}}",
     "failedTitle": "{count, plural, one {# publication n’a pas été modifiée} other {# publications n’ont pas été modifiées}}",
     "failedBody": "Les autres ont été traitées. Ouvrez celles-ci pour voir ce qu’elles demandent.",
-    "scheduleHelp": "« Ajouter à la file » publie l’une après l’autre, espacées selon vos règles de publication. « Prochains créneaux libres » utilise les créneaux de chaque compte."
+    "scheduleHelp": "« Ajouter à la file » publie l’une après l’autre, espacées selon vos règles de publication. « Prochains créneaux libres » utilise les créneaux de chaque compte.",
+    "releaseTitle": "Programmer sans approbation ?",
+    "releaseBody": "Personne n’a encore approuvé ce contenu. Voici ce que reçoit chaque compte :"
   },
   "resumeDialog": {
     "title": "Reprendre la publication",

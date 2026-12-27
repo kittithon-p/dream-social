@@ -1,6 +1,7 @@
 package publishing
 
 import (
+	"bytes"
 	"context"
 	"crypto/sha256"
 	"encoding/json"
@@ -60,6 +61,7 @@ type run struct {
 	cred      social.Credential
 	req       social.PublishRequest
 	media     []string // media kinds
+	assets    []string // the pictures and videos that belong to the request, also when they cannot be loaded
 	// failReason names why the request could not be built, when the cause is ours and has its own status reason.
 	failReason string
 	failParams map[string]any
@@ -623,6 +625,10 @@ func (e *Engine) loadMedia(ctx context.Context, q *store.Queries, r *run) ([]soc
 	if len(own) > 0 {
 		shared = own
 	}
+	r.assets = make([]string, len(shared))
+	for i, m := range shared {
+		r.assets[i] = m.MediaAssetID.String()
+	}
 	out := make([]social.Media, 0, len(shared))
 	for _, m := range shared {
 		switch m.AssetStatus {
@@ -701,14 +707,11 @@ func (e *Engine) previewURL(ctx context.Context, q *store.Queries, assetID uuid.
 	return u, nil
 }
 
-// RequestHash is the sha256 of the normalized provider payload (stored on the attempt to detect content drift).
-func RequestHash(provider string, req social.PublishRequest) []byte {
-	ids := make([]string, len(req.Media))
-	for i, m := range req.Media {
-		ids[i] = m.AssetID
-	}
-	raw, _ := json.Marshal(map[string]any{"provider": provider, "account": req.Account.ExternalAccountID, "format": req.Format, "caption": req.Caption,
-		"first_comment": req.FirstComment, "link": req.LinkURL, "media": ids, "options": req.Options})
+// requestHash is the sha256 of the normalized provider payload (stored on the attempt to detect content drift).
+func (r *run) requestHash() []byte {
+	req := r.req
+	raw, _ := json.Marshal(map[string]any{"provider": r.provider.Key(), "account": req.Account.ExternalAccountID, "format": req.Format, "caption": req.Caption,
+		"first_comment": req.FirstComment, "link": req.LinkURL, "media": append([]string{}, r.assets...), "options": req.Options})
 	sum := sha256.Sum256(raw)
 	return sum[:]
 }
@@ -739,7 +742,7 @@ func (e *Engine) writeAttempt(ctx context.Context, r *run) error {
 		state, _ := json.Marshal(r.req.PriorState)
 		a, err := q.CreateAttempt(ctx, store.CreateAttemptParams{WorkspaceID: job.WorkspaceID, PublishingJobID: job.ID, AttemptNo: no,
 			IdempotencyKey: fmt.Sprintf("%s-a%d", job.ProviderIdempotencyKey, no), WorkerID: e.opt.WorkerID, FencingToken: r.token,
-			RequestHash: RequestHash(r.provider.Key(), r.req), ProviderState: state})
+			RequestHash: r.requestHash(), ProviderState: state})
 		if err != nil {
 			return err
 		}
@@ -924,6 +927,11 @@ func (e *Engine) reconcile(ctx context.Context, r *run) error {
 	// Recent-post lists are short: long after the attempt a missing post may simply have dropped off (or been deleted
 	// by a person), so it is no reason to send again.
 	if err == nil && !res.Found && res.Listed && now.Sub(r.attempt.StartedAt) > e.opt.ReconcileListedLimit {
+		res = social.ReconcileResult{}
+	}
+	// The list was searched for the text as it is put together now. When that is not what the attempt sent (an update
+	// changed how a link or a hashtag is added), a missing post proves nothing.
+	if err == nil && !res.Found && res.Listed && len(r.attempt.RequestHash) > 0 && !bytes.Equal(r.attempt.RequestHash, r.requestHash()) {
 		res = social.ReconcileResult{}
 	}
 	switch {

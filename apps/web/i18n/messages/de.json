@@ -3054,7 +3054,9 @@
     "done": "{count, plural, one {# Beitrag erledigt} other {# Beiträge erledigt}}",
     "failedTitle": "{count, plural, one {# Beitrag wurde nicht geändert} other {# Beiträge wurden nicht geändert}}",
     "failedBody": "Die anderen wurden bearbeitet. Öffnen Sie diese, um zu sehen, was fehlt.",
-    "scheduleHelp": "„In die Warteschlange“ veröffentlicht nacheinander mit den Abständen Ihrer Veröffentlichungsregeln. „Nächste freie Zeiten“ nutzt die Veröffentlichungszeiten jedes Kontos."
+    "scheduleHelp": "„In die Warteschlange“ veröffentlicht nacheinander mit den Abständen Ihrer Veröffentlichungsregeln. „Nächste freie Zeiten“ nutzt die Veröffentlichungszeiten jedes Kontos.",
+    "releaseTitle": "Ohne Freigabe planen?",
+    "releaseBody": "Das hat noch niemand freigegeben. Das erhält jedes Konto:"
   },
   "resumeDialog": {
     "title": "Veröffentlichung fortsetzen",
