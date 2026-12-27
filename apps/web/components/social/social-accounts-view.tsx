@@ -85,7 +85,7 @@ function SocialAccounts() {
               <ul className="divide-y divide-border rounded-lg border border-border bg-card">
                 {group.accounts.map((account) => {
                   const reconnect = flow.ready(account.provider) ? reconnectOf(account, brands) : null
-                  return <AccountRow key={account.id} account={account} canManage={canManage} onReconnect={reconnect ? () => flow.start(account.provider, reconnect) : undefined} />
+                  return <AccountRow key={account.id} account={account} canManage={canManage} connecting={flow.pending} onReconnect={reconnect ? () => flow.start(account.provider, reconnect) : undefined} />
                 })}
               </ul>
             </section>
@@ -115,7 +115,7 @@ const HEALTH_TONE: Record<AccountStatus, 'success' | 'warning' | 'danger' | 'mut
   error: 'danger',
 }
 
-function AccountRow({ account, canManage, onReconnect }: { account: SocialAccount; canManage: boolean; onReconnect?: () => void }) {
+function AccountRow({ account, canManage, connecting, onReconnect }: { account: SocialAccount; canManage: boolean; connecting: boolean; onReconnect?: () => void }) {
   const { dict, t } = useI18n()
   const { workspaceId, brands, can } = useApp()
   const queryClient = useQueryClient()
@@ -127,7 +127,7 @@ function AccountRow({ account, canManage, onReconnect }: { account: SocialAccoun
   const broken = account.status === 'needs_reconnect' || account.status === 'error'
   const reconnectButton =
     canManage && onReconnect ? (
-      <Button type="button" size="xs" variant="outline" onClick={onReconnect}>
+      <Button type="button" size="xs" variant="outline" disabled={connecting} onClick={onReconnect}>
         <Plug aria-hidden />
         {dict.platformApps.reconnect}
       </Button>

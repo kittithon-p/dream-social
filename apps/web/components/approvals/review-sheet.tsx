@@ -59,7 +59,8 @@ function ReviewContent({ request, detail, onClose }: { request: ApprovalRequest;
   const invalidate = useInvalidateContent()
   const refusalId = useId()
   const approvals = usePostApprovals(workspaceId, request.post_id)
-  const history = approvals.data?.history
+  // After a failed refresh the older history may miss an approval given from another tab.
+  const history = approvals.isError ? undefined : approvals.data?.history
   const refusal = history ? approvalRefusal(request, history, user.id) : null
   const [comment, setComment] = useState('')
   const [commentError, setCommentError] = useState<string>()
@@ -204,7 +205,7 @@ function ReviewContent({ request, detail, onClose }: { request: ApprovalRequest;
           <Field label={dict.approvalsPage.comment} hint={dict.approvalsPage.commentHint} error={commentError}>
             {(control) => <Textarea {...control} value={comment} maxLength={4000} onChange={(event) => setComment(event.target.value)} />}
           </Field>
-          {unreadable(approvals) ? <ErrorState compact error={approvals.error} onRetry={() => void approvals.refetch()} /> : null}
+          {approvals.isError ? <ErrorState compact error={approvals.error} onRetry={() => void approvals.refetch()} /> : null}
           {refusal ? (
             <p id={refusalId} className="text-muted-foreground">
               {dict.errors.codes[refusal]}

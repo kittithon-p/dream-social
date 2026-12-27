@@ -62,7 +62,7 @@ describe('campaignIsGone', () => {
 
 describe('brandToShow', () => {
   it('leaves a list that shows the new account alone, and otherwise goes where the account is', () => {
-    expect(brandToShow(null, ['b'])).toBeNull()
+    expect(brandToShow('all', ['b'])).toBeNull()
     expect(brandToShow('a', ['a', 'b'])).toBeNull()
     expect(brandToShow('a', ['b', 'b'])).toBe('b')
     expect(brandToShow('a', ['b', 'c'])).toBe('all')

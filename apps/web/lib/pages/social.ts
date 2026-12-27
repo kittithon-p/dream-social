@@ -69,10 +69,13 @@ export function reconnectOf(
   return { brandId: account.brand_id, name: account.username ? atHandle(account.username) : account.display_name }
 }
 
+/** Every request that starts or makes a connection. */
+export const CONNECT_MUTATION = ['social-connect'] as const
+
 /** The brand filter to switch to so that a new account is seen in the list, or null when the list shows it already. */
-export function brandToShow(selected: string | null, connected: readonly string[]): BrandSelection | null {
+export function brandToShow(selected: BrandSelection, connected: readonly string[]): BrandSelection | null {
   const [first] = connected
-  if (selected === null || first === undefined || connected.includes(selected)) return null
+  if (selected === ALL_BRANDS || first === undefined || connected.includes(selected)) return null
   return connected.every((brand) => brand === first) ? first : ALL_BRANDS
 }
 

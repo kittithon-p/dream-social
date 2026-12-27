@@ -542,7 +542,7 @@ function ComposerForm({ initialDetail, onCreated }: { initialDetail: PostDetail 
                   <NativeSelectOption value="">{dict.composer.noCampaign}</NativeSelectOption>
                   {/* Shown as chosen, so that another choice, also the empty one, is a change. */}
                   {view.campaignId && !campaigns.data?.some((campaign) => campaign.id === view.campaignId) ? (
-                    <NativeSelectOption value={view.campaignId}>{campaignGone ? dict.composer.deletedCampaign : dict.common.loading}</NativeSelectOption>
+                    <NativeSelectOption value={view.campaignId}>{campaignGone ? dict.composer.deletedCampaign : campaigns.isError ? dict.states.errorTitle : dict.common.loading}</NativeSelectOption>
                   ) : null}
                   {(campaigns.data ?? [])
                     .filter((campaign) => campaign.status !== 'archived' || campaign.id === view.campaignId)
@@ -554,6 +554,7 @@ function ComposerForm({ initialDetail, onCreated }: { initialDetail: PostDetail 
                 </NativeSelect>
               )}
             </Field>
+            {unreadable(campaigns) ? <ErrorState compact error={campaigns.error} onRetry={() => void campaigns.refetch()} /> : null}
             <LinkSection state={view} providers={providers} campaignUtm={campaignUtm} onPatch={patch} disabled={readOnly} linkError={fieldError('linkUrl') ?? fieldError('link_url')} />
           </Section>
 

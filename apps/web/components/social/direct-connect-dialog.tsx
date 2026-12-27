@@ -2,7 +2,7 @@
 
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Loader2 } from 'lucide-react'
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
 
 import { useApp } from '@/components/app/app-context'
@@ -18,7 +18,8 @@ import { providerLabel } from '@/lib/composer/capabilities'
 import { validationDetails } from '@/lib/composer/errors'
 import { fieldText } from '@/lib/i18n/field-text'
 import { errorMessage } from '@/lib/errors'
-import { brandToShow, DIRECT_CONNECT_FIELDS, isSafeAuthorizeUrl, missingFields, type DirectProvider, type Reconnect } from '@/lib/pages/social'
+import { brandToShow, CONNECT_MUTATION, DIRECT_CONNECT_FIELDS, isSafeAuthorizeUrl, missingFields, type DirectProvider, type Reconnect } from '@/lib/pages/social'
+import { useWorkspaceStore } from '@/lib/stores/workspace-store'
 
 import { ConnectBrand } from './connect-brand'
 
@@ -44,7 +45,7 @@ export function DirectConnectDialog({ provider, brandId, reconnect, onClose }: {
 
 function ConnectForm({ provider, initialBrandId, reconnect, onDone }: { provider: DirectProvider; initialBrandId: string; reconnect?: Reconnect; onDone: () => void }) {
   const { dict, t } = useI18n()
-  const { workspaceId, selectedBrand, setBrand } = useApp()
+  const { workspaceId, setBrand } = useApp()
   const queryClient = useQueryClient()
   const copy = dict.directConnect
   const [brandId, setBrandId] = useState(initialBrandId)
@@ -54,7 +55,16 @@ function ConnectForm({ provider, initialBrandId, reconnect, onDone }: { provider
   const [failure, setFailure] = useState<string | null>(null)
   const value = (name: string) => (values[name] ?? '').trim()
 
+  const closed = useRef(false)
+  useEffect(() => {
+    closed.current = false
+    return () => {
+      closed.current = true
+    }
+  }, [])
+
   const connect = useMutation({
+    mutationKey: CONNECT_MUTATION,
     mutationFn: async () => {
       const api = contentApi.socialAccounts
       if (provider === 'mastodon') return { redirect: await api.connectMastodon(workspaceId, { brand_id: brandId, instance: value('instance') }) }
@@ -64,6 +74,8 @@ function ConnectForm({ provider, initialBrandId, reconnect, onDone }: { provider
     },
     onSuccess: async ({ redirect }) => {
       if (redirect) {
+        // Closed meanwhile: leaving the page now would come out of nowhere.
+        if (closed.current) return
         if (!isSafeAuthorizeUrl(redirect.authorize_url)) {
           setFailure(dict.states.errorTitle)
           return
@@ -73,7 +85,7 @@ function ConnectForm({ provider, initialBrandId, reconnect, onDone }: { provider
         return
       }
       toast.success(copy.connected)
-      const show = brandToShow(selectedBrand?.id ?? null, [brandId])
+      const show = brandToShow(useWorkspaceStore.getState().brandId, [brandId])
       if (show) setBrand(show)
       await queryClient.invalidateQueries({ queryKey: contentKeys.socialAccountsRoot(workspaceId) })
       onDone()

@@ -568,6 +568,22 @@ func TestCapabilityValidationBlocksSubmit(t *testing.T) {
 	img := pe.asset(o.WS, o.BrandA, "image")
 	o.C.Do("PATCH", postPath(o.WS, cr.Post.ID, ""), map[string]any{"media": []map[string]any{{"media_asset_id": img}}}).Expect(200)
 	o.C.Do("POST", postPath(o.WS, cr.Post.ID, "/submit"), nil).Expect(200)
+	// A deleted post no longer counts as a use of the file.
+	used := func() int {
+		rows, err := store.New(pe.Pool).MediaUsage(context.Background(), img)
+		if err != nil {
+			t.Fatal(err)
+		}
+		return len(rows)
+	}
+	draft := pe.create(o.C, o.WS, map[string]any{"brand_id": o.BrandA, "caption": "x", "media": []map[string]any{{"media_asset_id": img}}})
+	if n := used(); n != 2 {
+		t.Fatalf("used by %d posts", n)
+	}
+	o.C.Do("DELETE", postPath(o.WS, draft.Post.ID, ""), nil).Expect(204)
+	if n := used(); n != 1 {
+		t.Fatalf("used by %d posts after the delete", n)
+	}
 	// Unsaved preview: X caption over the limit.
 	xa := pe.account(o.WS, o.BrandA, "x", "SNB X")
 	pv := apitest.Data[posts.PreviewDTO](o.C.Do("POST", apitest.WS(o.WS, "/posts/preview"), map[string]any{"brand_id": o.BrandA, "caption": strings.Repeat("ก", 300),

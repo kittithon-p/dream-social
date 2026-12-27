@@ -190,9 +190,13 @@ function DetailForm({ asset, folders, onClose }: { asset: MediaAsset; folders: M
             {usage.data.map((row) => (
               <li key={`${row.post_id}-${row.version_no}`} className="flex items-center justify-between gap-2">
                 {/* Edits not saved yet stay when the post opens beside them. */}
-                <Link href={`/posts/${row.post_id}`} target={dirty ? '_blank' : undefined} className="min-w-0 truncate py-2 text-primary underline">
-                  {t(dict.mediaPage.usageRow, { title: row.title || dict.postList.untitled, version: row.version_no })}
-                </Link>
+                {can('posts.read') ? (
+                  <Link href={`/posts/${row.post_id}`} target={dirty ? '_blank' : undefined} className="min-w-0 truncate py-2 text-primary underline">
+                    {t(dict.mediaPage.usageRow, { title: row.title || dict.postList.untitled, version: row.version_no })}
+                  </Link>
+                ) : (
+                  <span className="min-w-0 truncate py-2">{t(dict.mediaPage.usageRow, { title: row.title || dict.postList.untitled, version: row.version_no })}</span>
+                )}
                 <StatusBadge status={row.status} />
               </li>
             ))}

@@ -433,7 +433,7 @@ func (q *Queries) ListMediaFolders(ctx context.Context, arg ListMediaFoldersPara
 
 const mediaUsage = `-- name: MediaUsage :many
 SELECT DISTINCT p.id AS post_id, p.title, p.status, v.version_no FROM post_media pm JOIN post_versions v ON v.id = pm.post_version_id JOIN posts p ON p.id = v.post_id
-WHERE pm.media_asset_id = $1 ORDER BY p.id DESC LIMIT 50
+WHERE pm.media_asset_id = $1 AND p.deleted_at IS NULL ORDER BY p.id DESC LIMIT 50
 `
 
 type MediaUsageRow struct {

@@ -1,6 +1,6 @@
 'use client'
 
-import { useMutation, useQuery } from '@tanstack/react-query'
+import { useIsMutating, useMutation, useQuery } from '@tanstack/react-query'
 import { ExternalLink } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { toast } from 'sonner'
@@ -14,7 +14,7 @@ import { platformAppsApi, platformAppsKey } from '@/lib/api/platform-apps'
 import { canConnectProvider, providerLabel } from '@/lib/composer/capabilities'
 import { errorMessage } from '@/lib/errors'
 import { familyOf, NO_APP_PROVIDERS } from '@/lib/pages/platform-apps'
-import { isDirectProvider, isSafeAuthorizeUrl, type DirectProvider, type Reconnect } from '@/lib/pages/social'
+import { CONNECT_MUTATION, isDirectProvider, isSafeAuthorizeUrl, type DirectProvider, type Reconnect } from '@/lib/pages/social'
 
 import { ConnectBrand } from './connect-brand'
 import { DirectConnectDialog } from './direct-connect-dialog'
@@ -44,6 +44,7 @@ export function useConnectFlow({ registered, brandId, accountCounts }: { registe
   // Only the newest question counts: an answer that comes after the dialog was closed must not open it again.
   const asked = useRef(0)
   const connect = useMutation({
+    mutationKey: CONNECT_MUTATION,
     mutationFn: (target: { provider: string; brandId: string; reconnect?: Reconnect; ask: number }) => contentApi.socialAccounts.connectStart(workspaceId, target.provider, target.brandId),
     onSuccess: (result, target) => {
       if (target.ask !== asked.current) return
@@ -63,13 +64,14 @@ export function useConnectFlow({ registered, brandId, accountCounts }: { registe
       if (target.ask === asked.current) toast.error(errorMessage(error, dict))
     },
   })
+  // The server remembers one sign-in per browser, so the next one waits, also after its dialog was closed.
+  const pending = useIsMutating({ mutationKey: CONNECT_MUTATION }) > 0
   const ask = (target: { provider: string; brandId: string; reconnect?: Reconnect }) => {
     asked.current += 1
     connect.mutate({ ...target, ask: asked.current })
   }
   const stay = () => {
     asked.current += 1
-    connect.reset()
     setLeaving(null)
   }
 
@@ -114,7 +116,7 @@ export function useConnectFlow({ registered, brandId, accountCounts }: { registe
               url={leaving.url}
               brandId={leaving.brandId}
               account={leaving.reconnect?.name}
-              pending={connect.isPending}
+              pending={pending}
               // The sign-in address carries the brand, so another choice asks for another address.
               onBrand={leaving.reconnect ? undefined : (next) => ask({ provider: leaving.provider, brandId: next })}
               onClose={stay}
@@ -125,7 +127,7 @@ export function useConnectFlow({ registered, brandId, accountCounts }: { registe
     </>
   )
 
-  return { start, ready, needsNoApp, setUp: setSetup, canEdit: apps.data?.can_edit ?? false, known: apps.data !== undefined, appOf, pending: connect.isPending, dialogs }
+  return { start, ready, needsNoApp, setUp: setSetup, canEdit: apps.data?.can_edit ?? false, known: apps.data !== undefined, appOf, pending, dialogs }
 }
 
 function Leaving({ provider, url, brandId, account, pending, onBrand, onClose }: { provider: string; url: string; brandId: string; account?: string; pending: boolean; onBrand?: (brandId: string) => void; onClose: () => void }) {

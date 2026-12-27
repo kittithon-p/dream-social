@@ -39,7 +39,7 @@ UPDATE media_assets SET deleted_at = now() WHERE media_assets.workspace_id = $1 
 
 -- name: MediaUsage :many
 SELECT DISTINCT p.id AS post_id, p.title, p.status, v.version_no FROM post_media pm JOIN post_versions v ON v.id = pm.post_version_id JOIN posts p ON p.id = v.post_id
-WHERE pm.media_asset_id = $1 ORDER BY p.id DESC LIMIT 50;
+WHERE pm.media_asset_id = $1 AND p.deleted_at IS NULL ORDER BY p.id DESC LIMIT 50;
 
 -- name: CreateMediaFolder :one
 INSERT INTO media_folders (workspace_id, brand_id, parent_id, name, created_by) VALUES (@workspace_id, @brand_id, sqlc.narg(parent_id), @name, sqlc.narg(created_by)) RETURNING *;

@@ -13,6 +13,7 @@ import { redirectToLogin } from '@/lib/auth-redirect'
 import { queryKeys } from '@/lib/api/query-keys'
 import { unreadable } from '@/lib/api/query-state'
 import { accessState, hasPermission } from '@/lib/permissions'
+import { announceSession, watchSession } from '@/lib/session-signal'
 import {
   resolveBrandSelection,
   resolveWorkspaceId,
@@ -50,12 +51,22 @@ function RedirectToLogin({ expired, label }: { expired: boolean; label: string }
   return <FullPageStatus label={label} />
 }
 
+/** What one person has open, such as recovery codes, goes at once when another tab signs out or signs in as somebody else. */
+function useSessionWatch(userId: string | undefined) {
+  useEffect(() => {
+    if (!userId) return
+    announceSession(userId)
+    return watchSession(userId, () => window.location.reload())
+  }, [userId])
+}
+
 /** Auth guard + workspace resolution + app chrome. Every page under app/(app) renders inside it. */
 export function AppShell({ children }: { children: React.ReactNode }) {
   const { dict } = useI18n()
   const meQuery = useMe()
   const hydrated = useHydrated()
   const storedWorkspaceId = useWorkspaceStore((state) => state.workspaceId)
+  useSessionWatch(meQuery.data?.user.id)
 
   if (meQuery.isPending) return <FullPageStatus label={dict.common.loading} />
   if (unreadable(meQuery)) {
@@ -74,7 +85,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const workspaceId = resolveWorkspaceId(storedWorkspaceId, me.workspaces)
   if (!workspaceId) return <NoWorkspace me={me} />
   return (
-    // Another person signed in from another tab: nothing the first one had open may stay.
+    // The second line of defence when the signal of the other tab was missed.
     <WorkspaceScope key={me.user.id} me={me} workspaceId={workspaceId}>
       {children}
     </WorkspaceScope>
