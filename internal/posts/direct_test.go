@@ -1,0 +1,241 @@
+package posts_test
+
+import (
+	"context"
+	"testing"
+	"time"
+
+	"github.com/google/uuid"
+
+	"github.com/kittithon-p/dream-social/internal/approval"
+	"github.com/kittithon-p/dream-social/internal/posts"
+	"github.com/kittithon-p/dream-social/internal/posts/apitest"
+)
+
+// strict asks for two reviewers who are not the author: the strictest policy a brand can have.
+var strict = map[string]any{"mode": "manual", "levels": 2, "require_different_approver": true}
+
+type approvalsResp struct {
+	Requests []approval.RequestDTO `json:"requests"`
+	History  []approval.HistoryDTO `json:"history"`
+}
+
+func (pe *postEnv) approvals(c *apitest.Client, ws, post uuid.UUID) approvalsResp {
+	pe.T.Helper()
+	return apitest.Data[approvalsResp](c.Do("GET", postPath(ws, post, "/approvals"), nil).Expect(200))
+}
+
+// member is a client of a new member of the workspace.
+func (pe *postEnv) member(o apitest.Owner, role string, brands ...uuid.UUID) (*apitest.Client, uuid.UUID) {
+	pe.T.Helper()
+	id := pe.User(role+"-"+uuid.NewString()[:8]+"@example.com", role)
+	pe.Member(o.WS, id, role, brands)
+	return pe.As(id), id
+}
+
+func (pe *postEnv) scan(query string, args ...any) (n int) {
+	pe.T.Helper()
+	if err := pe.Pool.QueryRow(context.Background(), query, args...).Scan(&n); err != nil {
+		pe.T.Fatal(err)
+	}
+	return n
+}
+
+// Whoever may publish does so at once, whatever the policy of the brand says, and the record names them.
+func TestAPublisherNeedsNoApproval(t *testing.T) {
+	pe := newPostEnv(t)
+	o := pe.NewOwner("owner@example.com", strict)
+	acct := pe.account(o.WS, o.BrandA, "mock", "Mock")
+	reviewer, _ := pe.member(o, apitest.RoleReviewer, o.BrandA)
+	manager, managerID := pe.member(o, apitest.RoleManager, o.BrandA)
+	body := map[string]any{"brand_id": o.BrandA, "caption": "Open house", "targets": []map[string]any{{"social_account_id": acct}}}
+	for name, c := range map[string]*apitest.Client{"owner": o.C, "manager": manager} {
+		now, later := pe.create(c, o.WS, body), pe.create(c, o.WS, body)
+		if r := apitest.Data[posts.ScheduleResponse](c.Do("POST", postPath(o.WS, now.Post.ID, "/publish-now"), map[string]any{"version_id": now.Version.ID}).Expect(200)); r.PostStatus != "QUEUED" {
+			t.Fatalf("%s publish now = %+v", name, r)
+		}
+		at := time.Now().Add(5 * time.Hour).UTC().Truncate(time.Second)
+		if r := apitest.Data[posts.ScheduleResponse](c.Do("POST", postPath(o.WS, later.Post.ID, "/schedule"), map[string]any{"mode": "at", "at": at.Format(time.RFC3339)}).Expect(200)); r.PostStatus != "SCHEDULED" {
+			t.Fatalf("%s schedule = %+v", name, r)
+		}
+		for _, p := range []createResp{now, later} {
+			if _, approved := pe.status(p.Post.ID); approved == nil || *approved != p.Version.ID {
+				t.Fatalf("%s: released version = %v", name, approved)
+			}
+			a := pe.approvals(c, o.WS, p.Post.ID)
+			if len(a.Requests) != 1 || a.Requests[0].Status != "approved" || a.Requests[0].LevelsRequired != 0 || len(a.History) != 1 || a.History[0].Action != "released" {
+				t.Fatalf("%s: record = %+v", name, a)
+			}
+		}
+	}
+	if n := pe.scan("SELECT count(*) FROM approval_history WHERE action = 'released' AND actor_type = 'user' AND actor_user_id = $1", managerID); n != 2 {
+		t.Fatalf("releases in the name of the manager = %d", n)
+	}
+	if n := pe.scan("SELECT count(*) FROM audit_logs WHERE action IN ('post.publish_now', 'post.schedule') AND metadata->>'without_approval' = 'true'"); n != 4 {
+		t.Fatalf("audit records = %d", n)
+	}
+	// Nobody is asked to review.
+	if l := apitest.Data[[]approval.RequestDTO](reviewer.Do("GET", apitest.WS(o.WS, "/approvals"), nil).Expect(200)); len(l) != 0 {
+		t.Fatalf("waiting = %+v", l)
+	}
+	if n := pe.scan("SELECT count(*) FROM notifications WHERE type = 'approval_requested'"); n != 0 {
+		t.Fatalf("reviewers notified %d times", n)
+	}
+}
+
+func TestWithoutThePublishPermissionTheApprovalStays(t *testing.T) {
+	pe := newPostEnv(t)
+	o := pe.NewOwner("owner@example.com", strict)
+	acct := pe.account(o.WS, o.BrandA, "mock", "Mock")
+	cr := pe.create(o.C, o.WS, map[string]any{"brand_id": o.BrandA, "caption": "Open house", "targets": []map[string]any{{"social_account_id": acct}}})
+	p := postPath(o.WS, cr.Post.ID, "")
+	editor, _ := pe.member(o, apitest.RoleEditor)
+	editor.Do("POST", p+"/schedule", map[string]any{"mode": "queue"}).ExpectErr(409, "approval_required")
+	editor.Do("POST", p+"/publish-now", nil).ExpectErr(403, "forbidden")
+	bulk := apitest.Data[struct {
+		Results []posts.BulkResult `json:"results"`
+	}](editor.Do("POST", apitest.WS(o.WS, "/posts/bulk/schedule"), map[string]any{"post_ids": []uuid.UUID{cr.Post.ID}, "mode": "queue"}).Expect(200))
+	if len(bulk.Results) != 1 || bulk.Results[0].OK || bulk.Results[0].Code != "approval_required" {
+		t.Fatalf("bulk = %+v", bulk)
+	}
+	for _, role := range []string{apitest.RoleReviewer, apitest.RoleViewer, "content_creator"} {
+		c, _ := pe.member(o, role)
+		c.Do("POST", p+"/schedule", map[string]any{"mode": "queue"}).ExpectErr(403, "forbidden")
+		c.Do("POST", p+"/publish-now", nil).ExpectErr(403, "forbidden")
+	}
+	// The permission counts for the brands of the member only.
+	elsewhere, _ := pe.member(o, apitest.RoleManager, o.BrandB)
+	elsewhere.Do("POST", p+"/publish-now", nil).ExpectErr(404, "not_found")
+	elsewhere.Do("POST", p+"/schedule", map[string]any{"mode": "queue"}).ExpectErr(404, "not_found")
+	if st, approved := pe.status(cr.Post.ID); st != "DRAFT" || approved != nil || len(pe.engine.calls) != 0 {
+		t.Fatalf("status=%s approved=%v engine=%v", st, approved, pe.engine.calls)
+	}
+	// Their own way is unchanged: submit, two reviewers, then the schedule.
+	editor.Do("POST", p+"/submit", nil).Expect(200)
+	editor.Do("POST", p+"/schedule", map[string]any{"mode": "queue"}).ExpectErr(409, "approval_required")
+	for range 2 {
+		c, _ := pe.member(o, apitest.RoleReviewer)
+		c.Do("POST", p+"/approve", nil).Expect(200)
+	}
+	editor.Do("POST", p+"/schedule", map[string]any{"mode": "queue"}).Expect(200)
+}
+
+// A publisher does not wait for the reviewers of somebody else's post either, and the author hears about it.
+func TestAPublisherReleasesAWaitingOrRejectedPost(t *testing.T) {
+	pe := newPostEnv(t)
+	o := pe.NewOwner("owner@example.com", strict)
+	acct := pe.account(o.WS, o.BrandA, "mock", "Mock")
+	editor, editorID := pe.member(o, apitest.RoleEditor)
+	reviewer, _ := pe.member(o, apitest.RoleReviewer)
+	body := map[string]any{"brand_id": o.BrandA, "caption": "Open house", "targets": []map[string]any{{"social_account_id": acct}}}
+	waiting, rejected := pe.create(editor, o.WS, body), pe.create(editor, o.WS, body)
+	for _, p := range []createResp{waiting, rejected} {
+		editor.Do("POST", postPath(o.WS, p.Post.ID, "/submit"), nil).Expect(200)
+	}
+	reviewer.Do("POST", postPath(o.WS, rejected.Post.ID, "/reject"), map[string]any{"comment": "no"}).Expect(200)
+	o.C.Do("POST", postPath(o.WS, waiting.Post.ID, "/publish-now"), nil).Expect(200)
+	a := pe.approvals(o.C, o.WS, waiting.Post.ID)
+	if len(a.Requests) != 1 || a.Requests[0].Status != "approved" || a.Requests[0].LevelsApproved != 0 || a.History[len(a.History)-1].Action != "released" {
+		t.Fatalf("waiting = %+v", a)
+	}
+	if n := pe.scan("SELECT count(*) FROM notifications WHERE type = 'approval_decided' AND user_id = $1 AND link_path = $2", editorID, "/posts/"+waiting.Post.ID.String()); n != 1 {
+		t.Fatalf("author notified %d times", n)
+	}
+	reviewer.Do("POST", postPath(o.WS, waiting.Post.ID, "/approve"), nil).ExpectErr(409, "no_pending_approval")
+	o.C.Do("POST", postPath(o.WS, rejected.Post.ID, "/schedule"), map[string]any{"mode": "queue"}).Expect(200)
+	if a := pe.approvals(o.C, o.WS, rejected.Post.ID); len(a.Requests) != 2 || a.Requests[0].Status != "approved" || a.Requests[1].Status != "rejected" {
+		t.Fatalf("rejected = %+v", a.Requests)
+	}
+}
+
+// Nobody publishes a text somebody else changed after they looked at it, and content that cannot go out is not released.
+func TestOnlyTheVersionSeenAndValidContentIsReleased(t *testing.T) {
+	pe := newPostEnv(t)
+	o := pe.NewOwner("owner@example.com", strict)
+	acct := pe.account(o.WS, o.BrandA, "mock", "Mock")
+	editor, _ := pe.member(o, apitest.RoleEditor)
+	cr := pe.create(o.C, o.WS, map[string]any{"brand_id": o.BrandA, "caption": "Open house", "targets": []map[string]any{{"social_account_id": acct}}})
+	p := postPath(o.WS, cr.Post.ID, "")
+	up := apitest.Data[updateResp](editor.Do("PATCH", p, map[string]any{"caption": "Something else"}).Expect(200))
+	old := map[string]any{"version_id": cr.Version.ID}
+	o.C.Do("POST", p+"/publish-now", old).ExpectErr(409, "version_conflict")
+	o.C.Do("POST", p+"/schedule", map[string]any{"mode": "queue", "version_id": cr.Version.ID}).ExpectErr(409, "version_conflict")
+	type bulk struct {
+		Results []posts.BulkResult `json:"results"`
+	}
+	b := apitest.Data[bulk](o.C.Do("POST", apitest.WS(o.WS, "/posts/bulk/schedule"), map[string]any{"post_ids": []uuid.UUID{cr.Post.ID}, "mode": "queue", "versions": map[string]any{cr.Post.ID.String(): cr.Version.ID}}).Expect(200))
+	if b.Results[0].OK || b.Results[0].Code != "version_conflict" {
+		t.Fatalf("bulk = %+v", b)
+	}
+	empty := pe.create(o.C, o.WS, map[string]any{"brand_id": o.BrandA, "caption": "No account chosen"})
+	o.C.Do("POST", postPath(o.WS, empty.Post.ID, "/publish-now"), nil).ExpectErr(422, "content_invalid")
+	if n := pe.scan("SELECT count(*) FROM approval_requests"); n != 0 || len(pe.engine.calls) != 0 {
+		t.Fatalf("requests=%d engine=%v", n, pe.engine.calls)
+	}
+	b = apitest.Data[bulk](o.C.Do("POST", apitest.WS(o.WS, "/posts/bulk/schedule"), map[string]any{"post_ids": []uuid.UUID{cr.Post.ID}, "mode": "queue", "versions": map[string]any{cr.Post.ID.String(): up.Version.ID}}).Expect(200))
+	if !b.Results[0].OK || b.Results[0].PostStatus != "SCHEDULED" {
+		t.Fatalf("bulk = %+v", b)
+	}
+}
+
+// An edit stops the schedule for everybody. A publisher schedules again without asking; anybody else is back in review.
+func TestEditingAScheduledPost(t *testing.T) {
+	pe := newPostEnv(t)
+	o := pe.NewOwner("owner@example.com", strict)
+	acct := pe.account(o.WS, o.BrandA, "mock", "Mock")
+	editor, _ := pe.member(o, apitest.RoleEditor)
+	cr := pe.create(o.C, o.WS, map[string]any{"brand_id": o.BrandA, "caption": "One", "targets": []map[string]any{{"social_account_id": acct}}})
+	p := postPath(o.WS, cr.Post.ID, "")
+	queue := map[string]any{"mode": "queue"}
+	o.C.Do("POST", p+"/schedule", queue).Expect(200)
+	up := apitest.Data[updateResp](o.C.Do("PATCH", p, map[string]any{"caption": "Two"}).Expect(200))
+	if up.Post.Status != "DRAFT" || !up.ApprovalReset || up.Post.ApprovedVersionID != nil || pe.engine.called("cancel:content_edited") != 1 {
+		t.Fatalf("edit by a publisher = %+v engine=%v", up, pe.engine.calls)
+	}
+	if n := pe.scan("SELECT count(*) FROM approval_requests WHERE status = 'pending'"); n != 0 {
+		t.Fatalf("a publisher's edit asked for %d approvals", n)
+	}
+	o.C.Do("POST", p+"/schedule", queue).Expect(200)
+	up = apitest.Data[updateResp](editor.Do("PATCH", p, map[string]any{"caption": "Three"}).Expect(200))
+	if up.Post.Status != "PENDING_REVIEW" {
+		t.Fatalf("edit by an editor = %+v", up.Post)
+	}
+	editor.Do("POST", p+"/schedule", queue).ExpectErr(409, "approval_required")
+	// Correcting a post that waits for a reviewer leaves it with the reviewer.
+	if up = apitest.Data[updateResp](o.C.Do("PATCH", p, map[string]any{"caption": "Four"}).Expect(200)); up.Post.Status != "PENDING_REVIEW" {
+		t.Fatalf("edit of a waiting post = %+v", up.Post)
+	}
+	// A policy that approves by itself still does.
+	auto := pe.Brand(o.WS, "Automatic", map[string]any{"mode": "automatic", "levels": 0})
+	acct2 := pe.account(o.WS, auto, "mock", "Mock 2")
+	cr = pe.create(o.C, o.WS, map[string]any{"brand_id": auto, "caption": "One", "targets": []map[string]any{{"social_account_id": acct2}}})
+	p = postPath(o.WS, cr.Post.ID, "")
+	o.C.Do("POST", p+"/schedule", queue).Expect(200)
+	if up = apitest.Data[updateResp](o.C.Do("PATCH", p, map[string]any{"caption": "Two"}).Expect(200)); up.Post.Status != "APPROVED" {
+		t.Fatalf("automatic policy = %+v", up.Post)
+	}
+}
+
+// What an AI does waits for a person, whatever its key may do (MCP: TestConfirmationAndPublish). A person's own key publishes, unless an AI wrote the
+// post and nobody looked at it.
+func TestAIAndKeysWithoutAPersonLooking(t *testing.T) {
+	pe := newPostEnv(t)
+	o := pe.NewOwner("owner@example.com", strict)
+	acct := pe.account(o.WS, o.BrandA, "mock", "Mock")
+	body := map[string]any{"brand_id": o.BrandA, "caption": "Open house", "targets": []map[string]any{{"social_account_id": acct}}}
+	scopes := []string{"posts.read", "posts.draft", "posts.schedule", "posts.publish"}
+	ai, key := pe.AsKey(o.WS, o.UserID, scopes, true), pe.AsKey(o.WS, o.UserID, scopes, false)
+	byPerson, byAI, byKey := pe.create(o.C, o.WS, body), pe.create(ai, o.WS, body), pe.create(key, o.WS, body)
+	for _, p := range []createResp{byPerson, byAI} {
+		ai.Do("POST", postPath(o.WS, p.Post.ID, "/publish-now"), nil).ExpectErr(409, "approval_required")
+		ai.Do("POST", postPath(o.WS, p.Post.ID, "/schedule"), map[string]any{"mode": "queue"}).ExpectErr(409, "approval_required")
+	}
+	key.Do("POST", postPath(o.WS, byAI.Post.ID, "/publish-now"), nil).ExpectErr(409, "approval_required")
+	key.Do("POST", postPath(o.WS, byKey.Post.ID, "/publish-now"), nil).Expect(200)
+	// The key cannot do more than its scopes or than the person who made it.
+	pe.AsKey(o.WS, o.UserID, []string{"posts.read", "posts.draft", "posts.schedule"}, false).Do("POST", postPath(o.WS, byPerson.Post.ID, "/schedule"), map[string]any{"mode": "queue"}).ExpectErr(409, "approval_required")
+	_, editorID := pe.member(o, apitest.RoleEditor)
+	pe.AsKey(o.WS, editorID, scopes, false).Do("POST", postPath(o.WS, byPerson.Post.ID, "/publish-now"), nil).ExpectErr(403, "forbidden")
+	// A person who has looked at it decides, also about what an AI wrote.
+	o.C.Do("POST", postPath(o.WS, byAI.Post.ID, "/publish-now"), nil).Expect(200)
+}

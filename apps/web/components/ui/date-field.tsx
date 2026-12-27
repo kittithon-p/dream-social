@@ -11,8 +11,8 @@ import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { useFieldError } from '@/components/ui/use-field-error'
 import { addMonths, dayForKey, fieldNames, formatFieldDate, monthWeeks } from '@/lib/date-field'
-import { asHeading, zonedDateParts } from '@/lib/datetime'
-import { firstDayOfWeek, intlLocale } from '@/lib/i18n'
+import { asHeading, weekdayHeads, zonedDateParts } from '@/lib/datetime'
+import { firstDayOfWeek } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
 
 /**
@@ -104,11 +104,17 @@ function DateBox({ id, value, onChange, required, timeZone, ...aria }: Omit<Date
           {problem}
         </p>
       ) : null}
-      <PopoverContent id={boxId} align="start" className="w-auto p-3" aria-label={dict.dates.placeholder} onOpenAutoFocus={(event) => event.preventDefault()}>
+      <PopoverContent id={boxId} align="start" className="w-auto p-3" aria-label={dict.dates.placeholder} onOpenAutoFocus={focusDay}>
         <Month value={value} today={isoToday(timeZone ?? viewerZone)} onPick={pick} onClear={required || !value ? undefined : () => pick('')} />
       </PopoverContent>
     </Popover>
   )
+}
+
+/** Opens with the focus on the chosen day. Only from here on does a dialog around the field let the focus go. */
+function focusDay(event: Event) {
+  event.preventDefault()
+  if (event.currentTarget instanceof HTMLElement) event.currentTarget.querySelector<HTMLElement>('[data-day][tabindex="0"]')?.focus()
 }
 
 function isoToday(timeZone: string): string {
@@ -121,17 +127,12 @@ function Month({ value, today, onPick, onClear }: { value: string; today: string
   const { dict, locale, dir } = useI18n()
   const copy = dict.dates
   const [cursor, setCursor] = useState(value || today)
-  // The day under the cursor takes the focus when the box opens and when a key moves it, not when a month is chosen.
-  const [follow, setFollow] = useState(true)
+  // The day under the cursor takes the focus when a key moves it, not when a month is chosen.
+  const [follow, setFollow] = useState(false)
   const current = useRef<HTMLButtonElement>(null)
   const firstDay = firstDayOfWeek(locale)
   const names = useMemo(() => fieldNames(locale), [locale])
-  const weekdays = useMemo(() => {
-    const format = (weekday: 'narrow' | 'long') => new Intl.DateTimeFormat(intlLocale(locale), { weekday, timeZone: 'UTC' })
-    const [narrow, long] = [format('narrow'), format('long')]
-    // 4 January 2026 was a Sunday.
-    return Array.from({ length: 7 }, (_, index) => new Date(Date.UTC(2026, 0, 4 + firstDay + index))).map((day) => ({ narrow: narrow.format(day), long: long.format(day) }))
-  }, [locale, firstDay])
+  const weekdays = useMemo(() => weekdayHeads(locale, firstDay), [locale, firstDay])
   useEffect(() => {
     if (follow) current.current?.focus()
   }, [cursor, follow])
@@ -142,7 +143,7 @@ function Month({ value, today, onPick, onClear }: { value: string; today: string
   }
   const [year, month] = [Number(cursor.slice(0, 4)), Number(cursor.slice(5, 7))]
   const lists = [
-    <NativeSelect key="month" size="sm" aria-label={names.word('month')} value={month} onChange={(event) => show(addMonths(cursor, Number(event.target.value) - month))}>
+    <NativeSelect key="month" size="sm" className="ps-2.5 pe-8" aria-label={names.word('month')} value={month} onChange={(event) => show(addMonths(cursor, Number(event.target.value) - month))}>
       {names.months.map((name, index) => (
         <NativeSelectOption key={name} value={index + 1}>
           {asHeading(name, locale)}
@@ -152,7 +153,7 @@ function Month({ value, today, onPick, onClear }: { value: string; today: string
     <YearSelect key="year" size="sm" value={year} today={today} onChange={(next) => show(addMonths(cursor, (next - year) * 12))} />,
   ]
   return (
-    <div className="grid w-64 gap-2">
+    <div className="grid w-72 gap-2">
       <div className="flex items-center justify-between gap-1">
         <Button type="button" variant="ghost" size="icon-sm" aria-label={copy.previousMonth} onClick={() => show(addMonths(cursor, -1))}>
           <ChevronLeft className="rtl:rotate-180" aria-hidden />
@@ -178,7 +179,7 @@ function Month({ value, today, onPick, onClear }: { value: string; today: string
           <tr>
             {weekdays.map((day) => (
               <th key={day.long} scope="col" abbr={day.long} className="pb-1 text-xs font-medium text-muted-foreground">
-                {day.narrow}
+                {day.head}
               </th>
             ))}
           </tr>
@@ -233,7 +234,7 @@ function YearSelect({ value, today, size, onChange }: { value: number; today: st
   const first = Math.min(value, thisYear) - 10
   const last = Math.max(value, thisYear) + 10
   return (
-    <NativeSelect size={size} aria-label={names.word('year')} value={value} onChange={(event) => onChange(Number(event.target.value))}>
+    <NativeSelect size={size} className={size === 'sm' ? 'ps-2.5 pe-8' : undefined} aria-label={names.word('year')} value={value} onChange={(event) => onChange(Number(event.target.value))}>
       {Array.from({ length: last - first + 1 }, (_, index) => first + index).map((year) => (
         <NativeSelectOption key={year} value={year}>
           {names.year(year)}

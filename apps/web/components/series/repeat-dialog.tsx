@@ -87,7 +87,7 @@ function RepeatForm({ postId, onOpenChange, onCreated }: Props) {
     onError: (e) => setError(errorMessage(e, dict)),
   })
   const create = useMutation({
-    mutationFn: () => seriesApi.create(workspaceId, postId, rule),
+    mutationFn: () => seriesApi.create(workspaceId, postId, rule, post.data?.post.current_version_id),
     onSuccess: async (series) => {
       toast.success(copy.created)
       await invalidate()

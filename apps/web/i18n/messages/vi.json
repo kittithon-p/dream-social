@@ -58,7 +58,7 @@
   "composer": {
     "title": "Tạo bài đăng",
     "editTitle": "Sửa bài đăng",
-    "subtitle": "Viết một lần, tùy chỉnh cho từng nền tảng. Giới hạn của mỗi nền tảng được kiểm tra trước khi bạn gửi duyệt.",
+    "subtitle": "Viết một lần, tùy chỉnh cho từng nền tảng. Giới hạn của mỗi nền tảng được kiểm tra trước khi đăng.",
     "loadingPost": "Đang tải bài đăng…",
     "sections": {
       "setup": "Thương hiệu và loại nội dung",
@@ -184,7 +184,9 @@
     },
     "readOnly": "Không thể sửa bài ở trạng thái “{status}”. Hãy nhân bản để tạo bài mới từ nội dung này.",
     "approvalWillReset": "Lưu sẽ tạo phiên bản mới cần được duyệt lại. Lịch đã đặt bị hủy; hãy lên lịch lại sau khi được duyệt.",
+    "publisherWillReset": "Lưu sẽ hủy lịch đã đặt, nếu có. Sau đó hãy đăng bài hoặc lên lịch lại.",
     "backToDraft": "Đã lưu thành bản nháp. Lần duyệt trước và lịch đã đặt không còn hiệu lực; hãy hoàn thiện bài viết rồi gửi duyệt lại.",
+    "publisherReset": "Đã lưu. Lịch đã đặt không còn hiệu lực; hãy đăng bài hoặc lên lịch lại.",
     "actions": {
       "saveDraft": "Lưu nháp",
       "saving": "Đang lưu…",
@@ -206,6 +208,8 @@
     "requiresReschedule": "Lịch đã bị hủy vì nội dung thay đổi. Hãy lên lịch lại sau khi được duyệt.",
     "publishConfirmTitle": "Đăng ngay bây giờ?",
     "publishConfirmBody": "Bài đăng vào hàng đợi ngay bây giờ cho {count, plural, other {# tài khoản}}. Tài khoản ở chế độ đăng thật sẽ đăng lên nền tảng thật.",
+    "releaseWaiting": "Bài này đang chờ người duyệt. Đăng hoặc lên lịch bài sẽ đóng yêu cầu duyệt.",
+    "releaseRejected": "Người duyệt đã từ chối bài này.",
     "publishConfirm": "Đăng",
     "publishQueued": "Đã đưa vào hàng đợi đăng",
     "validation": {
@@ -214,7 +218,8 @@
       "linkInvalid": "Liên kết phải bắt đầu bằng http:// hoặc https://",
       "captionRequired": "Viết chú thích hoặc đính kèm ít nhất một phương tiện"
     },
-    "awaitingApproval": "Đang chờ người duyệt. Bạn có thể lên lịch hoặc đăng sau khi bài được duyệt."
+    "awaitingApproval": "Đang chờ người duyệt. Bạn có thể lên lịch hoặc đăng sau khi bài được duyệt.",
+    "mayPublish": "Bạn có thể đăng hoặc lên lịch bài này mà không cần duyệt."
   },
   "scheduleDialog": {
     "title": "Lên lịch đăng",
@@ -305,6 +310,7 @@
       "commented": "Đã bình luận",
       "revoked": "Đã thu hồi phê duyệt",
       "auto_approved": "Duyệt tự động",
+      "released": "Cho phép đăng không cần duyệt",
       "superseded": "Đã thay bằng phiên bản mới"
     },
     "actorSystem": "Hệ thống",
@@ -808,9 +814,8 @@
       },
       "publish": {
         "title": "Đăng bài đầu tiên",
-        "body": "Mở bài và đăng lên một tài khoản thử để xem toàn bộ quy trình. Nếu thương hiệu yêu cầu duyệt, hãy gửi duyệt và duyệt trước.",
+        "body": "Mở bài và đăng lên một tài khoản thử để xem toàn bộ quy trình.",
         "action": "Mở bản nháp của tôi",
-        "approve": "Duyệt bài",
         "open": "Mở bài"
       }
     }
@@ -1559,7 +1564,7 @@
       "publishing": "Quy tắc đăng",
       "publishingHint": "Hàng đợi áp dụng các quy tắc này từ Giai đoạn 2.",
       "approval": "Chính sách phê duyệt",
-      "approvalHint": "Số cấp phê duyệt cần trước khi đăng.",
+      "approvalHint": "Số cấp phê duyệt cần trước khi đăng. Người có quyền đăng bài không cần duyệt.",
       "websites": "Website của thương hiệu",
       "websitesHint": "Website và CMS để lấy bài viết (kết nối CMS có ở Giai đoạn 4).",
       "danger": "Khu vực nguy hiểm"
@@ -1602,7 +1607,7 @@
       "aiSelfApproval": "Cho phép AI tự duyệt bài của nó",
       "aiSelfApprovalHint": "Luôn tắt theo chính sách bảo mật: nội dung do AI tạo luôn cần con người duyệt.",
       "requireDifferentApprover": "Người gửi không được tự duyệt (phải là người khác)",
-      "requireDifferentApproverHint": "Để tắt nếu bạn làm một mình và tự duyệt; bật cho nhóm để luôn có người thứ hai kiểm tra.",
+      "requireDifferentApproverHint": "Bật để không ai tự duyệt bài do mình gửi duyệt. Người có quyền đăng bài không cần duyệt.",
       "monthlyBudgetHint": "0 nghĩa là không gọi AI trả phí."
     },
     "approvalModes": {
@@ -1611,7 +1616,7 @@
       "risk_based": "Theo rủi ro"
     },
     "approvalModeHints": {
-      "manual": "Mọi bài đều cần người duyệt",
+      "manual": "Bài của người không có quyền đăng cần người duyệt",
       "automatic": "Bài đạt quy tắc thương hiệu được đăng thẳng",
       "risk_based": "Chỉ bài bị đánh dấu rủi ro cần người duyệt"
     },
@@ -2641,7 +2646,7 @@
     "posts.draft": "Tạo và sửa bản nháp",
     "posts.schedule": "Lên lịch và xếp hàng bài",
     "posts.approve": "Duyệt hoặc từ chối bài",
-    "posts.publish": "Đăng bài ngay",
+    "posts.publish": "Đăng bài mà không cần duyệt",
     "posts.delete": "Hủy và xóa bài",
     "queue.control": "Tạm dừng, tiếp tục và dừng khẩn cấp hàng đợi",
     "media.read": "Xem thư viện phương tiện",
@@ -3045,7 +3050,7 @@
   "series": {
     "repeat": "Lặp lại",
     "title": "Bài lặp lại",
-    "hint": "Mỗi lần là một bài riêng, được tạo trước vài tuần. Bài vẫn cần duyệt như mọi bài khác.",
+    "hint": "Mỗi lần là một bài riêng, được tạo trước vài tuần. Bài cần được duyệt, trừ khi người thiết lập có quyền đăng bài.",
     "repeatTitle": "Lặp lại bài này",
     "repeatHint": "Chọn nhiều ngày hoặc một quy tắc có điểm kết thúc.",
     "kind": "Tần suất",

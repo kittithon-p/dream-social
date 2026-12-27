@@ -164,6 +164,49 @@ type Result struct {
 
 var submittable = []string{"DRAFT", "REJECTED", "FAILED", "CANCELLED", "EXPIRED"}
 
+// assessment is what the policy of the brand says about one version.
+type assessment struct {
+	policy  Policy
+	level   string
+	reasons []string
+	auto    bool
+}
+
+func (s *Service) assess(ctx context.Context, q *store.Queries, post store.Post, c compose.Content, actor Actor) (assessment, error) {
+	brand, err := q.GetBrand(ctx, store.GetBrandParams{WorkspaceID: post.WorkspaceID, ID: post.BrandID})
+	if err != nil {
+		return assessment{}, err
+	}
+	if brand.Status != "active" {
+		return assessment{}, httpx.Coded(http.StatusConflict, "brand_inactive", nil)
+	}
+	sites, err := q.ListWebsites(ctx, store.ListWebsitesParams{WorkspaceID: post.WorkspaceID, BrandID: post.BrandID})
+	if err != nil {
+		return assessment{}, err
+	}
+	urls := make([]string, 0, len(sites))
+	for _, w := range sites {
+		urls = append(urls, w.Url)
+	}
+	out := assessment{policy: PolicyFor(brand)}
+	out.level, out.reasons = Risk(c, urls, s.now())
+	out.auto = out.policy.Mode == "automatic" || (out.policy.Mode == "risk_based" && out.level != "high")
+	if out.auto && actor.IsAI && !out.policy.AllowAISelfApproval {
+		out.auto = false
+	}
+	return out, nil
+}
+
+// open writes the approval request of a version.
+func (s *Service) open(ctx context.Context, q *store.Queries, post store.Post, v store.PostVersion, a assessment, levels int, actor Actor) (store.ApprovalRequest, error) {
+	snap, _ := json.Marshal(map[string]any{"mode": a.policy.Mode, "levels": a.policy.Levels, "require_different_approver": a.policy.RequireDifferentApprover,
+		"allow_ai_self_approval": a.policy.AllowAISelfApproval, "risk_level": a.level, "risk_reasons": a.reasons, "auto_approved": a.auto})
+	arg := store.CreateApprovalRequestParams{WorkspaceID: post.WorkspaceID, BrandID: post.BrandID, PostID: post.ID, PostVersionID: v.ID, ContentHash: v.ContentHash,
+		PolicySnapshot: snap, RiskLevel: a.level, LevelsRequired: int16(levels), SubmittedByType: actor.Type, SubmittedByUserID: actor.Person, //nolint:gosec // G115: 0-5
+		SubmittedByApiKeyID: actor.APIKeyID}
+	return q.CreateApprovalRequest(ctx, arg)
+}
+
 // SubmitVersion creates the approval request for the post's current version (the post row must be locked by the
 // caller's transaction). Automatic policies and low-risk content under risk_based approve immediately, except for
 // AI-agent submissions unless the policy allows AI self-approval.
@@ -172,57 +215,32 @@ func (s *Service) SubmitVersion(ctx context.Context, q *store.Queries, post stor
 	for _, o := range opts {
 		o(&so)
 	}
-	brand, err := q.GetBrand(ctx, store.GetBrandParams{WorkspaceID: post.WorkspaceID, ID: post.BrandID})
+	a, err := s.assess(ctx, q, post, c, actor)
 	if err != nil {
 		return Result{}, err
 	}
-	if brand.Status != "active" {
-		return Result{}, httpx.Coded(http.StatusConflict, "brand_inactive", nil)
+	if so.forceReview {
+		a.auto = false
 	}
-	policy := PolicyFor(brand)
-	sites, err := q.ListWebsites(ctx, store.ListWebsitesParams{WorkspaceID: post.WorkspaceID, BrandID: post.BrandID})
-	if err != nil {
-		return Result{}, err
+	if so.onlyAutomatic && !a.auto {
+		return Result{}, nil
 	}
-	urls := make([]string, 0, len(sites))
-	for _, w := range sites {
-		urls = append(urls, w.Url)
-	}
-	level, reasons := Risk(c, urls, s.now())
 	if _, err := s.Supersede(ctx, q, post, "resubmitted"); err != nil {
 		return Result{}, err
 	}
-	auto := policy.Mode == "automatic" || (policy.Mode == "risk_based" && level != "high")
-	if auto && actor.IsAI && !policy.AllowAISelfApproval {
-		auto = false
-	}
-	if so.forceReview {
-		auto = false
-	}
-	levels := policy.Levels
-	if !auto && levels < 1 {
-		levels = 1
-	}
-	if auto {
+	levels := max(1, a.policy.Levels)
+	if a.auto {
 		levels = 0
 	}
-	snap, _ := json.Marshal(map[string]any{"mode": policy.Mode, "levels": policy.Levels, "require_different_approver": policy.RequireDifferentApprover,
-		"allow_ai_self_approval": policy.AllowAISelfApproval, "risk_level": level, "risk_reasons": reasons, "auto_approved": auto})
-	arg := store.CreateApprovalRequestParams{WorkspaceID: post.WorkspaceID, BrandID: post.BrandID, PostID: post.ID, PostVersionID: v.ID, ContentHash: v.ContentHash,
-		PolicySnapshot: snap, RiskLevel: level, LevelsRequired: int16(levels), SubmittedByType: actor.Type, SubmittedByUserID: actor.Person, //nolint:gosec // G115: 0-5
-		SubmittedByApiKeyID: actor.APIKeyID}
-	if actor.Type == "system" {
-		arg.SubmittedByType = "system"
-	}
-	req, err := q.CreateApprovalRequest(ctx, arg)
+	req, err := s.open(ctx, q, post, v, a, levels, actor)
 	if err != nil {
 		return Result{}, err
 	}
 	if err := s.history(ctx, q, req, 1, "submitted", comment, actor); err != nil {
 		return Result{}, err
 	}
-	res := Result{Request: req, AutoApproved: auto, RiskLevel: level, RiskReasons: reasons}
-	if auto {
+	res := Result{Request: req, AutoApproved: a.auto, RiskLevel: a.level, RiskReasons: a.reasons}
+	if a.auto {
 		if err := s.history(ctx, q, req, 1, "auto_approved", "", Actor{Type: "system", Via: "automation"}); err != nil {
 			return res, err
 		}

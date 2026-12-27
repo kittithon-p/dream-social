@@ -129,7 +129,7 @@ func TestExpiryWarningsOncePerDateAndLeadTime(t *testing.T) {
 		t.Fatal(err)
 	}
 	year := time.Now().Add(6*24*time.Hour).Year() + 543
-	if thai, ok := locales.T("th", "notify.token_expiring.body", params, "Asia/Bangkok"); !ok || !strings.Contains(thai, "/"+strconv.Itoa(year)) {
+	if thai, ok := locales.T("th", "notify.token_expiring.body", params, "Asia/Bangkok"); !ok || !strings.Contains(thai, " "+strconv.Itoa(year)+" ") {
 		t.Fatalf("no Buddhist year: %q", thai)
 	}
 	if _, refreshes := stub.counts(); refreshes != 0 {

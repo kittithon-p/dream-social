@@ -318,7 +318,10 @@ func TestArticleChangeSendsPostsBackToReview(t *testing.T) {
 	if f.scalar("SELECT count(*) FROM approval_requests WHERE post_id = $1 AND status IN ('approved','pending')", post) != "0" {
 		t.Fatal("approval not revoked")
 	}
-	f.o.C.Do("POST", p+"/schedule", map[string]any{"mode": "at", "at": time.Now().Add(60 * time.Hour).UTC().Format(time.RFC3339)}).Expect(409)
+	// Whoever has no right to publish needs a new approval first.
+	editor := f.env.User("editor@example.com", "editor")
+	f.env.Member(f.o.WS, editor, apitest.RoleEditor, nil)
+	f.env.As(editor).Do("POST", p+"/schedule", map[string]any{"mode": "at", "at": time.Now().Add(60 * time.Hour).UTC().Format(time.RFC3339)}).ExpectErr(409, "approval_required")
 }
 
 func TestAuthorCannotApproveResubmittedPost(t *testing.T) {

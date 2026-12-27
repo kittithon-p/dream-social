@@ -3,7 +3,7 @@
 import { useMutation } from '@tanstack/react-query'
 import { CalendarClock, ExternalLink, FileText as FileTextIcon, ListPlus, Pencil, RotateCw } from 'lucide-react'
 import Link from 'next/link'
-import { useMemo, useState } from 'react'
+import { useCallback, useMemo, useState } from 'react'
 import { toast } from 'sonner'
 
 import { IconButton, IconLink } from '@/components/common/icon-button'
@@ -55,8 +55,11 @@ function PostList({ variant }: { variant: PostListVariant }) {
   const [failures, setFailures] = useState<BulkResult[]>([])
   const outcome = useBulkOutcome()
   const invalidate = useInvalidateContent()
+  // An approved post can go onto the schedule from here, and a draft of somebody who needs no approval.
+  const mayPublish = can('posts.publish')
+  const plannable = useCallback((now: string) => now === 'APPROVED' || (mayPublish && now === 'DRAFT'), [mayPublish])
   // Posts that left the list, or were scheduled meanwhile, must not stay chosen.
-  const chosen = useMemo(() => posts.filter((post) => selected.has(post.id) && post.status === 'APPROVED').map((post) => post.id), [posts, selected])
+  const chosen = useMemo(() => posts.filter((post) => selected.has(post.id) && plannable(post.status)).map((post) => post.id), [posts, selected, plannable])
   const titleOf = (postId: string) => {
     const found = posts.find((post) => post.id === postId)
     return found ? postLabel(found, dict.postList.untitled) : dict.postList.untitled
@@ -68,7 +71,11 @@ function PostList({ variant }: { variant: PostListVariant }) {
       return next
     })
   const schedule = useMutation({
-    mutationFn: (mode: 'queue' | 'next_slot') => bulkApi.schedule(workspaceId, chosen.slice(0, BULK_LIMIT), mode),
+    mutationFn: (mode: 'queue' | 'next_slot') => {
+      const ids = chosen.slice(0, BULK_LIMIT)
+      const versions = Object.fromEntries(posts.flatMap((post) => (ids.includes(post.id) && post.current_version_id ? [[post.id, post.current_version_id]] : [])))
+      return bulkApi.schedule(workspaceId, ids, mode, versions)
+    },
     onSuccess: async ({ results }) => {
       setSelected(new Set())
       outcome(results, setFailures)
@@ -156,8 +163,7 @@ function PostList({ variant }: { variant: PostListVariant }) {
                 links={links.get(post.id) ?? []}
                 onOpen={() => setOpenPost(post.id)}
                 checked={selected.has(post.id)}
-                // Only an approved post can go onto the schedule from here.
-                onCheck={variant === 'drafts' && can('posts.schedule') && post.status === 'APPROVED' ? () => toggle(post.id) : undefined}
+                onCheck={variant === 'drafts' && can('posts.schedule') && plannable(post.status) ? () => toggle(post.id) : undefined}
               />
             ))}
           </ul>

@@ -4,7 +4,7 @@ import { describe, expect, it } from 'vitest'
 
 import registry from '@/i18n/registry.json'
 import { addDays, addMonths, dayForKey, fieldNames, formatFieldDate, monthWeeks } from '@/lib/date-field'
-import { formatClock, formatDateTime, formatPlainDate, formatPlainRange } from '@/lib/datetime'
+import { formatClock, formatDateTime, formatPlainDate, formatPlainRange, weekdayHeads } from '@/lib/datetime'
 import { intlLocale, type AppLocale } from '@/lib/i18n'
 import { formatMessage } from '@/lib/i18n/message'
 
@@ -52,6 +52,12 @@ describe.each(LOCALES)('dates in %s', (locale) => {
     expect(week).not.toMatch(/\d+[/.-]\d+[/.-]\d+/)
     for (const part of ['28', '3']) expect(week).toContain(part)
     for (const text of [formatPlainDate('2026-12-28', locale), formatFieldDate('2026-12-28', locale)]) expect(text).not.toMatch(/\d+[/.-]\d+[/.-]\d+/)
+  })
+
+  it('tell the seven weekdays apart above a month', () => {
+    const heads = weekdayHeads(locale, 1).map((day) => day.head)
+    expect(new Set(heads).size).toBe(7)
+    for (const head of heads) expect(head.length).toBeLessThanOrEqual(4)
   })
 
   it('have twelve different month names in a field, with the year as the field takes it', () => {

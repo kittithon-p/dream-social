@@ -48,7 +48,7 @@ import { clearPrefill, readPrefill } from '@/lib/pages/prefill'
 import { adoptPost, composerTarget, followUrl, INITIAL_COMPOSER_SESSION } from '@/lib/pages/composer-session'
 import { cn } from '@/lib/utils'
 
-import { AUTOSAVE_STATUSES, canSchedule, EDITABLE_STATUSES, RESET_ON_EDIT_STATUSES, scheduleWaitsFor, sentBySaving, SUBMITTABLE_STATUSES } from '../posts/post-labels'
+import { AUTOSAVE_STATUSES, EDITABLE_STATUSES, isApprovedCurrent, releaseNotice, RESET_ON_EDIT_STATUSES, scheduleWaitsFor, sentBySaving, SUBMITTABLE_STATUSES } from '../posts/post-labels'
 import { ContentIssueList, RuleViolationList } from '../posts/rule-violations'
 import { ScheduleDialog } from '../posts/schedule-dialog'
 import { StatusBadge } from '../posts/status-badge'
@@ -107,6 +107,8 @@ interface SaveVars {
   base: Saved | null
   lockOverride?: number
   silent?: boolean
+  /** Saved on the way to publishing: what happens to the earlier approval or time does not matter any more. */
+  publishing?: boolean
 }
 
 function ComposerForm({ initialDetail, onCreated }: { initialDetail: PostDetail | null; onCreated: (id: string) => void }) {
@@ -134,7 +136,7 @@ function ComposerForm({ initialDetail, onCreated }: { initialDetail: PostDetail 
   const [actionError, setActionError] = useState<unknown>(null)
   const [conflict, setConflict] = useState<string | null>(null)
   const [scheduleOpen, setScheduleOpen] = useState(false)
-  const [confirm, setConfirm] = useState<'publish' | 'save-reset' | 'submit-reset' | null>(null)
+  const [confirm, setConfirm] = useState<'publish' | 'save-reset' | 'submit-reset' | 'schedule-reset' | null>(null)
   const formRef = useRef<HTMLFieldSetElement>(null)
   const summaryRef = useRef<HTMLDivElement>(null)
   const [refused, setRefused] = useState(0)
@@ -151,6 +153,8 @@ function ComposerForm({ initialDetail, onCreated }: { initialDetail: PostDetail 
   const patch = useCallback((value: Partial<ComposerState>) => setState((current) => ({ ...current, ...value })), [])
   const setMedia = useCallback((updater: (current: ComposerMedia[]) => ComposerMedia[]) => setState((current) => ({ ...current, media: updater(current.media) })), [])
 
+  // Whoever may publish needs no approval; the server decides the same (internal/approval/direct.go).
+  const mayPublish = can('posts.publish')
   const canReadAccounts = can('social_accounts.read')
   const accountsQuery = useSocialAccounts(workspaceId, view.brandId || undefined, canReadAccounts && Boolean(view.brandId))
   const capabilities = useCapabilities(workspaceId, canReadAccounts)
@@ -225,6 +229,10 @@ function ComposerForm({ initialDetail, onCreated }: { initialDetail: PostDetail 
         onCreated(result.post.id)
         router.replace(`/posts/new?post=${result.post.id}`, { scroll: false })
         if (!vars.silent) toast.success(dict.composer.created)
+      } else if (vars.publishing) {
+        // The next step says how it went.
+      } else if (mayPublish && vars.base && vars.base.post.status !== 'PENDING_REVIEW' && RESET_ON_EDIT_STATUSES.has(vars.base.post.status) && (result.approval_reset || result.requires_reschedule || result.post.status === 'DRAFT')) {
+        toast.warning(dict.composer.publisherReset)
       } else if (result.post.status === 'DRAFT' && vars.base && RESET_ON_EDIT_STATUSES.has(vars.base.post.status)) {
         // Incomplete now, for example without an account: nobody was asked to approve it again.
         toast.warning(dict.composer.backToDraft)
@@ -258,6 +266,9 @@ function ComposerForm({ initialDetail, onCreated }: { initialDetail: PostDetail 
   const shouldAutosave =
     autosaveAllowed &&
     !conflict &&
+    // An open question or time picker is about what is on the page now; it saves by itself.
+    confirm === null &&
+    !scheduleOpen &&
     !save.isPending &&
     debouncedSignature === signature &&
     lastFailed !== signature &&
@@ -318,9 +329,16 @@ function ComposerForm({ initialDetail, onCreated }: { initialDetail: PostDetail 
     },
   })
 
+  /** What is on the page, saved: the version that is published or gets a time is the one the person sees. */
+  const savedNow = async (publishing: boolean): Promise<Pick<Saved, 'post' | 'version'>> => (saved && !dirty ? saved : save.mutateAsync({ snapshot: view, base: saved, silent: true, publishing }))
+
   const publishNow = useMutation({
-    mutationFn: (postId: string) => contentApi.posts.publishNow(workspaceId, postId),
-    onSuccess: async (_result, postId) => {
+    mutationFn: async () => {
+      const { post, version } = await savedNow(true)
+      await contentApi.posts.publishNow(workspaceId, post.id, version.id)
+      return post.id
+    },
+    onSuccess: async (postId) => {
       setActionError(null)
       setConfirm(null)
       toast.success(dict.composer.publishQueued)
@@ -328,9 +346,28 @@ function ComposerForm({ initialDetail, onCreated }: { initialDetail: PostDetail 
       await invalidate()
     },
     onError: (error) => {
+      setConfirm(null)
+      if (isVersionConflict(error)) {
+        setConflict(isApiError(error) ? (error.details.lock_version ?? '?') : '?')
+        return
+      }
       setActionError(error)
       setRefused((count) => count + 1)
-      setConfirm(null)
+      toast.error(errorMessage(error, dict))
+    },
+  })
+
+  // The time picker works on a saved post, so what is on the page is saved before it opens.
+  const planTime = useMutation({
+    mutationFn: () => savedNow(false),
+    onSuccess: () => {
+      setActionError(null)
+      setScheduleOpen(true)
+    },
+    onError: (error) => {
+      if (isVersionConflict(error)) return
+      setActionError(error)
+      setRefused((count) => count + 1)
       toast.error(errorMessage(error, dict))
     },
   })
@@ -361,18 +398,32 @@ function ComposerForm({ initialDetail, onCreated }: { initialDetail: PostDetail 
     else submit.mutate()
   }
 
-  const busy = save.isPending || submit.isPending || publishNow.isPending
-  const schedulable = saved !== null && !dirty && canSchedule(saved.post)
+  const cleared = saved !== null && !dirty && isApprovedCurrent(saved.post)
+  const doPublish = () => {
+    if (cleared || validate(true)) setConfirm('publish')
+  }
+  const doSchedule = () => {
+    if (!cleared && !validate(true)) return
+    // Saving takes the present time away before a new one is chosen. A post at a reviewer has none.
+    if (givesUpApproval && status !== 'PENDING_REVIEW') setConfirm('schedule-reset')
+    else planTime.mutate()
+  }
+
+  const busy = save.isPending || submit.isPending || publishNow.isPending || planTime.isPending
   // A new title alone leaves an approved or scheduled post as it is: there is nothing to approve again.
   const submittable = saved === null || SUBMITTABLE_STATUSES.has(status) || givesUpApproval
   // Scheduling and publishing are greyed out until then, so the reason is there from the first moment.
-  const waitsFor = can('posts.schedule') || can('posts.publish') ? scheduleWaitsFor(saved?.post ?? null, dirty) : null
-  const waitingFor = waitsFor && {
+  const waitsFor = scheduleWaitsFor(saved?.post ?? null, dirty, mayPublish)
+  const schedulable = waitsFor === null
+  const waitingFor = (can('posts.schedule') || mayPublish) && waitsFor && {
     submit: t(dict.composer.needsApproval, { button: dict.composer.actions.submit }),
     save: dict.composer.needsSave,
     approval: dict.composer.awaitingApproval,
     queued: dict.composer.publishQueued,
   }[waitsFor]
+  const notice = mayPublish ? releaseNotice(saved?.post, dict.composer) : null
+  // Why the buttons are grey, or that no approval is needed although the brand asks others for one.
+  const barText = waitingFor || (mayPublish && !cleared ? (notice ?? dict.composer.mayPublish) : null)
   const autosaveText = save.isPending
     ? dict.composer.autosave.saving
     : conflict
@@ -615,9 +666,9 @@ function ComposerForm({ initialDetail, onCreated }: { initialDetail: PostDetail 
 
       {readOnly ? null : (
         <div className="sticky bottom-0 z-10 -mx-4 flex flex-wrap items-center justify-end gap-2 border-t border-border bg-background/95 px-4 py-3 backdrop-blur sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8">
-          {waitingFor ? (
+          {barText ? (
             <p id={reasonId} role="status" className="me-auto text-xs text-muted-foreground">
-              {waitingFor}
+              {barText}
             </p>
           ) : null}
           <Button type="button" variant="outline" onClick={doSave} disabled={busy || !dirty} aria-busy={save.isPending}>
@@ -631,13 +682,13 @@ function ComposerForm({ initialDetail, onCreated }: { initialDetail: PostDetail 
             </Button>
           ) : null}
           {can('posts.schedule') ? (
-            <Button type="button" onClick={() => setScheduleOpen(true)} disabled={busy || !schedulable} aria-describedby={waitingFor ? reasonId : undefined}>
-              <CalendarClock aria-hidden />
+            <Button type="button" onClick={doSchedule} disabled={busy || !schedulable} aria-busy={planTime.isPending} aria-describedby={barText ? reasonId : undefined}>
+              {planTime.isPending ? <Loader2 className="animate-spin" aria-hidden /> : <CalendarClock aria-hidden />}
               {dict.composer.actions.schedule}
             </Button>
           ) : null}
-          {can('posts.publish') ? (
-            <Button type="button" variant="destructive" onClick={() => setConfirm('publish')} disabled={busy || !schedulable} aria-describedby={waitingFor ? reasonId : undefined}>
+          {mayPublish ? (
+            <Button type="button" variant="destructive" onClick={doPublish} disabled={busy || !schedulable} aria-describedby={barText ? reasonId : undefined}>
               <Zap aria-hidden />
               {dict.composer.actions.publishNow}
             </Button>
@@ -650,29 +701,33 @@ function ComposerForm({ initialDetail, onCreated }: { initialDetail: PostDetail 
           open={scheduleOpen}
           onOpenChange={setScheduleOpen}
           postId={saved.post.id}
+          versionId={saved.version.id}
+          notice={notice}
           accountNames={accountNames}
           onScheduled={() => void refreshPost(saved.post.id)}
+          onConflict={setConflict}
         />
       ) : null}
       <ConfirmDialog
         open={confirm === 'publish'}
         onOpenChange={(open) => setConfirm(open ? 'publish' : null)}
         title={dict.composer.publishConfirmTitle}
-        description={t(dict.composer.publishConfirmBody, { count: saved?.version.targets.length ?? view.accountIds.length })}
+        description={[t(dict.composer.publishConfirmBody, { count: saved && !dirty ? saved.version.targets.length : view.accountIds.length }), notice].filter(Boolean).join(' ')}
         confirmLabel={dict.composer.publishConfirm}
-        onConfirm={() => (saved ? publishNow.mutate(saved.post.id) : undefined)}
+        onConfirm={() => publishNow.mutate()}
         pending={publishNow.isPending}
       />
       <ConfirmDialog
-        open={confirm === 'save-reset' || confirm === 'submit-reset'}
+        open={confirm === 'save-reset' || confirm === 'submit-reset' || confirm === 'schedule-reset'}
         onOpenChange={(open) => (open ? undefined : setConfirm(null))}
-        title={confirm === 'submit-reset' ? dict.composer.actions.submit : dict.composer.actions.saveDraft}
-        description={dict.composer.approvalWillReset}
-        confirmLabel={confirm === 'submit-reset' ? dict.composer.actions.submit : dict.common.save}
+        title={confirm === 'submit-reset' ? dict.composer.actions.submit : confirm === 'schedule-reset' ? dict.composer.actions.schedule : dict.common.saveChanges}
+        description={confirm === 'schedule-reset' || (confirm === 'save-reset' && mayPublish && status !== 'PENDING_REVIEW') ? dict.composer.publisherWillReset : dict.composer.approvalWillReset}
+        confirmLabel={confirm === 'submit-reset' ? dict.composer.actions.submit : confirm === 'schedule-reset' ? dict.composer.actions.schedule : dict.common.save}
         destructive={false}
         onConfirm={() => {
           setConfirm(null)
           if (confirm === 'submit-reset') submit.mutate()
+          else if (confirm === 'schedule-reset') planTime.mutate()
           else save.mutate({ snapshot: view, base: saved })
         }}
       />

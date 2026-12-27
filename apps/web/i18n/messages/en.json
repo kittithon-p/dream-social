@@ -58,7 +58,7 @@
   "composer": {
     "title": "Create post",
     "editTitle": "Edit post",
-    "subtitle": "Write once, adapt per platform. Platform limits are checked before you submit for approval.",
+    "subtitle": "Write once, adapt per platform. Platform limits are checked before the post goes out.",
     "loadingPost": "Loading post…",
     "sections": {
       "setup": "Brand and content type",
@@ -184,7 +184,9 @@
     },
     "readOnly": "Posts with status {status} cannot be edited. Duplicate to start a new post from this content.",
     "approvalWillReset": "Saving creates a new version that needs approval again. A scheduled time is cancelled; schedule again once it is approved.",
+    "publisherWillReset": "Saving cancels the scheduled time, if there is one. Then publish the post or schedule it again.",
     "backToDraft": "Saved as a draft. The earlier approval and any scheduled time no longer apply; complete the post and submit it for approval again.",
+    "publisherReset": "Saved. A scheduled time no longer applies; publish the post or schedule it again.",
     "actions": {
       "saveDraft": "Save draft",
       "saving": "Saving…",
@@ -206,6 +208,8 @@
     "requiresReschedule": "The scheduled time was cancelled because the content changed. Reschedule after approval.",
     "publishConfirmTitle": "Publish now?",
     "publishConfirmBody": "The post goes to the publishing queue now for {count, plural, one {# account} other {# accounts}}. Accounts in live mode post to the real platform.",
+    "releaseWaiting": "This post is waiting for a reviewer. Publishing or scheduling it closes the request.",
+    "releaseRejected": "A reviewer rejected this post.",
     "publishConfirm": "Publish",
     "publishQueued": "Queued for publishing",
     "validation": {
@@ -214,7 +218,8 @@
       "linkInvalid": "Links must start with http:// or https://",
       "captionRequired": "Write a caption or attach at least one media item"
     },
-    "awaitingApproval": "Waiting for a reviewer. You can schedule or publish once it is approved."
+    "awaitingApproval": "Waiting for a reviewer. You can schedule or publish once it is approved.",
+    "mayPublish": "You can publish or schedule this post without an approval."
   },
   "scheduleDialog": {
     "title": "Schedule post",
@@ -305,6 +310,7 @@
       "commented": "Commented",
       "revoked": "Revoked approval",
       "auto_approved": "Auto-approved",
+      "released": "Released without an approval",
       "superseded": "Superseded by a new version"
     },
     "actorSystem": "System",
@@ -808,9 +814,8 @@
       },
       "publish": {
         "title": "Publish your first post",
-        "body": "Open the post and publish it to a test account to see the whole journey. If the brand requires approval, submit and approve it first.",
+        "body": "Open the post and publish it to a test account to see the whole journey.",
         "action": "Open my drafts",
-        "approve": "Review it",
         "open": "Open the post"
       }
     }
@@ -1559,7 +1564,7 @@
       "publishing": "Publishing rules",
       "publishingHint": "The queue enforces these rules from Phase 2.",
       "approval": "Approval policy",
-      "approvalHint": "How many approval levels a post needs before publishing.",
+      "approvalHint": "How many approval levels a post needs before publishing. People who may publish need none.",
       "websites": "Brand websites",
       "websitesHint": "Websites and CMSs to pull articles from (CMS connections arrive in Phase 4).",
       "danger": "Danger zone"
@@ -1602,7 +1607,7 @@
       "aiSelfApproval": "Allow AI to approve its own work",
       "aiSelfApprovalHint": "Permanently off by security policy: AI-created work always needs human approval.",
       "requireDifferentApprover": "Submitters cannot approve their own posts (someone else must approve)",
-      "requireDifferentApproverHint": "Leave off if you work alone and approve your own posts; turn on with a team so a second person always reviews.",
+      "requireDifferentApproverHint": "Turn on so that nobody approves a post they sent for approval themselves. People who may publish need no approval.",
       "monthlyBudgetHint": "0 means no paid AI calls."
     },
     "approvalModes": {
@@ -1611,7 +1616,7 @@
       "risk_based": "Risk-based"
     },
     "approvalModeHints": {
-      "manual": "Every post needs an approver",
+      "manual": "Posts by people who may not publish need an approver",
       "automatic": "Posts that pass the brand rules publish immediately",
       "risk_based": "Humans approve only posts flagged as risky"
     },
@@ -2641,7 +2646,7 @@
     "posts.draft": "Create and edit drafts",
     "posts.schedule": "Schedule and queue posts",
     "posts.approve": "Approve or reject posts",
-    "posts.publish": "Publish posts immediately",
+    "posts.publish": "Publish posts without an approval",
     "posts.delete": "Cancel and delete posts",
     "queue.control": "Pause, resume and emergency-stop queues",
     "media.read": "View media library",
@@ -3045,7 +3050,7 @@
   "series": {
     "repeat": "Repeat",
     "title": "Recurring post",
-    "hint": "Each time is a post of its own, created a few weeks ahead. It asks for approval like any post.",
+    "hint": "Each time is a post of its own, created a few weeks ahead. It needs an approval unless the person who set it up may publish.",
     "repeatTitle": "Repeat this post",
     "repeatHint": "Choose several dates or a rule with an end.",
     "kind": "How often",

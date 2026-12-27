@@ -1997,7 +1997,7 @@ stateDiagram-v2
 
 - **ที่มา:** "Manual Approval" · **Priority:** MVP · **Phase:** 2
 - **สถานะ:** ⏳ Planned (Phase 2)
-- **รายละเอียด:** reviewer (ผู้มี `posts.approve` ในแบรนด์นั้น) อนุมัติเวอร์ชันที่ส่งมาด้วยตนเอง เป็นโหมดเริ่มต้นของทุกแบรนด์
+- **รายละเอียด:** reviewer (ผู้มี `posts.approve` ในแบรนด์นั้น) อนุมัติเวอร์ชันที่ส่งมาด้วยตนเอง เป็นโหมดเริ่มต้นของทุกแบรนด์ · ผู้ที่มี `posts.publish` ในแบรนด์นั้นไม่ต้องขออนุมัติ (ADR-022)
 - **Acceptance criteria:**
   1. **Given** โพสต์ `PENDING_REVIEW` ของ แบรนด์ A **When** reviewer ที่มีสิทธิ์แบรนด์นี้กดอนุมัติ **Then** สถานะเป็น `APPROVED` และ `approval_history` บันทึกผู้อนุมัติ เวลา และ version id
   2. **Given** reviewer ที่ถูกจำกัดเฉพาะ แบรนด์ B **When** พยายามอนุมัติโพสต์ แบรนด์ A **Then** ได้ 404

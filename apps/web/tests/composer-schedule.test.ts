@@ -9,7 +9,7 @@ import {
   zonedLocalToUtc,
 } from '@/lib/composer/schedule'
 import type { Post } from '@/lib/api/content-schemas'
-import { EDITABLE_STATUSES, RESET_ON_EDIT_STATUSES, scheduleWaitsFor, sentBySaving } from '@/components/posts/post-labels'
+import { canSchedule, EDITABLE_STATUSES, releaseNotice, RESET_ON_EDIT_STATUSES, scheduleWaitsFor, sentBySaving } from '@/components/posts/post-labels'
 
 const now = new Date('2026-12-21T05:00:00Z') // 12:00 in Bangkok
 
@@ -75,6 +75,30 @@ describe('what scheduling waits for', () => {
     })
     expect(scheduleWaitsFor(post('APPROVED', true), false)).toBeNull()
     expect(scheduleWaitsFor(post('QUEUED', true), false)).toBe('queued')
+  })
+
+  it('waits for nothing when the person may publish, except for a post that is already on its way', () => {
+    expect(scheduleWaitsFor(null, false, true)).toBeNull()
+    expect(scheduleWaitsFor(null, true, true)).toBeNull()
+    for (const status of EDITABLE_STATUSES) {
+      expect(scheduleWaitsFor(post(status), true, true)).toBeNull()
+      expect(scheduleWaitsFor(post(status), false, true)).toBe(status === 'QUEUED' ? 'queued' : null)
+    }
+  })
+
+  it('offers a post nobody approved only to somebody who may publish', () => {
+    for (const status of ['DRAFT', 'PENDING_REVIEW', 'REJECTED', 'FAILED', 'CANCELLED', 'EXPIRED']) {
+      expect(canSchedule(post(status), true)).toBe(true)
+      expect(canSchedule(post(status))).toBe(false)
+    }
+    expect(canSchedule(post('APPROVED', true))).toBe(true)
+    for (const status of ['QUEUED', 'PROCESSING', 'PUBLISHED', 'PARTIALLY_PUBLISHED', 'UNKNOWN']) expect(canSchedule(post(status, true), true)).toBe(false)
+  })
+
+  it('says whose decision is overridden', () => {
+    const copy = { releaseWaiting: 'waiting', releaseRejected: 'rejected' }
+    expect(['PENDING_REVIEW', 'REJECTED', 'DRAFT'].map((status) => releaseNotice(post(status), copy))).toEqual(['waiting', 'rejected', null])
+    expect(releaseNotice(null, copy)).toBeNull()
   })
 
   it('knows when saving has already sent the post, so that it is not sent twice', () => {

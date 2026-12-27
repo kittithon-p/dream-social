@@ -169,6 +169,15 @@ func (s *Service) create(ctx context.Context, tx pgx.Tx, seriesID, occurrenceID 
 		return true, err
 	}
 
+	direct := false
+	if ser.SkipsApproval && !ser.MadeByAi {
+		publishers, err := notify.Members(ctx, q, ser.WorkspaceID, ser.BrandID, rbac.PermPostsPublish)
+		if err != nil {
+			return true, err
+		}
+		direct = slices.Contains(publishers, ser.CreatedBy)
+	}
+
 	// A savepoint: a time that breaks a rule leaves no post behind.
 	state, reason := "", ""
 	var postID uuid.UUID
@@ -206,6 +215,14 @@ func (s *Service) create(ctx context.Context, tx pgx.Tx, seriesID, occurrenceID 
 		}
 		creator := ser.CreatedBy
 		actor := approval.Actor{Type: "user", UserID: &creator, Person: &creator, Via: "automation", IsAI: ser.MadeByAi || v.CreatedByType == "mcp_oauth" || v.CreatedByType == "automation"}
+		// Whoever set the series up and may still publish needs no approval for its posts, as for a single one.
+		if direct {
+			if err := s.Approval.Release(ctx, q, locked, v, content, actor); err != nil {
+				return err
+			}
+			state = stateScheduled
+			return s.scheduleAt(ctx, q, ser.CreatedBy, post.ID, v.ID, occ.DueAt)
+		}
 		res, err := s.Approval.SubmitVersion(ctx, q, locked, v, content, actor, "")
 		if err != nil {
 			return err

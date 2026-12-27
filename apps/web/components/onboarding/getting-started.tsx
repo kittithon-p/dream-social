@@ -46,7 +46,7 @@ export function GettingStarted({ current, picture = false }: { current?: SetupSt
   const copy = dict.gettingStarted
   const candidates = waiting.data?.pages[0]?.data ?? []
   const next = candidates.find((post) => post.status === 'APPROVED') ?? candidates.find((post) => post.status === 'PENDING_REVIEW') ?? candidates[0]
-  const publishStep = next ? (next.status === 'PENDING_REVIEW' ? { href: '/approvals', action: copy.steps.publish.approve } : { href: `/posts/${next.id}`, action: copy.steps.publish.open }) : null
+  const publishStep = next ? { href: `/posts/${next.id}`, action: copy.steps.publish.open } : null
   const mockAvailable = capabilities.data?.registered_providers.includes('mock') ?? false
 
   return (

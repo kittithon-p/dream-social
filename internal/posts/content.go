@@ -756,9 +756,21 @@ func (s *Service) handleUpdate(w http.ResponseWriter, r *http.Request) error {
 			if slices.Contains(needsReapproval, out.PreviousStatus) {
 				out.ApprovalReset = out.PreviousStatus != "PENDING_REVIEW"
 				out.RequiresReschedule = slices.Contains([]string{"SCHEDULED", "QUEUED", "PAUSED"}, out.PreviousStatus)
+				// Whoever may publish needs nobody: their edit of an approved post stays a draft to publish or schedule again,
+				// unless the policy approves by itself. A post that waited for a reviewer goes on waiting for one.
+				var opts []approval.SubmitOption
+				if out.ApprovalReset {
+					direct, err := approval.MayPublishDirectly(ctx, q, post)
+					if err != nil {
+						return err
+					}
+					if direct {
+						opts = append(opts, approval.OnlyAutomatic())
+					}
+				}
 				// Resubmit automatically when the new content is valid; otherwise the post stays a draft.
 				if _, issues := compose.Check(st.Content, approval.CampaignUTM(ctx, q, post), true); !compose.HasErrors(issues) {
-					if _, err := s.Approval.SubmitVersion(ctx, q, post, v, st.Content, approval.ActorFrom(ctx), "auto-resubmitted after edit"); err != nil {
+					if _, err := s.Approval.SubmitVersion(ctx, q, post, v, st.Content, approval.ActorFrom(ctx), "auto-resubmitted after edit", opts...); err != nil {
 						return err
 					}
 				}

@@ -13,8 +13,8 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { useCalendar } from '@/lib/api/content-hooks'
 import { useAuditLogs, useMembers } from '@/lib/api/hooks'
 import { unreadable } from '@/lib/api/query-state'
-import { formatDateTime, monthGrid } from '@/lib/datetime'
-import { firstDayOfWeek, intlLocale } from '@/lib/i18n'
+import { formatDateTime, monthGrid, weekdayHeads } from '@/lib/datetime'
+import { firstDayOfWeek } from '@/lib/i18n'
 import { dayOfMonth, monthRange } from '@/lib/pages/dashboard'
 import { cn } from '@/lib/utils'
 
@@ -274,9 +274,7 @@ function MiniCalendar() {
   const firstDay = firstDayOfWeek(locale)
   const grid = monthGrid(now, user.timezone, firstDay)
   const monthLabel = formatDateTime(now, { locale, timeZone: user.timezone, style: 'month-year' })
-  const weekdayFormatter = new Intl.DateTimeFormat(intlLocale(locale), { weekday: 'narrow', timeZone: 'UTC' })
-  // 2023-12-31 was a Sunday.
-  const weekdays = Array.from({ length: 7 }, (_, index) => weekdayFormatter.format(new Date(Date.UTC(2023, 11, 31 + firstDay + index))))
+  const weekdays = weekdayHeads(locale, firstDay)
 
   return (
     <article className="rounded-lg border border-border bg-card p-5 md:row-span-2">
@@ -292,9 +290,9 @@ function MiniCalendar() {
       <table className="mt-4 w-full table-fixed text-center text-sm" aria-label={monthLabel}>
         <thead>
           <tr>
-            {weekdays.map((day, index) => (
-              <th key={index} scope="col" className="pb-2 text-xs font-medium text-muted-foreground">
-                {day}
+            {weekdays.map((day) => (
+              <th key={day.long} scope="col" abbr={day.long} className="pb-2 text-xs font-medium text-muted-foreground">
+                {day.head}
               </th>
             ))}
           </tr>

@@ -6,8 +6,8 @@
 - ทุกการแก้เนื้อหา (caption, first comment, link/UTM, hashtags, overrides, targets, media, content_kind, expires_at, campaign) สร้าง **post_version ใหม่ที่แก้ไม่ได้** (trigger ในฐานข้อมูล) · `content_hash` = sha256 ของ JSON canonical หลัง normalize (NFC, LF, เรียง targets/media) · แก้เฉพาะ title ไม่สร้าง version
 - Optimistic lock: `lock_version` ใน body หรือ `If-Match: "<lock_version>"` (409 `version_conflict`) · response มี `ETag`
 - Brand ownership: account/media/campaign ต้องเป็นของแบรนด์โพสต์ (422) และ composite FK เป็นชั้นที่สอง (FK violation → 422)
-- แก้โพสต์ APPROVED/SCHEDULED/QUEUED/PAUSED → ยกเลิก targets ของ version เดิมผ่าน engine, supersede approval, ล้าง approved_version_id แล้วส่งอนุมัติใหม่อัตโนมัติ (`approval_reset`, `requires_reschedule`)
-- Schedule/publish-now ต้อง `approved_version_id == current_version_id` (409 `approval_required`) และเนื้อหาผ่าน capability check · engine เป็นเจ้าของการเปลี่ยนสถานะ target/post และตอบ 422 `schedule_rule_violation` (details: target_id → codes)
+- แก้โพสต์ APPROVED/SCHEDULED/QUEUED/PAUSED → ยกเลิก targets ของ version เดิมผ่าน engine, supersede approval, ล้าง approved_version_id แล้วส่งอนุมัติใหม่อัตโนมัติ (`approval_reset`, `requires_reschedule`); ผู้แก้ที่มี `posts.publish` ไม่ถูกส่งไปขออนุมัติ โพสต์อยู่เป็น DRAFT
+- Schedule/publish-now ต้อง `approved_version_id == current_version_id` (409 `approval_required`) เว้นแต่ผู้เรียกมี `posts.publish` ในแบรนด์นั้น: ระบบปล่อยเวอร์ชันปัจจุบันให้ใน transaction เดียวกัน (`approval.Release`) จาก DRAFT, PENDING_REVIEW, REJECTED, FAILED, CANCELLED, EXPIRED · ส่ง `version_id` ที่เห็นมาด้วยได้ ถ้าไม่ใช่เวอร์ชันปัจจุบัน 409 `version_conflict` (details: `lock_version`) และเนื้อหาผ่าน capability check · engine เป็นเจ้าของการเปลี่ยนสถานะ target/post และตอบ 422 `schedule_rule_violation` (details: target_id → codes)
 - Preview: caption ต่อ target = platform override → target override → + hashtags ที่ยังไม่มี → + ลิงก์ (สำหรับ X/Threads/Bluesky/Mastodon/LINE/mock) · UTM ใส่ตอนส่ง (`utm_source`=provider, `utm_medium`=social, `utm_campaign`=ค่าที่ระบุหรือของ campaign, `{provider}` ถูกแทนค่า) · นับตัวอักษรตามกฎแพลตฟอร์ม (X weighted + URL 23, Threads emoji = UTF-8 bytes, Bluesky graphemes, LINE/TikTok UTF-16, Mastodon URL 23) · capability จาก `social.Load()` + `FormatCapability` (เช่น Instagram text-only → error พร้อม reason_th) · จำนวนสื่อ/carousel/วิดีโอ/แฮชแท็กต่อแพลตฟอร์ม
 
 ## Routes (ใต้ `/api/v1/workspaces/{workspaceID}`)
@@ -23,8 +23,8 @@
 | POST | /posts/{postID}/duplicate | posts.draft | – | 201 `{post, version, issues}` (source=duplicate) |
 | GET | /posts/{postID}/preview | posts.read | query `version_id?` | `PostPreview` |
 | GET | /posts/{postID}/versions/{versionID} | posts.read | – | `PostVersion` (targets + media) |
-| POST | /posts/{postID}/schedule | posts.schedule | `{mode: at\|queue\|next_slot, at?: RFC3339, local_date?: YYYY-MM-DD, local_time?: HH:MM, timezone?: IANA}` | `{post_id, post_status, targets:[{target_id, scheduled_at}]}` |
-| POST | /posts/{postID}/publish-now | posts.publish | – | เหมือน schedule (post_status QUEUED) |
+| POST | /posts/{postID}/schedule | posts.schedule | `{mode: at\|queue\|next_slot, at?: RFC3339, local_date?: YYYY-MM-DD, local_time?: HH:MM, timezone?: IANA, version_id?}` | `{post_id, post_status, targets:[{target_id, scheduled_at}]}` |
+| POST | /posts/{postID}/publish-now | posts.publish | `{version_id?}` | เหมือน schedule (post_status QUEUED) |
 | POST | /posts/{postID}/cancel | posts.schedule | `{reason?}` | `{post_id, post_status, cancelled_targets}` · 409 `nothing_to_cancel` |
 | POST | /posts/{postID}/retry-failed | posts.publish | – | `{post_id, retried_targets}` (เฉพาะ FAILED/UNKNOWN) |
 | POST | /posts/{postID}/targets/{targetID}/retry | posts.publish | – | `{target_id, status, scheduled_at}` |

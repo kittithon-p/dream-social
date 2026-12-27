@@ -58,7 +58,7 @@
   "composer": {
     "title": "Créer une publication",
     "editTitle": "Modifier la publication",
-    "subtitle": "Rédigez une fois, adaptez par plateforme. Les limites de chaque plateforme sont vérifiées avant l’envoi en approbation.",
+    "subtitle": "Rédigez une fois, adaptez par plateforme. Les limites de chaque plateforme sont vérifiées avant la publication.",
     "loadingPost": "Chargement de la publication…",
     "sections": {
       "setup": "Marque et type de contenu",
@@ -184,7 +184,9 @@
     },
     "readOnly": "Les publications à l’état {status} ne peuvent pas être modifiées. Dupliquez-la pour en créer une nouvelle avec ce contenu.",
     "approvalWillReset": "L’enregistrement crée une nouvelle version, qui doit être approuvée de nouveau. L’heure programmée est annulée ; reprogrammez après l’approbation.",
+    "publisherWillReset": "L’enregistrement annule l’heure programmée, s’il y en a une. Ensuite, publiez ou reprogrammez la publication.",
     "backToDraft": "Enregistré comme brouillon. L’approbation précédente et l’heure programmée ne sont plus valables ; complétez la publication et envoyez-la de nouveau pour approbation.",
+    "publisherReset": "Enregistré. L’heure programmée n’est plus valable ; publiez ou reprogrammez la publication.",
     "actions": {
       "saveDraft": "Enregistrer le brouillon",
       "saving": "Enregistrement…",
@@ -206,6 +208,8 @@
     "requiresReschedule": "La programmation a été annulée car le contenu a changé. Reprogrammez après approbation.",
     "publishConfirmTitle": "Publier maintenant ?",
     "publishConfirmBody": "La publication est mise en file immédiatement pour {count, plural, one {# compte} other {# comptes}}. Les comptes en mode direct publient sur la vraie plateforme.",
+    "releaseWaiting": "Cette publication attend une relecture. La publier ou la programmer clôt la demande.",
+    "releaseRejected": "Un relecteur a refusé cette publication.",
     "publishConfirm": "Publier",
     "publishQueued": "Mise en file de publication",
     "validation": {
@@ -214,7 +218,8 @@
       "linkInvalid": "Les liens doivent commencer par http:// ou https://",
       "captionRequired": "Écrivez une légende ou joignez au moins un fichier"
     },
-    "awaitingApproval": "En attente d’un relecteur. Vous pourrez programmer ou publier une fois la publication approuvée."
+    "awaitingApproval": "En attente d’un relecteur. Vous pourrez programmer ou publier une fois la publication approuvée.",
+    "mayPublish": "Vous pouvez publier ou programmer cette publication sans approbation."
   },
   "scheduleDialog": {
     "title": "Programmer la publication",
@@ -305,6 +310,7 @@
       "commented": "Commentaire",
       "revoked": "Approbation retirée",
       "auto_approved": "Approuvée automatiquement",
+      "released": "Autorisée sans approbation",
       "superseded": "Remplacée par une nouvelle version"
     },
     "actorSystem": "Système",
@@ -808,9 +814,8 @@
       },
       "publish": {
         "title": "Publiez votre première publication",
-        "body": "Ouvrez la publication et publiez-la sur un compte de test pour voir tout le parcours. Si la marque exige une approbation, soumettez-la et approuvez-la d’abord.",
+        "body": "Ouvrez la publication et publiez-la sur un compte de test pour voir tout le parcours.",
         "action": "Ouvrir mes brouillons",
-        "approve": "La relire",
         "open": "Ouvrir la publication"
       }
     }
@@ -1559,7 +1564,7 @@
       "publishing": "Règles de publication",
       "publishingHint": "La file applique ces règles à partir de la phase 2.",
       "approval": "Politique d’approbation",
-      "approvalHint": "Combien de niveaux d’approbation avant la publication.",
+      "approvalHint": "Combien de niveaux d’approbation avant la publication. Les personnes qui peuvent publier n’en ont pas besoin.",
       "websites": "Sites de la marque",
       "websitesHint": "Sites et CMS d’où importer des articles (les connexions CMS arrivent en phase 4).",
       "danger": "Zone sensible"
@@ -1602,7 +1607,7 @@
       "aiSelfApproval": "Autoriser l’IA à approuver son propre travail",
       "aiSelfApprovalHint": "Désactivé en permanence par mesure de sécurité : ce que l’IA crée exige toujours une approbation humaine.",
       "requireDifferentApprover": "L’auteur de l’envoi ne peut pas approuver ses propres publications (une autre personne doit le faire)",
-      "requireDifferentApproverHint": "Laissez désactivé si vous travaillez seul et approuvez vos publications ; activez en équipe pour une seconde relecture.",
+      "requireDifferentApproverHint": "Activez pour que personne n’approuve une publication qu’il a lui-même soumise. Les personnes qui peuvent publier n’ont pas besoin d’approbation.",
       "monthlyBudgetHint": "0 = aucun appel d’IA payant."
     },
     "approvalModes": {
@@ -1611,7 +1616,7 @@
       "risk_based": "Selon le risque"
     },
     "approvalModeHints": {
-      "manual": "Chaque publication exige un approbateur",
+      "manual": "Les publications des personnes qui ne peuvent pas publier exigent un approbateur",
       "automatic": "Les publications conformes aux règles de la marque partent immédiatement",
       "risk_based": "Des personnes n’approuvent que les publications signalées à risque"
     },
@@ -2641,7 +2646,7 @@
     "posts.draft": "Créer et modifier des brouillons",
     "posts.schedule": "Programmer et mettre en file des publications",
     "posts.approve": "Approuver ou refuser des publications",
-    "posts.publish": "Publier immédiatement",
+    "posts.publish": "Publier sans approbation",
     "posts.delete": "Annuler et supprimer des publications",
     "queue.control": "Suspendre, reprendre et arrêter d’urgence les files",
     "media.read": "Voir la bibliothèque de médias",
@@ -2966,7 +2971,7 @@
   "series": {
     "repeat": "Répéter",
     "title": "Publication récurrente",
-    "hint": "Chaque date donne une publication à part, créée quelques semaines à l’avance. Elle demande une approbation comme les autres.",
+    "hint": "Chaque date donne une publication à part, créée quelques semaines à l’avance. Elle demande une approbation, sauf si la personne qui l’a configurée peut publier.",
     "repeatTitle": "Répéter cette publication",
     "repeatHint": "Choisissez plusieurs dates ou une règle avec une fin.",
     "kind": "Fréquence",

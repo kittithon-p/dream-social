@@ -13,26 +13,33 @@ import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { DateField, TimeField } from '@/components/ui/date-field'
 import { Label } from '@/components/ui/label'
+import { isApiError } from '@/lib/api/client'
 import { contentApi } from '@/lib/api/content-endpoints'
 import type { ScheduleResponse } from '@/lib/api/content-schemas'
-import { ruleViolations, type RuleViolation } from '@/lib/composer/errors'
+import { contentIssues, isVersionConflict, ruleViolations, type ContentIssue, type RuleViolation } from '@/lib/composer/errors'
 import { buildSchedulePayload, defaultScheduleSlot, utcToZonedLocal, type ScheduleMode } from '@/lib/composer/schedule'
 import { formatDateTime } from '@/lib/datetime'
 import { errorMessage } from '@/lib/errors'
 import { cn } from '@/lib/utils'
 
-import { RuleViolationList } from './rule-violations'
+import { ContentIssueList, RuleViolationList } from './rule-violations'
 import { useInvalidateContent } from './use-content-invalidate'
 
 export interface ScheduleDialogProps {
   open: boolean
   onOpenChange: (open: boolean) => void
   postId: string
+  /** The version shown to the person; another current version is refused. */
+  versionId?: string | null
+  /** Shown above the form, for example that a reviewer has not decided yet. */
+  notice?: string | null
   /** target id → account name, to label rule violations. */
   accountNames: ReadonlyMap<string, string>
   reschedule?: boolean
   initialAt?: string | null
   onScheduled?: (result: ScheduleResponse) => void
+  /** Somebody else saved another version in the meantime; the dialog has closed. */
+  onConflict?: (lockVersion: string) => void
 }
 
 /** Schedule / reschedule: pick a local date-time (viewer IANA zone → UTC), next free slot, or append to the queue. */
@@ -56,7 +63,7 @@ function TimeZoneDescription({ render }: { render: (timezone: string) => string 
   return <DialogDescription>{render(timeZone)}</DialogDescription>
 }
 
-function ScheduleForm({ postId, accountNames, initialAt, onOpenChange, onScheduled }: ScheduleDialogProps) {
+function ScheduleForm({ postId, versionId, notice, accountNames, initialAt, onOpenChange, onScheduled, onConflict }: ScheduleDialogProps) {
   const { dict, t, locale } = useI18n()
   const { workspaceId } = useApp()
   const timeZone = useViewerTimeZone()
@@ -68,13 +75,14 @@ function ScheduleForm({ postId, accountNames, initialAt, onOpenChange, onSchedul
   const [time, setTime] = useState(initial.time)
   const [inputError, setInputError] = useState<string | null>(null)
   const [violations, setViolations] = useState<RuleViolation[]>([])
+  const [issues, setIssues] = useState<ContentIssue[]>([])
   const [serverError, setServerError] = useState<{ message: string } | null>(null)
 
   const preview = mode === 'at' ? buildSchedulePayload({ mode, date, time, timeZone }, new Date(0)) : null
   const utcPreview = preview?.ok && preview.payload.mode === 'at' ? preview.payload.at : null
 
   const mutation = useMutation({
-    mutationFn: (payload: Parameters<typeof contentApi.posts.schedule>[2]) => contentApi.posts.schedule(workspaceId, postId, payload),
+    mutationFn: (payload: Parameters<typeof contentApi.posts.schedule>[2]) => contentApi.posts.schedule(workspaceId, postId, payload, versionId),
     onSuccess: async (result) => {
       toast.success(t(dict.scheduleDialog.scheduled, { count: result.targets.length }))
       await invalidate()
@@ -82,8 +90,16 @@ function ScheduleForm({ postId, accountNames, initialAt, onOpenChange, onSchedul
       onOpenChange(false)
     },
     onError: (error) => {
-      const found = ruleViolations(error)
-      setViolations(found)
+      if (isVersionConflict(error)) {
+        // The new text has to be looked at before it gets a time.
+        onOpenChange(false)
+        if (onConflict) onConflict(isApiError(error) ? (error.details.lock_version ?? '?') : '?')
+        else toast.error(errorMessage(error, dict))
+        void invalidate()
+        return
+      }
+      setViolations(ruleViolations(error))
+      setIssues(contentIssues(error))
       // The list of violations says what is wrong; the API's own message is English, for developers.
       setServerError({ message: errorMessage(error, dict) })
     },
@@ -92,6 +108,7 @@ function ScheduleForm({ postId, accountNames, initialAt, onOpenChange, onSchedul
   const submit = (event: React.FormEvent) => {
     event.preventDefault()
     setViolations([])
+    setIssues([])
     setServerError(null)
     const built = buildSchedulePayload({ mode, date, time, timeZone })
     if (!built.ok) {
@@ -105,6 +122,7 @@ function ScheduleForm({ postId, accountNames, initialAt, onOpenChange, onSchedul
   const modes: ScheduleMode[] = ['at', 'next_slot', 'queue']
   return (
     <form onSubmit={submit} className="space-y-4" noValidate>
+      {notice ? <p className="rounded-md border border-warning/30 bg-warning-subtle px-3 py-2 text-sm text-warning-subtle-foreground">{notice}</p> : null}
       <fieldset className="grid gap-2">
         <legend className="sr-only">{dict.scheduleDialog.title}</legend>
         {modes.map((option) => (
@@ -142,7 +160,8 @@ function ScheduleForm({ postId, accountNames, initialAt, onOpenChange, onSchedul
       {mode === 'next_slot' ? <NextSlotPreview workspaceId={workspaceId} postId={postId} timeZone={timeZone} accountNames={accountNames} /> : null}
       <FormError message={inputError} />
       <RuleViolationList violations={violations} accountNames={accountNames} />
-      {serverError && violations.length === 0 ? <FormError message={serverError.message} /> : null}
+      <ContentIssueList issues={issues} accountNames={accountNames} />
+      {serverError && violations.length === 0 && issues.length === 0 ? <FormError message={serverError.message} /> : null}
       <DialogFooter>
         <Button type="button" variant="outline" onClick={() => onOpenChange(false)} disabled={mutation.isPending}>
           <X aria-hidden />

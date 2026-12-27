@@ -222,10 +222,11 @@ export const contentApi = {
       apiData(`${post(workspaceId, postId)}/preview`, postPreviewSchema, { query: { version_id: versionId } }),
     version: (workspaceId: string, postId: string, versionId: string) =>
       apiData(`${post(workspaceId, postId)}/versions/${enc(versionId)}`, postVersionSchema),
-    schedule: (workspaceId: string, postId: string, body: SchedulePayload) =>
-      apiData(`${post(workspaceId, postId)}/schedule`, scheduleResponseSchema, { method: 'POST', body, idempotencyKey: newIdempotencyKey() }),
-    publishNow: (workspaceId: string, postId: string) =>
-      apiData(`${post(workspaceId, postId)}/publish-now`, scheduleResponseSchema, { method: 'POST', idempotencyKey: newIdempotencyKey() }),
+    /** versionId: what the person looked at. The server refuses another current version instead of publishing it unseen. */
+    schedule: (workspaceId: string, postId: string, body: SchedulePayload, versionId?: string | null) =>
+      apiData(`${post(workspaceId, postId)}/schedule`, scheduleResponseSchema, { method: 'POST', body: versionId ? { ...body, version_id: versionId } : body, idempotencyKey: newIdempotencyKey() }),
+    publishNow: (workspaceId: string, postId: string, versionId?: string | null) =>
+      apiData(`${post(workspaceId, postId)}/publish-now`, scheduleResponseSchema, { method: 'POST', body: versionId ? { version_id: versionId } : {}, idempotencyKey: newIdempotencyKey() }),
     cancel: (workspaceId: string, postId: string, reason?: string) =>
       apiData(`${post(workspaceId, postId)}/cancel`, cancelResponseSchema, { method: 'POST', body: reason ? { reason } : {} }),
     retryFailed: (workspaceId: string, postId: string) =>

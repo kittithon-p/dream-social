@@ -65,6 +65,8 @@ type bulkRequest struct {
 	PostIDs []uuid.UUID `json:"post_ids"`
 	Reason  string      `json:"reason"`
 	Mode    string      `json:"mode"` // schedule: queue or next_slot
+	// Versions is the version of each post the caller looked at (schedule).
+	Versions map[uuid.UUID]uuid.UUID `json:"versions"`
 }
 
 func decodeBulk(w http.ResponseWriter, r *http.Request) (bulkRequest, error) {
@@ -151,7 +153,8 @@ func (s *Service) handleBulkCancel(w http.ResponseWriter, r *http.Request) error
 	return nil
 }
 
-// handleBulkSchedule puts approved posts into the queue, in the order given.
+// handleBulkSchedule puts posts into the queue, in the order given: approved ones, and any the caller may publish without
+// an approval.
 func (s *Service) handleBulkSchedule(w http.ResponseWriter, r *http.Request) error {
 	if s.Engine == nil {
 		return errEngine
@@ -171,7 +174,11 @@ func (s *Service) handleBulkSchedule(w http.ResponseWriter, r *http.Request) err
 			if post.Status == "SCHEDULED" {
 				return codedError(http.StatusConflict, "invalid_status", map[string]any{"status": post.Status})
 			}
-			ver, err := s.readyToPublish(ctx, q, post)
+			var seen *uuid.UUID
+			if v, ok := req.Versions[post.ID]; ok {
+				seen = &v
+			}
+			ver, released, err := s.readyToPublish(ctx, q, post, seen)
 			if err != nil {
 				return err
 			}
@@ -185,7 +192,7 @@ func (s *Service) handleBulkSchedule(w http.ResponseWriter, r *http.Request) err
 			}
 			res.Targets = toSchedDTO(ts)
 			return audit.Record(ctx, q, r.UserAgent(), audit.Entry{WorkspaceID: &a.WorkspaceID, BrandID: &post.BrandID, Action: "post.schedule", TargetType: "post",
-				TargetID: post.ID.String(), Metadata: map[string]any{"mode": req.Mode, "version_id": ver.ID.String(), "targets": len(ts), "bulk": true}})
+				TargetID: post.ID.String(), Metadata: publishMeta(ver, len(ts), released, map[string]any{"mode": req.Mode, "bulk": true})})
 		})
 	})
 	httpx.Data(w, http.StatusOK, map[string]any{"results": out})

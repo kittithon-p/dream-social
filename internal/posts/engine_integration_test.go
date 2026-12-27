@@ -66,8 +66,12 @@ func TestWithRealPublishingEngine(t *testing.T) {
 	if jobs != 1 {
 		t.Fatalf("edit did not cancel the scheduled job (cancelled = %d)", jobs)
 	}
-	o.C.Do("POST", p+"/approve", nil).Expect(200)
+	// The owner may publish, so the edited post needs nobody. A refused time leaves no trace of a release.
 	o.C.Do("POST", p+"/schedule", map[string]any{"mode": "at", "at": time.Now().Add(-time.Hour).UTC().Format(time.RFC3339)}).ExpectErr(422, "schedule_rule_violation")
+	_ = env.Pool.QueryRow(context.Background(), "SELECT count(*) FROM approval_history WHERE action = 'released'").Scan(&jobs)
+	if jobs != 0 {
+		t.Fatalf("released %d times without a schedule", jobs)
+	}
 	nr := apitest.Data[posts.ScheduleResponse](o.C.Do("POST", p+"/publish-now", nil).Expect(200))
 	if nr.PostStatus != "QUEUED" || len(nr.Targets) != 1 {
 		t.Fatalf("publish now = %+v", nr)

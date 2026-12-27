@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"maps"
 	"net/http"
 	"net/url"
 	"slices"
@@ -32,6 +33,12 @@ type scheduleRequest struct {
 	LocalDate string     `json:"local_date"` // or YYYY-MM-DD + HH:MM + IANA zone (mode=at), DST-safe
 	LocalTime string     `json:"local_time"`
 	Timezone  string     `json:"timezone"`
+	versionRequest
+}
+
+// versionRequest names the version the caller looked at; another current version is refused with version_conflict.
+type versionRequest struct {
+	VersionID *uuid.UUID `json:"version_id"`
 }
 
 // ScheduleResponse lists the resolved time of each target.
@@ -50,28 +57,54 @@ type TargetSchedDTO struct {
 // schedulable statuses (the engine re-checks the exact transition).
 var schedulable = []string{"APPROVED", "SCHEDULED", "PAUSED", "CANCELLED", "FAILED", "EXPIRED"}
 
-// readyToPublish checks the approval gate and re-validates content: approval must bind to the current version.
-func (s *Service) readyToPublish(ctx context.Context, q *store.Queries, post store.Post) (store.PostVersion, error) {
+// releasable statuses: a caller with the permission to publish needs no approval for them.
+var releasable = []string{"DRAFT", "PENDING_REVIEW", "REJECTED", "CANCELLED", "FAILED", "EXPIRED"}
+
+// readyToPublish checks the approval gate and re-validates content. The current version must be approved, unless the caller
+// may publish without an approval: then it is released in their name, which released reports. seen is the version the
+// caller looked at, when the request names it.
+func (s *Service) readyToPublish(ctx context.Context, q *store.Queries, post store.Post, seen *uuid.UUID) (v store.PostVersion, released bool, err error) {
+	if err := approval.CheckSeen(post, seen); err != nil {
+		return v, false, err
+	}
 	if post.CurrentVersionID == nil || post.ApprovedVersionID == nil || *post.ApprovedVersionID != *post.CurrentVersionID {
-		e := codedError(http.StatusConflict, "approval_required", nil)
-		e.Details = map[string]string{"status": post.Status}
-		return store.PostVersion{}, e
+		if post.CurrentVersionID != nil && slices.Contains(releasable, post.Status) {
+			if released, err = approval.MayPublishDirectly(ctx, q, post); err != nil {
+				return v, false, err
+			}
+		}
+		if !released {
+			e := codedError(http.StatusConflict, "approval_required", nil)
+			e.Details = map[string]string{"status": post.Status}
+			return v, false, e
+		}
+	} else if !slices.Contains(schedulable, post.Status) {
+		return v, false, codedError(http.StatusConflict, "invalid_status", map[string]any{"status": post.Status})
 	}
-	if !slices.Contains(schedulable, post.Status) {
-		return store.PostVersion{}, codedError(http.StatusConflict, "invalid_status", map[string]any{"status": post.Status})
-	}
-	v, err := q.GetPostVersion(ctx, *post.CurrentVersionID)
-	if err != nil {
-		return v, err
+	if v, err = q.GetPostVersion(ctx, *post.CurrentVersionID); err != nil {
+		return v, false, err
 	}
 	c, err := compose.LoadVersion(ctx, q, post, v)
 	if err != nil {
-		return v, err
+		return v, false, err
 	}
 	if _, issues := compose.Check(c, approval.CampaignUTM(ctx, q, post), true); compose.HasErrors(issues) {
-		return v, approval.ValidationError(issues)
+		return v, false, approval.ValidationError(issues)
 	}
-	return v, nil
+	if released {
+		err = s.Approval.Release(ctx, q, post, v, c, approval.ActorFrom(ctx))
+	}
+	return v, released, err
+}
+
+// publishMeta is the audit record of a version sent on its way; it says when nobody approved it.
+func publishMeta(v store.PostVersion, targets int, released bool, more map[string]any) map[string]any {
+	m := map[string]any{"version_id": v.ID.String(), "targets": targets}
+	if released {
+		m["without_approval"] = true
+	}
+	maps.Copy(m, more)
+	return m
 }
 
 func (s *Service) scheduleInput(ctx context.Context, post store.Post, v store.PostVersion, mode string) ScheduleInput {
@@ -127,7 +160,7 @@ func (s *Service) handleSchedule(w http.ResponseWriter, r *http.Request) error {
 		if err != nil {
 			return err
 		}
-		ver, err := s.readyToPublish(ctx, q, post)
+		ver, released, err := s.readyToPublish(ctx, q, post, req.VersionID)
 		if err != nil {
 			return err
 		}
@@ -151,7 +184,7 @@ func (s *Service) handleSchedule(w http.ResponseWriter, r *http.Request) error {
 			out.PostStatus = p.Status
 		}
 		return audit.Record(ctx, q, r.UserAgent(), audit.Entry{WorkspaceID: &a.WorkspaceID, BrandID: &post.BrandID, Action: "post.schedule", TargetType: "post",
-			TargetID: post.ID.String(), Metadata: map[string]any{"mode": req.Mode, "version_id": ver.ID.String(), "targets": len(res)}})
+			TargetID: post.ID.String(), Metadata: publishMeta(ver, len(res), released, map[string]any{"mode": req.Mode})})
 	})
 	if err != nil {
 		return err
@@ -164,6 +197,12 @@ func (s *Service) handlePublishNow(w http.ResponseWriter, r *http.Request) error
 	if s.Engine == nil {
 		return errEngine
 	}
+	var req versionRequest
+	if r.ContentLength != 0 {
+		if err := httpx.DecodeJSON(w, r, &req); err != nil {
+			return err
+		}
+	}
 	ctx := r.Context()
 	a := identity.AccessFrom(ctx)
 	var out ScheduleResponse
@@ -172,7 +211,7 @@ func (s *Service) handlePublishNow(w http.ResponseWriter, r *http.Request) error
 		if err != nil {
 			return err
 		}
-		ver, err := s.readyToPublish(ctx, q, post)
+		ver, released, err := s.readyToPublish(ctx, q, post, req.VersionID)
 		if err != nil {
 			return err
 		}
@@ -185,7 +224,7 @@ func (s *Service) handlePublishNow(w http.ResponseWriter, r *http.Request) error
 			out.PostStatus = p.Status
 		}
 		return audit.Record(ctx, q, r.UserAgent(), audit.Entry{WorkspaceID: &a.WorkspaceID, BrandID: &post.BrandID, Action: "post.publish_now", TargetType: "post",
-			TargetID: post.ID.String(), Metadata: map[string]any{"version_id": ver.ID.String(), "targets": len(res)}})
+			TargetID: post.ID.String(), Metadata: publishMeta(ver, len(res), released, nil)})
 	})
 	if err != nil {
 		return err

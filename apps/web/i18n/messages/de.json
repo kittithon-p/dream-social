@@ -58,7 +58,7 @@
   "composer": {
     "title": "Beitrag erstellen",
     "editTitle": "Beitrag bearbeiten",
-    "subtitle": "Einmal schreiben, pro Plattform anpassen. Die Grenzen jeder Plattform werden vor dem Einreichen geprüft.",
+    "subtitle": "Einmal schreiben, pro Plattform anpassen. Die Grenzen jeder Plattform werden vor dem Veröffentlichen geprüft.",
     "loadingPost": "Beitrag wird geladen…",
     "sections": {
       "setup": "Marke und Inhaltstyp",
@@ -184,7 +184,9 @@
     },
     "readOnly": "Beiträge im Status {status} können nicht bearbeitet werden. Duplizieren Sie ihn, um mit diesem Inhalt einen neuen zu erstellen.",
     "approvalWillReset": "Beim Speichern entsteht eine neue Version, die erneut freigegeben werden muss. Eine geplante Zeit wird aufgehoben; planen Sie nach der Freigabe neu.",
+    "publisherWillReset": "Beim Speichern wird eine geplante Zeit aufgehoben. Danach können Sie den Beitrag veröffentlichen oder neu planen.",
     "backToDraft": "Als Entwurf gespeichert. Die frühere Freigabe und eine geplante Zeit gelten nicht mehr; vervollständigen Sie den Beitrag und reichen Sie ihn erneut zur Freigabe ein.",
+    "publisherReset": "Gespeichert. Eine geplante Zeit gilt nicht mehr; veröffentlichen oder planen Sie den Beitrag erneut.",
     "actions": {
       "saveDraft": "Entwurf speichern",
       "saving": "Speichern…",
@@ -206,6 +208,8 @@
     "requiresReschedule": "Die Planung wurde abgebrochen, weil sich der Inhalt geändert hat. Planen Sie nach der Freigabe erneut.",
     "publishConfirmTitle": "Jetzt veröffentlichen?",
     "publishConfirmBody": "Der Beitrag wird sofort für {count, plural, one {# Konto} other {# Konten}} eingereiht. Konten im Live-Modus veröffentlichen auf der echten Plattform.",
+    "releaseWaiting": "Dieser Beitrag wartet auf eine Prüfung. Wenn Sie ihn veröffentlichen oder planen, wird die Anfrage geschlossen.",
+    "releaseRejected": "Dieser Beitrag wurde bei der Prüfung abgelehnt.",
     "publishConfirm": "Veröffentlichen",
     "publishQueued": "Zur Veröffentlichung eingereiht",
     "validation": {
@@ -214,7 +218,8 @@
       "linkInvalid": "Links müssen mit http:// oder https:// beginnen",
       "captionRequired": "Schreiben Sie einen Text oder hängen Sie mindestens eine Datei an"
     },
-    "awaitingApproval": "Wartet auf eine Prüfung. Nach der Freigabe können Sie planen oder veröffentlichen."
+    "awaitingApproval": "Wartet auf eine Prüfung. Nach der Freigabe können Sie planen oder veröffentlichen.",
+    "mayPublish": "Sie können diesen Beitrag ohne Freigabe veröffentlichen oder planen."
   },
   "scheduleDialog": {
     "title": "Beitrag planen",
@@ -305,6 +310,7 @@
       "commented": "Kommentiert",
       "revoked": "Freigabe widerrufen",
       "auto_approved": "Automatisch freigegeben",
+      "released": "Ohne Freigabe freigeschaltet",
       "superseded": "Durch neue Version ersetzt"
     },
     "actorSystem": "System",
@@ -808,9 +814,8 @@
       },
       "publish": {
         "title": "Veröffentlichen Sie Ihren ersten Beitrag",
-        "body": "Öffnen Sie den Beitrag und veröffentlichen Sie ihn auf einem Testkonto, um den ganzen Ablauf zu sehen. Verlangt die Marke eine Freigabe, reichen Sie ihn zuerst ein und geben Sie ihn frei.",
+        "body": "Öffnen Sie den Beitrag und veröffentlichen Sie ihn auf einem Testkonto, um den ganzen Ablauf zu sehen.",
         "action": "Meine Entwürfe öffnen",
-        "approve": "Prüfen",
         "open": "Beitrag öffnen"
       }
     }
@@ -1559,7 +1564,7 @@
       "publishing": "Veröffentlichungsregeln",
       "publishingHint": "Die Warteschlange setzt diese Regeln ab Phase 2 durch.",
       "approval": "Freigaberichtlinie",
-      "approvalHint": "Wie viele Freigabestufen ein Beitrag vor der Veröffentlichung braucht.",
+      "approvalHint": "Wie viele Freigabestufen ein Beitrag vor der Veröffentlichung braucht. Wer veröffentlichen darf, braucht keine.",
       "websites": "Websites der Marke",
       "websitesHint": "Websites und CMS, aus denen Artikel kommen (CMS-Verbindungen folgen in Phase 4).",
       "danger": "Gefahrenbereich"
@@ -1602,7 +1607,7 @@
       "aiSelfApproval": "Der KI erlauben, ihre eigene Arbeit freizugeben",
       "aiSelfApprovalHint": "Aus Sicherheitsgründen dauerhaft aus: Von der KI Erstelltes braucht immer die Freigabe eines Menschen.",
       "requireDifferentApprover": "Einreichende dürfen eigene Beiträge nicht freigeben (jemand anderes muss es tun)",
-      "requireDifferentApproverHint": "Aus lassen, wenn Sie allein arbeiten und eigene Beiträge freigeben; im Team einschalten, damit immer eine zweite Person prüft.",
+      "requireDifferentApproverHint": "Einschalten, damit niemand einen Beitrag freigibt, den er selbst eingereicht hat. Wer veröffentlichen darf, braucht keine Freigabe.",
       "monthlyBudgetHint": "0 = keine kostenpflichtigen KI-Aufrufe."
     },
     "approvalModes": {
@@ -1611,7 +1616,7 @@
       "risk_based": "Risikobasiert"
     },
     "approvalModeHints": {
-      "manual": "Jeder Beitrag braucht eine freigebende Person",
+      "manual": "Beiträge von Personen, die nicht veröffentlichen dürfen, brauchen eine Freigabe",
       "automatic": "Beiträge, die die Markenregeln erfüllen, erscheinen sofort",
       "risk_based": "Menschen geben nur als riskant markierte Beiträge frei"
     },
@@ -2641,7 +2646,7 @@
     "posts.draft": "Entwürfe erstellen und bearbeiten",
     "posts.schedule": "Beiträge planen und einreihen",
     "posts.approve": "Beiträge freigeben oder ablehnen",
-    "posts.publish": "Beiträge sofort veröffentlichen",
+    "posts.publish": "Beiträge ohne Freigabe veröffentlichen",
     "posts.delete": "Beiträge abbrechen und löschen",
     "queue.control": "Warteschlangen pausieren, fortsetzen und notstoppen",
     "media.read": "Medienbibliothek ansehen",
@@ -2966,7 +2971,7 @@
   "series": {
     "repeat": "Wiederholen",
     "title": "Wiederkehrender Beitrag",
-    "hint": "Jeder Termin ist ein eigener Beitrag, der einige Wochen vorher erstellt wird. Er braucht wie jeder Beitrag eine Freigabe.",
+    "hint": "Jeder Termin ist ein eigener Beitrag, der einige Wochen vorher erstellt wird. Er braucht eine Freigabe, außer die Person, die ihn eingerichtet hat, darf veröffentlichen.",
     "repeatTitle": "Diesen Beitrag wiederholen",
     "repeatHint": "Wählen Sie mehrere Termine oder eine Regel mit Ende.",
     "kind": "Wie oft",

@@ -435,6 +435,9 @@ func TestConfirmationAndPublish(t *testing.T) {
 	s := f.connect(token, "2025-11-25")
 	id := f.humanPost("publish me")
 	s.fails("confirmation_required", "approve_post", map[string]any{"post_id": id, "idempotency_key": key()})
+	// The owner needs no approval, but an AI client acting for them does, even with the publish scope.
+	wait := s.ok("publish_post", map[string]any{"post_id": id, "dry_run": true})
+	s.fails("approval_required", "publish_post", map[string]any{"post_id": id, "idempotency_key": key(), "confirmation_token": wait.Meta.ConfirmationToken})
 	s.confirmed("approve_post", map[string]any{"post_id": id})
 
 	args := map[string]any{"post_id": id}

@@ -144,8 +144,8 @@ func (q *Queries) CreateOccurrence(ctx context.Context, arg CreateOccurrencePara
 
 const createSeries = `-- name: CreateSeries :one
 
-INSERT INTO post_series (workspace_id, brand_id, source_post_id, source_version_id, timezone, rule, created_by, made_by_ai)
-VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING id, workspace_id, brand_id, source_post_id, source_version_id, timezone, rule, state, pause_reason, created_by, made_by_ai, created_at, updated_at
+INSERT INTO post_series (workspace_id, brand_id, source_post_id, source_version_id, timezone, rule, created_by, made_by_ai, skips_approval)
+VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9) RETURNING id, workspace_id, brand_id, source_post_id, source_version_id, timezone, rule, state, pause_reason, created_by, made_by_ai, created_at, updated_at, skips_approval
 `
 
 type CreateSeriesParams struct {
@@ -157,6 +157,7 @@ type CreateSeriesParams struct {
 	Rule            json.RawMessage `json:"rule"`
 	CreatedBy       uuid.UUID       `json:"created_by"`
 	MadeByAi        bool            `json:"made_by_ai"`
+	SkipsApproval   bool            `json:"skips_approval"`
 }
 
 // Recurring posts.
@@ -170,6 +171,7 @@ func (q *Queries) CreateSeries(ctx context.Context, arg CreateSeriesParams) (Pos
 		arg.Rule,
 		arg.CreatedBy,
 		arg.MadeByAi,
+		arg.SkipsApproval,
 	)
 	var i PostSeries
 	err := row.Scan(
@@ -186,12 +188,13 @@ func (q *Queries) CreateSeries(ctx context.Context, arg CreateSeriesParams) (Pos
 		&i.MadeByAi,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.SkipsApproval,
 	)
 	return i, err
 }
 
 const getSeries = `-- name: GetSeries :one
-SELECT id, workspace_id, brand_id, source_post_id, source_version_id, timezone, rule, state, pause_reason, created_by, made_by_ai, created_at, updated_at FROM post_series WHERE workspace_id = $1 AND id = $2
+SELECT id, workspace_id, brand_id, source_post_id, source_version_id, timezone, rule, state, pause_reason, created_by, made_by_ai, created_at, updated_at, skips_approval FROM post_series WHERE workspace_id = $1 AND id = $2
 `
 
 type GetSeriesParams struct {
@@ -216,6 +219,7 @@ func (q *Queries) GetSeries(ctx context.Context, arg GetSeriesParams) (PostSerie
 		&i.MadeByAi,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.SkipsApproval,
 	)
 	return i, err
 }
@@ -255,7 +259,7 @@ func (q *Queries) ListOccurrences(ctx context.Context, seriesID uuid.UUID) ([]Po
 }
 
 const listSeries = `-- name: ListSeries :many
-SELECT s.id, s.workspace_id, s.brand_id, s.source_post_id, s.source_version_id, s.timezone, s.rule, s.state, s.pause_reason, s.created_by, s.made_by_ai, s.created_at, s.updated_at FROM post_series s WHERE s.workspace_id = $1
+SELECT s.id, s.workspace_id, s.brand_id, s.source_post_id, s.source_version_id, s.timezone, s.rule, s.state, s.pause_reason, s.created_by, s.made_by_ai, s.created_at, s.updated_at, s.skips_approval FROM post_series s WHERE s.workspace_id = $1
   AND ($2::uuid[] IS NULL OR s.brand_id = ANY($2::uuid[]))
   AND ($3::uuid IS NULL OR s.source_post_id = $3::uuid
     OR EXISTS (SELECT 1 FROM post_occurrences o WHERE o.series_id = s.id AND o.post_id = $3::uuid))
@@ -291,6 +295,7 @@ func (q *Queries) ListSeries(ctx context.Context, arg ListSeriesParams) ([]PostS
 			&i.MadeByAi,
 			&i.CreatedAt,
 			&i.UpdatedAt,
+			&i.SkipsApproval,
 		); err != nil {
 			return nil, err
 		}
@@ -324,7 +329,7 @@ func (q *Queries) LockOccurrence(ctx context.Context, id uuid.UUID) (PostOccurre
 }
 
 const lockSeries = `-- name: LockSeries :one
-SELECT id, workspace_id, brand_id, source_post_id, source_version_id, timezone, rule, state, pause_reason, created_by, made_by_ai, created_at, updated_at FROM post_series WHERE id = $1 FOR UPDATE
+SELECT id, workspace_id, brand_id, source_post_id, source_version_id, timezone, rule, state, pause_reason, created_by, made_by_ai, created_at, updated_at, skips_approval FROM post_series WHERE id = $1 FOR UPDATE
 `
 
 func (q *Queries) LockSeries(ctx context.Context, id uuid.UUID) (PostSeries, error) {
@@ -344,6 +349,7 @@ func (q *Queries) LockSeries(ctx context.Context, id uuid.UUID) (PostSeries, err
 		&i.MadeByAi,
 		&i.CreatedAt,
 		&i.UpdatedAt,
+		&i.SkipsApproval,
 	)
 	return i, err
 }
@@ -510,37 +516,46 @@ func (q *Queries) SetOccurrence(ctx context.Context, arg SetOccurrenceParams) er
 }
 
 const setSeriesOwner = `-- name: SetSeriesOwner :exec
-UPDATE post_series SET created_by = $1, made_by_ai = made_by_ai OR $2::boolean WHERE id = $3
+UPDATE post_series SET created_by = $1, skips_approval = $2, made_by_ai = made_by_ai OR $3::boolean WHERE id = $4
 `
 
 type SetSeriesOwnerParams struct {
-	CreatedBy uuid.UUID `json:"created_by"`
-	ByAi      bool      `json:"by_ai"`
-	ID        uuid.UUID `json:"id"`
+	CreatedBy     uuid.UUID `json:"created_by"`
+	SkipsApproval bool      `json:"skips_approval"`
+	ByAi          bool      `json:"by_ai"`
+	ID            uuid.UUID `json:"id"`
 }
 
 func (q *Queries) SetSeriesOwner(ctx context.Context, arg SetSeriesOwnerParams) error {
-	_, err := q.db.Exec(ctx, setSeriesOwner, arg.CreatedBy, arg.ByAi, arg.ID)
+	_, err := q.db.Exec(ctx, setSeriesOwner,
+		arg.CreatedBy,
+		arg.SkipsApproval,
+		arg.ByAi,
+		arg.ID,
+	)
 	return err
 }
 
 const setSeriesSource = `-- name: SetSeriesSource :exec
-UPDATE post_series SET source_version_id = $1, created_by = $2, made_by_ai = made_by_ai OR $3::boolean WHERE id = $4
+UPDATE post_series SET source_version_id = $1, created_by = $2, skips_approval = $3, made_by_ai = made_by_ai OR $4::boolean WHERE id = $5
 `
 
 type SetSeriesSourceParams struct {
 	SourceVersionID uuid.UUID `json:"source_version_id"`
 	CreatedBy       uuid.UUID `json:"created_by"`
+	SkipsApproval   bool      `json:"skips_approval"`
 	ByAi            bool      `json:"by_ai"`
 	ID              uuid.UUID `json:"id"`
 }
 
 // Whoever changes what a series says, or takes it over, answers for its posts from then on: the approval rules
-// compare against that person, and a series an AI touched stays one.
+// compare against that person, only that person's own right to publish spares its posts an approval, and a series an AI
+// touched stays one.
 func (q *Queries) SetSeriesSource(ctx context.Context, arg SetSeriesSourceParams) error {
 	_, err := q.db.Exec(ctx, setSeriesSource,
 		arg.SourceVersionID,
 		arg.CreatedBy,
+		arg.SkipsApproval,
 		arg.ByAi,
 		arg.ID,
 	)

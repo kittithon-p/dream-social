@@ -58,7 +58,7 @@
   "composer": {
     "title": "创建帖子",
     "editTitle": "编辑帖子",
-    "subtitle": "一次撰写，按平台调整。提交审核前会检查各平台的限制。",
+    "subtitle": "一次撰写，按平台调整。发布前会检查各平台的限制。",
     "loadingPost": "正在加载帖子…",
     "sections": {
       "setup": "品牌和内容类型",
@@ -184,7 +184,9 @@
     },
     "readOnly": "状态为“{status}”的帖子不能编辑。请复制，以此内容新建帖子。",
     "approvalWillReset": "保存会生成新版本，需要重新审批。已定的发布时间会取消，请在审批通过后重新定时。",
+    "publisherWillReset": "保存会取消已定的发布时间（如有）。之后请发布帖子或重新定时。",
     "backToDraft": "已保存为草稿。之前的审批和已定的发布时间不再有效；请补全帖子后重新提交审批。",
+    "publisherReset": "已保存。之前定的发布时间不再有效，请发布帖子或重新定时。",
     "actions": {
       "saveDraft": "保存草稿",
       "saving": "正在保存…",
@@ -206,6 +208,8 @@
     "requiresReschedule": "由于内容有改动，已定的发布时间被取消。批准后请重新定时。",
     "publishConfirmTitle": "现在发布？",
     "publishConfirmBody": "帖子现在就进入发布队列，目标为 {count, plural, other {# 个账号}}。处于正式发布模式的账号会发布到真实平台。",
+    "releaseWaiting": "这条帖子正在等待审核。发布或定时后，审批申请会关闭。",
+    "releaseRejected": "审核人拒绝了这条帖子。",
     "publishConfirm": "发布",
     "publishQueued": "已进入发布队列",
     "validation": {
@@ -214,7 +218,8 @@
       "linkInvalid": "链接必须以 http:// 或 https:// 开头",
       "captionRequired": "请撰写文案或至少添加一个媒体文件"
     },
-    "awaitingApproval": "等待审核人处理。审核通过后即可定时或发布。"
+    "awaitingApproval": "等待审核人处理。审核通过后即可定时或发布。",
+    "mayPublish": "您可以直接发布或定时发布这条帖子，无需审批。"
   },
   "scheduleDialog": {
     "title": "定时发布",
@@ -305,6 +310,7 @@
       "commented": "已评论",
       "revoked": "已撤销批准",
       "auto_approved": "自动批准",
+      "released": "无需审批，已放行",
       "superseded": "已被新版本取代"
     },
     "actorSystem": "系统",
@@ -808,9 +814,8 @@
       },
       "publish": {
         "title": "发布第一篇帖子",
-        "body": "打开帖子，发布到测试账号，走一遍完整流程。如果品牌要求审核，请先提交并通过审核。",
+        "body": "打开帖子，发布到测试账号，走一遍完整流程。",
         "action": "打开我的草稿",
-        "approve": "审核帖子",
         "open": "打开帖子"
       }
     }
@@ -1559,7 +1564,7 @@
       "publishing": "发帖规则",
       "publishingHint": "队列自第 2 阶段起强制执行这些规则。",
       "approval": "审批政策",
-      "approvalHint": "帖子发布前需要几级审批。",
+      "approvalHint": "帖子发布前需要几级审批。有发布权限的人无需审批。",
       "websites": "品牌网站",
       "websitesHint": "用于拉取文章的网站和 CMS（CMS 连接在第 4 阶段推出）。",
       "danger": "危险操作区"
@@ -1602,7 +1607,7 @@
       "aiSelfApproval": "允许 AI 批准自己的作品",
       "aiSelfApprovalHint": "按安全政策永久关闭：AI 创作的内容始终需要真人批准。",
       "requireDifferentApprover": "提交者不能批准自己的帖子（必须由他人批准）",
-      "requireDifferentApproverHint": "如果您独自工作、自己批准帖子，请保持关闭；团队使用时开启，确保总有第二个人审核。",
+      "requireDifferentApproverHint": "开启后，任何人都不能批准自己提交的帖子。有发布权限的人无需审批。",
       "monthlyBudgetHint": "0 表示不调用付费 AI。"
     },
     "approvalModes": {
@@ -1611,7 +1616,7 @@
       "risk_based": "按风险"
     },
     "approvalModeHints": {
-      "manual": "每条帖子都需要审批人",
+      "manual": "没有发布权限的人，帖子需要审批人",
       "automatic": "通过品牌规则的帖子直接发布",
       "risk_based": "仅被标记为有风险的帖子需要真人批准"
     },
@@ -2641,7 +2646,7 @@
     "posts.draft": "创建和编辑草稿",
     "posts.schedule": "定时发布和排队",
     "posts.approve": "批准或拒绝帖子",
-    "posts.publish": "立即发布帖子",
+    "posts.publish": "无需审批即可发布帖子",
     "posts.delete": "取消和删除帖子",
     "queue.control": "暂停、恢复和紧急停止队列",
     "media.read": "查看媒体库",
@@ -3045,7 +3050,7 @@
   "series": {
     "repeat": "重复",
     "title": "重复帖子",
-    "hint": "每一次都是一篇独立的帖子，会提前几周创建，并像其他帖子一样需要审核。",
+    "hint": "每一次都是一篇独立的帖子，会提前几周创建。除非设置的人有发布权限，否则需要审批。",
     "repeatTitle": "重复发布此帖子",
     "repeatHint": "选择几个日期，或设置一条有结束条件的规则。",
     "kind": "频率",

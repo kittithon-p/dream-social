@@ -58,7 +58,7 @@
   "composer": {
     "title": "Buat postingan",
     "editTitle": "Edit postingan",
-    "subtitle": "Tulis sekali, sesuaikan per platform. Batas platform diperiksa sebelum Anda mengajukannya untuk persetujuan.",
+    "subtitle": "Tulis sekali, sesuaikan per platform. Batas platform diperiksa sebelum postingan terbit.",
     "loadingPost": "Memuat postingan…",
     "sections": {
       "setup": "Merek dan jenis konten",
@@ -184,7 +184,9 @@
     },
     "readOnly": "Postingan berstatus {status} tidak bisa diedit. Duplikatkan untuk membuat postingan baru dari konten ini.",
     "approvalWillReset": "Menyimpan akan membuat versi baru yang perlu disetujui lagi. Jadwal dibatalkan; jadwalkan lagi setelah disetujui.",
+    "publisherWillReset": "Menyimpan akan membatalkan jadwal, jika ada. Setelah itu terbitkan atau jadwalkan lagi postingan ini.",
     "backToDraft": "Disimpan sebagai draf. Persetujuan sebelumnya dan jadwal yang ada tidak berlaku lagi; lengkapi postingan lalu ajukan lagi untuk persetujuan.",
+    "publisherReset": "Disimpan. Jadwal yang ada tidak berlaku lagi; terbitkan atau jadwalkan lagi postingan ini.",
     "actions": {
       "saveDraft": "Simpan draf",
       "saving": "Menyimpan…",
@@ -206,6 +208,8 @@
     "requiresReschedule": "Jadwal dibatalkan karena konten berubah. Jadwalkan lagi setelah disetujui.",
     "publishConfirmTitle": "Terbitkan sekarang?",
     "publishConfirmBody": "Postingan langsung masuk antrean penerbitan untuk {count, plural, other {# akun}}. Akun dalam mode live akan memposting ke platform sungguhan.",
+    "releaseWaiting": "Postingan ini sedang menunggu peninjau. Menerbitkan atau menjadwalkannya akan menutup permintaan itu.",
+    "releaseRejected": "Peninjau menolak postingan ini.",
     "publishConfirm": "Terbitkan",
     "publishQueued": "Masuk antrean untuk diterbitkan",
     "validation": {
@@ -214,7 +218,8 @@
       "linkInvalid": "Tautan harus diawali http:// atau https://",
       "captionRequired": "Tulis keterangan atau lampirkan minimal satu media"
     },
-    "awaitingApproval": "Menunggu peninjau. Anda bisa menjadwalkan atau menerbitkan setelah disetujui."
+    "awaitingApproval": "Menunggu peninjau. Anda bisa menjadwalkan atau menerbitkan setelah disetujui.",
+    "mayPublish": "Anda dapat menerbitkan atau menjadwalkan postingan ini tanpa persetujuan."
   },
   "scheduleDialog": {
     "title": "Jadwalkan postingan",
@@ -305,6 +310,7 @@
       "commented": "Berkomentar",
       "revoked": "Mencabut persetujuan",
       "auto_approved": "Disetujui otomatis",
+      "released": "Diizinkan tanpa persetujuan",
       "superseded": "Digantikan versi baru"
     },
     "actorSystem": "Sistem",
@@ -808,9 +814,8 @@
       },
       "publish": {
         "title": "Terbitkan postingan pertama Anda",
-        "body": "Buka postingan dan terbitkan ke akun uji untuk melihat seluruh alurnya. Jika merek mewajibkan persetujuan, ajukan dan setujui dulu.",
+        "body": "Buka postingan dan terbitkan ke akun uji untuk melihat seluruh alurnya.",
         "action": "Buka draf saya",
-        "approve": "Tinjau",
         "open": "Buka postingan"
       }
     }
@@ -1559,7 +1564,7 @@
       "publishing": "Aturan penerbitan",
       "publishingHint": "Antrean menerapkan aturan ini mulai Fase 2.",
       "approval": "Kebijakan persetujuan",
-      "approvalHint": "Berapa tingkat persetujuan yang dibutuhkan sebelum postingan terbit.",
+      "approvalHint": "Berapa tingkat persetujuan yang dibutuhkan sebelum postingan terbit. Orang yang boleh menerbitkan tidak membutuhkannya.",
       "websites": "Situs web merek",
       "websitesHint": "Situs web dan CMS sumber artikel (koneksi CMS hadir di Fase 4).",
       "danger": "Zona berbahaya"
@@ -1602,7 +1607,7 @@
       "aiSelfApproval": "Izinkan AI menyetujui karyanya sendiri",
       "aiSelfApprovalHint": "Dimatikan permanen oleh kebijakan keamanan: karya AI selalu butuh persetujuan manusia.",
       "requireDifferentApprover": "Pengaju tidak boleh menyetujui postingannya sendiri (harus orang lain)",
-      "requireDifferentApproverHint": "Biarkan mati jika Anda bekerja sendiri dan menyetujui postingan sendiri; nyalakan jika ada tim agar selalu ada orang kedua yang meninjau.",
+      "requireDifferentApproverHint": "Nyalakan agar tidak ada yang menyetujui postingan yang ia ajukan sendiri. Orang yang boleh menerbitkan tidak butuh persetujuan.",
       "monthlyBudgetHint": "0 berarti tidak ada panggilan AI berbayar."
     },
     "approvalModes": {
@@ -1611,7 +1616,7 @@
       "risk_based": "Berdasarkan risiko"
     },
     "approvalModeHints": {
-      "manual": "Setiap postingan butuh penyetuju",
+      "manual": "Postingan dari orang yang tidak boleh menerbitkan butuh penyetuju",
       "automatic": "Postingan yang lolos aturan merek langsung terbit",
       "risk_based": "Manusia hanya menyetujui postingan yang ditandai berisiko"
     },
@@ -2641,7 +2646,7 @@
     "posts.draft": "Membuat dan mengedit draf",
     "posts.schedule": "Menjadwalkan dan mengantrekan postingan",
     "posts.approve": "Menyetujui atau menolak postingan",
-    "posts.publish": "Langsung menerbitkan postingan",
+    "posts.publish": "Menerbitkan postingan tanpa persetujuan",
     "posts.delete": "Membatalkan dan menghapus postingan",
     "queue.control": "Menjeda, melanjutkan, dan menghentikan darurat antrean",
     "media.read": "Melihat pustaka media",
@@ -3045,7 +3050,7 @@
   "series": {
     "repeat": "Ulangi",
     "title": "Postingan berulang",
-    "hint": "Setiap waktu menjadi postingan tersendiri, dibuat beberapa minggu sebelumnya. Persetujuan diminta seperti postingan biasa.",
+    "hint": "Setiap waktu menjadi postingan tersendiri, dibuat beberapa minggu sebelumnya. Persetujuan diperlukan, kecuali orang yang mengaturnya boleh menerbitkan.",
     "repeatTitle": "Ulangi postingan ini",
     "repeatHint": "Pilih beberapa tanggal atau aturan dengan akhir.",
     "kind": "Seberapa sering",

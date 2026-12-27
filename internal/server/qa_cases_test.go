@@ -232,12 +232,17 @@ func (r *qaRun) prepare(op qaOp, who *principal, ids map[string]string) func(*qa
 				b["content_hash"] = hash
 			}
 		}
+	case "POST W/posts/{postID}/submit":
+		ids["postID"] = q.post(owner, ws, ids, unique("qa submit "))
 	case "POST W/posts/{postID}/revoke", "POST W/posts/{postID}/publish-now", "POST W/posts/{postID}/schedule":
 		exec("UPDATE queue_pauses SET resumed_at = now() WHERE workspace_id = $1 AND resumed_at IS NULL", ws)
 		// An account of its own: the posting rules keep posts of one account apart.
 		ids["accountID"] = q.mk(owner, base+"/social-accounts/mock", obj{"brand_id": ids["brandID"], "display_name": unique("qa ")})
 		ids["social_account_id"] = ids["accountID"]
 		ids["postID"] = approved()
+		if !strings.HasSuffix(op.path, "/revoke") {
+			return setBody(obj{"version_id": q.row("SELECT current_version_id FROM posts WHERE id = $1", ids["postID"])})
+		}
 	case "POST W/posts/{postID}/cancel":
 		ids["postID"] = approved()
 		owner.do("POST", base+"/posts/"+ids["postID"]+"/schedule", obj{"mode": "at", "at": time.Now().Add(48 * time.Hour).UTC().Format(time.RFC3339)}).expect(t, 200)
@@ -267,6 +272,9 @@ func (r *qaRun) prepare(op qaOp, who *principal, ids map[string]string) func(*qa
 		}
 		return func(req *qaReq) {
 			b := body(req)
+			if _, ok := b["version_id"]; ok {
+				b["version_id"] = q.row("SELECT current_version_id FROM posts WHERE id = $1", ids["postID"])
+			}
 			switch {
 			case strings.HasSuffix(op.path, "/series") || strings.HasSuffix(op.path, "/preview"):
 				for k, v := range rule {

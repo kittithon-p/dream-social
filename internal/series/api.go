@@ -173,11 +173,22 @@ func (s *Service) handlePreview(w http.ResponseWriter, r *http.Request) error {
 // scheduler and posts for the approvers every week.
 const maxSeriesPerBrand = 50
 
+// createRequest is a rule and the version of the post the caller looked at.
+type createRequest struct {
+	Rule
+	versionRequest
+}
+
+type versionRequest struct {
+	VersionID *uuid.UUID `json:"version_id"`
+}
+
 func (s *Service) handleCreate(w http.ResponseWriter, r *http.Request) error {
-	var rule Rule
-	if err := httpx.DecodeJSON(w, r, &rule); err != nil {
+	var req createRequest
+	if err := httpx.DecodeJSON(w, r, &req); err != nil {
 		return err
 	}
+	rule := req.Rule
 	ctx := r.Context()
 	access := identity.AccessFrom(ctx)
 	p := identity.PrincipalFrom(ctx)
@@ -188,6 +199,9 @@ func (s *Service) handleCreate(w http.ResponseWriter, r *http.Request) error {
 	err := db.InTx(ctx, s.Pool, func(q *store.Queries) error {
 		post, v, zone, err := s.source(r, q)
 		if err != nil {
+			return err
+		}
+		if err := approval.CheckSeen(post, req.VersionID); err != nil {
 			return err
 		}
 		all, err := s.times(rule, zone)
@@ -202,8 +216,12 @@ func (s *Service) handleCreate(w http.ResponseWriter, r *http.Request) error {
 		} else if n >= maxSeriesPerBrand {
 			return httpx.Coded(http.StatusConflict, "series_limit", map[string]any{"max": maxSeriesPerBrand})
 		}
+		direct, err := approval.MayPublishDirectly(ctx, q, post)
+		if err != nil {
+			return err
+		}
 		ser, err = q.CreateSeries(ctx, store.CreateSeriesParams{WorkspaceID: access.WorkspaceID, BrandID: post.BrandID, SourcePostID: post.ID, SourceVersionID: v.ID,
-			Timezone: zone, Rule: marshalRule(rule), CreatedBy: p.UserID, MadeByAi: p.IsAIAgent || p.IsMCP()})
+			Timezone: zone, Rule: marshalRule(rule), CreatedBy: p.UserID, MadeByAi: p.IsAIAgent || p.IsMCP(), SkipsApproval: direct})
 		if err != nil {
 			return err
 		}
@@ -354,7 +372,11 @@ func (s *Service) stateChange(state, action string) httpx.HandlerFunc {
 			}
 			// Continuing a series whose creator lost the right to schedule makes the caller responsible for it.
 			if p := identity.PrincipalFrom(ctx); state == "active" && ser.PauseReason == "creator_lost_access" && p != nil {
-				if err := q.SetSeriesOwner(ctx, store.SetSeriesOwnerParams{CreatedBy: p.UserID, ByAi: p.IsAIAgent || p.IsMCP(), ID: ser.ID}); err != nil {
+				direct, err := mayPublish(ctx, q, ser)
+				if err != nil {
+					return err
+				}
+				if err := q.SetSeriesOwner(ctx, store.SetSeriesOwnerParams{CreatedBy: p.UserID, SkipsApproval: direct, ByAi: p.IsAIAgent || p.IsMCP(), ID: ser.ID}); err != nil {
 					return err
 				}
 			}
@@ -379,6 +401,15 @@ func (s *Service) stateChange(state, action string) httpx.HandlerFunc {
 		}
 		return s.answer(w, r, id, http.StatusOK)
 	}
+}
+
+// mayPublish reports whether the caller may publish the source of a series without an approval.
+func mayPublish(ctx context.Context, q *store.Queries, ser store.PostSeries) (bool, error) {
+	src, err := q.GetPost(ctx, store.GetPostParams{WorkspaceID: ser.WorkspaceID, ID: ser.SourcePostID})
+	if err != nil {
+		return false, ignoreNoRows(err)
+	}
+	return approval.MayPublishDirectly(ctx, q, src)
 }
 
 // cancelPosts stops the posts of the series that have not gone out: scheduled ones are cancelled, copies still waiting
@@ -415,6 +446,12 @@ func (s *Service) cancelPosts(ctx context.Context, q *store.Queries, ser store.P
 
 // handleUpdateContent makes posts not yet created use the source as it is now.
 func (s *Service) handleUpdateContent(w http.ResponseWriter, r *http.Request) error {
+	var req versionRequest
+	if r.ContentLength != 0 {
+		if err := httpx.DecodeJSON(w, r, &req); err != nil {
+			return err
+		}
+	}
 	ctx := r.Context()
 	var id uuid.UUID
 	err := db.InTx(ctx, s.Pool, func(q *store.Queries) error {
@@ -437,7 +474,14 @@ func (s *Service) handleUpdateContent(w http.ResponseWriter, r *http.Request) er
 		if err != nil || src.CurrentVersionID == nil {
 			return errNotFound
 		}
-		if err := q.SetSeriesSource(ctx, store.SetSeriesSourceParams{SourceVersionID: *src.CurrentVersionID, CreatedBy: p.UserID, ByAi: p.IsAIAgent || p.IsMCP(), ID: ser.ID}); err != nil {
+		if err := approval.CheckSeen(src, req.VersionID); err != nil {
+			return err
+		}
+		direct, err := approval.MayPublishDirectly(ctx, q, src)
+		if err != nil {
+			return err
+		}
+		if err := q.SetSeriesSource(ctx, store.SetSeriesSourceParams{SourceVersionID: *src.CurrentVersionID, CreatedBy: p.UserID, SkipsApproval: direct, ByAi: p.IsAIAgent || p.IsMCP(), ID: ser.ID}); err != nil {
 			return err
 		}
 		return audit.Record(ctx, q, r.UserAgent(), audit.Entry{WorkspaceID: &ser.WorkspaceID, BrandID: &ser.BrandID, Action: "post.series_update",

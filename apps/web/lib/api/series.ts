@@ -35,7 +35,8 @@ const ws = (w: string) => `/workspaces/${enc(w)}`
 
 export const seriesApi = {
   preview: (w: string, postId: string, body: SeriesRule) => apiData(`${ws(w)}/posts/${enc(postId)}/series/preview`, previewSchema, { method: 'POST', body }),
-  create: (w: string, postId: string, body: SeriesRule) => apiData(`${ws(w)}/posts/${enc(postId)}/series`, seriesSchema, { method: 'POST', body }),
+  create: (w: string, postId: string, body: SeriesRule, versionId?: string | null) =>
+    apiData(`${ws(w)}/posts/${enc(postId)}/series`, seriesSchema, { method: 'POST', body: versionId ? { ...body, version_id: versionId } : body }),
   forPost: (w: string, postId: string) => apiData(`${ws(w)}/series`, z.array(seriesSchema), { query: { post_id: postId } }),
   get: (w: string, id: string) => apiData(`${ws(w)}/series/${enc(id)}`, seriesSchema),
   action: (w: string, id: string, action: 'pause' | 'resume' | 'stop' | 'update-content', cancelPosts = false) =>

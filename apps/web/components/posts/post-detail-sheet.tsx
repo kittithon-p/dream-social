@@ -25,12 +25,12 @@ import { usePost, usePostApprovals } from '@/lib/api/content-hooks'
 import type { ApprovalRequest, PostDetail, PostTarget } from '@/lib/api/content-schemas'
 import { unreadable } from '@/lib/api/query-state'
 import { providerLabel } from '@/lib/composer/capabilities'
-import { contentIssues, isEngineUnavailable } from '@/lib/composer/errors'
+import { contentIssues, isEngineUnavailable, isVersionConflict } from '@/lib/composer/errors'
 import { errorMessage } from '@/lib/errors'
 import { openApprovalRequest, stillPublished } from '@/lib/pages/post-review'
 
 import { OVERDUE_REASON, OverdueNotice } from './overdue-notice'
-import { CANCELLABLE_STATUSES, canSchedule, needsResendConfirmation, EDITABLE_STATUSES, postLabel, SUBMITTABLE_STATUSES } from './post-labels'
+import { CANCELLABLE_STATUSES, canSchedule, needsResendConfirmation, EDITABLE_STATUSES, postLabel, releaseNotice, SUBMITTABLE_STATUSES } from './post-labels'
 import { ResolveDialog } from './resolve-dialog'
 import { ContentIssueList } from './rule-violations'
 import { SeriesButtons } from '@/components/series/series-buttons'
@@ -139,7 +139,7 @@ export function PostDetailContent({ detail, onClose, page = false }: { detail: P
     onError,
   })
   const publishNow = useMutation({
-    mutationFn: () => contentApi.posts.publishNow(workspaceId, post.id),
+    mutationFn: () => contentApi.posts.publishNow(workspaceId, post.id, version.id),
     onSuccess: async (result) => {
       setActionError(null)
       setConfirm(null)
@@ -151,6 +151,8 @@ export function PostDetailContent({ detail, onClose, page = false }: { detail: P
       // Close the question so that the explanation under the buttons can be read.
       setConfirm(null)
       onError(error)
+      // Somebody saved another text meanwhile: show it before it can be published.
+      if (isVersionConflict(error)) void invalidate()
     },
   })
   const markRemoved = useMutation({
@@ -196,9 +198,10 @@ export function PostDetailContent({ detail, onClose, page = false }: { detail: P
 
   const canDraft = can('posts.draft')
   const canPublish = can('posts.publish')
-  const canScheduleNow = can('posts.schedule') && canSchedule(post)
+  const canScheduleNow = can('posts.schedule') && canSchedule(post, canPublish)
   const overdue = version.targets.find((target) => target.status_reason_code === OVERDUE_REASON)
   const isScheduled = CANCELLABLE_STATUSES.has(post.status)
+  const notice = releaseNotice(post, dict.composer)
   const hasRetryable = version.targets.some((target) => target.status === 'FAILED' || target.status === 'UNKNOWN')
   const toReview = can('posts.approve') ? openApprovalRequest(detail) : null
   const published = stillPublished(version.targets, canPublish && can('posts.delete'))
@@ -257,7 +260,7 @@ export function PostDetailContent({ detail, onClose, page = false }: { detail: P
           </Button>
         ) : null}
         {canDraft && SUBMITTABLE_STATUSES.has(post.status) ? (
-          <Button type="button" size="sm" onClick={() => submit.mutate()} disabled={busy}>
+          <Button type="button" size="sm" variant={canPublish ? 'outline' : 'default'} onClick={() => submit.mutate()} disabled={busy}>
             <Send aria-hidden />
             {dict.postDetail.actions.submit}
           </Button>
@@ -269,7 +272,7 @@ export function PostDetailContent({ detail, onClose, page = false }: { detail: P
             {isScheduled ? dict.postDetail.actions.reschedule : dict.postDetail.actions.schedule}
           </Button>
         ) : null}
-        {canPublish && canSchedule(post) && !overdue ? (
+        {canPublish && canSchedule(post, canPublish) && !overdue ? (
           <Button type="button" size="sm" variant="destructive" onClick={() => setConfirm('publish')} disabled={busy}>
             <Zap aria-hidden />
             {dict.composer.actions.publishNow}
@@ -421,6 +424,8 @@ export function PostDetailContent({ detail, onClose, page = false }: { detail: P
         open={scheduleOpen}
         onOpenChange={setScheduleOpen}
         postId={post.id}
+        versionId={version.id}
+        notice={notice}
         accountNames={accountNames}
         reschedule={isScheduled}
         initialAt={firstScheduled}
@@ -429,7 +434,7 @@ export function PostDetailContent({ detail, onClose, page = false }: { detail: P
         open={confirm === 'publish'}
         onOpenChange={(open) => setConfirm(open ? 'publish' : null)}
         title={dict.composer.publishConfirmTitle}
-        description={t(dict.composer.publishConfirmBody, { count: version.targets.length })}
+        description={[t(dict.composer.publishConfirmBody, { count: version.targets.length }), notice].filter(Boolean).join(' ')}
         confirmLabel={dict.composer.publishConfirm}
         onConfirm={() => publishNow.mutate()}
         pending={publishNow.isPending}

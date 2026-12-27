@@ -24,7 +24,8 @@ export const BULK_LIMIT = 100
 const ws = (workspaceId: string) => `/workspaces/${encodeURIComponent(workspaceId)}`
 
 export const bulkApi = {
-  schedule: (workspaceId: string, postIds: string[], mode: 'queue' | 'next_slot') => apiData(`${ws(workspaceId)}/posts/bulk/schedule`, results, { method: 'POST', body: { post_ids: postIds, mode }, idempotencyKey: newIdempotencyKey() }),
+  /** versions: post id → the version shown in the list. */
+  schedule: (workspaceId: string, postIds: string[], mode: 'queue' | 'next_slot', versions: Record<string, string>) => apiData(`${ws(workspaceId)}/posts/bulk/schedule`, results, { method: 'POST', body: { post_ids: postIds, mode, versions }, idempotencyKey: newIdempotencyKey() }),
   cancel: (workspaceId: string, postIds: string[], reason?: string) => apiData(`${ws(workspaceId)}/posts/bulk/cancel`, results, { method: 'POST', body: { post_ids: postIds, ...(reason ? { reason } : {}) }, idempotencyKey: newIdempotencyKey() }),
   articlePosts: (workspaceId: string, articleId: string) =>
     apiData(`${ws(workspaceId)}/articles/${encodeURIComponent(articleId)}/scheduled-posts`, z.object({ posts: z.array(articlePostSchema).nullish().transform((value) => value ?? []) })),

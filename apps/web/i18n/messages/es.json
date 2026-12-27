@@ -58,7 +58,7 @@
   "composer": {
     "title": "Crear publicación",
     "editTitle": "Editar publicación",
-    "subtitle": "Escribe una vez y adapta por plataforma. Se comprueban los límites de cada plataforma antes de enviar a revisión.",
+    "subtitle": "Escribe una vez y adapta por plataforma. Se comprueban los límites de cada plataforma antes de publicar.",
     "loadingPost": "Cargando publicación…",
     "sections": {
       "setup": "Marca y tipo de contenido",
@@ -184,7 +184,9 @@
     },
     "readOnly": "Las publicaciones en estado {status} no se pueden editar. Duplícala para crear una nueva con este contenido.",
     "approvalWillReset": "Al guardar se crea una versión nueva que debe aprobarse de nuevo. La hora programada se cancela; vuelve a programar cuando esté aprobada.",
+    "publisherWillReset": "Al guardar se cancela la hora programada, si la hay. Después publica o vuelve a programar la publicación.",
     "backToDraft": "Guardado como borrador. La aprobación anterior y la hora programada ya no valen; completa la publicación y envíala de nuevo a aprobación.",
+    "publisherReset": "Guardado. La hora programada ya no vale; publica o vuelve a programar la publicación.",
     "actions": {
       "saveDraft": "Guardar borrador",
       "saving": "Guardando…",
@@ -206,6 +208,8 @@
     "requiresReschedule": "Se canceló la hora programada porque cambió el contenido. Vuelve a programarla tras la aprobación.",
     "publishConfirmTitle": "¿Publicar ahora?",
     "publishConfirmBody": "La publicación entra ya en la cola para {count, plural, one {# cuenta} other {# cuentas}}. Las cuentas en modo en vivo publican en la plataforma real.",
+    "releaseWaiting": "Esta publicación espera revisión. Al publicarla o programarla se cierra la solicitud.",
+    "releaseRejected": "Un revisor rechazó esta publicación.",
     "publishConfirm": "Publicar",
     "publishQueued": "En cola para publicarse",
     "validation": {
@@ -214,7 +218,8 @@
       "linkInvalid": "Los enlaces deben empezar por http:// o https://",
       "captionRequired": "Escribe un texto o adjunta al menos un archivo"
     },
-    "awaitingApproval": "A la espera de revisión. Podrás programar o publicar cuando esté aprobada."
+    "awaitingApproval": "A la espera de revisión. Podrás programar o publicar cuando esté aprobada.",
+    "mayPublish": "Puedes publicar o programar esta publicación sin aprobación."
   },
   "scheduleDialog": {
     "title": "Programar publicación",
@@ -305,6 +310,7 @@
       "commented": "Comentario",
       "revoked": "Aprobación retirada",
       "auto_approved": "Aprobada automáticamente",
+      "released": "Autorizada sin aprobación",
       "superseded": "Sustituida por una versión nueva"
     },
     "actorSystem": "Sistema",
@@ -808,9 +814,8 @@
       },
       "publish": {
         "title": "Publica tu primera publicación",
-        "body": "Abre la publicación y publícala en una cuenta de prueba para ver todo el recorrido. Si la marca exige aprobación, envíala y apruébala primero.",
+        "body": "Abre la publicación y publícala en una cuenta de prueba para ver todo el recorrido.",
         "action": "Abrir mis borradores",
-        "approve": "Revisarla",
         "open": "Abrir la publicación"
       }
     }
@@ -1559,7 +1564,7 @@
       "publishing": "Reglas de publicación",
       "publishingHint": "La cola aplica estas reglas desde la fase 2.",
       "approval": "Política de aprobación",
-      "approvalHint": "Cuántos niveles de aprobación necesita una publicación antes de salir.",
+      "approvalHint": "Cuántos niveles de aprobación necesita una publicación antes de salir. Quien puede publicar no necesita ninguno.",
       "websites": "Webs de la marca",
       "websitesHint": "Webs y CMS de donde traer artículos (las conexiones con CMS llegan en la fase 4).",
       "danger": "Zona de peligro"
@@ -1602,7 +1607,7 @@
       "aiSelfApproval": "Permitir que la IA apruebe su propio trabajo",
       "aiSelfApprovalHint": "Desactivado permanentemente por seguridad: lo creado por IA siempre necesita aprobación humana.",
       "requireDifferentApprover": "Quien envía no puede aprobar sus propias publicaciones (debe hacerlo otra persona)",
-      "requireDifferentApproverHint": "Desactívalo si trabajas solo y apruebas tus publicaciones; actívalo en equipo para que siempre revise una segunda persona.",
+      "requireDifferentApproverHint": "Actívalo para que nadie apruebe una publicación que envió a aprobación. Quien puede publicar no necesita aprobación.",
       "monthlyBudgetHint": "0 = ninguna llamada de IA de pago."
     },
     "approvalModes": {
@@ -1611,7 +1616,7 @@
       "risk_based": "Según el riesgo"
     },
     "approvalModeHints": {
-      "manual": "Toda publicación necesita un aprobador",
+      "manual": "Las publicaciones de quien no puede publicar necesitan un aprobador",
       "automatic": "Las publicaciones que cumplen las reglas de la marca salen al momento",
       "risk_based": "Una persona aprueba solo las marcadas como de riesgo"
     },
@@ -2641,7 +2646,7 @@
     "posts.draft": "Crear y editar borradores",
     "posts.schedule": "Programar y poner en cola publicaciones",
     "posts.approve": "Aprobar o rechazar publicaciones",
-    "posts.publish": "Publicar publicaciones al momento",
+    "posts.publish": "Publicar sin aprobación",
     "posts.delete": "Cancelar y eliminar publicaciones",
     "queue.control": "Pausar, reanudar y detener de emergencia las colas",
     "media.read": "Ver la biblioteca multimedia",
@@ -2966,7 +2971,7 @@
   "series": {
     "repeat": "Repetir",
     "title": "Publicación recurrente",
-    "hint": "Cada vez es una publicación propia, creada con unas semanas de antelación. Pide aprobación como cualquier otra.",
+    "hint": "Cada vez es una publicación propia, creada con unas semanas de antelación. Necesita aprobación, salvo que quien la configuró pueda publicar.",
     "repeatTitle": "Repetir esta publicación",
     "repeatHint": "Elige varias fechas o una regla con final.",
     "kind": "Frecuencia",

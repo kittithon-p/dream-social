@@ -727,6 +727,7 @@ type PostSeries struct {
 	MadeByAi        bool            `json:"made_by_ai"`
 	CreatedAt       time.Time       `json:"created_at"`
 	UpdatedAt       time.Time       `json:"updated_at"`
+	SkipsApproval   bool            `json:"skips_approval"`
 }
 
 type PostTarget struct {

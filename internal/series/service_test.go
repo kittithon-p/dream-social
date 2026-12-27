@@ -12,6 +12,7 @@ import (
 	"github.com/kittithon-p/dream-social/internal/posts"
 	"github.com/kittithon-p/dream-social/internal/posts/apitest"
 	"github.com/kittithon-p/dream-social/internal/publishing"
+	"github.com/kittithon-p/dream-social/internal/rbac"
 	"github.com/kittithon-p/dream-social/internal/series"
 	"github.com/kittithon-p/dream-social/internal/social"
 	"github.com/kittithon-p/dream-social/internal/social/mock"
@@ -63,6 +64,32 @@ func (e *env) source(o apitest.Owner) uuid.UUID {
 		"targets": []map[string]any{{"social_account_id": a.ID, "content_format": "feed"}}}).Expect(201))
 	return out.Post.ID
 }
+
+// member is a client of a new member with exactly these permissions.
+func (e *env) member(o apitest.Owner, name string, perms ...string) *apitest.Client {
+	e.T.Helper()
+	ctx, user := context.Background(), e.User(name+"@example.com", name)
+	var role uuid.UUID
+	if err := e.Pool.QueryRow(ctx, "INSERT INTO roles (workspace_id, key, name) VALUES ($1, $2, $2) RETURNING id", o.WS, name).Scan(&role); err != nil {
+		e.T.Fatal(err)
+	}
+	e.allow(role, perms...)
+	if _, err := e.Q().AddMember(ctx, store.AddMemberParams{WorkspaceID: o.WS, UserID: user, RoleID: role, AllBrands: true}); err != nil {
+		e.T.Fatal(err)
+	}
+	return e.As(user)
+}
+
+// allow replaces the permissions of a role.
+func (e *env) allow(role uuid.UUID, perms ...string) {
+	e.T.Helper()
+	if _, err := e.Pool.Exec(context.Background(), "WITH gone AS (DELETE FROM role_permissions WHERE role_id = $1 AND permission_key <> ALL($2)) INSERT INTO role_permissions SELECT $1, unnest($2::text[]) ON CONFLICT DO NOTHING", role, perms); err != nil {
+		e.T.Fatal(err)
+	}
+}
+
+// writer may write and schedule, but not publish: their posts follow the approval policy.
+var writer = []string{rbac.PermWorkspaceRead, rbac.PermBrandsRead, rbac.PermSocialAccountsRead, rbac.PermPostsRead, rbac.PermPostsDraft, rbac.PermPostsSchedule}
 
 func monday(weeks int) string {
 	d := time.Now().UTC().AddDate(0, 0, 1)
@@ -120,7 +147,7 @@ func TestSeriesWaitsForApprovalAndKeepsOthersWhenOneTimeIsRefused(t *testing.T) 
 	// The second date is a holiday of the brand: that one is refused, the others are made.
 	e.Pool.Exec(context.Background(), "UPDATE posting_rules SET holidays = ARRAY[$1::date], timezone = 'UTC' WHERE brand_id = $2", d(5), o.BrandA) //nolint:errcheck
 	e.Pool.Exec(context.Background(), "UPDATE brands SET timezone = 'UTC' WHERE id = $1", o.BrandA)                                                //nolint:errcheck
-	got := apitest.Data[series.DTO](o.C.Do("POST", base, map[string]any{"kind": "dates", "dates": []string{d(3) + " 10:00", d(5) + " 10:00", d(7) + " 10:00"}}).Expect(201))
+	got := apitest.Data[series.DTO](e.member(o, "writer", writer...).Do("POST", base, map[string]any{"kind": "dates", "dates": []string{d(3) + " 10:00", d(5) + " 10:00", d(7) + " 10:00"}}).Expect(201))
 	if e.count("SELECT count(*) FROM posting_rules WHERE brand_id = $1", o.BrandA) == 1 && (got.Counts["skipped"] != 1 || got.Counts["waiting"] != 2) {
 		t.Fatalf("%+v %+v", got.Counts, got.Occurrences)
 	}
@@ -169,9 +196,7 @@ func TestTickCreatesAndUpdateContentTakesResponsibility(t *testing.T) {
 	if got.Counts["planned"] != 1 {
 		t.Fatalf("%+v", got.Counts)
 	}
-	other := e.User("other@example.com", "Other")
-	e.Member(o.WS, other, "admin", nil)
-	b := e.As(other)
+	b := e.member(o, "other", append([]string{rbac.PermPostsApprove}, writer...)...)
 	b.Do("POST", apitest.WS(o.WS, "/series/"+got.ID.String()+"/update-content"), nil).Expect(200)
 	e.svc.Now = func() time.Time { return time.Now().Add(20 * 24 * time.Hour) }
 	if err := e.svc.Tick(context.Background()); err != nil {
@@ -221,7 +246,7 @@ func TestADeletedWaitingCopyIsCancelled(t *testing.T) {
 	o := e.NewOwner("owner@example.com", map[string]any{"mode": "manual", "levels": 1})
 	post := e.source(o)
 	d := time.Now().UTC().AddDate(0, 0, 3).Format(time.DateOnly)
-	apitest.Data[series.DTO](o.C.Do("POST", apitest.WS(o.WS, "/posts/"+post.String()+"/series"), map[string]any{"kind": "dates", "dates": []string{d + " 10:00"}}).Expect(201))
+	apitest.Data[series.DTO](e.member(o, "writer", writer...).Do("POST", apitest.WS(o.WS, "/posts/"+post.String()+"/series"), map[string]any{"kind": "dates", "dates": []string{d + " 10:00"}}).Expect(201))
 	e.Pool.Exec(context.Background(), "UPDATE posts SET deleted_at = now() WHERE source = 'recurring'") //nolint:errcheck
 	if err := e.svc.Tick(context.Background()); err != nil {
 		t.Fatal(err)
@@ -290,4 +315,74 @@ func TestLiveSeriesOfABrandAreLimited(t *testing.T) {
 	o.C.Do("POST", base, rule).ExpectErr(409, "series_limit")
 	o.C.Do("POST", apitest.WS(o.WS, "/series/"+last.ID.String()+"/stop"), map[string]any{}).Expect(200)
 	o.C.Do("POST", base, rule).Expect(201)
+}
+
+// Whoever may publish sets up a repeating post that needs no approval, as for a single post. The right is looked at again
+// for every copy, and it does not pass on to somebody who may not publish.
+func TestASeriesOfAPublisherNeedsNoApproval(t *testing.T) {
+	strict := map[string]any{"mode": "manual", "levels": 2, "require_different_approver": true}
+	soon, far := time.Now().UTC().AddDate(0, 0, 3).Format(time.DateOnly)+" 10:00", time.Now().UTC().AddDate(0, 0, 40).Format(time.DateOnly)+" 10:00"
+	rule := map[string]any{"kind": "dates", "dates": []string{soon, far}}
+	publisher := append([]string{rbac.PermPostsPublish}, writer...)
+	for name, tc := range map[string]struct {
+		then func(e *env, o apitest.Owner, id uuid.UUID) // between the first copy and the second one
+		want string
+	}{
+		"still a publisher": {then: func(*env, apitest.Owner, uuid.UUID) {}, want: "scheduled"},
+		"lost the permission": {then: func(e *env, o apitest.Owner, _ uuid.UUID) {
+			var role uuid.UUID
+			if err := e.Pool.QueryRow(context.Background(), "SELECT id FROM roles WHERE workspace_id = $1 AND key = 'publisher'", o.WS).Scan(&role); err != nil {
+				e.T.Fatal(err)
+			}
+			e.allow(role, writer...)
+		}, want: "waiting"},
+		"a writer changed what it says": {then: func(e *env, o apitest.Owner, id uuid.UUID) {
+			e.member(o, "writer", writer...).Do("POST", apitest.WS(o.WS, "/series/"+id.String()+"/update-content"), nil).Expect(200)
+		}, want: "waiting"},
+		"a key that may only schedule changed it": {then: func(e *env, o apitest.Owner, id uuid.UUID) {
+			e.AsKey(o.WS, o.UserID, writer, false).Do("POST", apitest.WS(o.WS, "/series/"+id.String()+"/update-content"), nil).Expect(200)
+		}, want: "waiting"},
+		"another publisher changed it": {then: func(e *env, o apitest.Owner, id uuid.UUID) {
+			o.C.Do("POST", apitest.WS(o.WS, "/series/"+id.String()+"/update-content"), nil).Expect(200)
+		}, want: "scheduled"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			e := newEnv(t)
+			o := e.NewOwner("owner@example.com", strict)
+			c := e.member(o, "publisher", publisher...)
+			got := apitest.Data[series.DTO](c.Do("POST", apitest.WS(o.WS, "/posts/"+e.source(o).String()+"/series"), rule).Expect(201))
+			if got.Counts["scheduled"] != 1 || got.Counts["planned"] != 1 || e.count("SELECT count(*) FROM approval_history WHERE action = 'released' AND actor_user_id = $1", c.P.UserID) != 1 {
+				t.Fatalf("first copy: %+v", got.Counts)
+			}
+			tc.then(e, o, got.ID)
+			e.svc.Now = func() time.Time { return time.Now().Add(20 * 24 * time.Hour) }
+			if err := e.svc.Tick(context.Background()); err != nil {
+				t.Fatal(err)
+			}
+			if n := e.count("SELECT count(*) FROM post_occurrences WHERE state = $1 AND local_at = $2", tc.want, far); n != 1 {
+				t.Fatalf("the second copy is not %s", tc.want)
+			}
+		})
+	}
+}
+
+// Somebody who looked at an older text is not made to answer for a newer one.
+func TestASeriesOfAnotherVersionIsRefused(t *testing.T) {
+	e := newEnv(t)
+	o := e.NewOwner("owner@example.com", nil)
+	post := e.source(o)
+	far := time.Now().UTC().AddDate(0, 0, 40).Format(time.DateOnly)
+	base := apitest.WS(o.WS, "/posts/"+post.String()+"/series")
+	rule := func(version any) map[string]any {
+		return map[string]any{"kind": "dates", "dates": []string{far + " 10:00"}, "version_id": version}
+	}
+	o.C.Do("POST", base, rule(uuid.New())).ExpectErr(409, "version_conflict")
+	var version uuid.UUID
+	if err := e.Pool.QueryRow(context.Background(), "SELECT current_version_id FROM posts WHERE id = $1", post).Scan(&version); err != nil {
+		t.Fatal(err)
+	}
+	got := apitest.Data[series.DTO](o.C.Do("POST", base, rule(version)).Expect(201))
+	update := apitest.WS(o.WS, "/series/"+got.ID.String()+"/update-content")
+	o.C.Do("POST", update, map[string]any{"version_id": uuid.New()}).ExpectErr(409, "version_conflict")
+	o.C.Do("POST", update, map[string]any{"version_id": version}).Expect(200)
 }

@@ -148,6 +148,19 @@ export function monthGrid(now: Date, timeZone: string, firstDay = 1): { year: nu
   return { year: today.year, month: today.month, cells: monthDays(today.year, today.month, firstDay).map((day) => ({ day, isToday: day === today.day })) }
 }
 
+/**
+ * The heads of a month grid, starting on firstDay (0 is Sunday). Single letters where they tell the days apart,
+ * otherwise the short names: M T W T F S S says neither which T nor which S.
+ */
+export function weekdayHeads(locale: AppLocale, firstDay: number): { head: string; long: string }[] {
+  // 4 January 2026 was a Sunday.
+  const days = Array.from({ length: 7 }, (_, index) => new Date(Date.UTC(2026, 0, 4 + firstDay + index)))
+  const names = (weekday: 'narrow' | 'short' | 'long') => days.map((day) => new Intl.DateTimeFormat(intlLocale(locale), { weekday, timeZone: 'UTC' }).format(day))
+  const [narrow, short, long] = [names('narrow'), names('short'), names('long')]
+  const heads = new Set(narrow).size === 7 ? narrow : short.map((name) => name.replace(/\.$/, ''))
+  return heads.map((head, index) => ({ head, long: long[index] ?? head }))
+}
+
 /** The days of a month (1-12) in full weeks starting on `firstDay`; null pads the first and the last week. */
 export function monthDays(year: number, month: number, firstDay: number): (number | null)[] {
   const firstWeekday = new Date(Date.UTC(year, month - 1, 1)).getUTCDay()

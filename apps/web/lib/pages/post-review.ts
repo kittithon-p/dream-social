@@ -28,7 +28,7 @@ export interface ReviewNote {
 export function reviewNote(status: string, history: readonly ApprovalHistoryEntry[]): ReviewNote | null {
   if (status !== 'DRAFT' && status !== 'REJECTED') return null
   const last = history
-    .filter((entry) => ['submitted', 'approved', 'auto_approved', 'rejected', 'changes_requested'].includes(entry.action))
+    .filter((entry) => ['submitted', 'approved', 'auto_approved', 'released', 'rejected', 'changes_requested'].includes(entry.action))
     .reduce<ApprovalHistoryEntry | null>((latest, entry) => (!latest || entry.created_at >= latest.created_at ? entry : latest), null)
   if (!last || (last.action !== 'rejected' && last.action !== 'changes_requested') || !last.comment) return null
   return { decision: last.action, comment: last.comment }
