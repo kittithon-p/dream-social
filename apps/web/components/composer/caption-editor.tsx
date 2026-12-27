@@ -158,7 +158,7 @@ export function CaptionEditor({
               rows={2}
               notice={
                 noComment.includes(provider) ? (
-                  <NoFirstComment urgent={rendered.firstComment !== ''}>
+                  <NoFirstComment urgent={Boolean(override.first_comment?.trim() || state.firstComment.trim())}>
                     {capabilityReason(capabilityKey(provider, formatFor(provider, state.contentKind)), 'first_comment', dict) ??
                       t(dict.composer.firstCommentUnsupported, { platforms: providerLabel(provider) })}
                   </NoFirstComment>
