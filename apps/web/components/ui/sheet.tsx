@@ -5,6 +5,7 @@ import { cn } from "@/lib/utils"
 import { XIcon } from "lucide-react"
 import { Dialog as SheetPrimitive } from "radix-ui"
 import { useI18n } from "@/components/providers/i18n-provider"
+import { useKeepTyped } from '@/lib/hooks/use-keep-typed'
 import { useRestoreFocus } from '@/lib/hooks/use-restore-focus'
 
 function Sheet({ ...props }: React.ComponentProps<typeof SheetPrimitive.Root>) {
@@ -56,7 +57,8 @@ function SheetContent({
   showCloseButton?: boolean
 }) {
   const { dict } = useI18n()
-  const focusHandlers = useRestoreFocus(props)
+  const keepTyped = useKeepTyped(props as Parameters<typeof useKeepTyped>[0])
+  const focusHandlers = useRestoreFocus({ ...props, onOpenAutoFocus: keepTyped.onOpenAutoFocus })
   return (
     <SheetPortal>
       <SheetOverlay />
@@ -75,6 +77,7 @@ function SheetContent({
           className
         )}
         {...props}
+        {...keepTyped}
         {...focusHandlers}
       >
         {children}

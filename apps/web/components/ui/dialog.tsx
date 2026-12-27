@@ -7,6 +7,7 @@ import { Dialog as DialogPrimitive } from "radix-ui"
 
 import { Button } from "@/components/ui/button"
 import { useI18n } from "@/components/providers/i18n-provider"
+import { useKeepTyped } from '@/lib/hooks/use-keep-typed'
 import { useRestoreFocus } from '@/lib/hooks/use-restore-focus'
 
 function Dialog({
@@ -58,7 +59,8 @@ function DialogContent({
   showCloseButton?: boolean
 }) {
   const { dict } = useI18n()
-  const focusHandlers = useRestoreFocus(props)
+  const keepTyped = useKeepTyped(props as Parameters<typeof useKeepTyped>[0])
+  const focusHandlers = useRestoreFocus({ ...props, onOpenAutoFocus: keepTyped.onOpenAutoFocus })
   return (
     <DialogPortal data-slot="dialog-portal">
       <DialogOverlay />
@@ -69,6 +71,7 @@ function DialogContent({
           className
         )}
         {...props}
+        {...keepTyped}
         {...focusHandlers}
       >
         {children}

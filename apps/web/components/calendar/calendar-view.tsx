@@ -179,6 +179,8 @@ function CalendarBoard() {
           plugins={PLUGINS}
           initialView={wide ? 'dayGridMonth' : 'listWeek'}
           headerToolbar={{ start: 'prev,next today', center: 'title', end: wide ? 'dayGridMonth,timeGridWeek,timeGridDay,listWeek' : 'listWeek,timeGridDay' }}
+          // The full month names of a week do not fit beside each other on a phone.
+          titleFormat={wide ? undefined : { year: 'numeric', month: 'short', day: 'numeric' }}
           locale={intlLocale(locale)}
           direction={dir}
           prevText={dict.calendarPage.prev}
