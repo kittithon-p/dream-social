@@ -15,6 +15,7 @@ import { contentApi } from '@/lib/api/content-endpoints'
 import { contentKeys } from '@/lib/api/content-keys'
 import { providerLabel } from '@/lib/composer/capabilities'
 import { validationDetails } from '@/lib/composer/errors'
+import { fieldText } from '@/lib/i18n/field-text'
 import { errorMessage } from '@/lib/errors'
 import { DIRECT_CONNECT_FIELDS, isSafeAuthorizeUrl, missingFields, type DirectProvider } from '@/lib/pages/social'
 
@@ -75,7 +76,7 @@ function ConnectForm({ provider, brandId, onDone }: { provider: DirectProvider; 
     onSettled: () =>
       setValues((current) => Object.fromEntries(Object.entries(current).filter(([name]) => !DIRECT_CONNECT_FIELDS[provider].some((field) => field.name === name && field.secret)))),
     onError: (error) => {
-      setErrors(validationDetails(error))
+      setErrors(Object.fromEntries(Object.entries(validationDetails(error)).map(([name, message]) => [name, fieldText(message, dict)])))
       setFailure(errorMessage(error, dict))
     },
   })
