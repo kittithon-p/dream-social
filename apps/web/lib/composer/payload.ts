@@ -77,6 +77,11 @@ export interface BuildOptions {
   lockVersion?: number
 }
 
+/** The platforms of the saved destinations, for when the accounts themselves could not be read. */
+export function targetProviders(version: PostDetail['version']): Pick<SocialAccount, 'id' | 'provider'>[] {
+  return version.targets.map((target) => ({ id: target.social_account_id, provider: target.provider }))
+}
+
 /** Builds the request body. Targets carry an explicit content_format (YouTube reels go out as Shorts). */
 export function buildContentInput(state: ComposerState, options: BuildOptions): PostContentInput {
   const providerOf = new Map(options.accounts.map((account) => [account.id, account.provider]))

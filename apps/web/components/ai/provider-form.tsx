@@ -65,7 +65,7 @@ export function ProviderForm({ provider, onDone }: { provider: AiProvider | null
     if (!found) save.mutate()
   }
   const server = splitDetails(save.error, providerDetailField, dict)
-  const errors: Record<string, string> = problem ? { [problem.field]: copy[problem.problem] } : server.fields
+  const errors: Record<string, string> = problem ? { [problem.field]: problem.problem === 'tooLong' ? dict.errors.fields.tooLong : copy[problem.problem] } : server.fields
   // A reason that belongs to no field stands beside the save button.
   const general = !save.isError || (Object.keys(server.fields).length > 0 && server.other.length === 0) ? null : [errorMessage(save.error, dict), ...server.other].join(' ')
   const formRef = useRevealProblem(problem, save.error)
@@ -82,7 +82,12 @@ export function ProviderForm({ provider, onDone }: { provider: AiProvider | null
     <form ref={formRef} noValidate className="grid gap-4" onSubmit={submit}>
       <Field label={copy.type} required>
         {(control) => (
-          <NativeSelect {...control} className="w-full" value={type} disabled={provider !== null} onChange={(event) => setType(event.target.value as AiProviderType)}>
+          <NativeSelect {...control} className="w-full" value={type} disabled={provider !== null} onChange={(event) => {
+              setType(event.target.value as AiProviderType)
+              // The key of one provider must not go to another.
+              setApiKey('')
+            }}
+          >
             {AI_PROVIDER_TYPES.map((value) => (
               <NativeSelectOption key={value} value={value}>
                 {copy.types[value]}
@@ -106,7 +111,7 @@ export function ProviderForm({ provider, onDone }: { provider: AiProvider | null
         <legend className="mb-1 text-sm font-medium">{copy.models}</legend>
         <p className="text-xs text-muted-foreground">{copy.priceHint}</p>
         {rows.map((row, index) => (
-          <div key={index} className="grid gap-2 rounded-md border border-border p-3 sm:grid-cols-[minmax(0,1fr)_7rem_7rem_auto] sm:items-end">
+          <div key={index} className="grid gap-2 rounded-md border border-border p-3 sm:grid-cols-[minmax(0,1fr)_7rem_7rem_auto] sm:items-start">
             <label className="grid gap-1 text-xs">
               {copy.modelName}
               <Input {...marked(`model.${index}`)} value={row.name} maxLength={100} spellCheck={false} onChange={(event) => setRow(index, { name: event.target.value })} />
@@ -122,7 +127,7 @@ export function ProviderForm({ provider, onDone }: { provider: AiProvider | null
               <Input {...marked(`output.${index}`)} type="number" min={0} step="any" value={row.output} onChange={(event) => setRow(index, { output: event.target.value })} />
               {reason(`output.${index}`)}
             </label>
-            <Button type="button" variant="ghost" size="icon-sm" aria-label={copy.removeModel} disabled={rows.length === 1} onClick={() => setRows((current) => current.filter((_, i) => i !== index))}>
+            <Button type="button" variant="ghost" size="icon-sm" className="sm:mt-6" aria-label={copy.removeModel} disabled={rows.length === 1} onClick={() => setRows((current) => current.filter((_, i) => i !== index))}>
               <Trash2 aria-hidden />
             </Button>
           </div>

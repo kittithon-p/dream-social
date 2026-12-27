@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { integrationSchema } from '@/lib/api/integrations'
-import { buildIntegration, integrationDetailField, isWebLink, signatureHeader } from '@/lib/pages/integrations'
+import { buildIntegration, integrationDetailField, isHttpsUrl, isWebLink, signatureHeader } from '@/lib/pages/integrations'
 
 describe('buildIntegration', () => {
   it('requires the address and key for Ghost', () => {
@@ -26,6 +26,11 @@ describe('buildIntegration', () => {
 })
 
 describe('integration display', () => {
+  it('takes the same webhook addresses as the server', () => {
+    expect(['https://example.com/hook', ' https://10.0.0.1:8443/x?y=1 ', 'HTTPS://example.com'].filter((url) => !isHttpsUrl(url))).toEqual([])
+    expect(['', 'https://', 'https:///x', 'https:example.com', 'https://a b', 'http://example.com', 'https://user:pw@example.com', 'example.com'].filter(isHttpsUrl)).toEqual([])
+  })
+
   it('finds the field a refused setting belongs to', () => {
     expect(integrationDetailField('google_sheets', 'config.range')).toBe('range')
     expect(integrationDetailField('google_sheets', 'credentials')).toBe('service_account')

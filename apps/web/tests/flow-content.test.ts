@@ -16,6 +16,10 @@ describe('where a refused form is wrong', () => {
     expect(providerProblem({ ...form, name: ' ' })?.field).toBe('name')
     expect(providerProblem({ ...form, rows: [{ name: '', input: '', output: '' }] })?.field).toBe('model.0')
     expect(providerProblem({ ...form, rows: [form.rows[0]!, { name: 'n', input: '1', output: '-1' }] })?.field).toBe('output.1')
+    // The server counts bytes, not characters.
+    expect(providerProblem({ ...form, rows: [form.rows[0]!, { name: 'ก'.repeat(34), input: '', output: '' }] })).toEqual({ problem: 'tooLong', field: 'model.1' })
+    expect(providerProblem({ ...form, rows: [form.rows[0]!, { name: 'ก'.repeat(33), input: '', output: '' }] })).toBeNull()
+    expect(providerDetailField('models')).toBeNull()
     expect(providerProblem({ ...form, type: 'local' })?.field).toBe('baseUrl')
     expect(providerProblem({ ...form, apiKey: '' })?.field).toBe('apiKey')
     expect(providerProblem({ ...form, apiKey: '', isNew: false })).toBeNull()

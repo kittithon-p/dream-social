@@ -35,7 +35,7 @@ import { useCampaigns, useCapabilities, usePost, usePostApprovals, useSocialAcco
 import { CONTENT_KINDS, type ContentKind, type Post, type PostDetail, type PostVersion } from '@/lib/api/content-schemas'
 import { unreadable } from '@/lib/api/query-state'
 import { contentIssues, isEngineUnavailable, isVersionConflict, ruleViolations, validationDetails } from '@/lib/composer/errors'
-import { buildContentInput, commentStopsChoice, composerSignature, contentChanged, emptyComposerState, hasContent, stateFromDetail, withBrand, dropUnusableBrand, campaignIsGone, type ComposerMedia, type ComposerState } from '@/lib/composer/payload'
+import { buildContentInput, commentStopsChoice, composerSignature, contentChanged, emptyComposerState, hasContent, stateFromDetail, targetProviders, withBrand, dropUnusableBrand, campaignIsGone, type ComposerMedia, type ComposerState } from '@/lib/composer/payload'
 import { normalizeHashtags } from '@/lib/composer/render'
 import { formatDateTime, isBuddhistEraInput } from '@/lib/datetime'
 import { errorMessage } from '@/lib/errors'
@@ -205,10 +205,13 @@ function ComposerForm({ initialDetail, onCreated }: { initialDetail: PostDetail 
         const created = await contentApi.posts.create(workspaceId, buildContentInput(snapshot, { accounts, timeZone, mode: 'create' }))
         return { ...created, created: true, new_version: true, approval_reset: false, requires_reschedule: false }
       }
+      const lockVersion = lockOverride ?? base.post.lock_version
+      // A new name alone is sent alone: anything else in the request could count as an edit and cancel the schedule.
+      const renamed = lockOverride === undefined && !contentChanged(base.signature, composerSignature(snapshot))
       const updated = await contentApi.posts.update(
         workspaceId,
         base.post.id,
-        buildContentInput(snapshot, { accounts, timeZone, mode: 'update', lockVersion: lockOverride ?? base.post.lock_version }),
+        renamed ? { title: snapshot.title.trim(), lock_version: lockVersion } : buildContentInput(snapshot, { accounts: [...accounts, ...targetProviders(base.version)], timeZone, mode: 'update', lockVersion }),
       )
       return { ...updated, created: false }
     },

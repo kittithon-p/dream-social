@@ -18,6 +18,7 @@ import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select'
 import { automationApi, type OutgoingWebhook } from '@/lib/api/automation'
 import { unreadable } from '@/lib/api/query-state'
 import { errorMessage } from '@/lib/errors'
+import { isHttpsUrl } from '@/lib/pages/integrations'
 
 import { SecretDialog } from './secret-dialog'
 
@@ -65,7 +66,7 @@ export function WebhooksPanel() {
           className="grid gap-3 rounded-lg border border-border bg-card p-4 sm:grid-cols-[10rem_1fr_2fr_auto] sm:items-start"
           onSubmit={(event) => {
             event.preventDefault()
-            const problem = !name.trim() ? copy.problems.name : !url.trim().startsWith('https://') ? copy.problems.https : null
+            const problem = !name.trim() ? copy.problems.name : !isHttpsUrl(url) ? copy.problems.https : null
             setInvalid(problem)
             if (!problem) create.mutate()
           }}

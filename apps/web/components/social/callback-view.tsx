@@ -30,6 +30,7 @@ import { ReplacedAccounts } from './replaced-accounts'
 export function CallbackView() {
   const { dict, t } = useI18n()
   const { provider } = useParams<{ provider: string }>()
+  const router = useRouter()
   const search = useSearchParams()
   const code = search.get('code') ?? undefined
   const state = search.get('state') ?? undefined
@@ -42,7 +43,12 @@ export function CallbackView() {
   // The state is single use: never retry or refetch this request.
   const exchange = useQuery({
     queryKey: ['oauth-callback', provider, state],
-    queryFn: () => contentApi.socialAccounts.callback(provider, { code, state, error: platformError }),
+    queryFn: async () => {
+      const result = await contentApi.socialAccounts.callback(provider, { code, state, error: platformError })
+      // Another tab may have moved on to another workspace meanwhile: the brands here and the list afterwards are those of the connection.
+      if (workspaces.some((workspace) => workspace.id === result.workspace_id)) setWorkspace(result.workspace_id)
+      return result
+    },
     enabled: complete,
     retry: false,
     staleTime: Number.POSITIVE_INFINITY,
@@ -50,12 +56,12 @@ export function CallbackView() {
     refetchOnReconnect: false,
   })
 
-  // Another tab may have moved on to another workspace meanwhile: the brands here and the list afterwards are those of the connection.
+  // Whoever chooses another workspace after that leaves this connection: its accounts and brands do not exist there.
   const home = exchange.data?.workspace_id
-  const elsewhere = home !== undefined && home !== workspaceId && workspaces.some((workspace) => workspace.id === home)
+  const left = home !== undefined && home !== workspaceId && workspaces.some((workspace) => workspace.id === home)
   useEffect(() => {
-    if (elsewhere) setWorkspace(home)
-  }, [elsewhere, home, setWorkspace])
+    if (left) router.replace('/social-accounts')
+  }, [left, router])
 
   const back = (
     <Link href="/social-accounts" className={buttonVariants({ variant: 'outline', size: 'sm' })}>
@@ -70,7 +76,7 @@ export function CallbackView() {
         <p role="alert" className="text-sm text-destructive">
           {copy.missingParams}
         </p>
-      ) : exchange.isPending || elsewhere ? (
+      ) : exchange.isPending || left ? (
         <LoadingState label={t(copy.exchanging, { platform })} rows={3} />
       ) : exchange.isError ? (
         <div className="space-y-2">
@@ -92,7 +98,7 @@ function Candidates({ result }: { result: ConnectCallback }) {
   const { brands, setBrand } = useApp()
   const active = brands.filter((brand) => brand.status === 'active')
   const [selected, setSelected] = useState<string[]>([])
-  // Each page goes to a brand of its own; it starts as the brand the connection was begun for, or the one it has.
+  // Each page goes to a brand of its own; it starts as the brand the connection was begun for. A connected one stays where it is.
   const [chosenBrand, setChosenBrand] = useState<Record<string, string>>({})
   const [answers, setAnswers] = useState<Record<string, SameAnswer>>({})
   const [replaced, setReplaced] = useState<SocialAccount[]>([])
@@ -153,7 +159,7 @@ function Candidates({ result }: { result: ConnectCallback }) {
                     ) : null}
                   </span>
                 </label>
-                {picked && active.length > 1 ? (
+                {picked && active.length > 1 && !candidate.connected_brand_id ? (
                   <NativeSelect size="sm" aria-label={t(copy.brandOf, { account: name })} value={brandOf(candidate)} onChange={(event) => setChosenBrand((current) => ({ ...current, [candidate.external_account_id]: event.target.value }))}>
                     {active.map((brand) => (
                       <NativeSelectOption key={brand.id} value={brand.id}>

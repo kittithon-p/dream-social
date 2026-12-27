@@ -25,6 +25,7 @@ import { EVENT_NAMES, eventWebhooksApi, type EventDelivery, type EventWebhook } 
 import { unreadable } from '@/lib/api/query-state'
 import { errorMessage } from '@/lib/errors'
 import { focusFirstInvalid } from '@/lib/forms/focus-invalid'
+import { isHttpsUrl } from '@/lib/pages/integrations'
 
 const hooksKey = (workspaceId: string) => ['workspaces', workspaceId, 'event-webhooks'] as const
 
@@ -98,7 +99,7 @@ function HookForm({ onDone, onSecret }: { onDone: () => void; onSecret: (hook: E
   const [tried, setTried] = useState(false)
   const wrong = {
     name: name.trim() === '' ? dict.validation.required : undefined,
-    url: url.trim().startsWith('https://') ? undefined : url.trim() === '' ? dict.validation.required : copy.urlHint,
+    url: isHttpsUrl(url) ? undefined : url.trim() === '' ? dict.validation.required : copy.urlHint,
     events: events.length === 0 ? copy.pickEvent : undefined,
   }
   return (

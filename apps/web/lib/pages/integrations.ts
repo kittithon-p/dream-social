@@ -68,6 +68,13 @@ export function signatureHeader(type: string): string {
   return type === 'ghost' ? 'X-Ghost-Signature' : 'X-DS-Signature: t=<unix seconds>,v1=<hex HMAC-SHA256>'
 }
 
+/** An address the server takes for a webhook: https, a host, and no user name or password in it. */
+export function isHttpsUrl(value: string): boolean {
+  if (!/^https:\/\/[^/?#\\]/i.test(value.trim()) || !URL.canParse(value.trim())) return false
+  const { username, password } = new URL(value.trim())
+  return username === '' && password === ''
+}
+
 /** Only http(s) links from third-party content are clickable. */
 export function isWebLink(value: string): boolean {
   return /^https?:\/\//i.test(value)

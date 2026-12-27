@@ -2,6 +2,7 @@ import type { AiModel, AiProviderInput, AiProviderType, AiUsageRow } from '@/lib
 
 /** Limits of the server (internal/ai/api.go). */
 const MAX_PRICE = 100_000
+const MAX_MODEL_NAME_BYTES = 100
 export const MAX_MODELS = 50
 
 export interface ModelRow {
@@ -40,11 +41,12 @@ export function toModels(rows: readonly ModelRow[]): { models: AiModel[]; invali
 export const needsBaseUrl = (type: AiProviderType) => type === 'openai_compatible' || type === 'local'
 
 /** What the provider form can tell before asking the server, and the field it is in (`model.0`, `input.1`, …). */
-export function providerProblem(form: { name: string; rows: readonly ModelRow[]; type: AiProviderType; baseUrl: string; apiKey: string; isNew: boolean }): { problem: 'needNameAndModel' | 'badPrice' | 'needBaseUrl' | 'needKey'; field: string } | null {
+export function providerProblem(form: { name: string; rows: readonly ModelRow[]; type: AiProviderType; baseUrl: string; apiKey: string; isNew: boolean }): { problem: 'needNameAndModel' | 'tooLong' | 'badPrice' | 'needBaseUrl' | 'needKey'; field: string } | null {
   if (!form.name.trim()) return { problem: 'needNameAndModel', field: 'name' }
   if (!form.rows.some((row) => row.name.trim())) return { problem: 'needNameAndModel', field: 'model.0' }
   for (const [index, row] of form.rows.entries()) {
     if (!row.name.trim()) continue
+    if (new TextEncoder().encode(row.name.trim()).length > MAX_MODEL_NAME_BYTES) return { problem: 'tooLong', field: `model.${index}` }
     for (const column of ['input', 'output'] as const) {
       if (toModels([{ ...row, input: '', output: '', [column]: row[column] }]).invalid) return { problem: 'badPrice', field: `${column}.${index}` }
     }
@@ -54,7 +56,8 @@ export function providerProblem(form: { name: string; rows: readonly ModelRow[];
   return null
 }
 
-const PROVIDER_DETAILS: Record<string, string> = { name: 'name', base_url: 'baseUrl', api_key: 'apiKey', models: 'model.0' }
+// `models` is left out: the server does not say which row it means.
+const PROVIDER_DETAILS: Record<string, string> = { name: 'name', base_url: 'baseUrl', api_key: 'apiKey' }
 
 /** The form field a server detail key is about; null when the form has none. */
 export const providerDetailField = (key: string): string | null => PROVIDER_DETAILS[key] ?? null
