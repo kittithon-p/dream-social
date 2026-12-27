@@ -8,6 +8,8 @@ import {
   utcToZonedLocal,
   zonedLocalToUtc,
 } from '@/lib/composer/schedule'
+import type { Post } from '@/lib/api/content-schemas'
+import { EDITABLE_STATUSES, scheduleWaitsFor } from '@/components/posts/post-labels'
 
 const now = new Date('2026-12-21T05:00:00Z') // 12:00 in Bangkok
 
@@ -59,5 +61,24 @@ describe('buildSchedulePayload', () => {
     expect(buildSchedulePayload({ mode: 'at', date: '2026-12-22', timeZone: 'Asia/Bangkok' }, now)).toEqual({ ok: false, error: 'time_required' })
     expect(buildSchedulePayload({ mode: 'at', date: '2026-13-01', time: '09:00', timeZone: 'Asia/Bangkok' }, now)).toEqual({ ok: false, error: 'invalid' })
     expect(buildSchedulePayload({ mode: 'at', date: '2026-12-21', time: '11:59', timeZone: 'Asia/Bangkok' }, now)).toEqual({ ok: false, error: 'in_past' })
+  })
+})
+
+describe('what scheduling waits for', () => {
+  const post = (status: string, approved = false) => ({ status: status as Post['status'], current_version_id: 'v1', approved_version_id: approved ? 'v1' : null })
+
+  it('gives a reason for every status in which the buttons are grey', () => {
+    expect(scheduleWaitsFor(null, false)).toBe('submit')
+    expect(Object.fromEntries(Array.from(EDITABLE_STATUSES, (status) => [status, scheduleWaitsFor(post(status), false)]))).toEqual({
+      DRAFT: 'submit', REJECTED: 'submit', FAILED: 'submit', CANCELLED: 'submit', EXPIRED: 'submit',
+      PENDING_REVIEW: 'approval', APPROVED: 'approval', SCHEDULED: 'approval', PAUSED: 'approval', QUEUED: 'queued',
+    })
+    expect(scheduleWaitsFor(post('APPROVED', true), false)).toBeNull()
+    expect(scheduleWaitsFor(post('QUEUED', true), false)).toBe('queued')
+  })
+
+  it('asks to save where saving sends the change for approval by itself, else to submit', () => {
+    for (const status of ['PENDING_REVIEW', 'APPROVED', 'SCHEDULED', 'QUEUED', 'PAUSED']) expect(scheduleWaitsFor(post(status, true), true)).toBe('save')
+    for (const status of ['DRAFT', 'REJECTED', 'FAILED', 'CANCELLED', 'EXPIRED']) expect(scheduleWaitsFor(post(status, true), true)).toBe('submit')
   })
 })

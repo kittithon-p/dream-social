@@ -25,6 +25,16 @@ export function canSchedule(post: Pick<Post, 'status' | 'approved_version_id' | 
   return isApprovedCurrent(post) && SCHEDULABLE_STATUSES.has(post.status)
 }
 
+/** What has to happen before the composer can schedule or publish; null when it can be done now. */
+export function scheduleWaitsFor(post: Pick<Post, 'status' | 'approved_version_id' | 'current_version_id'> | null, dirty: boolean): 'submit' | 'save' | 'approval' | 'queued' | null {
+  if (!post) return 'submit'
+  // Saving these sends the new text for approval again by itself.
+  if (dirty) return RESET_ON_EDIT_STATUSES.has(post.status) ? 'save' : 'submit'
+  if (canSchedule(post)) return null
+  if (post.status === 'QUEUED') return 'queued'
+  return SUBMITTABLE_STATUSES.has(post.status) ? 'submit' : 'approval'
+}
+
 /** UNKNOWN because the platform could not confirm the first attempt: only an explicit single-target retry resends it. */
 export function needsResendConfirmation(target: { status: string; last_error_code: string | null }): boolean {
   return target.status === 'UNKNOWN' && target.last_error_code === 'resend_needs_confirmation'

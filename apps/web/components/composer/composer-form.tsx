@@ -45,7 +45,7 @@ import { clearPrefill, readPrefill } from '@/lib/pages/prefill'
 import { adoptPost, composerTarget, followUrl, INITIAL_COMPOSER_SESSION } from '@/lib/pages/composer-session'
 import { cn } from '@/lib/utils'
 
-import { AUTOSAVE_STATUSES, canSchedule, EDITABLE_STATUSES, RESET_ON_EDIT_STATUSES, SUBMITTABLE_STATUSES } from '../posts/post-labels'
+import { AUTOSAVE_STATUSES, canSchedule, EDITABLE_STATUSES, RESET_ON_EDIT_STATUSES, scheduleWaitsFor, SUBMITTABLE_STATUSES } from '../posts/post-labels'
 import { ContentIssueList, RuleViolationList } from '../posts/rule-violations'
 import { ScheduleDialog } from '../posts/schedule-dialog'
 import { StatusBadge } from '../posts/status-badge'
@@ -327,17 +327,13 @@ function ComposerForm({ initialDetail, onCreated }: { initialDetail: PostDetail 
   const schedulable = saved !== null && !dirty && canSchedule(saved.post)
   const submittable = saved === null || SUBMITTABLE_STATUSES.has(status) || dirty
   // Scheduling and publishing are greyed out until then, so the reason is there from the first moment.
-  const waitingFor = !(can('posts.schedule') || can('posts.publish'))
-    ? null
-    : saved && (canSchedule(saved.post) || status === 'PENDING_REVIEW')
-      ? dirty
-        ? dict.composer.needsSave // saving sends the new text for approval again by itself
-        : canSchedule(saved.post)
-          ? null
-          : dict.composer.awaitingApproval
-      : submittable
-          ? t(dict.composer.needsApproval, { button: dict.composer.actions.submit })
-          : null
+  const waitsFor = can('posts.schedule') || can('posts.publish') ? scheduleWaitsFor(saved?.post ?? null, dirty) : null
+  const waitingFor = waitsFor && {
+    submit: t(dict.composer.needsApproval, { button: dict.composer.actions.submit }),
+    save: dict.composer.needsSave,
+    approval: dict.composer.awaitingApproval,
+    queued: dict.composer.publishQueued,
+  }[waitsFor]
   const autosaveText = save.isPending
     ? dict.composer.autosave.saving
     : conflict
