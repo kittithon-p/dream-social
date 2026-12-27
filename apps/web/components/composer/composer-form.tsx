@@ -38,7 +38,8 @@ import { buildContentInput, composerSignature, emptyComposerState, firstCommentF
 import { normalizeHashtags } from '@/lib/composer/render'
 import { formatDateTime, isBuddhistEraInput } from '@/lib/datetime'
 import { errorMessage } from '@/lib/errors'
-import { createComposerSchema, createSubmitSchema } from '@/lib/forms/content-schemas'
+import { commentRefusedByServer, withoutFirstComment } from '@/lib/composer/capabilities'
+import { composerProblems, unansweredProblems } from '@/lib/forms/content-schemas'
 import { useDebouncedValue } from '@/lib/hooks/use-debounced-value'
 import { clearPrefill, readPrefill } from '@/lib/pages/prefill'
 import { adoptPost, composerTarget, followUrl, INITIAL_COMPOSER_SESSION } from '@/lib/pages/composer-session'
@@ -174,6 +175,10 @@ function ComposerForm({ initialDetail, onCreated }: { initialDetail: PostDetail 
     retry: false,
   })
   const linkPreview = useLinkPreview(view.linkUrl)
+  // Platforms without first comments. The saved destinations and the server's check stand in for accounts or a matrix that could not be read.
+  const unread = (saved?.version.targets ?? []).filter((target) => view.accountIds.includes(target.social_account_id) && !accounts.some((account) => account.id === target.social_account_id))
+  const chosenProviders = [...providers, ...unread.map((target) => target.provider)]
+  const noComment = Array.from(new Set([...withoutFirstComment(capabilities.data?.matrix, chosenProviders, view.contentKind, dict), ...commentRefusedByServer(serverPreview.data?.targets ?? [], view.accountIds)]))
 
   const accountNames = useMemo(() => {
     const map = new Map<string, string>()
@@ -197,7 +202,8 @@ function ComposerForm({ initialDetail, onCreated }: { initialDetail: PostDetail 
     },
     onSuccess: async (result, vars) => {
       setSaved({ post: result.post, version: result.version, signature: composerSignature(vars.snapshot), savedAt: new Date().toISOString() })
-      setFieldErrors({})
+      // Autosave runs a moment after a refused submit: what it did not answer stays on the page.
+      setFieldErrors((current) => (vars.silent ? unansweredProblems(current, vars.snapshot, dict) : {}))
       setConflict(null)
       if (result.created) {
         onCreated(result.post.id)
@@ -218,7 +224,7 @@ function ComposerForm({ initialDetail, onCreated }: { initialDetail: PostDetail 
         return
       }
       const details = validationDetails(error)
-      if (Object.keys(details).length > 0) setFieldErrors(details)
+      if (Object.keys(details).length > 0) setFieldErrors((current) => ({ ...(vars.silent ? unansweredProblems(current, vars.snapshot, dict) : {}), ...details }))
       if (!vars.silent) toast.error(errorMessage(error, dict))
     },
   })
@@ -244,12 +250,7 @@ function ComposerForm({ initialDetail, onCreated }: { initialDetail: PostDetail 
   }
 
   const validate = (forSubmit: boolean): boolean => {
-    const schema = forSubmit ? createSubmitSchema(dict) : createComposerSchema(dict)
-    const parsed = schema.safeParse(view)
-    const errors: Record<string, string> = {}
-    if (!parsed.success) for (const issue of parsed.error.issues) errors[String(issue.path[0] ?? 'form')] ??= issue.message
-    if (forSubmit && !view.caption.trim() && view.media.length === 0) errors.caption ??= dict.composer.validation.captionRequired
-    if (eraError) errors.expires_at = dict.dates.buddhistYear
+    const errors = composerProblems(view, forSubmit, dict)
     setFieldErrors(errors)
     const ok = Object.keys(errors).length === 0
     if (!ok) setRefused((count) => count + 1)
@@ -328,13 +329,13 @@ function ComposerForm({ initialDetail, onCreated }: { initialDetail: PostDetail 
   // Scheduling and publishing are greyed out until then, so the reason is there from the first moment.
   const waitingFor = !(can('posts.schedule') || can('posts.publish'))
     ? null
-    : saved && canSchedule(saved.post)
+    : saved && (canSchedule(saved.post) || status === 'PENDING_REVIEW')
       ? dirty
-        ? dict.composer.needsSave
-        : null
-      : saved && status === 'PENDING_REVIEW' && !dirty
-        ? dict.composer.awaitingApproval
-        : submittable
+        ? dict.composer.needsSave // saving sends the new text for approval again by itself
+        : canSchedule(saved.post)
+          ? null
+          : dict.composer.awaitingApproval
+      : submittable
           ? t(dict.composer.needsApproval, { button: dict.composer.actions.submit })
           : null
   const autosaveText = save.isPending
@@ -488,7 +489,7 @@ function ComposerForm({ initialDetail, onCreated }: { initialDetail: PostDetail 
 
           <Section title={dict.composer.sections.content}>
             <UseTemplate state={view} onPatch={patch} disabled={readOnly} />
-            <CaptionEditor state={view} providers={providers} campaignUtm={campaignUtm} matrix={capabilities.data?.matrix ?? null} onPatch={patch} disabled={readOnly} captionError={fieldError('caption')} />
+            <CaptionEditor state={view} providers={providers} campaignUtm={campaignUtm} noComment={noComment} onPatch={patch} disabled={readOnly} captionError={fieldError('caption')} />
             <WritingHelp
               brandId={view.brandId}
               caption={view.caption}

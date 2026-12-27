@@ -8,8 +8,7 @@ import { useI18n } from '@/components/providers/i18n-provider'
 import { Button } from '@/components/ui/button'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Textarea } from '@/components/ui/textarea'
-import type { CapabilityMatrix } from '@/lib/api/content-schemas'
-import { capabilityKey, capabilityReason, formatFor, providerLabel, withoutFirstComment } from '@/lib/composer/capabilities'
+import { capabilityKey, capabilityReason, formatFor, providerLabel } from '@/lib/composer/capabilities'
 import type { ComposerState } from '@/lib/composer/payload'
 import { insertAt, renderForProvider, type OverrideText, type RenderInput } from '@/lib/composer/render'
 import { cn } from '@/lib/utils'
@@ -34,7 +33,7 @@ export function CaptionEditor({
   state,
   providers,
   campaignUtm,
-  matrix,
+  noComment,
   onPatch,
   disabled = false,
   captionError,
@@ -42,7 +41,8 @@ export function CaptionEditor({
   state: ComposerState
   providers: string[]
   campaignUtm: string
-  matrix: CapabilityMatrix | null
+  /** Chosen platforms that cannot take a first comment. */
+  noComment: string[]
   onPatch: (patch: Partial<ComposerState>) => void
   disabled?: boolean
   captionError?: string
@@ -58,7 +58,6 @@ export function CaptionEditor({
     delete next[provider]
     onPatch({ overrides: next })
   }
-  const noComment = withoutFirstComment(matrix, providers, state.contentKind, dict)
 
   return (
     <Tabs value={activeTab} onValueChange={setTab} className="gap-3">

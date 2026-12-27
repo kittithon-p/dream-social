@@ -102,7 +102,11 @@ let cleanup = async () => {}; // set once signed in; removes what this run creat
   const tops = []; for (const field of order) tops.push(await y(field));
   if (tops.some((top, i) => i > 0 && top <= tops[i - 1])) throw new Error('composer order: ' + tops.map(Math.round));
   await page.getByRole('button', { name: 'ส่งอนุมัติ' }).click();
-  await page.locator('main section').getByRole('alert').first().waitFor({ timeout: 5000 });
+  const refusal = page.locator('main section', { has: page.getByRole('checkbox', { name: new RegExp(account) }) }).getByRole('alert');
+  await refusal.waitFor({ timeout: 5000 });
+  await page.waitForTimeout(1000); // smooth scrolling
+  const refusalTop = await y(refusal);
+  if (refusalTop < 0 || refusalTop > page.viewportSize().height) throw new Error('the refused submit did not scroll to the accounts');
   log('composer order', true);
   await page.locator('main label', { hasText: account }).click();
   await caption.fill('ทดสอบอัตโนมัติ ' + SUFFIX);

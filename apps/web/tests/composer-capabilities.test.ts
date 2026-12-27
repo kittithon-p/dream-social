@@ -2,8 +2,9 @@ import { describe, expect, it } from 'vitest'
 
 import { capabilityMatrixSchema } from '@/lib/api/content-schemas'
 import { thDict } from './dicts'
-import { accountGate, canConnectProvider, capabilityGate, formatCapability, formatFor, groupByProvider, withoutFirstComment } from '@/lib/composer/capabilities'
+import { accountGate, canConnectProvider, capabilityGate, formatCapability, formatFor, groupByProvider, commentRefusedByServer, withoutFirstComment } from '@/lib/composer/capabilities'
 import { emptyComposerState, firstCommentFor } from '@/lib/composer/payload'
+import { composerProblems, unansweredProblems } from '@/lib/forms/content-schemas'
 
 const matrix = capabilityMatrixSchema.parse({
   schema_version: 1,
@@ -64,6 +65,35 @@ describe('first comment', () => {
     expect(firstCommentFor(everyone, facebook)).toBe('Details here')
     expect(firstCommentFor(everyone, line)).toBe('Own')
     expect(firstCommentFor({ ...everyone, overrides: { facebook: { first_comment: '  ' } } }, facebook)).toBe('Main')
+  })
+})
+
+describe('first comment without the matrix', () => {
+  const issue = { social_account_id: 'l', provider: 'line_oa', severity: 'error' as const, code: 'capability_not_supported', capability: 'first_comment', params: {}, message: '' }
+  const line = { social_account_id: 'l', provider: 'line_oa', issues: [issue] }
+
+  it("takes the platforms from the server's check, for accounts that are still chosen", () => {
+    expect(commentRefusedByServer([line, { ...line, social_account_id: 'l2' }], ['l', 'l2'])).toEqual(['line_oa'])
+    expect(commentRefusedByServer([line], [])).toEqual([])
+    expect(commentRefusedByServer([{ ...line, issues: [{ ...issue, severity: 'warning' }] }, { ...line, issues: [{ ...issue, capability: 'text' }] }], ['l'])).toEqual([])
+  })
+})
+
+describe('what a refused submit shows', () => {
+  const state = { ...emptyComposerState('b'), caption: 'Hello' }
+
+  it('asks for an account only when the post is sent for approval', () => {
+    expect(composerProblems(state, false, thDict)).toEqual({})
+    expect(composerProblems(state, true, thDict)).toEqual({ accountIds: thDict.composer.validation.accountsRequired })
+    expect(Object.keys(composerProblems({ ...state, caption: ' ' }, true, thDict)).sort()).toEqual(['accountIds', 'caption'])
+  })
+
+  it('keeps the message through an autosave until an account is chosen', () => {
+    const shown = composerProblems(state, true, thDict)
+    expect(unansweredProblems(shown, state, thDict)).toEqual(shown)
+    expect(unansweredProblems(shown, { ...state, accountIds: ['a'] }, thDict)).toEqual({})
+    expect(unansweredProblems({}, state, thDict)).toEqual({}) // an autosave never brings up a new one
+    expect(unansweredProblems({ targets: 'old' }, state, thDict)).toEqual({})
   })
 })
 

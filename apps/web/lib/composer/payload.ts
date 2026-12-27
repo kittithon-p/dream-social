@@ -175,7 +175,10 @@ export function dropUnusableBrand(state: ComposerState, usable: readonly string[
   return { ...state, brandId: '' }
 }
 
-/** The first comment one account would get: its own text, else its platform's, else the main one (as the server resolves it). */
+/**
+ * The first comment one account gets when this state is saved: its own text, else its platform's, else the main one.
+ * An empty field means "use the main text" here, as in compactOverrides, which sends no empty overrides to the server.
+ */
 export function firstCommentFor(state: Pick<ComposerState, 'firstComment' | 'overrides' | 'targetOverrides'>, account: Pick<SocialAccount, 'id' | 'provider'>): string {
   const texts = [state.targetOverrides[account.id]?.first_comment, state.overrides[account.provider]?.first_comment, state.firstComment]
   return texts.map((text) => text?.trim() ?? '').find(Boolean) ?? ''
