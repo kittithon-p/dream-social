@@ -1710,14 +1710,16 @@
     "scopesCount": "{count, plural, one {# alcance} other {# alcances}}",
     "aiBadge": "Agente de IA",
     "mcpTitle": "Servidor MCP para ChatGPT",
-    "mcpBody": "ChatGPT y otros asistentes pueden crear borradores, programar y consultar el estado de las publicaciones a través del servidor MCP, con una clave de API de alcance reducido.",
+    "mcpBody": "ChatGPT y otros asistentes pueden crear borradores, programar y consultar el estado de las publicaciones a través del servidor MCP, solo con el acceso que permitas.",
     "mcpPoints": [
-      "Usa una clave de API de agente de IA creada en esta página",
+      "Inicias sesión y eliges lo que puede hacer el asistente",
       "La IA puede redactar, pero la aprobación sigue en manos de personas",
       "Cada llamada queda en el registro de actividad"
     ],
-    "authHeader": "Envía la clave en la cabecera: Authorization: Bearer <API key>",
-    "showRevoked": "Mostrar claves revocadas"
+    "showRevoked": "Mostrar claves revocadas",
+    "mcpAddress": "Dirección del servidor",
+    "mcpStepAdd": "Añade esta dirección en tu asistente. Claude: Settings → Connectors → Add custom connector. ChatGPT: Settings → Apps & Connectors → Developer mode y elige OAuth.",
+    "mcpStepAllow": "Inicia sesión y permite el acceso. Allí eliges el espacio de trabajo, las marcas y lo que puede hacer el asistente."
   },
   "activity": {
     "title": "Registro de actividad",
@@ -2660,7 +2662,8 @@
     "noFreeTime": "No se encontró ningún hueco",
     "affected": "{count, plural, one {# publicación programada cae} other {# publicaciones programadas caen}} en un bloqueo o festivo",
     "affectedHint": "No se mueven ni se cancelan: salen a su hora salvo que las cambies.",
-    "untitled": "Sin título"
+    "untitled": "Sin título",
+    "pickDay": "Elige al menos un día"
   },
   "eventWebhooks": {
     "tab": "Webhooks de eventos",
@@ -2722,7 +2725,8 @@
       "post.unknown": "Resultado de publicación desconocido",
       "post.review_requested": "Revisión solicitada",
       "approval.decided": "Aprobación decidida"
-    }
+    },
+    "pickEvent": "Elige al menos un evento"
   },
   "hashtagSets": {
     "title": "Grupos de hashtags",

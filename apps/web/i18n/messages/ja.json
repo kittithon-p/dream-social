@@ -1710,14 +1710,16 @@
     "scopesCount": "{count, plural, other {スコープ # 件}}",
     "aiBadge": "AI エージェント",
     "mcpTitle": "ChatGPT 向け MCP サーバー",
-    "mcpBody": "ChatGPT などのアシスタントは、範囲を絞った API キーを使い、MCP サーバー経由で下書き作成、予約、投稿状態の確認ができます。",
+    "mcpBody": "ChatGPT などのアシスタントは、許可した範囲だけで、MCP サーバー経由の下書き作成、予約、投稿状態の確認ができます。",
     "mcpPoints": [
-      "このページで作成した AI エージェント用 API キーを使う",
+      "サインインして、アシスタントに許可する操作を選ぶ",
       "AI は下書きでき、承認は人が行う",
       "すべての呼び出しを操作ログに記録"
     ],
-    "authHeader": "キーはヘッダーで送ります：Authorization: Bearer <API key>",
-    "showRevoked": "取り消し済みのキーを表示"
+    "showRevoked": "取り消し済みのキーを表示",
+    "mcpAddress": "サーバーのアドレス",
+    "mcpStepAdd": "このアドレスをアシスタントに追加します。Claude: Settings → Connectors → Add custom connector。ChatGPT: Settings → Apps & Connectors → Developer mode で OAuth を選びます。",
+    "mcpStepAllow": "サインインしてアクセスを許可します。そこでワークスペース、ブランド、アシスタントに許可する操作を選びます。"
   },
   "activity": {
     "title": "操作ログ",
@@ -2673,7 +2675,8 @@
       "post.unknown": "公開結果が不明",
       "post.review_requested": "承認の申請",
       "approval.decided": "承認の結果"
-    }
+    },
+    "pickEvent": "イベントを 1 つ以上選んでください"
   },
   "postingSchedule": {
     "title": "投稿スケジュール",
@@ -2722,7 +2725,8 @@
     "noFreeTime": "空き時間が見つかりません",
     "affected": "{count, plural, other {# 件の予約投稿}}が停止時間帯か休日に当たります",
     "affectedHint": "移動も取り消しもされません。変更しなければ予定どおりの時刻に公開されます。",
-    "untitled": "無題"
+    "untitled": "無題",
+    "pickDay": "曜日を 1 つ以上選んでください"
   },
   "setupPage": {
     "tab": "サーバー設定",

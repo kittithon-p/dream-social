@@ -1710,14 +1710,16 @@
     "scopesCount": "{count, plural, one {# scope} other {# scopes}}",
     "aiBadge": "AI agent",
     "mcpTitle": "MCP server for ChatGPT",
-    "mcpBody": "ChatGPT and other assistants can create drafts, schedule and check post status through the MCP server, using a narrowly scoped API key.",
+    "mcpBody": "ChatGPT and other assistants can create drafts, schedule and check post status through the MCP server, with only the access you allow.",
     "mcpPoints": [
-      "Uses an AI-agent API key created on this page",
+      "You sign in and choose what the assistant may do",
       "AI can draft, but approval stays with humans",
       "Every call is recorded in the activity log"
     ],
-    "authHeader": "Send the key in the header: Authorization: Bearer <API key>",
-    "showRevoked": "Show revoked keys"
+    "showRevoked": "Show revoked keys",
+    "mcpAddress": "Server address",
+    "mcpStepAdd": "Add this address in your assistant. Claude: Settings → Connectors → Add custom connector. ChatGPT: Settings → Apps & Connectors → Developer mode, then choose OAuth.",
+    "mcpStepAllow": "Sign in and allow access. There you choose the workspace, the brands and what the assistant may do."
   },
   "activity": {
     "title": "Activity Logs",
@@ -2673,7 +2675,8 @@
       "post.unknown": "Publishing result unknown",
       "post.review_requested": "Review requested",
       "approval.decided": "Approval decided"
-    }
+    },
+    "pickEvent": "Choose at least one event"
   },
   "postingSchedule": {
     "title": "Publishing schedule",
@@ -2722,7 +2725,8 @@
     "noFreeTime": "No free time found",
     "affected": "{count, plural, one {# scheduled post falls} other {# scheduled posts fall}} inside a blackout or holiday",
     "affectedHint": "They are not moved or cancelled: they go out at their time unless you change them.",
-    "untitled": "Untitled"
+    "untitled": "Untitled",
+    "pickDay": "Choose at least one day"
   },
   "setupPage": {
     "tab": "Server setup",

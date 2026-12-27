@@ -31,7 +31,7 @@ export function BrandAccessPicker({
   const { dict } = useI18n()
   const errorId = error ? `${name}-error` : undefined
   return (
-    <fieldset className="grid gap-2" disabled={disabled} aria-describedby={errorId}>
+    <fieldset className="grid gap-2" disabled={disabled} aria-describedby={errorId} data-invalid={error ? true : undefined}>
       <legend className="mb-1 text-sm font-medium">{legend}</legend>
       <label className="flex min-h-8 items-center gap-2 text-sm">
         <input type="radio" name={name} className="size-4 accent-[var(--primary)]" checked={allBrands} onChange={() => onChange({ allBrands: true, brandIds })} />

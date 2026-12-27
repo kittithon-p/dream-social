@@ -17,6 +17,7 @@ import { useSocialAccounts } from '@/lib/api/content-hooks'
 import { validationDetails } from '@/lib/composer/errors'
 import { errorMessage } from '@/lib/errors'
 import { buildIntegration, fieldsFor, sheetConfig, type IntegrationField } from '@/lib/pages/integrations'
+import { focusFirstInvalid } from '@/lib/forms/focus-invalid'
 
 export const integrationsKey = (workspaceId: string) => ['workspaces', workspaceId, 'integrations'] as const
 
@@ -73,6 +74,7 @@ export function IntegrationForm({ integration, onDone, onSecret }: { integration
         const { missing } = buildIntegration(type, values, integration !== null)
         setErrors(Object.fromEntries(missing.map((name) => [name, dict.validation.required])))
         if (missing.length === 0 && brandId) save.mutate()
+        else focusFirstInvalid(event.currentTarget)
       }}
     >
       <FormError message={failure} />

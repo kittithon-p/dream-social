@@ -1,9 +1,9 @@
 'use client'
 
 import { zodResolver } from '@hookform/resolvers/zod'
-import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Bot, Check, KeyRound, Loader2, Plus, ServerCog, TriangleAlert, X } from 'lucide-react'
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import { Controller, useForm, useWatch } from 'react-hook-form'
 import { toast } from 'sonner'
 
@@ -32,6 +32,8 @@ import { queryKeys } from '@/lib/api/query-keys'
 import type { ApiKey, ApiKeyCreated } from '@/lib/api/schemas'
 import { applyFieldErrors, errorMessage } from '@/lib/errors'
 import { createApiKeySchema, EXPIRY_OPTIONS } from '@/lib/forms/schemas'
+import { focusFirstInvalid } from '@/lib/forms/focus-invalid'
+import { mcpAddress } from '@/lib/pages/mcp'
 import { AI_AGENT_FORBIDDEN_SCOPES, selectableScopes } from '@/lib/permissions'
 import { cn } from '@/lib/utils'
 
@@ -80,9 +82,36 @@ function McpCard() {
             </li>
           ))}
         </ul>
-        <p className="font-mono text-xs text-muted-foreground">{dict.apiKeys.authHeader}</p>
+        <McpConnect />
       </div>
     </section>
+  )
+}
+
+/** How to connect an assistant, shown only where the MCP server answers at this address. */
+function McpConnect() {
+  const { dict } = useI18n()
+  const address = useQuery({
+    queryKey: ['mcp-address'],
+    queryFn: async () => {
+      const response = await fetch('/.well-known/oauth-protected-resource/mcp', { headers: { accept: 'application/json' } })
+      return response.ok ? mcpAddress(await response.json().catch(() => null)) : null
+    },
+    retry: false,
+  })
+  if (!address.data) return null
+  return (
+    <div className="space-y-2 rounded-md border border-border p-3">
+      <p className="text-sm font-medium">{dict.apiKeys.mcpAddress}</p>
+      <div className="flex flex-wrap items-center gap-2">
+        <code dir="ltr" className="min-w-0 font-mono text-xs break-all">{address.data}</code>
+        <CopyButton value={address.data} />
+      </div>
+      <ol className="list-decimal space-y-1 ps-5 text-sm text-muted-foreground">
+        <li>{dict.apiKeys.mcpStepAdd}</li>
+        <li>{dict.apiKeys.mcpStepAllow}</li>
+      </ol>
+    </div>
   )
 }
 
@@ -160,7 +189,7 @@ function ApiKeysSection() {
                 const state = keyState(key, now)
                 return (
                   <TableRow key={key.id} className={state === 'active' ? undefined : 'text-muted-foreground'}>
-                    <TableCell className="ps-5">
+                    <TableCell className="ps-5 max-sm:ps-3 max-sm:whitespace-normal">
                       <p className="flex flex-wrap items-center gap-2 font-medium">
                         {key.name}
                         {key.is_ai_agent ? (
@@ -190,7 +219,7 @@ function ApiKeysSection() {
                     <TableCell className="hidden text-sm lg:table-cell">
                       {key.last_used_at ? <Time value={key.last_used_at} relative /> : dict.common.never}
                     </TableCell>
-                    <TableCell className="pe-5 text-end">
+                    <TableCell className="pe-5 text-end max-sm:pe-2">
                       {state === 'revoked' ? null : (
                         <Button type="button" variant="ghost" size="sm" className="text-destructive hover:text-destructive" onClick={() => setRevoking(key)}>
                           {dict.common.revoke}
@@ -244,7 +273,9 @@ function CreateKeyForm({ onCreated, onClose }: { onCreated: (result: ApiKeyCreat
   const form = useForm({
     resolver: zodResolver(createApiKeySchema(dict)),
     defaultValues: { name: '', scopes: [] as string[], is_ai_agent: false, all_brands: true, brand_ids: [] as string[], expires: '90' as (typeof EXPIRY_OPTIONS)[number] },
+    shouldFocusError: false,
   })
+  const formRef = useRef<HTMLFormElement>(null)
   const isAiAgent = useWatch({ control: form.control, name: 'is_ai_agent' })
   const allBrands = useWatch({ control: form.control, name: 'all_brands' })
   const selectable = selectableScopes(access, (catalog.data ?? []).map((permission) => permission.key), isAiAgent)
@@ -265,12 +296,14 @@ function CreateKeyForm({ onCreated, onClose }: { onCreated: (result: ApiKeyCreat
       }
       const { applied } = applyFieldErrors(error, form.setError, ['name', 'scopes', 'brand_ids'])
       setFormError(applied ? null : errorMessage(error, dict))
+      if (applied) focusFirstInvalid(formRef.current)
     },
   })
   const { errors } = form.formState
 
   return (
     <form
+      ref={formRef}
       noValidate
       className="grid gap-5"
       onSubmit={form.handleSubmit((values) => {
@@ -280,7 +313,7 @@ function CreateKeyForm({ onCreated, onClose }: { onCreated: (result: ApiKeyCreat
         if (!values.all_brands) body.brand_ids = values.brand_ids
         if (values.expires !== 'never') body.expires_in_days = Number(values.expires)
         mutation.mutate(body)
-      })}
+      }, (_, event) => focusFirstInvalid(event?.target))}
     >
       <DialogHeader>
         <DialogTitle>{dict.apiKeys.createTitle}</DialogTitle>
@@ -336,13 +369,18 @@ function CreateKeyForm({ onCreated, onClose }: { onCreated: (result: ApiKeyCreat
         )}
       />
 
-      <div className="grid gap-2">
+      <div className="grid gap-2" data-invalid={errors.scopes ? true : undefined}>
         <p className="text-sm font-medium">
           {dict.apiKeys.scopes}
           <span className="text-destructive" aria-hidden>
             *
           </span>
         </p>
+        {errors.scopes?.message ? (
+          <p role="alert" className="text-sm text-destructive">
+            {errors.scopes.message}
+          </p>
+        ) : null}
         {catalog.isPending ? (
           <LoadingState rows={3} />
         ) : catalog.isError ? (
@@ -365,11 +403,6 @@ function CreateKeyForm({ onCreated, onClose }: { onCreated: (result: ApiKeyCreat
             )}
           />
         )}
-        {errors.scopes?.message ? (
-          <p role="alert" className="text-sm text-destructive">
-            {errors.scopes.message}
-          </p>
-        ) : null}
       </div>
 
       <Controller

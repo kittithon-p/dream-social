@@ -1710,14 +1710,16 @@
     "scopesCount": "{count, plural, one {# स्कोप} other {# स्कोप}}",
     "aiBadge": "AI एजेंट",
     "mcpTitle": "ChatGPT के लिए MCP सर्वर",
-    "mcpBody": "ChatGPT और दूसरे सहायक सीमित स्कोप वाली API key से MCP सर्वर के ज़रिए ड्राफ़्ट बना, शेड्यूल कर और पोस्ट की स्थिति देख सकते हैं।",
+    "mcpBody": "ChatGPT और दूसरे सहायक MCP सर्वर के ज़रिए ड्राफ़्ट बना, शेड्यूल कर और पोस्ट की स्थिति देख सकते हैं, सिर्फ़ उतनी पहुँच के साथ जितनी आप दें।",
     "mcpPoints": [
-      "इस पेज पर बनी AI-एजेंट API key इस्तेमाल करता है",
+      "आप साइन इन करके चुनते हैं कि सहायक क्या कर सकता है",
       "AI ड्राफ़्ट बना सकता है, पर मंज़ूरी इंसानों के पास रहती है",
       "हर कॉल गतिविधि लॉग में दर्ज होती है"
     ],
-    "authHeader": "key हेडर में भेजें: Authorization: Bearer <API key>",
-    "showRevoked": "रद्द key दिखाएँ"
+    "showRevoked": "रद्द key दिखाएँ",
+    "mcpAddress": "सर्वर का पता",
+    "mcpStepAdd": "यह पता अपने सहायक में जोड़ें। Claude: Settings → Connectors → Add custom connector. ChatGPT: Settings → Apps & Connectors → Developer mode, फिर OAuth चुनें।",
+    "mcpStepAllow": "साइन इन करें और पहुँच की अनुमति दें। वहीं आप वर्कस्पेस, ब्रांड और सहायक क्या कर सकता है, यह चुनते हैं।"
   },
   "activity": {
     "title": "गतिविधि लॉग",
@@ -2673,7 +2675,8 @@
       "post.unknown": "प्रकाशन का नतीजा अज्ञात",
       "post.review_requested": "समीक्षा का अनुरोध",
       "approval.decided": "मंज़ूरी पर फ़ैसला"
-    }
+    },
+    "pickEvent": "कम से कम एक इवेंट चुनें"
   },
   "postingSchedule": {
     "title": "प्रकाशन शेड्यूल",
@@ -2722,7 +2725,8 @@
     "noFreeTime": "कोई खाली समय नहीं मिला",
     "affected": "{count, plural, one {# शेड्यूल पोस्ट} other {# शेड्यूल पोस्ट}} रोक अवधि या छुट्टी के भीतर",
     "affectedHint": "इन्हें हटाया या रद्द नहीं किया जाता: आप न बदलें तो ये अपने समय पर जाएँगी।",
-    "untitled": "बिना शीर्षक"
+    "untitled": "बिना शीर्षक",
+    "pickDay": "कम से कम एक दिन चुनें"
   },
   "setupPage": {
     "tab": "सर्वर सेटअप",

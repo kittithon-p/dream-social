@@ -10,10 +10,10 @@ export function useWeekdayNames(style: 'long' | 'short' = 'long') {
   return Array.from({ length: 7 }, (_, day) => format.format(new Date(Date.UTC(2026, 0, 4 + day))))
 }
 
-export function WeekdayPicker({ value, onChange, label }: { value: number[]; onChange: (days: number[]) => void; label: string }) {
+export function WeekdayPicker({ value, onChange, label, error }: { value: number[]; onChange: (days: number[]) => void; label: string; error?: string }) {
   const names = useWeekdayNames('short')
   return (
-    <fieldset className="grid gap-1.5">
+    <fieldset className="grid gap-1.5" data-invalid={error ? true : undefined}>
       <legend className="mb-1.5 text-sm font-medium">{label}</legend>
       <div className="flex flex-wrap gap-x-3 gap-y-1">
         {names.map((name, day) => (
@@ -28,6 +28,11 @@ export function WeekdayPicker({ value, onChange, label }: { value: number[]; onC
           </label>
         ))}
       </div>
+      {error ? (
+        <p role="alert" className="text-sm text-destructive">
+          {error}
+        </p>
+      ) : null}
     </fieldset>
   )
 }

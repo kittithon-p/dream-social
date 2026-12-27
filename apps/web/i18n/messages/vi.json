@@ -1710,14 +1710,16 @@
     "scopesCount": "{count, plural, other {# phạm vi quyền}}",
     "aiBadge": "Tác nhân AI",
     "mcpTitle": "Máy chủ MCP cho ChatGPT",
-    "mcpBody": "ChatGPT và các trợ lý khác có thể tạo nháp, lên lịch và kiểm tra trạng thái bài qua máy chủ MCP, dùng khóa API phạm vi hẹp.",
+    "mcpBody": "ChatGPT và các trợ lý khác có thể tạo nháp, lên lịch và kiểm tra trạng thái bài qua máy chủ MCP, chỉ với quyền bạn cho phép.",
     "mcpPoints": [
-      "Dùng khóa API cho tác nhân AI tạo ở trang này",
+      "Bạn đăng nhập và chọn việc trợ lý được làm",
       "AI được viết nháp, còn phê duyệt vẫn do con người",
       "Mọi lượt gọi được ghi vào nhật ký hoạt động"
     ],
-    "authHeader": "Gửi khóa trong header: Authorization: Bearer <API key>",
-    "showRevoked": "Hiện khóa đã thu hồi"
+    "showRevoked": "Hiện khóa đã thu hồi",
+    "mcpAddress": "Địa chỉ máy chủ",
+    "mcpStepAdd": "Thêm địa chỉ này vào trợ lý của bạn. Claude: Settings → Connectors → Add custom connector. ChatGPT: Settings → Apps & Connectors → Developer mode, rồi chọn OAuth.",
+    "mcpStepAllow": "Đăng nhập và cho phép truy cập. Tại đó bạn chọn không gian làm việc, thương hiệu và việc trợ lý được làm."
   },
   "activity": {
     "title": "Nhật ký hoạt động",
@@ -2673,7 +2675,8 @@
       "post.unknown": "Chưa rõ kết quả đăng",
       "post.review_requested": "Yêu cầu duyệt",
       "approval.decided": "Đã có quyết định duyệt"
-    }
+    },
+    "pickEvent": "Chọn ít nhất một sự kiện"
   },
   "postingSchedule": {
     "title": "Lịch đăng bài",
@@ -2722,7 +2725,8 @@
     "noFreeTime": "Không tìm thấy giờ trống",
     "affected": "{count, plural, other {# bài đã lên lịch rơi}} vào khoảng cấm hoặc ngày nghỉ",
     "affectedHint": "Các bài này không bị dời hay hủy: chúng vẫn đăng đúng giờ nếu bạn không thay đổi.",
-    "untitled": "Chưa có tiêu đề"
+    "untitled": "Chưa có tiêu đề",
+    "pickDay": "Chọn ít nhất một ngày"
   },
   "setupPage": {
     "tab": "Thiết lập máy chủ",

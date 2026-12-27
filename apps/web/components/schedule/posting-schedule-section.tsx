@@ -20,6 +20,7 @@ import { useSocialAccounts } from '@/lib/api/content-hooks'
 import { postingScheduleApi, postingScheduleKey, usePostingSchedule, type PostingPeriods, type PostingSchedule, type SlotInput } from '@/lib/api/posting-schedule'
 import { formatDateTime } from '@/lib/datetime'
 import { errorMessage } from '@/lib/errors'
+import { focusFirstInvalid } from '@/lib/forms/focus-invalid'
 
 import { PeriodsEditor } from './periods-editor'
 import { useWeekdayNames, WeekdayPicker } from './weekdays'
@@ -119,6 +120,7 @@ function Slots({ workspaceId, brandId, data, canManage }: PartProps) {
   const accounts = useSocialAccounts(workspaceId, brandId)
   const saved = useSaved(workspaceId, brandId)
   const [days, setDays] = useState<number[]>([])
+  const [noDay, setNoDay] = useState(false)
   const [time, setTime] = useState('10:00')
   const [account, setAccount] = useState('')
   const [kind, setKind] = useState('')
@@ -163,11 +165,13 @@ function Slots({ workspaceId, brandId, data, canManage }: PartProps) {
           className="grid gap-3 rounded-md border border-border p-3"
           onSubmit={(event) => {
             event.preventDefault()
+            setNoDay(days.length === 0)
+            if (days.length === 0) focusFirstInvalid(event.currentTarget)
             if (days.length === 0 || !time) return
             add.mutate({ weekdays: days, time, social_account_id: account || undefined, content_kind: kind || undefined }, { onSuccess: () => setDays([]) })
           }}
         >
-          <WeekdayPicker label={copy.days} value={days} onChange={setDays} />
+          <WeekdayPicker label={copy.days} value={days} onChange={setDays} error={noDay && days.length === 0 ? copy.pickDay : undefined} />
           <div className="flex flex-wrap items-end gap-3">
             <div className="grid gap-1.5">
               <Label htmlFor={`${id}-time`}>{copy.time}</Label>
@@ -195,7 +199,7 @@ function Slots({ workspaceId, brandId, data, canManage }: PartProps) {
                 ))}
               </NativeSelect>
             </div>
-            <Button type="submit" variant="outline" size="sm" disabled={days.length === 0 || add.isPending}>
+            <Button type="submit" variant="outline" size="sm" disabled={add.isPending}>
               {add.isPending ? <Loader2 className="animate-spin" aria-hidden /> : <Plus aria-hidden />}
               {copy.addSlot}
             </Button>

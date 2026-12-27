@@ -1710,14 +1710,16 @@
     "scopesCount": "{count, plural, one {# portée} other {# portées}}",
     "aiBadge": "Agent IA",
     "mcpTitle": "Serveur MCP pour ChatGPT",
-    "mcpBody": "ChatGPT et d’autres assistants peuvent créer des brouillons, programmer et consulter l’état des publications via le serveur MCP, avec une clé API à portée réduite.",
+    "mcpBody": "ChatGPT et d’autres assistants peuvent créer des brouillons, programmer et consulter l’état des publications via le serveur MCP, avec le seul accès que vous autorisez.",
     "mcpPoints": [
-      "Utilise une clé API d’agent IA créée sur cette page",
+      "Vous vous connectez et choisissez ce que l’assistant peut faire",
       "L’IA peut rédiger, mais l’approbation reste humaine",
       "Chaque appel est inscrit dans le journal d’activité"
     ],
-    "authHeader": "Envoyez la clé dans l’en-tête : Authorization: Bearer <API key>",
-    "showRevoked": "Afficher les clés révoquées"
+    "showRevoked": "Afficher les clés révoquées",
+    "mcpAddress": "Adresse du serveur",
+    "mcpStepAdd": "Ajoutez cette adresse dans votre assistant. Claude : Settings → Connectors → Add custom connector. ChatGPT : Settings → Apps & Connectors → Developer mode, puis choisissez OAuth.",
+    "mcpStepAllow": "Connectez-vous et autorisez l’accès. Vous y choisissez l’espace de travail, les marques et ce que l’assistant peut faire."
   },
   "activity": {
     "title": "Journal d’activité",
@@ -2660,7 +2662,8 @@
     "noFreeTime": "Aucun créneau libre trouvé",
     "affected": "{count, plural, one {# publication programmée tombe} other {# publications programmées tombent}} dans un blocage ou un jour férié",
     "affectedHint": "Elles ne sont ni déplacées ni annulées : elles partent à l’heure prévue sauf si vous les modifiez.",
-    "untitled": "Sans titre"
+    "untitled": "Sans titre",
+    "pickDay": "Choisissez au moins un jour"
   },
   "eventWebhooks": {
     "tab": "Webhooks d’événements",
@@ -2722,7 +2725,8 @@
       "post.unknown": "Résultat de publication inconnu",
       "post.review_requested": "Relecture demandée",
       "approval.decided": "Décision d’approbation"
-    }
+    },
+    "pickEvent": "Choisissez au moins un événement"
   },
   "hashtagSets": {
     "title": "Groupes de hashtags",
