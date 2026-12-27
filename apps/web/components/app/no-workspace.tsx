@@ -28,7 +28,7 @@ export function NoWorkspace({ me }: { me: Me }) {
         <p dir="auto" className="text-xs text-muted-foreground">{me.user.email}</p>
       </div>
       <div className="rounded-lg border border-border bg-card p-6">
-        <CreateWorkspaceForm />
+        <CreateWorkspaceForm inDialog={false} />
       </div>
     </main>
   )
