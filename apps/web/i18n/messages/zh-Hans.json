@@ -1317,6 +1317,7 @@
       "chooseDay": "请至少选择一天",
       "chooseAccount": "请选择账号",
       "oneLine": "请在一行内输入 1 到 60 个字符",
+      "accountId": "最多 100 个英文字母、数字或 . _ : @ -",
       "hashtag": "话题标签最多 100 个字符，且不能含 # < >",
       "folderName": "请输入 1 到 120 个字符，且不能含 / 或 \\",
       "folderSelf": "不能将文件夹移到其自身内",
@@ -1389,7 +1390,7 @@
     "inviteOtherSignIn": "用其他方式登录（例如 Google）",
     "inviteNewUser": "设置姓名和密码以创建账号。",
     "inviteJoined": "您已加入工作区",
-    "inviteMfaNext": "此账号启用了两步验证。请先登录，然后再次接受邀请。",
+    "inviteMfaNext": "您已加入工作区。此账号启用了两步验证，请登录以继续。",
     "welcomeBack": "欢迎回来",
     "trustLine": "加密连接 · 支持两步验证",
     "asideTitle": "井井有条的内容工作台",
@@ -3096,7 +3097,7 @@
     "xIdentical": "X 可能会拒绝或减少展示与之前文字完全相同的帖子。",
     "stopTitle": "要永久停止此重复帖子吗？",
     "stopKeepsPosts": "之后不再创建新帖子。已创建的帖子保持不变，已排期的帖子仍会发布。",
-    "stopCancelsPosts": "之后不再创建新帖子，尚未发布的帖子将被取消。"
+    "stopCancelsPosts": "之后不再创建新帖子。已排期的帖子将被取消，尚未排期的帖子将被删除。"
   },
   "platformApps": {
     "ready": "可以连接",
@@ -3147,6 +3148,7 @@
     "leavingTitle": "前往 {platform} 之前",
     "switchLogin": "{platform} 会连接此浏览器当前登录的账号。要添加另一个，请先退出 {platform}，或使用无痕窗口。",
     "reconnectLogin": "请用管理 {account} 的登录名登录，这是正在重新连接的账号。如果此浏览器在那里登录的是其他人，请先退出。",
+    "reconnectValues": "请输入 {account} 的信息，这是正在重新连接的账号。输入其他账号的信息会添加一个新账号。",
     "continueTo": "继续前往 {platform}",
     "retired": "此账号仍在使用已被替换的应用。",
     "reconnect": "重新连接",

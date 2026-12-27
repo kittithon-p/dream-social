@@ -6,6 +6,16 @@ export function openApprovalRequest(detail: Pick<PostDetail, 'post' | 'version' 
   return detail.approvals.find((request) => request.status === 'pending' && request.post_version_id === detail.version.id) ?? null
 }
 
+/**
+ * Why the server would refuse this person's approval, as its error code, or null. Read from the history of the request;
+ * asking for changes and rejecting stay possible.
+ */
+export function approvalRefusal(request: Pick<ApprovalRequest, 'id' | 'policy_snapshot'>, history: readonly ApprovalHistoryEntry[], userId: string): 'self_approval_forbidden' | 'already_approved' | null {
+  const mine = history.filter((entry) => entry.approval_request_id === request.id && entry.actor_user_id === userId)
+  if (request.policy_snapshot.require_different_approver === true && mine.some((entry) => entry.action === 'submitted')) return 'self_approval_forbidden'
+  return mine.some((entry) => entry.action === 'approved') ? 'already_approved' : null
+}
+
 export interface ReviewNote {
   decision: 'rejected' | 'changes_requested'
   comment: string

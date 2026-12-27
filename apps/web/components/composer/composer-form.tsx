@@ -143,7 +143,10 @@ function ComposerForm({ initialDetail, onCreated }: { initialDetail: PostDetail 
   const fallbackBrand = selectedBrand?.id ?? (activeBrands.length === 1 ? (activeBrands[0]?.id ?? '') : '')
   const usableBrands = useMemo(() => (brandsQuery.isSuccess ? brands.filter((brand) => brand.status === 'active').map((brand) => brand.id) : null), [brandsQuery.isSuccess, brands])
   // A saved post keeps its brand; a new one only takes a brand that can still be written for.
-  const view = useMemo<ComposerState>(() => withBrand(saved ? state : dropUnusableBrand(state, usableBrands), saved?.post.brand_id, fallbackBrand), [state, saved, fallbackBrand, usableBrands])
+  const written = saved ? state : dropUnusableBrand(state, usableBrands)
+  // Kept, not only shown: what is chosen for the next brand must not be dropped again.
+  if (written !== state) setState(written)
+  const view = useMemo<ComposerState>(() => withBrand(written, saved?.post.brand_id, fallbackBrand), [written, saved, fallbackBrand])
   const patch = useCallback((value: Partial<ComposerState>) => setState((current) => ({ ...current, ...value })), [])
   const setMedia = useCallback((updater: (current: ComposerMedia[]) => ComposerMedia[]) => setState((current) => ({ ...current, media: updater(current.media) })), [])
 

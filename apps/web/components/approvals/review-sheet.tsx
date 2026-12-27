@@ -3,7 +3,7 @@
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { Loader2, MessageSquare, X } from 'lucide-react'
 import { useRouter } from 'next/navigation'
-import { useState } from 'react'
+import { useId, useState } from 'react'
 import { toast } from 'sonner'
 
 import { issueText } from '@/lib/i18n/server-text'
@@ -18,12 +18,13 @@ import { Button } from '@/components/ui/button'
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet'
 import { Textarea } from '@/components/ui/textarea'
 import { contentApi } from '@/lib/api/content-endpoints'
-import { usePost } from '@/lib/api/content-hooks'
+import { usePost, usePostApprovals } from '@/lib/api/content-hooks'
 import { contentKeys } from '@/lib/api/content-keys'
 import type { ApprovalRequest, PostDetail } from '@/lib/api/content-schemas'
 import { changedFields, diffText, previousVersion } from '@/lib/composer/diff'
 import { errorMessage } from '@/lib/errors'
 import { createDecisionCommentSchema } from '@/lib/forms/content-schemas'
+import { approvalRefusal } from '@/lib/pages/post-review'
 
 export function ReviewSheet({ request, onClose }: { request: ApprovalRequest | null; onClose: () => void }) {
   const { dict } = useI18n()
@@ -53,8 +54,11 @@ type Decision = 'approve' | 'reject' | 'changes'
 function ReviewContent({ request, detail, onClose }: { request: ApprovalRequest; detail: PostDetail; onClose: () => void }) {
   const router = useRouter()
   const { dict, t } = useI18n()
-  const { workspaceId, can } = useApp()
+  const { workspaceId, user, can } = useApp()
   const invalidate = useInvalidateContent()
+  const refusalId = useId()
+  const approvals = usePostApprovals(workspaceId, request.post_id)
+  const refusal = approvalRefusal(request, approvals.data?.history ?? [], user.id)
   const [comment, setComment] = useState('')
   const [commentError, setCommentError] = useState<string>()
   const [failure, setFailure] = useState<string | null>(null)
@@ -75,7 +79,7 @@ function ReviewContent({ request, detail, onClose }: { request: ApprovalRequest;
       const hash = request.content_hash
       if (decision === 'approve') return contentApi.approvals.approve(workspaceId, request.post_id, { content_hash: hash, ...(text ? { comment: text } : {}) })
       if (decision === 'reject') return contentApi.approvals.reject(workspaceId, request.post_id, { content_hash: hash, comment: text })
-      return contentApi.approvals.requestChanges(workspaceId, request.post_id, { comment: text })
+      return contentApi.approvals.requestChanges(workspaceId, request.post_id, { content_hash: hash, comment: text })
     },
     onSuccess: async (_result, { decision }) => {
       toast.success(
@@ -198,8 +202,13 @@ function ReviewContent({ request, detail, onClose }: { request: ApprovalRequest;
           <Field label={dict.approvalsPage.comment} hint={dict.approvalsPage.commentHint} error={commentError}>
             {(control) => <Textarea {...control} value={comment} maxLength={4000} onChange={(event) => setComment(event.target.value)} />}
           </Field>
+          {refusal ? (
+            <p id={refusalId} className="text-muted-foreground">
+              {dict.errors.codes[refusal]}
+            </p>
+          ) : null}
           <div className="flex flex-wrap gap-2">
-            <Button type="button" disabled={decide.isPending || !version} onClick={() => submit('approve')}>
+            <Button type="button" disabled={decide.isPending || !version || refusal !== null} aria-describedby={refusal ? refusalId : undefined} onClick={() => submit('approve')}>
               {decide.isPending ? <Loader2 className="animate-spin" aria-hidden /> : null}
               {dict.approvalsPage.approve}
             </Button>

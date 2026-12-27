@@ -18,11 +18,18 @@ describe('safeNextPath', () => {
     expect(safeNextPath('/brands/123?tab=ai')).toBe('/brands/123?tab=ai')
   })
 
+  it('returns to an invitation after signing in', () => {
+    expect(safeNextPath('/invite?token=abc')).toBe('/invite?token=abc')
+  })
+
   it('rejects open redirects and auth loops', () => {
     expect(safeNextPath('https://evil.example')).toBe('/dashboard')
     expect(safeNextPath('//evil.example')).toBe('/dashboard')
     expect(safeNextPath('/\\evil.example')).toBe('/dashboard')
     expect(safeNextPath('/login?next=/x')).toBe('/dashboard')
+    expect(safeNextPath('/invite')).toBe('/dashboard')
+    expect(safeNextPath('/invite/x?token=abc')).toBe('/dashboard')
+    expect(safeNextPath('//evil.example/invite?token=abc')).toBe('/dashboard')
     expect(safeNextPath(null)).toBe('/dashboard')
   })
 

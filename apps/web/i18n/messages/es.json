@@ -1317,6 +1317,7 @@
       "chooseDay": "Elige al menos un día",
       "chooseAccount": "Elige las cuentas",
       "oneLine": "Usa de 1 a 60 caracteres en una línea",
+      "accountId": "Usa hasta 100 letras, números o . _ : @ -",
       "hashtag": "Un hashtag tiene como máximo 100 caracteres sin # < >",
       "folderName": "Usa de 1 a 120 caracteres sin / ni \\",
       "folderSelf": "Una carpeta no puede moverse dentro de sí misma",
@@ -1389,7 +1390,7 @@
     "inviteOtherSignIn": "Entrar de otra forma (p. ej. Google)",
     "inviteNewUser": "Elige un nombre y una contraseña para crear tu cuenta.",
     "inviteJoined": "Te has unido al espacio de trabajo",
-    "inviteMfaNext": "Esta cuenta usa la autenticación en dos pasos. Inicia sesión y vuelve a aceptar la invitación.",
+    "inviteMfaNext": "Te has unido al espacio de trabajo. Esta cuenta usa la autenticación en dos pasos. Inicia sesión para continuar.",
     "welcomeBack": "Te damos la bienvenida de nuevo",
     "trustLine": "Conexión cifrada · Compatible con autenticación en dos pasos",
     "asideTitle": "Una mesa de contenidos ordenada",
@@ -3017,7 +3018,7 @@
     "xIdentical": "X puede rechazar, o mostrar menos, una publicación con exactamente el mismo texto que otra anterior.",
     "stopTitle": "¿Detener definitivamente esta publicación recurrente?",
     "stopKeepsPosts": "No se crearán más publicaciones. Las ya creadas se quedan como están y las programadas se publicarán igualmente.",
-    "stopCancelsPosts": "No se crearán más publicaciones y las que aún no se han publicado se cancelan."
+    "stopCancelsPosts": "No se crearán más publicaciones. Las programadas se cancelan y las que aún no están programadas se eliminan."
   },
   "bulk": {
     "select": "Seleccionar {title}",
@@ -3147,6 +3148,7 @@
     "leavingTitle": "Antes de ir a {platform}",
     "switchLogin": "{platform} conecta la cuenta con la que este navegador tiene la sesión iniciada. Para añadir otra, cierra antes la sesión de {platform} o usa una ventana privada.",
     "reconnectLogin": "Inicia sesión con el usuario que administra {account}, la cuenta que vuelves a conectar. Si este navegador tiene allí otra sesión abierta, ciérrala antes.",
+    "reconnectValues": "Introduce los datos de {account}, la cuenta que vuelves a conectar. Con los datos de otra cuenta se añadiría una nueva.",
     "continueTo": "Continuar a {platform}",
     "retired": "Esta cuenta aún usa una aplicación que se ha sustituido.",
     "reconnect": "Volver a conectar",

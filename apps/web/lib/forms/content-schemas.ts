@@ -78,7 +78,7 @@ export const createMockAccountSchema = (dict: Dictionary) =>
   z.object({
     brand_id: z.string().min(1, dict.validation.required),
     display_name: z.string().trim().min(1, dict.validation.required).max(200, format(dict.validation.maxLength, { max: 200 })),
-    external_account_id: z.string().trim().max(200, format(dict.validation.maxLength, { max: 200 })),
+    external_account_id: z.string().trim().regex(/^[A-Za-z0-9._:@-]{0,100}$/, dict.errors.fields.accountId),
   })
 
 export type MockAccountFormValues = z.input<ReturnType<typeof createMockAccountSchema>>

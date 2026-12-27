@@ -1317,6 +1317,7 @@
       "chooseDay": "Choose at least one day",
       "chooseAccount": "Choose the accounts",
       "oneLine": "Use 1 to 60 characters on one line",
+      "accountId": "Use up to 100 letters, digits or . _ : @ -",
       "hashtag": "A hashtag is at most 100 characters without # < >",
       "folderName": "Use 1 to 120 characters without / or \\",
       "folderSelf": "A folder cannot be moved into itself",
@@ -1389,7 +1390,7 @@
     "inviteOtherSignIn": "Sign in another way (e.g. Google)",
     "inviteNewUser": "Choose a name and password to create your account.",
     "inviteJoined": "You joined the workspace",
-    "inviteMfaNext": "This account uses two-factor authentication. Sign in, then accept the invitation again.",
+    "inviteMfaNext": "You have joined the workspace. This account uses two-factor authentication, so sign in to continue.",
     "welcomeBack": "Welcome back",
     "trustLine": "Encrypted connection · Two-factor authentication supported",
     "asideTitle": "An orderly content desk",
@@ -3096,7 +3097,7 @@
     "xIdentical": "X may refuse, or show less of, a post with exactly the same text as an earlier one.",
     "stopTitle": "Stop this recurring post for good?",
     "stopKeepsPosts": "No more posts are created. Posts already created stay as they are, and scheduled ones still go out.",
-    "stopCancelsPosts": "No more posts are created, and those that have not gone out are cancelled."
+    "stopCancelsPosts": "No more posts are created. Scheduled posts are cancelled, and those not scheduled yet are deleted."
   },
   "platformApps": {
     "ready": "Ready to connect",
@@ -3147,6 +3148,7 @@
     "leavingTitle": "Before you go to {platform}",
     "switchLogin": "{platform} connects the account this browser is signed in to. To add another one, sign out of {platform} first, or use a private window.",
     "reconnectLogin": "Sign in with the login that manages {account}, the account you are reconnecting. If this browser is signed in as someone else there, sign out first.",
+    "reconnectValues": "Enter the details of {account}, the account you are reconnecting. The details of another account would add a new one.",
     "continueTo": "Continue to {platform}",
     "retired": "This account still uses an app that was replaced.",
     "reconnect": "Reconnect",

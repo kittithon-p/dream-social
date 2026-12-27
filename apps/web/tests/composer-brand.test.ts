@@ -22,6 +22,12 @@ describe('dropUnusableBrand', () => {
     expect(dropUnusableBrand(fromArticle, ['b1', 'b2']).brandId).toBe('')
   })
 
+  it('forgets the accounts, media and campaign of that brand too, but keeps the text', () => {
+    const fromCampaign = { ...emptyComposerState('old'), caption: 'text', campaignId: 'c1', accountIds: ['a1'] }
+    expect(dropUnusableBrand(fromCampaign, ['b1'])).toMatchObject({ brandId: '', campaignId: '', accountIds: [], media: [], caption: 'text' })
+    expect(dropUnusableBrand(fromCampaign, ['old']).campaignId).toBe('c1')
+  })
+
   it('keeps a brand that can be written for, and waits while the brands are unknown', () => {
     expect(dropUnusableBrand(emptyComposerState('b1'), ['b1']).brandId).toBe('b1')
     expect(dropUnusableBrand(emptyComposerState('old'), null).brandId).toBe('old')

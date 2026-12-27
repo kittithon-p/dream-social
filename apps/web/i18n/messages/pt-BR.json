@@ -1317,6 +1317,7 @@
       "chooseDay": "Escolha pelo menos um dia",
       "chooseAccount": "Escolha as contas",
       "oneLine": "Use de 1 a 60 caracteres em uma linha",
+      "accountId": "Use até 100 letras, números ou . _ : @ -",
       "hashtag": "Uma hashtag tem no máximo 100 caracteres sem # < >",
       "folderName": "Use de 1 a 120 caracteres sem / ou \\",
       "folderSelf": "Uma pasta não pode ser movida para dentro dela mesma",
@@ -1389,7 +1390,7 @@
     "inviteOtherSignIn": "Entrar de outra forma (ex.: Google)",
     "inviteNewUser": "Escolha um nome e uma senha para criar sua conta.",
     "inviteJoined": "Você entrou no espaço de trabalho",
-    "inviteMfaNext": "Esta conta usa autenticação em duas etapas. Faça login e aceite o convite de novo.",
+    "inviteMfaNext": "Você entrou no espaço de trabalho. Esta conta usa autenticação em duas etapas. Faça login para continuar.",
     "welcomeBack": "Que bom ter você de volta",
     "trustLine": "Conexão criptografada · Com suporte a autenticação em duas etapas",
     "asideTitle": "Uma mesa de conteúdo organizada",
@@ -3017,7 +3018,7 @@
     "xIdentical": "O X pode recusar, ou mostrar menos, uma publicação com exatamente o mesmo texto de outra anterior.",
     "stopTitle": "Parar de vez esta publicação recorrente?",
     "stopKeepsPosts": "Nenhuma nova publicação será criada. As já criadas continuam como estão, e as agendadas ainda serão publicadas.",
-    "stopCancelsPosts": "Nenhuma nova publicação será criada, e as que ainda não saíram serão canceladas."
+    "stopCancelsPosts": "Nenhuma nova publicação será criada. As agendadas serão canceladas e as que ainda não foram agendadas serão excluídas."
   },
   "bulk": {
     "select": "Selecionar {title}",
@@ -3147,6 +3148,7 @@
     "leavingTitle": "Antes de ir para o {platform}",
     "switchLogin": "O {platform} conecta a conta em que este navegador está conectado. Para adicionar outra, saia do {platform} antes ou use uma janela privativa.",
     "reconnectLogin": "Entre com o login que administra {account}, a conta que você está reconectando. Se este navegador estiver conectado lá como outra pessoa, saia antes.",
+    "reconnectValues": "Informe os dados de {account}, a conta que você está reconectando. Os dados de outra conta adicionariam uma nova.",
     "continueTo": "Continuar para o {platform}",
     "retired": "Esta conta ainda usa um app que foi substituído.",
     "reconnect": "Reconectar",

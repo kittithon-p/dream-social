@@ -1317,6 +1317,7 @@
       "chooseDay": "Wählen Sie mindestens einen Tag",
       "chooseAccount": "Wählen Sie die Konten",
       "oneLine": "1 bis 60 Zeichen in einer Zeile",
+      "accountId": "Höchstens 100 Buchstaben, Ziffern oder . _ : @ -",
       "hashtag": "Ein Hashtag hat höchstens 100 Zeichen ohne # < >",
       "folderName": "1 bis 120 Zeichen ohne / oder \\",
       "folderSelf": "Ein Ordner kann nicht in sich selbst verschoben werden",
@@ -1389,7 +1390,7 @@
     "inviteOtherSignIn": "Anders anmelden (z. B. Google)",
     "inviteNewUser": "Wählen Sie Name und Passwort, um Ihr Konto anzulegen.",
     "inviteJoined": "Sie sind dem Arbeitsbereich beigetreten",
-    "inviteMfaNext": "Dieses Konto nutzt Zwei-Faktor-Authentifizierung. Melden Sie sich an und nehmen Sie die Einladung erneut an.",
+    "inviteMfaNext": "Sie sind dem Arbeitsbereich beigetreten. Dieses Konto nutzt Zwei-Faktor-Authentifizierung. Melden Sie sich an, um fortzufahren.",
     "welcomeBack": "Willkommen zurück",
     "trustLine": "Verschlüsselte Verbindung · Zwei-Faktor-Authentifizierung unterstützt",
     "asideTitle": "Ein aufgeräumter Redaktionstisch",
@@ -3017,7 +3018,7 @@
     "xIdentical": "X kann einen Beitrag mit exakt demselben Text wie ein früherer ablehnen oder seltener anzeigen.",
     "stopTitle": "Diesen wiederkehrenden Beitrag beenden?",
     "stopKeepsPosts": "Es werden keine weiteren Beiträge erstellt. Bereits erstellte bleiben bestehen, und geplante werden trotzdem veröffentlicht.",
-    "stopCancelsPosts": "Es werden keine weiteren Beiträge erstellt, und noch nicht veröffentlichte werden abgesagt."
+    "stopCancelsPosts": "Es werden keine weiteren Beiträge erstellt. Geplante Beiträge werden abgesagt, noch nicht geplante gelöscht."
   },
   "bulk": {
     "select": "{title} auswählen",
@@ -3147,6 +3148,7 @@
     "leavingTitle": "Bevor Sie zu {platform} wechseln",
     "switchLogin": "{platform} verbindet das Konto, bei dem dieser Browser angemeldet ist. Um ein weiteres hinzuzufügen, melden Sie sich zuerst bei {platform} ab oder nutzen Sie ein privates Fenster.",
     "reconnectLogin": "Melden Sie sich mit dem Zugang an, der {account} verwaltet; dieses Konto wird erneut verbunden. Ist dieser Browser dort anders angemeldet, melden Sie sich zuerst ab.",
+    "reconnectValues": "Geben Sie die Daten von {account} ein, dem Konto, das Sie erneut verbinden. Die Daten eines anderen Kontos würden ein neues hinzufügen.",
     "continueTo": "Weiter zu {platform}",
     "retired": "Dieses Konto nutzt noch eine App, die ersetzt wurde.",
     "reconnect": "Neu verbinden",

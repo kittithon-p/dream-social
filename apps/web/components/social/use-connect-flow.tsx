@@ -41,9 +41,12 @@ export function useConnectFlow({ registered, brandId, accountCounts }: { registe
     return app ? app.effective !== 'none' : canConnectProvider(provider, [...registered])
   }
 
+  // Only the newest question counts: an answer that comes after the dialog was closed must not open it again.
+  const asked = useRef(0)
   const connect = useMutation({
-    mutationFn: (target: { provider: string; brandId: string; reconnect?: Reconnect }) => contentApi.socialAccounts.connectStart(workspaceId, target.provider, target.brandId),
+    mutationFn: (target: { provider: string; brandId: string; reconnect?: Reconnect; ask: number }) => contentApi.socialAccounts.connectStart(workspaceId, target.provider, target.brandId),
     onSuccess: (result, target) => {
+      if (target.ask !== asked.current) return
       const { provider } = target
       if (!isSafeAuthorizeUrl(result.authorize_url)) {
         toast.error(dict.states.errorTitle)
@@ -56,8 +59,19 @@ export function useConnectFlow({ registered, brandId, accountCounts }: { registe
         window.location.assign(result.authorize_url)
       }
     },
-    onError: (error) => toast.error(errorMessage(error, dict)),
+    onError: (error, target) => {
+      if (target.ask === asked.current) toast.error(errorMessage(error, dict))
+    },
   })
+  const ask = (target: { provider: string; brandId: string; reconnect?: Reconnect }) => {
+    asked.current += 1
+    connect.mutate({ ...target, ask: asked.current })
+  }
+  const stay = () => {
+    asked.current += 1
+    connect.reset()
+    setLeaving(null)
+  }
 
   // The dialog about switching logins opens after a request, so the button that asked for it is remembered here.
   const opener = useRef<HTMLElement | null>(null)
@@ -65,12 +79,12 @@ export function useConnectFlow({ registered, brandId, accountCounts }: { registe
   const start = (provider: string, reconnect?: Reconnect) => {
     opener.current = document.activeElement instanceof HTMLElement ? document.activeElement : null
     if (isDirectProvider(provider)) setDirect({ provider, reconnect })
-    else connect.mutate({ provider, brandId: reconnect?.brandId ?? brandId, reconnect })
+    else ask({ provider, brandId: reconnect?.brandId ?? brandId, reconnect })
   }
 
   const dialogs = (
     <>
-      {brandId ? <DirectConnectDialog provider={direct?.provider ?? null} brandId={direct?.reconnect?.brandId ?? brandId} reconnect={Boolean(direct?.reconnect)} onClose={() => setDirect(null)} /> : null}
+      {brandId ? <DirectConnectDialog provider={direct?.provider ?? null} brandId={direct?.reconnect?.brandId ?? brandId} reconnect={direct?.reconnect} onClose={() => setDirect(null)} /> : null}
       <SetupAppDialog
         family={setup ? familyOf(setup) : null}
         connectName={setup ? providerLabel(setup) : undefined}
@@ -85,7 +99,7 @@ export function useConnectFlow({ registered, brandId, accountCounts }: { registe
             : undefined
         }
       />
-      <Dialog open={leaving !== null} onOpenChange={(open) => (open ? undefined : setLeaving(null))}>
+      <Dialog open={leaving !== null} onOpenChange={(open) => (open ? undefined : stay())}>
         <DialogContent
           className="sm:max-w-md"
           onCloseAutoFocus={(event) => {
@@ -102,8 +116,8 @@ export function useConnectFlow({ registered, brandId, accountCounts }: { registe
               account={leaving.reconnect?.name}
               pending={connect.isPending}
               // The sign-in address carries the brand, so another choice asks for another address.
-              onBrand={leaving.reconnect ? undefined : (next) => connect.mutate({ provider: leaving.provider, brandId: next })}
-              onClose={() => setLeaving(null)}
+              onBrand={leaving.reconnect ? undefined : (next) => ask({ provider: leaving.provider, brandId: next })}
+              onClose={stay}
             />
           ) : null}
         </DialogContent>

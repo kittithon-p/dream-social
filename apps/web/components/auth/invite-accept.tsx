@@ -37,8 +37,8 @@ type AcceptBody = { token: string; display_name?: string; password?: string }
  * Invitation flow (backend contract):
  * - signed in: POST {token} joins the current account.
  * - new user: POST {token, display_name, password} creates the account and a session.
- * - existing user, signed out: POST {token, password} joins and signs in, or returns mfa_required
- *   (no session) → sign in first, then retry; POST {token} alone → 401 sign_in_required.
+ * - existing user, signed out: POST {token, password} joins and signs in; with mfa_required the person has joined too,
+ *   but there is no session yet, and the link is used up. POST {token} alone → 401 sign_in_required.
  */
 export function InviteAccept() {
   const { dict } = useI18n()
@@ -86,12 +86,11 @@ function useAccept(token: string, onFieldError: (error: unknown) => boolean) {
     meta: { skipAuthRedirect: true },
     onMutate: () => setFormError(null),
     onSuccess: async (result, body) => {
-      const back = `/invite?token=${encodeURIComponent(token)}`
+      setWorkspace(result.workspace_id)
       if (result.mfa_required) {
-        router.push(`${loginUrl(back)}&reason=invite_mfa`)
+        router.replace(loginUrl('/dashboard', 'invite_mfa'))
         return
       }
-      setWorkspace(result.workspace_id)
       // A new account (it sent a display name) keeps the language it was set up in.
       if ('display_name' in body && body.display_name) await api.me.update({ locale }).catch(() => undefined)
       await queryClient.invalidateQueries({ queryKey: queryKeys.me })

@@ -1317,6 +1317,7 @@
       "chooseDay": "Choisissez au moins un jour",
       "chooseAccount": "Choisissez les comptes",
       "oneLine": "De 1 à 60 caractères sur une ligne",
+      "accountId": "Utilisez jusqu’à 100 lettres, chiffres ou . _ : @ -",
       "hashtag": "Un hashtag fait 100 caractères au maximum, sans # < >",
       "folderName": "De 1 à 120 caractères, sans / ni \\",
       "folderSelf": "Un dossier ne peut pas être déplacé dans lui-même",
@@ -1389,7 +1390,7 @@
     "inviteOtherSignIn": "Se connecter autrement (p. ex. Google)",
     "inviteNewUser": "Choisissez un nom et un mot de passe pour créer votre compte.",
     "inviteJoined": "Vous avez rejoint l’espace de travail",
-    "inviteMfaNext": "Ce compte utilise l’authentification à deux facteurs. Connectez-vous, puis acceptez à nouveau l’invitation.",
+    "inviteMfaNext": "Vous avez rejoint l’espace de travail. Ce compte utilise l’authentification à deux facteurs. Connectez-vous pour continuer.",
     "welcomeBack": "Heureux de vous revoir",
     "trustLine": "Connexion chiffrée · Authentification à deux facteurs prise en charge",
     "asideTitle": "Un bureau éditorial bien rangé",
@@ -3017,7 +3018,7 @@
     "xIdentical": "X peut refuser, ou moins montrer, une publication au texte strictement identique à une précédente.",
     "stopTitle": "Arrêter définitivement cette publication récurrente ?",
     "stopKeepsPosts": "Plus aucune publication ne sera créée. Celles déjà créées restent telles quelles et les publications programmées partiront quand même.",
-    "stopCancelsPosts": "Plus aucune publication ne sera créée, et celles qui ne sont pas encore parties sont annulées."
+    "stopCancelsPosts": "Plus aucune publication ne sera créée. Celles qui sont planifiées sont annulées, et celles qui ne le sont pas encore sont supprimées."
   },
   "bulk": {
     "select": "Sélectionner {title}",
@@ -3147,6 +3148,7 @@
     "leavingTitle": "Avant d’aller sur {platform}",
     "switchLogin": "{platform} connecte le compte avec lequel ce navigateur est connecté. Pour en ajouter un autre, déconnectez-vous d’abord de {platform} ou utilisez une fenêtre privée.",
     "reconnectLogin": "Connectez-vous avec l’identifiant qui gère {account}, le compte que vous reconnectez. Si ce navigateur y est connecté avec un autre identifiant, déconnectez-vous d’abord.",
+    "reconnectValues": "Saisissez les données de {account}, le compte que vous reconnectez. Celles d’un autre compte en ajouteraient un nouveau.",
     "continueTo": "Continuer vers {platform}",
     "retired": "Ce compte utilise encore une application qui a été remplacée.",
     "reconnect": "Reconnecter",

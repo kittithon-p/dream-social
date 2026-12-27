@@ -369,7 +369,7 @@ sequenceDiagram
 | คอลัมน์ `audit_logs` | ค่า |
 |---|---|
 | `workspace_id`, `brand_id` | จาก argument ที่ตรวจแล้ว |
-| `actor_type` | `mcp_oauth` (ต้องเพิ่มค่าใน CHECK ของ `audit_logs.actor_type` ด้วย migration ใหม่ ปัจจุบันรับ `user`, `api_key`, `system`) (MCP server ไม่รับ API key) |
+| `actor_type` | `mcp_oauth` (อยู่ใน CHECK ของ `audit_logs.actor_type` แล้ว ตั้งแต่ migration `00003`; MCP server ไม่รับ API key) |
 | `actor_user_id` | `sub` ของ token |
 | `action` | `mcp.<tool>` หรือ `mcp.<tool>.dry_run`, การปฏิเสธ: `mcp.auth_rejected`, `mcp.scope_stepup` |
 | `target_type`, `target_id` | เช่น `post`, `<post_id>` |
@@ -2199,7 +2199,7 @@ outputSchema:
 | U8 | ความหมายของ tag `2024-10-07` | ไม่กระทบ | - |
 | D1 | self-hosted บน VPS: Claude ต้องเข้าถึงผ่าน HTTPS พอร์ต 443 จาก IP ของ Anthropic; ChatGPT ต้องเข้าถึงได้จาก cloud ของ OpenAI (หรือใช้ Secure MCP Tunnel) | ต้องเปิด `/mcp` และ `/oauth/*` ผ่าน Cloudflare/Caddy อย่าตั้ง Cloudflare rule ที่บล็อก bot ของสองเจ้านี้ | ทดสอบหลัง deploy staging 🔑 |
 | D2 | ChatGPT ขอ scope OIDC (`openid email profile`) อัตโนมัติถ้า AS ประกาศ | ไม่ประกาศ OIDC scopes ใน Phase 4 เว้นแต่ต้องการ workspace domain restriction | ตัดสินใจตอนทำ |
-| D3 | ต้องเพิ่ม `mcp_oauth` ใน CHECK ของ `audit_logs.actor_type` และพิจารณาคอลัมน์ `actor_oauth_client_id` | migration ใหม่ใน `00011_oauth_mcp` | ตอนทำ Phase 4 |
+| D3 | `mcp_oauth` อยู่ใน CHECK ของ `audit_logs.actor_type` แล้ว (migration `00003`); ไม่ได้เพิ่มคอลัมน์ `actor_oauth_client_id` | - | เสร็จ |
 | D4 | tool `search`/`fetch` สำหรับ ChatGPT company knowledge / deep research | ไม่อยู่ใน 44 tool ของ §10 พิจารณาเพิ่มเป็น read-only ภายหลัง | หลัง Phase 4 |
 
 - `cancel_article_posts` (`social:delete` + `social:schedule`): ยกเลิกโพสต์ที่ตั้งเวลาไว้ทั้งหมดของบทความเดียว · `dry_run` แสดงรายการก่อน และ confirmation token ผูกกับรายการนั้น · ไม่ลบโพสต์ที่เผยแพร่แล้ว

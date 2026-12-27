@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import type { ApprovalHistoryEntry, PostDetail } from '@/lib/api/content-schemas'
 import { LIST_STATUSES } from '@/lib/pages/post-list'
-import { openApprovalRequest, reviewNote, rowReviewNote, stillPublished } from '@/lib/pages/post-review'
+import { approvalRefusal, openApprovalRequest, reviewNote, rowReviewNote, stillPublished } from '@/lib/pages/post-review'
 
 const entry = (action: string, at: string, comment = '') => ({ action, comment, created_at: at }) as ApprovalHistoryEntry
 
@@ -15,6 +15,21 @@ describe('openApprovalRequest', () => {
   it('is nothing once decided or for another version', () => {
     expect(openApprovalRequest(detail('APPROVED', [{ status: 'pending', post_version_id: 'v2' }]))).toBeNull()
     expect(openApprovalRequest(detail('PENDING_REVIEW', [{ status: 'pending', post_version_id: 'v1' }]))).toBeNull()
+  })
+})
+
+describe('approvalRefusal', () => {
+  const request = (different: boolean) => ({ id: 'r2', policy_snapshot: { require_different_approver: different } })
+  const by = (action: string, user: string, id = 'r2') => ({ action, actor_user_id: user, approval_request_id: id }) as ApprovalHistoryEntry
+  it('names the author only where another person has to approve', () => {
+    expect(approvalRefusal(request(true), [by('submitted', 'me')], 'me')).toBe('self_approval_forbidden')
+    expect(approvalRefusal(request(false), [by('submitted', 'me')], 'me')).toBeNull()
+    expect(approvalRefusal(request(true), [by('submitted', 'other')], 'me')).toBeNull()
+  })
+  it('does not let one person approve two levels, but forgets earlier requests', () => {
+    expect(approvalRefusal(request(true), [by('approved', 'me')], 'me')).toBe('already_approved')
+    expect(approvalRefusal(request(false), [by('approved', 'me')], 'me')).toBe('already_approved')
+    expect(approvalRefusal(request(true), [by('approved', 'me', 'r1'), by('submitted', 'me', 'r1')], 'me')).toBeNull()
   })
 })
 

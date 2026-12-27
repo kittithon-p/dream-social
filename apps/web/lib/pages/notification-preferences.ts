@@ -8,6 +8,13 @@ export interface PreferenceEdits {
 
 export const NO_EDITS: PreferenceEdits = { kinds: {}, digest: {} }
 
+/** What is still unsaved after `sent` was saved: choices made while the request was under way stay. */
+export function remainingEdits(current: PreferenceEdits, sent: PreferenceEdits): PreferenceEdits {
+  const left = <T extends object>(now: T, before: T | undefined): Partial<T> => Object.fromEntries(Object.entries(now).filter(([key, value]) => value !== (before as Record<string, unknown> | undefined)?.[key])) as Partial<T>
+  const kinds = Object.entries(current.kinds).map(([kind, edit]) => [kind, left(edit, sent.kinds[kind])] as const)
+  return { kinds: Object.fromEntries(kinds.filter(([, edit]) => Object.keys(edit).length > 0)), digest: left(current.digest, sent.digest) }
+}
+
 export function editedPreferences(saved: NotificationPreferences, edits: PreferenceEdits) {
   const kinds = saved.kinds.map((entry) => (entry.locked ? entry : { ...entry, ...edits.kinds[entry.kind] }))
   const digest = { enabled: saved.digest.enabled, hour: saved.digest.hour, ...edits.digest }

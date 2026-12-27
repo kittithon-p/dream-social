@@ -244,7 +244,7 @@ export const contentApi = {
       apiData(`${post(workspaceId, postId)}/approve`, decisionResponseSchema, { method: 'POST', body }),
     reject: (workspaceId: string, postId: string, body: { comment: string; content_hash?: string }) =>
       apiData(`${post(workspaceId, postId)}/reject`, decisionResponseSchema, { method: 'POST', body }),
-    requestChanges: (workspaceId: string, postId: string, body: { comment: string }) =>
+    requestChanges: (workspaceId: string, postId: string, body: { comment: string; content_hash?: string }) =>
       apiData(`${post(workspaceId, postId)}/request-changes`, decisionResponseSchema, { method: 'POST', body }),
     revoke: (workspaceId: string, postId: string, body: { comment: string }) =>
       apiData(`${post(workspaceId, postId)}/revoke`, decisionResponseSchema, { method: 'POST', body }),

@@ -1317,6 +1317,7 @@
       "chooseDay": "Pilih minimal satu hari",
       "chooseAccount": "Pilih akun",
       "oneLine": "1 sampai 60 karakter dalam satu baris",
+      "accountId": "Gunakan hingga 100 huruf, angka, atau . _ : @ -",
       "hashtag": "Tagar maksimal 100 karakter tanpa # < >",
       "folderName": "1 sampai 120 karakter tanpa / atau \\",
       "folderSelf": "Folder tidak dapat dipindahkan ke dalam dirinya sendiri",
@@ -1389,7 +1390,7 @@
     "inviteOtherSignIn": "Masuk dengan cara lain (mis. Google)",
     "inviteNewUser": "Pilih nama dan kata sandi untuk membuat akun.",
     "inviteJoined": "Anda telah bergabung ke ruang kerja",
-    "inviteMfaNext": "Akun ini memakai autentikasi dua faktor. Masuk dulu, lalu terima undangannya lagi.",
+    "inviteMfaNext": "Anda sudah bergabung dengan ruang kerja. Akun ini memakai autentikasi dua faktor. Masuk untuk melanjutkan.",
     "welcomeBack": "Selamat datang kembali",
     "trustLine": "Koneksi terenkripsi · Mendukung autentikasi dua faktor",
     "asideTitle": "Meja konten yang tertata",
@@ -3096,7 +3097,7 @@
     "xIdentical": "X dapat menolak, atau kurang menampilkan, postingan dengan teks yang persis sama dengan sebelumnya.",
     "stopTitle": "Hentikan postingan berulang ini untuk selamanya?",
     "stopKeepsPosts": "Tidak ada postingan baru yang dibuat. Postingan yang sudah ada tetap seperti semula, dan yang terjadwal tetap terbit.",
-    "stopCancelsPosts": "Tidak ada postingan baru yang dibuat, dan yang belum terbit akan dibatalkan."
+    "stopCancelsPosts": "Tidak ada postingan baru yang dibuat. Postingan terjadwal dibatalkan, dan yang belum dijadwalkan dihapus."
   },
   "platformApps": {
     "ready": "Siap dihubungkan",
@@ -3147,6 +3148,7 @@
     "leavingTitle": "Sebelum Anda ke {platform}",
     "switchLogin": "{platform} menghubungkan akun yang sedang masuk di peramban ini. Untuk menambah akun lain, keluar dari {platform} dulu atau pakai jendela pribadi.",
     "reconnectLogin": "Masuk dengan login yang mengelola {account}, akun yang sedang Anda hubungkan ulang. Jika peramban ini masuk di sana sebagai orang lain, keluar dulu.",
+    "reconnectValues": "Masukkan data {account}, akun yang sedang Anda hubungkan ulang. Data akun lain akan menambah akun baru.",
     "continueTo": "Lanjut ke {platform}",
     "retired": "Akun ini masih memakai aplikasi yang sudah diganti.",
     "reconnect": "Hubungkan ulang",

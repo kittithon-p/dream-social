@@ -168,11 +168,12 @@ export function withBrand(state: ComposerState, savedBrandId: string | undefined
 
 /**
  * Text handed over from elsewhere names a brand. If that brand cannot be written for any more (archived, deleted or
- * not the person's), it is forgotten so that another can be chosen. `usable` is null while the brands are unknown.
+ * not the person's), it is forgotten so that another can be chosen, with everything that belongs to it, as when the
+ * person changes the brand. `usable` is null while the brands are unknown.
  */
 export function dropUnusableBrand(state: ComposerState, usable: readonly string[] | null): ComposerState {
   if (!state.brandId || usable === null || usable.includes(state.brandId)) return state
-  return { ...state, brandId: '' }
+  return { ...state, brandId: '', accountIds: [], media: [], campaignId: '' }
 }
 
 /**

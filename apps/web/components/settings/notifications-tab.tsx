@@ -16,7 +16,7 @@ import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select'
 import { EMAIL_CHOICES, noticesApi, type EmailChoice, type NotificationPreferences } from '@/lib/api/notifications'
 import { errorMessage } from '@/lib/errors'
 import { intlLocale } from '@/lib/i18n'
-import { editedPreferences, NO_EDITS, type PreferenceEdits } from '@/lib/pages/notification-preferences'
+import { editedPreferences, NO_EDITS, remainingEdits, type PreferenceEdits } from '@/lib/pages/notification-preferences'
 
 const preferencesKey = (workspaceId: string) => ['workspaces', workspaceId, 'notification-preferences'] as const
 
@@ -39,13 +39,13 @@ function Preferences({ saved }: { saved: NotificationPreferences }) {
   const { kinds, digest, changed } = editedPreferences(saved, edits)
   const names = dict.noticeKinds as Record<string, { title: string; hint: string }>
   const save = useMutation({
-    mutationFn: () =>
+    mutationFn: (_sent: PreferenceEdits) =>
       // A locked kind cannot be changed, and sending it would be refused.
       noticesApi.savePreferences(workspaceId, { kinds: kinds.filter((entry) => !entry.locked).map(({ kind, in_app, email }) => ({ kind, in_app, email })), digest }),
-    onSuccess: (result) => {
+    onSuccess: (result, sent) => {
       toast.success(copy.saved)
       queryClient.setQueryData(preferencesKey(workspaceId), result)
-      setEdits(NO_EDITS)
+      setEdits((current) => remainingEdits(current, sent))
     },
     onError: (error) => toast.error(errorMessage(error, dict)),
   })
@@ -59,7 +59,7 @@ function Preferences({ saved }: { saved: NotificationPreferences }) {
       className="max-w-3xl space-y-8"
       onSubmit={(event) => {
         event.preventDefault()
-        save.mutate()
+        save.mutate(edits)
       }}
     >
       {!saved.email_enabled ? <p role="status" className="rounded-md border border-warning/30 bg-warning-subtle px-3 py-2 text-sm text-warning-subtle-foreground">{copy.noEmail}</p> : null}

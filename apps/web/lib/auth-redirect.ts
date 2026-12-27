@@ -6,14 +6,20 @@ export function isAuthRoute(pathname: string): boolean {
   return AUTH_ROUTES.some((route) => pathname === route || pathname.startsWith(`${route}/`))
 }
 
+/** An invitation is opened again after signing in; the other sign-in pages would only lead round in a circle. */
+function isInvitation(path: string): boolean {
+  const url = new URL(path, 'https://app.invalid')
+  return url.pathname === '/invite' && Boolean(url.searchParams.get('token'))
+}
+
 /** Accepts only same-site absolute paths, so `next` can never redirect off-site. */
 export function safeNextPath(value: string | null | undefined, fallback = '/dashboard'): string {
   const path = safePath(value)
-  if (!path || isAuthRoute(path.split(/[?#]/)[0] ?? '')) return fallback
+  if (!path || (isAuthRoute(path.split(/[?#]/)[0] ?? '') && !isInvitation(path))) return fallback
   return path
 }
 
-export function loginUrl(next: string, reason?: 'expired'): string {
+export function loginUrl(next: string, reason?: 'expired' | 'invite_mfa'): string {
   const params = new URLSearchParams({ next })
   if (reason) params.set('reason', reason)
   return `/login?${params.toString()}`

@@ -1317,6 +1317,7 @@
       "chooseDay": "Chọn ít nhất một ngày",
       "chooseAccount": "Chọn tài khoản",
       "oneLine": "Từ 1 đến 60 ký tự trên một dòng",
+      "accountId": "Dùng tối đa 100 chữ cái, chữ số hoặc . _ : @ -",
       "hashtag": "Hashtag tối đa 100 ký tự, không có # < >",
       "folderName": "Từ 1 đến 120 ký tự, không có / hoặc \\",
       "folderSelf": "Không thể chuyển thư mục vào chính nó",
@@ -1389,7 +1390,7 @@
     "inviteOtherSignIn": "Đăng nhập cách khác (ví dụ Google)",
     "inviteNewUser": "Chọn tên và mật khẩu để tạo tài khoản.",
     "inviteJoined": "Bạn đã tham gia không gian làm việc",
-    "inviteMfaNext": "Tài khoản này dùng xác thực hai yếu tố. Đăng nhập rồi chấp nhận lời mời lại.",
+    "inviteMfaNext": "Bạn đã tham gia không gian làm việc. Tài khoản này dùng xác thực hai yếu tố. Hãy đăng nhập để tiếp tục.",
     "welcomeBack": "Chào mừng trở lại",
     "trustLine": "Kết nối mã hóa · Hỗ trợ xác thực hai yếu tố",
     "asideTitle": "Bàn làm việc nội dung ngăn nắp",
@@ -3096,7 +3097,7 @@
     "xIdentical": "X có thể từ chối hoặc hạn chế hiển thị bài có nội dung giống hệt bài trước.",
     "stopTitle": "Dừng hẳn bài đăng lặp lại này?",
     "stopKeepsPosts": "Sẽ không tạo thêm bài đăng. Các bài đã tạo vẫn giữ nguyên và bài đã lên lịch vẫn được đăng.",
-    "stopCancelsPosts": "Sẽ không tạo thêm bài đăng, và các bài chưa đăng sẽ bị hủy."
+    "stopCancelsPosts": "Sẽ không tạo thêm bài đăng. Các bài đã lên lịch sẽ bị hủy, còn các bài chưa lên lịch sẽ bị xóa."
   },
   "platformApps": {
     "ready": "Sẵn sàng kết nối",
@@ -3147,6 +3148,7 @@
     "leavingTitle": "Trước khi đến {platform}",
     "switchLogin": "{platform} kết nối tài khoản đang đăng nhập trên trình duyệt này. Muốn thêm tài khoản khác, hãy đăng xuất khỏi {platform} trước, hoặc dùng cửa sổ riêng tư.",
     "reconnectLogin": "Đăng nhập bằng tài khoản quản lý {account}, tài khoản bạn đang kết nối lại. Nếu trình duyệt này đang đăng nhập ở đó bằng người khác, hãy đăng xuất trước.",
+    "reconnectValues": "Nhập thông tin của {account}, tài khoản bạn đang kết nối lại. Thông tin của tài khoản khác sẽ thêm một tài khoản mới.",
     "continueTo": "Tiếp tục đến {platform}",
     "retired": "Tài khoản này vẫn dùng ứng dụng đã bị thay.",
     "reconnect": "Kết nối lại",
