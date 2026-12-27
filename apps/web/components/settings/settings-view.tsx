@@ -1,6 +1,7 @@
 'use client'
 
 import { useRouter, useSearchParams } from 'next/navigation'
+import { useState } from 'react'
 
 import { useApp } from '@/components/app/app-context'
 import { OperatorPlansTab, useOperatorPlans } from '@/components/billing/operator-plans-tab'
@@ -30,6 +31,10 @@ export function SettingsView() {
   // The setup of the server is for whoever runs it; the API refuses everyone else.
   const tabs = TABS.filter((item) => (item === 'plan' ? plans : item === 'setup' ? user.is_super_admin : item === 'operator' ? operator : true))
   const tab: SettingsTab = tabs.includes(requested as SettingsTab) ? (requested as SettingsTab) : 'profile'
+  // A form stays mounted once opened, so another tab does not lose what was typed or codes shown only once.
+  const [opened, setOpened] = useState<SettingsTab[]>([tab])
+  if (!opened.includes(tab)) setOpened([...opened, tab])
+  const kept = (item: SettingsTab) => ({ value: item, forceMount: opened.includes(item) || undefined, className: 'mt-6 data-[state=inactive]:hidden' })
   const label = (item: SettingsTab) => (item === 'notifications' ? dict.notifications.title : item === 'setup' ? dict.setupPage.tab : item === 'plan' ? dict.planPage.tab : item === 'operator' ? dict.planPage.operator.tab : dict.settings.tabs[item])
 
   return (
@@ -43,16 +48,16 @@ export function SettingsView() {
             </TabsTrigger>
           ))}
         </TabsList>
-        <TabsContent value="profile" className="mt-6">
+        <TabsContent {...kept('profile')}>
           <ProfileTab />
         </TabsContent>
-        <TabsContent value="security" className="mt-6">
+        <TabsContent {...kept('security')}>
           <SecurityTab />
         </TabsContent>
-        <TabsContent value="notifications" className="mt-6">
+        <TabsContent {...kept('notifications')}>
           <NotificationsTab />
         </TabsContent>
-        <TabsContent value="workspace" className="mt-6">
+        <TabsContent {...kept('workspace')}>
           <WorkspaceTab />
         </TabsContent>
         {user.is_super_admin ? (

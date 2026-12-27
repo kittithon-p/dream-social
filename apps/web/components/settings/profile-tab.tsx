@@ -32,16 +32,21 @@ export function ProfileTab() {
   const form = useForm({
     resolver: zodResolver(createProfileSchema(dict)),
     defaultValues: { display_name: user.display_name, locale: user.locale, timezone: user.timezone },
+    // The tab stays mounted: untouched fields follow a change made elsewhere, typed ones stay.
+    values: { display_name: user.display_name, locale: user.locale, timezone: user.timezone },
+    resetOptions: { keepDirtyValues: true },
   })
   const mutation = useMutation({
     mutationFn: api.me.update,
     onSuccess: ({ user: updated }) => {
       queryClient.setQueryData<Me>(queryKeys.me, (previous) => (previous ? { ...previous, user: updated } : previous))
       form.reset({ display_name: updated.display_name, locale: updated.locale, timezone: updated.timezone })
+      // The notification tab shows this time zone and may still be mounted.
+      void queryClient.invalidateQueries({ predicate: (query) => query.queryKey[2] === 'notification-preferences' })
       void loadDictionary(updated.locale).then((next) => toast.success(next.settings.profile.saved))
     },
     onError: (error) => {
-      const { applied } = applyFieldErrors(error, form.setError, ['display_name', 'locale', 'timezone'])
+      const { applied } = applyFieldErrors(error, form.setError, ['display_name', 'locale', 'timezone'], dict)
       setFormError(applied ? null : errorMessage(error, dict))
     },
   })

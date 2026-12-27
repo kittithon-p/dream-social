@@ -28,7 +28,7 @@ export function CreateWorkspaceDialog({ open, onOpenChange }: { open: boolean; o
   )
 }
 
-export function CreateWorkspaceForm({ onDone }: { onDone?: () => void }) {
+export function CreateWorkspaceForm({ onDone, inDialog = true }: { onDone?: () => void; inDialog?: boolean }) {
   const { dict, t } = useI18n()
   const queryClient = useQueryClient()
   const setWorkspace = useWorkspaceStore((state) => state.setWorkspace)
@@ -47,7 +47,7 @@ export function CreateWorkspaceForm({ onDone }: { onDone?: () => void }) {
       onDone?.()
     },
     onError: (error) => {
-      const { applied } = applyFieldErrors(error, form.setError, ['name', 'slug', 'timezone'])
+      const { applied } = applyFieldErrors(error, form.setError, ['name', 'slug', 'timezone'], dict)
       setFormError(applied ? null : errorMessage(error, dict))
     },
   })
@@ -62,10 +62,18 @@ export function CreateWorkspaceForm({ onDone }: { onDone?: () => void }) {
       })}
       className="grid gap-4"
     >
-      <DialogHeader>
-        <DialogTitle>{dict.workspaceForm.title}</DialogTitle>
-        <DialogDescription>{dict.workspaceForm.description}</DialogDescription>
-      </DialogHeader>
+      {/* A dialog title throws outside a dialog, and the page without a workspace shows this form on its own. */}
+      {inDialog ? (
+        <DialogHeader>
+          <DialogTitle>{dict.workspaceForm.title}</DialogTitle>
+          <DialogDescription>{dict.workspaceForm.description}</DialogDescription>
+        </DialogHeader>
+      ) : (
+        <div className="space-y-2">
+          <h2 className="text-lg font-semibold">{dict.workspaceForm.title}</h2>
+          <p className="text-sm text-muted-foreground">{dict.workspaceForm.description}</p>
+        </div>
+      )}
       <FormError message={formError} />
       <Field label={dict.workspaceForm.name} error={errors.name?.message} required>
         {(props) => <Input {...props} autoComplete="organization" {...form.register('name')} />}

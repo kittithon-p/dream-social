@@ -1,10 +1,17 @@
 import { describe, expect, it } from 'vitest'
 
-import { loginUrl, safeNextPath } from '@/lib/auth-redirect'
+import { loginUrl, safeNextPath, sameEmail } from '@/lib/auth-redirect'
 import { applyFieldErrors, errorMessage } from '@/lib/errors'
 import { ApiError } from '@/lib/api/client'
 import { enDict as en } from './dicts'
 import { thDict as th } from './dicts'
+
+describe('sameEmail', () => {
+  it('ignores case and spaces around the address', () => {
+    expect(sameEmail(' A@Example.com', 'a@example.com')).toBe(true)
+    expect(sameEmail('a@example.com', 'b@example.com')).toBe(false)
+  })
+})
 
 describe('safeNextPath', () => {
   it('accepts same-site paths', () => {
@@ -48,7 +55,7 @@ describe('applyFieldErrors', () => {
       message: 'invalid',
       details: { slug: 'already used', 'approval_policy.levels': 'must be 0-5', mystery: 'x' },
     })
-    const result = applyFieldErrors(error, setError, ['slug', 'approval_policy.levels'])
+    const result = applyFieldErrors(error, setError, ['slug', 'approval_policy.levels'], en)
     expect(result.applied).toBe(true)
     expect(calls).toEqual([
       ['slug', 'already used'],
@@ -58,7 +65,7 @@ describe('applyFieldErrors', () => {
   })
 
   it('ignores non-422 errors', () => {
-    const result = applyFieldErrors(new ApiError({ code: 'forbidden', status: 403, message: 'x' }), (() => undefined) as never, ['slug'])
+    const result = applyFieldErrors(new ApiError({ code: 'forbidden', status: 403, message: 'x' }), (() => undefined) as never, ['slug'], en)
     expect(result.applied).toBe(false)
   })
 })

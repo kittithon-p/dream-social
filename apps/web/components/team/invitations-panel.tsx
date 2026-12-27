@@ -145,7 +145,7 @@ function InviteForm({ onDone }: { onDone: () => void }) {
       onDone()
     },
     onError: (error) => {
-      const { applied } = applyFieldErrors(error, form.setError, ['email', 'role_id', 'all_brands', 'brand_ids'])
+      const { applied } = applyFieldErrors(error, form.setError, ['email', 'role_id', 'all_brands', 'brand_ids'], dict)
       setFormError(applied ? null : errorMessage(error, dict))
     },
   })

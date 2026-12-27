@@ -19,6 +19,7 @@ import { contentApi, type CampaignInput } from '@/lib/api/content-endpoints'
 import { contentKeys } from '@/lib/api/content-keys'
 import { CAMPAIGN_STATUSES, type Campaign } from '@/lib/api/content-schemas'
 import { validationDetails } from '@/lib/composer/errors'
+import { fieldText } from '@/lib/i18n/field-text'
 import { errorMessage } from '@/lib/errors'
 import { createCampaignSchema, type CampaignFormValues } from '@/lib/forms/content-schemas'
 
@@ -64,7 +65,7 @@ export function CampaignForm({ campaign, onDone }: { campaign: Campaign | null; 
     },
     onError: (error) => {
       const details = validationDetails(error)
-      for (const [field, message] of Object.entries(details)) setError(field as keyof CampaignFormValues, { message })
+      for (const [field, message] of Object.entries(details)) setError(field as keyof CampaignFormValues, { message: fieldText(message, dict) })
       setFailure(errorMessage(error, dict))
     },
   })

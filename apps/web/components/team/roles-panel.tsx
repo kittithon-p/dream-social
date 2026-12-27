@@ -163,7 +163,7 @@ function RoleEditor({ state, onDone }: { state: NonNullable<DialogState>; onDone
       onDone()
     },
     onError: (error) => {
-      const { applied } = applyFieldErrors(error, form.setError, ['key', 'name', 'description', 'permissions'])
+      const { applied } = applyFieldErrors(error, form.setError, ['key', 'name', 'description', 'permissions'], dict)
       setFormError(applied ? null : errorMessage(error, dict))
     },
   })

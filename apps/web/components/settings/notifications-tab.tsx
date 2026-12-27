@@ -16,6 +16,7 @@ import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select'
 import { EMAIL_CHOICES, noticesApi, type EmailChoice, type NotificationPreferences } from '@/lib/api/notifications'
 import { errorMessage } from '@/lib/errors'
 import { intlLocale } from '@/lib/i18n'
+import { editedPreferences, NO_EDITS, type PreferenceEdits } from '@/lib/pages/notification-preferences'
 
 const preferencesKey = (workspaceId: string) => ['workspaces', workspaceId, 'notification-preferences'] as const
 
@@ -24,7 +25,8 @@ export function NotificationsTab() {
   const query = useQuery({ queryKey: preferencesKey(workspaceId), queryFn: () => noticesApi.preferences(workspaceId) })
   if (query.isPending) return <LoadingState rows={6} />
   if (query.isError) return <ErrorState error={query.error} onRetry={() => void query.refetch()} />
-  return <Preferences key={query.dataUpdatedAt} saved={query.data} />
+  // Keyed by workspace, not by fetch time: a refetch must not throw away choices that are not saved yet.
+  return <Preferences key={workspaceId} saved={query.data} />
 }
 
 function Preferences({ saved }: { saved: NotificationPreferences }) {
@@ -33,10 +35,9 @@ function Preferences({ saved }: { saved: NotificationPreferences }) {
   const copy = dict.noticePreferences
   const queryClient = useQueryClient()
   const id = useId()
-  const [kinds, setKinds] = useState(saved.kinds)
-  const [digest, setDigest] = useState({ enabled: saved.digest.enabled, hour: saved.digest.hour })
+  const [edits, setEdits] = useState<PreferenceEdits>(NO_EDITS)
+  const { kinds, digest, changed } = editedPreferences(saved, edits)
   const names = dict.noticeKinds as Record<string, { title: string; hint: string }>
-  const changed = JSON.stringify([kinds, digest]) !== JSON.stringify([saved.kinds, { enabled: saved.digest.enabled, hour: saved.digest.hour }])
   const save = useMutation({
     mutationFn: () =>
       // A locked kind cannot be changed, and sending it would be refused.
@@ -44,10 +45,12 @@ function Preferences({ saved }: { saved: NotificationPreferences }) {
     onSuccess: (result) => {
       toast.success(copy.saved)
       queryClient.setQueryData(preferencesKey(workspaceId), result)
+      setEdits(NO_EDITS)
     },
     onError: (error) => toast.error(errorMessage(error, dict)),
   })
-  const set = (kind: string, patch: { in_app?: boolean; email?: EmailChoice }) => setKinds((current) => current.map((entry) => (entry.kind === kind ? { ...entry, ...patch } : entry)))
+  const set = (kind: string, patch: { in_app?: boolean; email?: EmailChoice }) => setEdits((current) => ({ ...current, kinds: { ...current.kinds, [kind]: { ...current.kinds[kind], ...patch } } }))
+  const setDigest = (patch: { enabled?: boolean; hour?: number }) => setEdits((current) => ({ ...current, digest: { ...current.digest, ...patch } }))
   // The hours of a day, written as this language writes a time.
   const hourName = (hour: number) => new Intl.DateTimeFormat(intlLocale(locale), { hour: '2-digit', minute: '2-digit', timeZone: 'UTC' }).format(new Date(Date.UTC(2026, 0, 1, hour)))
 
@@ -103,14 +106,14 @@ function Preferences({ saved }: { saved: NotificationPreferences }) {
           {copy.digest}
         </h2>
         <div className="flex items-center gap-2">
-          <Checkbox id={`${id}-enabled`} checked={digest.enabled} disabled={!saved.email_enabled} onCheckedChange={(value) => setDigest((current) => ({ ...current, enabled: value === true }))} />
+          <Checkbox id={`${id}-enabled`} checked={digest.enabled} disabled={!saved.email_enabled} onCheckedChange={(value) => setDigest({ enabled: value === true })} />
           <Label htmlFor={`${id}-enabled`} className="font-normal">
             {copy.digestEnabled}
           </Label>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <Label htmlFor={`${id}-hour`}>{copy.hour}</Label>
-          <NativeSelect id={`${id}-hour`} value={digest.hour} disabled={!digest.enabled || !saved.email_enabled} onChange={(event) => setDigest((current) => ({ ...current, hour: Number(event.target.value) }))}>
+          <NativeSelect id={`${id}-hour`} value={digest.hour} disabled={!digest.enabled || !saved.email_enabled} onChange={(event) => setDigest({ hour: Number(event.target.value) })}>
             {Array.from({ length: 24 }, (_, hour) => (
               <NativeSelectOption key={hour} value={hour}>
                 {hourName(hour)}

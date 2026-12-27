@@ -16,6 +16,7 @@ import { INTEGRATION_TYPES, integrationsApi, type Integration, type IntegrationT
 import { useSocialAccounts } from '@/lib/api/content-hooks'
 import { validationDetails } from '@/lib/composer/errors'
 import { errorMessage } from '@/lib/errors'
+import { fieldText } from '@/lib/i18n/field-text'
 import { buildIntegration, fieldsFor, sheetConfig, type IntegrationField } from '@/lib/pages/integrations'
 import { focusFirstInvalid } from '@/lib/forms/focus-invalid'
 
@@ -58,7 +59,7 @@ export function IntegrationForm({ integration, onDone, onSecret }: { integration
       onDone()
     },
     onError: (error) => {
-      const details = validationDetails(error)
+      const details = Object.fromEntries(Object.entries(validationDetails(error)).map(([name, message]) => [name, fieldText(message, dict)]))
       setErrors('credentials' in details ? { ...details, [type === 'ghost' ? 'admin_api_key' : 'app_password']: details.credentials ?? '' } : details)
       setFailure(errorMessage(error, dict))
     },

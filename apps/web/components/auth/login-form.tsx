@@ -57,7 +57,7 @@ export function LoginForm() {
       router.replace(next)
     },
     onError: (error) => {
-      const { applied } = applyFieldErrors(error, form.setError, ['email', 'password'])
+      const { applied } = applyFieldErrors(error, form.setError, ['email', 'password'], dict)
       setFormError(applied ? null : errorMessage(error, dict))
       form.setValue('password', '')
       form.setFocus('password')

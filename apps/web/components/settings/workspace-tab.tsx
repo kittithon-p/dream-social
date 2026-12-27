@@ -29,7 +29,7 @@ export function WorkspaceTab() {
   const { workspaceQuery } = useApp()
   if (workspaceQuery.isPending) return <LoadingState rows={4} />
   if (workspaceQuery.isError) return <ErrorState error={workspaceQuery.error} onRetry={() => void workspaceQuery.refetch()} />
-  return <WorkspaceForm key={workspaceQuery.data.workspace.updated_at} workspace={workspaceQuery.data.workspace} />
+  return <WorkspaceForm key={workspaceQuery.data.workspace.id} workspace={workspaceQuery.data.workspace} />
 }
 
 function WorkspaceForm({ workspace }: { workspace: Workspace }) {
@@ -46,17 +46,21 @@ function WorkspaceForm({ workspace }: { workspace: Workspace }) {
       locale: workspace.locale,
       currency: workspace.currency,
     },
+    // Untouched fields follow a change made elsewhere, typed ones stay.
+    values: { name: workspace.name, timezone: workspace.timezone, locale: workspace.locale, currency: workspace.currency },
+    resetOptions: { keepDirtyValues: true },
     disabled: !canManage,
   })
   const mutation = useMutation({
     mutationFn: (values: { name: string; timezone: string; locale: string; currency: string }) => api.workspaces.update(workspaceId, values),
     onSuccess: async (updated) => {
       queryClient.setQueryData<WorkspaceDetail>(queryKeys.workspace(workspaceId), (previous) => (previous ? { ...previous, workspace: updated } : previous))
+      form.reset({ name: updated.name, timezone: updated.timezone, locale: updated.locale, currency: updated.currency })
       await queryClient.invalidateQueries({ queryKey: queryKeys.me })
       toast.success(dict.settings.workspace.saved)
     },
     onError: (error) => {
-      const { applied } = applyFieldErrors(error, form.setError, ['name', 'timezone', 'locale', 'currency'])
+      const { applied } = applyFieldErrors(error, form.setError, ['name', 'timezone', 'locale', 'currency'], dict)
       setFormError(applied ? null : errorMessage(error, dict))
     },
   })
