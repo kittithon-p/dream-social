@@ -304,7 +304,10 @@
       "superseded": "Durch neue Version ersetzt"
     },
     "actorSystem": "System",
-    "level": "Stufe {level}"
+    "level": "Stufe {level}",
+    "deleteKeepsPublished": "Bereits Veröffentlichtes bleibt auf der Plattform.",
+    "deleteRemoveFirst": "Um es dort zu entfernen, verwenden Sie zuerst {actions}.",
+    "deleteByHand": "Auf {platforms} müssen Sie es selbst löschen."
   },
   "postList": {
     "search": "Titel oder Text suchen",
@@ -2942,7 +2945,10 @@
       "source_removed": "der ursprüngliche Beitrag wurde entfernt",
       "plan_limit_reached": "die Tarifgrenze ist erreicht"
     },
-    "xIdentical": "X kann einen Beitrag mit exakt demselben Text wie ein früherer ablehnen oder seltener anzeigen."
+    "xIdentical": "X kann einen Beitrag mit exakt demselben Text wie ein früherer ablehnen oder seltener anzeigen.",
+    "stopTitle": "Diesen wiederkehrenden Beitrag beenden?",
+    "stopKeepsPosts": "Es werden keine weiteren Beiträge erstellt. Bereits erstellte bleiben bestehen, und geplante werden trotzdem veröffentlicht.",
+    "stopCancelsPosts": "Es werden keine weiteren Beiträge erstellt, und noch nicht veröffentlichte werden abgesagt."
   },
   "bulk": {
     "select": "{title} auswählen",

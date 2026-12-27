@@ -239,10 +239,15 @@ function PauseList({
               </p>
             </div>
             {canControl ? (
-              <Button type="button" variant="outline" size="sm" disabled={pending || (pause.brand_id === null && pause.social_account_id === null && !allBrands)} onClick={() => onResume(pause.id)}>
+              <Button type="button" variant="outline" size="sm" disabled={pending || (pause.brand_id === null && pause.social_account_id === null && !allBrands)} aria-describedby={pause.brand_id === null && pause.social_account_id === null && !allBrands ? `${pause.id}-why` : undefined} onClick={() => onResume(pause.id)}>
                 <Play aria-hidden />
                 {dict.queuePage.resume}
               </Button>
+            ) : null}
+            {canControl && pause.brand_id === null && pause.social_account_id === null && !allBrands ? (
+              <p id={`${pause.id}-why`} className="w-full text-xs text-muted-foreground">
+                {dict.queuePage.emergencyNeedsAllBrands}
+              </p>
             ) : null}
           </li>
         ))}

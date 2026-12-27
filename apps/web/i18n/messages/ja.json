@@ -304,7 +304,10 @@
       "superseded": "新しいバージョンに置き換え"
     },
     "actorSystem": "システム",
-    "level": "第 {level} 段階"
+    "level": "第 {level} 段階",
+    "deleteKeepsPublished": "公開済みの投稿はプラットフォームに残ります。",
+    "deleteRemoveFirst": "そこから削除するには、先に{actions}を使ってください。",
+    "deleteByHand": "{platforms}では、ご自身で削除してください。"
   },
   "postList": {
     "search": "タイトルやキャプションを検索",
@@ -3021,7 +3024,10 @@
       "source_removed": "元の投稿が削除されました",
       "plan_limit_reached": "プランの上限に達しました"
     },
-    "xIdentical": "X は、以前とまったく同じ本文の投稿を拒否したり、表示を減らしたりする場合があります。"
+    "xIdentical": "X は、以前とまったく同じ本文の投稿を拒否したり、表示を減らしたりする場合があります。",
+    "stopTitle": "この繰り返し投稿を完全に停止しますか？",
+    "stopKeepsPosts": "新しい投稿は作成されなくなります。作成済みの投稿はそのまま残り、予約済みの投稿は公開されます。",
+    "stopCancelsPosts": "新しい投稿は作成されず、未公開の投稿はキャンセルされます。"
   },
   "platformApps": {
     "ready": "接続できます",

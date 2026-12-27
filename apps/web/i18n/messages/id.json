@@ -304,7 +304,10 @@
       "superseded": "Digantikan versi baru"
     },
     "actorSystem": "Sistem",
-    "level": "Tingkat {level}"
+    "level": "Tingkat {level}",
+    "deleteKeepsPublished": "Yang sudah terbit tetap ada di platform.",
+    "deleteRemoveFirst": "Untuk menghapusnya di sana, gunakan {actions} terlebih dahulu.",
+    "deleteByHand": "Di {platforms}, hapus sendiri."
   },
   "postList": {
     "search": "Cari judul atau keterangan",
@@ -3021,7 +3024,10 @@
       "source_removed": "postingan asli dihapus",
       "plan_limit_reached": "batas paket tercapai"
     },
-    "xIdentical": "X dapat menolak, atau kurang menampilkan, postingan dengan teks yang persis sama dengan sebelumnya."
+    "xIdentical": "X dapat menolak, atau kurang menampilkan, postingan dengan teks yang persis sama dengan sebelumnya.",
+    "stopTitle": "Hentikan postingan berulang ini untuk selamanya?",
+    "stopKeepsPosts": "Tidak ada postingan baru yang dibuat. Postingan yang sudah ada tetap seperti semula, dan yang terjadwal tetap terbit.",
+    "stopCancelsPosts": "Tidak ada postingan baru yang dibuat, dan yang belum terbit akan dibatalkan."
   },
   "platformApps": {
     "ready": "Siap dihubungkan",

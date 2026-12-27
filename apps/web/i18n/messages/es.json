@@ -304,7 +304,10 @@
       "superseded": "Sustituida por una versión nueva"
     },
     "actorSystem": "Sistema",
-    "level": "Nivel {level}"
+    "level": "Nivel {level}",
+    "deleteKeepsPublished": "Lo que ya está publicado se queda en la plataforma.",
+    "deleteRemoveFirst": "Para quitarlo de allí, usa primero {actions}.",
+    "deleteByHand": "En {platforms} tienes que eliminarlo tú."
   },
   "postList": {
     "search": "Buscar en título o texto",
@@ -2942,7 +2945,10 @@
       "source_removed": "se eliminó la publicación original",
       "plan_limit_reached": "se alcanzó el límite del plan"
     },
-    "xIdentical": "X puede rechazar, o mostrar menos, una publicación con exactamente el mismo texto que otra anterior."
+    "xIdentical": "X puede rechazar, o mostrar menos, una publicación con exactamente el mismo texto que otra anterior.",
+    "stopTitle": "¿Detener definitivamente esta publicación recurrente?",
+    "stopKeepsPosts": "No se crearán más publicaciones. Las ya creadas se quedan como están y las programadas se publicarán igualmente.",
+    "stopCancelsPosts": "No se crearán más publicaciones y las que aún no se han publicado se cancelan."
   },
   "bulk": {
     "select": "Seleccionar {title}",

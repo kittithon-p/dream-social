@@ -304,7 +304,10 @@
       "superseded": "Superseded by a new version"
     },
     "actorSystem": "System",
-    "level": "Level {level}"
+    "level": "Level {level}",
+    "deleteKeepsPublished": "What is already published stays on the platform.",
+    "deleteRemoveFirst": "To remove it there, use {actions} first.",
+    "deleteByHand": "Delete it yourself on {platforms}."
   },
   "postList": {
     "search": "Search title or caption",
@@ -3021,7 +3024,10 @@
       "source_removed": "the original post was removed",
       "plan_limit_reached": "the plan limit was reached"
     },
-    "xIdentical": "X may refuse, or show less of, a post with exactly the same text as an earlier one."
+    "xIdentical": "X may refuse, or show less of, a post with exactly the same text as an earlier one.",
+    "stopTitle": "Stop this recurring post for good?",
+    "stopKeepsPosts": "No more posts are created. Posts already created stay as they are, and scheduled ones still go out.",
+    "stopCancelsPosts": "No more posts are created, and those that have not gone out are cancelled."
   },
   "platformApps": {
     "ready": "Ready to connect",

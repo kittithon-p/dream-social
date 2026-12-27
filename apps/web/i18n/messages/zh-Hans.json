@@ -304,7 +304,10 @@
       "superseded": "已被新版本取代"
     },
     "actorSystem": "系统",
-    "level": "第 {level} 级"
+    "level": "第 {level} 级",
+    "deleteKeepsPublished": "已发布的内容仍会保留在平台上。",
+    "deleteRemoveFirst": "如需从平台上移除，请先使用{actions}。",
+    "deleteByHand": "{platforms} 上的内容需要您自行删除。"
   },
   "postList": {
     "search": "搜索标题或文案",
@@ -3021,7 +3024,10 @@
       "source_removed": "原帖子已删除",
       "plan_limit_reached": "已达到套餐上限"
     },
-    "xIdentical": "X 可能会拒绝或减少展示与之前文字完全相同的帖子。"
+    "xIdentical": "X 可能会拒绝或减少展示与之前文字完全相同的帖子。",
+    "stopTitle": "要永久停止此重复帖子吗？",
+    "stopKeepsPosts": "之后不再创建新帖子。已创建的帖子保持不变，已排期的帖子仍会发布。",
+    "stopCancelsPosts": "之后不再创建新帖子，尚未发布的帖子将被取消。"
   },
   "platformApps": {
     "ready": "可以连接",
