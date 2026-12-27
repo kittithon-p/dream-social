@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 
 import { capabilityMatrixSchema } from '@/lib/api/content-schemas'
 import { thDict } from './dicts'
-import { accountGate, canConnectProvider, capabilityGate, formatCapability, formatFor, groupByProvider, commentRefusedByServer, withoutFirstComment } from '@/lib/composer/capabilities'
+import { accountGate, canConnectProvider, capabilityGate, formatCapability, formatFor, groupByProvider, withoutFirstComment } from '@/lib/composer/capabilities'
 import { emptyComposerState, firstCommentFor } from '@/lib/composer/payload'
 import { composerProblems, unansweredProblems } from '@/lib/forms/content-schemas'
 
@@ -52,7 +52,8 @@ describe('first comment', () => {
   it('names the chosen platforms that cannot take one, and claims nothing before the matrix is known', () => {
     expect(withoutFirstComment(matrix, ['instagram', 'youtube', 'mock'], 'feed', thDict)).toEqual(['youtube'])
     expect(withoutFirstComment(matrix, [], 'feed', thDict)).toEqual([])
-    expect(withoutFirstComment(null, ['youtube'], 'feed', thDict)).toEqual([])
+    // LINE is known without the matrix, nothing is claimed about the others.
+    expect(withoutFirstComment(null, ['youtube', 'line_oa'], 'feed', thDict)).toEqual(['line_oa'])
   })
 
   it('counts only for the accounts that would get it', () => {
@@ -65,17 +66,6 @@ describe('first comment', () => {
     expect(firstCommentFor(everyone, facebook)).toBe('Details here')
     expect(firstCommentFor(everyone, line)).toBe('Own')
     expect(firstCommentFor({ ...everyone, overrides: { facebook: { first_comment: '  ' } } }, facebook)).toBe('Main')
-  })
-})
-
-describe('first comment without the matrix', () => {
-  const issue = { social_account_id: 'l', provider: 'line_oa', severity: 'error' as const, code: 'capability_not_supported', capability: 'first_comment', params: {}, message: '' }
-  const line = { social_account_id: 'l', provider: 'line_oa', issues: [issue] }
-
-  it("takes the platforms from the server's check, for accounts that are still chosen", () => {
-    expect(commentRefusedByServer([line, { ...line, social_account_id: 'l2' }], ['l', 'l2'])).toEqual(['line_oa'])
-    expect(commentRefusedByServer([line], [])).toEqual([])
-    expect(commentRefusedByServer([{ ...line, issues: [{ ...issue, severity: 'warning' }] }, { ...line, issues: [{ ...issue, capability: 'text' }] }], ['l'])).toEqual([])
   })
 })
 

@@ -38,7 +38,7 @@ import { buildContentInput, composerSignature, emptyComposerState, firstCommentF
 import { normalizeHashtags } from '@/lib/composer/render'
 import { formatDateTime, isBuddhistEraInput } from '@/lib/datetime'
 import { errorMessage } from '@/lib/errors'
-import { commentRefusedByServer, withoutFirstComment } from '@/lib/composer/capabilities'
+import { withoutFirstComment } from '@/lib/composer/capabilities'
 import { composerProblems, unansweredProblems } from '@/lib/forms/content-schemas'
 import { useDebouncedValue } from '@/lib/hooks/use-debounced-value'
 import { clearPrefill, readPrefill } from '@/lib/pages/prefill'
@@ -175,10 +175,10 @@ function ComposerForm({ initialDetail, onCreated }: { initialDetail: PostDetail 
     retry: false,
   })
   const linkPreview = useLinkPreview(view.linkUrl)
-  // Platforms without first comments. The saved destinations and the server's check stand in for accounts or a matrix that could not be read.
+  // Platforms without first comments. The saved destinations stand in for accounts that could not be read.
   const unread = (saved?.version.targets ?? []).filter((target) => view.accountIds.includes(target.social_account_id) && !accounts.some((account) => account.id === target.social_account_id))
-  const chosenProviders = [...providers, ...unread.map((target) => target.provider)]
-  const noComment = Array.from(new Set([...withoutFirstComment(capabilities.data?.matrix, chosenProviders, view.contentKind, dict), ...commentRefusedByServer(serverPreview.data?.targets ?? [], view.accountIds)]))
+  const chosenProviders = Array.from(new Set([...providers, ...unread.map((target) => target.provider)]))
+  const noComment = withoutFirstComment(capabilities.data?.matrix, chosenProviders, view.contentKind, dict)
 
   const accountNames = useMemo(() => {
     const map = new Map<string, string>()

@@ -1,6 +1,6 @@
 import type { Dictionary } from '@/lib/i18n'
 import { codeText } from '@/lib/i18n/server-text'
-import type { CapabilityMatrix, ContentKind, RenderedTarget, SocialAccount } from '@/lib/api/content-schemas'
+import type { CapabilityMatrix, ContentKind, SocialAccount } from '@/lib/api/content-schemas'
 
 /** Capability gating helpers (mirror social.CapabilityKey / FormatCapability and compose.checkCap). */
 
@@ -145,16 +145,13 @@ export function accountGate(account: Pick<SocialAccount, 'provider' | 'status' |
   return gates.find((gate) => gate.level === 'warning') ?? { level: 'ok', capability: gates[0]?.capability ?? '', reason: '' }
 }
 
-/** The chosen platforms that cannot take a first comment. Nothing is claimed while the matrix is unknown. */
-export function withoutFirstComment(matrix: CapabilityMatrix | null | undefined, providers: readonly string[], kind: ContentKind | string, dict: Dictionary): string[] {
-  if (!matrix) return []
-  return providers.filter((provider) => capabilityGate(matrix, provider, 'first_comment', formatFor(provider, kind), dict).level === 'blocked')
-}
+/** LINE messages have no comments at all, so this one is known even when the matrix could not be read. */
+const NEVER_COMMENTS = ['line_oa']
 
-/** The same, as the server's check of the post says it: used while the accounts or the matrix cannot be read. */
-export function commentRefusedByServer(targets: ReadonlyArray<Pick<RenderedTarget, 'social_account_id' | 'provider' | 'issues'>>, accountIds: readonly string[]): string[] {
-  const refused = targets.filter((target) => accountIds.includes(target.social_account_id) && target.issues.some((issue) => issue.capability === 'first_comment' && issue.severity === 'error'))
-  return Array.from(new Set(refused.map((target) => target.provider)))
+/** The chosen platforms that cannot take a first comment. */
+export function withoutFirstComment(matrix: CapabilityMatrix | null | undefined, providers: readonly string[], kind: ContentKind | string, dict: Dictionary): string[] {
+  if (!matrix) return providers.filter((provider) => NEVER_COMMENTS.includes(provider))
+  return providers.filter((provider) => capabilityGate(matrix, provider, 'first_comment', formatFor(provider, kind), dict).level === 'blocked')
 }
 
 export interface ProviderGroup<T> {
