@@ -1,11 +1,14 @@
 /**
  * A small ICU MessageFormat subset, so translation files stay plain JSON:
- * `{name}`, `{n, number}`, `{d, date}`, `{at, datetime}`, `{n, plural, =0 {…} one {…} other {…}}` (`#` is the number)
- * and `{x, select, a {…} other {…}}`. Apostrophes are ordinary characters. The server implements the same subset.
+ * `{name}`, `{n, number}`, `{d, date}`, `{at, datetime}`, `{from, time}` (HH:MM), `{n, plural, =0 {…} one {…} other
+ * {…}}` (`#` is the number) and `{x, select, a {…} other {…}}`. Apostrophes are ordinary characters. The server
+ * implements the same subset.
  */
+import { DATE_TIME_STYLES } from './date-styles'
+
 export type MessageNode =
   | string
-  | { arg: string; type: 'value' | 'number' | 'date' | 'datetime' }
+  | { arg: string; type: 'value' | 'number' | 'date' | 'datetime' | 'time' }
   | { arg: string; type: 'plural' | 'select'; cases: Record<string, MessageNode[]> }
   | { type: 'pound' }
 
@@ -62,7 +65,7 @@ export function parseMessage(source: string): MessageNode[] {
     }
     expect(',')
     const type = readUntil(',}{')
-    if (type === 'number' || type === 'date' || type === 'datetime') {
+    if (type === 'number' || type === 'date' || type === 'datetime' || type === 'time') {
       expect('}')
       return { arg, type }
     }
@@ -114,13 +117,13 @@ export function formatMessage(source: string, values: MessageValues, intl: strin
         if (value === undefined || value === null) return `{${node.arg}}`
         if (node.type === 'value') return String(value)
         if (node.type === 'number') return number(Number(value))
-        if (node.type === 'date' || node.type === 'datetime') {
-          const date = new Date(String(value))
+        if (node.type === 'date' || node.type === 'datetime' || node.type === 'time') {
+          const clock = node.type === 'time' && /^\d{2}:\d{2}$/.test(String(value))
+          const date = new Date(clock ? `2026-01-01T${String(value)}:00Z` : String(value))
           if (Number.isNaN(date.getTime())) return String(value)
-          // A plain date is a calendar day, not an instant: never shift it into another zone.
-          const zone = /^\d{4}-\d{2}-\d{2}$/.test(String(value)) ? 'UTC' : timeZone
-          const style: Intl.DateTimeFormatOptions = node.type === 'date' ? { dateStyle: 'medium' } : { dateStyle: 'medium', timeStyle: 'short' }
-          return new Intl.DateTimeFormat(intl, { ...style, timeZone: zone }).format(date)
+          // A plain date is a calendar day and HH:MM a wall-clock time, not instants: never shift them into another zone.
+          const zone = clock || /^\d{4}-\d{2}-\d{2}$/.test(String(value)) ? 'UTC' : timeZone
+          return new Intl.DateTimeFormat(intl, { ...DATE_TIME_STYLES[node.type], timeZone: zone }).format(date)
         }
         if (!('cases' in node)) return String(value)
         if (node.type === 'select') return render(node.cases[String(value)] ?? node.cases.other ?? [], pound)

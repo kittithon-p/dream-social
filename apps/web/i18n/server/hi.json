@@ -1,6 +1,8 @@
 {
-  "format.datetime": "{d}-{m}-{y} {hh}:{mm} ({zone})",
-  "format.date": "{d}-{m}-{y}",
+  "format.datetime": "{d} {mon} {y}, {hh}:{mm} ({zone})",
+  "format.date": "{d} {mon} {y}",
+  "format.time": "{hh}:{mm}",
+  "format.months": "जन॰|फ़र॰|मार्च|अप्रैल|मई|जून|जुल॰|अग॰|सित॰|अक्टू॰|नव॰|दिस॰",
   "reports.analytics.title": "पोस्ट प्रदर्शन रिपोर्ट",
   "reports.analytics.note_na": "N/A = प्लेटफ़ॉर्म यह मान नहीं बताता, या अवधि का कोई शुरुआती आँकड़ा नहीं (यह शून्य नहीं है)",
   "reports.analytics.note_simulated": "डेमो खातों का नकली डेटा, असली परिणाम नहीं",

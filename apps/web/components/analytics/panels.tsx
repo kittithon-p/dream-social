@@ -12,7 +12,7 @@ import { useI18n } from '@/components/providers/i18n-provider'
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select'
 import { analyticsApi, METRICS, type AnalyticsFilter, type Metric, type TimeSlot } from '@/lib/api/analytics'
 import { unreadable } from '@/lib/api/query-state'
-import { formatPlainDate } from '@/lib/datetime'
+import { formatClock, formatPlainDate } from '@/lib/datetime'
 import { intlLocale } from '@/lib/i18n'
 import { isWebLink } from '@/lib/pages/integrations'
 import { change, latestByAccount } from '@/lib/pages/analytics'
@@ -123,7 +123,7 @@ export function BestTimesPanel({ filter }: { filter: AnalyticsFilter }) {
   const query = useReport('best', filter, (ws) => analyticsApi.bestTimes(ws, filter))
   // 2023-12-31 was a Sunday, matching the API's weekday 0.
   const weekday = (day: number) => new Intl.DateTimeFormat(intlLocale(locale), { weekday: 'long', timeZone: 'UTC' }).format(new Date(Date.UTC(2023, 11, 31 + day)))
-  const hour = (value: number) => `${String(value % 24).padStart(2, '0')}:00`
+  const hour = (value: number) => formatClock(`${value % 24}:00`, locale)
   const label = (slot: TimeSlot) =>
     [slot.weekday === null ? '' : weekday(slot.weekday), slot.hour_from === null || slot.hour_to === null ? '' : `${hour(slot.hour_from)}–${hour(slot.hour_to)}`].filter(Boolean).join(' · ')
   const table = (title: string, slots: TimeSlot[]) =>
@@ -243,7 +243,7 @@ export function AccountsPanel({ filter }: { filter: AnalyticsFilter }) {
 }
 
 export function UsagePanel({ filter }: { filter: AnalyticsFilter }) {
-  const { dict } = useI18n()
+  const { dict, locale } = useI18n()
   const copy = dict.analyticsPage
   const numbers = useNumbers()
   const query = useReport('usage', filter, (ws) => analyticsApi.usage(ws, filter))
@@ -260,7 +260,7 @@ export function UsagePanel({ filter }: { filter: AnalyticsFilter }) {
                   <th scope="row">
                     <ProviderMark provider={line.provider} showLabel /> · <code className="font-mono text-xs">{line.operation}</code>
                   </th>
-                  <td className="tabular">{line.month}</td>
+                  <td className="whitespace-nowrap">{formatPlainDate(`${line.month}-01`, locale, 'month-year')}</td>
                   <td className="tabular">{numbers.count(line.units)}</td>
                   <td className="tabular">{numbers.usd(line.cost_usd)}</td>
                 </tr>

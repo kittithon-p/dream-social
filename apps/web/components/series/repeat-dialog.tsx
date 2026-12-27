@@ -13,6 +13,7 @@ import { useInvalidateContent } from '@/components/posts/use-content-invalidate'
 import { WeekdayPicker } from '@/components/schedule/weekdays'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { DateField, DateTimeField, TimeField } from '@/components/ui/date-field'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select'
@@ -119,8 +120,8 @@ function RepeatForm({ postId, onOpenChange, onCreated }: Props) {
       {kind === 'dates' ? (
         <div className="grid gap-2">
           {dates.map((value, index) => (
-            <div key={index} className="flex items-center gap-2">
-              <Input type="datetime-local" aria-label={t(copy.dateNumber, { number: index + 1 })} value={dateValue(value, index)} required onChange={(event) => setDates(dates.map((d, i) => (i === index ? event.target.value : d)))} />
+            <div key={index} className="flex items-start gap-2">
+              <DateTimeField className="flex-1" aria-label={t(copy.dateNumber, { number: index + 1 })} value={dateValue(value, index)} defaultTime="10:00" timeZone={timeZone} required onChange={(next) => setDates(dates.map((d, i) => (i === index ? next : d)))} />
               {dates.length > 1 ? <IconButton label={t(copy.removeDate, { number: index + 1 })} icon={Trash2} destructive onClick={() => setDates(dates.filter((_, i) => i !== index))} /> : null}
             </div>
           ))}
@@ -136,11 +137,11 @@ function RepeatForm({ postId, onOpenChange, onCreated }: Props) {
           <div className="grid gap-3 sm:grid-cols-3">
             <div className="grid gap-1.5">
               <Label htmlFor={`${id}-start`}>{copy.start}</Label>
-              <Input id={`${id}-start`} type="date" required value={startValue} onChange={(event) => setStart(event.target.value)} />
+              <DateField id={`${id}-start`} required timeZone={timeZone} value={startValue} onChange={setStart} />
             </div>
             <div className="grid gap-1.5">
               <Label htmlFor={`${id}-time`}>{dict.scheduleDialog.time}</Label>
-              <Input id={`${id}-time`} type="time" required value={time} onChange={(event) => setTime(event.target.value)} />
+              <TimeField id={`${id}-time`} value={time} onChange={setTime} />
             </div>
             <div className="grid gap-1.5">
               <Label htmlFor={`${id}-every`}>{copy.interval[kind]}</Label>
@@ -161,7 +162,7 @@ function RepeatForm({ postId, onOpenChange, onCreated }: Props) {
               {endBy === 'count' ? (
                 <Input id={`${id}-limit`} type="number" min={1} max={100} required value={count} onChange={(event) => setCount(Number(event.target.value))} />
               ) : (
-                <Input id={`${id}-limit`} type="date" required value={until} onChange={(event) => setUntil(event.target.value)} />
+                <DateField id={`${id}-limit`} required timeZone={timeZone} value={until} onChange={setUntil} />
               )}
             </div>
           </div>

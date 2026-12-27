@@ -13,13 +13,13 @@ import { ErrorState, LoadingState } from '@/components/common/states'
 import { useI18n } from '@/components/providers/i18n-provider'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
+import { TimeField } from '@/components/ui/date-field'
 import { Label } from '@/components/ui/label'
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select'
 import { useSocialAccounts } from '@/lib/api/content-hooks'
 import { postingScheduleApi, postingScheduleKey, usePostingSchedule, type PostingPeriods, type PostingSchedule, type SlotInput } from '@/lib/api/posting-schedule'
 import { unreadable } from '@/lib/api/query-state'
-import { formatDateTime } from '@/lib/datetime'
+import { formatClock, formatDateTime } from '@/lib/datetime'
 import { errorMessage } from '@/lib/errors'
 import { focusFirstInvalid } from '@/lib/forms/focus-invalid'
 
@@ -114,7 +114,7 @@ function Periods({ workspaceId, brandId, data, canManage }: PartProps) {
 }
 
 function Slots({ workspaceId, brandId, data, canManage }: PartProps) {
-  const { dict, t } = useI18n()
+  const { dict, t, locale } = useI18n()
   const copy = dict.postingSchedule
   const names = useWeekdayNames()
   const id = useId()
@@ -144,7 +144,7 @@ function Slots({ workspaceId, brandId, data, canManage }: PartProps) {
       ) : (
         <ul className="divide-y divide-border rounded-md border border-border bg-card">
           {data.slots.map((slot) => {
-            const label = `${names[slot.weekday]} ${slot.time}`
+            const label = `${names[slot.weekday]} ${formatClock(slot.time, locale)}`
             return (
               <li key={slot.id} className="flex items-center gap-3 px-3 py-1.5 text-sm">
                 <span className="flex-1">
@@ -176,7 +176,7 @@ function Slots({ workspaceId, brandId, data, canManage }: PartProps) {
           <div className="flex flex-wrap items-end gap-3">
             <div className="grid gap-1.5">
               <Label htmlFor={`${id}-time`}>{copy.time}</Label>
-              <Input id={`${id}-time`} type="time" value={time} onChange={(event) => setTime(event.target.value)} required />
+              <TimeField id={`${id}-time`} value={time} onChange={setTime} />
             </div>
             <div className="grid gap-1.5">
               <Label htmlFor={`${id}-account`}>{copy.account}</Label>

@@ -36,12 +36,16 @@ export function missingFields(provider: DirectProvider, values: Record<string, s
 /** What the person said about a page that may be one connected earlier. */
 export type SameAnswer = 'same' | 'separate'
 
-/** One chosen page as the finish request takes it, or null while the question about it is still open. */
+/** The most accounts the API connects in one request. */
+export const MAX_CONNECT = 50
+
+/** One chosen page as the finish request takes it, or null while its brand or the question about it is still open. */
 export function finishEntry(
   candidate: { external_account_id: string; possibly_same_as: { account_id: string } | null },
-  brandId: string,
+  brandId: string | null,
   answer: SameAnswer | undefined,
 ) {
+  if (brandId === null) return null
   const entry = { external_account_id: candidate.external_account_id, brand_id: brandId }
   if (!candidate.possibly_same_as) return entry
   if (answer === 'same') return { ...entry, replaces_account_id: candidate.possibly_same_as.account_id }

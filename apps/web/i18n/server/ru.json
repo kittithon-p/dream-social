@@ -1,6 +1,8 @@
 {
-  "format.datetime": "{d}.{m}.{y} {hh}:{mm} ({zone})",
-  "format.date": "{d}.{m}.{y}",
+  "format.datetime": "{d} {mon} {y} г., {hh}:{mm} ({zone})",
+  "format.date": "{d} {mon} {y} г.",
+  "format.time": "{hh}:{mm}",
+  "format.months": "янв.|февр.|мар.|апр.|мая|июн.|июл.|авг.|сент.|окт.|нояб.|дек.",
   "reports.analytics.title": "Отчёт об эффективности постов",
   "reports.analytics.note_na": "N/A — платформа не сообщает это значение или нет начальной цифры за период (это не ноль)",
   "reports.analytics.note_simulated": "ИМИТАЦИЯ: данные тестовых аккаунтов, а не настоящие результаты",

@@ -1,6 +1,8 @@
 {
-  "format.datetime": "{y}년 {m}월 {d}일 {hh}:{mm} ({zone})",
-  "format.date": "{y}년 {m}월 {d}일",
+  "format.datetime": "{y}년 {mon} {d}일 {hh}:{mm} ({zone})",
+  "format.date": "{y}년 {mon} {d}일",
+  "format.time": "{hh}:{mm}",
+  "format.months": "1월|2월|3월|4월|5월|6월|7월|8월|9월|10월|11월|12월",
   "reports.analytics.title": "게시물 성과 보고서",
   "reports.analytics.note_na": "N/A = 플랫폼이 이 값을 제공하지 않거나 기간의 시작 수치가 없음(0이 아님)",
   "reports.analytics.note_simulated": "모의 계정의 가상(SIMULATED) 데이터이며 실제 결과가 아닙니다",

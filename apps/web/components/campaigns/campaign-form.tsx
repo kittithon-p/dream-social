@@ -4,14 +4,14 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Loader2 } from 'lucide-react'
 import { useMemo, useState } from 'react'
-import { useForm, useWatch } from 'react-hook-form'
+import { Controller, useForm } from 'react-hook-form'
 import { toast } from 'sonner'
 
 import { useApp } from '@/components/app/app-context'
-import { DateEraHint } from '@/components/common/date-era-hint'
 import { Field, FormError } from '@/components/common/field'
 import { useI18n } from '@/components/providers/i18n-provider'
 import { Button } from '@/components/ui/button'
+import { DateField } from '@/components/ui/date-field'
 import { Input } from '@/components/ui/input'
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select'
 import { Textarea } from '@/components/ui/textarea'
@@ -43,7 +43,6 @@ export function CampaignForm({ campaign, onDone }: { campaign: Campaign | null; 
     },
   })
   const errors = formState.errors
-  const [startsOn, endsOn] = useWatch({ control: formControl, name: ['starts_on', 'ends_on'] })
 
   const save = useMutation({
     mutationFn: (values: CampaignFormValues) => {
@@ -99,11 +98,11 @@ export function CampaignForm({ campaign, onDone }: { campaign: Campaign | null; 
         {(control) => <Textarea {...control} {...register('description')} />}
       </Field>
       <div className="grid gap-4 sm:grid-cols-2">
-        <Field label={fields.startsOn} error={errors.starts_on?.message} hint={<DateEraHint value={startsOn} />} optional>
-          {(control) => <Input type="date" {...control} {...register('starts_on')} />}
+        <Field label={fields.startsOn} error={errors.starts_on?.message} optional>
+          {(control) => <Controller control={formControl} name="starts_on" render={({ field }) => <DateField {...control} value={field.value} onChange={field.onChange} />} />}
         </Field>
-        <Field label={fields.endsOn} error={errors.ends_on?.message} hint={<DateEraHint value={endsOn} />} optional>
-          {(control) => <Input type="date" {...control} {...register('ends_on')} />}
+        <Field label={fields.endsOn} error={errors.ends_on?.message} optional>
+          {(control) => <Controller control={formControl} name="ends_on" render={({ field }) => <DateField {...control} value={field.value} onChange={field.onChange} />} />}
         </Field>
         <Field label={fields.status}>
           {(control) => (

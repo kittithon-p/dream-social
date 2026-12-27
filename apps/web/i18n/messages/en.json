@@ -42,7 +42,7 @@
     "duplicate_content": "The same content was posted on this account within the last {days, plural, one {# day} other {# days}}.",
     "returned_after_pause": "Returned to draft after a pause.",
     "content_expired": "The content expires before the publish time.",
-    "blackout": "The time is inside a no-posting window, {from}–{to} ({zone}).",
+    "blackout": "The time is inside a no-posting window, {from, time}–{to, time} ({zone}).",
     "holiday": "{date, date} is a no-posting holiday for this account.",
     "in_past": "The selected time is in the past.",
     "account_paused": "This account’s queue is paused.",
@@ -199,6 +199,7 @@
     "needsSave": "Save your changes before scheduling.",
     "saved": "Draft saved",
     "created": "Draft created",
+    "changesSaved": "Changes saved",
     "submitted": "Submitted for approval",
     "autoApproved": "Auto-approved by the brand policy; ready to schedule.",
     "approvalReset": "New version saved and resubmitted for approval automatically.",
@@ -681,6 +682,7 @@
     "exchanging": "Confirming with {platform}…",
     "pickTitle": "Choose accounts to connect",
     "pickBody": "Pick the pages or accounts {app} should manage. They start in validate-only mode.",
+    "limit": "Up to {count} accounts at a time. Connect the rest in another round.",
     "alreadyConnected": "Connected (will reconnect)",
     "noCandidates": "No connectable accounts were found. Check the permissions granted on the platform.",
     "finish": "Connect {count, plural, one {# account} other {# accounts}}",
@@ -769,7 +771,11 @@
   },
   "dates": {
     "buddhistYear": "This field uses the Gregorian year (for example 2026), not the Buddhist year.",
-    "eraHint": "Gregorian year: {date}"
+    "eraHint": "Gregorian year: {date}",
+    "placeholder": "Pick a date",
+    "previousMonth": "Previous month",
+    "nextMonth": "Next month",
+    "clear": "Clear"
   },
   "brandColor": {
     "shared": "{brands} already uses this colour. Pick another so the calendar can tell them apart."

@@ -129,7 +129,8 @@ func (n *Notifier) digest(ctx context.Context, q *store.Queries, d store.DigestC
 			if title == "" {
 				title, _ = locales.T(lang, "notify.untitled", nil, "")
 			}
-			lines = append(lines, "• "+p.ScheduledAt.In(zone).Format("15:04")+" · "+names[p.BrandID]+" · "+clip(title, 80))
+			at, _ := locales.Format(lang, "{at, time}", map[string]any{"at": p.ScheduledAt}, zone.String())
+			lines = append(lines, "• "+at+" · "+names[p.BrandID]+" · "+clip(title, 80))
 		}
 		if more := posts[0].Total - int64(len(posts)); more > 0 {
 			lines = append(lines, say("more", map[string]any{"count": more}))

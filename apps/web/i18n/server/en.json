@@ -1,6 +1,8 @@
 {
-  "format.datetime": "{y}-{m}-{d} {hh}:{mm} ({zone})",
-  "format.date": "{y}-{m}-{d}",
+  "format.datetime": "{d} {mon} {y}, {hh}:{mm} ({zone})",
+  "format.date": "{d} {mon} {y}",
+  "format.time": "{hh}:{mm}",
+  "format.months": "Jan|Feb|Mar|Apr|May|Jun|Jul|Aug|Sept|Oct|Nov|Dec",
   "reports.analytics.title": "Post performance report",
   "reports.analytics.note_na": "N/A = the platform does not report this value, or there is no starting figure for the period (it is not zero)",
   "reports.analytics.note_simulated": "SIMULATED data from mock accounts, not real results",

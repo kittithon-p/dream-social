@@ -6,10 +6,10 @@ import { useId, useState } from 'react'
 import { IconButton } from '@/components/common/icon-button'
 import { useI18n } from '@/components/providers/i18n-provider'
 import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
+import { DateField, TimeField } from '@/components/ui/date-field'
 import { Label } from '@/components/ui/label'
 import type { Blackout, PostingPeriods } from '@/lib/api/posting-schedule'
-import { formatDateTime } from '@/lib/datetime'
+import { formatClock, formatPlainDate } from '@/lib/datetime'
 
 import { useWeekdayNames, WeekdayPicker } from './weekdays'
 
@@ -23,8 +23,8 @@ export function PeriodsEditor({ value, onChange, readOnly = false }: { value: Po
   const [day, setDay] = useState('')
 
   const describe = (b: Blackout) =>
-    `${b.weekday.length === 0 ? copy.everyDay : b.weekday.map((d) => names[d]).join(', ')} · ${b.from === b.to ? copy.allDay : `${b.from}–${b.to}`}`
-  const date = (d: string) => formatDateTime(`${d}T12:00:00Z`, { locale, timeZone: 'UTC', style: 'date' })
+    `${b.weekday.length === 0 ? copy.everyDay : b.weekday.map((d) => names[d]).join(', ')} · ${b.from === b.to ? copy.allDay : `${formatClock(b.from, locale)}–${formatClock(b.to, locale)}`}`
+  const date = (d: string) => formatPlainDate(d, locale)
 
   return (
     <div className="grid gap-6">
@@ -50,11 +50,11 @@ export function PeriodsEditor({ value, onChange, readOnly = false }: { value: Po
             <div className="flex flex-wrap items-end gap-3">
               <div className="grid gap-1.5">
                 <Label htmlFor={`${id}-from`}>{copy.from}</Label>
-                <Input id={`${id}-from`} type="time" value={draft.from} onChange={(event) => setDraft({ ...draft, from: event.target.value })} />
+                <TimeField id={`${id}-from`} value={draft.from} onChange={(from) => setDraft({ ...draft, from })} />
               </div>
               <div className="grid gap-1.5">
                 <Label htmlFor={`${id}-to`}>{copy.to}</Label>
-                <Input id={`${id}-to`} type="time" value={draft.to} onChange={(event) => setDraft({ ...draft, to: event.target.value })} />
+                <TimeField id={`${id}-to`} value={draft.to} onChange={(to) => setDraft({ ...draft, to })} />
               </div>
               <Button type="button" variant="outline" size="sm" disabled={!draft.from || !draft.to} onClick={() => onChange({ ...value, blackouts: [...value.blackouts, draft] })}>
                 <Plus aria-hidden />
@@ -83,7 +83,7 @@ export function PeriodsEditor({ value, onChange, readOnly = false }: { value: Po
           <div className="flex flex-wrap items-end gap-3">
             <div className="grid gap-1.5">
               <Label htmlFor={`${id}-day`}>{copy.holidayDate}</Label>
-              <Input id={`${id}-day`} type="date" value={day} onChange={(event) => setDay(event.target.value)} />
+              <DateField id={`${id}-day`} className="w-56" value={day} onChange={setDay} />
             </div>
             <Button
               type="button"

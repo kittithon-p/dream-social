@@ -165,6 +165,7 @@ function ReviewContent({ request, detail, onClose }: { request: ApprovalRequest;
         <h3 id="review-preview" className="font-semibold">
           {dict.approvalsPage.renderedPreview}
         </h3>
+        <RefreshFailed query={preview} />
         {preview.isPending ? (
           <LoadingState rows={2} />
         ) : unreadable(preview) ? (

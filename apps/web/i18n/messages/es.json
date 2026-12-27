@@ -42,7 +42,7 @@
     "duplicate_content": "En los últimos {days, plural, one {# día} other {# días}} ya se publicó el mismo contenido en esta cuenta.",
     "returned_after_pause": "Devuelta a borrador tras una pausa.",
     "content_expired": "El contenido caduca antes de la hora de publicación.",
-    "blackout": "La hora cae en un periodo sin publicaciones, {from}–{to} ({zone}).",
+    "blackout": "La hora cae en un periodo sin publicaciones, {from, time}–{to, time} ({zone}).",
     "holiday": "El {date, date} es festivo sin publicaciones para esta cuenta.",
     "in_past": "La hora elegida ya ha pasado.",
     "account_paused": "La cola de esta cuenta está en pausa.",
@@ -199,6 +199,7 @@
     "needsSave": "Guarda los cambios antes de programar.",
     "saved": "Borrador guardado",
     "created": "Borrador creado",
+    "changesSaved": "Cambios guardados",
     "submitted": "Enviada a revisión",
     "autoApproved": "Aprobada automáticamente por la política de la marca; ya se puede programar.",
     "approvalReset": "Versión nueva guardada y reenviada a revisión automáticamente.",
@@ -681,6 +682,7 @@
     "exchanging": "Confirmando con {platform}…",
     "pickTitle": "Elige las cuentas que quieres conectar",
     "pickBody": "Elige las páginas o cuentas que gestionará {app}. Empiezan en modo «solo comprobar».",
+    "limit": "Hasta {count} cuentas a la vez. Conecta las demás en otra ronda.",
     "alreadyConnected": "Conectada (se volverá a conectar)",
     "noCandidates": "No se encontraron cuentas que conectar. Revisa los permisos concedidos en la plataforma.",
     "finish": "Conectar {count, plural, one {# cuenta} other {# cuentas}}",
@@ -769,7 +771,11 @@
   },
   "dates": {
     "buddhistYear": "Este campo usa el año gregoriano (por ejemplo 2026), no el budista.",
-    "eraHint": "Año gregoriano: {date}"
+    "eraHint": "Año gregoriano: {date}",
+    "placeholder": "Elige una fecha",
+    "previousMonth": "Mes anterior",
+    "nextMonth": "Mes siguiente",
+    "clear": "Borrar"
   },
   "brandColor": {
     "shared": "{brands} ya usa este color. Elige otro para distinguirlas en el calendario."

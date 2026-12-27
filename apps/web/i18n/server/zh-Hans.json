@@ -1,6 +1,8 @@
 {
-  "format.datetime": "{y}-{m}-{d} {hh}:{mm}（{zone}）",
-  "format.date": "{y}-{m}-{d}",
+  "format.datetime": "{y}年{m}月{d}日 {hh}:{mm}（{zone}）",
+  "format.date": "{y}年{m}月{d}日",
+  "format.time": "{hh}:{mm}",
+  "format.months": "",
   "reports.analytics.title": "帖子表现报告",
   "reports.analytics.note_na": "N/A = 平台不提供该数值，或该时段没有起始数据（不等于零）",
   "reports.analytics.note_simulated": "来自模拟账号的模拟（SIMULATED）数据，并非真实结果",

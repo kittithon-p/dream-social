@@ -16,7 +16,7 @@ import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select'
 import { EMAIL_CHOICES, noticesApi, type EmailChoice, type NotificationPreferences } from '@/lib/api/notifications'
 import { unreadable } from '@/lib/api/query-state'
 import { errorMessage } from '@/lib/errors'
-import { intlLocale } from '@/lib/i18n'
+import { formatClock } from '@/lib/datetime'
 import { editedPreferences, NO_EDITS, remainingEdits, withoutPutBack, type PreferenceEdits } from '@/lib/pages/notification-preferences'
 
 const preferencesKey = (workspaceId: string) => ['workspaces', workspaceId, 'notification-preferences'] as const
@@ -58,7 +58,7 @@ function Preferences({ saved }: { saved: NotificationPreferences }) {
   const set = (kind: string, patch: { in_app?: boolean; email?: EmailChoice }) => edit((current) => ({ ...current, kinds: { ...current.kinds, [kind]: { ...current.kinds[kind], ...patch } } }))
   const setDigest = (patch: { enabled?: boolean; hour?: number }) => edit((current) => ({ ...current, digest: { ...current.digest, ...patch } }))
   // The hours of a day, written as this language writes a time.
-  const hourName = (hour: number) => new Intl.DateTimeFormat(intlLocale(locale), { hour: '2-digit', minute: '2-digit', timeZone: 'UTC' }).format(new Date(Date.UTC(2026, 0, 1, hour)))
+  const hourName = (hour: number) => formatClock(`${hour}:00`, locale)
 
   return (
     <form

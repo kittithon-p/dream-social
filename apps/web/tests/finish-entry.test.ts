@@ -10,6 +10,11 @@ describe('finishEntry', () => {
     expect(finishEntry(page, 'b1', undefined)).toEqual({ external_account_id: '1', brand_id: 'b1' })
   })
 
+  it('waits for another brand when the first one is archived or closed to the person', () => {
+    expect(finishEntry(page, null, undefined)).toBeNull()
+    expect(finishEntry(maybe, null, 'same')).toBeNull()
+  })
+
   it('waits for an answer about a page that may be one connected earlier', () => {
     expect(finishEntry(maybe, 'b1', undefined)).toBeNull()
     expect(finishEntry(maybe, 'b1', 'same')).toEqual({ external_account_id: '2', brand_id: 'b1', replaces_account_id: 'a1' })

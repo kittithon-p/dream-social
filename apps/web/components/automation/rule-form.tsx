@@ -10,6 +10,7 @@ import { useApp } from '@/components/app/app-context'
 import { Field, FormError } from '@/components/common/field'
 import { useI18n } from '@/components/providers/i18n-provider'
 import { Button } from '@/components/ui/button'
+import { DateField, TimeField } from '@/components/ui/date-field'
 import { Input } from '@/components/ui/input'
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select'
 import { Textarea } from '@/components/ui/textarea'
@@ -109,7 +110,7 @@ export function RuleForm({ rule, onDone, onSecret }: { rule: Automation | null; 
       {draft.trigger === 'scheduled_time' ? (
         <>
           <Field label={copy.time} hint={copy.timeHint} error={errors.time}>
-            {(control) => <Input {...control} type="time" value={draft.time} onChange={(event) => patch({ time: event.target.value })} />}
+            {(control) => <TimeField {...control} value={draft.time} onChange={(time) => patch({ time })} />}
           </Field>
           <fieldset className="flex flex-wrap gap-3 text-sm">
             <legend className="mb-1 text-sm font-medium">{copy.weekdays}</legend>
@@ -175,11 +176,15 @@ export function RuleForm({ rule, onDone, onSecret }: { rule: Automation | null; 
                     </NativeSelectOption>
                   ))}
                 </NativeSelect>
+              ) : condition.field === 'time' ? (
+                <TimeField aria-label={copy.value} {...marked(`condition.${index}`)} value={condition.value ?? ''} onChange={(value) => setCondition(index, { ...condition, value })} />
+              ) : condition.field === 'date' ? (
+                <DateField aria-label={copy.value} {...marked(`condition.${index}`)} value={condition.value ?? ''} onChange={(value) => setCondition(index, { ...condition, value })} />
               ) : (
                 <Input
                   aria-label={copy.value}
                   {...marked(`condition.${index}`)}
-                  type={condition.field === 'time' ? 'time' : condition.field === 'date' ? 'date' : condition.field === 'budget_remaining' ? 'number' : 'text'}
+                  type={condition.field === 'budget_remaining' ? 'number' : 'text'}
                   step={condition.field === 'budget_remaining' ? 'any' : undefined}
                   value={condition.value}
                   onChange={(event) => setCondition(index, { ...condition, value: event.target.value })}

@@ -55,7 +55,7 @@ func T(locale, key string, params map[string]any, zone string) (string, bool) {
 }
 
 // Format fills an ICU-style message: {name}, {n, plural, =0 {..} one {..} other {# ..}}, {x, select, a {..}
-// other {..}}, {n, number}, {at, datetime} and {d, date}. Apostrophes have no special meaning.
+// other {..}}, {n, number}, {at, datetime}, {d, date} and {at, time}. Apostrophes have no special meaning.
 func Format(locale, msg string, params map[string]any, zone string) (string, bool) {
 	// Every text may name the product as {app}.
 	if _, ok := params["app"]; !ok && strings.Contains(msg, "{app}") {
@@ -133,7 +133,7 @@ func (f formatter) argument(body, hash string) (string, bool) {
 			return "", false
 		}
 		return f.number(n), true
-	case "date", "datetime":
+	case "date", "datetime", "time":
 		return f.date(v, strings.TrimSpace(kind))
 	case "select":
 		s, ok := text(v)
@@ -240,7 +240,8 @@ func text(v any) (string, bool) {
 	return "", false
 }
 
-// date writes a time (or RFC 3339 text) with the language's numeric layout, in the reader's zone (UTC when unknown).
+// date writes a time (or RFC 3339 text) with the language's layout, in the reader's zone (UTC when unknown). The
+// layouts are those of the web pages; tests/date-formats.test.ts of apps/web compares the two.
 func (f formatter) date(v any, kind string) (string, bool) {
 	var t time.Time
 	switch x := v.(type) {
@@ -252,8 +253,9 @@ func (f formatter) date(v any, kind string) (string, bool) {
 		}
 		t = *x
 	case string:
-		if day, err := time.Parse(time.DateOnly, x); err == nil && kind == "date" {
-			t = day // a calendar date has no time zone to convert
+		plain := map[string]string{"date": time.DateOnly, "time": "15:04"}[kind]
+		if day, err := time.Parse(plain, x); err == nil && plain != "" {
+			t = day // a calendar date or a wall-clock time has no time zone to convert
 			f.zone = "UTC"
 			break
 		}
@@ -270,15 +272,20 @@ func (f formatter) date(v any, kind string) (string, bool) {
 		loc = time.UTC
 	}
 	t = t.In(loc)
-	layout, ok := catalogue(f.locale)["format."+kind]
-	if !ok {
-		layout = catalogue(Default)["format."+kind]
+	layouts := catalogue(f.locale)
+	if layouts["format."+kind] == "" {
+		layouts = catalogue(Default)
+	}
+	month := strconv.Itoa(int(t.Month()))
+	name := month
+	if names := strings.Split(layouts["format.months"], "|"); len(names) == 12 {
+		name = names[t.Month()-1]
 	}
 	year := t.Year()
 	if l, found := get(f.locale); found && strings.Contains(l.Intl, "ca-buddhist") {
 		year += 543
 	}
 	two := func(n int) string { return fmt.Sprintf("%02d", n) }
-	return strings.NewReplacer("{y}", strconv.Itoa(year), "{m}", two(int(t.Month())), "{d}", two(t.Day()), "{hh}", two(t.Hour()),
-		"{mm}", two(t.Minute()), "{zone}", loc.String()).Replace(layout), true
+	return strings.NewReplacer("{y}", strconv.Itoa(year), "{m}", month, "{mon}", name, "{d}", strconv.Itoa(t.Day()), "{hh}", two(t.Hour()),
+		"{mm}", two(t.Minute()), "{zone}", loc.String()).Replace(layouts["format."+kind]), true
 }

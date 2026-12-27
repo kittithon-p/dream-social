@@ -42,7 +42,7 @@
     "duplicate_content": "O mesmo conteúdo foi publicado nesta conta nos últimos {days, plural, one {# dia} other {# dias}}.",
     "returned_after_pause": "Voltou para rascunho após uma pausa.",
     "content_expired": "O conteúdo expira antes do horário de publicação.",
-    "blackout": "O horário está dentro de um período sem publicações, {from}–{to} ({zone}).",
+    "blackout": "O horário está dentro de um período sem publicações, {from, time}–{to, time} ({zone}).",
     "holiday": "{date, date} é um feriado sem publicações para esta conta.",
     "in_past": "O horário escolhido já passou.",
     "account_paused": "A fila desta conta está pausada.",
@@ -199,6 +199,7 @@
     "needsSave": "Salve as alterações antes de agendar.",
     "saved": "Rascunho salvo",
     "created": "Rascunho criado",
+    "changesSaved": "Alterações salvas",
     "submitted": "Enviada para aprovação",
     "autoApproved": "Aprovada automaticamente pela política da marca; já pode agendar.",
     "approvalReset": "Nova versão salva e reenviada para aprovação automaticamente.",
@@ -681,6 +682,7 @@
     "exchanging": "Confirmando com {platform}…",
     "pickTitle": "Escolha as contas a conectar",
     "pickBody": "Escolha as páginas ou contas que o {app} vai gerenciar. Elas começam em modo somente validação.",
+    "limit": "Até {count} contas por vez. Conecte as demais em outra rodada.",
     "alreadyConnected": "Conectada (será reconectada)",
     "noCandidates": "Nenhuma conta disponível para conectar. Confira as permissões concedidas na plataforma.",
     "finish": "Conectar {count, plural, one {# conta} other {# contas}}",
@@ -769,7 +771,11 @@
   },
   "dates": {
     "buddhistYear": "Este campo usa o ano gregoriano (por exemplo, 2026), não o budista.",
-    "eraHint": "Ano gregoriano: {date}"
+    "eraHint": "Ano gregoriano: {date}",
+    "placeholder": "Escolha uma data",
+    "previousMonth": "Mês anterior",
+    "nextMonth": "Próximo mês",
+    "clear": "Limpar"
   },
   "brandColor": {
     "shared": "{brands} já usa esta cor. Escolha outra para o calendário diferenciar."

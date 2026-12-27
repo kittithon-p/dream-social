@@ -1,4 +1,7 @@
 import { intlLocale, type AppLocale } from '@/lib/i18n'
+import { DATE_TIME_STYLES, type DateTimeStyle } from '@/lib/i18n/date-styles'
+
+export type { DateTimeStyle } from '@/lib/i18n/date-styles'
 
 export const DEFAULT_TIMEZONE = 'Asia/Bangkok'
 
@@ -35,17 +38,6 @@ function toDate(value: string | Date): Date | null {
   return Number.isNaN(date.getTime()) ? null : date
 }
 
-export type DateTimeStyle = 'datetime' | 'date' | 'time' | 'long-date' | 'weekday-date' | 'month-year'
-
-const STYLE_OPTIONS: Record<DateTimeStyle, Intl.DateTimeFormatOptions> = {
-  datetime: { day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit', hourCycle: 'h23' },
-  date: { day: 'numeric', month: 'short', year: 'numeric' },
-  time: { hour: '2-digit', minute: '2-digit', hourCycle: 'h23' },
-  'long-date': { day: 'numeric', month: 'long', year: 'numeric' },
-  'weekday-date': { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' },
-  'month-year': { month: 'long', year: 'numeric' },
-}
-
 /**
  * Formats an RFC 3339 UTC timestamp in the viewer's IANA time zone.
  * Returns '—' for empty or unparsable input so tables never show 'Invalid Date'.
@@ -57,7 +49,33 @@ export function formatDateTime(
   if (value === null || value === undefined || value === '') return '—'
   const date = toDate(value)
   if (!date) return '—'
-  return formatter(options.locale, options.timeZone, STYLE_OPTIONS[options.style ?? 'datetime']).format(date)
+  const text = formatter(options.locale, options.timeZone, DATE_TIME_STYLES[options.style ?? 'datetime']).format(date)
+  return options.style === 'month-year' ? asHeading(text, options.locale) : text
+}
+
+/** A month standing alone is a heading, and starts with a capital where the language has them (Diciembre de 2026). */
+export function asHeading(text: string, locale: AppLocale): string {
+  return text.charAt(0).toLocaleUpperCase(intlLocale(locale)) + text.slice(1)
+}
+
+/** A wall-clock time (HH:MM, no zone) as the language writes it: 22:00, in Indonesian 22.00. */
+export function formatClock(value: string, locale: AppLocale): string {
+  const match = /^(\d{1,2}):(\d{2})/.exec(value)
+  if (!match) return value
+  return formatDateTime(new Date(Date.UTC(2026, 0, 1, Number(match[1]), Number(match[2]))), { locale, timeZone: 'UTC', style: 'time' })
+}
+
+/** Two calendar days (YYYY-MM-DD) as one range: 28 Dec 2026 – 3 Jan 2027. */
+export function formatPlainRange(from: string, to: string, locale: AppLocale): string {
+  const [start, end] = [new Date(`${from}T00:00:00Z`), new Date(`${to}T00:00:00Z`)]
+  if (from === to) return formatPlainDate(from, locale)
+  const format = formatter(locale, 'UTC', DATE_TIME_STYLES.date)
+  const parts = format.formatRangeToParts(start, end)
+  const text = parts.map((part) => part.value).join('')
+  // Chinese and Japanese ranges over a month's end come out as 2026/12/28, unlike every other date on the page.
+  if (!/\d\/\d/.test(text)) return text
+  const separator = parts.find((part) => part.source === 'shared' && part.type === 'literal')?.value ?? ' – '
+  return format.format(start) + separator + format.format(end)
 }
 
 /** Machine-readable value for <time dateTime>. */
@@ -127,14 +145,18 @@ export interface MonthCell {
 /** Grid of the month containing `now` in `timeZone` (for the mini calendar); weeks start on `firstDay` (0 = Sunday). */
 export function monthGrid(now: Date, timeZone: string, firstDay = 1): { year: number; month: number; cells: MonthCell[] } {
   const today = zonedDateParts(now, timeZone)
-  const firstWeekday = new Date(Date.UTC(today.year, today.month - 1, 1)).getUTCDay()
-  const daysInMonth = new Date(Date.UTC(today.year, today.month, 0)).getUTCDate()
+  return { year: today.year, month: today.month, cells: monthDays(today.year, today.month, firstDay).map((day) => ({ day, isToday: day === today.day })) }
+}
+
+/** The days of a month (1-12) in full weeks starting on `firstDay`; null pads the first and the last week. */
+export function monthDays(year: number, month: number, firstDay: number): (number | null)[] {
+  const firstWeekday = new Date(Date.UTC(year, month - 1, 1)).getUTCDay()
+  const daysInMonth = new Date(Date.UTC(year, month, 0)).getUTCDate()
   const leading = (firstWeekday - firstDay + 7) % 7
-  const cells: MonthCell[] = []
-  for (let i = 0; i < leading; i += 1) cells.push({ day: null, isToday: false })
-  for (let day = 1; day <= daysInMonth; day += 1) cells.push({ day, isToday: day === today.day })
-  while (cells.length % 7 !== 0) cells.push({ day: null, isToday: false })
-  return { year: today.year, month: today.month, cells }
+  return Array.from({ length: Math.ceil((leading + daysInMonth) / 7) * 7 }, (_, index) => {
+    const day = index - leading + 1
+    return day >= 1 && day <= daysInMonth ? day : null
+  })
 }
 
 let timeZoneList: string[] | null = null

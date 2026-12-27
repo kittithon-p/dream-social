@@ -42,7 +42,7 @@
     "duplicate_content": "Konten yang sama sudah diposting di akun ini dalam {days, plural, other {# hari}} terakhir.",
     "returned_after_pause": "Dikembalikan ke draf setelah jeda.",
     "content_expired": "Konten kedaluwarsa sebelum waktu terbit.",
-    "blackout": "Waktu ini berada dalam jendela larangan posting, {from}–{to} ({zone}).",
+    "blackout": "Waktu ini berada dalam jendela larangan posting, {from, time}–{to, time} ({zone}).",
     "holiday": "{date, date} adalah hari libur tanpa posting untuk akun ini.",
     "in_past": "Waktu yang dipilih sudah lewat.",
     "account_paused": "Antrean akun ini sedang dijeda.",
@@ -199,6 +199,7 @@
     "needsSave": "Simpan perubahan sebelum menjadwalkan.",
     "saved": "Draf disimpan",
     "created": "Draf dibuat",
+    "changesSaved": "Perubahan disimpan",
     "submitted": "Diajukan untuk persetujuan",
     "autoApproved": "Disetujui otomatis oleh kebijakan merek; siap dijadwalkan.",
     "approvalReset": "Versi baru disimpan dan otomatis diajukan ulang untuk persetujuan.",
@@ -681,6 +682,7 @@
     "exchanging": "Mengonfirmasi dengan {platform}…",
     "pickTitle": "Pilih akun yang akan dihubungkan",
     "pickBody": "Pilih halaman atau akun yang dikelola {app}. Semuanya dimulai dalam mode hanya validasi.",
+    "limit": "Maksimal {count} akun sekaligus. Hubungkan sisanya pada putaran berikutnya.",
     "alreadyConnected": "Terhubung (akan dihubungkan ulang)",
     "noCandidates": "Tidak ada akun yang bisa dihubungkan. Periksa izin yang diberikan di platform.",
     "finish": "Hubungkan {count, plural, other {# akun}}",
@@ -769,7 +771,11 @@
   },
   "dates": {
     "buddhistYear": "Kolom ini memakai tahun Masehi (misalnya 2026), bukan tahun Buddha.",
-    "eraHint": "Tahun Masehi: {date}"
+    "eraHint": "Tahun Masehi: {date}",
+    "placeholder": "Pilih tanggal",
+    "previousMonth": "Bulan sebelumnya",
+    "nextMonth": "Bulan berikutnya",
+    "clear": "Hapus"
   },
   "brandColor": {
     "shared": "{brands} sudah memakai warna ini. Pilih yang lain agar kalender bisa membedakannya."

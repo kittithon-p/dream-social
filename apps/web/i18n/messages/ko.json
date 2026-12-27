@@ -42,7 +42,7 @@
     "duplicate_content": "최근 {days, plural, other {#일}} 이내에 이 계정에 같은 콘텐츠가 게시되었습니다.",
     "returned_after_pause": "일시중지 후 초안으로 돌아갔습니다.",
     "content_expired": "게시 시각 전에 콘텐츠가 만료됩니다.",
-    "blackout": "게시 금지 시간대({from}–{to}, {zone})에 해당합니다.",
+    "blackout": "게시 금지 시간대({from, time}–{to, time}, {zone})에 해당합니다.",
     "holiday": "{date, date}은(는) 이 계정의 게시 휴무일입니다.",
     "in_past": "선택한 시각이 이미 지났습니다.",
     "account_paused": "이 계정의 대기열이 일시중지되어 있습니다.",
@@ -199,6 +199,7 @@
     "needsSave": "예약하기 전에 변경 사항을 저장하세요.",
     "saved": "초안을 저장했습니다",
     "created": "초안을 만들었습니다",
+    "changesSaved": "변경 사항을 저장했습니다",
     "submitted": "검토를 요청했습니다",
     "autoApproved": "브랜드 정책에 따라 자동 승인되었습니다. 예약할 수 있습니다.",
     "approvalReset": "새 버전을 저장하고 자동으로 다시 검토를 요청했습니다.",
@@ -681,6 +682,7 @@
     "exchanging": "{platform}에 확인하는 중…",
     "pickTitle": "연결할 계정 선택",
     "pickBody": "{app}에서 관리할 페이지나 계정을 선택하세요. 처음에는 ‘확인만’ 모드입니다.",
+    "limit": "한 번에 최대 {count}개 계정까지 연결할 수 있습니다. 나머지는 다음에 연결하세요.",
     "alreadyConnected": "이미 연결됨(다시 연결합니다)",
     "noCandidates": "연결할 수 있는 계정이 없습니다. 플랫폼에서 허용한 권한을 확인하세요.",
     "finish": "{count, plural, other {계정 #개 연결}}",
@@ -769,7 +771,11 @@
   },
   "dates": {
     "buddhistYear": "이 입력란은 서기 연도(예: 2026)를 사용합니다. 불기가 아닙니다.",
-    "eraHint": "서기: {date}"
+    "eraHint": "서기: {date}",
+    "placeholder": "날짜 선택",
+    "previousMonth": "이전 달",
+    "nextMonth": "다음 달",
+    "clear": "지우기"
   },
   "brandColor": {
     "shared": "{brands}에서 이미 이 색상을 사용합니다. 캘린더에서 구분할 수 있도록 다른 색을 고르세요."

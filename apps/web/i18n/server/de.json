@@ -1,6 +1,8 @@
 {
-  "format.datetime": "{d}.{m}.{y} {hh}:{mm} ({zone})",
-  "format.date": "{d}.{m}.{y}",
+  "format.datetime": "{d}. {mon} {y}, {hh}:{mm} ({zone})",
+  "format.date": "{d}. {mon} {y}",
+  "format.time": "{hh}:{mm}",
+  "format.months": "Jan.|Feb.|März|Apr.|Mai|Juni|Juli|Aug.|Sept.|Okt.|Nov.|Dez.",
   "reports.analytics.title": "Bericht zur Beitragsleistung",
   "reports.analytics.note_na": "k. A. = die Plattform meldet diesen Wert nicht oder es gibt keinen Ausgangswert für den Zeitraum (das ist nicht null)",
   "reports.analytics.note_simulated": "SIMULIERTE Daten aus simulierten Konten, keine echten Ergebnisse",

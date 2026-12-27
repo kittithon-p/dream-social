@@ -1,6 +1,8 @@
 {
   "format.datetime": "{y}年{m}月{d}日 {hh}:{mm}（{zone}）",
   "format.date": "{y}年{m}月{d}日",
+  "format.time": "{hh}:{mm}",
+  "format.months": "",
   "reports.analytics.title": "投稿の成果レポート",
   "reports.analytics.note_na": "N/A = プラットフォームがこの値を提供していないか、期間の開始時点の数値がありません（ゼロではありません）",
   "reports.analytics.note_simulated": "モックアカウントの模擬（SIMULATED）データです。実際の結果ではありません",

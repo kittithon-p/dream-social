@@ -12,7 +12,6 @@ import { kindIcon } from '@/lib/icons/map'
 import { SaveAsTemplate, UseTemplate } from '@/components/templates/composer-templates'
 import { useApp, useViewerTimeZone } from '@/components/app/app-context'
 import { ConfirmDialog } from '@/components/common/confirm-dialog'
-import { DateEraHint } from '@/components/common/date-era-hint'
 import { Field, FormError } from '@/components/common/field'
 import { PageHeader } from '@/components/common/page-header'
 import { ErrorState, ForbiddenState, LoadingState } from '@/components/common/states'
@@ -27,6 +26,7 @@ import {
   AlertDialogTitle,
 } from '@/components/ui/alert-dialog'
 import { Button, buttonVariants } from '@/components/ui/button'
+import { DateTimeField } from '@/components/ui/date-field'
 import { Input } from '@/components/ui/input'
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select'
 import { isApiError } from '@/lib/api/client'
@@ -157,6 +157,7 @@ function ComposerForm({ initialDetail, onCreated }: { initialDetail: PostDetail 
   const campaigns = useCampaigns(workspaceId, view.brandId || undefined, Boolean(view.brandId))
   const accounts = useMemo(() => accountsQuery.data ?? [], [accountsQuery.data])
   const selectedAccounts = accounts.filter((account) => view.accountIds.includes(account.id))
+  const savedText = (now: string) => (AUTOSAVE_STATUSES.has(now) ? dict.composer.saved : dict.composer.changesSaved)
   const providers = Array.from(new Set(selectedAccounts.map((account) => account.provider)))
   const campaignGone = campaignIsGone(view.campaignId, campaigns)
   const campaignUtm = campaigns.data?.find((campaign) => campaign.id === view.campaignId)?.utm_campaign ?? ''
@@ -232,7 +233,7 @@ function ComposerForm({ initialDetail, onCreated }: { initialDetail: PostDetail 
       } else if (result.approval_reset) {
         toast.info(dict.composer.approvalReset)
       } else if (!vars.silent) {
-        toast.success(dict.composer.saved)
+        toast.success(savedText(result.post.status))
       }
       await invalidate()
     },
@@ -295,7 +296,7 @@ function ComposerForm({ initialDetail, onCreated }: { initialDetail: PostDetail 
           // The save has already said so when an approval or a scheduled time was given up.
           const told = result.approval_reset || result.requires_reschedule
           const sent = result.post.status === 'PENDING_REVIEW'
-          return { postId, message: autoApproved ? dict.composer.autoApproved : told ? null : sent ? dict.composer.submitted : dict.composer.saved }
+          return { postId, message: autoApproved ? dict.composer.autoApproved : told ? null : sent ? dict.composer.submitted : savedText(result.post.status) }
         }
       }
       if (!postId) throw new Error('missing post')
@@ -362,7 +363,8 @@ function ComposerForm({ initialDetail, onCreated }: { initialDetail: PostDetail 
 
   const busy = save.isPending || submit.isPending || publishNow.isPending
   const schedulable = saved !== null && !dirty && canSchedule(saved.post)
-  const submittable = saved === null || SUBMITTABLE_STATUSES.has(status) || dirty
+  // A new title alone leaves an approved or scheduled post as it is: there is nothing to approve again.
+  const submittable = saved === null || SUBMITTABLE_STATUSES.has(status) || givesUpApproval
   // Scheduling and publishing are greyed out until then, so the reason is there from the first moment.
   const waitsFor = can('posts.schedule') || can('posts.publish') ? scheduleWaitsFor(saved?.post ?? null, dirty) : null
   const waitingFor = waitsFor && {
@@ -572,8 +574,9 @@ function ComposerForm({ initialDetail, onCreated }: { initialDetail: PostDetail 
               <Field label={dict.composer.postTitle} hint={dict.composer.postTitleHint} error={fieldError('title')} optional>
                 {(props) => <Input {...props} value={view.title} maxLength={200} onChange={(event) => patch({ title: event.target.value })} />}
               </Field>
-              <Field label={dict.composer.expiresAt} hint={<>{t(dict.composer.expiresAtHint, { timezone: timeZone })}<DateEraHint value={view.expiresAt} /></>} error={fieldError('expires_at')} optional>
-                {(props) => <Input {...props} type="datetime-local" value={view.expiresAt} onChange={(event) => patch({ expiresAt: event.target.value })} />}
+              <Field label={dict.composer.expiresAt} hint={t(dict.composer.expiresAtHint, { timezone: timeZone })} error={fieldError('expires_at')} optional>
+                {/* A day alone means until its end. */}
+                {(props) => <DateTimeField {...props} value={view.expiresAt} defaultTime="23:59" onChange={(expiresAt) => patch({ expiresAt })} />}
               </Field>
               {saved ? (
                 <Field label={dict.composer.changeNote} hint={dict.composer.changeNoteHint} className="sm:col-span-2" optional>
@@ -619,7 +622,7 @@ function ComposerForm({ initialDetail, onCreated }: { initialDetail: PostDetail 
           ) : null}
           <Button type="button" variant="outline" onClick={doSave} disabled={busy || !dirty} aria-busy={save.isPending}>
             {save.isPending ? <Loader2 className="animate-spin" aria-hidden /> : <Save aria-hidden />}
-            {save.isPending ? dict.composer.actions.saving : dict.composer.actions.saveDraft}
+            {save.isPending ? dict.composer.actions.saving : AUTOSAVE_STATUSES.has(status) ? dict.composer.actions.saveDraft : dict.common.saveChanges}
           </Button>
           {submittable ? (
             <Button type="button" variant={schedulable ? 'outline' : 'default'} onClick={doSubmit} disabled={busy} aria-busy={submit.isPending}>

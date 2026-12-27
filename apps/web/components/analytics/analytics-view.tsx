@@ -1,15 +1,15 @@
 'use client'
 
 import { CalendarX as CalendarXIcon, Download } from 'lucide-react'
-import { useState } from 'react'
+import { useId, useState } from 'react'
 
 import { useApp, useViewerTimeZone } from '@/components/app/app-context'
-import { DateEraHint } from '@/components/common/date-era-hint'
 import { PageHeader } from '@/components/common/page-header'
 import { EmptyState, ForbiddenState } from '@/components/common/states'
 import { useI18n } from '@/components/providers/i18n-provider'
 import { buttonVariants } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
+import { DateField } from '@/components/ui/date-field'
+import { Label } from '@/components/ui/label'
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { analyticsApi, type AnalyticsFilter } from '@/lib/api/analytics'
@@ -36,6 +36,7 @@ export function AnalyticsView() {
 function Reports() {
   const { dict } = useI18n()
   const copy = dict.analyticsPage
+  const id = useId()
   const { workspaceId, selectedBrand } = useApp()
   const timeZone = useViewerTimeZone()
   const [range, setRange] = useState(() => lastDays(new Date(), timeZone))
@@ -51,11 +52,10 @@ function Reports() {
     <>
       <div className="flex flex-wrap items-start gap-3">
         {(['from', 'to'] as const).map((key) => (
-          <label key={key} className="grid gap-1 text-sm">
-            <span className="font-medium">{copy[key]}</span>
-            <Input type="date" className="w-44" value={range[key]} onChange={(event) => setRange((current) => ({ ...current, [key]: event.target.value }))} />
-            <DateEraHint value={range[key]} />
-          </label>
+          <div key={key} className="grid w-52 content-start gap-1.5">
+            <Label htmlFor={`${id}-${key}`}>{copy[key]}</Label>
+            <DateField id={`${id}-${key}`} value={range[key]} onChange={(day) => setRange((current) => ({ ...current, [key]: day }))} />
+          </div>
         ))}
         <label className="grid gap-1 text-sm">
           <span className="font-medium">{copy.platform}</span>

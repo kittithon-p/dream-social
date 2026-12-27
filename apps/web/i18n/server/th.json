@@ -1,6 +1,8 @@
 {
-  "format.datetime": "{d}/{m}/{y} {hh}:{mm} น. ({zone})",
-  "format.date": "{d}/{m}/{y}",
+  "format.datetime": "{d} {mon} {y} {hh}:{mm} ({zone})",
+  "format.date": "{d} {mon} {y}",
+  "format.time": "{hh}:{mm}",
+  "format.months": "ม.ค.|ก.พ.|มี.ค.|เม.ย.|พ.ค.|มิ.ย.|ก.ค.|ส.ค.|ก.ย.|ต.ค.|พ.ย.|ธ.ค.",
   "reports.analytics.title": "รายงานผลโพสต์",
   "reports.analytics.note_na": "N/A = แพลตฟอร์มไม่ได้ให้ค่านี้ หรือไม่มีข้อมูลตั้งต้นของช่วงเวลา (ไม่ใช่ศูนย์)",
   "reports.analytics.note_simulated": "ข้อมูลจำลอง (SIMULATED) จากบัญชี mock ไม่ใช่ผลจริง",

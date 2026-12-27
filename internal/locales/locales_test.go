@@ -113,7 +113,7 @@ func TestCataloguesAgreeAndRender(t *testing.T) {
 	names := func(msg string) []string {
 		var out []string
 		for _, m := range arg.FindAllStringSubmatch(msg, -1) {
-			if !slices.Contains([]string{"y", "m", "d", "hh", "mm", "zone"}, m[1]) {
+			if !slices.Contains([]string{"y", "m", "mon", "d", "hh", "mm", "zone"}, m[1]) {
 				out = append(out, m[1])
 			}
 		}
@@ -164,11 +164,11 @@ func TestCataloguesAgreeAndRender(t *testing.T) {
 	}
 	at := time.Date(2026, 12, 31, 20, 0, 0, 0, time.UTC)
 	if got, ok := T("th", "notify.token_expiring.body", map[string]any{"account": "A", "provider": "x", "at": at}, "Asia/Bangkok"); !ok ||
-		!regexp.MustCompile(`01/01/2570 03:00`).MatchString(got) {
+		!strings.Contains(got, "1 ม.ค. 2570 03:00 (Asia/Bangkok)") {
 		t.Errorf("thai = %q %v", got, ok)
 	}
 	if got, ok := T("sw", "notify.token_expiring.body", map[string]any{"account": "A", "provider": "x", "at": at.Format(time.RFC3339)}, ""); !ok ||
-		got != "Access to A (x) expires on 2026-12-31 20:00 (UTC). Please reconnect the account." {
+		got != "Access to A (x) expires on 31 Dec 2026, 20:00 (UTC). Please reconnect the account." {
 		t.Errorf("fallback = %q %v", got, ok)
 	}
 	if _, ok := T("en", "notify.token_expiring.body", map[string]any{"account": "A"}, ""); ok {

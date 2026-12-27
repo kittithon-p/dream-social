@@ -42,7 +42,7 @@
     "duplicate_content": "Le même contenu a déjà été publié sur ce compte au cours des {days, plural, one {# dernier jour} other {# derniers jours}}.",
     "returned_after_pause": "Revenue en brouillon après une pause.",
     "content_expired": "Le contenu expire avant l’heure de publication.",
-    "blackout": "L’heure se trouve dans une plage sans publication, {from}–{to} ({zone}).",
+    "blackout": "L’heure se trouve dans une plage sans publication, {from, time}–{to, time} ({zone}).",
     "holiday": "Le {date, date} est un jour férié sans publication pour ce compte.",
     "in_past": "L’heure choisie est déjà passée.",
     "account_paused": "La file de ce compte est en pause.",
@@ -199,6 +199,7 @@
     "needsSave": "Enregistrez vos modifications avant de programmer.",
     "saved": "Brouillon enregistré",
     "created": "Brouillon créé",
+    "changesSaved": "Modifications enregistrées",
     "submitted": "Envoyée en approbation",
     "autoApproved": "Approuvée automatiquement par la politique de la marque ; vous pouvez programmer.",
     "approvalReset": "Nouvelle version enregistrée et renvoyée automatiquement en approbation.",
@@ -681,6 +682,7 @@
     "exchanging": "Confirmation auprès de {platform}…",
     "pickTitle": "Choisissez les comptes à connecter",
     "pickBody": "Choisissez les pages ou comptes que {app} doit gérer. Ils démarrent en vérification seule.",
+    "limit": "Jusqu’à {count} comptes à la fois. Connectez les autres lors d’un prochain passage.",
     "alreadyConnected": "Connecté (sera reconnecté)",
     "noCandidates": "Aucun compte à connecter. Vérifiez les autorisations accordées sur la plateforme.",
     "finish": "Connecter {count, plural, one {# compte} other {# comptes}}",
@@ -769,7 +771,11 @@
   },
   "dates": {
     "buddhistYear": "Ce champ utilise l’année grégorienne (par exemple 2026), pas l’année bouddhique.",
-    "eraHint": "Année grégorienne : {date}"
+    "eraHint": "Année grégorienne : {date}",
+    "placeholder": "Choisir une date",
+    "previousMonth": "Mois précédent",
+    "nextMonth": "Mois suivant",
+    "clear": "Effacer"
   },
   "brandColor": {
     "shared": "{brands} utilise déjà cette couleur. Choisissez-en une autre pour les distinguer dans le calendrier."

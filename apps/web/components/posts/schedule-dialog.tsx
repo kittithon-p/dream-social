@@ -6,13 +6,12 @@ import { useId, useState } from 'react'
 import { toast } from 'sonner'
 
 import { useApp, useViewerTimeZone } from '@/components/app/app-context'
-import { DateEraHint } from '@/components/common/date-era-hint'
 import { FormError } from '@/components/common/field'
 import { useI18n } from '@/components/providers/i18n-provider'
 import { NextSlotPreview } from '@/components/schedule/next-slot-preview'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
-import { Input } from '@/components/ui/input'
+import { DateField, TimeField } from '@/components/ui/date-field'
 import { Label } from '@/components/ui/label'
 import { contentApi } from '@/lib/api/content-endpoints'
 import type { ScheduleResponse } from '@/lib/api/content-schemas'
@@ -128,17 +127,16 @@ function ScheduleForm({ postId, accountNames, initialAt, onOpenChange, onSchedul
         <div className="grid gap-3 sm:grid-cols-2">
           <div className="grid gap-1.5">
             <Label htmlFor={`${baseId}-date`}>{dict.scheduleDialog.date}</Label>
-            <Input id={`${baseId}-date`} type="date" value={date} onChange={(event) => setDate(event.target.value)} required aria-invalid={inputError ? true : undefined} />
+            <DateField id={`${baseId}-date`} value={date} onChange={setDate} required aria-invalid={inputError ? true : undefined} />
           </div>
           <div className="grid gap-1.5">
             <Label htmlFor={`${baseId}-time`}>{dict.scheduleDialog.time}</Label>
-            <Input id={`${baseId}-time`} type="time" step={60} value={time} onChange={(event) => setTime(event.target.value)} required aria-invalid={inputError ? true : undefined} />
+            <TimeField id={`${baseId}-time`} value={time} onChange={setTime} aria-invalid={inputError ? true : undefined} />
           </div>
           <p className="text-xs text-muted-foreground sm:col-span-2">
             {t(dict.scheduleDialog.timezone, { timezone: timeZone })}
             {utcPreview ? <span> · {t(dict.scheduleDialog.utcPreview, { utc: formatDateTime(utcPreview, { locale, timeZone: 'UTC' }) })}</span> : null}
           </p>
-          <DateEraHint value={date} className="text-xs text-muted-foreground sm:col-span-2" />
         </div>
       ) : null}
       {mode === 'next_slot' ? <NextSlotPreview workspaceId={workspaceId} postId={postId} timeZone={timeZone} accountNames={accountNames} /> : null}

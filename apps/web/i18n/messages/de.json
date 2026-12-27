@@ -42,7 +42,7 @@
     "duplicate_content": "Derselbe Inhalt wurde auf diesem Konto innerhalb der letzten {days, plural, one {# Tag} other {# Tage}} veröffentlicht.",
     "returned_after_pause": "Nach einer Pause wieder Entwurf.",
     "content_expired": "Der Inhalt läuft vor dem Veröffentlichungszeitpunkt ab.",
-    "blackout": "Der Zeitpunkt liegt in einem Zeitfenster ohne Veröffentlichungen, {from}–{to} ({zone}).",
+    "blackout": "Der Zeitpunkt liegt in einem Zeitfenster ohne Veröffentlichungen, {from, time}–{to, time} ({zone}).",
     "holiday": "Der {date, date} ist ein Feiertag ohne Veröffentlichungen für dieses Konto.",
     "in_past": "Der gewählte Zeitpunkt liegt in der Vergangenheit.",
     "account_paused": "Die Warteschlange dieses Kontos ist pausiert.",
@@ -199,6 +199,7 @@
     "needsSave": "Speichern Sie Ihre Änderungen vor dem Planen.",
     "saved": "Entwurf gespeichert",
     "created": "Entwurf erstellt",
+    "changesSaved": "Änderungen gespeichert",
     "submitted": "Zur Freigabe eingereicht",
     "autoApproved": "Durch die Markenrichtlinie automatisch freigegeben; jetzt planbar.",
     "approvalReset": "Neue Version gespeichert und automatisch erneut zur Freigabe eingereicht.",
@@ -681,6 +682,7 @@
     "exchanging": "Wird bei {platform} bestätigt…",
     "pickTitle": "Konten zum Verbinden wählen",
     "pickBody": "Wählen Sie die Seiten oder Konten, die {app} verwalten soll. Sie starten im Modus „Nur prüfen“.",
+    "limit": "Höchstens {count} Konten auf einmal. Verbinden Sie die übrigen in einem weiteren Durchgang.",
     "alreadyConnected": "Verbunden (wird neu verbunden)",
     "noCandidates": "Keine verbindbaren Konten gefunden. Prüfen Sie die auf der Plattform erteilten Berechtigungen.",
     "finish": "{count, plural, one {# Konto verbinden} other {# Konten verbinden}}",
@@ -769,7 +771,11 @@
   },
   "dates": {
     "buddhistYear": "Dieses Feld verwendet das gregorianische Jahr (zum Beispiel 2026), nicht das buddhistische.",
-    "eraHint": "Gregorianisches Jahr: {date}"
+    "eraHint": "Gregorianisches Jahr: {date}",
+    "placeholder": "Datum wählen",
+    "previousMonth": "Vorheriger Monat",
+    "nextMonth": "Nächster Monat",
+    "clear": "Löschen"
   },
   "brandColor": {
     "shared": "{brands} verwendet diese Farbe bereits. Wählen Sie eine andere, damit der Kalender sie unterscheidet."

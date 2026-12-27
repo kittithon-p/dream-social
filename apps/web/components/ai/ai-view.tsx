@@ -17,7 +17,7 @@ import { ToneBadge } from '@/components/posts/status-badge'
 import { useI18n } from '@/components/providers/i18n-provider'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
-import { Input } from '@/components/ui/input'
+import { MonthField } from '@/components/ui/date-field'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { aiApi, type AiProvider } from '@/lib/api/ai'
 import { unreadable } from '@/lib/api/query-state'
@@ -156,10 +156,10 @@ function Budget() {
   const tasks = copy.tasks as Record<string, string>
   return (
     <div className="space-y-4">
-      <label className="grid max-w-48 gap-1 text-sm">
-        <span className="font-medium">{copy.month}</span>
-        <Input type="month" value={month} onChange={(event) => setMonth(event.target.value)} />
-      </label>
+      <fieldset>
+        <legend className="mb-1.5 text-sm font-medium">{copy.month}</legend>
+        <MonthField value={month} onChange={setMonth} />
+      </fieldset>
       {query.isPending ? (
         <LoadingState rows={3} />
       ) : unreadable(query) ? (

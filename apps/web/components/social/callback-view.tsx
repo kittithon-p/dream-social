@@ -23,7 +23,7 @@ import { providerLabel } from '@/lib/composer/capabilities'
 import { useBrands } from '@/lib/api/hooks'
 import { unreadable } from '@/lib/api/query-state'
 import { errorMessage } from '@/lib/errors'
-import { backOnValidateOnly, brandToShow, finishEntry, type SameAnswer } from '@/lib/pages/social'
+import { backOnValidateOnly, brandToShow, finishEntry, MAX_CONNECT, type SameAnswer } from '@/lib/pages/social'
 import { useWorkspaceStore } from '@/lib/stores/workspace-store'
 
 import { ReplacedAccounts } from './replaced-accounts'
@@ -97,8 +97,24 @@ function Candidates({ result }: { result: ConnectCallback }) {
   const [chosenBrand, setChosenBrand] = useState<Record<string, string>>({})
   const [answers, setAnswers] = useState<Record<string, SameAnswer>>({})
   const [replaced, setReplaced] = useState<SocialAccount[]>([])
-  const brandOf = (candidate: ConnectCallback['candidates'][number]) => chosenBrand[candidate.external_account_id] ?? candidate.connected_brand_id ?? result.brand_id
-  const chosen = result.candidates.filter((candidate) => selected.includes(candidate.external_account_id))
+  type Candidate = ConnectCallback['candidates'][number]
+  const connectedTo = (candidate: Candidate) => brands.find((brand) => brand.id === candidate.connected_brand_id)
+  // A connected one stays with its brand. The server refuses it when this person may not see that brand, or when it is archived.
+  const refusedFor = (candidate: Candidate) => {
+    if (!candidate.already_connected) return null
+    if (!candidate.connected_brand_id) return dict.errors.codes.account_in_other_brand
+    const brand = connectedTo(candidate)
+    return brand && brand.status !== 'active' ? `${t(copy.alreadyConnectedTo, { brand: brand.name })} · ${dict.statusReasons.brand_inactive}` : null
+  }
+  const brandOf = (candidate: Candidate): string | null => {
+    if (candidate.already_connected) return candidate.connected_brand_id ?? result.brand_id
+    const id = chosenBrand[candidate.external_account_id] ?? result.brand_id
+    // Archived since then, or closed to this person: another one has to be chosen.
+    return active.some((brand) => brand.id === id) ? id : null
+  }
+  // Brands change while this page is open: one refused by now is not sent, or the server would refuse the others with it.
+  const chosen = result.candidates.filter((candidate) => selected.includes(candidate.external_account_id) && refusedFor(candidate) === null)
+  const full = chosen.length >= MAX_CONNECT
   const entries = chosen.map((candidate) => finishEntry(candidate, brandOf(candidate), answers[candidate.external_account_id]))
   const unanswered = entries.some((entry) => entry === null)
   const finish = useMutation({
@@ -132,31 +148,26 @@ function Candidates({ result }: { result: ConnectCallback }) {
       className="space-y-4"
       onSubmit={(event) => {
         event.preventDefault()
-        if (selected.length > 0 && !unanswered) finish.mutate(undefined, { onSuccess: showResult })
+        if (chosen.length > 0 && !unanswered) finish.mutate(undefined, { onSuccess: showResult })
       }}
     >
       <fieldset className="space-y-2">
         <legend className="font-semibold">{copy.pickTitle}</legend>
         <p className="text-sm text-muted-foreground">{copy.pickBody}</p>
+        {result.candidates.length > MAX_CONNECT ? <p className="text-sm text-muted-foreground">{t(copy.limit, { count: MAX_CONNECT })}</p> : null}
         <ul className="divide-y divide-border rounded-lg border border-border bg-card">
           {result.candidates.map((candidate) => {
             const name = candidate.display_name || candidate.external_account_id
-            const picked = selected.includes(candidate.external_account_id)
-            const connectedTo = brands.find((brand) => brand.id === candidate.connected_brand_id)
-            // It stays with its brand. The server refuses it when this person may not see that brand, or when it is archived.
-            const refused = !candidate.already_connected
-              ? null
-              : !candidate.connected_brand_id
-                ? dict.errors.codes.account_in_other_brand
-                : connectedTo && connectedTo.status !== 'active'
-                  ? `${t(copy.alreadyConnectedTo, { brand: connectedTo.name })} · ${dict.statusReasons.brand_inactive}`
-                  : null
+            const picked = chosen.includes(candidate)
+            const refused = refusedFor(candidate)
+            const home = connectedTo(candidate)
+            const brandId = brandOf(candidate)
             return (
               <li key={candidate.external_account_id} className="flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3 text-sm">
                 <label className="flex min-w-0 flex-1 basis-52 cursor-pointer items-center gap-3">
                   <Checkbox
                     checked={picked}
-                    disabled={refused !== null}
+                    disabled={refused !== null || (full && !picked)}
                     onCheckedChange={(value) =>
                       setSelected((current) => (value === true ? [...current, candidate.external_account_id] : current.filter((id) => id !== candidate.external_account_id)))
                     }
@@ -165,12 +176,13 @@ function Candidates({ result }: { result: ConnectCallback }) {
                     <span dir="auto" className="block truncate font-medium">{name}</span>
                     <span className="block text-xs text-muted-foreground">{[candidate.username, candidate.account_type].filter(Boolean).join(' · ')}</span>
                     {candidate.already_connected ? (
-                      <span className="block text-xs text-warning-subtle-foreground">{refused ?? (connectedTo ? t(copy.alreadyConnectedTo, { brand: connectedTo.name }) : copy.alreadyConnected)}</span>
+                      <span className="block text-xs text-warning-subtle-foreground">{refused ?? (home ? t(copy.alreadyConnectedTo, { brand: home.name }) : copy.alreadyConnected)}</span>
                     ) : null}
                   </span>
                 </label>
-                {picked && active.length > 1 && !candidate.already_connected ? (
-                  <NativeSelect size="sm" aria-label={t(copy.brandOf, { account: name })} value={brandOf(candidate)} onChange={(event) => setChosenBrand((current) => ({ ...current, [candidate.external_account_id]: event.target.value }))}>
+                {picked && (active.length > 1 || brandId === null) && !candidate.already_connected ? (
+                  <NativeSelect size="sm" aria-label={t(copy.brandOf, { account: name })} value={brandId ?? ''} onChange={(event) => setChosenBrand((current) => ({ ...current, [candidate.external_account_id]: event.target.value }))}>
+                    {brandId === null ? <NativeSelectOption value="">{dict.mediaPage.chooseBrand}</NativeSelectOption> : null}
                     {active.map((brand) => (
                       <NativeSelectOption key={brand.id} value={brand.id}>
                         {brand.name}
@@ -205,9 +217,9 @@ function Candidates({ result }: { result: ConnectCallback }) {
           <Rich template={copy.expires} values={{ time: <Time value={result.expires_at} /> }} />
         </p>
       ) : null}
-      <Button type="submit" disabled={selected.length === 0 || finish.isPending || unanswered}>
+      <Button type="submit" disabled={chosen.length === 0 || finish.isPending || unanswered}>
         {finish.isPending ? <Loader2 className="animate-spin" aria-hidden /> : null}
-        {finish.isPending ? copy.finishing : t(copy.finish, { count: selected.length })}
+        {finish.isPending ? copy.finishing : t(copy.finish, { count: chosen.length })}
       </Button>
     </form>
   )

@@ -1,6 +1,8 @@
 {
-  "format.datetime": "{d}-{m}-{y} {hh}.{mm} ({zone})",
-  "format.date": "{d}-{m}-{y}",
+  "format.datetime": "{d} {mon} {y}, {hh}.{mm} ({zone})",
+  "format.date": "{d} {mon} {y}",
+  "format.time": "{hh}.{mm}",
+  "format.months": "Jan|Feb|Mar|Apr|Mei|Jun|Jul|Agu|Sep|Okt|Nov|Des",
   "reports.analytics.title": "Laporan performa postingan",
   "reports.analytics.note_na": "N/A = platform tidak melaporkan nilai ini, atau tidak ada angka awal untuk periode tersebut (bukan nol)",
   "reports.analytics.note_simulated": "Data SIMULASI dari akun simulasi, bukan hasil asli",

@@ -42,7 +42,7 @@
     "duplicate_content": "过去 {days, plural, other {# 天}}内，此账号已发布过相同内容。",
     "returned_after_pause": "暂停后已退回草稿。",
     "content_expired": "内容在发布时间之前就已过期。",
-    "blackout": "该时间处于禁止发帖时段内：{from}–{to}（{zone}）。",
+    "blackout": "该时间处于禁止发帖时段内：{from, time}–{to, time}（{zone}）。",
     "holiday": "{date, date} 是此账号的禁止发帖假日。",
     "in_past": "所选时间已经过去。",
     "account_paused": "此账号的队列已暂停。",
@@ -199,6 +199,7 @@
     "needsSave": "定时前请先保存更改。",
     "saved": "草稿已保存",
     "created": "草稿已创建",
+    "changesSaved": "更改已保存",
     "submitted": "已提交审核",
     "autoApproved": "已按品牌政策自动批准，可以定时了。",
     "approvalReset": "新版本已保存，并已自动重新提交审核。",
@@ -681,6 +682,7 @@
     "exchanging": "正在与 {platform} 确认…",
     "pickTitle": "选择要连接的账号",
     "pickBody": "选择要让 {app} 管理的主页或账号。它们默认处于仅检查模式。",
+    "limit": "每次最多可连接 {count} 个账号，其余的请下次再连接。",
     "alreadyConnected": "已连接（将重新连接）",
     "noCandidates": "没有找到可连接的账号。请检查在平台上授予的权限。",
     "finish": "{count, plural, other {连接 # 个账号}}",
@@ -769,7 +771,11 @@
   },
   "dates": {
     "buddhistYear": "此字段使用公历年份（例如 2026），不是佛历年份。",
-    "eraHint": "公历年份：{date}"
+    "eraHint": "公历年份：{date}",
+    "placeholder": "选择日期",
+    "previousMonth": "上个月",
+    "nextMonth": "下个月",
+    "clear": "清除"
   },
   "brandColor": {
     "shared": "{brands} 已在使用此颜色。请换一种，以便在日历中区分。"

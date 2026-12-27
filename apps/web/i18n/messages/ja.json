@@ -42,7 +42,7 @@
     "duplicate_content": "直近 {days, plural, other {# 日}}以内に、同じ内容がこのアカウントに投稿されています。",
     "returned_after_pause": "一時停止の後、下書きに戻されました。",
     "content_expired": "公開時刻より前にコンテンツの有効期限が切れます。",
-    "blackout": "投稿禁止時間帯（{from}〜{to}、{zone}）に当たります。",
+    "blackout": "投稿禁止時間帯（{from, time}〜{to, time}、{zone}）に当たります。",
     "holiday": "{date, date} はこのアカウントの投稿休止日です。",
     "in_past": "選択した時刻は過去です。",
     "account_paused": "このアカウントのキューは一時停止中です。",
@@ -199,6 +199,7 @@
     "needsSave": "予約の前に変更を保存してください。",
     "saved": "下書きを保存しました",
     "created": "下書きを作成しました",
+    "changesSaved": "変更を保存しました",
     "submitted": "承認を申請しました",
     "autoApproved": "ブランドの方針により自動承認されました。予約できます。",
     "approvalReset": "新しいバージョンを保存し、自動で再申請しました。",
@@ -681,6 +682,7 @@
     "exchanging": "{platform} に確認しています…",
     "pickTitle": "接続するアカウントを選択",
     "pickBody": "{app} で管理するページやアカウントを選んでください。最初は確認のみモードです。",
+    "limit": "一度に接続できるのは {count} 件までです。残りは次の回に接続してください。",
     "alreadyConnected": "接続済み（再接続します）",
     "noCandidates": "接続できるアカウントが見つかりません。プラットフォームで許可した権限を確認してください。",
     "finish": "{count, plural, other {# 件のアカウントを接続}}",
@@ -769,7 +771,11 @@
   },
   "dates": {
     "buddhistYear": "この欄は西暦（例：2026）です。仏暦ではありません。",
-    "eraHint": "西暦：{date}"
+    "eraHint": "西暦：{date}",
+    "placeholder": "日付を選択",
+    "previousMonth": "前の月",
+    "nextMonth": "次の月",
+    "clear": "クリア"
   },
   "brandColor": {
     "shared": "{brands} がこの色を使用中です。カレンダーで区別できるよう、別の色を選んでください。"

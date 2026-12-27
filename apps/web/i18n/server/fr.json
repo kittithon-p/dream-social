@@ -1,6 +1,8 @@
 {
-  "format.datetime": "{d}/{m}/{y} {hh}:{mm} ({zone})",
-  "format.date": "{d}/{m}/{y}",
+  "format.datetime": "{d} {mon} {y}, {hh}:{mm} ({zone})",
+  "format.date": "{d} {mon} {y}",
+  "format.time": "{hh}:{mm}",
+  "format.months": "janv.|févr.|mars|avr.|mai|juin|juil.|août|sept.|oct.|nov.|déc.",
   "reports.analytics.title": "Rapport de performance des publications",
   "reports.analytics.note_na": "N/D = la plateforme ne communique pas cette valeur, ou aucun chiffre de départ n’existe pour la période (ce n’est pas zéro)",
   "reports.analytics.note_simulated": "Données SIMULÉES de comptes simulés, pas de vrais résultats",

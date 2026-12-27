@@ -505,6 +505,7 @@ export function ApprovalHistory({ postId, heading: Part = 'h4' }: { postId: stri
       <Part id="pd-history" className="text-sm font-medium">
         {dict.postDetail.approvals}
       </Part>
+      <RefreshFailed query={approvals} />
       {approvals.isPending ? (
         <LoadingState rows={2} />
       ) : unreadable(approvals) ? (

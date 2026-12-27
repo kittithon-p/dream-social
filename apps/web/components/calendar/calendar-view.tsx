@@ -36,11 +36,22 @@ import { unreadable } from '@/lib/api/query-state'
 import { clampRange, EMPTY_FILTERS, facetValues, matchesFilters, toCalendarEvents, type CalendarFilters } from '@/lib/composer/calendar'
 import { providerLabel } from '@/lib/composer/capabilities'
 import { ruleViolations, type RuleViolation } from '@/lib/composer/errors'
+import { formatClock, formatPlainDate, formatPlainRange } from '@/lib/datetime'
 import { errorMessage } from '@/lib/errors'
 import { ambiguousBrandNames } from '@/lib/pages/brands'
 import { useMediaQuery } from '@/lib/hooks/use-media-query'
 
 const PLUGINS = [dayGridPlugin, timeGridPlugin, listPlugin, interactionPlugin, classicTheme]
+
+/** What the calendar hands to a formatter: the wall-clock parts in its time zone; months count from 0. */
+interface CalendarMoment {
+  year: number
+  month: number
+  day: number
+  hour: number
+  minute: number
+}
+const isoDay = (at: CalendarMoment) => new Date(Date.UTC(at.year, at.month, at.day)).toISOString().slice(0, 10)
 
 interface Range {
   from: string
@@ -89,6 +100,7 @@ function CalendarBoard() {
   const items = useMemo(() => query.data ?? [], [query.data])
   const facets = useMemo(() => facetValues(items), [items])
   const canReschedule = can('posts.schedule')
+  const clock = ({ start }: { start: CalendarMoment }) => formatClock(`${start.hour}:${String(start.minute).padStart(2, '0')}`, locale)
   const shownBrands = useMemo(() => (selectedBrand ? [selectedBrand] : brands.filter((brand) => brand.status === 'active')), [brands, selectedBrand])
   const shortNames = useMemo(() => ambiguousBrandNames(shownBrands), [shownBrands])
   const events = useMemo(
@@ -192,8 +204,9 @@ function CalendarBoard() {
           plugins={PLUGINS}
           initialView={wide ? 'dayGridMonth' : 'listWeek'}
           headerToolbar={{ start: 'prev,next today', center: 'title', end: wide ? 'dayGridMonth,timeGridWeek,timeGridDay,listWeek' : 'listWeek,timeGridDay' }}
-          // The full month names of a week do not fit beside each other on a phone.
-          titleFormat={wide ? undefined : { year: 'numeric', month: 'short', day: 'numeric' }}
+          // The library writes some titles and hours in its own way (2026/12/28, 오후 03:46): here they are like every other page's.
+          titleFormat={({ start, end }) => formatPlainRange(isoDay(start), isoDay(end ?? start), locale)}
+          slotHeaderFormat={clock}
           locale={intlLocale(locale)}
           direction={dir}
           prevText={dict.calendarPage.prev}
@@ -215,12 +228,13 @@ function CalendarBoard() {
           firstDay={firstDayOfWeek(locale)}
           // The time grids scroll inside a fixed height; month and list grow with their content.
           height={timeGrid ? 720 : 'auto'}
-          eventTimeFormat={{ hour: '2-digit', minute: '2-digit' }}
+          eventTimeFormat={clock}
           views={{
             // A day with many posts: scroll inside the grid, start at the working day, show posts side by side.
             timeGridWeek: { scrollTime: '07:00:00', slotEventOverlap: false, eventMaxStack: 3 },
-            timeGridDay: { scrollTime: '07:00:00', slotEventOverlap: false },
-                      }}
+            timeGridDay: { scrollTime: '07:00:00', slotEventOverlap: false, dayHeaderFormat: ({ start }) => formatPlainDate(isoDay(start), locale, 'weekday-date'), titleFormat: ({ start }) => formatPlainDate(isoDay(start), locale, 'long-date') },
+            dayGridMonth: { titleFormat: ({ start }) => formatPlainDate(isoDay(start), locale, 'month-year') },
+          }}
           dayMaxEvents={4}
           // The "+N more" box is drawn outside the calendar: give it the theme and keep it inside the window.
           popoverClass="ds-calendar ds-popover"

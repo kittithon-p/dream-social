@@ -1,6 +1,8 @@
 {
-  "format.datetime": "{d}/{m}/{y} {hh}:{mm} ({zone})",
-  "format.date": "{d}/{m}/{y}",
+  "format.datetime": "{d} {mon} {y}، {hh}:{mm} ({zone})",
+  "format.date": "{d} {mon} {y}",
+  "format.time": "{hh}:{mm}",
+  "format.months": "يناير|فبراير|مارس|أبريل|مايو|يونيو|يوليو|أغسطس|سبتمبر|أكتوبر|نوفمبر|ديسمبر",
   "reports.analytics.title": "تقرير أداء المنشورات",
   "reports.analytics.note_na": "N/A = المنصة لا تبلّغ عن هذه القيمة أو لا يوجد رقم بداية للفترة (وليست صفرًا)",
   "reports.analytics.note_simulated": "بيانات محاكاة من حسابات تجريبية، لا نتائج حقيقية",

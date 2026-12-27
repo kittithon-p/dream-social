@@ -42,7 +42,7 @@
     "duplicate_content": "Nội dung giống hệt đã được đăng trên tài khoản này trong {days, plural, other {# ngày}} qua.",
     "returned_after_pause": "Đã trở lại bản nháp sau khi tạm dừng.",
     "content_expired": "Nội dung hết hạn trước giờ đăng.",
-    "blackout": "Thời điểm này nằm trong khung giờ cấm đăng, {from}–{to} ({zone}).",
+    "blackout": "Thời điểm này nằm trong khung giờ cấm đăng, {from, time}–{to, time} ({zone}).",
     "holiday": "{date, date} là ngày nghỉ không đăng bài của tài khoản này.",
     "in_past": "Thời điểm đã chọn đã qua.",
     "account_paused": "Hàng đợi của tài khoản này đang tạm dừng.",
@@ -199,6 +199,7 @@
     "needsSave": "Lưu thay đổi trước khi lên lịch.",
     "saved": "Đã lưu nháp",
     "created": "Đã tạo nháp",
+    "changesSaved": "Đã lưu thay đổi",
     "submitted": "Đã gửi duyệt",
     "autoApproved": "Được duyệt tự động theo chính sách của thương hiệu. Có thể lên lịch.",
     "approvalReset": "Đã lưu phiên bản mới và tự động gửi duyệt lại.",
@@ -681,6 +682,7 @@
     "exchanging": "Đang xác nhận với {platform}…",
     "pickTitle": "Chọn tài khoản cần kết nối",
     "pickBody": "Chọn trang hoặc tài khoản để {app} quản lý. Ban đầu ở chế độ chỉ kiểm tra.",
+    "limit": "Tối đa {count} tài khoản mỗi lần. Hãy kết nối các tài khoản còn lại ở lượt sau.",
     "alreadyConnected": "Đã kết nối (sẽ kết nối lại)",
     "noCandidates": "Không tìm thấy tài khoản nào để kết nối. Hãy kiểm tra quyền đã cấp trên nền tảng.",
     "finish": "{count, plural, other {Kết nối # tài khoản}}",
@@ -769,7 +771,11 @@
   },
   "dates": {
     "buddhistYear": "Ô này dùng năm dương lịch (ví dụ 2026), không dùng Phật lịch.",
-    "eraHint": "Dương lịch: {date}"
+    "eraHint": "Dương lịch: {date}",
+    "placeholder": "Chọn ngày",
+    "previousMonth": "Tháng trước",
+    "nextMonth": "Tháng sau",
+    "clear": "Xóa"
   },
   "brandColor": {
     "shared": "{brands} đang dùng màu này. Hãy chọn màu khác để phân biệt trên lịch."
