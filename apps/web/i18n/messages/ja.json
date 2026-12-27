@@ -542,7 +542,8 @@
     "noMatches": "この検索や絞り込みに一致するファイルはありません",
     "clearFilters": "検索と絞り込みを解除",
     "emptyReadOnly": "チームがこのブランド用にアップロードしたファイルがここに表示されます。",
-    "unpublishedUse": "このファイルを現在または以前の版で使っている未公開の投稿: {posts}。"
+    "unpublishedUse": "このファイルを現在または以前の版で使っている未公開の投稿: {posts}。",
+    "usageLimit": "一覧に表示されるのは最大{limit}件です。ほかの投稿でもこのファイルが使われている可能性があります。"
   },
   "campaigns": {
     "title": "キャンペーン",
@@ -2496,7 +2497,6 @@
     "field": "項目",
     "operator": "比較方法",
     "value": "値",
-    "weekdayNumber": "0–6",
     "addCondition": "条件を追加",
     "removeCondition": "条件を削除",
     "action": "アクション",
@@ -2596,7 +2596,7 @@
       "not_contains": "に文字列を含まない",
       "before": "が次より前",
       "after": "が次より後",
-      "weekday_is": "の曜日が次（0 = 日曜）",
+      "weekday_is": "の曜日が次",
       "at_least": "が次以上"
     },
     "runStatuses": {

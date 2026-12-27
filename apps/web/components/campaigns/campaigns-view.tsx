@@ -9,6 +9,7 @@ import { toast } from 'sonner'
 import { useApp } from '@/components/app/app-context'
 import { ConfirmDialog } from '@/components/common/confirm-dialog'
 import { PageHeader } from '@/components/common/page-header'
+import { RefreshFailed } from '@/components/common/refresh-failed'
 import { EmptyState, ErrorState, ForbiddenState, LoadingState } from '@/components/common/states'
 import { PostDetailSheet } from '@/components/posts/post-detail-sheet'
 import { postLabel } from '@/components/posts/post-labels'
@@ -210,6 +211,7 @@ function CampaignPostList({ campaign, onOpen }: { campaign: Campaign; onOpen: (p
           </li>
         ))}
       </ul>
+      <RefreshFailed query={list} />
       {list.hasNextPage ? (
         <Button type="button" variant="outline" size="sm" onClick={() => void list.fetchNextPage()} disabled={list.isFetchingNextPage}>
           <ChevronDown aria-hidden />

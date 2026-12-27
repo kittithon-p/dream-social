@@ -4,6 +4,7 @@ import { Check, Images as ImagesIcon, X } from 'lucide-react'
 import { useState } from 'react'
 
 import { useApp } from '@/components/app/app-context'
+import { RefreshFailed } from '@/components/common/refresh-failed'
 import { EmptyState, ErrorState, LoadingState } from '@/components/common/states'
 import { useI18n } from '@/components/providers/i18n-provider'
 import { Button } from '@/components/ui/button'
@@ -103,6 +104,7 @@ function PickerBody({ brandId, excludeIds, onPick, onCancel }: { brandId: string
             })}
           </ul>
         )}
+        <RefreshFailed query={media} />
         {media.hasNextPage ? (
           <Button type="button" variant="outline" size="sm" className="mt-3" onClick={() => void media.fetchNextPage()} disabled={media.isFetchingNextPage}>
             {media.isFetchingNextPage ? dict.common.loadingMore : dict.common.loadMore}

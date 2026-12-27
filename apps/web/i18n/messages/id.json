@@ -542,7 +542,8 @@
     "noMatches": "Tidak ada file yang cocok dengan pencarian atau filter ini",
     "clearFilters": "Hapus pencarian dan filter",
     "emptyReadOnly": "File yang diunggah tim Anda untuk merek ini muncul di sini.",
-    "unpublishedUse": "Postingan yang belum terbit dan memakai file ini, sekarang atau di versi sebelumnya: {posts}."
+    "unpublishedUse": "Postingan yang belum terbit dan memakai file ini, sekarang atau di versi sebelumnya: {posts}.",
+    "usageLimit": "Daftar ini menampilkan paling banyak {limit} pemakaian; postingan lain mungkin juga memakai file ini."
   },
   "campaigns": {
     "title": "Kampanye",
@@ -2496,7 +2497,6 @@
     "field": "Syarat",
     "operator": "Perbandingan",
     "value": "Nilai",
-    "weekdayNumber": "0–6",
     "addCondition": "Tambah syarat",
     "removeCondition": "Hapus syarat",
     "action": "Tindakan",
@@ -2596,7 +2596,7 @@
       "not_contains": "tidak mengandung",
       "before": "sebelum",
       "after": "setelah",
-      "weekday_is": "hari ke (0 = Minggu)",
+      "weekday_is": "jatuh pada hari",
       "at_least": "minimal"
     },
     "runStatuses": {

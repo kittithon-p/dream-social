@@ -142,15 +142,21 @@ function Candidates({ result }: { result: ConnectCallback }) {
           {result.candidates.map((candidate) => {
             const name = candidate.display_name || candidate.external_account_id
             const picked = selected.includes(candidate.external_account_id)
-            const connectedTo = brands.find((brand) => brand.id === candidate.connected_brand_id)?.name
-            // It belongs to a brand this person may not see: connecting it to any other is refused.
-            const taken = candidate.already_connected && !candidate.connected_brand_id
+            const connectedTo = brands.find((brand) => brand.id === candidate.connected_brand_id)
+            // It stays with its brand. The server refuses it when this person may not see that brand, or when it is archived.
+            const refused = !candidate.already_connected
+              ? null
+              : !candidate.connected_brand_id
+                ? dict.errors.codes.account_in_other_brand
+                : connectedTo && connectedTo.status !== 'active'
+                  ? `${t(copy.alreadyConnectedTo, { brand: connectedTo.name })} · ${dict.statusReasons.brand_inactive}`
+                  : null
             return (
               <li key={candidate.external_account_id} className="flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3 text-sm">
                 <label className="flex min-w-0 flex-1 basis-52 cursor-pointer items-center gap-3">
                   <Checkbox
                     checked={picked}
-                    disabled={taken}
+                    disabled={refused !== null}
                     onCheckedChange={(value) =>
                       setSelected((current) => (value === true ? [...current, candidate.external_account_id] : current.filter((id) => id !== candidate.external_account_id)))
                     }
@@ -159,7 +165,7 @@ function Candidates({ result }: { result: ConnectCallback }) {
                     <span dir="auto" className="block truncate font-medium">{name}</span>
                     <span className="block text-xs text-muted-foreground">{[candidate.username, candidate.account_type].filter(Boolean).join(' · ')}</span>
                     {candidate.already_connected ? (
-                      <span className="block text-xs text-warning-subtle-foreground">{taken ? dict.errors.codes.account_in_other_brand : connectedTo ? t(copy.alreadyConnectedTo, { brand: connectedTo }) : copy.alreadyConnected}</span>
+                      <span className="block text-xs text-warning-subtle-foreground">{refused ?? (connectedTo ? t(copy.alreadyConnectedTo, { brand: connectedTo.name }) : copy.alreadyConnected)}</span>
                     ) : null}
                   </span>
                 </label>

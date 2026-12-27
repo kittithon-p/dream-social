@@ -714,8 +714,16 @@ func (s *Service) handleUpdate(w http.ResponseWriter, r *http.Request) error {
 		if err := req.apply(&st); err != nil {
 			return err
 		}
+		approved := slices.Clone(st.Content.Media)
 		if err := resolveOwnership(ctx, q, a.WorkspaceID, post.BrandID, &st.Content); err != nil {
 			return err
+		}
+		if req.Media == nil {
+			// Pictures the request does not mention keep the description they were saved with. A text the library got
+			// since would count as an edit and cancel the schedule.
+			for i, m := range approved {
+				st.Content.Media[i].AltText = m.AltText
+			}
 		}
 		out.PreviousStatus = post.Status
 		changed := !equalBytes(st.Content.Hash(), cur.ContentHash)

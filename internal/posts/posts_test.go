@@ -426,6 +426,34 @@ func TestApprovalReapprovalAfterEdit(t *testing.T) {
 	}
 }
 
+// A picture was approved without a description and the library got one afterwards: a new name must not count as an edit.
+func TestRenameKeepsApprovalAndSchedule(t *testing.T) {
+	pe := newPostEnv(t)
+	o := pe.NewOwner("owner@example.com", nil)
+	acct := pe.account(o.WS, o.BrandA, "mock", "Mock")
+	img := pe.asset(o.WS, o.BrandA, "image")
+	cr := pe.create(o.C, o.WS, map[string]any{"brand_id": o.BrandA, "title": "Old", "caption": "Hello", "targets": []map[string]any{{"social_account_id": acct}},
+		"media": []map[string]any{{"media_asset_id": img}}})
+	p := postPath(o.WS, cr.Post.ID, "")
+	o.C.Do("POST", p+"/submit", nil).Expect(200)
+	if st, _ := pe.status(cr.Post.ID); st == "PENDING_REVIEW" {
+		o.C.Do("POST", p+"/approve", nil).Expect(200)
+	}
+	o.C.Do("POST", p+"/schedule", map[string]any{"mode": "at", "at": time.Now().Add(5 * time.Hour).UTC().Format(time.RFC3339)}).Expect(200)
+	if _, err := pe.Pool.Exec(context.Background(), "UPDATE media_assets SET alt_text = 'A poster' WHERE id = $1", img); err != nil {
+		t.Fatal(err)
+	}
+	up := apitest.Data[updateResp](o.C.Do("PATCH", p, map[string]any{"title": "New"}).Expect(200))
+	if up.NewVersion || up.ApprovalReset || up.Post.Status != "SCHEDULED" || up.Post.Title != "New" {
+		t.Fatalf("rename = %+v", up)
+	}
+	// Sending the pictures is an edit of the content: they take the description of the library.
+	up = apitest.Data[updateResp](o.C.Do("PATCH", p, map[string]any{"media": []map[string]any{{"media_asset_id": img}}}).Expect(200))
+	if !up.NewVersion || up.Version.Media[0].AltText != "A poster" {
+		t.Fatalf("edit = %+v", up)
+	}
+}
+
 func TestAIAgentCannotApprove(t *testing.T) {
 	pe := newPostEnv(t)
 	o := pe.NewOwner("owner@example.com", nil)

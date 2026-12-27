@@ -8,6 +8,7 @@ import { toast } from 'sonner'
 import { Glyph } from '@/components/common/glyph'
 import { useApp } from '@/components/app/app-context'
 import { FormError } from '@/components/common/field'
+import { RefreshFailed } from '@/components/common/refresh-failed'
 import { EmptyState, ErrorState, LoadingState } from '@/components/common/states'
 import { Time } from '@/components/common/time'
 import { ToneBadge } from '@/components/posts/status-badge'
@@ -21,9 +22,10 @@ import { integrationsApi } from '@/lib/api/integrations'
 import { unreadable } from '@/lib/api/query-state'
 import { errorMessage } from '@/lib/errors'
 import { actionIcon, statusIcon } from '@/lib/icons/map'
+import { weekdayName } from '@/lib/pages/automation'
 
 function Steps({ checks, steps }: { checks: DryRun['checks']; steps: DryRun['steps'] }) {
-  const { dict } = useI18n()
+  const { dict, locale } = useI18n()
   const copy = dict.automationPage
   const fields = copy.fields as Record<string, string>
   const operators = copy.operators as Record<string, string>
@@ -33,7 +35,7 @@ function Steps({ checks, steps }: { checks: DryRun['checks']; steps: DryRun['ste
         <ul className="space-y-1">
           {checks.map((check, index) => (
             <li key={index} className="flex items-start justify-between gap-2">
-              <span>{check.condition.any ? copy.anyGroup : `${fields[check.condition.field ?? ''] ?? check.condition.field} ${operators[check.condition.op ?? ''] ?? check.condition.op} ${check.condition.value}`}</span>
+              <span>{check.condition.any ? copy.anyGroup : `${fields[check.condition.field ?? ''] ?? check.condition.field} ${operators[check.condition.op ?? ''] ?? check.condition.op} ${check.condition.op === 'weekday_is' ? weekdayName(Number(check.condition.value), locale) : check.condition.value}`}</span>
               <ToneBadge tone={check.result ? 'success' : 'warning'} status={check.result ? 'met' : 'not_met'}>{check.result ? copy.met : copy.notMet}</ToneBadge>
             </li>
           ))}
@@ -181,6 +183,7 @@ function RunsBody({ rule }: { rule: Automation }) {
           </li>
         ))}
       </ul>
+      <RefreshFailed query={query} />
       {query.hasNextPage ? (
         <Button type="button" variant="outline" size="sm" disabled={query.isFetchingNextPage} onClick={() => void query.fetchNextPage()}>
           <ChevronDown aria-hidden />

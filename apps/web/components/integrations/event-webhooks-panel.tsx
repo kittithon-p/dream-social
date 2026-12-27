@@ -10,6 +10,7 @@ import { useApp } from '@/components/app/app-context'
 import { ConfirmDialog } from '@/components/common/confirm-dialog'
 import { CopyButton } from '@/components/common/copy-button'
 import { IconButton } from '@/components/common/icon-button'
+import { RefreshFailed } from '@/components/common/refresh-failed'
 import { EmptyState, ErrorState, LoadingState } from '@/components/common/states'
 import { Time } from '@/components/common/time'
 import { ToneBadge } from '@/components/posts/status-badge'
@@ -297,6 +298,7 @@ function Deliveries({ hook }: { hook: EventWebhook }) {
         <RefreshCw aria-hidden />
         {copy.refresh}
       </Button>
+      <RefreshFailed query={query} />
       {rows.length === 0 ? (
         <EmptyState icon={History} title={copy.noDeliveries} />
       ) : (

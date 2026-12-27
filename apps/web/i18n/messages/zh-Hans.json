@@ -542,7 +542,8 @@
     "noMatches": "没有符合此搜索或筛选条件的文件",
     "clearFilters": "清除搜索和筛选",
     "emptyReadOnly": "团队为此品牌上传的文件会显示在这里。",
-    "unpublishedUse": "使用此文件（当前版本或早期版本）的未发布帖子：{posts}。"
+    "unpublishedUse": "使用此文件（当前版本或早期版本）的未发布帖子：{posts}。",
+    "usageLimit": "列表最多显示 {limit} 条使用记录，可能还有其他帖子使用此文件。"
   },
   "campaigns": {
     "title": "营销活动",
@@ -2496,7 +2497,6 @@
     "field": "条件项",
     "operator": "比较方式",
     "value": "值",
-    "weekdayNumber": "0–6",
     "addCondition": "添加条件",
     "removeCondition": "移除条件",
     "action": "动作",
@@ -2596,7 +2596,7 @@
       "not_contains": "不含有",
       "before": "早于",
       "after": "晚于",
-      "weekday_is": "星期为（0 = 星期日）",
+      "weekday_is": "星期为",
       "at_least": "至少"
     },
     "runStatuses": {

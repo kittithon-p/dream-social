@@ -9,6 +9,7 @@ import { toast } from 'sonner'
 import { issueText } from '@/lib/i18n/server-text'
 import { useApp } from '@/components/app/app-context'
 import { Field, FormError } from '@/components/common/field'
+import { RefreshFailed } from '@/components/common/refresh-failed'
 import { ErrorState, LoadingState } from '@/components/common/states'
 import { useInvalidateContent } from '@/components/posts/use-content-invalidate'
 import { ProviderMark } from '@/components/posts/status-badge'
@@ -47,7 +48,12 @@ function ReviewBody({ request, onClose }: { request: ApprovalRequest; onClose: (
   const detail = usePost(workspaceId, request.post_id)
   if (detail.isPending) return <LoadingState className="p-4" rows={5} />
   if (unreadable(detail)) return <ErrorState className="m-4" error={detail.error} onRetry={() => void detail.refetch()} />
-  return <ReviewContent request={request} detail={detail.data} onClose={onClose} />
+  return (
+    <>
+      <RefreshFailed className="mx-4 mt-4" query={detail} />
+      <ReviewContent request={request} detail={detail.data} onClose={onClose} />
+    </>
+  )
 }
 
 type Decision = 'approve' | 'reject' | 'changes'

@@ -9,6 +9,7 @@ import { toast } from 'sonner'
 import { useApp } from '@/components/app/app-context'
 import { ConfirmDialog } from '@/components/common/confirm-dialog'
 import { Field, FormError } from '@/components/common/field'
+import { RefreshFailed } from '@/components/common/refresh-failed'
 import { ErrorState, LoadingState } from '@/components/common/states'
 import { Time } from '@/components/common/time'
 import { StatusBadge } from '@/components/posts/status-badge'
@@ -109,7 +110,9 @@ function DetailForm({ asset, folders, onClose }: { asset: MediaAsset; folders: M
   }
 
   const losing = unpublishedUses(usage.data ?? [], dict.postList.untitled)
-  const losingList = new Intl.ListFormat(intlLocale(locale)).format(losing.slice(0, 5)) + (losing.length > 5 || (usage.data?.length ?? 0) >= USAGE_LIMIT ? ' …' : '')
+  const losingList = new Intl.ListFormat(intlLocale(locale)).format(losing.slice(0, 5)) + (losing.length > 5 ? ' …' : '')
+  // The list is cut off there, so a post that would lose the file may be missing from it.
+  const more = (usage.data?.length ?? 0) >= USAGE_LIMIT ? t(dict.mediaPage.usageLimit, { limit: USAGE_LIMIT }) : null
   const dirty = altText !== asset.alt_text || tags !== asset.tags.join(', ') || folderId !== (asset.folder_id ?? '')
 
   return (
@@ -194,6 +197,7 @@ function DetailForm({ asset, folders, onClose }: { asset: MediaAsset; folders: M
         <h3 id="media-usage" className="font-semibold">
           {dict.mediaPage.usage}
         </h3>
+        <RefreshFailed query={usage} />
         {usage.isPending ? (
           <LoadingState rows={1} />
         ) : unreadable(usage) ? (
@@ -215,6 +219,7 @@ function DetailForm({ asset, folders, onClose }: { asset: MediaAsset; folders: M
                 <StatusBadge status={row.status} />
               </li>
             ))}
+            {more ? <li className="text-xs text-muted-foreground">{more}</li> : null}
           </ul>
         )}
       </section>
@@ -226,7 +231,7 @@ function DetailForm({ asset, folders, onClose }: { asset: MediaAsset; folders: M
           (asset?.purge_after_hours ?? 168) < 48
             ? t(dict.mediaPage.purgeHours, { hours: asset?.purge_after_hours ?? 168 })
             : t(dict.mediaPage.purgeDays, { days: Math.floor((asset?.purge_after_hours ?? 168) / 24) })
-        }${losing.length > 0 ? ` ${t(dict.mediaPage.unpublishedUse, { posts: losingList })}` : ''}`}
+        }${losing.length > 0 ? ` ${t(dict.mediaPage.unpublishedUse, { posts: losingList })}` : ''}${more ? ` ${more}` : ''}`}
         confirmLabel={dict.mediaPage.delete}
         pending={remove.isPending}
         onConfirm={() => remove.mutate()}

@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { newCondition, ruleProblem, toDraft, toRule } from '@/lib/pages/automation'
+import { newCondition, ruleProblem, toDraft, toRule, weekdayName, withOperator } from '@/lib/pages/automation'
 
 describe('automation rules', () => {
   it('keeps attach_picture when a saved rule is edited and saved again', () => {
@@ -25,5 +25,14 @@ describe('automation rules', () => {
     expect(ruleProblem({ ...draft(), conditions: [newCondition('tag')] })?.problem).toBe('condition')
     expect(ruleProblem({ ...draft(), conditions: [newCondition('media_available')] })).toBeNull()
     expect(ruleProblem({ ...draft(), actions: [{ type: 'call_webhook' }] })?.problem).toBe('webhook')
+  })
+
+  it('never takes a date for a day of the week', () => {
+    const date = { field: 'date', op: 'before', value: '2026-12-27' }
+    expect(withOperator(date, 'after')).toEqual({ ...date, op: 'after' })
+    const day = withOperator(date, 'weekday_is')
+    expect(day.value).toBe('1')
+    expect(withOperator(day, 'before').value).toBe('')
+    expect([weekdayName(0, 'en'), weekdayName(6, 'en')]).toEqual(['Sun', 'Sat'])
   })
 })

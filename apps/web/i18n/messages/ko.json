@@ -542,7 +542,8 @@
     "noMatches": "이 검색어나 필터와 일치하는 파일이 없습니다",
     "clearFilters": "검색어와 필터 지우기",
     "emptyReadOnly": "팀에서 이 브랜드에 업로드한 파일이 여기에 표시됩니다.",
-    "unpublishedUse": "이 파일을 지금 또는 이전 버전에서 사용하는 미게시 게시물: {posts}."
+    "unpublishedUse": "이 파일을 지금 또는 이전 버전에서 사용하는 미게시 게시물: {posts}.",
+    "usageLimit": "목록에는 최대 {limit}건만 표시됩니다. 다른 게시물도 이 파일을 사용할 수 있습니다."
   },
   "campaigns": {
     "title": "캠페인",
@@ -2496,7 +2497,6 @@
     "field": "항목",
     "operator": "비교 방식",
     "value": "값",
-    "weekdayNumber": "0–6",
     "addCondition": "조건 추가",
     "removeCondition": "조건 삭제",
     "action": "동작",
@@ -2596,7 +2596,7 @@
       "not_contains": "문자열 미포함",
       "before": "이전",
       "after": "이후",
-      "weekday_is": "요일이 (0 = 일요일)",
+      "weekday_is": "요일이 다음과 같음",
       "at_least": "이상"
     },
     "runStatuses": {

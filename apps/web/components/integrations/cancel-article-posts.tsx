@@ -6,6 +6,7 @@ import { useId, useState } from 'react'
 import { toast } from 'sonner'
 
 import { useApp } from '@/components/app/app-context'
+import { RefreshFailed } from '@/components/common/refresh-failed'
 import { ErrorState, LoadingState } from '@/components/common/states'
 import { BulkFailures, useBulkOutcome } from '@/components/posts/bulk-results'
 import { postLabel } from '@/components/posts/post-labels'
@@ -59,6 +60,7 @@ function Panel({ articleId }: { articleId: string }) {
       <h4 id={`${id}-title`} className="text-sm font-medium">
         {t(copy.title, { count: posts.length })}
       </h4>
+      <RefreshFailed query={query} />
       <ul className="space-y-1">
         {posts.map((post) => (
           <li key={post.post_id} className="flex items-center gap-2">

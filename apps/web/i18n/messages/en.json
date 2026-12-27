@@ -542,7 +542,8 @@
     "noMatches": "No files match this search or filter",
     "clearFilters": "Clear search and filters",
     "emptyReadOnly": "Files your team uploads for this brand appear here.",
-    "unpublishedUse": "Posts not published yet that use this file, now or in an earlier version: {posts}."
+    "unpublishedUse": "Posts not published yet that use this file, now or in an earlier version: {posts}.",
+    "usageLimit": "The list shows at most {limit} uses; other posts may use the file too."
   },
   "campaigns": {
     "title": "Campaigns",
@@ -2496,7 +2497,6 @@
     "field": "Condition",
     "operator": "Comparison",
     "value": "Value",
-    "weekdayNumber": "0–6",
     "addCondition": "Add condition",
     "removeCondition": "Remove condition",
     "action": "Action",
@@ -2596,7 +2596,7 @@
       "not_contains": "does not contain",
       "before": "before",
       "after": "after",
-      "weekday_is": "is weekday (0 = Sunday)",
+      "weekday_is": "is weekday",
       "at_least": "at least"
     },
     "runStatuses": {

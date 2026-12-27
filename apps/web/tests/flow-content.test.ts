@@ -39,6 +39,8 @@ describe('where a refused form is wrong', () => {
     expect(ruleDetailField('actions[2]')).toBe('action.2')
     expect(ruleDetailField('trigger_config.at_least')).toBe('atLeast')
     expect(ruleDetailField('trigger_config.weekdays')).toBeNull()
+    // The server does not say which condition it means.
+    expect(ruleDetailField('conditions')).toBeNull()
   })
 })
 

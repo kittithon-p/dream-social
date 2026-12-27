@@ -8,6 +8,7 @@ import { toast } from 'sonner'
 
 import { useApp } from '@/components/app/app-context'
 import { ConfirmDialog } from '@/components/common/confirm-dialog'
+import { RefreshFailed } from '@/components/common/refresh-failed'
 import { ErrorState, LoadingState } from '@/components/common/states'
 import { useI18n } from '@/components/providers/i18n-provider'
 import { useInvalidateContent } from '@/components/posts/use-content-invalidate'
@@ -61,6 +62,7 @@ function Body({ seriesId, onClose }: { seriesId: string; onClose: () => void }) 
   const manage = can('posts.schedule') && data.state !== 'stopped'
   return (
     <div className="grid gap-4 text-sm">
+      <RefreshFailed query={series} />
       <p>
         <span className="font-medium">{states[data.state] ?? data.state}</span>
         {data.pause_reason ? <span className="text-muted-foreground"> · {reasons[data.pause_reason] ?? data.pause_reason}</span> : null}

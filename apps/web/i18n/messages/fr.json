@@ -542,7 +542,8 @@
     "noMatches": "Aucun fichier ne correspond à cette recherche ou à ce filtre",
     "clearFilters": "Effacer la recherche et les filtres",
     "emptyReadOnly": "Les fichiers que votre équipe importe pour cette marque apparaissent ici.",
-    "unpublishedUse": "Publications pas encore publiées qui utilisent ce fichier, actuellement ou dans une version antérieure : {posts}."
+    "unpublishedUse": "Publications pas encore publiées qui utilisent ce fichier, actuellement ou dans une version antérieure : {posts}.",
+    "usageLimit": "La liste affiche au plus {limit} utilisations ; d’autres publications utilisent peut-être aussi ce fichier."
   },
   "campaigns": {
     "title": "Campagnes",
@@ -2496,7 +2497,6 @@
     "field": "Condition",
     "operator": "Comparaison",
     "value": "Valeur",
-    "weekdayNumber": "0–6",
     "addCondition": "Ajouter une condition",
     "removeCondition": "Retirer la condition",
     "action": "Action",
@@ -2596,7 +2596,7 @@
       "not_contains": "ne contient pas",
       "before": "avant",
       "after": "après",
-      "weekday_is": "est le jour de la semaine (0 = dimanche)",
+      "weekday_is": "est le jour de la semaine",
       "at_least": "au moins"
     },
     "runStatuses": {

@@ -1,4 +1,5 @@
 import { OPERATORS, type Action, type Automation, type AutomationRule, type Condition, type ConditionField, type Trigger, type TriggerConfig } from '@/lib/api/automation'
+import { intlLocale, type AppLocale } from '@/lib/i18n'
 
 export interface RuleDraft {
   brandId: string
@@ -113,7 +114,6 @@ const RULE_DETAILS: Record<string, string> = {
   'trigger_config.at_least': 'atLeast',
   'trigger_config.window_days': 'windowDays',
   max_runs_per_hour: 'maxPerHour',
-  conditions: 'condition.0',
 }
 
 /** The form field a server detail key is about; null when the form has none. */
@@ -121,6 +121,17 @@ export function ruleDetailField(key: string): string | null {
   const action = /^actions(?:\[(\d+)\])?$/.exec(key)
   if (action) return `action.${action[1] ?? 0}`
   return RULE_DETAILS[key] ?? null
+}
+
+/** Short name of a day; 0 is Sunday. 2023-12-31 was one. */
+export function weekdayName(day: number, locale: AppLocale): string {
+  return new Intl.DateTimeFormat(intlLocale(locale), { weekday: 'short', timeZone: 'UTC' }).format(new Date(Date.UTC(2023, 11, 31 + day)))
+}
+
+/** The same condition with another operator. A day of the week and a date are written differently, so the value starts anew. */
+export function withOperator(condition: Condition, op: string): Condition {
+  const [before, after] = [condition.op === 'weekday_is', op === 'weekday_is']
+  return { ...condition, op, value: before === after ? condition.value : after ? '1' : '' }
 }
 
 /** A new condition for a field, with its first operator and a sensible starting value. */

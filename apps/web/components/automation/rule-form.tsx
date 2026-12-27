@@ -18,8 +18,7 @@ import { aiApi } from '@/lib/api/ai'
 import { useSocialAccounts } from '@/lib/api/content-hooks'
 import { errorMessage, splitDetails } from '@/lib/errors'
 import { useRevealProblem } from '@/lib/hooks/use-reveal-problem'
-import { intlLocale } from '@/lib/i18n'
-import { newCondition, ruleDetailField, ruleProblem, toDraft, toRule, type RuleDraft } from '@/lib/pages/automation'
+import { newCondition, ruleDetailField, ruleProblem, toDraft, toRule, weekdayName, withOperator, type RuleDraft } from '@/lib/pages/automation'
 
 export function RuleForm({ rule, onDone, onSecret }: { rule: Automation | null; onDone: () => void; onSecret: (rule: Automation) => void }) {
   const { dict, locale, t } = useI18n()
@@ -63,8 +62,6 @@ export function RuleForm({ rule, onDone, onSecret }: { rule: Automation | null; 
       </span>
     ) : null
 
-  // 2023-12-31 was a Sunday, matching weekday 0.
-  const weekday = (day: number) => new Intl.DateTimeFormat(intlLocale(locale), { weekday: 'short', timeZone: 'UTC' }).format(new Date(Date.UTC(2023, 11, 31 + day)))
   const setCondition = (index: number, value: Condition) => patch({ conditions: draft.conditions.map((condition, i) => (i === index ? value : condition)) })
   const setAction = (index: number, value: Partial<Action>) => patch({ actions: draft.actions.map((action, i) => (i === index ? { ...action, ...value } : action)) })
 
@@ -119,7 +116,7 @@ export function RuleForm({ rule, onDone, onSecret }: { rule: Automation | null; 
             {[1, 2, 3, 4, 5, 6, 0].map((day) => (
               <label key={day} className="flex items-center gap-1.5">
                 <input type="checkbox" className="size-4 accent-[var(--primary)]" checked={draft.weekdays.includes(day)} onChange={(event) => patch({ weekdays: event.target.checked ? [...draft.weekdays, day] : draft.weekdays.filter((value) => value !== day) })} />
-                {weekday(day)}
+                {weekdayName(day, locale)}
               </label>
             ))}
             <p className="w-full text-xs text-muted-foreground">{copy.everyDay}</p>
@@ -163,21 +160,31 @@ export function RuleForm({ rule, onDone, onSecret }: { rule: Automation | null; 
                   </NativeSelectOption>
                 ))}
               </NativeSelect>
-              <NativeSelect aria-label={copy.operator} value={condition.op} onChange={(event) => setCondition(index, { ...condition, op: event.target.value })}>
+              <NativeSelect aria-label={copy.operator} value={condition.op} onChange={(event) => setCondition(index, withOperator(condition, event.target.value))}>
                 {(OPERATORS[condition.field as ConditionField] ?? []).map((op) => (
                   <NativeSelectOption key={op} value={op}>
                     {(copy.operators as Record<string, string>)[op]}
                   </NativeSelectOption>
                 ))}
               </NativeSelect>
-              <Input
-                aria-label={copy.value}
-                {...marked(`condition.${index}`)}
-                type={condition.field === 'time' ? 'time' : condition.field === 'date' && condition.op !== 'weekday_is' ? 'date' : condition.field === 'budget_remaining' || condition.op === 'weekday_is' ? 'number' : 'text'}
-                placeholder={condition.op === 'weekday_is' ? copy.weekdayNumber : undefined}
-                value={condition.value}
-                onChange={(event) => setCondition(index, { ...condition, value: event.target.value })}
-              />
+              {condition.op === 'weekday_is' ? (
+                <NativeSelect aria-label={copy.value} value={String(Number(condition.value))} onChange={(event) => setCondition(index, { ...condition, value: event.target.value })}>
+                  {[1, 2, 3, 4, 5, 6, 0].map((day) => (
+                    <NativeSelectOption key={day} value={String(day)}>
+                      {weekdayName(day, locale)}
+                    </NativeSelectOption>
+                  ))}
+                </NativeSelect>
+              ) : (
+                <Input
+                  aria-label={copy.value}
+                  {...marked(`condition.${index}`)}
+                  type={condition.field === 'time' ? 'time' : condition.field === 'date' ? 'date' : condition.field === 'budget_remaining' ? 'number' : 'text'}
+                  step={condition.field === 'budget_remaining' ? 'any' : undefined}
+                  value={condition.value}
+                  onChange={(event) => setCondition(index, { ...condition, value: event.target.value })}
+                />
+              )}
               <Button type="button" variant="ghost" size="icon-sm" aria-label={copy.removeCondition} onClick={() => patch({ conditions: draft.conditions.filter((_, i) => i !== index) })}>
                 <Trash2 aria-hidden />
               </Button>
@@ -185,7 +192,7 @@ export function RuleForm({ rule, onDone, onSecret }: { rule: Automation | null; 
             </div>
           ),
         )}
-        <Button type="button" variant="outline" size="sm" className="justify-self-start" onClick={() => patch({ conditions: [...draft.conditions, newCondition('tag')] })}>
+        <Button type="button" variant="outline" size="sm" className="justify-self-start" disabled={draft.conditions.length >= 20} onClick={() => patch({ conditions: [...draft.conditions, newCondition('tag')] })}>
           <Plus aria-hidden />
           {copy.addCondition}
         </Button>

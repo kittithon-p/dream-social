@@ -542,7 +542,8 @@
     "noMatches": "Không có tệp nào khớp với tìm kiếm hoặc bộ lọc này",
     "clearFilters": "Xóa tìm kiếm và bộ lọc",
     "emptyReadOnly": "Các tệp nhóm của bạn tải lên cho thương hiệu này sẽ hiện ở đây.",
-    "unpublishedUse": "Bài chưa đăng đang dùng tệp này, ở bản hiện tại hoặc bản trước: {posts}."
+    "unpublishedUse": "Bài chưa đăng đang dùng tệp này, ở bản hiện tại hoặc bản trước: {posts}.",
+    "usageLimit": "Danh sách chỉ hiện tối đa {limit} lần dùng; có thể còn bài khác dùng tệp này."
   },
   "campaigns": {
     "title": "Chiến dịch",
@@ -2496,7 +2497,6 @@
     "field": "Trường",
     "operator": "Phép so sánh",
     "value": "Giá trị",
-    "weekdayNumber": "0–6",
     "addCondition": "Thêm điều kiện",
     "removeCondition": "Xóa điều kiện",
     "action": "Hành động",
@@ -2596,7 +2596,7 @@
       "not_contains": "không chứa",
       "before": "trước",
       "after": "sau",
-      "weekday_is": "rơi vào thứ (0 = Chủ nhật)",
+      "weekday_is": "rơi vào",
       "at_least": "ít nhất"
     },
     "runStatuses": {

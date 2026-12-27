@@ -13,6 +13,7 @@ import { SaveTemplateDialog } from '@/components/templates/template-dialogs'
 import { useApp } from '@/components/app/app-context'
 import { ReviewSheet } from '@/components/approvals/review-sheet'
 import { ConfirmDialog } from '@/components/common/confirm-dialog'
+import { RefreshFailed } from '@/components/common/refresh-failed'
 import { ErrorState, LoadingState } from '@/components/common/states'
 import { Time } from '@/components/common/time'
 import { useI18n } from '@/components/providers/i18n-provider'
@@ -58,7 +59,12 @@ function PostDetailBody({ postId, onClose }: { postId: string; onClose: () => vo
   const detail = usePost(workspaceId, postId)
   if (detail.isPending) return <LoadingState className="p-4" rows={5} />
   if (unreadable(detail)) return <ErrorState className="m-4" error={detail.error} onRetry={() => void detail.refetch()} />
-  return <PostDetailContent detail={detail.data} onClose={onClose} />
+  return (
+    <>
+      <RefreshFailed className="mx-4 mt-4" query={detail} />
+      <PostDetailContent detail={detail.data} onClose={onClose} />
+    </>
+  )
 }
 
 export function PostDetailContent({ detail, onClose, page = false }: { detail: PostDetail; onClose: () => void; page?: boolean }) {
