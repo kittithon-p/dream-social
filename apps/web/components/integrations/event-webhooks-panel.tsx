@@ -5,6 +5,7 @@ import { History, KeyRound, Play, Plus, Power, RefreshCw, Trash2, Webhook, X } f
 import { useId, useState } from 'react'
 import { toast } from 'sonner'
 
+import { Field } from '@/components/common/field'
 import { useApp } from '@/components/app/app-context'
 import { ConfirmDialog } from '@/components/common/confirm-dialog'
 import { CopyButton } from '@/components/common/copy-button'
@@ -22,6 +23,7 @@ import { Label } from '@/components/ui/label'
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select'
 import { EVENT_NAMES, eventWebhooksApi, type EventDelivery, type EventWebhook } from '@/lib/api/event-webhooks'
 import { errorMessage } from '@/lib/errors'
+import { focusFirstInvalid } from '@/lib/forms/focus-invalid'
 
 const hooksKey = (workspaceId: string) => ['workspaces', workspaceId, 'event-webhooks'] as const
 
@@ -92,24 +94,29 @@ function HookForm({ onDone, onSecret }: { onDone: () => void; onSecret: (hook: E
     },
     onError: (error) => toast.error(errorMessage(error, dict)),
   })
-  const ready = name.trim() !== '' && url.trim().startsWith('https://') && events.length > 0
+  const [tried, setTried] = useState(false)
+  const wrong = {
+    name: name.trim() === '' ? dict.validation.required : undefined,
+    url: url.trim().startsWith('https://') ? undefined : url.trim() === '' ? dict.validation.required : copy.urlHint,
+    events: events.length === 0 ? copy.pickEvent : undefined,
+  }
   return (
     <form
+      noValidate
       className="grid gap-4"
       onSubmit={(event) => {
         event.preventDefault()
-        if (ready) create.mutate()
+        setTried(true)
+        if (!wrong.name && !wrong.url && !wrong.events) create.mutate()
+        else focusFirstInvalid(event.currentTarget)
       }}
     >
-      <div className="grid gap-1.5">
-        <Label htmlFor={`${id}-name`}>{copy.name}</Label>
-        <Input id={`${id}-name`} value={name} maxLength={120} required onChange={(event) => setName(event.target.value)} />
-      </div>
-      <div className="grid gap-1.5">
-        <Label htmlFor={`${id}-url`}>{copy.url}</Label>
-        <Input id={`${id}-url`} type="url" inputMode="url" dir="ltr" value={url} required placeholder="https://" aria-describedby={`${id}-url-hint`} onChange={(event) => setUrl(event.target.value)} />
-        <p id={`${id}-url-hint`} className="text-xs text-muted-foreground">{copy.urlHint}</p>
-      </div>
+      <Field label={copy.name} error={tried ? wrong.name : undefined} required>
+        {(control) => <Input {...control} value={name} maxLength={120} onChange={(event) => setName(event.target.value)} />}
+      </Field>
+      <Field label={copy.url} hint={tried && wrong.url === copy.urlHint ? undefined : copy.urlHint} error={tried ? wrong.url : undefined} required>
+        {(control) => <Input {...control} type="url" inputMode="url" dir="ltr" value={url} placeholder="https://" onChange={(event) => setUrl(event.target.value)} />}
+      </Field>
       <div className="grid gap-1.5">
         <Label htmlFor={`${id}-brand`}>{copy.brand}</Label>
         <NativeSelect id={`${id}-brand`} value={brandId} onChange={(event) => setBrandId(event.target.value)}>
@@ -121,8 +128,13 @@ function HookForm({ onDone, onSecret }: { onDone: () => void; onSecret: (hook: E
           ))}
         </NativeSelect>
       </div>
-      <fieldset className="grid gap-2">
+      <fieldset className="grid gap-2" data-invalid={tried && wrong.events ? true : undefined}>
         <legend className="mb-1 text-sm font-medium">{copy.events}</legend>
+        {tried && wrong.events ? (
+          <p role="alert" className="text-sm text-destructive">
+            {wrong.events}
+          </p>
+        ) : null}
         {EVENT_NAMES.map((value) => (
           <div key={value} className="flex items-start gap-2">
             <Checkbox id={`${id}-${value}`} checked={events.includes(value)} onCheckedChange={(checked) => setEvents((current) => (checked === true ? [...current, value] : current.filter((entry) => entry !== value)))} />
@@ -136,7 +148,7 @@ function HookForm({ onDone, onSecret }: { onDone: () => void; onSecret: (hook: E
         <Button type="button" variant="outline" onClick={onDone}>
           {dict.common.cancel}
         </Button>
-        <Button type="submit" disabled={!ready || create.isPending}>
+        <Button type="submit" disabled={create.isPending}>
           {copy.create}
         </Button>
       </DialogFooter>

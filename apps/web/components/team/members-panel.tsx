@@ -97,7 +97,7 @@ export function MembersPanel() {
               const rowPending = update.isPending && update.variables?.member.id === member.id
               return (
                 <TableRow key={member.id} className={member.status === 'suspended' ? 'opacity-70' : undefined}>
-                  <TableCell className="ps-5">
+                  <TableCell className="ps-5 max-sm:max-w-36 max-sm:ps-3">
                     <div className="min-w-0">
                       <p className="flex items-center gap-2 font-medium">
                         <span className="truncate">{name}</span>
@@ -116,7 +116,7 @@ export function MembersPanel() {
                           value={member.role_id}
                           disabled={rowPending}
                           onChange={(event) => update.mutate({ member, patch: { role_id: event.target.value } })}
-                          className="w-44"
+                          className="w-32 sm:w-44"
                         >
                           {assignableRoles.some((role) => role.id === member.role_id) ? null : (
                             <NativeSelectOption value={member.role_id} disabled>
@@ -155,7 +155,7 @@ export function MembersPanel() {
                     {member.last_login_at ? <Time value={member.last_login_at} relative className="text-sm" /> : dict.common.never}
                   </TableCell>
                   {canManage ? (
-                    <TableCell className="pe-5 text-end">
+                    <TableCell className="pe-5 text-end max-sm:pe-2">
                       {isSelf ? null : (
                         <DropdownMenu>
                           <DropdownMenuTrigger asChild>

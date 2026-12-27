@@ -1718,14 +1718,16 @@
     "scopesCount": "{count, plural, one {# Bereich} other {# Bereiche}}",
     "aiBadge": "KI-Agent",
     "mcpTitle": "MCP-Server für ChatGPT",
-    "mcpBody": "ChatGPT und andere Assistenten können über den MCP-Server mit einem eng begrenzten API-Schlüssel Entwürfe anlegen, planen und den Status von Beiträgen prüfen.",
+    "mcpBody": "ChatGPT und andere Assistenten können über den MCP-Server Entwürfe anlegen, planen und den Status von Beiträgen prüfen, nur mit dem Zugriff, den Sie erlauben.",
     "mcpPoints": [
-      "Nutzt einen hier erstellten API-Schlüssel für KI-Agenten",
+      "Sie melden sich an und legen fest, was der Assistent darf",
       "Die KI darf entwerfen, die Freigabe bleibt bei Menschen",
       "Jeder Aufruf steht im Aktivitätsprotokoll"
     ],
-    "authHeader": "Senden Sie den Schlüssel im Header: Authorization: Bearer <API key>",
-    "showRevoked": "Widerrufene Schlüssel anzeigen"
+    "showRevoked": "Widerrufene Schlüssel anzeigen",
+    "mcpAddress": "Serveradresse",
+    "mcpStepAdd": "Fügen Sie diese Adresse in Ihrem Assistenten hinzu. Claude: Settings → Connectors → Add custom connector. ChatGPT: Settings → Apps & Connectors → Developer mode, dann OAuth wählen.",
+    "mcpStepAllow": "Melden Sie sich an und erlauben Sie den Zugriff. Dort wählen Sie Arbeitsbereich, Marken und was der Assistent darf."
   },
   "activity": {
     "title": "Aktivitätsprotokoll",
@@ -2672,7 +2674,8 @@
     "noFreeTime": "Keine freie Zeit gefunden",
     "affected": "{count, plural, one {# geplanter Beitrag liegt} other {# geplante Beiträge liegen}} in einer Sperrzeit oder an einem Feiertag",
     "affectedHint": "Sie werden weder verschoben noch abgebrochen: Sie erscheinen zur geplanten Zeit, sofern Sie sie nicht ändern.",
-    "untitled": "Ohne Titel"
+    "untitled": "Ohne Titel",
+    "pickDay": "Wählen Sie mindestens einen Tag"
   },
   "eventWebhooks": {
     "tab": "Ereignis-Webhooks",
@@ -2734,7 +2737,8 @@
       "post.unknown": "Veröffentlichungsergebnis unbekannt",
       "post.review_requested": "Prüfung angefordert",
       "approval.decided": "Freigabe entschieden"
-    }
+    },
+    "pickEvent": "Wählen Sie mindestens ein Ereignis"
   },
   "hashtagSets": {
     "title": "Hashtag-Sets",

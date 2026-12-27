@@ -1718,14 +1718,16 @@
     "scopesCount": "{count, plural, other {# 个权限范围}}",
     "aiBadge": "AI 代理",
     "mcpTitle": "面向 ChatGPT 的 MCP 服务器",
-    "mcpBody": "ChatGPT 等助手可以通过 MCP 服务器，使用权限范围很窄的 API 密钥创建草稿、定时发布和查看帖子状态。",
+    "mcpBody": "ChatGPT 等助手可以通过 MCP 服务器创建草稿、定时发布和查看帖子状态，仅限您允许的访问权限。",
     "mcpPoints": [
-      "使用在本页创建的 AI 代理 API 密钥",
+      "由您登录并选择助手可以做什么",
       "AI 可以写草稿，但批准权仍在真人手中",
       "每次调用都记入活动日志"
     ],
-    "authHeader": "在请求头中发送密钥：Authorization: Bearer <API key>",
-    "showRevoked": "显示已撤销的密钥"
+    "showRevoked": "显示已撤销的密钥",
+    "mcpAddress": "服务器地址",
+    "mcpStepAdd": "在您的助手中添加此地址。Claude：Settings → Connectors → Add custom connector。ChatGPT：Settings → Apps & Connectors → Developer mode，然后选择 OAuth。",
+    "mcpStepAllow": "登录并允许访问。您在该页面选择工作区、品牌以及助手可以做什么。"
   },
   "activity": {
     "title": "活动日志",
@@ -2685,7 +2687,8 @@
       "post.unknown": "发布结果未知",
       "post.review_requested": "请求审核",
       "approval.decided": "审核已有结果"
-    }
+    },
+    "pickEvent": "请至少选择一个事件"
   },
   "postingSchedule": {
     "title": "发布时间表",
@@ -2734,7 +2737,8 @@
     "noFreeTime": "没有找到空闲时间",
     "affected": "有 {count, plural, other {# 篇定时帖子}}落在禁发时段或节假日内",
     "affectedHint": "它们不会被移动或取消：如不修改，仍按原时间发出。",
-    "untitled": "无标题"
+    "untitled": "无标题",
+    "pickDay": "请至少选择一天"
   },
   "setupPage": {
     "tab": "服务器设置",

@@ -1718,14 +1718,16 @@
     "scopesCount": "{count, plural, one {# escopo} other {# escopos}}",
     "aiBadge": "Agente de IA",
     "mcpTitle": "Servidor MCP para ChatGPT",
-    "mcpBody": "O ChatGPT e outros assistentes podem criar rascunhos, agendar e consultar o status das publicações pelo servidor MCP, com uma chave de API de escopo restrito.",
+    "mcpBody": "O ChatGPT e outros assistentes podem criar rascunhos, agendar e consultar o status das publicações pelo servidor MCP, apenas com o acesso que você permitir.",
     "mcpPoints": [
-      "Usa uma chave de API de agente de IA criada nesta página",
+      "Você entra e escolhe o que o assistente pode fazer",
       "A IA pode redigir, mas a aprovação continua com pessoas",
       "Cada chamada fica no registro de atividades"
     ],
-    "authHeader": "Envie a chave no cabeçalho: Authorization: Bearer <API key>",
-    "showRevoked": "Mostrar chaves revogadas"
+    "showRevoked": "Mostrar chaves revogadas",
+    "mcpAddress": "Endereço do servidor",
+    "mcpStepAdd": "Adicione este endereço no seu assistente. Claude: Settings → Connectors → Add custom connector. ChatGPT: Settings → Apps & Connectors → Developer mode e escolha OAuth.",
+    "mcpStepAllow": "Entre e permita o acesso. Lá você escolhe o espaço de trabalho, as marcas e o que o assistente pode fazer."
   },
   "activity": {
     "title": "Registro de atividades",
@@ -2672,7 +2674,8 @@
     "noFreeTime": "Nenhum horário livre encontrado",
     "affected": "{count, plural, one {# publicação agendada cai} other {# publicações agendadas caem}} em um bloqueio ou feriado",
     "affectedHint": "Elas não são movidas nem canceladas: saem no horário a menos que você as altere.",
-    "untitled": "Sem título"
+    "untitled": "Sem título",
+    "pickDay": "Escolha pelo menos um dia"
   },
   "eventWebhooks": {
     "tab": "Webhooks de eventos",
@@ -2734,7 +2737,8 @@
       "post.unknown": "Resultado da publicação desconhecido",
       "post.review_requested": "Revisão solicitada",
       "approval.decided": "Aprovação decidida"
-    }
+    },
+    "pickEvent": "Escolha pelo menos um evento"
   },
   "hashtagSets": {
     "title": "Conjuntos de hashtags",

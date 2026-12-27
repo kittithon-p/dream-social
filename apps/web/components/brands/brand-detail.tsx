@@ -24,6 +24,7 @@ import { DEFAULT_TIMEZONE } from '@/lib/datetime'
 import { errorMessage } from '@/lib/errors'
 
 import { BrandForm, FormSection } from './brand-form'
+import { ConnectAccountStep } from './connect-account-step'
 import { HashtagSetsSection } from './hashtag-sets-section'
 import { WebsitesSection } from './websites-section'
 
@@ -115,6 +116,7 @@ export function BrandDetail({ brandId }: { brandId: string }) {
           <AlertDescription>{dict.brands.readOnly}</AlertDescription>
         </Alert>
       )}
+      {data.status === 'active' ? <ConnectAccountStep brandId={brandId} /> : null}
       <BrandForm
         key={data.updated_at}
         mode="edit"

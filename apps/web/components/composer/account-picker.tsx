@@ -10,6 +10,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip
 import type { CapabilityMatrix, SocialAccount } from '@/lib/api/content-schemas'
 import { accountGate, groupByProvider, providerLabel, type Gate } from '@/lib/composer/capabilities'
 import { cn } from '@/lib/utils'
+import { atHandle } from '@/lib/pages/social'
 
 import { ProviderMark } from '../posts/status-badge'
 
@@ -116,7 +117,7 @@ function AccountOption({ account, gate, checked, onCheckedChange }: { account: S
             <span className="shrink-0 rounded border border-border px-1 text-[0.65rem] text-muted-foreground">{dict.composer.validateOnlyBadge}</span>
           )}
         </label>
-        {account.username ? <p className="truncate text-xs text-muted-foreground">@{account.username}</p> : null}
+        {account.username ? <p className="truncate text-xs text-muted-foreground">{atHandle(account.username)}</p> : null}
         {gate.reason ? (
           <p id={reasonId} className={cn('mt-0.5 flex items-start gap-1 text-xs', blocked ? 'text-destructive' : 'text-warning-subtle-foreground')}>
             <span className="sr-only">{blocked ? dict.composer.accountBlocked : dict.composer.accountWarning}: </span>

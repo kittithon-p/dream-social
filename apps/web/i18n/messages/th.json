@@ -1718,14 +1718,16 @@
     "scopesCount": "{count} สิทธิ์",
     "aiBadge": "AI Agent",
     "mcpTitle": "MCP Server สำหรับ ChatGPT",
-    "mcpBody": "ChatGPT และผู้ช่วยอื่นสร้างแบบร่าง ตั้งเวลา และตรวจสถานะโพสต์ผ่าน MCP server ได้ โดยใช้ API key ที่จำกัดสิทธิ์",
+    "mcpBody": "ChatGPT และผู้ช่วยอื่นสร้างแบบร่าง ตั้งเวลา และตรวจสถานะโพสต์ผ่าน MCP server ได้ เท่าที่คุณอนุญาตเท่านั้น",
     "mcpPoints": [
-      "ใช้ API Key แบบ AI Agent ที่สร้างจากหน้านี้",
+      "คุณเข้าสู่ระบบและเลือกเองว่าผู้ช่วยทำอะไรได้",
       "AI สร้างแบบร่างได้ แต่การอนุมัติยังเป็นของคน",
       "ทุกการเรียกถูกบันทึกในบันทึกกิจกรรม"
     ],
-    "authHeader": "ส่ง Key ใน Header: Authorization: Bearer <API Key>",
-    "showRevoked": "แสดง Key ที่เพิกถอนแล้ว"
+    "showRevoked": "แสดง Key ที่เพิกถอนแล้ว",
+    "mcpAddress": "ที่อยู่เซิร์ฟเวอร์",
+    "mcpStepAdd": "เพิ่มที่อยู่นี้ในผู้ช่วยของคุณ Claude: Settings → Connectors → Add custom connector ส่วน ChatGPT: Settings → Apps & Connectors → Developer mode แล้วเลือก OAuth",
+    "mcpStepAllow": "เข้าสู่ระบบแล้วอนุญาตการเข้าถึง โดยเลือกพื้นที่ทำงาน แบรนด์ และสิ่งที่ผู้ช่วยทำได้ในหน้านั้น"
   },
   "activity": {
     "title": "บันทึกกิจกรรม",
@@ -2685,7 +2687,8 @@
       "post.unknown": "ไม่ทราบผลการเผยแพร่",
       "post.review_requested": "ส่งโพสต์ให้ตรวจ",
       "approval.decided": "ตัดสินการอนุมัติแล้ว"
-    }
+    },
+    "pickEvent": "เลือกอย่างน้อยหนึ่งเหตุการณ์"
   },
   "postingSchedule": {
     "title": "ตารางเผยแพร่",
@@ -2734,7 +2737,8 @@
     "noFreeTime": "ไม่พบเวลาว่าง",
     "affected": "มี {count} โพสต์ที่ตั้งเวลาไว้อยู่ในช่วงงดหรือวันหยุด",
     "affectedHint": "ระบบไม่ย้ายหรือยกเลิกให้ โพสต์จะออกตามเวลาเดิมถ้าคุณไม่แก้",
-    "untitled": "ไม่มีชื่อ"
+    "untitled": "ไม่มีชื่อ",
+    "pickDay": "เลือกอย่างน้อยหนึ่งวัน"
   },
   "setupPage": {
     "tab": "ตั้งค่าเซิร์ฟเวอร์",

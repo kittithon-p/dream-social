@@ -1718,14 +1718,16 @@
     "scopesCount": "{count, plural, other {# cakupan}}",
     "aiBadge": "Agen AI",
     "mcpTitle": "Server MCP untuk ChatGPT",
-    "mcpBody": "ChatGPT dan asisten lain bisa membuat draf, menjadwalkan, dan memeriksa status postingan lewat server MCP, memakai API key bercakupan sempit.",
+    "mcpBody": "ChatGPT dan asisten lain bisa membuat draf, menjadwalkan, dan memeriksa status postingan lewat server MCP, hanya dengan akses yang Anda izinkan.",
     "mcpPoints": [
-      "Memakai API key agen AI yang dibuat di halaman ini",
+      "Anda masuk dan memilih apa yang boleh dilakukan asisten",
       "AI bisa membuat draf, tetapi persetujuan tetap di tangan manusia",
       "Setiap panggilan dicatat di log aktivitas"
     ],
-    "authHeader": "Kirim kunci di header: Authorization: Bearer <API key>",
-    "showRevoked": "Tampilkan kunci yang dicabut"
+    "showRevoked": "Tampilkan kunci yang dicabut",
+    "mcpAddress": "Alamat server",
+    "mcpStepAdd": "Tambahkan alamat ini di asisten Anda. Claude: Settings → Connectors → Add custom connector. ChatGPT: Settings → Apps & Connectors → Developer mode, lalu pilih OAuth.",
+    "mcpStepAllow": "Masuk dan izinkan akses. Di sana Anda memilih ruang kerja, merek, dan hal yang boleh dilakukan asisten."
   },
   "activity": {
     "title": "Log Aktivitas",
@@ -2685,7 +2687,8 @@
       "post.unknown": "Hasil penerbitan tidak diketahui",
       "post.review_requested": "Tinjauan diminta",
       "approval.decided": "Persetujuan diputuskan"
-    }
+    },
+    "pickEvent": "Pilih minimal satu peristiwa"
   },
   "postingSchedule": {
     "title": "Jadwal penerbitan",
@@ -2734,7 +2737,8 @@
     "noFreeTime": "Tidak ditemukan waktu kosong",
     "affected": "{count, plural, other {# postingan terjadwal jatuh}} di dalam periode larangan atau hari libur",
     "affectedHint": "Tidak dipindahkan atau dibatalkan: tetap keluar pada waktunya kecuali Anda ubah.",
-    "untitled": "Tanpa judul"
+    "untitled": "Tanpa judul",
+    "pickDay": "Pilih minimal satu hari"
   },
   "setupPage": {
     "tab": "Pengaturan server",
