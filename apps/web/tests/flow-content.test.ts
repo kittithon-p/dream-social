@@ -6,6 +6,8 @@ import { providerDetailField, providerProblem } from '@/lib/pages/ai'
 import { ruleDetailField, ruleProblem, toDraft } from '@/lib/pages/automation'
 import { unpublishedUses } from '@/lib/pages/media'
 
+import { enDict, thDict } from './dicts'
+
 describe('where a refused form is wrong', () => {
   const form = { name: 'A', rows: [{ name: 'm', input: '1', output: '1' }], type: 'openai' as const, baseUrl: '', apiKey: 'k', isNew: true }
 
@@ -27,8 +29,9 @@ describe('where a refused form is wrong', () => {
 
   it('sorts server details into fields and the rest', () => {
     const error = new ApiError({ status: 422, code: 'validation_failed', message: '', details: { api_key: 'enter the key again', provider: 'cannot be changed' } })
-    expect(splitDetails(error, providerDetailField)).toEqual({ fields: { apiKey: 'enter the key again' }, other: ['cannot be changed'] })
-    expect(splitDetails(new Error('x'), providerDetailField)).toEqual({ fields: {}, other: [] })
+    expect(splitDetails(error, providerDetailField, enDict)).toEqual({ fields: { apiKey: 'enter the key again' }, other: ['cannot be changed'] })
+    expect(splitDetails(error, providerDetailField, thDict).other).toEqual([thDict.errors.fields.cannotChange])
+    expect(splitDetails(new Error('x'), providerDetailField, enDict)).toEqual({ fields: {}, other: [] })
     expect(ruleDetailField('actions[2]')).toBe('action.2')
     expect(ruleDetailField('trigger_config.at_least')).toBe('atLeast')
     expect(ruleDetailField('trigger_config.weekdays')).toBeNull()

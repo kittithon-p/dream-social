@@ -38,6 +38,7 @@ import { buildContentInput, commentStopsChoice, composerSignature, emptyComposer
 import { normalizeHashtags } from '@/lib/composer/render'
 import { formatDateTime, isBuddhistEraInput } from '@/lib/datetime'
 import { errorMessage } from '@/lib/errors'
+import { fieldText } from '@/lib/i18n/field-text'
 import { withoutFirstComment } from '@/lib/composer/capabilities'
 import { composerProblems, unansweredProblems } from '@/lib/forms/content-schemas'
 import { useDebouncedValue } from '@/lib/hooks/use-debounced-value'
@@ -227,7 +228,7 @@ function ComposerForm({ initialDetail, onCreated }: { initialDetail: PostDetail 
         setConflict(isApiError(error) ? (error.details.lock_version ?? '?') : '?')
         return
       }
-      const details = validationDetails(error)
+      const details = Object.fromEntries(Object.entries(validationDetails(error)).map(([field, message]) => [field, fieldText(message, dict)]))
       if (Object.keys(details).length > 0) setFieldErrors((current) => ({ ...(vars.silent ? unansweredProblems(current, vars.snapshot, dict) : {}), ...details }))
       if (!vars.silent) {
         toast.error(errorMessage(error, dict))

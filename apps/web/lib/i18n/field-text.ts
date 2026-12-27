@@ -10,7 +10,7 @@ function known(key: string, ...messages: string[]): void {
   for (const message of messages) EXACT[message] = key
 }
 
-known('required', 'required', 'required for this provider', 'required for a new client id', 'required: tell the author why', 'message is required')
+known('required', 'required', 'required for this provider', 'required for this type', 'required for a new client id', 'required: tell the author why', 'message is required')
 known('tooLong', 'too long', 'text too long')
 known('tooMany', 'too many')
 known('email', 'must be a valid e-mail address')
@@ -43,8 +43,20 @@ known('cannotChange', 'cannot be changed')
 known('selectPermission', 'select at least one permission')
 known('selectScope', 'select at least one scope')
 known('selectBrand', 'select at least one brand or enable all_brands', 'select at least one brand or omit for all brands')
-known('unavailable', 'unknown role', 'contains an unknown brand', 'no such plan', 'not a website of this brand', 'webhook not found for this brand')
-known('otherBrand', 'belongs to another brand', 'accounts of this brand only', 'account_ids must be accounts of this brand')
+known(
+  'unavailable',
+  'unknown role',
+  'contains an unknown brand',
+  'no such plan',
+  'not a website of this brand',
+  'webhook not found for this brand',
+  'campaign not found in this brand',
+  'folder not found in this brand',
+  'parent folder not found in this brand',
+  "media not found in this brand's library",
+  'social account not found',
+)
+known('otherBrand', 'belongs to another brand', 'social account belongs to another brand', 'accounts of this brand only', 'account_ids must be accounts of this brand')
 known('endBeforeStart', 'must be on or after starts_on', 'before the start date', 'must be after from', 'must not be before from')
 known('future', 'must be in the future')
 known('enterSecretAgain', 'enter the key again when the server changes', 'enter the credentials again when the server changes')

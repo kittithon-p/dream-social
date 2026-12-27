@@ -19,11 +19,12 @@ export function errorMessage(error: unknown, dict: Dictionary): string {
 }
 
 /** Splits 422 details into those of a form's own fields and the rest, for forms that are not react-hook-form. */
-export function splitDetails(error: unknown, fieldOf: (key: string) => string | null): { fields: Record<string, string>; other: string[] } {
+export function splitDetails(error: unknown, fieldOf: (key: string) => string | null, dict: Dictionary): { fields: Record<string, string>; other: string[] } {
   const fields: Record<string, string> = {}
   const other: string[] = []
   if (isApiError(error) && error.status === 422) {
-    for (const [key, message] of Object.entries(error.details)) {
+    for (const [key, detail] of Object.entries(error.details)) {
+      const message = fieldText(detail, dict)
       const field = fieldOf(key)
       if (field) fields[field] ??= message
       else other.push(message)

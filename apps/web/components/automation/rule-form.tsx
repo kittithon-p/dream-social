@@ -50,7 +50,7 @@ export function RuleForm({ rule, onDone, onSecret }: { rule: Automation | null; 
     },
   })
 
-  const server = splitDetails(save.error, ruleDetailField)
+  const server = splitDetails(save.error, ruleDetailField, dict)
   const errors: Record<string, string> = problem ? { [problem.field]: copy.problems[problem.problem] } : server.fields
   // A reason that belongs to no field stands beside the save button.
   const general = !save.isError || (Object.keys(server.fields).length > 0 && server.other.length === 0) ? null : [errorMessage(save.error, dict), ...server.other].join(' ')

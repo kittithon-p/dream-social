@@ -64,7 +64,7 @@ export function ProviderForm({ provider, onDone }: { provider: AiProvider | null
     save.reset()
     if (!found) save.mutate()
   }
-  const server = splitDetails(save.error, providerDetailField)
+  const server = splitDetails(save.error, providerDetailField, dict)
   const errors: Record<string, string> = problem ? { [problem.field]: copy[problem.problem] } : server.fields
   // A reason that belongs to no field stands beside the save button.
   const general = !save.isError || (Object.keys(server.fields).length > 0 && server.other.length === 0) ? null : [errorMessage(save.error, dict), ...server.other].join(' ')
