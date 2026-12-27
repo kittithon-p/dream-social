@@ -2,7 +2,8 @@ import { describe, expect, it } from 'vitest'
 
 import { capabilityMatrixSchema } from '@/lib/api/content-schemas'
 import { thDict } from './dicts'
-import { accountGate, canConnectProvider, capabilityGate, formatCapability, formatFor, groupByProvider } from '@/lib/composer/capabilities'
+import { accountGate, canConnectProvider, capabilityGate, formatCapability, formatFor, groupByProvider, withoutFirstComment } from '@/lib/composer/capabilities'
+import { emptyComposerState, firstCommentFor } from '@/lib/composer/payload'
 
 const matrix = capabilityMatrixSchema.parse({
   schema_version: 1,
@@ -43,6 +44,26 @@ describe('format mapping', () => {
     expect(formatCapability('feed', ['image', 'video'])).toBe('video')
     expect(formatCapability('short', [])).toBe('reels_short')
     expect(formatCapability('text', [])).toBe('text')
+  })
+})
+
+describe('first comment', () => {
+  it('names the chosen platforms that cannot take one, and claims nothing before the matrix is known', () => {
+    expect(withoutFirstComment(matrix, ['instagram', 'youtube', 'mock'], 'feed', thDict)).toEqual(['youtube'])
+    expect(withoutFirstComment(matrix, [], 'feed', thDict)).toEqual([])
+    expect(withoutFirstComment(null, ['youtube'], 'feed', thDict)).toEqual([])
+  })
+
+  it('counts only for the accounts that would get it', () => {
+    const line = { id: 'a1', provider: 'line_oa' as const }
+    const facebook = { id: 'a2', provider: 'facebook' as const }
+    const onlyFacebook = { ...emptyComposerState('b'), overrides: { facebook: { first_comment: 'Details here' } } }
+    expect(firstCommentFor(onlyFacebook, facebook)).toBe('Details here')
+    expect(firstCommentFor(onlyFacebook, line)).toBe('')
+    const everyone = { ...onlyFacebook, firstComment: ' Main ', targetOverrides: { a1: { first_comment: 'Own' } } }
+    expect(firstCommentFor(everyone, facebook)).toBe('Details here')
+    expect(firstCommentFor(everyone, line)).toBe('Own')
+    expect(firstCommentFor({ ...everyone, overrides: { facebook: { first_comment: '  ' } } }, facebook)).toBe('Main')
   })
 })
 

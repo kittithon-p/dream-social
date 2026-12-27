@@ -61,10 +61,10 @@
     "subtitle": "Write once, adapt per platform. Platform limits are checked before you submit for approval.",
     "loadingPost": "Loading post…",
     "sections": {
-      "setup": "Brand and destinations",
+      "setup": "Brand and content type",
       "content": "Content",
       "media": "Media",
-      "link": "Link and UTM",
+      "link": "Campaign, link and UTM",
       "details": "More details",
       "preview": "Preview per platform"
     },
@@ -96,6 +96,8 @@
     "resetOverride": "Use main caption",
     "firstComment": "First comment",
     "firstCommentHint": "Posted as the first comment right after publishing (where supported).",
+    "firstCommentUnsupported": "A first comment is not possible on {platforms}.",
+    "firstCommentElsewhere": "For the other platforms, write it in their own tab instead of here.",
     "charCount": "{count}/{max}",
     "charCountLabel": "{platform}: {count} of {max} characters",
     "charOver": "{count} over",
@@ -190,7 +192,7 @@
       "duplicate": "Duplicate",
       "newPost": "New post"
     },
-    "needsApproval": "Submit and get approval before scheduling or publishing.",
+    "needsApproval": "Press “{button}” first. Once the post is approved you can schedule or publish it.",
     "needsSave": "Save your changes before scheduling.",
     "saved": "Draft saved",
     "created": "Draft created",

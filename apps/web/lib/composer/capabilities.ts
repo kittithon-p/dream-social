@@ -145,6 +145,12 @@ export function accountGate(account: Pick<SocialAccount, 'provider' | 'status' |
   return gates.find((gate) => gate.level === 'warning') ?? { level: 'ok', capability: gates[0]?.capability ?? '', reason: '' }
 }
 
+/** The chosen platforms that cannot take a first comment. Nothing is claimed while the matrix is unknown. */
+export function withoutFirstComment(matrix: CapabilityMatrix | null | undefined, providers: readonly string[], kind: ContentKind | string, dict: Dictionary): string[] {
+  if (!matrix) return []
+  return providers.filter((provider) => capabilityGate(matrix, provider, 'first_comment', formatFor(provider, kind), dict).level === 'blocked')
+}
+
 export interface ProviderGroup<T> {
   provider: string
   accounts: T[]

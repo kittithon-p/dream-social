@@ -61,10 +61,10 @@
     "subtitle": "Rédigez une fois, adaptez par plateforme. Les limites de chaque plateforme sont vérifiées avant l’envoi en approbation.",
     "loadingPost": "Chargement de la publication…",
     "sections": {
-      "setup": "Marque et destinations",
+      "setup": "Marque et type de contenu",
       "content": "Contenu",
       "media": "Médias",
-      "link": "Lien et UTM",
+      "link": "Campagne, lien et UTM",
       "details": "Plus de détails",
       "preview": "Aperçu par plateforme"
     },
@@ -96,6 +96,8 @@
     "resetOverride": "Utiliser la légende principale",
     "firstComment": "Premier commentaire",
     "firstCommentHint": "Publié comme premier commentaire juste après (quand c’est possible).",
+    "firstCommentUnsupported": "Pas de premier commentaire possible sur {platforms}.",
+    "firstCommentElsewhere": "Pour les autres plateformes, écrivez-le dans leur propre onglet plutôt qu’ici.",
     "charCount": "{count}/{max}",
     "charCountLabel": "{platform} : {count} caractères sur {max}",
     "charOver": "{count} en trop",
@@ -190,7 +192,7 @@
       "duplicate": "Dupliquer",
       "newPost": "Nouvelle publication"
     },
-    "needsApproval": "Envoyez-la et obtenez l’approbation avant de programmer ou publier.",
+    "needsApproval": "Cliquez d’abord sur « {button} ». Une fois la publication approuvée, vous pourrez la programmer ou la publier.",
     "needsSave": "Enregistrez vos modifications avant de programmer.",
     "saved": "Brouillon enregistré",
     "created": "Brouillon créé",

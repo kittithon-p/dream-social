@@ -61,10 +61,10 @@
     "subtitle": "Einmal schreiben, pro Plattform anpassen. Die Grenzen jeder Plattform werden vor dem Einreichen geprüft.",
     "loadingPost": "Beitrag wird geladen…",
     "sections": {
-      "setup": "Marke und Ziele",
+      "setup": "Marke und Inhaltstyp",
       "content": "Inhalt",
       "media": "Medien",
-      "link": "Link und UTM",
+      "link": "Kampagne, Link und UTM",
       "details": "Weitere Angaben",
       "preview": "Vorschau pro Plattform"
     },
@@ -96,6 +96,8 @@
     "resetOverride": "Haupttext verwenden",
     "firstComment": "Erster Kommentar",
     "firstCommentHint": "Wird direkt nach der Veröffentlichung als erster Kommentar gepostet (wo unterstützt).",
+    "firstCommentUnsupported": "Auf {platforms} ist kein erster Kommentar möglich.",
+    "firstCommentElsewhere": "Schreiben Sie ihn für die anderen Plattformen in deren eigenem Tab statt hier.",
     "charCount": "{count}/{max}",
     "charCountLabel": "{platform}: {count} von {max} Zeichen",
     "charOver": "{count} zu viel",
@@ -190,7 +192,7 @@
       "duplicate": "Duplizieren",
       "newPost": "Neuer Beitrag"
     },
-    "needsApproval": "Reichen Sie ihn ein und holen Sie die Freigabe ein, bevor Sie planen oder veröffentlichen.",
+    "needsApproval": "Klicken Sie zuerst auf „{button}“. Nach der Freigabe können Sie planen oder veröffentlichen.",
     "needsSave": "Speichern Sie Ihre Änderungen vor dem Planen.",
     "saved": "Entwurf gespeichert",
     "created": "Entwurf erstellt",

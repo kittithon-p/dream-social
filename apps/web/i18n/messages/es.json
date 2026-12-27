@@ -61,10 +61,10 @@
     "subtitle": "Escribe una vez y adapta por plataforma. Se comprueban los límites de cada plataforma antes de enviar a revisión.",
     "loadingPost": "Cargando publicación…",
     "sections": {
-      "setup": "Marca y destinos",
+      "setup": "Marca y tipo de contenido",
       "content": "Contenido",
       "media": "Archivos multimedia",
-      "link": "Enlace y UTM",
+      "link": "Campaña, enlace y UTM",
       "details": "Más detalles",
       "preview": "Vista previa por plataforma"
     },
@@ -96,6 +96,8 @@
     "resetOverride": "Usar el texto principal",
     "firstComment": "Primer comentario",
     "firstCommentHint": "Se publica como primer comentario justo después (donde sea posible).",
+    "firstCommentUnsupported": "No se puede poner un primer comentario en {platforms}.",
+    "firstCommentElsewhere": "Para las demás plataformas, escríbelo en su propia pestaña en lugar de aquí.",
     "charCount": "{count}/{max}",
     "charCountLabel": "{platform}: {count} de {max} caracteres",
     "charOver": "Sobran {count}",
@@ -190,7 +192,7 @@
       "duplicate": "Duplicar",
       "newPost": "Nueva publicación"
     },
-    "needsApproval": "Envíala y consigue la aprobación antes de programar o publicar.",
+    "needsApproval": "Pulsa primero «{button}». Cuando esté aprobada, podrás programarla o publicarla.",
     "needsSave": "Guarda los cambios antes de programar.",
     "saved": "Borrador guardado",
     "created": "Borrador creado",

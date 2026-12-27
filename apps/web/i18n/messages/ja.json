@@ -61,10 +61,10 @@
     "subtitle": "一度書いて、プラットフォームごとに調整できます。承認申請の前に各プラットフォームの制限を確認します。",
     "loadingPost": "投稿を読み込んでいます…",
     "sections": {
-      "setup": "ブランドと投稿先",
+      "setup": "ブランドとコンテンツの種類",
       "content": "本文",
       "media": "メディア",
-      "link": "リンクと UTM",
+      "link": "キャンペーン、リンク、UTM",
       "details": "詳細設定",
       "preview": "プラットフォーム別プレビュー"
     },
@@ -96,6 +96,8 @@
     "resetOverride": "共通キャプションに戻す",
     "firstComment": "最初のコメント",
     "firstCommentHint": "公開直後に最初のコメントとして投稿します（対応している場合）。",
+    "firstCommentUnsupported": "{platforms} には最初のコメントを付けられません。",
+    "firstCommentElsewhere": "ほかのプラットフォームに付ける場合は、ここではなく各プラットフォームのタブに書いてください。",
     "charCount": "{count}/{max}",
     "charCountLabel": "{platform}：{max} 文字中 {count} 文字",
     "charOver": "{count} 文字超過",
@@ -190,7 +192,7 @@
       "duplicate": "複製",
       "newPost": "新規投稿"
     },
-    "needsApproval": "予約や公開の前に、申請して承認を受けてください。",
+    "needsApproval": "先に「{button}」を押してください。承認されると、予約や公開ができます。",
     "needsSave": "予約の前に変更を保存してください。",
     "saved": "下書きを保存しました",
     "created": "下書きを作成しました",

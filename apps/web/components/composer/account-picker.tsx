@@ -23,7 +23,8 @@ export function AccountPicker({
   mediaKinds,
   hasFirstComment,
   disabled = false,
-  error,
+  labelledBy,
+  errorId,
 }: {
   accounts: SocialAccount[]
   matrix: CapabilityMatrix | null
@@ -31,12 +32,14 @@ export function AccountPicker({
   onChange: (ids: string[]) => void
   kind: string
   mediaKinds: string[]
-  hasFirstComment: boolean
+  hasFirstComment: (account: SocialAccount) => boolean
   disabled?: boolean
-  error?: string
+  /** The section heading names the group. */
+  labelledBy: string
+  /** Set while the section shows an error about the choice of accounts. */
+  errorId?: string
 }) {
   const { dict, t } = useI18n()
-  const legendId = useId()
   if (accounts.length === 0) {
     return (
       <div className="rounded-md border border-dashed border-border px-4 py-5 text-sm">
@@ -49,16 +52,10 @@ export function AccountPicker({
   }
   const toggle = (id: string, checked: boolean) => onChange(checked ? [...selected, id] : selected.filter((item) => item !== id))
   return (
-    <fieldset aria-labelledby={legendId} aria-invalid={error ? true : undefined} className="space-y-3" disabled={disabled}>
-      <div className="flex flex-wrap items-baseline justify-between gap-2">
-        <legend id={legendId} className="text-sm font-medium">
-          {dict.composer.accounts}
-        </legend>
-        <span className="tabular text-xs text-muted-foreground" role="status">
-          {t(dict.composer.accountsSelected, { count: selected.length })}
-        </span>
-      </div>
-      <p className="text-xs text-muted-foreground">{dict.composer.accountsHint}</p>
+    <fieldset aria-labelledby={labelledBy} aria-describedby={errorId} className="space-y-3" disabled={disabled}>
+      <p className="tabular text-xs text-muted-foreground" role="status">
+        {t(dict.composer.accountsSelected, { count: selected.length })}
+      </p>
       {accounts.some((account) => account.provider === 'mock') ? <p className="text-xs text-muted-foreground">{dict.socialAccounts.testAccountNote}</p> : null}
       {groupByProvider(accounts).map((group) => (
         <div key={group.provider} role="group" aria-label={providerLabel(group.provider)} className="space-y-1">
@@ -67,7 +64,7 @@ export function AccountPicker({
           </p>
           <ul className="grid grid-cols-1 gap-1 sm:grid-cols-2">
             {group.accounts.map((account) => {
-              const gate = accountGate(account, { matrix, kind, mediaKinds, hasFirstComment, dict })
+              const gate = accountGate(account, { matrix, kind, mediaKinds, hasFirstComment: hasFirstComment(account), dict })
               const checked = selected.includes(account.id)
               return (
                 <AccountOption
@@ -82,7 +79,6 @@ export function AccountPicker({
           </ul>
         </div>
       ))}
-      {error ? <p className="text-sm text-destructive">{error}</p> : null}
     </fieldset>
   )
 }

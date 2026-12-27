@@ -61,10 +61,10 @@
     "subtitle": "Tulis sekali, sesuaikan per platform. Batas platform diperiksa sebelum Anda mengajukannya untuk persetujuan.",
     "loadingPost": "Memuat postingan…",
     "sections": {
-      "setup": "Merek dan tujuan",
+      "setup": "Merek dan jenis konten",
       "content": "Konten",
       "media": "Media",
-      "link": "Tautan dan UTM",
+      "link": "Kampanye, tautan, dan UTM",
       "details": "Detail lainnya",
       "preview": "Pratinjau per platform"
     },
@@ -96,6 +96,8 @@
     "resetOverride": "Pakai keterangan utama",
     "firstComment": "Komentar pertama",
     "firstCommentHint": "Diposting sebagai komentar pertama tepat setelah terbit (jika didukung).",
+    "firstCommentUnsupported": "Komentar pertama tidak bisa dipakai di {platforms}.",
+    "firstCommentElsewhere": "Untuk platform lain, tulis di tab platform itu, bukan di sini.",
     "charCount": "{count}/{max}",
     "charCountLabel": "{platform}: {count} dari {max} karakter",
     "charOver": "Lebih {count}",
@@ -190,7 +192,7 @@
       "duplicate": "Duplikatkan",
       "newPost": "Postingan baru"
     },
-    "needsApproval": "Ajukan dan dapatkan persetujuan sebelum menjadwalkan atau menerbitkan.",
+    "needsApproval": "Tekan “{button}” dulu. Setelah disetujui, postingan bisa dijadwalkan atau diterbitkan.",
     "needsSave": "Simpan perubahan sebelum menjadwalkan.",
     "saved": "Draf disimpan",
     "created": "Draf dibuat",

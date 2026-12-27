@@ -1,6 +1,6 @@
 'use client'
 
-import { RotateCcw } from 'lucide-react'
+import { RotateCcw, TriangleAlert } from 'lucide-react'
 import { useId, useRef, useState } from 'react'
 
 import { PlatformIcon } from '@/components/common/platform-icon'
@@ -8,9 +8,11 @@ import { useI18n } from '@/components/providers/i18n-provider'
 import { Button } from '@/components/ui/button'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Textarea } from '@/components/ui/textarea'
-import { formatFor, providerLabel } from '@/lib/composer/capabilities'
+import type { CapabilityMatrix } from '@/lib/api/content-schemas'
+import { capabilityKey, capabilityReason, formatFor, providerLabel, withoutFirstComment } from '@/lib/composer/capabilities'
 import type { ComposerState } from '@/lib/composer/payload'
 import { insertAt, renderForProvider, type OverrideText, type RenderInput } from '@/lib/composer/render'
+import { cn } from '@/lib/utils'
 
 import { CharCounter } from './char-counter'
 import { EmojiPicker } from './emoji-picker'
@@ -32,6 +34,7 @@ export function CaptionEditor({
   state,
   providers,
   campaignUtm,
+  matrix,
   onPatch,
   disabled = false,
   captionError,
@@ -39,6 +42,7 @@ export function CaptionEditor({
   state: ComposerState
   providers: string[]
   campaignUtm: string
+  matrix: CapabilityMatrix | null
   onPatch: (patch: Partial<ComposerState>) => void
   disabled?: boolean
   captionError?: string
@@ -54,6 +58,7 @@ export function CaptionEditor({
     delete next[provider]
     onPatch({ overrides: next })
   }
+  const noComment = withoutFirstComment(matrix, providers, state.contentKind, dict)
 
   return (
     <Tabs value={activeTab} onValueChange={setTab} className="gap-3">
@@ -70,6 +75,13 @@ export function CaptionEditor({
           )
         })}
       </TabsList>
+
+      {/* The main caption is in another tab: its error would not be seen. */}
+      {captionError && activeTab !== 'all' ? (
+        <p role="alert" data-field-error className="text-sm text-destructive">
+          {captionError}
+        </p>
+      ) : null}
 
       <TabsContent value="all" className="space-y-4">
         <TextWithEmoji
@@ -98,6 +110,17 @@ export function CaptionEditor({
           onChange={(firstComment) => onPatch({ firstComment })}
           disabled={disabled}
           rows={2}
+          notice={
+            noComment.length > 0 ? (
+              <NoFirstComment
+                // A platform with a comment of its own does not get this one.
+                urgent={state.firstComment.trim() !== '' && noComment.some((provider) => !state.overrides[provider]?.first_comment?.trim())}
+              >
+                {t(dict.composer.firstCommentUnsupported, { platforms: noComment.map(providerLabel).join(', ') })}
+                {noComment.length < providers.length ? ` ${dict.composer.firstCommentElsewhere}` : null}
+              </NoFirstComment>
+            ) : null
+          }
         />
       </TabsContent>
 
@@ -134,11 +157,29 @@ export function CaptionEditor({
               onChange={(firstComment) => setOverride(provider, { first_comment: firstComment })}
               disabled={disabled}
               rows={2}
+              notice={
+                noComment.includes(provider) ? (
+                  <NoFirstComment urgent={rendered.firstComment !== ''}>
+                    {capabilityReason(capabilityKey(provider, formatFor(provider, state.contentKind)), 'first_comment', dict) ??
+                      t(dict.composer.firstCommentUnsupported, { platforms: providerLabel(provider) })}
+                  </NoFirstComment>
+                ) : null
+              }
             />
           </TabsContent>
         )
       })}
     </Tabs>
+  )
+}
+
+/** Said under the comment itself, so that nobody has to look for the reason beside the accounts. */
+function NoFirstComment({ urgent, children }: { urgent: boolean; children: React.ReactNode }) {
+  return (
+    <p role="status" className={cn('flex items-start gap-1.5 text-xs', urgent ? 'text-destructive' : 'text-muted-foreground')}>
+      <TriangleAlert className="mt-0.5 size-3.5 shrink-0" aria-hidden />
+      <span>{children}</span>
+    </p>
   )
 }
 
@@ -152,6 +193,7 @@ function TextWithEmoji({
   error,
   rows,
   footer,
+  notice,
 }: {
   label: string
   hint?: string
@@ -162,6 +204,7 @@ function TextWithEmoji({
   error?: string
   rows: number
   footer?: React.ReactNode
+  notice?: React.ReactNode
 }) {
   const id = useId()
   const ref = useRef<HTMLTextAreaElement>(null)
@@ -176,7 +219,7 @@ function TextWithEmoji({
       el?.setSelectionRange(next.caret, next.caret)
     })
   }
-  const describedBy = [error ? `${id}-error` : null, hint ? `${id}-hint` : null, footer ? `${id}-footer` : null].filter(Boolean).join(' ') || undefined
+  const describedBy = [error ? `${id}-error` : null, hint ? `${id}-hint` : null, footer ? `${id}-footer` : null, notice ? `${id}-notice` : null].filter(Boolean).join(' ') || undefined
   return (
     <div className="grid gap-1.5">
       <div className="flex items-center justify-between gap-2">
@@ -203,6 +246,7 @@ function TextWithEmoji({
         </p>
       ) : null}
       {footer ? <div id={`${id}-footer`}>{footer}</div> : null}
+      {notice ? <div id={`${id}-notice`}>{notice}</div> : null}
       {hint ? (
         <p id={`${id}-hint`} className="text-xs text-muted-foreground">
           {hint}

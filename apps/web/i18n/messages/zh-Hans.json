@@ -61,10 +61,10 @@
     "subtitle": "一次撰写，按平台调整。提交审核前会检查各平台的限制。",
     "loadingPost": "正在加载帖子…",
     "sections": {
-      "setup": "品牌和发布目标",
+      "setup": "品牌和内容类型",
       "content": "内容",
       "media": "媒体",
-      "link": "链接和 UTM",
+      "link": "营销活动、链接和 UTM",
       "details": "更多详情",
       "preview": "各平台预览"
     },
@@ -96,6 +96,8 @@
     "resetOverride": "改用主文案",
     "firstComment": "首条评论",
     "firstCommentHint": "发布后立即作为第一条评论发出（在支持的平台上）。",
+    "firstCommentUnsupported": "{platforms} 不支持首条评论。",
+    "firstCommentElsewhere": "如需用于其他平台，请在该平台的标签页中填写，而不是在这里。",
     "charCount": "{count}/{max}",
     "charCountLabel": "{platform}：{count} 个字符，上限 {max}",
     "charOver": "超出 {count}",
@@ -190,7 +192,7 @@
       "duplicate": "复制",
       "newPost": "新建帖子"
     },
-    "needsApproval": "定时或发布前，请先提交并获得批准。",
+    "needsApproval": "请先点击“{button}”，获得批准后才能定时或发布。",
     "needsSave": "定时前请先保存更改。",
     "saved": "草稿已保存",
     "created": "草稿已创建",

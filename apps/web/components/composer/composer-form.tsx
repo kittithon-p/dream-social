@@ -4,12 +4,12 @@ import { useMutation, useQuery } from '@tanstack/react-query'
 import { CalendarClock, Copy, Loader2, Plus, Save, Send, Zap } from 'lucide-react'
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
-import { useCallback, useEffect, useMemo, useState } from 'react'
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
 import { toast } from 'sonner'
 
 import { Glyph } from '@/components/common/glyph'
 import { kindIcon } from '@/lib/icons/map'
-import { ComposerTemplates } from '@/components/templates/composer-templates'
+import { SaveAsTemplate, UseTemplate } from '@/components/templates/composer-templates'
 import { useApp, useViewerTimeZone } from '@/components/app/app-context'
 import { ConfirmDialog } from '@/components/common/confirm-dialog'
 import { DateEraHint } from '@/components/common/date-era-hint'
@@ -34,7 +34,7 @@ import { contentApi } from '@/lib/api/content-endpoints'
 import { useCampaigns, useCapabilities, usePost, useSocialAccounts } from '@/lib/api/content-hooks'
 import { CONTENT_KINDS, type ContentKind, type Post, type PostDetail, type PostVersion } from '@/lib/api/content-schemas'
 import { contentIssues, isEngineUnavailable, isVersionConflict, ruleViolations, validationDetails } from '@/lib/composer/errors'
-import { buildContentInput, composerSignature, emptyComposerState, hasContent, stateFromDetail, withBrand, dropUnusableBrand, type ComposerMedia, type ComposerState } from '@/lib/composer/payload'
+import { buildContentInput, composerSignature, emptyComposerState, firstCommentFor, hasContent, stateFromDetail, withBrand, dropUnusableBrand, type ComposerMedia, type ComposerState } from '@/lib/composer/payload'
 import { normalizeHashtags } from '@/lib/composer/render'
 import { formatDateTime, isBuddhistEraInput } from '@/lib/datetime'
 import { errorMessage } from '@/lib/errors'
@@ -131,6 +131,10 @@ function ComposerForm({ initialDetail, onCreated }: { initialDetail: PostDetail 
   const [conflict, setConflict] = useState<string | null>(null)
   const [scheduleOpen, setScheduleOpen] = useState(false)
   const [confirm, setConfirm] = useState<'publish' | 'save-reset' | null>(null)
+  const formRef = useRef<HTMLFieldSetElement>(null)
+  const [refused, setRefused] = useState(0)
+  const accountsId = useId()
+  const reasonId = useId()
 
   const fallbackBrand = selectedBrand?.id ?? (activeBrands.length === 1 ? (activeBrands[0]?.id ?? '') : '')
   const usableBrands = useMemo(() => (brandsQuery.isSuccess ? brands.filter((brand) => brand.status === 'active').map((brand) => brand.id) : null), [brandsQuery.isSuccess, brands])
@@ -148,7 +152,6 @@ function ComposerForm({ initialDetail, onCreated }: { initialDetail: PostDetail 
   const providers = Array.from(new Set(selectedAccounts.map((account) => account.provider)))
   const campaignUtm = campaigns.data?.find((campaign) => campaign.id === view.campaignId)?.utm_campaign ?? ''
   const mediaKinds = view.media.map((item) => item.kind)
-  const hasFirstComment = Boolean(view.firstComment.trim() || Object.values(view.overrides).some((override) => override.first_comment?.trim()))
 
   const status = saved?.post.status ?? 'DRAFT'
   const readOnly = !can('posts.draft') || (saved !== null && !EDITABLE_STATUSES.has(status))
@@ -248,8 +251,14 @@ function ComposerForm({ initialDetail, onCreated }: { initialDetail: PostDetail 
     if (forSubmit && !view.caption.trim() && view.media.length === 0) errors.caption ??= dict.composer.validation.captionRequired
     if (eraError) errors.expires_at = dict.dates.buddhistYear
     setFieldErrors(errors)
-    return Object.keys(errors).length === 0
+    const ok = Object.keys(errors).length === 0
+    if (!ok) setRefused((count) => count + 1)
+    return ok
   }
+  // The buttons stay at the bottom while the field may be far above: without this a refused click looks like no answer.
+  useEffect(() => {
+    if (refused > 0) revealFirstError(formRef.current)
+  }, [refused])
 
   const submit = useMutation({
     mutationFn: async () => {
@@ -315,6 +324,19 @@ function ComposerForm({ initialDetail, onCreated }: { initialDetail: PostDetail 
 
   const busy = save.isPending || submit.isPending || publishNow.isPending
   const schedulable = saved !== null && !dirty && canSchedule(saved.post)
+  const submittable = saved === null || SUBMITTABLE_STATUSES.has(status) || dirty
+  // Scheduling and publishing are greyed out until then, so the reason is there from the first moment.
+  const waitingFor = !(can('posts.schedule') || can('posts.publish'))
+    ? null
+    : saved && canSchedule(saved.post)
+      ? dirty
+        ? dict.composer.needsSave
+        : null
+      : saved && status === 'PENDING_REVIEW' && !dirty
+        ? dict.composer.awaitingApproval
+        : submittable
+          ? t(dict.composer.needsApproval, { button: dict.composer.actions.submit })
+          : null
   const autosaveText = save.isPending
     ? dict.composer.autosave.saving
     : conflict
@@ -327,6 +349,7 @@ function ComposerForm({ initialDetail, onCreated }: { initialDetail: PostDetail 
             ? t(dict.composer.autosave.saved, { time: formatDateTime(saved.savedAt, { locale, timeZone, style: 'time' }) })
             : dict.composer.autosave.idle
   const fieldError = (key: string) => fieldErrors[key] ?? Object.entries(fieldErrors).find(([k]) => k.startsWith(`${key}.`))?.[1]
+  const accountsError = fieldError('accountIds') ?? fieldError('targets')
   const unmatched = Object.entries(fieldErrors).filter(
     ([key]) => !['caption', 'link_url', 'linkUrl', 'targets', 'accountIds', 'brand_id', 'brandId', 'title', 'media', 'expires_at'].some((known) => key === known || key.startsWith(`${known}.`)),
   )
@@ -363,32 +386,27 @@ function ComposerForm({ initialDetail, onCreated }: { initialDetail: PostDetail 
       ) : null}
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,24rem)]">
-        <fieldset disabled={readOnly} className="min-w-0 space-y-6">
+        <fieldset ref={formRef} disabled={readOnly} className="min-w-0 space-y-6">
           <legend className="sr-only">{dict.composer.title}</legend>
           <Section title={dict.composer.sections.setup}>
-            <div className="grid gap-4 sm:grid-cols-2">
-              <Field label={dict.composer.brand} error={fieldError('brandId') ?? fieldError('brand_id')} hint={saved ? dict.composer.brandLocked : undefined} required>
-                {(props) => (
-                  <NativeSelect
-                    {...props}
-                    className="w-full"
-                    value={view.brandId}
-                    disabled={saved !== null}
-                    onChange={(event) => patch({ brandId: event.target.value, accountIds: [], media: [], campaignId: '' })}
-                  >
-                    <NativeSelectOption value="">{dict.composer.validation.brandRequired}</NativeSelectOption>
-                    {activeBrands.map((brand) => (
-                      <NativeSelectOption key={brand.id} value={brand.id}>
-                        {brand.name}
-                      </NativeSelectOption>
-                    ))}
-                  </NativeSelect>
-                )}
-              </Field>
-              <Field label={dict.composer.postTitle} hint={dict.composer.postTitleHint} error={fieldError('title')} optional>
-                {(props) => <Input {...props} value={view.title} maxLength={200} onChange={(event) => patch({ title: event.target.value })} />}
-              </Field>
-            </div>
+            <Field label={dict.composer.brand} error={fieldError('brandId') ?? fieldError('brand_id')} hint={saved ? dict.composer.brandLocked : undefined} required>
+              {(props) => (
+                <NativeSelect
+                  {...props}
+                  className="w-full"
+                  value={view.brandId}
+                  disabled={saved !== null}
+                  onChange={(event) => patch({ brandId: event.target.value, accountIds: [], media: [], campaignId: '' })}
+                >
+                  <NativeSelectOption value="">{dict.composer.validation.brandRequired}</NativeSelectOption>
+                  {activeBrands.map((brand) => (
+                    <NativeSelectOption key={brand.id} value={brand.id}>
+                      {brand.name}
+                    </NativeSelectOption>
+                  ))}
+                </NativeSelect>
+              )}
+            </Field>
             <fieldset className="grid gap-2">
               <legend className="mb-1 text-sm font-medium">{dict.composer.contentKind}</legend>
               <div className="flex flex-wrap gap-2">
@@ -409,6 +427,28 @@ function ComposerForm({ initialDetail, onCreated }: { initialDetail: PostDetail 
                 })}
               </div>
             </fieldset>
+          </Section>
+
+          {/* Before the accounts: whether there is a picture or a video decides which of them can be chosen. */}
+          <Section title={dict.composer.sections.media} description={dict.composer.mediaHint}>
+            <MediaSection
+              brandId={view.brandId}
+              contentKind={view.contentKind}
+              media={view.media}
+              onChange={setMedia}
+              disabled={readOnly}
+              canUpload={can('media.manage')}
+              canBrowse={can('media.read')}
+            />
+            {fieldError('media') ? <p data-field-error className="text-sm text-destructive">{fieldError('media')}</p> : null}
+          </Section>
+
+          <Section title={dict.composer.accounts} titleId={accountsId} description={dict.composer.accountsHint} invalid={Boolean(accountsError)}>
+            {accountsError ? (
+              <p id={`${accountsId}-error`} role="alert" className="text-sm text-destructive">
+                {accountsError}
+              </p>
+            ) : null}
             {!view.brandId ? (
               <p className="text-sm text-muted-foreground">{activeBrands.length === 0 ? dict.composer.noBrands : dict.composer.validation.brandRequired}</p>
             ) : !canReadAccounts ? (
@@ -422,11 +462,16 @@ function ComposerForm({ initialDetail, onCreated }: { initialDetail: PostDetail 
                 accounts={accounts}
                 matrix={capabilities.data?.matrix ?? null}
                 selected={view.accountIds}
-                onChange={(accountIds) => patch({ accountIds })}
+                onChange={(accountIds) => {
+                  patch({ accountIds })
+                  // The choice answers the error above it.
+                  setFieldErrors((current) => Object.fromEntries(Object.entries(current).filter(([key]) => !/^(accountIds|targets)(\.|$)/.test(key))))
+                }}
                 kind={view.contentKind}
                 mediaKinds={mediaKinds}
-                hasFirstComment={hasFirstComment}
-                error={fieldError('accountIds') ?? fieldError('targets')}
+                hasFirstComment={(account) => firstCommentFor(view, account) !== ''}
+                labelledBy={accountsId}
+                errorId={accountsError ? `${accountsId}-error` : undefined}
               />
             )}
             <PinterestBoards
@@ -442,7 +487,8 @@ function ComposerForm({ initialDetail, onCreated }: { initialDetail: PostDetail 
           </Section>
 
           <Section title={dict.composer.sections.content}>
-            <CaptionEditor state={view} providers={providers} campaignUtm={campaignUtm} onPatch={patch} disabled={readOnly} captionError={fieldError('caption')} />
+            <UseTemplate state={view} onPatch={patch} disabled={readOnly} />
+            <CaptionEditor state={view} providers={providers} campaignUtm={campaignUtm} matrix={capabilities.data?.matrix ?? null} onPatch={patch} disabled={readOnly} captionError={fieldError('caption')} />
             <WritingHelp
               brandId={view.brandId}
               caption={view.caption}
@@ -452,45 +498,36 @@ function ComposerForm({ initialDetail, onCreated }: { initialDetail: PostDetail 
               onHashtags={(tags) => patch({ hashtags: normalizeHashtags([...view.hashtags, ...tags]) })}
             />
             <HashtagInput value={view.hashtags} onChange={(hashtags) => patch({ hashtags })} disabled={readOnly} />
-            <ComposerTemplates state={view} onPatch={patch} disabled={readOnly} />
             <HashtagSetsPicker brandId={view.brandId} caption={view.caption} value={view.hashtags} onChange={(hashtags) => patch({ hashtags })} disabled={readOnly} />
-          </Section>
-
-          <Section title={dict.composer.sections.media} description={dict.composer.mediaHint}>
-            <MediaSection
-              brandId={view.brandId}
-              contentKind={view.contentKind}
-              media={view.media}
-              onChange={setMedia}
-              disabled={readOnly}
-              canUpload={can('media.manage')}
-              canBrowse={can('media.read')}
-            />
-            {fieldError('media') ? <p className="text-sm text-destructive">{fieldError('media')}</p> : null}
+            <SaveAsTemplate state={view} />
           </Section>
 
           <Section title={dict.composer.sections.link}>
+            {/* Before the link: the campaign fills in the link's utm_campaign. */}
+            <Field label={dict.composer.campaign} optional>
+              {(props) => (
+                <NativeSelect {...props} className="w-full" value={view.campaignId} onChange={(event) => patch({ campaignId: event.target.value })}>
+                  <NativeSelectOption value="">{dict.composer.noCampaign}</NativeSelectOption>
+                  {(campaigns.data ?? [])
+                    .filter((campaign) => campaign.status !== 'archived' || campaign.id === view.campaignId)
+                    .map((campaign) => (
+                      <NativeSelectOption key={campaign.id} value={campaign.id}>
+                        {campaign.name}
+                      </NativeSelectOption>
+                    ))}
+                </NativeSelect>
+              )}
+            </Field>
             <LinkSection state={view} providers={providers} campaignUtm={campaignUtm} onPatch={patch} disabled={readOnly} linkError={fieldError('linkUrl') ?? fieldError('link_url')} />
           </Section>
 
           <Section title={dict.composer.sections.details}>
             <div className="grid gap-4 sm:grid-cols-2">
+              <Field label={dict.composer.postTitle} hint={dict.composer.postTitleHint} error={fieldError('title')} optional>
+                {(props) => <Input {...props} value={view.title} maxLength={200} onChange={(event) => patch({ title: event.target.value })} />}
+              </Field>
               <Field label={dict.composer.expiresAt} hint={<>{t(dict.composer.expiresAtHint, { timezone: timeZone })}<DateEraHint value={view.expiresAt} /></>} error={fieldError('expires_at')} optional>
                 {(props) => <Input {...props} type="datetime-local" value={view.expiresAt} onChange={(event) => patch({ expiresAt: event.target.value })} />}
-              </Field>
-              <Field label={dict.composer.campaign} optional>
-                {(props) => (
-                  <NativeSelect {...props} className="w-full" value={view.campaignId} onChange={(event) => patch({ campaignId: event.target.value })}>
-                    <NativeSelectOption value="">{dict.composer.noCampaign}</NativeSelectOption>
-                    {(campaigns.data ?? [])
-                      .filter((campaign) => campaign.status !== 'archived' || campaign.id === view.campaignId)
-                      .map((campaign) => (
-                        <NativeSelectOption key={campaign.id} value={campaign.id}>
-                          {campaign.name}
-                        </NativeSelectOption>
-                      ))}
-                  </NativeSelect>
-                )}
               </Field>
               {saved ? (
                 <Field label={dict.composer.changeNote} hint={dict.composer.changeNoteHint} className="sm:col-span-2" optional>
@@ -529,29 +566,29 @@ function ComposerForm({ initialDetail, onCreated }: { initialDetail: PostDetail 
 
       {readOnly ? null : (
         <div className="sticky bottom-0 z-10 -mx-4 flex flex-wrap items-center justify-end gap-2 border-t border-border bg-background/95 px-4 py-3 backdrop-blur sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8">
-          {saved && !canSchedule(saved.post) && (can('posts.schedule') || can('posts.publish')) ? (
-            <p role="status" className="me-auto text-xs text-muted-foreground">{status === 'PENDING_REVIEW' && !dirty ? dict.composer.awaitingApproval : dict.composer.needsApproval}</p>
-          ) : saved && dirty && canSchedule(saved.post) ? (
-            <p className="me-auto text-xs text-muted-foreground">{dict.composer.needsSave}</p>
+          {waitingFor ? (
+            <p id={reasonId} role="status" className="me-auto text-xs text-muted-foreground">
+              {waitingFor}
+            </p>
           ) : null}
           <Button type="button" variant="outline" onClick={doSave} disabled={busy || !dirty || !view.brandId} aria-busy={save.isPending}>
             {save.isPending ? <Loader2 className="animate-spin" aria-hidden /> : <Save aria-hidden />}
             {save.isPending ? dict.composer.actions.saving : dict.composer.actions.saveDraft}
           </Button>
-          {!saved || SUBMITTABLE_STATUSES.has(status) || dirty ? (
+          {submittable ? (
             <Button type="button" variant={schedulable ? 'outline' : 'default'} onClick={doSubmit} disabled={busy || !view.brandId} aria-busy={submit.isPending}>
               {submit.isPending ? <Loader2 className="animate-spin" aria-hidden /> : <Send aria-hidden />}
               {submit.isPending ? dict.composer.actions.submitting : dict.composer.actions.submit}
             </Button>
           ) : null}
           {can('posts.schedule') ? (
-            <Button type="button" onClick={() => setScheduleOpen(true)} disabled={busy || !schedulable}>
+            <Button type="button" onClick={() => setScheduleOpen(true)} disabled={busy || !schedulable} aria-describedby={waitingFor ? reasonId : undefined}>
               <CalendarClock aria-hidden />
               {dict.composer.actions.schedule}
             </Button>
           ) : null}
           {can('posts.publish') ? (
-            <Button type="button" variant="destructive" onClick={() => setConfirm('publish')} disabled={busy || !schedulable}>
+            <Button type="button" variant="destructive" onClick={() => setConfirm('publish')} disabled={busy || !schedulable} aria-describedby={waitingFor ? reasonId : undefined}>
               <Zap aria-hidden />
               {dict.composer.actions.publishNow}
             </Button>
@@ -609,11 +646,21 @@ function ComposerForm({ initialDetail, onCreated }: { initialDetail: PostDetail 
   )
 }
 
-function Section({ title, description, children }: { title: string; description?: string; children: React.ReactNode }) {
+/** Brings the first field with an error into view and puts the keyboard there. */
+function revealFirstError(form: HTMLElement | null) {
+  const target = form?.querySelector<HTMLElement>('[data-field-error], [aria-invalid="true"]')
+  if (!target) return
+  const calm = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  target.scrollIntoView({ behavior: calm ? 'auto' : 'smooth', block: target.tagName === 'SECTION' ? 'start' : 'center' })
+  const control = target.matches('input, textarea, select') ? target : target.querySelector<HTMLElement>('[role="checkbox"]:not(:disabled), a[href]')
+  control?.focus({ preventScroll: true })
+}
+
+function Section({ title, titleId, description, invalid = false, children }: { title: string; titleId?: string; description?: string; invalid?: boolean; children: React.ReactNode }) {
   return (
-    <section className="space-y-4 rounded-lg border border-border bg-card p-4 sm:p-5">
+    <section data-field-error={invalid ? '' : undefined} className={cn('scroll-mt-20 space-y-4 rounded-lg border bg-card p-4 sm:p-5', invalid ? 'border-destructive/50' : 'border-border')}>
       <div className="space-y-0.5">
-        <h2 className="font-semibold">{title}</h2>
+        <h2 id={titleId} className="font-semibold">{title}</h2>
         {description ? <p className="text-sm text-muted-foreground">{description}</p> : null}
       </div>
       {children}

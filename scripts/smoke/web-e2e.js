@@ -94,9 +94,19 @@ let cleanup = async () => {}; // set once signed in; removes what this run creat
   log('mock account', account);
   await page.goto(BASE + '/posts/new');
   await page.locator('main select').first().selectOption({ label: brandName });
-  await page.locator('main input').first().fill(title);
+  // The page is filled in from top to bottom, and a refused submit leads to the accounts.
+  const y = async (locator) => (await locator.first().boundingBox()).y;
+  const caption = page.getByRole('textbox', { name: 'แคปชันหลัก' });
+  await page.getByRole('checkbox', { name: new RegExp(account) }).waitFor();
+  const order = [page.locator('main select'), page.locator('main input[type=file]').locator('xpath=ancestor::section'), page.getByRole('checkbox', { name: new RegExp(account) }), caption, page.locator('main input[type=url]'), page.getByLabel(/^ชื่อโพสต์/)];
+  const tops = []; for (const field of order) tops.push(await y(field));
+  if (tops.some((top, i) => i > 0 && top <= tops[i - 1])) throw new Error('composer order: ' + tops.map(Math.round));
+  await page.getByRole('button', { name: 'ส่งอนุมัติ' }).click();
+  await page.locator('main section').getByRole('alert').first().waitFor({ timeout: 5000 });
+  log('composer order', true);
   await page.locator('main label', { hasText: account }).click();
-  await page.locator('main textarea').first().fill('ทดสอบอัตโนมัติ ' + SUFFIX);
+  await caption.fill('ทดสอบอัตโนมัติ ' + SUFFIX);
+  await page.getByLabel(/^ชื่อโพสต์/).fill(title);
   await page.waitForURL(/\?post=/, { timeout: 20000 }); // autosave created the draft
   const postId = new URL(page.url()).searchParams.get('post');
   await page.getByRole('button', { name: 'ส่งอนุมัติ' }).click();

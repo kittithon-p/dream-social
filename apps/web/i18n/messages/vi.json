@@ -61,10 +61,10 @@
     "subtitle": "Viết một lần, tùy chỉnh cho từng nền tảng. Giới hạn của mỗi nền tảng được kiểm tra trước khi bạn gửi duyệt.",
     "loadingPost": "Đang tải bài đăng…",
     "sections": {
-      "setup": "Thương hiệu và nơi đăng",
+      "setup": "Thương hiệu và loại nội dung",
       "content": "Nội dung",
       "media": "Phương tiện",
-      "link": "Liên kết và UTM",
+      "link": "Chiến dịch, liên kết và UTM",
       "details": "Chi tiết thêm",
       "preview": "Xem trước theo nền tảng"
     },
@@ -96,6 +96,8 @@
     "resetOverride": "Dùng chú thích chính",
     "firstComment": "Bình luận đầu tiên",
     "firstCommentHint": "Được đăng làm bình luận đầu tiên ngay sau khi bài lên (ở nền tảng có hỗ trợ).",
+    "firstCommentUnsupported": "Không thể thêm bình luận đầu tiên trên {platforms}.",
+    "firstCommentElsewhere": "Với các nền tảng khác, hãy viết trong thẻ riêng của nền tảng đó thay vì ở đây.",
     "charCount": "{count}/{max}",
     "charCountLabel": "{platform}: {count} trên {max} ký tự",
     "charOver": "Vượt {count}",
@@ -190,7 +192,7 @@
       "duplicate": "Nhân bản",
       "newPost": "Bài mới"
     },
-    "needsApproval": "Hãy gửi duyệt và được duyệt trước khi lên lịch hoặc đăng.",
+    "needsApproval": "Hãy nhấn “{button}” trước. Sau khi được duyệt, bạn có thể lên lịch hoặc đăng.",
     "needsSave": "Lưu thay đổi trước khi lên lịch.",
     "saved": "Đã lưu nháp",
     "created": "Đã tạo nháp",
