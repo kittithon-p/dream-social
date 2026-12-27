@@ -13,13 +13,16 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { Input } from '@/components/ui/input'
 import { contentApi } from '@/lib/api/content-endpoints'
 import { contentKeys } from '@/lib/api/content-keys'
+import { focusFirstInvalid } from '@/lib/forms/focus-invalid'
 import { providerLabel } from '@/lib/composer/capabilities'
 import { validationDetails } from '@/lib/composer/errors'
 import { errorMessage } from '@/lib/errors'
 import { DIRECT_CONNECT_FIELDS, isSafeAuthorizeUrl, missingFields, type DirectProvider } from '@/lib/pages/social'
 
+import { ConnectBrand } from './connect-brand'
+
 /** LINE, Bluesky and Mastodon do not start from a plain OAuth redirect: they need a few values first. */
-export function DirectConnectDialog({ provider, brandId, onClose }: { provider: DirectProvider | null; brandId: string; onClose: () => void }) {
+export function DirectConnectDialog({ provider, brandId, reconnect, onClose }: { provider: DirectProvider | null; brandId: string; reconnect: boolean; onClose: () => void }) {
   const { dict, t } = useI18n()
   return (
     <Dialog open={provider !== null} onOpenChange={(open) => (open ? undefined : onClose())}>
@@ -30,7 +33,7 @@ export function DirectConnectDialog({ provider, brandId, onClose }: { provider: 
               <DialogTitle>{t(dict.socialAccounts.connect.button, { platform: providerLabel(provider) })}</DialogTitle>
               <DialogDescription>{dict.directConnect.help[provider]}</DialogDescription>
             </DialogHeader>
-            <ConnectForm key={provider} provider={provider} brandId={brandId} onDone={onClose} />
+            <ConnectForm key={provider} provider={provider} initialBrandId={brandId} reconnect={reconnect} onDone={onClose} />
           </>
         ) : null}
       </DialogContent>
@@ -38,11 +41,12 @@ export function DirectConnectDialog({ provider, brandId, onClose }: { provider: 
   )
 }
 
-function ConnectForm({ provider, brandId, onDone }: { provider: DirectProvider; brandId: string; onDone: () => void }) {
+function ConnectForm({ provider, initialBrandId, reconnect, onDone }: { provider: DirectProvider; initialBrandId: string; reconnect: boolean; onDone: () => void }) {
   const { dict, t } = useI18n()
   const { workspaceId } = useApp()
   const queryClient = useQueryClient()
   const copy = dict.directConnect
+  const [brandId, setBrandId] = useState(initialBrandId)
   // Secrets live only in this component and vanish when the dialog closes.
   const [values, setValues] = useState<Record<string, string>>({})
   const [errors, setErrors] = useState<Record<string, string>>({})
@@ -90,10 +94,12 @@ function ConnectForm({ provider, brandId, onDone }: { provider: DirectProvider; 
         const missing = missingFields(provider, values)
         setErrors(Object.fromEntries(missing.map((name) => [name, dict.validation.required])))
         if (missing.length === 0) connect.mutate()
+        else focusFirstInvalid(event.currentTarget)
       }}
     >
       <p className="rounded-md border border-border bg-muted/50 px-3 py-2 text-sm">{dict.socialAccounts.modeHint}</p>
       <FormError message={failure} />
+      <ConnectBrand brandId={brandId} onChange={reconnect ? undefined : setBrandId} />
       {DIRECT_CONNECT_FIELDS[provider].map((field) => (
         <Field key={field.name} label={copy.fields[field.name]} error={errors[field.name]} required={field.required} optional={!field.required}>
           {(control) => (

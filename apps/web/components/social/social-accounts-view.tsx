@@ -26,6 +26,7 @@ import type { AccountStatus, SocialAccount } from '@/lib/api/content-schemas'
 import { errorMessage } from '@/lib/errors'
 import { providerLabel } from '@/lib/composer/capabilities'
 import { groupAccounts } from '@/lib/pages/platform-apps'
+import { reconnectBrandId } from '@/lib/pages/social'
 
 import { CapabilityTable } from './capability-table'
 import { ConnectPanel } from './connect-panel'
@@ -81,9 +82,10 @@ function SocialAccounts() {
                 ) : null}
               </div>
               <ul className="divide-y divide-border rounded-lg border border-border bg-card">
-                {group.accounts.map((account) => (
-                  <AccountRow key={account.id} account={account} canManage={canManage} onReconnect={flow.ready(account.provider) ? () => flow.start(account.provider) : undefined} />
-                ))}
+                {group.accounts.map((account) => {
+                  const reconnect = flow.ready(account.provider) ? reconnectBrandId(account, brands) : null
+                  return <AccountRow key={account.id} account={account} canManage={canManage} onReconnect={reconnect ? () => flow.start(account.provider, reconnect) : undefined} />
+                })}
               </ul>
             </section>
           ))}
@@ -121,6 +123,14 @@ function AccountRow({ account, canManage, onReconnect }: { account: SocialAccoun
   const copy = dict.socialAccounts
   const refresh = () => queryClient.invalidateQueries({ queryKey: contentKeys.socialAccountsRoot(workspaceId) })
   const onError = (error: unknown) => toast.error(errorMessage(error, dict))
+  const broken = account.status === 'needs_reconnect' || account.status === 'error'
+  const reconnectButton =
+    canManage && onReconnect ? (
+      <Button type="button" size="xs" variant="outline" onClick={onReconnect}>
+        <Plug aria-hidden />
+        {dict.platformApps.reconnect}
+      </Button>
+    ) : null
 
   const validate = useMutation({
     mutationFn: () => contentApi.socialAccounts.validate(workspaceId, account.id),
@@ -180,17 +190,17 @@ function AccountRow({ account, canManage, onReconnect }: { account: SocialAccoun
           ) : null}
         </p>
         {account.last_error_code ? <p className="text-xs text-destructive">{t(copy.lastError, { code: account.last_error_code })}</p> : null}
-        {account.status === 'needs_reconnect' || account.status === 'error' ? <p className="text-xs text-warning-subtle-foreground">{copy.broken}</p> : null}
+        {broken ? (
+          <p className="flex flex-wrap items-center gap-2 text-xs text-warning-subtle-foreground">
+            {copy.broken}
+            {reconnectButton}
+          </p>
+        ) : null}
         {!account.daily_check ? <p className="text-xs text-muted-foreground">{copy.noDailyCheck}</p> : null}
         {account.app?.retired ? (
           <p className="flex flex-wrap items-center gap-2 text-xs text-warning-subtle-foreground">
             {dict.platformApps.retired}
-            {canManage && onReconnect ? (
-              <Button type="button" size="xs" variant="outline" onClick={onReconnect}>
-                <Plug aria-hidden />
-                {dict.platformApps.reconnect}
-              </Button>
-            ) : null}
+            {broken ? null : reconnectButton}
           </p>
         ) : null}
         {!account.provider_available ? <p className="text-xs text-warning-subtle-foreground">{copy.providerUnavailable}</p> : null}

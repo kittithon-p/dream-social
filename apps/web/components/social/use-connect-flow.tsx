@@ -16,6 +16,7 @@ import { errorMessage } from '@/lib/errors'
 import { familyOf, NO_APP_PROVIDERS } from '@/lib/pages/platform-apps'
 import { isDirectProvider, isSafeAuthorizeUrl, type DirectProvider } from '@/lib/pages/social'
 
+import { ConnectBrand } from './connect-brand'
 import { DirectConnectDialog } from './direct-connect-dialog'
 import { SetupAppDialog, useGuide } from './setup-app-dialog'
 
@@ -27,9 +28,10 @@ export function useConnectFlow({ registered, brandId, accountCounts }: { registe
   const { dict, t } = useI18n()
   const { workspaceId, can } = useApp()
   const apps = useQuery({ queryKey: platformAppsKey(workspaceId, 'workspace'), queryFn: () => platformAppsApi.list(workspaceId), enabled: can('social_accounts.manage'), retry: false })
-  const [direct, setDirect] = useState<DirectProvider | null>(null)
+  // `reconnect` is the brand of the account being connected again; a new account has none.
+  const [direct, setDirect] = useState<{ provider: DirectProvider; reconnect?: string } | null>(null)
   const [setup, setSetup] = useState<string | null>(null)
-  const [leaving, setLeaving] = useState<{ provider: string; url: string } | null>(null)
+  const [leaving, setLeaving] = useState<{ provider: string; url: string; brandId: string; reconnect?: string } | null>(null)
 
   const appOf = (provider: string) => apps.data?.apps.find((app) => app.family === familyOf(provider)) ?? null
   const needsNoApp = (provider: string) => (NO_APP_PROVIDERS as readonly string[]).includes(provider)
@@ -40,14 +42,15 @@ export function useConnectFlow({ registered, brandId, accountCounts }: { registe
   }
 
   const connect = useMutation({
-    mutationFn: (provider: string) => contentApi.socialAccounts.connectStart(workspaceId, provider, brandId),
-    onSuccess: (result, provider) => {
+    mutationFn: (target: { provider: string; brandId: string; reconnect?: string }) => contentApi.socialAccounts.connectStart(workspaceId, target.provider, target.brandId),
+    onSuccess: (result, target) => {
+      const { provider } = target
       if (!isSafeAuthorizeUrl(result.authorize_url)) {
         toast.error(dict.states.errorTitle)
         return
       }
       // A platform signs in whoever the browser is signed in as: say how to switch before leaving, when it matters.
-      if (result.login_choice === 'log_out_first' || (accountCounts.get(provider) ?? 0) > 0) setLeaving({ provider, url: result.authorize_url })
+      if (result.login_choice === 'log_out_first' || (accountCounts.get(provider) ?? 0) > 0) setLeaving({ ...target, url: result.authorize_url })
       else {
         toast.info(t(dict.socialAccounts.connect.redirecting, { platform: providerLabel(provider) }))
         window.location.assign(result.authorize_url)
@@ -59,15 +62,15 @@ export function useConnectFlow({ registered, brandId, accountCounts }: { registe
   // The dialog about switching logins opens after a request, so the button that asked for it is remembered here.
   const opener = useRef<HTMLElement | null>(null)
 
-  const start = (provider: string) => {
+  const start = (provider: string, reconnect?: string) => {
     opener.current = document.activeElement instanceof HTMLElement ? document.activeElement : null
-    if (isDirectProvider(provider)) setDirect(provider)
-    else connect.mutate(provider)
+    if (isDirectProvider(provider)) setDirect({ provider, reconnect })
+    else connect.mutate({ provider, brandId: reconnect ?? brandId, reconnect })
   }
 
   const dialogs = (
     <>
-      {brandId ? <DirectConnectDialog provider={direct} brandId={brandId} onClose={() => setDirect(null)} /> : null}
+      {brandId ? <DirectConnectDialog provider={direct?.provider ?? null} brandId={direct?.reconnect ?? brandId} reconnect={Boolean(direct?.reconnect)} onClose={() => setDirect(null)} /> : null}
       <SetupAppDialog
         family={setup ? familyOf(setup) : null}
         connectName={setup ? providerLabel(setup) : undefined}
@@ -91,7 +94,17 @@ export function useConnectFlow({ registered, brandId, accountCounts }: { registe
             opener.current.focus()
           }}
         >
-          {leaving ? <Leaving provider={leaving.provider} url={leaving.url} onClose={() => setLeaving(null)} /> : null}
+          {leaving ? (
+            <Leaving
+              provider={leaving.provider}
+              url={leaving.url}
+              brandId={leaving.brandId}
+              pending={connect.isPending}
+              // The sign-in address carries the brand, so another choice asks for another address.
+              onBrand={leaving.reconnect ? undefined : (next) => connect.mutate({ provider: leaving.provider, brandId: next })}
+              onClose={() => setLeaving(null)}
+            />
+          ) : null}
         </DialogContent>
       </Dialog>
     </>
@@ -100,7 +113,7 @@ export function useConnectFlow({ registered, brandId, accountCounts }: { registe
   return { start, ready, needsNoApp, setUp: setSetup, canEdit: apps.data?.can_edit ?? false, known: apps.data !== undefined, appOf, pending: connect.isPending, dialogs }
 }
 
-function Leaving({ provider, url, onClose }: { provider: string; url: string; onClose: () => void }) {
+function Leaving({ provider, url, brandId, pending, onBrand, onClose }: { provider: string; url: string; brandId: string; pending: boolean; onBrand?: (brandId: string) => void; onClose: () => void }) {
   const { dict, t } = useI18n()
   const guide = useGuide(familyOf(provider))
   const platform = providerLabel(provider)
@@ -110,11 +123,12 @@ function Leaving({ provider, url, onClose }: { provider: string; url: string; on
         <DialogTitle>{t(dict.platformApps.leavingTitle, { platform })}</DialogTitle>
         <DialogDescription>{guide.switchLogin ?? t(dict.platformApps.switchLogin, { platform })}</DialogDescription>
       </DialogHeader>
+      <ConnectBrand brandId={brandId} onChange={onBrand} disabled={pending} />
       <DialogFooter>
         <Button type="button" variant="outline" onClick={onClose}>
           {dict.common.cancel}
         </Button>
-        <Button type="button" onClick={() => window.location.assign(url)}>
+        <Button type="button" disabled={pending} onClick={() => window.location.assign(url)}>
           <ExternalLink aria-hidden />
           {t(dict.platformApps.continueTo, { platform })}
         </Button>
