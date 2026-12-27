@@ -263,7 +263,7 @@ function CreateKeyForm({ onCreated, onClose }: { onCreated: (result: ApiKeyCreat
         onClose()
         return
       }
-      const { applied } = applyFieldErrors(error, form.setError, ['name', 'scopes', 'brand_ids'])
+      const { applied } = applyFieldErrors(error, form.setError, ['name', 'scopes', 'brand_ids'], dict)
       setFormError(applied ? null : errorMessage(error, dict))
     },
   })

@@ -2,6 +2,7 @@ import type { FieldValues, Path, UseFormSetError } from 'react-hook-form'
 
 import { isApiError } from '@/lib/api/client'
 import { format, type Dictionary } from '@/lib/i18n'
+import { fieldText } from '@/lib/i18n/field-text'
 import { codeText } from '@/lib/i18n/server-text'
 
 /** User-facing message for any thrown value, translated when the backend code is known. */
@@ -30,12 +31,14 @@ export function applyFieldErrors<T extends FieldValues>(
   error: unknown,
   setError: UseFormSetError<T>,
   fields: readonly string[],
+  dict: Dictionary,
 ): { applied: boolean; unmatched: Record<string, string> } {
   const unmatched: Record<string, string> = {}
   if (!isApiError(error) || error.status !== 422) return { applied: false, unmatched }
   let applied = false
   let first = true
-  for (const [key, message] of Object.entries(error.details)) {
+  for (const [key, detail] of Object.entries(error.details)) {
+    const message = fieldText(detail, dict)
     if (fields.includes(key)) {
       setError(key as Path<T>, { type: 'server', message }, { shouldFocus: first })
       applied = true

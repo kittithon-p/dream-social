@@ -43,7 +43,7 @@ export function VerifyRegistration() {
       router.replace('/dashboard')
     },
     onError: (error) => {
-      const { applied } = applyFieldErrors(error, form.setError, ['display_name', 'workspace_name', 'password'])
+      const { applied } = applyFieldErrors(error, form.setError, ['display_name', 'workspace_name', 'password'], dict)
       setFailure(applied ? null : { message: errorMessage(error, dict), code: isApiError(error) ? error.code : '' })
     },
   })

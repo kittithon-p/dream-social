@@ -32,7 +32,7 @@ export function ResetPasswordForm() {
     gcTime: 0,
     onSuccess: (keys) => setDone({ keys }),
     onError: (error) => {
-      const { applied } = applyFieldErrors(error, form.setError, ['password'])
+      const { applied } = applyFieldErrors(error, form.setError, ['password'], dict)
       setFormError(applied ? null : errorMessage(error, dict))
     },
   })

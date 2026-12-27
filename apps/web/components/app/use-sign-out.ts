@@ -9,8 +9,8 @@ import { hardNavigate } from '@/lib/auth-redirect'
 import { errorMessage } from '@/lib/errors'
 import { useWorkspaceStore } from '@/lib/stores/workspace-store'
 
-/** Signs out, clears every cached query and hard-navigates to /login so no stale data survives. */
-export function useSignOut() {
+/** Signs out, clears every cached query and hard-navigates (to /login by default) so no stale data survives. */
+export function useSignOut(to = '/login?reason=signed_out') {
   const { dict } = useI18n()
   const queryClient = useQueryClient()
   const resetWorkspace = useWorkspaceStore((state) => state.reset)
@@ -20,7 +20,7 @@ export function useSignOut() {
     onSuccess: () => {
       queryClient.clear()
       resetWorkspace()
-      hardNavigate('/login?reason=signed_out')
+      hardNavigate(to)
     },
     onError: (error) => toast.error(errorMessage(error, dict)),
   })

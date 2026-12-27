@@ -157,7 +157,7 @@ export function BrandForm({ mode, brand, workspaceId, workspaceTimezone, readOnl
       }
     },
     onError: (error) => {
-      const { applied, unmatched } = applyFieldErrors(error, form.setError, BRAND_FORM_FIELDS)
+      const { applied, unmatched } = applyFieldErrors(error, form.setError, BRAND_FORM_FIELDS, dict)
       const extra = Object.entries(unmatched).map(([key, message]) => `${key}: ${message}`).join(' · ')
       setFormError(applied && !extra ? null : [errorMessage(error, dict), extra].filter(Boolean).join(' — '))
       if (!applied) toast.error(errorMessage(error, dict))

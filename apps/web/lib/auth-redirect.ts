@@ -38,3 +38,8 @@ export function hardNavigate(path: string): void {
 
 /** 401 codes that mean the session is gone (as opposed to wrong credentials or codes). */
 export const SESSION_LOST_CODES: readonly string[] = ['unauthenticated', 'session_expired']
+
+/** Addresses are compared without case, as the server stores them. */
+export function sameEmail(a: string, b: string): boolean {
+  return a.trim().toLowerCase() === b.trim().toLowerCase()
+}

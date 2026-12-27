@@ -9,6 +9,7 @@ import { useState } from 'react'
 import { useForm } from 'react-hook-form'
 
 import { roleName } from '@/lib/pages/roles'
+import { useSignOut } from '@/components/app/use-sign-out'
 import { Field, FormError } from '@/components/common/field'
 import { PasswordInput } from '@/components/common/password-input'
 import { ErrorState } from '@/components/common/states'
@@ -20,7 +21,7 @@ import { isApiError } from '@/lib/api/client'
 import { api } from '@/lib/api/endpoints'
 import { queryKeys } from '@/lib/api/query-keys'
 import type { InvitationLookup } from '@/lib/api/schemas'
-import { loginUrl } from '@/lib/auth-redirect'
+import { loginUrl, sameEmail } from '@/lib/auth-redirect'
 import { formatDateTime, DEFAULT_TIMEZONE } from '@/lib/datetime'
 import { applyFieldErrors, errorMessage } from '@/lib/errors'
 import { createInviteExistingSchema, createInviteNewUserSchema } from '@/lib/forms/schemas'
@@ -128,7 +129,9 @@ function InviteBody({ token, invitation, signedInEmail }: { token: string; invit
           </div>
         ) : null}
       </dl>
-      {signedInEmail ? (
+      {signedInEmail && !sameEmail(signedInEmail, invitation.email) ? (
+        <OtherAccount token={token} invited={invitation.email} signedIn={signedInEmail} />
+      ) : signedInEmail ? (
         <SignedInAccept token={token} email={signedInEmail} />
       ) : invitation.user_exists ? (
         <ExistingUserAccept token={token} email={invitation.email} />
@@ -160,10 +163,31 @@ function SignedInAccept({ token, email }: { token: string; email: string }) {
   )
 }
 
+/** The server only lets the invited address accept, so another account gets a way out instead of the button. */
+function OtherAccount({ token, invited, signedIn }: { token: string; invited: string; signedIn: string }) {
+  const { dict, t } = useI18n()
+  const signOut = useSignOut(`/invite?token=${encodeURIComponent(token)}`)
+  return (
+    <div className="space-y-4">
+      <p className="text-sm break-words text-muted-foreground">{t(dict.auth.inviteOtherAccount, { invited, email: signedIn })}</p>
+      <form
+        onSubmit={(event) => {
+          event.preventDefault()
+          signOut.mutate()
+        }}
+      >
+        <SubmitButton pending={signOut.isPending} pendingLabel={dict.auth.inviteSigningOut}>
+          {dict.auth.inviteSignOutContinue}
+        </SubmitButton>
+      </form>
+    </div>
+  )
+}
+
 function ExistingUserAccept({ token, email }: { token: string; email: string }) {
   const { dict } = useI18n()
   const form = useForm({ resolver: zodResolver(createInviteExistingSchema(dict)), defaultValues: { password: '' } })
-  const { mutation, formError } = useAccept(token, (error) => applyFieldErrors(error, form.setError, ['password']).applied)
+  const { mutation, formError } = useAccept(token, (error) => applyFieldErrors(error, form.setError, ['password'], dict).applied)
   return (
     <div className="space-y-4">
       <p className="text-sm text-muted-foreground">{dict.auth.inviteExistingUser}</p>
@@ -187,7 +211,7 @@ function ExistingUserAccept({ token, email }: { token: string; email: string }) 
 function NewUserAccept({ token, email }: { token: string; email: string }) {
   const { dict } = useI18n()
   const form = useForm({ resolver: zodResolver(createInviteNewUserSchema(dict)), defaultValues: { display_name: '', password: '', confirm: '' } })
-  const { mutation, formError } = useAccept(token, (error) => applyFieldErrors(error, form.setError, ['display_name', 'password']).applied)
+  const { mutation, formError } = useAccept(token, (error) => applyFieldErrors(error, form.setError, ['display_name', 'password'], dict).applied)
   const { errors } = form.formState
   return (
     <div className="space-y-4">

@@ -27,7 +27,7 @@ export function ForgotPasswordForm() {
     meta: { skipAuthRedirect: true },
     onSuccess: (_data, variables) => setSentTo(variables.email),
     onError: (error) => {
-      const { applied } = applyFieldErrors(error, form.setError, ['email'])
+      const { applied } = applyFieldErrors(error, form.setError, ['email'], dict)
       setFormError(applied ? null : errorMessage(error, dict))
     },
   })

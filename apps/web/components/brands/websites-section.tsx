@@ -150,7 +150,7 @@ function WebsiteForm({ workspaceId, brandId, website, onDone }: { workspaceId: s
       onDone()
     },
     onError: (error) => {
-      const { applied } = applyFieldErrors(error, form.setError, ['name', 'url', 'cms_type'])
+      const { applied } = applyFieldErrors(error, form.setError, ['name', 'url', 'cms_type'], dict)
       setFormError(applied ? null : errorMessage(error, dict))
     },
   })

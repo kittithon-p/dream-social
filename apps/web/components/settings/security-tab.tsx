@@ -74,7 +74,7 @@ function PasswordCard() {
       await queryClient.invalidateQueries({ queryKey: queryKeys.sessions })
     },
     onError: (error) => {
-      const { applied } = applyFieldErrors(error, form.setError, ['current_password', 'new_password'])
+      const { applied } = applyFieldErrors(error, form.setError, ['current_password', 'new_password'], dict)
       setFormError(applied ? null : errorMessage(error, dict))
     },
   })
@@ -214,7 +214,7 @@ function EnableTotp({ setup, onCancel, onEnabled }: { setup: TotpSetup; onCancel
       onEnabled(result.recovery_codes)
     },
     onError: (error) => {
-      const { applied } = applyFieldErrors(error, form.setError, ['code'])
+      const { applied } = applyFieldErrors(error, form.setError, ['code'], dict)
       setFormError(applied ? null : errorMessage(error, dict))
       form.setValue('code', '')
       form.setFocus('code')
@@ -331,7 +331,7 @@ function RegenerateForm({ onDone }: { onDone: (codes: string[]) => void }) {
       onDone(result.recovery_codes)
     },
     onError: (error) => {
-      const { applied } = applyFieldErrors(error, form.setError, ['code'])
+      const { applied } = applyFieldErrors(error, form.setError, ['code'], dict)
       setFormError(applied ? null : errorMessage(error, dict))
     },
   })
@@ -375,7 +375,7 @@ function DisableForm({ onDone }: { onDone: () => void }) {
       onDone()
     },
     onError: (error) => {
-      const { applied } = applyFieldErrors(error, form.setError, ['password', 'code'])
+      const { applied } = applyFieldErrors(error, form.setError, ['password', 'code'], dict)
       setFormError(applied ? null : errorMessage(error, dict))
     },
   })
