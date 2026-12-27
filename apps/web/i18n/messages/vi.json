@@ -304,7 +304,10 @@
       "superseded": "Đã thay bằng phiên bản mới"
     },
     "actorSystem": "Hệ thống",
-    "level": "Cấp {level}"
+    "level": "Cấp {level}",
+    "deleteKeepsPublished": "Nội dung đã đăng vẫn còn trên nền tảng.",
+    "deleteRemoveFirst": "Để gỡ khỏi đó, hãy dùng {actions} trước.",
+    "deleteByHand": "Trên {platforms}, bạn cần tự xóa."
   },
   "postList": {
     "search": "Tìm theo tiêu đề hoặc chú thích",
@@ -3029,7 +3032,10 @@
       "source_removed": "bài gốc đã bị xóa",
       "plan_limit_reached": "đã đạt giới hạn của gói"
     },
-    "xIdentical": "X có thể từ chối hoặc hạn chế hiển thị bài có nội dung giống hệt bài trước."
+    "xIdentical": "X có thể từ chối hoặc hạn chế hiển thị bài có nội dung giống hệt bài trước.",
+    "stopTitle": "Dừng hẳn bài đăng lặp lại này?",
+    "stopKeepsPosts": "Sẽ không tạo thêm bài đăng. Các bài đã tạo vẫn giữ nguyên và bài đã lên lịch vẫn được đăng.",
+    "stopCancelsPosts": "Sẽ không tạo thêm bài đăng, và các bài chưa đăng sẽ bị hủy."
   },
   "platformApps": {
     "ready": "Sẵn sàng kết nối",

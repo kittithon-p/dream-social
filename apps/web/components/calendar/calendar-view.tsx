@@ -7,6 +7,7 @@ import listPlugin from '@fullcalendar/react/list'
 import classicTheme from '@fullcalendar/react/themes/classic'
 import timeGridPlugin from '@fullcalendar/react/timegrid'
 import { useMutation } from '@tanstack/react-query'
+import Link from 'next/link'
 import { useCallback, useMemo, useState } from 'react'
 import { toast } from 'sonner'
 
@@ -26,6 +27,7 @@ import { RuleViolationList } from '@/components/posts/rule-violations'
 import { BrandDot } from '@/components/posts/status-badge'
 import { useInvalidateContent } from '@/components/posts/use-content-invalidate'
 import { useI18n } from '@/components/providers/i18n-provider'
+import { buttonVariants } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select'
 import { contentApi } from '@/lib/api/content-endpoints'
@@ -51,7 +53,17 @@ export function CalendarView() {
   if (!can('posts.read')) return <ForbiddenState permission="posts.read" />
   return (
     <div className="space-y-6">
-      <PageHeader title={dict.calendarPage.title} description={t(dict.calendarPage.subtitle, { timezone: timeZone })} />
+      <PageHeader
+        title={dict.calendarPage.title}
+        description={t(dict.calendarPage.subtitle, { timezone: timeZone })}
+        actions={
+          can('posts.draft') ? (
+            <Link href="/posts/new" className={buttonVariants({ size: 'sm' })}>
+              {dict.nav.items.createPost}
+            </Link>
+          ) : undefined
+        }
+      />
       <GettingStarted />
       <CalendarBoard />
     </div>

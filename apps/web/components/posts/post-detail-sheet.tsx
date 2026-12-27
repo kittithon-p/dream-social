@@ -1,7 +1,7 @@
 'use client'
 
 import { useMutation } from '@tanstack/react-query'
-import { BookmarkPlus, CalendarClock, Copy, ExternalLink, EyeOff, Pencil, RotateCw, Send, Trash2, XCircle, Zap } from 'lucide-react'
+import { BadgeCheck, BookmarkPlus, CalendarClock, Copy, ExternalLink, EyeOff, Pencil, RotateCw, Send, Trash2, XCircle, Zap } from 'lucide-react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { useMemo, useState } from 'react'
@@ -11,6 +11,7 @@ import { codeText, statusReasonText } from '@/lib/i18n/server-text'
 import { Rich } from '@/lib/i18n/rich'
 import { SaveTemplateDialog } from '@/components/templates/template-dialogs'
 import { useApp } from '@/components/app/app-context'
+import { ReviewSheet } from '@/components/approvals/review-sheet'
 import { ConfirmDialog } from '@/components/common/confirm-dialog'
 import { ErrorState, LoadingState } from '@/components/common/states'
 import { Time } from '@/components/common/time'
@@ -20,10 +21,11 @@ import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '
 import { bulkApi } from '@/lib/api/bulk'
 import { contentApi } from '@/lib/api/content-endpoints'
 import { usePost, usePostApprovals } from '@/lib/api/content-hooks'
-import type { PostDetail, PostTarget } from '@/lib/api/content-schemas'
+import type { ApprovalRequest, PostDetail, PostTarget } from '@/lib/api/content-schemas'
 import { providerLabel } from '@/lib/composer/capabilities'
 import { contentIssues, isEngineUnavailable } from '@/lib/composer/errors'
 import { errorMessage } from '@/lib/errors'
+import { openApprovalRequest, stillPublished } from '@/lib/pages/post-review'
 
 import { OVERDUE_REASON, OverdueNotice } from './overdue-notice'
 import { CANCELLABLE_STATUSES, canSchedule, needsResendConfirmation, EDITABLE_STATUSES, postLabel, SUBMITTABLE_STATUSES } from './post-labels'
@@ -76,6 +78,7 @@ export function PostDetailContent({ detail, onClose, page = false }: { detail: P
   const [marking, setMarking] = useState<PostTarget | null>(null)
   const [actionError, setActionError] = useState<unknown>(null)
   const [savingTemplate, setSavingTemplate] = useState(false)
+  const [reviewing, setReviewing] = useState<ApprovalRequest | null>(null)
 
   const accountNames = useMemo(() => {
     const map = new Map<string, string>()
@@ -190,6 +193,17 @@ export function PostDetailContent({ detail, onClose, page = false }: { detail: P
   const overdue = version.targets.find((target) => target.status_reason_code === OVERDUE_REASON)
   const isScheduled = CANCELLABLE_STATUSES.has(post.status)
   const hasRetryable = version.targets.some((target) => target.status === 'FAILED' || target.status === 'UNKNOWN')
+  const toReview = can('posts.approve') ? openApprovalRequest(detail) : null
+  const published = stillPublished(version.targets, canPublish && can('posts.delete'))
+  const platforms = (providers: string[]) => providers.map(providerLabel).join(', ')
+  const deleteBody = [
+    dict.postDetail.deleteConfirmBody,
+    published.deletable.length + published.manual.length > 0 ? dict.postDetail.deleteKeepsPublished : '',
+    published.deletable.length > 0
+      ? t(dict.postDetail.deleteRemoveFirst, { actions: published.deletable.map((provider) => `“${t(dict.deletePublished.action, { platform: providerLabel(provider) })}”`).join(', ') })
+      : '',
+    published.manual.length > 0 ? t(dict.postDetail.deleteByHand, { platforms: platforms(published.manual) }) : '',
+  ].filter(Boolean).join(' ')
   const firstScheduled = version.targets.map((target) => target.scheduled_at).find(Boolean) ?? null
   const busy = submit.isPending || cancel.isPending || remove.isPending || duplicate.isPending || retryFailed.isPending || publishNow.isPending
 
@@ -211,6 +225,12 @@ export function PostDetailContent({ detail, onClose, page = false }: { detail: P
       </section>
 
       <div className="flex flex-wrap gap-2">
+        {toReview ? (
+          <Button type="button" size="sm" onClick={() => setReviewing(toReview)}>
+            <BadgeCheck aria-hidden />
+            {dict.approvalsPage.review}
+          </Button>
+        ) : null}
         {canDraft && EDITABLE_STATUSES.has(post.status) ? (
           <Link href={`/posts/new?post=${post.id}`} className={buttonVariants({ size: 'sm', variant: 'outline' })}>
             <Pencil aria-hidden />
@@ -383,6 +403,7 @@ export function PostDetailContent({ detail, onClose, page = false }: { detail: P
 
       <ApprovalHistory postId={post.id} heading={Part} />
 
+      <ReviewSheet request={reviewing} onClose={() => setReviewing(null)} />
       <SaveTemplateDialog
         open={savingTemplate}
         onOpenChange={setSavingTemplate}
@@ -419,7 +440,7 @@ export function PostDetailContent({ detail, onClose, page = false }: { detail: P
         open={confirm === 'delete'}
         onOpenChange={(open) => setConfirm(open ? 'delete' : null)}
         title={dict.postDetail.deleteConfirmTitle}
-        description={dict.postDetail.deleteConfirmBody}
+        description={deleteBody}
         confirmLabel={dict.postDetail.actions.delete}
         onConfirm={() => remove.mutate()}
         pending={remove.isPending}

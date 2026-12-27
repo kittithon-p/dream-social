@@ -304,7 +304,10 @@
       "superseded": "새 버전으로 대체됨"
     },
     "actorSystem": "시스템",
-    "level": "{level}단계"
+    "level": "{level}단계",
+    "deleteKeepsPublished": "이미 게시된 내용은 플랫폼에 남습니다.",
+    "deleteRemoveFirst": "플랫폼에서 지우려면 먼저 {actions}을(를) 사용하세요.",
+    "deleteByHand": "{platforms}에서는 직접 삭제해야 합니다."
   },
   "postList": {
     "search": "제목이나 문구 검색",
@@ -3029,7 +3032,10 @@
       "source_removed": "원본 게시물이 삭제되었습니다",
       "plan_limit_reached": "요금제 한도에 도달했습니다"
     },
-    "xIdentical": "X는 이전과 완전히 같은 문구의 게시물을 거부하거나 덜 노출할 수 있습니다."
+    "xIdentical": "X는 이전과 완전히 같은 문구의 게시물을 거부하거나 덜 노출할 수 있습니다.",
+    "stopTitle": "이 반복 게시물을 완전히 중지할까요?",
+    "stopKeepsPosts": "더 이상 게시물이 만들어지지 않습니다. 이미 만든 게시물은 그대로 남고, 예약된 게시물은 계속 게시됩니다.",
+    "stopCancelsPosts": "더 이상 게시물이 만들어지지 않으며, 아직 게시되지 않은 게시물은 취소됩니다."
   },
   "platformApps": {
     "ready": "연결할 수 있음",

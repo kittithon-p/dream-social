@@ -7,6 +7,7 @@ import { useState } from 'react'
 import { toast } from 'sonner'
 
 import { useApp } from '@/components/app/app-context'
+import { ConfirmDialog } from '@/components/common/confirm-dialog'
 import { ErrorState, LoadingState } from '@/components/common/states'
 import { useI18n } from '@/components/providers/i18n-provider'
 import { useInvalidateContent } from '@/components/posts/use-content-invalidate'
@@ -26,13 +27,13 @@ export function SeriesDialog({ seriesId, onClose }: { seriesId: string | null; o
           <DialogTitle>{dict.series.title}</DialogTitle>
           <DialogDescription>{dict.series.hint}</DialogDescription>
         </DialogHeader>
-        {seriesId ? <Body seriesId={seriesId} /> : null}
+        {seriesId ? <Body seriesId={seriesId} onClose={onClose} /> : null}
       </DialogContent>
     </Dialog>
   )
 }
 
-function Body({ seriesId }: { seriesId: string }) {
+function Body({ seriesId, onClose }: { seriesId: string; onClose: () => void }) {
   const { dict, t, locale } = useI18n()
   const copy = dict.series
   const { workspaceId, can } = useApp()
@@ -40,10 +41,12 @@ function Body({ seriesId }: { seriesId: string }) {
   const invalidate = useInvalidateContent()
   const series = useSeries(workspaceId, seriesId)
   const [cancelPosts, setCancelPosts] = useState(false)
+  const [confirmStop, setConfirmStop] = useState(false)
   const act = useMutation({
     mutationFn: (action: 'pause' | 'resume' | 'stop' | 'update-content') => seriesApi.action(workspaceId, seriesId, action, cancelPosts),
     onSuccess: async (next) => {
       queryClient.setQueryData(seriesKey(workspaceId, seriesId), next)
+      setConfirmStop(false)
       toast.success(copy.saved)
       await invalidate()
     },
@@ -79,7 +82,7 @@ function Body({ seriesId }: { seriesId: string }) {
                 {copy.resume}
               </Button>
             )}
-            <Button type="button" size="sm" variant="destructive" disabled={act.isPending} onClick={() => act.mutate('stop')}>
+            <Button type="button" size="sm" variant="destructive" disabled={act.isPending} onClick={() => setConfirmStop(true)}>
               <Square aria-hidden />
               {copy.stop}
             </Button>
@@ -97,7 +100,7 @@ function Body({ seriesId }: { seriesId: string }) {
         {(data.occurrences ?? []).map((item) => (
           <li key={item.local} className="flex flex-wrap justify-between gap-2 px-3 py-2">
             {item.post_id ? (
-              <Link href={`/posts/new?post=${encodeURIComponent(item.post_id)}`} className="underline underline-offset-4">
+              <Link href={`/posts/${encodeURIComponent(item.post_id)}`} onClick={onClose} className="underline underline-offset-4">
                 {formatDateTime(item.at, { locale, timeZone: data.timezone })}
               </Link>
             ) : (
@@ -111,6 +114,15 @@ function Body({ seriesId }: { seriesId: string }) {
         ))}
       </ul>
       <p className="text-xs text-muted-foreground">{t(copy.zone, { timezone: data.timezone })}</p>
+      <ConfirmDialog
+        open={confirmStop}
+        onOpenChange={setConfirmStop}
+        title={copy.stopTitle}
+        description={cancelPosts ? copy.stopCancelsPosts : copy.stopKeepsPosts}
+        confirmLabel={copy.stop}
+        onConfirm={() => act.mutate('stop')}
+        pending={act.isPending}
+      />
     </div>
   )
 }

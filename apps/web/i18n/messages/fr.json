@@ -304,7 +304,10 @@
       "superseded": "Remplacée par une nouvelle version"
     },
     "actorSystem": "Système",
-    "level": "Niveau {level}"
+    "level": "Niveau {level}",
+    "deleteKeepsPublished": "Ce qui est déjà publié reste sur la plateforme.",
+    "deleteRemoveFirst": "Pour le retirer là-bas, utilisez d’abord {actions}.",
+    "deleteByHand": "Sur {platforms}, supprimez-le vous-même."
   },
   "postList": {
     "search": "Rechercher par titre ou légende",
@@ -2950,7 +2953,10 @@
       "source_removed": "la publication d’origine a été supprimée",
       "plan_limit_reached": "la limite de l’offre est atteinte"
     },
-    "xIdentical": "X peut refuser, ou moins montrer, une publication au texte strictement identique à une précédente."
+    "xIdentical": "X peut refuser, ou moins montrer, une publication au texte strictement identique à une précédente.",
+    "stopTitle": "Arrêter définitivement cette publication récurrente ?",
+    "stopKeepsPosts": "Plus aucune publication ne sera créée. Celles déjà créées restent telles quelles et les publications programmées partiront quand même.",
+    "stopCancelsPosts": "Plus aucune publication ne sera créée, et celles qui ne sont pas encore parties sont annulées."
   },
   "bulk": {
     "select": "Sélectionner {title}",

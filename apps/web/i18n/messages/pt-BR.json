@@ -304,7 +304,10 @@
       "superseded": "Substituída por uma nova versão"
     },
     "actorSystem": "Sistema",
-    "level": "Nível {level}"
+    "level": "Nível {level}",
+    "deleteKeepsPublished": "O que já foi publicado continua na plataforma.",
+    "deleteRemoveFirst": "Para removê-lo de lá, use primeiro {actions}.",
+    "deleteByHand": "Em {platforms}, exclua você mesmo."
   },
   "postList": {
     "search": "Buscar por título ou legenda",
@@ -2950,7 +2953,10 @@
       "source_removed": "a publicação original foi removida",
       "plan_limit_reached": "o limite do plano foi atingido"
     },
-    "xIdentical": "O X pode recusar, ou mostrar menos, uma publicação com exatamente o mesmo texto de outra anterior."
+    "xIdentical": "O X pode recusar, ou mostrar menos, uma publicação com exatamente o mesmo texto de outra anterior.",
+    "stopTitle": "Parar de vez esta publicação recorrente?",
+    "stopKeepsPosts": "Nenhuma nova publicação será criada. As já criadas continuam como estão, e as agendadas ainda serão publicadas.",
+    "stopCancelsPosts": "Nenhuma nova publicação será criada, e as que ainda não saíram serão canceladas."
   },
   "bulk": {
     "select": "Selecionar {title}",

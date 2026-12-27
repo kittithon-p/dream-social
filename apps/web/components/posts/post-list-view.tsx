@@ -24,6 +24,7 @@ import type { PostListItem } from '@/lib/api/content-schemas'
 import { providerLabel } from '@/lib/composer/capabilities'
 import { errorMessage } from '@/lib/errors'
 import { useDebouncedValue } from '@/lib/hooks/use-debounced-value'
+import { rowReviewNote } from '@/lib/pages/post-review'
 
 import { BulkFailures, useBulkOutcome } from './bulk-results'
 import { PostDetailSheet } from './post-detail-sheet'
@@ -83,7 +84,8 @@ function PostList({ variant }: { variant: PostListVariant }) {
   const calendar = useCalendar(workspaceId, variant === 'published' ? { ...range, brand_id: selectedBrand?.id } : null)
   const links = useMemo(() => publishedLinks(calendar.data ?? []), [calendar.data])
 
-  const filters = variant === 'drafts' ? (['all', 'DRAFT', 'REJECTED', 'PENDING_REVIEW', 'APPROVED'] as const) : null
+  const filters = variant === 'drafts' ? ['all', ...LIST_STATUSES.drafts] : null
+  const filterLabels: Record<string, string | undefined> = dict.postList.drafts.filters
 
   return (
     <div className="space-y-6">
@@ -104,7 +106,7 @@ function PostList({ variant }: { variant: PostListVariant }) {
           <div className="flex flex-wrap gap-1" role="group" aria-label={dict.postList.columns.status}>
             {filters.map((value) => (
               <Button key={value} type="button" size="sm" variant={filter === value ? 'default' : 'outline'} aria-pressed={filter === value} onClick={() => setFilter(value)}>
-                {dict.postList.drafts.filters[value]}
+                {filterLabels[value] ?? (dict.statuses as Record<string, string>)[value]}
               </Button>
             ))}
           </div>
@@ -189,6 +191,7 @@ function PostRow({ post, variant, links, onOpen, checked, onCheck }: { post: Pos
   const label = postLabel(post, dict.postList.untitled)
   const editable = variant === 'drafts' && can('posts.draft') && EDITABLE_STATUSES.has(post.status)
   const retryable = can('posts.publish') && RETRYABLE_POST_STATUSES.has(post.status)
+  const note = variant === 'drafts' ? rowReviewNote(post) : null
   return (
     <li className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 text-sm">
       {onCheck ? <input type="checkbox" className="size-4 accent-[var(--primary)]" checked={checked} onChange={onCheck} aria-label={t(dict.bulk.select, { title: label })} /> : null}
@@ -225,6 +228,11 @@ function PostRow({ post, variant, links, onOpen, checked, onCheck }: { post: Pos
         {variant === 'failed' && statusReasonText(post, dict) ? (
           <p className="text-xs text-destructive">
             {dict.postList.failed.reason}: {statusReasonText(post, dict)}
+          </p>
+        ) : null}
+        {note ? (
+          <p className="line-clamp-2 text-xs break-words text-destructive">
+            {note.decision === 'rejected' ? dict.approvalsPage.rejected : dict.approvalsPage.changesRequested}: {note.comment}
           </p>
         ) : null}
         {links.length > 0 ? (

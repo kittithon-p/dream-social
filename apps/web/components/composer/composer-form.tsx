@@ -31,7 +31,7 @@ import { Input } from '@/components/ui/input'
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select'
 import { isApiError } from '@/lib/api/client'
 import { contentApi } from '@/lib/api/content-endpoints'
-import { useCampaigns, useCapabilities, usePost, useSocialAccounts } from '@/lib/api/content-hooks'
+import { useCampaigns, useCapabilities, usePost, usePostApprovals, useSocialAccounts } from '@/lib/api/content-hooks'
 import { CONTENT_KINDS, type ContentKind, type Post, type PostDetail, type PostVersion } from '@/lib/api/content-schemas'
 import { contentIssues, isEngineUnavailable, isVersionConflict, ruleViolations, validationDetails } from '@/lib/composer/errors'
 import { buildContentInput, commentStopsChoice, composerSignature, emptyComposerState, hasContent, stateFromDetail, withBrand, dropUnusableBrand, type ComposerMedia, type ComposerState } from '@/lib/composer/payload'
@@ -41,6 +41,7 @@ import { errorMessage } from '@/lib/errors'
 import { withoutFirstComment } from '@/lib/composer/capabilities'
 import { composerProblems, unansweredProblems } from '@/lib/forms/content-schemas'
 import { useDebouncedValue } from '@/lib/hooks/use-debounced-value'
+import { reviewNote } from '@/lib/pages/post-review'
 import { clearPrefill, readPrefill } from '@/lib/pages/prefill'
 import { adoptPost, composerTarget, followUrl, INITIAL_COMPOSER_SESSION } from '@/lib/pages/composer-session'
 import { cn } from '@/lib/utils'
@@ -158,6 +159,8 @@ function ComposerForm({ initialDetail, onCreated }: { initialDetail: PostDetail 
   const status = saved?.post.status ?? 'DRAFT'
   const readOnly = !can('posts.draft') || (saved !== null && !EDITABLE_STATUSES.has(status))
   const resetOnEdit = saved !== null && RESET_ON_EDIT_STATUSES.has(status)
+  const approvals = usePostApprovals(workspaceId, saved && (status === 'DRAFT' || status === 'REJECTED') ? saved.post.id : null)
+  const note = reviewNote(status, approvals.data?.history ?? [])
   const eraError = isBuddhistEraInput(view.expiresAt)
   // Nothing is saved before it is known that the brand can be written for.
   const autosaveAllowed = !readOnly && !eraError && !brandsQuery.isLoading && (!saved || AUTOSAVE_STATUSES.has(status)) && Boolean(view.brandId)
@@ -394,6 +397,12 @@ function ComposerForm({ initialDetail, onCreated }: { initialDetail: PostDetail 
       />
 
       {!saved ? <GettingStarted current="post" /> : null}
+
+      {note ? (
+        <p className="rounded-md border border-warning/30 bg-warning-subtle px-3 py-2 text-sm whitespace-pre-wrap break-words text-warning-subtle-foreground">
+          <span className="font-medium">{note.decision === 'rejected' ? dict.approvalsPage.rejected : dict.approvalsPage.changesRequested}:</span> {note.comment}
+        </p>
+      ) : null}
 
       {saved && !EDITABLE_STATUSES.has(status) ? (
         <ReadOnlyBanner postId={saved.post.id} status={status} />
