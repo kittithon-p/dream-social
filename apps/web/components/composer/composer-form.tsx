@@ -587,12 +587,12 @@ function ComposerForm({ initialDetail, onCreated }: { initialDetail: PostDetail 
               {waitingFor}
             </p>
           ) : null}
-          <Button type="button" variant="outline" onClick={doSave} disabled={busy || !dirty || !view.brandId} aria-busy={save.isPending}>
+          <Button type="button" variant="outline" onClick={doSave} disabled={busy || !dirty} aria-busy={save.isPending}>
             {save.isPending ? <Loader2 className="animate-spin" aria-hidden /> : <Save aria-hidden />}
             {save.isPending ? dict.composer.actions.saving : dict.composer.actions.saveDraft}
           </Button>
           {submittable ? (
-            <Button type="button" variant={schedulable ? 'outline' : 'default'} onClick={doSubmit} disabled={busy || !view.brandId} aria-busy={submit.isPending}>
+            <Button type="button" variant={schedulable ? 'outline' : 'default'} onClick={doSubmit} disabled={busy} aria-busy={submit.isPending}>
               {submit.isPending ? <Loader2 className="animate-spin" aria-hidden /> : <Send aria-hidden />}
               {submit.isPending ? dict.composer.actions.submitting : dict.composer.actions.submit}
             </Button>

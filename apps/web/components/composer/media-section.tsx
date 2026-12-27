@@ -115,6 +115,7 @@ export function MediaSection({
           ))}
         </ol>
       ) : null}
+      {!brandId && (canUpload || canBrowse) ? <p className="text-sm text-muted-foreground">{dict.composer.validation.brandRequired}</p> : null}
       {canUpload ? <UploadDropzone compact onFiles={(files) => void uploader.upload(files)} items={uploader.items} disabled={disabled || !brandId} /> : null}
       {canBrowse ? (
         <Button type="button" variant="outline" size="sm" onClick={() => setPickerOpen(true)} disabled={disabled || !brandId}>
