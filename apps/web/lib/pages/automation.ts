@@ -85,14 +85,42 @@ export function toRule(draft: RuleDraft): AutomationRule {
 
 export type RuleProblem = 'name' | 'atLeast' | 'condition' | 'template' | 'message' | 'webhook'
 
-export function ruleProblem(draft: RuleDraft): RuleProblem | null {
-  if (!draft.name.trim()) return 'name'
-  if (draft.trigger === 'engagement_threshold' && !(Number(draft.atLeast) > 0)) return 'atLeast'
-  if (draft.conditions.some((condition) => !condition.any && !condition.value?.trim())) return 'condition'
-  if (draft.actions.some((action) => action.type === 'update_post' && !action.template?.trim())) return 'template'
-  if (draft.actions.some((action) => action.type === 'send_notification' && !action.message?.trim())) return 'message'
-  if (draft.actions.some((action) => action.type === 'call_webhook' && !action.webhook_id)) return 'webhook'
+/** The first thing that keeps the rule from being saved, and the field it is in (`name`, `message.1`, …). */
+export function ruleProblem(draft: RuleDraft): { problem: RuleProblem; field: string } | null {
+  if (!draft.name.trim()) return { problem: 'name', field: 'name' }
+  if (draft.trigger === 'engagement_threshold' && !(Number(draft.atLeast) > 0)) return { problem: 'atLeast', field: 'atLeast' }
+  const condition = draft.conditions.findIndex((entry) => !entry.any && !entry.value?.trim())
+  if (condition >= 0) return { problem: 'condition', field: `condition.${condition}` }
+  const checks: [RuleProblem, (action: Action) => boolean][] = [
+    ['template', (action) => action.type === 'update_post' && !action.template?.trim()],
+    ['message', (action) => action.type === 'send_notification' && !action.message?.trim()],
+    ['webhook', (action) => action.type === 'call_webhook' && !action.webhook_id],
+  ]
+  for (const [problem, wrong] of checks) {
+    const index = draft.actions.findIndex(wrong)
+    if (index >= 0) return { problem, field: `${problem}.${index}` }
+  }
   return null
+}
+
+const RULE_DETAILS: Record<string, string> = {
+  name: 'name',
+  description: 'description',
+  trigger_type: 'trigger',
+  'trigger_config.time': 'time',
+  'trigger_config.days_before': 'daysBefore',
+  'trigger_config.metric': 'metric',
+  'trigger_config.at_least': 'atLeast',
+  'trigger_config.window_days': 'windowDays',
+  max_runs_per_hour: 'maxPerHour',
+  conditions: 'condition.0',
+}
+
+/** The form field a server detail key is about; null when the form has none. */
+export function ruleDetailField(key: string): string | null {
+  const action = /^actions(?:\[(\d+)\])?$/.exec(key)
+  if (action) return `action.${action[1] ?? 0}`
+  return RULE_DETAILS[key] ?? null
 }
 
 /** A new condition for a field, with its first operator and a sensible starting value. */

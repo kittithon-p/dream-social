@@ -35,6 +35,26 @@ export function toModels(rows: readonly ModelRow[]): { models: AiModel[]; invali
 
 export const needsBaseUrl = (type: AiProviderType) => type === 'openai_compatible' || type === 'local'
 
+/** What the provider form can tell before asking the server, and the field it is in (`model.0`, `input.1`, …). */
+export function providerProblem(form: { name: string; rows: readonly ModelRow[]; type: AiProviderType; baseUrl: string; apiKey: string; isNew: boolean }): { problem: 'needNameAndModel' | 'badPrice' | 'needBaseUrl' | 'needKey'; field: string } | null {
+  if (!form.name.trim()) return { problem: 'needNameAndModel', field: 'name' }
+  if (!form.rows.some((row) => row.name.trim())) return { problem: 'needNameAndModel', field: 'model.0' }
+  for (const [index, row] of form.rows.entries()) {
+    if (!row.name.trim()) continue
+    for (const column of ['input', 'output'] as const) {
+      if (toModels([{ ...row, input: '', output: '', [column]: row[column] }]).invalid) return { problem: 'badPrice', field: `${column}.${index}` }
+    }
+  }
+  if (needsBaseUrl(form.type) && !form.baseUrl.trim()) return { problem: 'needBaseUrl', field: 'baseUrl' }
+  if (!needsBaseUrl(form.type) && form.isNew && !form.apiKey.trim()) return { problem: 'needKey', field: 'apiKey' }
+  return null
+}
+
+const PROVIDER_DETAILS: Record<string, string> = { name: 'name', base_url: 'baseUrl', api_key: 'apiKey', models: 'model.0' }
+
+/** The form field a server detail key is about; null when the form has none. */
+export const providerDetailField = (key: string): string | null => PROVIDER_DETAILS[key] ?? null
+
 /** An empty key on edit keeps the stored one. */
 export function providerBody(input: AiProviderInput & { api_key?: string }): AiProviderInput {
   const { api_key: key, ...rest } = input

@@ -531,7 +531,11 @@
     },
     "needsAttention": "Perlu perhatian",
     "purgeDays": "File dihapus permanen setelah {days, plural, other {# hari}}.",
-    "purgeHours": "File dihapus permanen setelah {hours, plural, other {# jam}}."
+    "purgeHours": "File dihapus permanen setelah {hours, plural, other {# jam}}.",
+    "noMatches": "Tidak ada file yang cocok dengan pencarian atau filter ini",
+    "clearFilters": "Hapus pencarian dan filter",
+    "emptyReadOnly": "File yang diunggah tim Anda untuk merek ini muncul di sini.",
+    "unpublishedUse": "Postingan yang belum terbit dan memakai file ini, sekarang atau di versi sebelumnya: {posts}."
   },
   "campaigns": {
     "title": "Kampanye",
@@ -2388,7 +2392,9 @@
       "url": "Tautan",
       "forbidden_word": "Kata yang dihindari merek"
     },
-    "needInput": "Tulis sesuatu di keterangan atau beri instruksi dulu."
+    "needInput": "Tulis sesuatu di keterangan atau beri instruksi dulu.",
+    "setUp": "Siapkan penyedia model",
+    "askAdmin": "Penulisan dengan AI belum disiapkan. Minta administrator menambahkan penyedia model."
   },
   "automationPage": {
     "title": "Otomatisasi",
@@ -2542,7 +2548,9 @@
       "planned": "Akan dilakukan"
     },
     "attachPicture": "Lampirkan gambar artikel",
-    "attachPictureHint": "Gambar itu mungkin milik orang lain."
+    "attachPictureHint": "Gambar itu mungkin milik orang lain.",
+    "webhookFirst": "{brand} belum punya webhook. Buat dulu di Webhook keluar.",
+    "openWebhooks": "Buat webhook (tab baru)"
   },
   "permissions": {
     "workspace.read": "Melihat ruang kerja",

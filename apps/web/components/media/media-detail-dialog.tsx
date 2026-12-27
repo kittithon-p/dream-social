@@ -2,6 +2,7 @@
 
 import { Save, Trash2 } from 'lucide-react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import Link from 'next/link'
 import { useState } from 'react'
 import { toast } from 'sonner'
 
@@ -23,6 +24,8 @@ import { contentKeys } from '@/lib/api/content-keys'
 import type { MediaAsset, MediaFolder } from '@/lib/api/content-schemas'
 import { hasErrorCode } from '@/lib/composer/errors'
 import { errorMessage } from '@/lib/errors'
+import { intlLocale } from '@/lib/i18n'
+import { unpublishedUses } from '@/lib/pages/media'
 
 export function MediaDetailDialog({ mediaId, folders, onClose }: { mediaId: string | null; folders: MediaFolder[]; onClose: () => void }) {
   const { dict } = useI18n()
@@ -48,7 +51,7 @@ function DetailBody({ mediaId, folders, onClose }: { mediaId: string; folders: M
 }
 
 function DetailForm({ asset, folders, onClose }: { asset: MediaAsset; folders: MediaFolder[]; onClose: () => void }) {
-  const { dict, t } = useI18n()
+  const { dict, t, locale } = useI18n()
   const { workspaceId, can } = useApp()
   const canManage = can('media.manage')
   const queryClient = useQueryClient()
@@ -88,6 +91,10 @@ function DetailForm({ asset, folders, onClose }: { asset: MediaAsset; folders: M
       else toast.error(errorMessage(error, dict))
     },
   })
+
+  const losing = unpublishedUses(usage.data ?? [], dict.postList.untitled)
+  const losingList = new Intl.ListFormat(intlLocale(locale)).format(losing.slice(0, 5)) + (losing.length > 5 ? ' …' : '')
+  const dirty = altText !== asset.alt_text || tags !== asset.tags.join(', ') || folderId !== (asset.folder_id ?? '')
 
   return (
     <div className="space-y-5 text-sm">
@@ -158,7 +165,7 @@ function DetailForm({ asset, folders, onClose }: { asset: MediaAsset; folders: M
               <Save aria-hidden />
               {dict.common.save}
             </Button>
-            <Button type="button" variant="destructive" onClick={() => setConfirming(true)}>
+            <Button type="button" variant="destructive" disabled={usage.isPending} onClick={() => setConfirming(true)}>
               <Trash2 aria-hidden />
               {dict.mediaPage.delete}
             </Button>
@@ -181,7 +188,10 @@ function DetailForm({ asset, folders, onClose }: { asset: MediaAsset; folders: M
           <ul className="space-y-1">
             {usage.data.map((row) => (
               <li key={`${row.post_id}-${row.version_no}`} className="flex items-center justify-between gap-2">
-                <span className="truncate">{t(dict.mediaPage.usageRow, { title: row.title || dict.postList.untitled, version: row.version_no })}</span>
+                {/* Edits not saved yet stay when the post opens beside them. */}
+                <Link href={`/posts/${row.post_id}`} target={dirty ? '_blank' : undefined} className="min-w-0 truncate py-2 text-primary underline">
+                  {t(dict.mediaPage.usageRow, { title: row.title || dict.postList.untitled, version: row.version_no })}
+                </Link>
                 <StatusBadge status={row.status} />
               </li>
             ))}
@@ -196,7 +206,7 @@ function DetailForm({ asset, folders, onClose }: { asset: MediaAsset; folders: M
           (asset?.purge_after_hours ?? 168) < 48
             ? t(dict.mediaPage.purgeHours, { hours: asset?.purge_after_hours ?? 168 })
             : t(dict.mediaPage.purgeDays, { days: Math.floor((asset?.purge_after_hours ?? 168) / 24) })
-        }`}
+        }${losing.length > 0 ? ` ${t(dict.mediaPage.unpublishedUse, { posts: losingList })}` : ''}`}
         confirmLabel={dict.mediaPage.delete}
         pending={remove.isPending}
         onConfirm={() => remove.mutate()}

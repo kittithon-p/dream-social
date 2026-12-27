@@ -8,6 +8,7 @@ import { toast } from 'sonner'
 import { useApp } from '@/components/app/app-context'
 import { HashtagInput } from '@/components/composer/hashtag-input'
 import { ConfirmDialog } from '@/components/common/confirm-dialog'
+import { Field } from '@/components/common/field'
 import { IconButton } from '@/components/common/icon-button'
 import { PageHeader } from '@/components/common/page-header'
 import { EmptyState, ErrorState, LoadingState } from '@/components/common/states'
@@ -21,6 +22,7 @@ import { Textarea } from '@/components/ui/textarea'
 import { contentApi } from '@/lib/api/content-endpoints'
 import type { Template } from '@/lib/api/content-schemas'
 import { errorMessage } from '@/lib/errors'
+import { useRevealProblem } from '@/lib/hooks/use-reveal-problem'
 
 import { useInvalidateTemplates, useTemplates } from './template-dialogs'
 
@@ -106,6 +108,8 @@ function TemplateForm({ template, onDone }: { template: Template | null; onDone:
   const [body, setBody] = useState(template?.body ?? '')
   const [hashtags, setHashtags] = useState<string[]>(template?.hashtags ?? [])
   const [brandId, setBrandId] = useState(template ? (template.brand_id ?? '') : (selectedBrand?.id ?? active[0]?.id ?? ''))
+  const [problem, setProblem] = useState<{ name: string } | null>(null)
+  const formRef = useRevealProblem(problem, null)
   const save = useMutation({
     mutationFn: () => {
       const input = { name: name.trim(), body, hashtags }
@@ -120,16 +124,28 @@ function TemplateForm({ template, onDone }: { template: Template | null; onDone:
   })
   return (
     <form
+      ref={formRef}
+      noValidate
       className="grid gap-4"
       onSubmit={(event) => {
         event.preventDefault()
+        setProblem(name.trim() ? null : { name: dict.validation.required })
         if (name.trim()) save.mutate()
       }}
     >
-      <div className="grid gap-1.5">
-        <Label htmlFor={`${id}-name`}>{copy.name}</Label>
-        <Input id={`${id}-name`} value={name} maxLength={120} required onChange={(event) => setName(event.target.value)} />
-      </div>
+      <Field label={copy.name} required error={problem?.name}>
+        {(control) => (
+          <Input
+            {...control}
+            value={name}
+            maxLength={120}
+            onChange={(event) => {
+              setName(event.target.value)
+              setProblem(null)
+            }}
+          />
+        )}
+      </Field>
       {template ? null : (
         <div className="grid gap-1.5">
           <Label htmlFor={`${id}-brand`}>{dict.composer.brand}</Label>
@@ -152,7 +168,7 @@ function TemplateForm({ template, onDone }: { template: Template | null; onDone:
         <Button type="button" variant="outline" onClick={onDone}>
           {dict.common.cancel}
         </Button>
-        <Button type="submit" disabled={!name.trim() || save.isPending}>
+        <Button type="submit" disabled={save.isPending}>
           {dict.common.save}
         </Button>
       </DialogFooter>

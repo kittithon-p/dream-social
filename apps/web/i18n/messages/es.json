@@ -531,7 +531,11 @@
     "needsAttention": "Requiere atención",
     "purgeDays": "El archivo se elimina definitivamente al cabo de {days, plural, one {# día} other {# días}}.",
     "purgeHours": "El archivo se elimina definitivamente al cabo de {hours, plural, one {# hora} other {# horas}}.",
-    "chooseBrand": "Elige una marca"
+    "chooseBrand": "Elige una marca",
+    "noMatches": "Ningún archivo coincide con esta búsqueda o filtro",
+    "clearFilters": "Borrar búsqueda y filtros",
+    "emptyReadOnly": "Aquí aparecen los archivos que tu equipo sube para esta marca.",
+    "unpublishedUse": "Publicaciones aún sin publicar que usan este archivo, ahora o en una versión anterior: {posts}."
   },
   "campaigns": {
     "title": "Campañas",
@@ -2388,7 +2392,9 @@
       "url": "Enlace",
       "forbidden_word": "Palabra que la marca evita"
     },
-    "needInput": "Antes, escribe algo en el texto o da instrucciones."
+    "needInput": "Antes, escribe algo en el texto o da instrucciones.",
+    "setUp": "Configurar un proveedor de modelos",
+    "askAdmin": "La escritura con IA aún no está configurada. Pide a un administrador que añada un proveedor de modelos."
   },
   "automationPage": {
     "title": "Automatización",
@@ -2542,7 +2548,9 @@
       "planned": "Se haría"
     },
     "attachPicture": "Adjuntar la imagen del artículo",
-    "attachPictureHint": "La imagen puede pertenecer a otra persona."
+    "attachPictureHint": "La imagen puede pertenecer a otra persona.",
+    "webhookFirst": "{brand} aún no tiene webhook. Crea uno primero en Webhooks salientes.",
+    "openWebhooks": "Crear un webhook (pestaña nueva)"
   },
   "permissions": {
     "workspace.read": "Ver el espacio de trabajo",

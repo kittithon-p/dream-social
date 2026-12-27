@@ -2,6 +2,7 @@
 
 import { Plus, Trash2, Webhook as WebhookIcon } from 'lucide-react'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useSearchParams } from 'next/navigation'
 import { useState } from 'react'
 import { toast } from 'sonner'
 
@@ -26,7 +27,8 @@ export function WebhooksPanel() {
   const queryClient = useQueryClient()
   const key = ['workspaces', workspaceId, 'automation-webhooks']
   const query = useQuery({ queryKey: key, queryFn: () => automationApi.webhooks(workspaceId) })
-  const [brandId, setBrandId] = useState(selectedBrand?.id ?? brands[0]?.id ?? '')
+  const asked = useSearchParams().get('brand')
+  const [brandId, setBrandId] = useState(brands.find((brand) => brand.id === asked)?.id ?? selectedBrand?.id ?? brands[0]?.id ?? '')
   const [name, setName] = useState('')
   const [url, setUrl] = useState('')
   const [invalid, setInvalid] = useState<string | null>(null)

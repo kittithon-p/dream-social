@@ -79,7 +79,19 @@ function Library({ brandId }: { brandId: string }) {
         ) : media.isError ? (
           <ErrorState error={media.error} onRetry={() => void media.refetch()} />
         ) : assets.length === 0 ? (
-          <EmptyState art="media" icon={ImagesIcon} title={dict.mediaPage.emptyTitle} description={dict.mediaPage.emptyBody} />
+          q || tagQuery || kind ? (
+            <EmptyState
+              icon={ImagesIcon}
+              title={dict.mediaPage.noMatches}
+              action={
+                <Button type="button" variant="outline" size="sm" onClick={() => { setSearch(''); setTag(''); setKind('') }}>
+                  {dict.mediaPage.clearFilters}
+                </Button>
+              }
+            />
+          ) : (
+            <EmptyState art="media" icon={ImagesIcon} title={dict.mediaPage.emptyTitle} description={canManage ? dict.mediaPage.emptyBody : dict.mediaPage.emptyReadOnly} />
+          )
         ) : (
           <ul className="grid grid-cols-2 gap-3 sm:grid-cols-4 xl:grid-cols-5">
             {assets.map((asset) => (

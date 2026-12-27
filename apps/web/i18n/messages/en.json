@@ -531,7 +531,11 @@
     },
     "needsAttention": "Needs attention",
     "purgeDays": "The file is removed for good after {days, plural, one {# day} other {# days}}.",
-    "purgeHours": "The file is removed for good after {hours, plural, one {# hour} other {# hours}}."
+    "purgeHours": "The file is removed for good after {hours, plural, one {# hour} other {# hours}}.",
+    "noMatches": "No files match this search or filter",
+    "clearFilters": "Clear search and filters",
+    "emptyReadOnly": "Files your team uploads for this brand appear here.",
+    "unpublishedUse": "Posts not published yet that use this file, now or in an earlier version: {posts}."
   },
   "campaigns": {
     "title": "Campaigns",
@@ -2388,7 +2392,9 @@
       "url": "Link",
       "forbidden_word": "Word the brand avoids"
     },
-    "needInput": "Write something in the caption or give instructions first."
+    "needInput": "Write something in the caption or give instructions first.",
+    "setUp": "Set up a model provider",
+    "askAdmin": "AI writing is not set up yet. Ask an administrator to add a model provider."
   },
   "automationPage": {
     "title": "Automation",
@@ -2542,7 +2548,9 @@
       "planned": "Would do"
     },
     "attachPicture": "Attach the article's picture",
-    "attachPictureHint": "The picture may belong to someone else."
+    "attachPictureHint": "The picture may belong to someone else.",
+    "webhookFirst": "{brand} has no webhook yet. Create one under Outgoing webhooks first.",
+    "openWebhooks": "Create a webhook (new tab)"
   },
   "permissions": {
     "workspace.read": "View workspace",

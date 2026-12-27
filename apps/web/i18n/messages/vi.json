@@ -531,7 +531,11 @@
     },
     "needsAttention": "Cần xử lý",
     "purgeDays": "Tệp sẽ bị xóa vĩnh viễn sau {days, plural, other {# ngày}}.",
-    "purgeHours": "Tệp sẽ bị xóa vĩnh viễn sau {hours, plural, other {# giờ}}."
+    "purgeHours": "Tệp sẽ bị xóa vĩnh viễn sau {hours, plural, other {# giờ}}.",
+    "noMatches": "Không có tệp nào khớp với tìm kiếm hoặc bộ lọc này",
+    "clearFilters": "Xóa tìm kiếm và bộ lọc",
+    "emptyReadOnly": "Các tệp nhóm của bạn tải lên cho thương hiệu này sẽ hiện ở đây.",
+    "unpublishedUse": "Bài chưa đăng đang dùng tệp này, ở bản hiện tại hoặc bản trước: {posts}."
   },
   "campaigns": {
     "title": "Chiến dịch",
@@ -2388,7 +2392,9 @@
       "url": "Liên kết",
       "forbidden_word": "Từ cấm của thương hiệu"
     },
-    "needInput": "Trước hết hãy viết gì đó vào ô chú thích hoặc đưa chỉ dẫn."
+    "needInput": "Trước hết hãy viết gì đó vào ô chú thích hoặc đưa chỉ dẫn.",
+    "setUp": "Thiết lập nhà cung cấp mô hình",
+    "askAdmin": "Tính năng viết bằng AI chưa được thiết lập. Hãy nhờ quản trị viên thêm nhà cung cấp mô hình."
   },
   "automationPage": {
     "title": "Tự động hóa",
@@ -2542,7 +2548,9 @@
       "planned": "Sẽ làm"
     },
     "attachPicture": "Đính kèm ảnh của bài viết",
-    "attachPictureHint": "Ảnh có thể thuộc về người khác."
+    "attachPictureHint": "Ảnh có thể thuộc về người khác.",
+    "webhookFirst": "{brand} chưa có webhook. Hãy tạo trước trong mục Webhook gửi đi.",
+    "openWebhooks": "Tạo webhook (tab mới)"
   },
   "permissions": {
     "workspace.read": "Xem không gian làm việc",

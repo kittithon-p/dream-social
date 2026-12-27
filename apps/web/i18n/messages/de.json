@@ -531,7 +531,11 @@
     "needsAttention": "Benötigt Aufmerksamkeit",
     "purgeDays": "Die Datei wird nach {days, plural, one {# Tag} other {# Tagen}} endgültig entfernt.",
     "purgeHours": "Die Datei wird nach {hours, plural, one {# Stunde} other {# Stunden}} endgültig entfernt.",
-    "chooseBrand": "Marke wählen"
+    "chooseBrand": "Marke wählen",
+    "noMatches": "Keine Dateien passen zu dieser Suche oder diesem Filter",
+    "clearFilters": "Suche und Filter zurücksetzen",
+    "emptyReadOnly": "Hier erscheinen die Dateien, die Ihr Team für diese Marke hochlädt.",
+    "unpublishedUse": "Noch nicht veröffentlichte Beiträge, die diese Datei jetzt oder in einer früheren Version verwenden: {posts}."
   },
   "campaigns": {
     "title": "Kampagnen",
@@ -2388,7 +2392,9 @@
       "url": "Link",
       "forbidden_word": "Von der Marke vermiedenes Wort"
     },
-    "needInput": "Schreiben Sie zuerst etwas in den Text oder geben Sie Anweisungen."
+    "needInput": "Schreiben Sie zuerst etwas in den Text oder geben Sie Anweisungen.",
+    "setUp": "Modellanbieter einrichten",
+    "askAdmin": "Das Schreiben mit KI ist noch nicht eingerichtet. Bitten Sie einen Administrator, einen Modellanbieter hinzuzufügen."
   },
   "automationPage": {
     "title": "Automatisierung",
@@ -2542,7 +2548,9 @@
       "planned": "Würde ausgeführt"
     },
     "attachPicture": "Bild des Artikels anhängen",
-    "attachPictureHint": "Das Bild kann jemand anderem gehören."
+    "attachPictureHint": "Das Bild kann jemand anderem gehören.",
+    "webhookFirst": "{brand} hat noch keinen Webhook. Legen Sie zuerst einen unter „Ausgehende Webhooks“ an.",
+    "openWebhooks": "Webhook anlegen (neuer Tab)"
   },
   "permissions": {
     "workspace.read": "Arbeitsbereich ansehen",
