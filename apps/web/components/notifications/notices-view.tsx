@@ -15,6 +15,7 @@ import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select'
 import { contentApi } from '@/lib/api/content-endpoints'
 import { contentKeys } from '@/lib/api/content-keys'
 import { noticesApi, NOTIFICATION_KINDS } from '@/lib/api/notifications'
+import { unreadable } from '@/lib/api/query-state'
 import { errorMessage } from '@/lib/errors'
 
 import { Notice } from './notice'
@@ -80,7 +81,7 @@ export function NoticesView() {
       </div>
       {query.isPending ? (
         <LoadingState rows={6} />
-      ) : query.isError ? (
+      ) : unreadable(query) ? (
         <ErrorState error={query.error} onRetry={() => void query.refetch()} />
       ) : items.length === 0 ? (
         <EmptyState icon={BellOff} title={filtered ? copy.noneForFilter : dict.notifications.empty} />

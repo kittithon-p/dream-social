@@ -13,6 +13,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { hashtagSetsApi, hashtagSetsKey, useHashtagSets, type HashtagSet } from '@/lib/api/hashtag-sets'
+import { unreadable } from '@/lib/api/query-state'
 import { parseHashtagInput } from '@/lib/composer/render'
 import { errorMessage } from '@/lib/errors'
 
@@ -41,7 +42,7 @@ export function HashtagSetsSection({ workspaceId, brandId, canManage }: { worksp
     <FormSection id="brand-hashtags" title={copy.title} hint={copy.hint}>
       {sets.isPending ? (
         <LoadingState rows={2} />
-      ) : sets.isError ? (
+      ) : unreadable(sets) ? (
         <ErrorState error={sets.error} onRetry={() => void sets.refetch()} compact />
       ) : (
         <div className="grid gap-3">

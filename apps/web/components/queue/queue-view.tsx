@@ -29,6 +29,7 @@ import { BULK_LIMIT, bulkApi, type BulkResult } from '@/lib/api/bulk'
 import { ResumeDialog, type Overdue } from './resume-dialog'
 import { ResumeLeftovers } from './resume-leftovers'
 import type { PauseResponse } from '@/lib/api/content-schemas'
+import { unreadable } from '@/lib/api/query-state'
 import { EmergencyDialog, PauseDialog } from './queue-dialogs'
 import { groupByAccount } from '@/lib/pages/queue'
 
@@ -134,14 +135,14 @@ function QueueBoard() {
 
       {queue.isPending ? (
         <LoadingState rows={5} />
-      ) : queue.isError ? (
+      ) : unreadable(queue) ? (
         <ErrorState error={queue.error} onRetry={() => void queue.refetch()} />
       ) : (
         <>
           {left ? <ResumeLeftovers result={left} onClose={() => setLeft(null)} /> : null}
           <PauseList pauses={pauses} accounts={accounts.data ?? []} canControl={canControl} allBrands={allBrands} pending={resume.isPending} onResume={setResuming} />
           {chosen.length > 0 ? (
-            <div role="region" aria-label={t(dict.bulk.selected, { count: chosen.length })} className="sticky top-16 z-10 flex flex-wrap items-center gap-2 rounded-md border border-primary/40 bg-card px-3 py-2 text-sm">
+            <div role="region" aria-label={t(dict.bulk.selected, { count: chosen.length })} className="sticky top-(--below-bar) z-10 flex flex-wrap items-center gap-2 rounded-md border border-primary/40 bg-card px-3 py-2 text-sm">
               <span className="me-auto font-medium">{t(dict.bulk.selected, { count: chosen.length })}</span>
               {chosen.length > BULK_LIMIT ? <span className="text-xs text-muted-foreground">{t(dict.bulk.limit, { max: BULK_LIMIT })}</span> : null}
               <Button type="button" size="sm" variant="ghost" onClick={() => setSelected(new Set())}>

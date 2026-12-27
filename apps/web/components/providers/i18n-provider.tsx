@@ -5,7 +5,7 @@ import { Direction } from 'radix-ui'
 import { useRouter } from 'next/navigation'
 import { createContext, useCallback, useContext, useEffect, useMemo, useState } from 'react'
 
-import { api } from '@/lib/api/endpoints'
+import { fetchMe } from '@/lib/api/hooks'
 import { queryKeys } from '@/lib/api/query-keys'
 import { format, isLocaleCode, localeInfo, type AppLocale, type Dictionary } from '@/lib/i18n'
 import { loadDictionary } from '@/lib/i18n/load'
@@ -35,7 +35,7 @@ function remember(locale: AppLocale): void {
  * it). The server renders with its best guess and passes that dictionary in; others are loaded on demand.
  */
 export function I18nProvider({ children, initialLocale, initialDict }: { children: React.ReactNode; initialLocale: AppLocale; initialDict: Dictionary }) {
-  const { data: me } = useQuery({ queryKey: queryKeys.me, queryFn: api.me.get, enabled: false })
+  const { data: me } = useQuery({ queryKey: queryKeys.me, queryFn: fetchMe, enabled: false })
   const router = useRouter()
   const { name: appName } = useBranding()
   const [guest, setGuest] = useState<AppLocale | null>(null)

@@ -27,6 +27,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { useMembers, useRoles } from '@/lib/api/hooks'
 import { api, type MemberPatch } from '@/lib/api/endpoints'
 import { queryKeys } from '@/lib/api/query-keys'
+import { unreadable } from '@/lib/api/query-state'
 import type { Member, Role } from '@/lib/api/schemas'
 import { errorMessage } from '@/lib/errors'
 import { hasAllPermissions } from '@/lib/permissions'
@@ -69,7 +70,7 @@ export function MembersPanel() {
   const assignableRoles: Role[] = (roles.data ?? []).filter((role) => hasAllPermissions(access, role.permissions))
 
   if (members.isPending) return <LoadingState rows={4} />
-  if (members.isError) return <ErrorState error={members.error} onRetry={() => void members.refetch()} />
+  if (unreadable(members)) return <ErrorState error={members.error} onRetry={() => void members.refetch()} />
   if (members.data.length === 0) return <EmptyState icon={UsersIcon} title={dict.team.members.empty} />
 
   return (

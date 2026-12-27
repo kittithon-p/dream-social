@@ -21,6 +21,7 @@ import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select'
 import { Textarea } from '@/components/ui/textarea'
 import { contentApi } from '@/lib/api/content-endpoints'
 import type { Template } from '@/lib/api/content-schemas'
+import { unreadable } from '@/lib/api/query-state'
 import { errorMessage } from '@/lib/errors'
 import { useRevealProblem } from '@/lib/hooks/use-reveal-problem'
 
@@ -57,7 +58,7 @@ export function TemplatesPanel() {
       ) : null}
       {query.isPending ? (
         <LoadingState rows={3} />
-      ) : query.isError ? (
+      ) : unreadable(query) ? (
         <ErrorState error={query.error} onRetry={() => void query.refetch()} />
       ) : query.data.length === 0 ? (
         <EmptyState icon={LayoutTemplate} title={copy.emptyTitle} description={copy.emptyBody} />

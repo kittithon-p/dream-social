@@ -12,6 +12,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { postingScheduleApi, postingScheduleKey, usePostingSchedule, type PostingRules, type PostingSchedule } from '@/lib/api/posting-schedule'
+import { unreadable } from '@/lib/api/query-state'
 import { errorMessage } from '@/lib/errors'
 
 import { PeriodsEditor } from './periods-editor'
@@ -44,7 +45,7 @@ export function AccountRulesDialog(props: AccountRulesDialogProps) {
 function Loaded(props: AccountRulesDialogProps) {
   const schedule = usePostingSchedule(props.workspaceId, props.brandId)
   if (schedule.isPending) return <LoadingState rows={4} />
-  if (schedule.isError) return <ErrorState error={schedule.error} onRetry={() => void schedule.refetch()} compact />
+  if (unreadable(schedule)) return <ErrorState error={schedule.error} onRetry={() => void schedule.refetch()} compact />
   return <RulesForm {...props} schedule={schedule.data} />
 }
 

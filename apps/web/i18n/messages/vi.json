@@ -153,6 +153,8 @@
     "expiresAtHint": "Ví dụ: hạn đăng ký. Sau thời điểm này bài sẽ không được đăng ({timezone}).",
     "campaign": "Chiến dịch",
     "noCampaign": "Không thuộc chiến dịch",
+    "deletedCampaign": "Chiến dịch đã bị xóa",
+    "campaignDeleted": "Chiến dịch này đã bị xóa. Hãy chọn chiến dịch khác hoặc “Không thuộc chiến dịch”.",
     "changeNote": "Ghi chú thay đổi",
     "changeNoteHint": "Tóm tắt điều đã đổi, người duyệt sẽ thấy.",
     "previewMobile": "Di động",
@@ -1056,6 +1058,7 @@
   "states": {
     "errorTitle": "Không tải được dữ liệu",
     "errorBody": "Có lỗi khi liên lạc với máy chủ.",
+    "stale": "Không làm mới được. Nội dung bạn đang xem có thể đã cũ.",
     "requestId": "Mã tham chiếu: {id}",
     "forbiddenTitle": "Bạn không có quyền vào phần này",
     "forbiddenBody": "Cần quyền {permission}. Hãy hỏi chủ hoặc quản trị viên không gian làm việc.",

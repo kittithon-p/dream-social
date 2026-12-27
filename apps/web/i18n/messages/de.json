@@ -153,6 +153,8 @@
     "expiresAtHint": "Zum Beispiel der Anmeldeschluss; nach diesem Zeitpunkt wird nichts mehr veröffentlicht ({timezone}).",
     "campaign": "Kampagne",
     "noCampaign": "Ohne Kampagne",
+    "deletedCampaign": "Gelöschte Kampagne",
+    "campaignDeleted": "Diese Kampagne wurde gelöscht. Wählen Sie eine andere oder „Ohne Kampagne“.",
     "changeNote": "Änderungsnotiz",
     "changeNoteHint": "Kurz sagen, was sich geändert hat; die Freigebenden sehen es.",
     "previewMobile": "Mobil",
@@ -1056,6 +1058,7 @@
   "states": {
     "errorTitle": "Daten konnten nicht geladen werden",
     "errorBody": "Beim Kontakt mit dem Server ist etwas schiefgegangen.",
+    "stale": "Aktualisierung fehlgeschlagen. Die Anzeige ist möglicherweise veraltet.",
     "requestId": "Referenz: {id}",
     "forbiddenTitle": "Sie haben keinen Zugriff auf diesen Bereich",
     "forbiddenBody": "Ihre Rolle umfasst „{permission}“ nicht. Ein Eigentümer oder Administrator des Arbeitsbereichs kann Ihnen die Berechtigung geben.",

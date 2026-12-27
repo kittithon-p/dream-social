@@ -3,7 +3,7 @@
 import { useQuery, type UseQueryResult } from '@tanstack/react-query'
 import { createContext, useContext } from 'react'
 
-import { api } from '@/lib/api/endpoints'
+import { fetchMe } from '@/lib/api/hooks'
 import { queryKeys } from '@/lib/api/query-keys'
 import type { Brand, Me, MeWorkspace, User, WorkspaceAccess, WorkspaceDetail } from '@/lib/api/schemas'
 import { DEFAULT_TIMEZONE, safeTimeZone } from '@/lib/datetime'
@@ -44,6 +44,6 @@ export function useCan(permission: string): boolean {
 /** Viewer time zone: user.timezone inside the app, the cached /me user elsewhere, else Asia/Bangkok. */
 export function useViewerTimeZone(): string {
   const app = useContext(AppContext)
-  const { data } = useQuery({ queryKey: queryKeys.me, queryFn: api.me.get, enabled: false })
+  const { data } = useQuery({ queryKey: queryKeys.me, queryFn: fetchMe, enabled: false })
   return safeTimeZone(app?.user.timezone ?? data?.user.timezone ?? DEFAULT_TIMEZONE)
 }

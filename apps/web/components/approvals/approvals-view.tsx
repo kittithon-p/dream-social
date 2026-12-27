@@ -12,6 +12,7 @@ import { useI18n } from '@/components/providers/i18n-provider'
 import { Button } from '@/components/ui/button'
 import { usePendingApprovals } from '@/lib/api/content-hooks'
 import type { ApprovalRequest } from '@/lib/api/content-schemas'
+import { unreadable } from '@/lib/api/query-state'
 
 import { ReviewSheet } from './review-sheet'
 
@@ -34,7 +35,7 @@ function ApprovalList() {
       <PageHeader title={dict.approvalsPage.title} description={dict.approvalsPage.subtitle} />
       {query.isPending ? (
         <LoadingState rows={4} />
-      ) : query.isError ? (
+      ) : unreadable(query) ? (
         <ErrorState error={query.error} onRetry={() => void query.refetch()} />
       ) : requests.length === 0 ? (
         <EmptyState art="approvals" icon={BadgeCheckIcon} title={dict.approvalsPage.emptyTitle} description={dict.approvalsPage.emptyBody} />

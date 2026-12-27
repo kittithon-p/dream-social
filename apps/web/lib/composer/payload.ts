@@ -111,6 +111,11 @@ export function buildContentInput(state: ComposerState, options: BuildOptions): 
   return body
 }
 
+/** The chosen campaign was deleted meanwhile: the server refuses the post until the writer chooses again. */
+export function campaignIsGone(campaignId: string, query: { isSuccess: boolean; isFetching: boolean; data?: readonly { id: string }[] }): boolean {
+  return campaignId !== '' && query.isSuccess && !query.isFetching && !query.data?.some((campaign) => campaign.id === campaignId)
+}
+
 /** Composer state of an existing post's current version. */
 export function stateFromDetail(detail: PostDetail, timeZone: string): ComposerState {
   const { post, version } = detail

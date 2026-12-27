@@ -12,6 +12,7 @@ import { buttonVariants } from '@/components/ui/button'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useCalendar } from '@/lib/api/content-hooks'
 import { useAuditLogs, useMembers } from '@/lib/api/hooks'
+import { unreadable } from '@/lib/api/query-state'
 import { formatDateTime, monthGrid } from '@/lib/datetime'
 import { firstDayOfWeek, intlLocale } from '@/lib/i18n'
 import { dayOfMonth, monthRange } from '@/lib/pages/dashboard'
@@ -109,7 +110,7 @@ function OverviewStats() {
           <p className="text-sm text-muted-foreground">{dict.dashboard.noPermissionValue}</p>
         ) : brandsQuery.isPending ? (
           <Skeleton className="h-9 w-16" />
-        ) : brandsQuery.isError ? (
+        ) : unreadable(brandsQuery) ? (
           <ErrorState error={brandsQuery.error} onRetry={() => void brandsQuery.refetch()} compact />
         ) : (
           <>
@@ -134,7 +135,7 @@ function OverviewStats() {
           <p className="text-sm text-muted-foreground">{dict.dashboard.noPermissionValue}</p>
         ) : members.isPending ? (
           <Skeleton className="h-9 w-16" />
-        ) : members.isError ? (
+        ) : unreadable(members) ? (
           <ErrorState error={members.error} onRetry={() => void members.refetch()} compact />
         ) : (
           <>
@@ -197,7 +198,7 @@ function RecentActivity() {
               <Skeleton key={index} className="h-10 w-full" />
             ))}
           </div>
-        ) : audit.isError ? (
+        ) : unreadable(audit) ? (
           <ErrorState error={audit.error} onRetry={() => void audit.refetch()} compact className="my-3" />
         ) : entries.length === 0 ? (
           <p className="py-6 text-sm text-muted-foreground">{dict.dashboard.noActivity}</p>

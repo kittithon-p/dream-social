@@ -17,6 +17,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { Input } from '@/components/ui/input'
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select'
 import { integrationsApi, type Article } from '@/lib/api/integrations'
+import { unreadable } from '@/lib/api/query-state'
 import { isHttpUrl } from '@/lib/composer/render'
 import { errorMessage } from '@/lib/errors'
 import { isWebLink } from '@/lib/pages/integrations'
@@ -63,7 +64,7 @@ export function ArticlesPanel() {
       </div>
       {query.isPending ? (
         <LoadingState rows={4} />
-      ) : query.isError ? (
+      ) : unreadable(query) ? (
         <ErrorState error={query.error} onRetry={() => void query.refetch()} />
       ) : articles.length === 0 ? (
         <EmptyState icon={NewspaperIcon} title={copy.noArticlesTitle} description={copy.noArticlesBody} />
@@ -175,7 +176,7 @@ function ArticleBody({ articleId }: { articleId: string }) {
   const { workspaceId } = useApp()
   const query = useQuery({ queryKey: ['workspaces', workspaceId, 'articles', 'detail', articleId], queryFn: () => integrationsApi.article(workspaceId, articleId) })
   if (query.isPending) return <LoadingState rows={4} />
-  if (query.isError) return <ErrorState error={query.error} onRetry={() => void query.refetch()} />
+  if (unreadable(query)) return <ErrorState error={query.error} onRetry={() => void query.refetch()} />
   return <ArticleContent article={query.data} />
 }
 

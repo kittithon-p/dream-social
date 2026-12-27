@@ -23,6 +23,7 @@ import { contentApi } from '@/lib/api/content-endpoints'
 import { useCapabilities, useSocialAccounts } from '@/lib/api/content-hooks'
 import { contentKeys } from '@/lib/api/content-keys'
 import type { AccountStatus, SocialAccount } from '@/lib/api/content-schemas'
+import { unreadable } from '@/lib/api/query-state'
 import { errorMessage } from '@/lib/errors'
 import { providerLabel } from '@/lib/composer/capabilities'
 import { groupAccounts } from '@/lib/pages/platform-apps'
@@ -59,7 +60,7 @@ function SocialAccounts() {
       <GettingStarted current="account" />
       {accounts.isPending ? (
         <LoadingState rows={3} />
-      ) : accounts.isError ? (
+      ) : unreadable(accounts) ? (
         <ErrorState error={accounts.error} onRetry={() => void accounts.refetch()} />
       ) : accounts.data.length === 0 ? (
         <EmptyState icon={Share2Icon} title={dict.socialAccounts.emptyTitle} description={dict.socialAccounts.emptyBody} />
@@ -92,7 +93,7 @@ function SocialAccounts() {
         </div>
       )}
       {canManage && !noBrand ? (
-        capabilities.isError ? (
+        unreadable(capabilities) ? (
           <ErrorState error={capabilities.error} onRetry={() => void capabilities.refetch()} />
         ) : capabilities.data ? (
           <ConnectPanel capabilities={capabilities.data} flow={flow} brandId={brandId} onBrand={setPicked} />

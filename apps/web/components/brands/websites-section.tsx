@@ -20,6 +20,7 @@ import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select'
 import { useWebsites } from '@/lib/api/hooks'
 import { api, type WebsiteInput } from '@/lib/api/endpoints'
 import { queryKeys } from '@/lib/api/query-keys'
+import { unreadable } from '@/lib/api/query-state'
 import type { Website } from '@/lib/api/schemas'
 import { applyFieldErrors, errorMessage } from '@/lib/errors'
 import { createWebsiteSchema } from '@/lib/forms/schemas'
@@ -55,7 +56,7 @@ export function WebsitesSection({ workspaceId, brandId, canManage }: { workspace
       <div className="space-y-3">
         {websites.isPending ? (
           <LoadingState rows={2} />
-        ) : websites.isError ? (
+        ) : unreadable(websites) ? (
           <ErrorState error={websites.error} onRetry={() => void websites.refetch()} compact />
         ) : websites.data.length === 0 ? (
           <p className="rounded-md border border-dashed border-border px-4 py-6 text-sm text-muted-foreground">{dict.brands.websites.empty}</p>

@@ -20,6 +20,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { Input } from '@/components/ui/input'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { aiApi, type AiProvider } from '@/lib/api/ai'
+import { unreadable } from '@/lib/api/query-state'
 import { errorMessage } from '@/lib/errors'
 import { spendByBrand } from '@/lib/pages/ai'
 import { lastDays } from '@/lib/pages/analytics'
@@ -83,7 +84,7 @@ function Providers() {
       </Button>
       {query.isPending ? (
         <LoadingState rows={3} />
-      ) : query.isError ? (
+      ) : unreadable(query) ? (
         <ErrorState error={query.error} onRetry={() => void query.refetch()} />
       ) : query.data.length === 0 ? (
         <EmptyState icon={BotIcon} title={copy.emptyTitle} description={copy.emptyBody} />
@@ -161,7 +162,7 @@ function Budget() {
       </label>
       {query.isPending ? (
         <LoadingState rows={3} />
-      ) : query.isError ? (
+      ) : unreadable(query) ? (
         <ErrorState error={query.error} onRetry={() => void query.refetch()} />
       ) : (
         <>

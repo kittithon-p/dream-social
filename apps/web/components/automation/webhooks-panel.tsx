@@ -16,6 +16,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select'
 import { automationApi, type OutgoingWebhook } from '@/lib/api/automation'
+import { unreadable } from '@/lib/api/query-state'
 import { errorMessage } from '@/lib/errors'
 
 import { SecretDialog } from './secret-dialog'
@@ -93,7 +94,7 @@ export function WebhooksPanel() {
       ) : null}
       {query.isPending ? (
         <LoadingState rows={2} />
-      ) : query.isError ? (
+      ) : unreadable(query) ? (
         <ErrorState error={query.error} onRetry={() => void query.refetch()} />
       ) : query.data.length === 0 ? (
         <EmptyState icon={WebhookIcon} title={copy.noWebhooks} />

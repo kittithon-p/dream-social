@@ -23,6 +23,7 @@ import { usePermissionCatalog, useRoles } from '@/lib/api/hooks'
 import { roleDescription, roleName } from '@/lib/pages/roles'
 import { api, type RoleInput } from '@/lib/api/endpoints'
 import { queryKeys } from '@/lib/api/query-keys'
+import { unreadable } from '@/lib/api/query-state'
 import type { Role } from '@/lib/api/schemas'
 import { applyFieldErrors, errorMessage } from '@/lib/errors'
 import { createRoleSchema } from '@/lib/forms/schemas'
@@ -52,7 +53,7 @@ export function RolesPanel() {
   })
 
   if (roles.isPending) return <LoadingState rows={4} />
-  if (roles.isError) return <ErrorState error={roles.error} onRetry={() => void roles.refetch()} />
+  if (unreadable(roles)) return <ErrorState error={roles.error} onRetry={() => void roles.refetch()} />
 
   const system = roles.data.filter((role) => role.is_system)
   const custom = roles.data.filter((role) => !role.is_system)
@@ -206,7 +207,7 @@ function RoleEditor({ state, onDone }: { state: NonNullable<DialogState>; onDone
         <p className="text-sm font-medium">{dict.team.roles.permissions}</p>
         {catalog.isPending ? (
           <LoadingState rows={4} />
-        ) : catalog.isError ? (
+        ) : unreadable(catalog) ? (
           <ErrorState error={catalog.error} onRetry={() => void catalog.refetch()} compact />
         ) : (
           <Controller

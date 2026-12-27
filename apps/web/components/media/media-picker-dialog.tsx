@@ -12,6 +12,7 @@ import { Input } from '@/components/ui/input'
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select'
 import { useMedia } from '@/lib/api/content-hooks'
 import type { MediaAsset, MediaKind } from '@/lib/api/content-schemas'
+import { unreadable } from '@/lib/api/query-state'
 import { useDebouncedValue } from '@/lib/hooks/use-debounced-value'
 import { cn } from '@/lib/utils'
 
@@ -70,7 +71,7 @@ function PickerBody({ brandId, excludeIds, onPick, onCancel }: { brandId: string
       <div className="max-h-[50vh] overflow-y-auto">
         {media.isPending ? (
           <LoadingState rows={3} />
-        ) : media.isError ? (
+        ) : unreadable(media) ? (
           <ErrorState error={media.error} onRetry={() => void media.refetch()} />
         ) : assets.length === 0 ? (
           <EmptyState icon={ImagesIcon} title={dict.mediaPage.emptyTitle} description={dict.mediaPage.emptyBody} />

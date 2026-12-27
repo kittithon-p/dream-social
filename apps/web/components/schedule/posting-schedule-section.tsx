@@ -18,6 +18,7 @@ import { Label } from '@/components/ui/label'
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select'
 import { useSocialAccounts } from '@/lib/api/content-hooks'
 import { postingScheduleApi, postingScheduleKey, usePostingSchedule, type PostingPeriods, type PostingSchedule, type SlotInput } from '@/lib/api/posting-schedule'
+import { unreadable } from '@/lib/api/query-state'
 import { formatDateTime } from '@/lib/datetime'
 import { errorMessage } from '@/lib/errors'
 import { focusFirstInvalid } from '@/lib/forms/focus-invalid'
@@ -36,7 +37,7 @@ export function PostingScheduleSection({ workspaceId, brandId, canManage }: { wo
     <FormSection id="brand-schedule" title={copy.title} hint={copy.hint}>
       {schedule.isPending ? (
         <LoadingState rows={3} />
-      ) : schedule.isError ? (
+      ) : unreadable(schedule) ? (
         <ErrorState error={schedule.error} onRetry={() => void schedule.refetch()} compact />
       ) : (
         <>

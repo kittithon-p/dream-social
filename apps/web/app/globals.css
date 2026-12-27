@@ -9,6 +9,8 @@
  * Background #F8FAFC (oklch 0.984 0.003 247.9). Contrast ratios are recorded in DESIGN.md.
  */
 :root {
+  /* Where content that sticks below the top bar starts; a notice under the bar moves it down. */
+  --below-bar: 4rem;
   --radius: 0.5rem;
 
   --background: oklch(0.984 0.003 247.9);

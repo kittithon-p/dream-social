@@ -20,6 +20,7 @@ import { isApiError } from '@/lib/api/client'
 import { useBrand } from '@/lib/api/hooks'
 import { api } from '@/lib/api/endpoints'
 import { queryKeys } from '@/lib/api/query-keys'
+import { unreadable } from '@/lib/api/query-state'
 import { DEFAULT_TIMEZONE } from '@/lib/datetime'
 import { errorMessage } from '@/lib/errors'
 
@@ -76,7 +77,7 @@ export function BrandDetail({ brandId }: { brandId: string }) {
   })
 
   if (brand.isPending) return <LoadingState rows={6} />
-  if (brand.isError) {
+  if (unreadable(brand)) {
     if (isApiError(brand.error) && brand.error.status === 404) {
       return (
         <div className="space-y-6">

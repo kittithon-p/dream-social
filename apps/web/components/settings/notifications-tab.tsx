@@ -14,6 +14,7 @@ import { Checkbox } from '@/components/ui/checkbox'
 import { Label } from '@/components/ui/label'
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select'
 import { EMAIL_CHOICES, noticesApi, type EmailChoice, type NotificationPreferences } from '@/lib/api/notifications'
+import { unreadable } from '@/lib/api/query-state'
 import { errorMessage } from '@/lib/errors'
 import { intlLocale } from '@/lib/i18n'
 import { editedPreferences, NO_EDITS, remainingEdits, type PreferenceEdits } from '@/lib/pages/notification-preferences'
@@ -24,7 +25,7 @@ export function NotificationsTab() {
   const { workspaceId } = useApp()
   const query = useQuery({ queryKey: preferencesKey(workspaceId), queryFn: () => noticesApi.preferences(workspaceId) })
   if (query.isPending) return <LoadingState rows={6} />
-  if (query.isError) return <ErrorState error={query.error} onRetry={() => void query.refetch()} />
+  if (unreadable(query)) return <ErrorState error={query.error} onRetry={() => void query.refetch()} />
   // Keyed by workspace, not by fetch time: a refetch must not throw away choices that are not saved yet.
   return <Preferences key={workspaceId} saved={query.data} />
 }

@@ -21,6 +21,7 @@ import { contentApi } from '@/lib/api/content-endpoints'
 import { useMedia, useMediaFolders } from '@/lib/api/content-hooks'
 import { contentKeys } from '@/lib/api/content-keys'
 import type { MediaFolder, MediaKind } from '@/lib/api/content-schemas'
+import { unreadable } from '@/lib/api/query-state'
 import { errorMessage } from '@/lib/errors'
 import { useDebouncedValue } from '@/lib/hooks/use-debounced-value'
 import { flattenFolders } from '@/lib/pages/folders'
@@ -76,7 +77,7 @@ function Library({ brandId }: { brandId: string }) {
         </div>
         {media.isPending ? (
           <LoadingState rows={4} />
-        ) : media.isError ? (
+        ) : unreadable(media) ? (
           <ErrorState error={media.error} onRetry={() => void media.refetch()} />
         ) : assets.length === 0 ? (
           q || tagQuery || kind ? (

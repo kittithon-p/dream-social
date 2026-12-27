@@ -153,6 +153,8 @@
     "expiresAtHint": "Por exemplo, o encerramento das inscrições; nada é publicado depois desse horário ({timezone}).",
     "campaign": "Campanha",
     "noCampaign": "Sem campanha",
+    "deletedCampaign": "Campanha excluída",
+    "campaignDeleted": "Esta campanha foi excluída. Escolha outra ou “Sem campanha”.",
     "changeNote": "Nota da alteração",
     "changeNoteHint": "Conte em poucas palavras o que mudou; quem aprova vai ver.",
     "previewMobile": "Celular",
@@ -1056,6 +1058,7 @@
   "states": {
     "errorTitle": "Não foi possível carregar os dados",
     "errorBody": "Algo deu errado ao contatar o servidor.",
+    "stale": "Não foi possível atualizar. O que você vê pode estar desatualizado.",
     "requestId": "Referência: {id}",
     "forbiddenTitle": "Você não tem acesso a esta seção",
     "forbiddenBody": "Sua função não inclui “{permission}”. Um proprietário ou administrador do espaço de trabalho pode concedê-la.",

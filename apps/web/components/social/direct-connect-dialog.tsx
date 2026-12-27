@@ -18,7 +18,7 @@ import { providerLabel } from '@/lib/composer/capabilities'
 import { validationDetails } from '@/lib/composer/errors'
 import { fieldText } from '@/lib/i18n/field-text'
 import { errorMessage } from '@/lib/errors'
-import { DIRECT_CONNECT_FIELDS, isSafeAuthorizeUrl, missingFields, type DirectProvider, type Reconnect } from '@/lib/pages/social'
+import { brandToShow, DIRECT_CONNECT_FIELDS, isSafeAuthorizeUrl, missingFields, type DirectProvider, type Reconnect } from '@/lib/pages/social'
 
 import { ConnectBrand } from './connect-brand'
 
@@ -44,7 +44,7 @@ export function DirectConnectDialog({ provider, brandId, reconnect, onClose }: {
 
 function ConnectForm({ provider, initialBrandId, reconnect, onDone }: { provider: DirectProvider; initialBrandId: string; reconnect?: Reconnect; onDone: () => void }) {
   const { dict, t } = useI18n()
-  const { workspaceId } = useApp()
+  const { workspaceId, selectedBrand, setBrand } = useApp()
   const queryClient = useQueryClient()
   const copy = dict.directConnect
   const [brandId, setBrandId] = useState(initialBrandId)
@@ -73,6 +73,8 @@ function ConnectForm({ provider, initialBrandId, reconnect, onDone }: { provider
         return
       }
       toast.success(copy.connected)
+      const show = brandToShow(selectedBrand?.id ?? null, [brandId])
+      if (show) setBrand(show)
       await queryClient.invalidateQueries({ queryKey: contentKeys.socialAccountsRoot(workspaceId) })
       onDone()
     },
@@ -103,7 +105,7 @@ function ConnectForm({ provider, initialBrandId, reconnect, onDone }: { provider
         {reconnect ? t(provider === 'mastodon' ? dict.platformApps.reconnectLogin : dict.platformApps.reconnectValues, { account: reconnect.name }) : dict.socialAccounts.modeHint}
       </p>
       <FormError message={failure} />
-      <ConnectBrand brandId={brandId} onChange={reconnect ? undefined : setBrandId} />
+      <ConnectBrand brandId={brandId} onChange={reconnect ? undefined : setBrandId} disabled={connect.isPending} />
       {DIRECT_CONNECT_FIELDS[provider].map((field) => (
         <Field key={field.name} label={copy.fields[field.name]} error={errors[field.name]} required={field.required} optional={!field.required}>
           {(control) => (

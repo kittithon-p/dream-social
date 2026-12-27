@@ -10,6 +10,7 @@ import { Time } from '@/components/common/time'
 import { useI18n } from '@/components/providers/i18n-provider'
 import { Button } from '@/components/ui/button'
 import { plansApi } from '@/lib/api/plans'
+import { unreadable } from '@/lib/api/query-state'
 import { errorMessage } from '@/lib/errors'
 import { intlLocale } from '@/lib/i18n'
 import { Rich } from '@/lib/i18n/rich'
@@ -22,7 +23,7 @@ export function PlanTab() {
   const copy = dict.planPage
   const plan = usePlan()
   if (plan.isPending) return <LoadingState rows={4} />
-  if (plan.isError) return <ErrorState error={plan.error} onRetry={() => void plan.refetch()} />
+  if (unreadable(plan)) return <ErrorState error={plan.error} onRetry={() => void plan.refetch()} />
   const number = new Intl.NumberFormat(intlLocale(locale), { maximumFractionDigits: 2 })
   const names = copy.limitNames as Record<string, string>
   const amount = (key: string, value: number) => (key === 'storage_bytes' ? formatBytes(value, intlLocale(locale)) : key === 'ai_usd_per_month' ? `US$ ${number.format(value)}` : number.format(value))

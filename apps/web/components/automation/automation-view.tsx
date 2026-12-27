@@ -21,6 +21,7 @@ import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { automationApi, type Automation } from '@/lib/api/automation'
+import { unreadable } from '@/lib/api/query-state'
 import { errorMessage } from '@/lib/errors'
 
 import { RuleForm } from './rule-form'
@@ -79,7 +80,7 @@ function Rules() {
       ) : null}
       {query.isPending ? (
         <LoadingState rows={3} />
-      ) : query.isError ? (
+      ) : unreadable(query) ? (
         <ErrorState error={query.error} onRetry={() => void query.refetch()} />
       ) : rules.length === 0 ? (
         <EmptyState art="automation" icon={WorkflowIcon} title={copy.emptyTitle} description={copy.emptyBody} />

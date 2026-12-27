@@ -21,6 +21,7 @@ import { contentApi } from '@/lib/api/content-endpoints'
 import { usePost, usePostApprovals } from '@/lib/api/content-hooks'
 import { contentKeys } from '@/lib/api/content-keys'
 import type { ApprovalRequest, PostDetail } from '@/lib/api/content-schemas'
+import { unreadable } from '@/lib/api/query-state'
 import { changedFields, diffText, previousVersion } from '@/lib/composer/diff'
 import { errorMessage } from '@/lib/errors'
 import { createDecisionCommentSchema } from '@/lib/forms/content-schemas'
@@ -45,7 +46,7 @@ function ReviewBody({ request, onClose }: { request: ApprovalRequest; onClose: (
   const { workspaceId } = useApp()
   const detail = usePost(workspaceId, request.post_id)
   if (detail.isPending) return <LoadingState className="p-4" rows={5} />
-  if (detail.isError) return <ErrorState className="m-4" error={detail.error} onRetry={() => void detail.refetch()} />
+  if (unreadable(detail)) return <ErrorState className="m-4" error={detail.error} onRetry={() => void detail.refetch()} />
   return <ReviewContent request={request} detail={detail.data} onClose={onClose} />
 }
 
@@ -58,7 +59,8 @@ function ReviewContent({ request, detail, onClose }: { request: ApprovalRequest;
   const invalidate = useInvalidateContent()
   const refusalId = useId()
   const approvals = usePostApprovals(workspaceId, request.post_id)
-  const refusal = approvalRefusal(request, approvals.data?.history ?? [], user.id)
+  const history = approvals.data?.history
+  const refusal = history ? approvalRefusal(request, history, user.id) : null
   const [comment, setComment] = useState('')
   const [commentError, setCommentError] = useState<string>()
   const [failure, setFailure] = useState<string | null>(null)
@@ -158,7 +160,7 @@ function ReviewContent({ request, detail, onClose }: { request: ApprovalRequest;
         </h3>
         {preview.isPending ? (
           <LoadingState rows={2} />
-        ) : preview.isError ? (
+        ) : unreadable(preview) ? (
           <ErrorState compact error={preview.error} onRetry={() => void preview.refetch()} />
         ) : (
           preview.data.targets.map((target) => (
@@ -202,13 +204,14 @@ function ReviewContent({ request, detail, onClose }: { request: ApprovalRequest;
           <Field label={dict.approvalsPage.comment} hint={dict.approvalsPage.commentHint} error={commentError}>
             {(control) => <Textarea {...control} value={comment} maxLength={4000} onChange={(event) => setComment(event.target.value)} />}
           </Field>
+          {unreadable(approvals) ? <ErrorState compact error={approvals.error} onRetry={() => void approvals.refetch()} /> : null}
           {refusal ? (
             <p id={refusalId} className="text-muted-foreground">
               {dict.errors.codes[refusal]}
             </p>
           ) : null}
           <div className="flex flex-wrap gap-2">
-            <Button type="button" disabled={decide.isPending || !version || refusal !== null} aria-describedby={refusal ? refusalId : undefined} onClick={() => submit('approve')}>
+            <Button type="button" disabled={decide.isPending || !version || !history || refusal !== null} aria-describedby={refusal ? refusalId : undefined} onClick={() => submit('approve')}>
               {decide.isPending ? <Loader2 className="animate-spin" aria-hidden /> : null}
               {dict.approvalsPage.approve}
             </Button>

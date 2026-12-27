@@ -15,6 +15,7 @@ import { Input } from '@/components/ui/input'
 import { isApiError } from '@/lib/api/client'
 import { api } from '@/lib/api/endpoints'
 import { queryKeys } from '@/lib/api/query-keys'
+import { unreadable } from '@/lib/api/query-state'
 import { applyFieldErrors, errorMessage } from '@/lib/errors'
 import { createVerifyRegistrationSchema } from '@/lib/forms/schemas'
 
@@ -62,7 +63,7 @@ export function VerifyRegistration() {
     )
   }
   if (account.isPending) return <AuthFallback />
-  if (account.isError) {
+  if (unreadable(account)) {
     return (
       <div className="space-y-6">
         <AuthHeading title={dict.signUp.verifyTitle} description={errorMessage(account.error, dict)} />

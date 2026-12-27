@@ -153,6 +153,8 @@
     "expiresAtHint": "Mis. tenggat pendaftaran; tidak ada yang diterbitkan setelah waktu ini ({timezone}).",
     "campaign": "Kampanye",
     "noCampaign": "Tanpa kampanye",
+    "deletedCampaign": "Kampanye yang sudah dihapus",
+    "campaignDeleted": "Kampanye ini sudah dihapus. Pilih yang lain atau “Tanpa kampanye”.",
     "changeNote": "Catatan perubahan",
     "changeNoteHint": "Jelaskan singkat apa yang berubah; penyetuju akan melihatnya.",
     "previewMobile": "Seluler",
@@ -1056,6 +1058,7 @@
   "states": {
     "errorTitle": "Gagal memuat data",
     "errorBody": "Terjadi masalah saat menghubungi server.",
+    "stale": "Gagal memuat data terbaru. Yang Anda lihat mungkin sudah tidak terkini.",
     "requestId": "Referensi: {id}",
     "forbiddenTitle": "Anda tidak punya akses ke bagian ini",
     "forbiddenBody": "Perlu izin {permission}. Minta pemilik atau admin ruang kerja memberikannya.",

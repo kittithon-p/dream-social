@@ -1,0 +1,70 @@
+import { QueryClient } from '@tanstack/react-query'
+import { afterEach, describe, expect, it, vi } from 'vitest'
+
+import { ApiError } from '@/lib/api/client'
+import { api } from '@/lib/api/endpoints'
+import { fetchMe } from '@/lib/api/hooks'
+import { queryKeys } from '@/lib/api/query-keys'
+import { isStale, unreadable } from '@/lib/api/query-state'
+import type { Me } from '@/lib/api/schemas'
+import { campaignIsGone } from '@/lib/composer/payload'
+import { brandToShow } from '@/lib/pages/social'
+
+const apiError = (status: number) => new ApiError({ code: 'x', status, message: 'x' } as ConstructorParameters<typeof ApiError>[0])
+
+describe('a refresh that failed', () => {
+  it('keeps what was loaded, except when the server refuses', () => {
+    expect(unreadable({ isError: false, data: undefined, error: null })).toBe(false)
+    expect(unreadable({ isError: true, data: undefined, error: apiError(500) })).toBe(true)
+    expect(unreadable({ isError: true, data: [], error: apiError(500) })).toBe(false)
+    expect(unreadable({ isError: true, data: [], error: new TypeError('network') })).toBe(false)
+    for (const status of [401, 403, 404]) expect(unreadable({ isError: true, data: [], error: apiError(status) })).toBe(true)
+  })
+
+  it('is reported only while an older answer is on the page', () => {
+    expect(isStale({ status: 'error', data: [], error: apiError(503) })).toBe(true)
+    expect(isStale({ status: 'error', data: undefined, error: apiError(503) })).toBe(false)
+    expect(isStale({ status: 'error', data: [], error: apiError(404) })).toBe(false)
+    expect(isStale({ status: 'success', data: [], error: null })).toBe(false)
+  })
+})
+
+describe('the signed-in person', () => {
+  afterEach(() => vi.restoreAllMocks())
+  const me = (id: string) => ({ user: { id }, workspaces: [] }) as unknown as Me
+
+  it('takes everything along when somebody else signs in from another tab', async () => {
+    const client = new QueryClient()
+    client.setQueryData(queryKeys.me, me('a'))
+    client.setQueryData(queryKeys.sessions, ['a'])
+    client.setQueryData(['workspaces', 'w'], 'a')
+    vi.spyOn(api.me, 'get').mockResolvedValue(me('a'))
+    await fetchMe({ client })
+    expect(client.getQueryData(['workspaces', 'w'])).toBe('a')
+    vi.spyOn(api.me, 'get').mockResolvedValue(me('b'))
+    expect((await fetchMe({ client })).user.id).toBe('b')
+    expect(client.getQueryData(['workspaces', 'w'])).toBeUndefined()
+    expect(client.getQueryData(queryKeys.sessions)).toBeUndefined()
+    expect(client.getQueryData(queryKeys.me)).toBeDefined()
+  })
+})
+
+describe('campaignIsGone', () => {
+  const loaded = { isSuccess: true, isFetching: false, data: [{ id: 'one' }] }
+  it('is certain only after the campaigns were read', () => {
+    expect(campaignIsGone('two', loaded)).toBe(true)
+    expect(campaignIsGone('one', loaded)).toBe(false)
+    expect(campaignIsGone('', loaded)).toBe(false)
+    expect(campaignIsGone('two', { ...loaded, isFetching: true })).toBe(false)
+    expect(campaignIsGone('two', { isSuccess: false, isFetching: false })).toBe(false)
+  })
+})
+
+describe('brandToShow', () => {
+  it('leaves a list that shows the new account alone, and otherwise goes where the account is', () => {
+    expect(brandToShow(null, ['b'])).toBeNull()
+    expect(brandToShow('a', ['a', 'b'])).toBeNull()
+    expect(brandToShow('a', ['b', 'b'])).toBe('b')
+    expect(brandToShow('a', ['b', 'c'])).toBe('all')
+  })
+})

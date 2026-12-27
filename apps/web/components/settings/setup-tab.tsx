@@ -7,6 +7,7 @@ import { ErrorState, LoadingState } from '@/components/common/states'
 import { Time } from '@/components/common/time'
 import { ToneBadge } from '@/components/posts/status-badge'
 import { useI18n } from '@/components/providers/i18n-provider'
+import { unreadable } from '@/lib/api/query-state'
 import { setupApi } from '@/lib/api/setup'
 import { providerLabel } from '@/lib/composer/capabilities'
 
@@ -18,7 +19,7 @@ export function SetupTab() {
   const copy = dict.setupPage
   const query = useQuery({ queryKey: ['operator', 'setup'], queryFn: setupApi.status })
   if (query.isPending) return <LoadingState rows={5} />
-  if (query.isError) return <ErrorState error={query.error} onRetry={() => void query.refetch()} />
+  if (unreadable(query)) return <ErrorState error={query.error} onRetry={() => void query.refetch()} />
   const items = copy.items as Record<string, string>
   const codes = copy.codes as Record<string, string>
   const states = copy.states as Record<string, string>

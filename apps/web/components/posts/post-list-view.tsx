@@ -21,6 +21,7 @@ import { useCalendar, usePosts } from '@/lib/api/content-hooks'
 import { BULK_LIMIT, bulkApi, type BulkResult } from '@/lib/api/bulk'
 import { contentApi } from '@/lib/api/content-endpoints'
 import type { PostListItem } from '@/lib/api/content-schemas'
+import { unreadable } from '@/lib/api/query-state'
 import { providerLabel } from '@/lib/composer/capabilities'
 import { errorMessage } from '@/lib/errors'
 import { useDebouncedValue } from '@/lib/hooks/use-debounced-value'
@@ -114,7 +115,7 @@ function PostList({ variant }: { variant: PostListVariant }) {
       </div>
 
       {chosen.length > 0 ? (
-        <div role="region" aria-label={t(dict.bulk.selected, { count: chosen.length })} className="sticky top-16 z-10 flex flex-wrap items-center gap-2 rounded-md border border-primary/40 bg-card px-3 py-2 text-sm">
+        <div role="region" aria-label={t(dict.bulk.selected, { count: chosen.length })} className="sticky top-(--below-bar) z-10 flex flex-wrap items-center gap-2 rounded-md border border-primary/40 bg-card px-3 py-2 text-sm">
           <span className="me-auto font-medium">{t(dict.bulk.selected, { count: chosen.length })}</span>
           {chosen.length > BULK_LIMIT ? <span className="text-xs text-muted-foreground">{t(dict.bulk.limit, { max: BULK_LIMIT })}</span> : null}
           <Button type="button" size="sm" variant="ghost" onClick={() => setSelected(new Set())}>
@@ -134,7 +135,7 @@ function PostList({ variant }: { variant: PostListVariant }) {
 
       {list.isPending ? (
         <LoadingState rows={5} />
-      ) : list.isError ? (
+      ) : unreadable(list) ? (
         <ErrorState error={list.error} onRetry={() => void list.refetch()} />
       ) : posts.length === 0 ? (
         <EmptyState

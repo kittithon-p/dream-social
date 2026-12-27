@@ -10,6 +10,7 @@ import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select'
 import { contentApi } from '@/lib/api/content-endpoints'
 import { contentKeys } from '@/lib/api/content-keys'
 import type { SocialAccount } from '@/lib/api/content-schemas'
+import { unreadable } from '@/lib/api/query-state'
 
 /** One board choice per selected Pinterest account (target option board_id). */
 export function PinterestBoards({ accounts, values, onChange }: { accounts: SocialAccount[]; values: Record<string, string>; onChange: (accountId: string, boardId: string) => void }) {
@@ -31,7 +32,7 @@ function BoardSelect({ account, value, onChange }: { account: SocialAccount; val
     staleTime: 5 * 60_000,
   })
   if (boards.isPending) return <LoadingState rows={1} />
-  if (boards.isError) return <ErrorState compact error={boards.error} onRetry={() => void boards.refetch()} />
+  if (unreadable(boards)) return <ErrorState compact error={boards.error} onRetry={() => void boards.refetch()} />
   return (
     <Field label={t(dict.directConnect.board, { account: account.display_name })} hint={boards.data.length === 0 ? dict.directConnect.noBoards : undefined} required>
       {(control) => (

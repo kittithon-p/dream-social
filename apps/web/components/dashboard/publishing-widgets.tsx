@@ -1,5 +1,6 @@
 'use client'
 
+import type { UseQueryResult } from '@tanstack/react-query'
 import Link from 'next/link'
 import { useState } from 'react'
 
@@ -9,6 +10,7 @@ import { Time } from '@/components/common/time'
 import { useI18n } from '@/components/providers/i18n-provider'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useCalendar, usePendingApprovals, usePosts, useQueue, useSocialAccounts } from '@/lib/api/content-hooks'
+import { unreadable } from '@/lib/api/query-state'
 import { byTokenExpiry, dayOfMonth, monthRange, nextScheduled, unhealthyAccounts } from '@/lib/pages/dashboard'
 
 function Widget({ title, href, children }: { title: string; href: string; children: React.ReactNode }) {
@@ -26,14 +28,7 @@ function Widget({ title, href, children }: { title: string; href: string; childr
   )
 }
 
-interface QueryState {
-  isPending: boolean
-  isError: boolean
-  error: unknown
-  refetch: () => unknown
-}
-
-function Body({ allowed = true, query, children }: { allowed?: boolean; query: QueryState; children: () => React.ReactNode }) {
+function Body({ allowed = true, query, children }: { allowed?: boolean; query: UseQueryResult<unknown>; children: () => React.ReactNode }) {
   const { dict } = useI18n()
   if (!allowed) return <p className="text-sm text-muted-foreground">{dict.dashboardWidgets.noPermission}</p>
   if (query.isPending)
@@ -43,7 +38,7 @@ function Body({ allowed = true, query, children }: { allowed?: boolean; query: Q
         <Skeleton className="h-8 w-24" />
       </div>
     )
-  if (query.isError) return <ErrorState compact error={query.error} onRetry={() => void query.refetch()} />
+  if (unreadable(query)) return <ErrorState compact error={query.error} onRetry={() => void query.refetch()} />
   return <>{children()}</>
 }
 

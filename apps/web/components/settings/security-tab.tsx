@@ -25,6 +25,7 @@ import { useSessions } from '@/lib/api/hooks'
 import { isApiError } from '@/lib/api/client'
 import { api } from '@/lib/api/endpoints'
 import { queryKeys } from '@/lib/api/query-keys'
+import { unreadable } from '@/lib/api/query-state'
 import type { Me, Session, TotpSetup } from '@/lib/api/schemas'
 import { formatDateTime } from '@/lib/datetime'
 import { applyFieldErrors, errorMessage } from '@/lib/errors'
@@ -455,7 +456,7 @@ function SessionsCard() {
     >
       {sessions.isPending ? (
         <LoadingState rows={2} />
-      ) : sessions.isError ? (
+      ) : unreadable(sessions) ? (
         <ErrorState error={sessions.error} onRetry={() => void sessions.refetch()} compact />
       ) : list.length === 0 ? (
         <EmptyState icon={MonitorIcon} title={dict.settings.sessions.empty} />

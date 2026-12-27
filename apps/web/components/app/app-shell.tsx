@@ -11,6 +11,7 @@ import { useBrands, useMe, useWorkspaceDetail } from '@/lib/api/hooks'
 import { isApiError } from '@/lib/api/client'
 import { redirectToLogin } from '@/lib/auth-redirect'
 import { queryKeys } from '@/lib/api/query-keys'
+import { unreadable } from '@/lib/api/query-state'
 import { accessState, hasPermission } from '@/lib/permissions'
 import {
   resolveBrandSelection,
@@ -22,6 +23,7 @@ import {
 import { AppContext, type AppContextValue } from './app-context'
 import { NoWorkspace } from './no-workspace'
 import { Sidebar } from './sidebar'
+import { StaleNotice } from './stale-notice'
 import { Topbar } from './topbar'
 
 function useHydrated(): boolean {
@@ -56,7 +58,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const storedWorkspaceId = useWorkspaceStore((state) => state.workspaceId)
 
   if (meQuery.isPending) return <FullPageStatus label={dict.common.loading} />
-  if (meQuery.isError) {
+  if (unreadable(meQuery)) {
     if (isApiError(meQuery.error) && meQuery.error.status === 401) {
       return <RedirectToLogin expired={meQuery.error.code === 'session_expired'} label={dict.states.redirecting} />
     }
@@ -72,7 +74,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const workspaceId = resolveWorkspaceId(storedWorkspaceId, me.workspaces)
   if (!workspaceId) return <NoWorkspace me={me} />
   return (
-    <WorkspaceScope me={me} workspaceId={workspaceId}>
+    // Another person signed in from another tab: nothing the first one had open may stay.
+    <WorkspaceScope key={me.user.id} me={me} workspaceId={workspaceId}>
       {children}
     </WorkspaceScope>
   )
@@ -164,6 +167,7 @@ function ShellChrome({ children }: { children: React.ReactNode }) {
       <div className="flex min-w-0 flex-1 flex-col">
         <Topbar />
         <BillingBanner />
+        <StaleNotice />
         <main id="main-content" tabIndex={-1} className="flex-1 px-4 py-6 outline-none sm:px-6 lg:px-8 lg:py-8">
           <div className="mx-auto w-full max-w-6xl">{children}</div>
         </main>

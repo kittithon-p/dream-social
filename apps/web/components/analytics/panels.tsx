@@ -1,6 +1,6 @@
 'use client'
 
-import { useQuery } from '@tanstack/react-query'
+import { useQuery, type UseQueryResult } from '@tanstack/react-query'
 import { ChartColumn as ChartColumnIcon, ExternalLink, Gauge as GaugeIcon } from 'lucide-react'
 import { useState } from 'react'
 
@@ -11,6 +11,7 @@ import { ProviderMark } from '@/components/posts/status-badge'
 import { useI18n } from '@/components/providers/i18n-provider'
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select'
 import { analyticsApi, METRICS, type AnalyticsFilter, type Metric, type TimeSlot } from '@/lib/api/analytics'
+import { unreadable } from '@/lib/api/query-state'
 import { formatPlainDate } from '@/lib/datetime'
 import { intlLocale } from '@/lib/i18n'
 import { isWebLink } from '@/lib/pages/integrations'
@@ -23,9 +24,9 @@ function useReport<T>(name: string, params: unknown, queryFn: (workspaceId: stri
   return useQuery({ queryKey: ['workspaces', workspaceId, 'analytics', name, params], queryFn: () => queryFn(workspaceId) })
 }
 
-function Pending({ query, children }: { query: { isPending: boolean; isError: boolean; error: unknown; refetch: () => unknown }; children: () => React.ReactNode }) {
+function Pending({ query, children }: { query: UseQueryResult<unknown>; children: () => React.ReactNode }) {
   if (query.isPending) return <LoadingState rows={4} />
-  if (query.isError) return <ErrorState error={query.error} onRetry={() => void query.refetch()} />
+  if (unreadable(query)) return <ErrorState error={query.error} onRetry={() => void query.refetch()} />
   return <>{children()}</>
 }
 

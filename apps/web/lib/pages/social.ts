@@ -1,3 +1,5 @@
+import { ALL_BRANDS, type BrandSelection } from '@/lib/stores/workspace-store'
+
 /** The API builds platform authorize URLs; only absolute https destinations are followed. */
 export function isSafeAuthorizeUrl(value: string): boolean {
   try {
@@ -65,6 +67,13 @@ export function reconnectOf(
   const open = brands.some((brand) => brand.id === account.brand_id && brand.status === 'active')
   if (!due || !open || account.provider === 'mock') return null
   return { brandId: account.brand_id, name: account.username ? atHandle(account.username) : account.display_name }
+}
+
+/** The brand filter to switch to so that a new account is seen in the list, or null when the list shows it already. */
+export function brandToShow(selected: string | null, connected: readonly string[]): BrandSelection | null {
+  const [first] = connected
+  if (selected === null || first === undefined || connected.includes(selected)) return null
+  return connected.every((brand) => brand === first) ? first : ALL_BRANDS
 }
 
 /** A username as it is shown: one @, also when the platform stores it with its own. */

@@ -13,6 +13,7 @@ import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover
 import { contentApi } from '@/lib/api/content-endpoints'
 import { useNotifications } from '@/lib/api/content-hooks'
 import { contentKeys } from '@/lib/api/content-keys'
+import { unreadable } from '@/lib/api/query-state'
 import { errorMessage } from '@/lib/errors'
 
 import { Notice } from '@/components/notifications/notice'
@@ -54,7 +55,7 @@ export function NotificationBell() {
         <div className="max-h-96 overflow-y-auto">
           {query.isPending ? (
             <LoadingState className="p-3" rows={3} />
-          ) : query.isError ? (
+          ) : unreadable(query) ? (
             <ErrorState compact className="m-2" error={query.error} onRetry={() => void query.refetch()} />
           ) : query.data.data.length === 0 ? (
             <p className="p-4 text-sm text-muted-foreground">{copy.empty}</p>

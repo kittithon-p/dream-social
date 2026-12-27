@@ -12,6 +12,7 @@ import { Time } from '@/components/common/time'
 import { useI18n } from '@/components/providers/i18n-provider'
 import { Button } from '@/components/ui/button'
 import { oauthApi, type OAuthGrant } from '@/lib/api/oauth'
+import { unreadable } from '@/lib/api/query-state'
 import { errorMessage } from '@/lib/errors'
 
 import { SettingsCard } from './settings-card'
@@ -38,7 +39,7 @@ export function ConnectedAppsCard() {
     <SettingsCard id="connected-apps" title={copy.title} description={copy.description}>
       {grants.isPending ? (
         <LoadingState rows={2} />
-      ) : grants.isError ? (
+      ) : unreadable(grants) ? (
         <ErrorState error={grants.error} onRetry={() => void grants.refetch()} />
       ) : grants.data.length === 0 ? (
         <EmptyState icon={PlugIcon} title={copy.empty} />

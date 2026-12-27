@@ -7,6 +7,7 @@ import { PageHeader } from '@/components/common/page-header'
 import { ErrorState, ForbiddenState, LoadingState } from '@/components/common/states'
 import { useI18n } from '@/components/providers/i18n-provider'
 import { usePost } from '@/lib/api/content-hooks'
+import { unreadable } from '@/lib/api/query-state'
 
 import { PostDetailContent } from './post-detail-sheet'
 
@@ -23,7 +24,7 @@ export function PostPage() {
       <PageHeader title={dict.postDetail.title} />
       {detail.isPending ? (
         <LoadingState rows={5} />
-      ) : detail.isError ? (
+      ) : unreadable(detail) ? (
         <ErrorState error={detail.error} onRetry={() => void detail.refetch()} />
       ) : (
         <div className="rounded-lg border border-border bg-card">

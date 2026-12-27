@@ -20,6 +20,7 @@ import { contentApi } from '@/lib/api/content-endpoints'
 import { useCampaigns, usePosts } from '@/lib/api/content-hooks'
 import { contentKeys } from '@/lib/api/content-keys'
 import type { Campaign } from '@/lib/api/content-schemas'
+import { unreadable } from '@/lib/api/query-state'
 import { formatPlainDate } from '@/lib/datetime'
 import { errorMessage } from '@/lib/errors'
 import { storePrefill } from '@/lib/pages/prefill'
@@ -85,7 +86,7 @@ function Campaigns() {
       <PageHeader title={dict.campaigns.title} description={dict.campaigns.subtitle} actions={createButton} />
       {query.isPending ? (
         <LoadingState rows={4} />
-      ) : query.isError ? (
+      ) : unreadable(query) ? (
         <ErrorState error={query.error} onRetry={() => void query.refetch()} />
       ) : query.data.length === 0 ? (
         <EmptyState icon={MegaphoneIcon} title={dict.campaigns.emptyTitle} description={dict.campaigns.emptyBody} />
@@ -174,7 +175,7 @@ function CampaignPostList({ campaign, onOpen }: { campaign: Campaign; onOpen: (p
   const router = useRouter()
   const list = usePosts(workspaceId, { campaign_id: campaign.id })
   if (list.isPending) return <LoadingState rows={3} />
-  if (list.isError) return <ErrorState error={list.error} onRetry={() => void list.refetch()} />
+  if (unreadable(list)) return <ErrorState error={list.error} onRetry={() => void list.refetch()} />
   const posts = list.data.pages.flatMap((page) => page.data)
   if (posts.length === 0) {
     const writable = can('posts.draft') && brands.some((brand) => brand.id === campaign.brand_id && brand.status === 'active')

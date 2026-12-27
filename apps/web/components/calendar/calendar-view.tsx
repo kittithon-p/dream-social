@@ -32,6 +32,7 @@ import { Input } from '@/components/ui/input'
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select'
 import { contentApi } from '@/lib/api/content-endpoints'
 import { useCalendar, useCampaigns } from '@/lib/api/content-hooks'
+import { unreadable } from '@/lib/api/query-state'
 import { clampRange, EMPTY_FILTERS, facetValues, matchesFilters, toCalendarEvents, type CalendarFilters } from '@/lib/composer/calendar'
 import { providerLabel } from '@/lib/composer/capabilities'
 import { ruleViolations, type RuleViolation } from '@/lib/composer/errors'
@@ -181,7 +182,7 @@ function CalendarBoard() {
         ) : null}
       </div>
 
-      {query.isError ? <ErrorState error={query.error} onRetry={() => void query.refetch()} /> : null}
+      {unreadable(query) ? <ErrorState error={query.error} onRetry={() => void query.refetch()} /> : null}
       <RuleViolationList violations={violations} message={violationMessage} accountNames={accountNames} />
       {query.isPending && range === null ? <LoadingState rows={2} /> : null}
 

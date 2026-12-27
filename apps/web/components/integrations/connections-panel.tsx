@@ -18,6 +18,7 @@ import { Checkbox } from '@/components/ui/checkbox'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Label } from '@/components/ui/label'
 import { integrationsApi, type Integration } from '@/lib/api/integrations'
+import { unreadable } from '@/lib/api/query-state'
 import { errorMessage } from '@/lib/errors'
 import { codeText } from '@/lib/i18n/server-text'
 
@@ -46,7 +47,7 @@ export function ConnectionsPanel() {
       )}
       {query.isPending ? (
         <LoadingState rows={3} />
-      ) : query.isError ? (
+      ) : unreadable(query) ? (
         <ErrorState error={query.error} onRetry={() => void query.refetch()} />
       ) : items.length === 0 ? (
         <EmptyState icon={RssIcon} title={copy.emptyTitle} description={copy.emptyBody} />

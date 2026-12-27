@@ -22,6 +22,7 @@ import { contentApi } from '@/lib/api/content-endpoints'
 import { useMediaUsage } from '@/lib/api/content-hooks'
 import { contentKeys } from '@/lib/api/content-keys'
 import type { MediaAsset, MediaFolder } from '@/lib/api/content-schemas'
+import { unreadable } from '@/lib/api/query-state'
 import { hasErrorCode } from '@/lib/composer/errors'
 import { errorMessage } from '@/lib/errors'
 import { intlLocale } from '@/lib/i18n'
@@ -46,7 +47,7 @@ function DetailBody({ mediaId, folders, onClose }: { mediaId: string; folders: M
   const { workspaceId } = useApp()
   const asset = useQuery({ queryKey: [...contentKeys.mediaRoot(workspaceId), 'asset', mediaId], queryFn: () => contentApi.media.get(workspaceId, mediaId) })
   if (asset.isPending) return <LoadingState rows={4} />
-  if (asset.isError) return <ErrorState error={asset.error} onRetry={() => void asset.refetch()} />
+  if (unreadable(asset)) return <ErrorState error={asset.error} onRetry={() => void asset.refetch()} />
   return <DetailForm asset={asset.data} folders={folders} onClose={onClose} />
 }
 
@@ -180,7 +181,7 @@ function DetailForm({ asset, folders, onClose }: { asset: MediaAsset; folders: M
         </h3>
         {usage.isPending ? (
           <LoadingState rows={1} />
-        ) : usage.isError ? (
+        ) : unreadable(usage) ? (
           <ErrorState compact error={usage.error} onRetry={() => void usage.refetch()} />
         ) : usage.data.length === 0 ? (
           <p className="text-muted-foreground">{dict.mediaPage.noUsage}</p>

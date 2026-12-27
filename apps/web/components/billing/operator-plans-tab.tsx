@@ -16,6 +16,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select'
 import { FEATURE_KEYS, LIMIT_KEYS, plansApi, type Plan, type PlanWorkspace } from '@/lib/api/plans'
+import { unreadable } from '@/lib/api/query-state'
 import { errorMessage } from '@/lib/errors'
 import { useDebouncedValue } from '@/lib/hooks/use-debounced-value'
 
@@ -41,7 +42,7 @@ export function OperatorPlansTab() {
     onError: (error) => toast.error(errorMessage(error, dict)),
   })
   if (query.isPending) return <LoadingState rows={4} />
-  if (query.isError) return <ErrorState error={query.error} onRetry={() => void query.refetch()} />
+  if (unreadable(query)) return <ErrorState error={query.error} onRetry={() => void query.refetch()} />
   return (
     <div className="max-w-3xl space-y-10">
       <section aria-labelledby="operator-plans" className="space-y-3">
@@ -181,7 +182,7 @@ function Workspaces({ plans }: { plans: Plan[] }) {
       <Input type="search" className="max-w-xs" value={search} placeholder={copy.search} aria-label={copy.search} onChange={(event) => setSearch(event.target.value)} />
       {query.isPending ? (
         <LoadingState rows={3} />
-      ) : query.isError ? (
+      ) : unreadable(query) ? (
         <ErrorState error={query.error} onRetry={() => void query.refetch()} />
       ) : (
         <ul className="divide-y divide-border rounded-lg border border-border bg-card">

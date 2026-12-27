@@ -8,6 +8,7 @@ import { useApp } from '@/components/app/app-context'
 import { PageHeader } from '@/components/common/page-header'
 import { EmptyState, ErrorState, ForbiddenState, LoadingState } from '@/components/common/states'
 import { Time } from '@/components/common/time'
+import { unreadable } from '@/lib/api/query-state'
 import { languageName } from '@/lib/i18n/language'
 import { useI18n } from '@/components/providers/i18n-provider'
 import { Badge } from '@/components/ui/badge'
@@ -39,7 +40,7 @@ export function BrandsList() {
         <ForbiddenState permission="brands.read" />
       ) : brandsQuery.isPending ? (
         <LoadingState rows={3} />
-      ) : brandsQuery.isError ? (
+      ) : unreadable(brandsQuery) ? (
         <ErrorState error={brandsQuery.error} onRetry={() => void brandsQuery.refetch()} />
       ) : brands.length === 0 ? (
         <EmptyState icon={TagIcon} title={dict.brands.emptyTitle} description={dict.brands.emptyBody} action={createButton} />

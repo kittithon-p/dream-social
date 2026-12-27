@@ -17,6 +17,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { bulkApi, type BulkResult } from '@/lib/api/bulk'
 import type { PostStatus } from '@/lib/api/content-schemas'
+import { unreadable } from '@/lib/api/query-state'
 import { errorMessage } from '@/lib/errors'
 
 /** Shows which posts of an article are still on the way and stops them all, after asking. */
@@ -49,7 +50,7 @@ function Panel({ articleId }: { articleId: string }) {
     onError: (error) => toast.error(errorMessage(error, dict)),
   })
   if (query.isPending) return <LoadingState rows={1} />
-  if (query.isError) return <ErrorState error={query.error} onRetry={() => void query.refetch()} compact />
+  if (unreadable(query)) return <ErrorState error={query.error} onRetry={() => void query.refetch()} compact />
   const posts = query.data.posts
   const titleOf = (postId: string) => postLabel(posts.find((post) => post.post_id === postId) ?? { title: '' }, dict.postList.untitled)
   if (posts.length === 0) return <BulkFailures rows={failures} label={titleOf} onClose={() => setFailures([])} />

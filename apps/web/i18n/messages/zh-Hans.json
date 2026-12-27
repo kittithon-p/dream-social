@@ -153,6 +153,8 @@
     "expiresAtHint": "例如报名截止时间；超过此时间后不再发布（{timezone}）。",
     "campaign": "营销活动",
     "noCampaign": "不属于任何活动",
+    "deletedCampaign": "已删除的活动",
+    "campaignDeleted": "此活动已被删除。请选择其他活动，或选择“不属于任何活动”。",
     "changeNote": "修改说明",
     "changeNoteHint": "简要说明改了什么，审核人会看到。",
     "previewMobile": "手机",
@@ -1056,6 +1058,7 @@
   "states": {
     "errorTitle": "无法加载数据",
     "errorBody": "与服务器通信时出错。",
+    "stale": "刷新失败，当前显示的内容可能不是最新的。",
     "requestId": "参考编号：{id}",
     "forbiddenTitle": "您无权访问此部分",
     "forbiddenBody": "需要 {permission} 权限。请向工作区所有者或管理员申请。",

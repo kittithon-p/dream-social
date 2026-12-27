@@ -33,8 +33,9 @@ import { isApiError } from '@/lib/api/client'
 import { contentApi } from '@/lib/api/content-endpoints'
 import { useCampaigns, useCapabilities, usePost, usePostApprovals, useSocialAccounts } from '@/lib/api/content-hooks'
 import { CONTENT_KINDS, type ContentKind, type Post, type PostDetail, type PostVersion } from '@/lib/api/content-schemas'
+import { unreadable } from '@/lib/api/query-state'
 import { contentIssues, isEngineUnavailable, isVersionConflict, ruleViolations, validationDetails } from '@/lib/composer/errors'
-import { buildContentInput, commentStopsChoice, composerSignature, emptyComposerState, hasContent, stateFromDetail, withBrand, dropUnusableBrand, type ComposerMedia, type ComposerState } from '@/lib/composer/payload'
+import { buildContentInput, commentStopsChoice, composerSignature, emptyComposerState, hasContent, stateFromDetail, withBrand, dropUnusableBrand, campaignIsGone, type ComposerMedia, type ComposerState } from '@/lib/composer/payload'
 import { normalizeHashtags } from '@/lib/composer/render'
 import { formatDateTime, isBuddhistEraInput } from '@/lib/datetime'
 import { errorMessage } from '@/lib/errors'
@@ -95,7 +96,7 @@ export function ComposerPage() {
   if (!editingId && !can('posts.draft')) return <ForbiddenState permission="posts.draft" />
   if (editingId) {
     if (detail.isPending) return <LoadingState label={dict.composer.loadingPost} rows={8} />
-    if (detail.isError) return <ErrorState error={detail.error} onRetry={() => void detail.refetch()} />
+    if (unreadable(detail)) return <ErrorState error={detail.error} onRetry={() => void detail.refetch()} />
     return <ComposerForm key={formKey} initialDetail={detail.data} onCreated={onCreated} />
   }
   return <ComposerForm key={formKey} initialDetail={null} onCreated={onCreated} />
@@ -157,6 +158,7 @@ function ComposerForm({ initialDetail, onCreated }: { initialDetail: PostDetail 
   const accounts = useMemo(() => accountsQuery.data ?? [], [accountsQuery.data])
   const selectedAccounts = accounts.filter((account) => view.accountIds.includes(account.id))
   const providers = Array.from(new Set(selectedAccounts.map((account) => account.provider)))
+  const campaignGone = campaignIsGone(view.campaignId, campaigns)
   const campaignUtm = campaigns.data?.find((campaign) => campaign.id === view.campaignId)?.utm_campaign ?? ''
   const mediaKinds = view.media.map((item) => item.kind)
 
@@ -233,6 +235,7 @@ function ComposerForm({ initialDetail, onCreated }: { initialDetail: PostDetail 
       }
       const details = Object.fromEntries(Object.entries(validationDetails(error)).map(([field, message]) => [field, fieldText(message, dict)]))
       if (Object.keys(details).length > 0) setFieldErrors((current) => ({ ...(vars.silent ? unansweredProblems(current, vars.snapshot, dict) : {}), ...details }))
+      if (details.campaign_id) void campaigns.refetch()
       if (!vars.silent) {
         toast.error(errorMessage(error, dict))
         setRefused((count) => count + 1)
@@ -374,7 +377,7 @@ function ComposerForm({ initialDetail, onCreated }: { initialDetail: PostDetail 
   const fieldError = (key: string) => fieldErrors[key] ?? Object.entries(fieldErrors).find(([k]) => k.startsWith(`${key}.`))?.[1]
   const accountsError = fieldError('accountIds') ?? fieldError('targets')
   const unmatched = Object.entries(fieldErrors).filter(
-    ([key]) => !['caption', 'link_url', 'linkUrl', 'targets', 'accountIds', 'brand_id', 'brandId', 'title', 'media', 'expires_at'].some((known) => key === known || key.startsWith(`${known}.`)),
+    ([key]) => !['caption', 'link_url', 'linkUrl', 'targets', 'accountIds', 'brand_id', 'brandId', 'title', 'media', 'expires_at', 'campaign_id'].some((known) => key === known || key.startsWith(`${known}.`)),
   )
 
   return (
@@ -484,7 +487,7 @@ function ComposerForm({ initialDetail, onCreated }: { initialDetail: PostDetail 
               <ForbiddenState permission="social_accounts.read" />
             ) : accountsQuery.isPending ? (
               <LoadingState rows={2} />
-            ) : accountsQuery.isError ? (
+            ) : unreadable(accountsQuery) ? (
               <ErrorState error={accountsQuery.error} onRetry={() => void accountsQuery.refetch()} compact />
             ) : (
               <AccountPicker
@@ -533,10 +536,14 @@ function ComposerForm({ initialDetail, onCreated }: { initialDetail: PostDetail 
 
           <Section title={dict.composer.sections.link}>
             {/* Before the link: the campaign fills in the link's utm_campaign. */}
-            <Field label={dict.composer.campaign} optional>
+            <Field label={dict.composer.campaign} error={campaignGone && !readOnly ? dict.composer.campaignDeleted : fieldError('campaign_id')} optional>
               {(props) => (
                 <NativeSelect {...props} className="w-full" value={view.campaignId} onChange={(event) => patch({ campaignId: event.target.value })}>
                   <NativeSelectOption value="">{dict.composer.noCampaign}</NativeSelectOption>
+                  {/* Shown as chosen, so that another choice, also the empty one, is a change. */}
+                  {view.campaignId && !campaigns.data?.some((campaign) => campaign.id === view.campaignId) ? (
+                    <NativeSelectOption value={view.campaignId}>{campaignGone ? dict.composer.deletedCampaign : dict.common.loading}</NativeSelectOption>
+                  ) : null}
                   {(campaigns.data ?? [])
                     .filter((campaign) => campaign.status !== 'archived' || campaign.id === view.campaignId)
                     .map((campaign) => (
@@ -567,7 +574,7 @@ function ComposerForm({ initialDetail, onCreated }: { initialDetail: PostDetail 
           </Section>
         </fieldset>
 
-        <aside className="min-w-0 lg:sticky lg:top-20 lg:max-h-[calc(100dvh-6rem)] lg:self-start lg:overflow-y-auto">
+        <aside className="min-w-0 lg:sticky lg:top-[calc(var(--below-bar)+1rem)] lg:max-h-[calc(100dvh-var(--below-bar)-2rem)] lg:self-start lg:overflow-y-auto">
           <PreviewPanel
             state={view}
             accounts={selectedAccounts}
@@ -579,7 +586,7 @@ function ComposerForm({ initialDetail, onCreated }: { initialDetail: PostDetail 
         </aside>
       </div>
 
-      <div ref={summaryRef} tabIndex={-1} className="scroll-mt-20 space-y-3 outline-none">
+      <div ref={summaryRef} tabIndex={-1} className="scroll-mt-[calc(var(--below-bar)+1rem)] space-y-3 outline-none">
         {unmatched.length > 0 ? <FormError message={unmatched.map(([key, message]) => `${key}: ${message}`).join(' · ')} /> : null}
         {isEngineUnavailable(actionError) ? (
           <p role="alert" className="rounded-md border border-warning/30 bg-warning-subtle px-3 py-2 text-sm text-warning-subtle-foreground">
@@ -693,7 +700,7 @@ function revealFirstError(form: HTMLElement | null, summary: HTMLElement | null)
 
 function Section({ title, titleId, description, invalid = false, children }: { title: string; titleId?: string; description?: string; invalid?: boolean; children: React.ReactNode }) {
   return (
-    <section data-field-error={invalid ? '' : undefined} className={cn('scroll-mt-20 space-y-4 rounded-lg border bg-card p-4 sm:p-5', invalid ? 'border-destructive/50' : 'border-border')}>
+    <section data-field-error={invalid ? '' : undefined} className={cn('scroll-mt-[calc(var(--below-bar)+1rem)] space-y-4 rounded-lg border bg-card p-4 sm:p-5', invalid ? 'border-destructive/50' : 'border-border')}>
       <div className="space-y-0.5">
         <h2 id={titleId} className="font-semibold">{title}</h2>
         {description ? <p className="text-sm text-muted-foreground">{description}</p> : null}

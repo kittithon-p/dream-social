@@ -22,6 +22,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { useInvitations, useRoles } from '@/lib/api/hooks'
 import { api, type InvitationInput } from '@/lib/api/endpoints'
 import { queryKeys } from '@/lib/api/query-keys'
+import { unreadable } from '@/lib/api/query-state'
 import type { Invitation } from '@/lib/api/schemas'
 import { applyFieldErrors, errorMessage } from '@/lib/errors'
 import { createInvitationSchema } from '@/lib/forms/schemas'
@@ -60,7 +61,7 @@ export function InvitationsPanel() {
       </div>
       {invitations.isPending ? (
         <LoadingState rows={3} />
-      ) : invitations.isError ? (
+      ) : unreadable(invitations) ? (
         <ErrorState error={invitations.error} onRetry={() => void invitations.refetch()} />
       ) : invitations.data.length === 0 ? (
         <EmptyState icon={MailPlus} title={dict.team.invitations.empty} />
@@ -172,7 +173,7 @@ function InviteForm({ onDone }: { onDone: () => void }) {
         {(props) =>
           roles.isPending ? (
             <LoadingState rows={1} />
-          ) : roles.isError ? (
+          ) : unreadable(roles) ? (
             <ErrorState error={roles.error} onRetry={() => void roles.refetch()} compact />
           ) : (
             <NativeSelect {...props} className="w-full" {...form.register('role_id')}>

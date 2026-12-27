@@ -13,6 +13,7 @@ import { buttonVariants } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { useAuthConfig } from '@/lib/api/hooks'
 import { api } from '@/lib/api/endpoints'
+import { unreadable } from '@/lib/api/query-state'
 import { applyFieldErrors, errorMessage } from '@/lib/errors'
 import { createRegisterSchema } from '@/lib/forms/schemas'
 
@@ -25,7 +26,7 @@ export function RegisterForm() {
   const config = useAuthConfig()
 
   if (config.isPending) return <AuthFallback />
-  if (config.isError) return <ErrorState error={config.error} onRetry={() => void config.refetch()} />
+  if (unreadable(config)) return <ErrorState error={config.error} onRetry={() => void config.refetch()} />
   if (!config.data.signup_enabled) {
     return (
       <div className="space-y-6">

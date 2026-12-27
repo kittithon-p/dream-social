@@ -18,6 +18,7 @@ import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select'
 import { automationApi, type Automation, type DryRun } from '@/lib/api/automation'
 import { usePosts } from '@/lib/api/content-hooks'
 import { integrationsApi } from '@/lib/api/integrations'
+import { unreadable } from '@/lib/api/query-state'
 import { errorMessage } from '@/lib/errors'
 import { actionIcon, statusIcon } from '@/lib/icons/map'
 
@@ -156,7 +157,7 @@ function RunsBody({ rule }: { rule: Automation }) {
     onError: (error) => toast.error(errorMessage(error, dict)),
   })
   if (query.isPending) return <LoadingState rows={3} />
-  if (query.isError) return <ErrorState error={query.error} onRetry={() => void query.refetch()} />
+  if (unreadable(query)) return <ErrorState error={query.error} onRetry={() => void query.refetch()} />
   const runs = query.data.pages.flatMap((page) => page.data)
   if (runs.length === 0) return <EmptyState icon={HistoryIcon} title={copy.noRuns} />
   const statuses = copy.runStatuses as Record<string, string>

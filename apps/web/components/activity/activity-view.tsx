@@ -15,6 +15,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { useAuditLogs } from '@/lib/api/hooks'
+import { unreadable } from '@/lib/api/query-state'
 import type { AuditLog } from '@/lib/api/schemas'
 import { actionLabel, targetName } from '@/lib/pages/audit'
 import { cn } from '@/lib/utils'
@@ -119,7 +120,7 @@ export function ActivityView() {
 
       {logs.isPending ? (
         <LoadingState rows={6} />
-      ) : logs.isError ? (
+      ) : unreadable(logs) ? (
         <ErrorState error={logs.error} onRetry={() => void logs.refetch()} />
       ) : entries.length === 0 ? (
         <EmptyState icon={HistoryIcon} title={dict.activity.emptyTitle} description={dict.activity.emptyBody} />

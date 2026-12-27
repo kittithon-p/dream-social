@@ -22,6 +22,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select'
 import { EVENT_NAMES, eventWebhooksApi, type EventDelivery, type EventWebhook } from '@/lib/api/event-webhooks'
+import { unreadable } from '@/lib/api/query-state'
 import { errorMessage } from '@/lib/errors'
 import { focusFirstInvalid } from '@/lib/forms/focus-invalid'
 
@@ -45,7 +46,7 @@ export function EventWebhooksPanel() {
       </Button>
       {query.isPending ? (
         <LoadingState rows={3} />
-      ) : query.isError ? (
+      ) : unreadable(query) ? (
         <ErrorState error={query.error} onRetry={() => void query.refetch()} />
       ) : items.length === 0 ? (
         <EmptyState icon={Webhook} title={copy.emptyTitle} description={copy.emptyBody} />
@@ -287,7 +288,7 @@ function Deliveries({ hook }: { hook: EventWebhook }) {
     getNextPageParam: (last) => last.nextCursor,
   })
   if (query.isPending) return <LoadingState rows={3} />
-  if (query.isError) return <ErrorState error={query.error} onRetry={() => void query.refetch()} />
+  if (unreadable(query)) return <ErrorState error={query.error} onRetry={() => void query.refetch()} />
   const rows = query.data.pages.flatMap((page) => page.data)
   return (
     <div className="space-y-3">

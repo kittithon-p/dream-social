@@ -13,6 +13,7 @@ import { useI18n } from '@/components/providers/i18n-provider'
 import { useInvalidateContent } from '@/components/posts/use-content-invalidate'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
+import { unreadable } from '@/lib/api/query-state'
 import { seriesApi, seriesKey, useSeries } from '@/lib/api/series'
 import { formatDateTime } from '@/lib/datetime'
 import { errorMessage } from '@/lib/errors'
@@ -53,7 +54,7 @@ function Body({ seriesId, onClose }: { seriesId: string; onClose: () => void }) 
     onError: (error) => toast.error(errorMessage(error, dict)),
   })
   if (series.isPending) return <LoadingState rows={4} />
-  if (series.isError) return <ErrorState error={series.error} onRetry={() => void series.refetch()} compact />
+  if (unreadable(series)) return <ErrorState error={series.error} onRetry={() => void series.refetch()} compact />
   const data = series.data
   const states = copy.states as Record<string, string>
   const reasons = { ...(dict.ruleCodes as Record<string, string>), ...(copy.reasons as Record<string, string>) }

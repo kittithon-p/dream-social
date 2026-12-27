@@ -153,6 +153,8 @@
     "expiresAtHint": "Par exemple la clôture des inscriptions ; rien n’est publié après cette heure ({timezone}).",
     "campaign": "Campagne",
     "noCampaign": "Sans campagne",
+    "deletedCampaign": "Campagne supprimée",
+    "campaignDeleted": "Cette campagne a été supprimée. Choisissez-en une autre ou « Sans campagne ».",
     "changeNote": "Note de modification",
     "changeNoteHint": "Indiquez brièvement ce qui a changé ; les approbateurs la verront.",
     "previewMobile": "Mobile",
@@ -1056,6 +1058,7 @@
   "states": {
     "errorTitle": "Impossible de charger les données",
     "errorBody": "Un problème est survenu en contactant le serveur.",
+    "stale": "Actualisation impossible. Les données affichées ne sont peut-être plus à jour.",
     "requestId": "Référence : {id}",
     "forbiddenTitle": "Vous n’avez pas accès à cette section",
     "forbiddenBody": "Votre rôle ne comprend pas « {permission} ». Un propriétaire ou un administrateur de l’espace de travail peut vous l’accorder.",

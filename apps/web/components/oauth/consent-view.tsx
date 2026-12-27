@@ -14,6 +14,7 @@ import { Checkbox } from '@/components/ui/checkbox'
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select'
 import { isApiError } from '@/lib/api/client'
 import { oauthApi, type ConsentData, type ConsentWorkspace, type Decision, type ScopeOption } from '@/lib/api/oauth'
+import { unreadable } from '@/lib/api/query-state'
 import { redirectToLogin } from '@/lib/auth-redirect'
 import { errorMessage } from '@/lib/errors'
 import { authorizeParams, initialScopes, isSafeRedirect, redirectDestination } from '@/lib/pages/consent'
@@ -29,7 +30,7 @@ export function ConsentView() {
   }, [expired])
 
   if (query.isPending || expired) return <LoadingState rows={6} />
-  if (query.isError) return <ConsentError error={query.error} onRetry={() => void query.refetch()} />
+  if (unreadable(query)) return <ConsentError error={query.error} onRetry={() => void query.refetch()} />
   if (query.data.workspaces.length === 0) return <p className="text-sm text-muted-foreground">{dict.oauthConsent.noWorkspace}</p>
   return <ConsentForm data={query.data} />
 }

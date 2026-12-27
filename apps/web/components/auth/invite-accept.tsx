@@ -20,6 +20,7 @@ import { useMe } from '@/lib/api/hooks'
 import { isApiError } from '@/lib/api/client'
 import { api } from '@/lib/api/endpoints'
 import { queryKeys } from '@/lib/api/query-keys'
+import { unreadable } from '@/lib/api/query-state'
 import type { InvitationLookup } from '@/lib/api/schemas'
 import { loginUrl, sameEmail } from '@/lib/auth-redirect'
 import { formatDateTime, DEFAULT_TIMEZONE } from '@/lib/datetime'
@@ -54,7 +55,7 @@ export function InviteAccept() {
 
   if (!token) return <InviteProblem message={dict.auth.inviteMissingToken} />
   if (lookup.isPending || me.isPending) return <AuthFallback />
-  if (lookup.isError) {
+  if (unreadable(lookup)) {
     if (isApiError(lookup.error) && lookup.error.status === 404) return <InviteProblem message={dict.auth.inviteInvalid} />
     return <ErrorState error={lookup.error} onRetry={() => void lookup.refetch()} />
   }

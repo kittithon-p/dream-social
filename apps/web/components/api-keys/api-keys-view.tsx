@@ -29,6 +29,7 @@ import { isApiError } from '@/lib/api/client'
 import { useApiKeys, usePermissionCatalog } from '@/lib/api/hooks'
 import { api, type ApiKeyInput } from '@/lib/api/endpoints'
 import { queryKeys } from '@/lib/api/query-keys'
+import { unreadable } from '@/lib/api/query-state'
 import type { ApiKey, ApiKeyCreated } from '@/lib/api/schemas'
 import { applyFieldErrors, errorMessage } from '@/lib/errors'
 import { createApiKeySchema, EXPIRY_OPTIONS } from '@/lib/forms/schemas'
@@ -164,7 +165,7 @@ function ApiKeysSection() {
       </div>
       {keys.isPending ? (
         <LoadingState rows={3} />
-      ) : keys.isError ? (
+      ) : unreadable(keys) ? (
         <ErrorState error={keys.error} onRetry={() => void keys.refetch()} />
       ) : visible.length === 0 ? (
         <EmptyState icon={KeyRound} title={dict.apiKeys.emptyTitle} description={dict.apiKeys.emptyBody} />
@@ -383,7 +384,7 @@ function CreateKeyForm({ onCreated, onClose }: { onCreated: (result: ApiKeyCreat
         ) : null}
         {catalog.isPending ? (
           <LoadingState rows={3} />
-        ) : catalog.isError ? (
+        ) : unreadable(catalog) ? (
           <ErrorState error={catalog.error} onRetry={() => void catalog.refetch()} compact />
         ) : (
           <Controller

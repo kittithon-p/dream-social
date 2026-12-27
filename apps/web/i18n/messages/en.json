@@ -153,6 +153,8 @@
     "expiresAtHint": "E.g. an application deadline; nothing publishes after this time ({timezone}).",
     "campaign": "Campaign",
     "noCampaign": "No campaign",
+    "deletedCampaign": "Deleted campaign",
+    "campaignDeleted": "This campaign was deleted. Choose another one, or no campaign.",
     "changeNote": "Change note",
     "changeNoteHint": "Briefly describe what changed; approvers see this.",
     "previewMobile": "Mobile",
@@ -1056,6 +1058,7 @@
   "states": {
     "errorTitle": "Could not load data",
     "errorBody": "Something went wrong while contacting the server.",
+    "stale": "Could not refresh. What you see may be out of date.",
     "requestId": "Reference: {id}",
     "forbiddenTitle": "You do not have access to this section",
     "forbiddenBody": "Your role does not include “{permission}”. A workspace owner or admin can give it to you.",

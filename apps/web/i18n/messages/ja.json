@@ -153,6 +153,8 @@
     "expiresAtHint": "例：申込締切。この時刻を過ぎると公開されません（{timezone}）。",
     "campaign": "キャンペーン",
     "noCampaign": "キャンペーンなし",
+    "deletedCampaign": "削除されたキャンペーン",
+    "campaignDeleted": "このキャンペーンは削除されました。別のキャンペーンか「キャンペーンなし」を選んでください。",
     "changeNote": "変更メモ",
     "changeNoteHint": "変更内容を簡単に記入してください。承認者に表示されます。",
     "previewMobile": "モバイル",
@@ -1056,6 +1058,7 @@
   "states": {
     "errorTitle": "データを読み込めませんでした",
     "errorBody": "サーバーとの通信中に問題が発生しました。",
+    "stale": "最新の情報を読み込めませんでした。表示内容が古い可能性があります。",
     "requestId": "参照番号：{id}",
     "forbiddenTitle": "このセクションにはアクセスできません",
     "forbiddenBody": "{permission} 権限が必要です。ワークスペースのオーナーか管理者に依頼してください。",

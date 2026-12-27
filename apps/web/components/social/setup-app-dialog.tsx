@@ -15,6 +15,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { platformAppsApi, platformAppsKey, type AppScope, type PlatformApp } from '@/lib/api/platform-apps'
+import { unreadable } from '@/lib/api/query-state'
 import { providerLabel } from '@/lib/composer/capabilities'
 import { formatDateTime } from '@/lib/datetime'
 import { errorMessage } from '@/lib/errors'
@@ -115,7 +116,7 @@ function Setup({ family, onClose, onConnect, connectName }: { family: string; on
       {app && !guide.steps.some((step) => step.includes('{callback}')) ? <Callbacks uris={app.redirect_uris} /> : null}
       {query.isPending ? (
         <LoadingState rows={3} />
-      ) : query.isError ? (
+      ) : unreadable(query) ? (
         <ErrorState error={query.error} onRetry={() => void query.refetch()} />
       ) : app ? (
         scope === 'workspace' && query.data.workspace_apps_allowed === false ? (

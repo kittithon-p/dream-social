@@ -153,6 +153,8 @@
     "expiresAtHint": "예: 신청 마감. 이 시각이 지나면 게시하지 않습니다({timezone}).",
     "campaign": "캠페인",
     "noCampaign": "캠페인 없음",
+    "deletedCampaign": "삭제된 캠페인",
+    "campaignDeleted": "이 캠페인은 삭제되었습니다. 다른 캠페인이나 ‘캠페인 없음’을 선택하세요.",
     "changeNote": "변경 메모",
     "changeNoteHint": "바꾼 내용을 간단히 적으세요. 검토자에게 표시됩니다.",
     "previewMobile": "모바일",
@@ -1056,6 +1058,7 @@
   "states": {
     "errorTitle": "데이터를 불러올 수 없습니다",
     "errorBody": "서버와 통신하는 중에 문제가 발생했습니다.",
+    "stale": "새로 고치지 못했습니다. 표시된 내용이 최신이 아닐 수 있습니다.",
     "requestId": "참조 번호: {id}",
     "forbiddenTitle": "이 영역에 접근할 수 없습니다",
     "forbiddenBody": "{permission} 권한이 필요합니다. 워크스페이스 소유자나 관리자에게 요청하세요.",

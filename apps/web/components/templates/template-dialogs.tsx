@@ -15,6 +15,7 @@ import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { contentApi, type TemplateInput } from '@/lib/api/content-endpoints'
 import type { Template } from '@/lib/api/content-schemas'
+import { unreadable } from '@/lib/api/query-state'
 import { errorMessage } from '@/lib/errors'
 
 export const templatesKey = (workspaceId: string, brandId?: string) => ['workspaces', workspaceId, 'templates', brandId ?? 'all'] as const
@@ -118,7 +119,7 @@ function Choices({ brandId, onUse }: { brandId: string; onUse: (template: Templa
   const { dict } = useI18n()
   const query = useTemplates(brandId)
   if (query.isPending) return <LoadingState rows={3} />
-  if (query.isError) return <ErrorState error={query.error} onRetry={() => void query.refetch()} />
+  if (unreadable(query)) return <ErrorState error={query.error} onRetry={() => void query.refetch()} />
   if (query.data.length === 0) return <EmptyState icon={LayoutTemplate} title={dict.templates.emptyTitle} description={dict.templates.emptyBody} />
   return (
     <ul className="divide-y divide-border rounded-lg border border-border">

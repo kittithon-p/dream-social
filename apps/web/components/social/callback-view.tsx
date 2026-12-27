@@ -21,7 +21,7 @@ import { contentKeys } from '@/lib/api/content-keys'
 import type { ConnectCallback, SocialAccount } from '@/lib/api/content-schemas'
 import { providerLabel } from '@/lib/composer/capabilities'
 import { errorMessage } from '@/lib/errors'
-import { backOnValidateOnly, finishEntry, type SameAnswer } from '@/lib/pages/social'
+import { backOnValidateOnly, brandToShow, finishEntry, type SameAnswer } from '@/lib/pages/social'
 
 import { ReplacedAccounts } from './replaced-accounts'
 
@@ -80,7 +80,7 @@ function Candidates({ result }: { result: ConnectCallback }) {
   const router = useRouter()
   const queryClient = useQueryClient()
   const copy = dict.oauthCallback
-  const { brands } = useApp()
+  const { brands, selectedBrand, setBrand } = useApp()
   const active = brands.filter((brand) => brand.status === 'active')
   const [selected, setSelected] = useState<string[]>([])
   // Each page goes to a brand of its own; it starts as the brand the connection was begun for, or the one it has.
@@ -99,6 +99,8 @@ function Candidates({ result }: { result: ConnectCallback }) {
       }),
     onSuccess: async (accounts) => {
       toast.success(t(copy.done, { count: accounts.length }))
+      const show = brandToShow(selectedBrand?.id ?? null, accounts.map((account) => account.brand_id))
+      if (show) setBrand(show)
       await queryClient.invalidateQueries({ queryKey: contentKeys.socialAccountsRoot(result.workspace_id) })
       const silent = backOnValidateOnly(accounts, entries)
       if (silent.length > 0) setReplaced(silent)

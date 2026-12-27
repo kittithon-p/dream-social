@@ -22,6 +22,7 @@ import { bulkApi } from '@/lib/api/bulk'
 import { contentApi } from '@/lib/api/content-endpoints'
 import { usePost, usePostApprovals } from '@/lib/api/content-hooks'
 import type { ApprovalRequest, PostDetail, PostTarget } from '@/lib/api/content-schemas'
+import { unreadable } from '@/lib/api/query-state'
 import { providerLabel } from '@/lib/composer/capabilities'
 import { contentIssues, isEngineUnavailable } from '@/lib/composer/errors'
 import { errorMessage } from '@/lib/errors'
@@ -56,7 +57,7 @@ function PostDetailBody({ postId, onClose }: { postId: string; onClose: () => vo
   const { workspaceId } = useApp()
   const detail = usePost(workspaceId, postId)
   if (detail.isPending) return <LoadingState className="p-4" rows={5} />
-  if (detail.isError) return <ErrorState className="m-4" error={detail.error} onRetry={() => void detail.refetch()} />
+  if (unreadable(detail)) return <ErrorState className="m-4" error={detail.error} onRetry={() => void detail.refetch()} />
   return <PostDetailContent detail={detail.data} onClose={onClose} />
 }
 
@@ -500,7 +501,7 @@ export function ApprovalHistory({ postId, heading: Part = 'h4' }: { postId: stri
       </Part>
       {approvals.isPending ? (
         <LoadingState rows={2} />
-      ) : approvals.isError ? (
+      ) : unreadable(approvals) ? (
         <ErrorState compact error={approvals.error} onRetry={() => void approvals.refetch()} />
       ) : approvals.data.history.length === 0 ? (
         <p className="text-sm text-muted-foreground">{dict.postDetail.noHistory}</p>

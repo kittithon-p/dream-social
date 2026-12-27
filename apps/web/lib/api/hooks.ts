@@ -1,14 +1,24 @@
 'use client'
 
-import { useInfiniteQuery, useQuery } from '@tanstack/react-query'
+import { useInfiniteQuery, useQuery, type QueryClient } from '@tanstack/react-query'
 
 import { api } from './endpoints'
 import { queryKeys } from './query-keys'
+import type { Me } from './schemas'
+
+/** Every reader of the signed-in person uses this one, because a refetch runs the function of whichever came last. */
+export async function fetchMe({ client }: { client: QueryClient }): Promise<Me> {
+  const before = client.getQueryData<Me>(queryKeys.me)
+  const me = await api.me.get()
+  // Somebody else signed in from another tab: what was loaded for the first person goes.
+  if (before && before.user.id !== me.user.id) client.removeQueries({ predicate: (query) => query.queryKey.length !== 1 || query.queryKey[0] !== 'me' })
+  return me
+}
 
 export function useMe(options: { skipAuthRedirect?: boolean } = {}) {
   return useQuery({
     queryKey: queryKeys.me,
-    queryFn: api.me.get,
+    queryFn: fetchMe,
     staleTime: 60_000,
     meta: { skipAuthRedirect: options.skipAuthRedirect ?? true },
   })

@@ -19,6 +19,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { api } from '@/lib/api/endpoints'
 import { queryKeys } from '@/lib/api/query-keys'
+import { unreadable } from '@/lib/api/query-state'
 import type { Workspace, WorkspaceDetail } from '@/lib/api/schemas'
 import { applyFieldErrors, errorMessage } from '@/lib/errors'
 import { createWorkspaceSettingsSchema } from '@/lib/forms/schemas'
@@ -28,7 +29,7 @@ import { SettingsCard } from './settings-card'
 export function WorkspaceTab() {
   const { workspaceQuery } = useApp()
   if (workspaceQuery.isPending) return <LoadingState rows={4} />
-  if (workspaceQuery.isError) return <ErrorState error={workspaceQuery.error} onRetry={() => void workspaceQuery.refetch()} />
+  if (unreadable(workspaceQuery)) return <ErrorState error={workspaceQuery.error} onRetry={() => void workspaceQuery.refetch()} />
   return <WorkspaceForm key={workspaceQuery.data.workspace.id} workspace={workspaceQuery.data.workspace} />
 }
 
