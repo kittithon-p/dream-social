@@ -31,7 +31,7 @@ import { Input } from '@/components/ui/input'
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select'
 import { isApiError } from '@/lib/api/client'
 import { contentApi } from '@/lib/api/content-endpoints'
-import { postPreviewQuery, useCampaigns, useCapabilities, usePost, usePostApprovals, useSocialAccounts } from '@/lib/api/content-hooks'
+import { postPreviewQuery, useCampaigns, useCapabilities, usePost, usePostApprovals, useSocialAccounts, whileBlocked } from '@/lib/api/content-hooks'
 import { CONTENT_KINDS, type ContentKind, type MediaAsset, type Post, type PostDetail, type PostVersion } from '@/lib/api/content-schemas'
 import { unreadable } from '@/lib/api/query-state'
 import { contentIssues, isEngineUnavailable, isVersionConflict, ruleViolations, validationDetails } from '@/lib/composer/errors'
@@ -202,7 +202,7 @@ function ComposerForm({ initialDetail, onCreated }: { initialDetail: PostDetail 
   const debouncedPreviewBody = useDebouncedValue(JSON.stringify(previewBody), 900)
   // Unchanged content is checked as the version that goes out: a draft would be checked with the campaign of today.
   const asSaved = saved !== null && !edited
-  const savedPreview = useQuery({ ...postPreviewQuery(workspaceId, saved?.post.id ?? 'none', saved?.version.id ?? 'none'), enabled: asSaved && view.accountIds.length > 0, retry: false })
+  const savedPreview = useQuery({ ...postPreviewQuery(workspaceId, saved?.post.id ?? 'none', saved?.version.id ?? 'none'), enabled: asSaved && view.accountIds.length > 0, retry: false, refetchInterval: confirm === 'publish' ? whileBlocked : false })
   const serverPreview = useQuery({
     queryKey: ['workspaces', workspaceId, 'posts', 'preview-draft', debouncedPreviewBody],
     queryFn: ({ signal }) => contentApi.posts.previewDraft(workspaceId, JSON.parse(debouncedPreviewBody) as typeof previewBody, signal),
@@ -469,7 +469,9 @@ function ComposerForm({ initialDetail, onCreated }: { initialDetail: PostDetail 
   const submittable = saved === null || SUBMITTABLE_STATUSES.has(status) || givesUpApproval
   // Scheduling and publishing are greyed out until then, so the reason is there from the first moment.
   const waitsFor = scheduleWaitsFor(saved?.post ?? null, { dirty, edited }, mayPublish)
-  const schedulable = waitsFor === null
+  // A saved post keeps its brand, and the server takes nothing new for an archived one.
+  const brandClosed = saved !== null && brands.some((brand) => brand.id === view.brandId && brand.status !== 'active')
+  const schedulable = waitsFor === null && !brandClosed
   const waitingFor = (can('posts.schedule') || mayPublish) && waitsFor && {
     submit: t(dict.composer.needsApproval, { button: dict.composer.actions.submit }),
     save: dict.composer.needsSave,
@@ -478,7 +480,7 @@ function ComposerForm({ initialDetail, onCreated }: { initialDetail: PostDetail 
   }[waitsFor]
   const notice = mayPublish ? releaseNotice(saved?.post, dict.composer) : null
   // Why the buttons are grey, or that no approval is needed although the brand asks others for one.
-  const barText = (waitsForFile ? dict.mediaPage.statuses.uploading : null) || waitingFor || (mayPublish && !cleared ? (notice ?? dict.composer.mayPublish) : null)
+  const barText = (brandClosed ? dict.errors.codes.brand_inactive : null) || (waitsForFile ? dict.mediaPage.statuses.uploading : null) || waitingFor || (mayPublish && !cleared ? (notice ?? dict.composer.mayPublish) : null)
   const autosaveText = save.isPending
     ? dict.composer.autosave.saving
     : conflict
@@ -736,7 +738,7 @@ function ComposerForm({ initialDetail, onCreated }: { initialDetail: PostDetail 
             {save.isPending ? dict.composer.actions.saving : AUTOSAVE_STATUSES.has(status) ? dict.composer.actions.saveDraft : dict.common.saveChanges}
           </Button>
           {submittable ? (
-            <Button type="button" variant={schedulable ? 'outline' : 'default'} onClick={doSubmit} disabled={busy || waitsForFile} aria-busy={submit.isPending} aria-describedby={waitsForFile ? reasonId : undefined}>
+            <Button type="button" variant={schedulable ? 'outline' : 'default'} onClick={doSubmit} disabled={busy || waitsForFile || brandClosed} aria-busy={submit.isPending} aria-describedby={waitsForFile || brandClosed ? reasonId : undefined}>
               {submit.isPending ? <Loader2 className="animate-spin" aria-hidden /> : <Send aria-hidden />}
               {submit.isPending ? dict.composer.actions.submitting : dict.composer.actions.submit}
             </Button>
@@ -778,7 +780,7 @@ function ComposerForm({ initialDetail, onCreated }: { initialDetail: PostDetail 
           confirmLabel={dict.composer.publishConfirm}
           onConfirm={() => publishNow.mutate({ postId: saved.post.id, versionId: saved.version.id })}
           pending={publishNow.isPending}
-          ready={savedPreview.data !== undefined}
+          ready={savedPreview.data?.blocking === false}
         >
           <VersionText postId={saved.post.id} versionId={saved.version.id} version={saved.version} issues />
         </ConfirmDialog>

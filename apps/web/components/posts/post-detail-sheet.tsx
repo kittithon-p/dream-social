@@ -21,11 +21,11 @@ import { Button, buttonVariants } from '@/components/ui/button'
 import { Sheet, SheetContent, SheetDescription, SheetHeader, SheetTitle } from '@/components/ui/sheet'
 import { bulkApi } from '@/lib/api/bulk'
 import { contentApi } from '@/lib/api/content-endpoints'
-import { postPreviewQuery, usePost, usePostApprovals } from '@/lib/api/content-hooks'
+import { postPreviewQuery, usePost, usePostApprovals, whileBlocked } from '@/lib/api/content-hooks'
 import type { ApprovalRequest, PostDetail, PostTarget } from '@/lib/api/content-schemas'
 import { unreadable } from '@/lib/api/query-state'
 import { providerLabel } from '@/lib/composer/capabilities'
-import { contentIssues, isEngineUnavailable, isVersionConflict } from '@/lib/composer/errors'
+import { blockingIssues, contentIssues, isEngineUnavailable, isVersionConflict } from '@/lib/composer/errors'
 import { errorMessage } from '@/lib/errors'
 import { useLeft } from '@/lib/hooks/use-left'
 import { openApprovalRequest, stillPublished } from '@/lib/pages/post-review'
@@ -217,8 +217,12 @@ export function PostDetailContent({ detail, onClose, page = false }: { detail: P
   const canPublish = can('posts.publish')
   const canScheduleNow = can('posts.schedule') && canSchedule(post, canPublish)
   // Whoever releases a post without an approval has read what each account gets, so that text has to be on the screen.
-  const preview = useQuery(postPreviewQuery(workspaceId, post.id, version.id))
-  const unread = !isApprovedCurrent(post) && preview.data === undefined
+  const releases = !isApprovedCurrent(post) && canSchedule(post, canPublish)
+  const preview = useQuery({ ...postPreviewQuery(workspaceId, post.id, version.id), refetchInterval: releases ? whileBlocked : false })
+  const refused = releases ? blockingIssues(preview.data) : []
+  // The server takes nothing new for an archived brand.
+  const closed = brand !== undefined && brand.status !== 'active'
+  const locked = closed || (releases && preview.data?.blocking !== false)
   const overdue = version.targets.find((target) => target.status_reason_code === OVERDUE_REASON)
   const isScheduled = CANCELLABLE_STATUSES.has(post.status)
   const notice = releaseNotice(post, dict.composer)
@@ -268,7 +272,7 @@ export function PostDetailContent({ detail, onClose, page = false }: { detail: P
           </Link>
         ) : null}
         {canDraft ? (
-          <Button type="button" size="sm" variant="outline" onClick={() => duplicate.mutate()} disabled={busy}>
+          <Button type="button" size="sm" variant="outline" onClick={() => duplicate.mutate()} disabled={busy || closed}>
             <Copy aria-hidden />
             {dict.postDetail.actions.duplicate}
           </Button>
@@ -280,20 +284,20 @@ export function PostDetailContent({ detail, onClose, page = false }: { detail: P
           </Button>
         ) : null}
         {canDraft && SUBMITTABLE_STATUSES.has(post.status) ? (
-          <Button type="button" size="sm" variant={canPublish ? 'outline' : 'default'} onClick={() => submit.mutate()} disabled={busy}>
+          <Button type="button" size="sm" variant={canPublish ? 'outline' : 'default'} onClick={() => submit.mutate()} disabled={busy || closed}>
             <Send aria-hidden />
             {dict.postDetail.actions.submit}
           </Button>
         ) : null}
-        <SeriesButtons postId={post.id} versionId={version.id} canCreate={can('posts.schedule')} unread={canPublish && preview.data === undefined} />
+        <SeriesButtons postId={post.id} versionId={version.id} canCreate={can('posts.schedule')} locked={closed || (canPublish && preview.data === undefined)} />
         {canScheduleNow && !overdue ? (
-          <Button type="button" size="sm" onClick={askSchedule} disabled={busy || unread}>
+          <Button type="button" size="sm" onClick={askSchedule} disabled={busy || locked}>
             <CalendarClock aria-hidden />
             {isScheduled ? dict.postDetail.actions.reschedule : dict.postDetail.actions.schedule}
           </Button>
         ) : null}
         {canPublish && canSchedule(post, canPublish) && !overdue ? (
-          <Button type="button" size="sm" variant="destructive" onClick={askPublish} disabled={busy || unread}>
+          <Button type="button" size="sm" variant="destructive" onClick={askPublish} disabled={busy || locked}>
             <Zap aria-hidden />
             {dict.composer.actions.publishNow}
           </Button>
@@ -322,7 +326,8 @@ export function PostDetailContent({ detail, onClose, page = false }: { detail: P
           {dict.errors.codes.engine_unavailable}
         </p>
       ) : null}
-      <ContentIssueList issues={contentIssues(actionError)} accountNames={accountNames} />
+      {closed && (canDraft || can('posts.schedule')) ? <p className="text-sm text-warning-subtle-foreground">{dict.errors.codes.brand_inactive}</p> : null}
+      <ContentIssueList issues={contentIssues(actionError).length > 0 ? contentIssues(actionError) : refused} accountNames={accountNames} />
 
       {overdue ? (
         <OverdueNotice

@@ -137,11 +137,16 @@ func (req contentRequest) apply(st *draftState) error {
 		}
 	}
 	if req.ExpiresAt.Set {
+		before := c.ExpiresAt
 		c.ExpiresAt = nil
 		if !req.ExpiresAt.Null {
 			// Whole seconds, as the content hash counts them: what changes the end also makes a new version.
 			t := req.ExpiresAt.V.UTC()
-			c.ExpiresAt = wholeSecond(&t)
+			// An end saved with fractions stays as it is when the same second comes back.
+			if at, had := wholeSecond(&t), wholeSecond(before); had == nil || !at.Equal(*had) {
+				before = at
+			}
+			c.ExpiresAt = before
 		}
 	}
 	if req.CampaignID.Set {

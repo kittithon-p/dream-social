@@ -66,6 +66,15 @@ export function VersionText({ postId, versionId, version, issues = false }: { po
         )
       })}
       {apart ? null : <Pictures media={mediaOf(groups[0]?.[0], media)} />}
+      {issues
+        ? preview.data.issues
+            .filter((issue) => !issue.social_account_id)
+            .map((issue) => (
+              <p key={issue.code} className="text-xs text-destructive">
+                {issueText(issue, dict)}
+              </p>
+            ))
+        : null}
     </div>
   )
 }

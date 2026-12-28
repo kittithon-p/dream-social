@@ -1,4 +1,5 @@
 import { isApiError } from '@/lib/api/client'
+import type { PostPreview } from '@/lib/api/content-schemas'
 import type { Params } from '@/lib/i18n/server-text'
 
 /** Helpers that turn content-API errors into structured, displayable violations. */
@@ -41,6 +42,14 @@ export function contentIssues(error: unknown): ContentIssue[] {
     ...(entry.capability ? { capability: String(entry.capability) } : {}),
     ...(isRecord(entry.params) ? { params: entry.params } : {}),
   }))
+}
+
+/** What the server would refuse about a version, known before anybody sends it. */
+export function blockingIssues(preview: PostPreview | undefined): ContentIssue[] {
+  if (!preview?.blocking) return []
+  return preview.issues
+    .filter((issue) => issue.severity === 'error')
+    .map((issue) => ({ accountId: issue.social_account_id ?? '', code: issue.code, ...(issue.capability ? { capability: issue.capability } : {}), params: issue.params as Params }))
 }
 
 /** 503 engine_unavailable: the scheduling/publishing engine is not configured yet. */

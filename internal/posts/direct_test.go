@@ -119,6 +119,15 @@ func TestTheEndOfAPostHasWholeSeconds(t *testing.T) {
 			t.Fatalf("end %s: kept %v, new version %v", c.at, got.Post.ExpiresAt, got.Version.ID != p.Version.ID)
 		}
 	}
+	// An end from before this rule is not touched by an update that repeats it.
+	old := end.Add(750 * time.Millisecond)
+	if _, err := pe.Pool.Exec(context.Background(), "UPDATE posts SET expires_at = $1 WHERE id = $2", old, p.Post.ID); err != nil {
+		t.Fatal(err)
+	}
+	got := apitest.Data[createResp](o.C.Do("PATCH", postPath(o.WS, p.Post.ID, ""), map[string]any{"expires_at": old.Format(time.RFC3339Nano)}).Expect(200))
+	if !got.Post.ExpiresAt.Equal(old) {
+		t.Fatalf("an old end became %v, want %v", got.Post.ExpiresAt, old)
+	}
 }
 
 // Whoever may publish does so at once, whatever the policy of the brand says, and the record names them.

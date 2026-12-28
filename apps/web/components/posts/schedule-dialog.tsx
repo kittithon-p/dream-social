@@ -15,7 +15,7 @@ import { DateField, TimeField } from '@/components/ui/date-field'
 import { Label } from '@/components/ui/label'
 import { isApiError } from '@/lib/api/client'
 import { contentApi } from '@/lib/api/content-endpoints'
-import { postPreviewQuery } from '@/lib/api/content-hooks'
+import { postPreviewQuery, whileBlocked } from '@/lib/api/content-hooks'
 import type { PostVersion, ScheduleResponse } from '@/lib/api/content-schemas'
 import { contentIssues, isVersionConflict, ruleViolations, type ContentIssue, type RuleViolation } from '@/lib/composer/errors'
 import { buildSchedulePayload, defaultScheduleSlot, utcToZonedLocal, type ScheduleMode } from '@/lib/composer/schedule'
@@ -87,8 +87,9 @@ function ScheduleForm({ postId, versionId, notice, read, accountNames, initialAt
   const [issues, setIssues] = useState<ContentIssue[]>([])
   const [serverError, setServerError] = useState<{ message: string } | null>(null)
 
-  const text = useQuery({ ...postPreviewQuery(workspaceId, postId, read?.id ?? 'none'), enabled: read !== undefined })
-  const unread = read !== undefined && text.data === undefined
+  const text = useQuery({ ...postPreviewQuery(workspaceId, postId, read?.id ?? 'none'), enabled: read !== undefined, refetchInterval: whileBlocked })
+  // Nobody plans what cannot be read yet, or what the server refuses for the reason shown with the text.
+  const notReady = read !== undefined && text.data?.blocking !== false
 
   const preview = mode === 'at' ? buildSchedulePayload({ mode, date, time, timeZone }, new Date(0)) : null
   const utcPreview = preview?.ok && preview.payload.mode === 'at' ? preview.payload.at : null
@@ -188,7 +189,7 @@ function ScheduleForm({ postId, versionId, notice, read, accountNames, initialAt
           <X aria-hidden />
           {dict.common.cancel}
         </Button>
-        <Button type="submit" disabled={mutation.isPending || unread} aria-busy={mutation.isPending}>
+        <Button type="submit" disabled={mutation.isPending || notReady} aria-busy={mutation.isPending}>
           {mutation.isPending ? <Loader2 className="animate-spin" aria-hidden /> : null}
           {mutation.isPending ? dict.scheduleDialog.confirming : dict.scheduleDialog.confirm}
         </Button>

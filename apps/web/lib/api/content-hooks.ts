@@ -4,6 +4,7 @@ import { queryOptions, useInfiniteQuery, useQuery } from '@tanstack/react-query'
 
 import { contentApi, type MediaListParams, type PostListParams } from './content-endpoints'
 import { contentKeys } from './content-keys'
+import type { PostPreview } from './content-schemas'
 
 export function useCapabilities(workspaceId: string, enabled = true) {
   return useQuery({
@@ -52,6 +53,9 @@ export function postPreviewQuery(workspaceId: string, postId: string, versionId:
     queryFn: () => contentApi.posts.preview(workspaceId, postId, versionId),
   })
 }
+
+/** Asks again while something stands in the way of a version: a file may be ready, or an account back, a moment later. */
+export const whileBlocked = (query: { state: { data: PostPreview | undefined } }) => (query.state.data?.blocking ? 10_000 : false)
 
 export function usePostApprovals(workspaceId: string, postId: string | null) {
   return useQuery({

@@ -17,7 +17,8 @@ export function ReleaseDrafts({ drafts, confirmLabel, pending, onConfirm, onClos
   const { workspaceId } = useApp()
   const ready = useQueries({
     queries: drafts.map(({ post, version }) => postPreviewQuery(workspaceId, post.id, version.id)),
-    combine: (previews) => previews.every((preview) => preview.data !== undefined),
+    // A draft the server refuses says why and does not hold up the others.
+    combine: (previews) => previews.every((preview) => preview.data !== undefined) && previews.some((preview) => preview.data?.blocking === false),
   })
   return (
     <ConfirmDialog
