@@ -521,7 +521,14 @@ func (s *Service) handleSubmit(w http.ResponseWriter, r *http.Request) error {
 		if compose.HasErrors(issues) {
 			return ValidationError(issues)
 		}
-		res, err := s.SubmitVersion(ctx, q, p, v, c, ActorFrom(ctx), req.Comment)
+		actor := ActorFrom(ctx)
+		if actor.APIKeyID != nil && !actor.IsAI {
+			// An ordinary key that submits the text of an AI is no person who read it (as in MayPublishDirectly).
+			if actor.IsAI, err = q.PostTouchedByAI(ctx, store.PostTouchedByAIParams{WorkspaceID: p.WorkspaceID, PostID: p.ID}); err != nil {
+				return err
+			}
+		}
+		res, err := s.SubmitVersion(ctx, q, p, v, c, actor, req.Comment)
 		if err != nil {
 			return err
 		}

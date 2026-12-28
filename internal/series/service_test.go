@@ -285,6 +285,38 @@ func TestASeriesOfATextFromAnAIKeyAsksForApproval(t *testing.T) {
 	}
 }
 
+// A copy that an AI agent set up or wrote waits for a person: an ordinary key cannot release it, and a series made from it
+// asks again.
+func TestAnOrdinaryKeyDoesNotReleaseWhatAnAISetUp(t *testing.T) {
+	perms := []string{"posts.read", "posts.draft", "posts.schedule"}
+	day := time.Now().UTC().AddDate(0, 0, 3).Format(time.DateOnly)
+	for name, aiWrites := range map[string]bool{"text of a person": false, "text of the AI": true} {
+		t.Run(name, func(t *testing.T) {
+			e := newEnv(t)
+			o := e.NewOwner("owner@example.com", map[string]any{"mode": "automatic", "allow_ai_self_approval": false})
+			post := e.source(o)
+			ai := e.AsKey(o.WS, o.UserID, perms, true)
+			if aiWrites {
+				ai.Do("PATCH", apitest.WS(o.WS, "/posts/"+post.String()), map[string]any{"caption": "Another tip"}).Expect(200)
+			}
+			ai.Do("POST", apitest.WS(o.WS, "/posts/"+post.String()+"/series"), map[string]any{"kind": "dates", "dates": []string{day + " 10:00"}}).Expect(201)
+			var occ uuid.UUID
+			if err := e.Pool.QueryRow(context.Background(), "SELECT post_id FROM post_occurrences WHERE state = 'waiting'").Scan(&occ); err != nil {
+				t.Fatal(err)
+			}
+			key := e.AsKey(o.WS, o.UserID, append([]string{"posts.publish"}, perms...), false)
+			key.Do("POST", apitest.WS(o.WS, "/posts/"+occ.String()+"/schedule"), map[string]any{"mode": "at", "at": time.Now().Add(48 * time.Hour).Format(time.RFC3339), "version_id": e.version(occ)}).ExpectErr(409, "approval_required")
+			if !aiWrites {
+				return
+			}
+			key.Do("POST", apitest.WS(o.WS, "/posts/"+occ.String()+"/series"), map[string]any{"kind": "dates", "dates": []string{day + " 15:00"}}).Expect(201)
+			if e.count("SELECT count(*) FROM post_occurrences WHERE state = 'waiting'") != 2 {
+				t.Fatal("the copy of a copy was approved by itself")
+			}
+		})
+	}
+}
+
 // A waiting copy that a person deleted is cancelled, not reported as missed.
 func TestADeletedWaitingCopyIsCancelled(t *testing.T) {
 	e := newEnv(t)

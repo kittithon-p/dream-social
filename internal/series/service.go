@@ -230,6 +230,9 @@ func (s *Service) create(ctx context.Context, tx pgx.Tx, seriesID, occurrenceID 
 			state = stateScheduled
 			return s.scheduleAt(ctx, q, ser.CreatedBy, post.ID, v.ID, occ.DueAt)
 		}
+		if actor.IsAI {
+			actor.Type = "automation" // kept with the request: an ordinary API key does not release what an AI set up
+		}
 		res, err := s.Approval.SubmitVersion(ctx, q, locked, v, content, actor, "")
 		if err != nil {
 			return err

@@ -300,6 +300,27 @@ func TestAIAndKeysWithoutAPersonLooking(t *testing.T) {
 	o.C.Do("POST", postPath(o.WS, byAI.Post.ID, "/publish-now"), seen(byAI)).Expect(200)
 }
 
+// Where the brand approves by itself but not what an AI made, an ordinary key that submits an AI's text changes nothing:
+// a person has to look at it.
+func TestAKeyDoesNotSubmitTheTextOfAnAIAsItsOwn(t *testing.T) {
+	pe := newPostEnv(t)
+	o := pe.NewOwner("owner@example.com", map[string]any{"mode": "automatic", "allow_ai_self_approval": false})
+	acct := pe.account(o.WS, o.BrandA, "mock", "Mock")
+	scopes := []string{"posts.read", "posts.draft", "posts.schedule"}
+	ai, key := pe.AsKey(o.WS, o.UserID, scopes, true), pe.AsKey(o.WS, o.UserID, scopes, false)
+	for _, tc := range []struct {
+		name         string
+		writes, asks *apitest.Client
+		approved     bool
+	}{{"key submits the AI's text", ai, key, false}, {"key submits its own text", key, key, true}, {"person submits the AI's text", ai, o.C, true}} {
+		p := pe.create(tc.writes, o.WS, map[string]any{"brand_id": o.BrandA, "caption": tc.name, "targets": []map[string]any{{"social_account_id": acct}}})
+		got := apitest.Data[approval.SubmitResponse](tc.asks.Do("POST", postPath(o.WS, p.Post.ID, "/submit"), nil).Expect(200))
+		if got.AutoApproved != tc.approved {
+			t.Errorf("%s: approved = %v", tc.name, got.AutoApproved)
+		}
+	}
+}
+
 // Going back to the version before ADR-022 must not turn a release into an approval nobody gave.
 func TestTheHistoryOfAReleaseSurvivesARollback(t *testing.T) {
 	pe := newPostEnv(t)

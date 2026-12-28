@@ -49,7 +49,12 @@ export function ConfirmDialog({
           <AlertDialogTitle>{title}</AlertDialogTitle>
           <AlertDialogDescription>{description}</AlertDialogDescription>
         </AlertDialogHeader>
-        {children ? <div className="min-h-24 overflow-y-auto">{children}</div> : null}
+        {children ? (
+          // Focusable, so that the keyboard can scroll it too.
+          <div role="region" aria-label={title} tabIndex={0} className="min-h-24 overflow-y-auto rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring">
+            {children}
+          </div>
+        ) : null}
         <AlertDialogFooter>
           <AlertDialogCancel disabled={pending}>{dict.common.cancel}</AlertDialogCancel>
           <Button type="button" variant={destructive ? 'destructive' : 'default'} onClick={onConfirm} disabled={pending || !ready} aria-busy={pending}>

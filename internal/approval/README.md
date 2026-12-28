@@ -8,7 +8,7 @@
 - เวอร์ชันใหม่ → `Supersede` คำขอที่ค้าง (history `superseded`) + ล้าง approval; ถ้าเคย APPROVED/SCHEDULED/QUEUED/PAUSED ระบบยกเลิกงานที่ตั้งเวลาไว้ผ่าน engine แล้วส่งอนุมัติใหม่อัตโนมัติ (ถ้าเนื้อหาผ่านการตรวจ) เว้นแต่ผู้แก้มี `posts.publish`: โพสต์อยู่เป็น DRAFT ให้กดตั้งเวลาหรือเผยแพร่เอง (นโยบายที่อนุมัติเองได้ยังอนุมัติให้)
 - นโยบายแบรนด์ (`workspace.ApprovalPolicy`): `manual` (levels 1–5), `automatic` (อนุมัติทันที history `auto_approved`), `risk_based` (high risk ต้องคนอนุมัติ: expires_at ภายใน 48 ชม., reel/short, ลิงก์ไปโดเมนที่ไม่ใช่ website ของแบรนด์; ลิงก์โดเมนตัวเอง = normal, ไม่มีลิงก์ = low) · snapshot นโยบายเก็บใน `policy_snapshot`
 - Multi-level: แต่ละระดับต้องเป็นคนละคน (409 `already_approved`) · `require_different_approver` (ค่าเริ่มต้น false สำหรับเจ้าของคนเดียว) ห้ามผู้ส่งอนุมัติเอง (403 `self_approval_forbidden`; เทียบ "คน" รวม API key ที่คนนั้นสร้าง)
-- AI agent (`Principal.IsAIAgent`) อนุมัติ/ปฏิเสธ/ถอนไม่ได้ (403 `ai_agent_cannot_approve`) เว้นแต่ `allow_ai_self_approval` · การส่งของ AI ไม่ถูก auto-approve โดยค่าเริ่มต้น
+- AI agent (`Principal.IsAIAgent`) อนุมัติ/ปฏิเสธ/ถอนไม่ได้ (403 `ai_agent_cannot_approve`) เว้นแต่ `allow_ai_self_approval` · การส่งของ AI ไม่ถูก auto-approve โดยค่าเริ่มต้น รวมถึงเมื่อ API key ธรรมดาส่งข้อความที่ AI เขียน และโพสต์ซ้ำที่ AI เขียนหรือตั้งไว้
 - ผู้ตรวจส่ง `version_id` และ `content_hash` ที่เห็นได้ → ถ้าไม่ตรงเวอร์ชันที่รออยู่ 409 `content_changed` (สองเวอร์ชันอาจมีเนื้อหาเท่ากันแต่ค่า `campaign_utm` ในลิงก์ต่างกัน จึงควรส่ง `version_id` เสมอ)
 
 ## Routes (ใต้ `/api/v1/workspaces/{workspaceID}`; flat routes ใช้ router เดียวกับ posts)
