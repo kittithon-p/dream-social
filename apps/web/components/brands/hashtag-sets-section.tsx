@@ -16,6 +16,7 @@ import { hashtagSetsApi, hashtagSetsKey, useHashtagSets, type HashtagSet } from 
 import { unreadable } from '@/lib/api/query-state'
 import { parseHashtagInput } from '@/lib/composer/render'
 import { errorMessage } from '@/lib/errors'
+import { useUnsaved } from '@/lib/hooks/use-unsaved'
 
 import { FormSection } from './brand-form'
 
@@ -107,6 +108,7 @@ function SetForm({ workspaceId, brandId, set, onDone, onCancel }: { workspaceId:
   const [name, setName] = useState(set?.name ?? '')
   const [text, setText] = useState(set ? set.tags.map((tag) => `#${tag}`).join(' ') : '')
   const tags = parseHashtagInput(text)
+  useUnsaved(name !== (set?.name ?? '') || tags.join() !== (set?.tags ?? []).join())
   const save = useMutation({
     mutationFn: () => (set ? hashtagSetsApi.update(workspaceId, brandId, set.id, { name, tags }) : hashtagSetsApi.create(workspaceId, brandId, { name, tags })),
     onSuccess: async () => {

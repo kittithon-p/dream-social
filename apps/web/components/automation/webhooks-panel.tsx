@@ -18,6 +18,7 @@ import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select'
 import { automationApi, type OutgoingWebhook } from '@/lib/api/automation'
 import { unreadable } from '@/lib/api/query-state'
 import { errorMessage } from '@/lib/errors'
+import { useUnsaved } from '@/lib/hooks/use-unsaved'
 import { isHttpsUrl } from '@/lib/pages/integrations'
 
 import { SecretDialog } from './secret-dialog'
@@ -33,6 +34,7 @@ export function WebhooksPanel() {
   const [brandId, setBrandId] = useState(brands.find((brand) => brand.id === asked)?.id ?? selectedBrand?.id ?? brands[0]?.id ?? '')
   const [name, setName] = useState('')
   const [url, setUrl] = useState('')
+  useUnsaved(Boolean(name.trim() || url.trim()))
   const [invalid, setInvalid] = useState<string | null>(null)
   const [secret, setSecret] = useState<string | null>(null)
   const [deleting, setDeleting] = useState<OutgoingWebhook | null>(null)

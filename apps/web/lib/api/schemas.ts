@@ -26,8 +26,8 @@ export const userSchema = z.object({
   totp_enabled: z.boolean(),
   email_verified: z.boolean(),
   has_password: z.boolean().default(true),
-  /** When the current set of recovery codes was made; null without two-step sign-in. */
-  recovery_codes_at: nullableTimestamp,
+  /** When the current set of recovery codes was made; null when none is left, missing from an older API. */
+  recovery_codes_at: z.string().nullish(),
   created_at: timestamp,
 })
 export type User = z.infer<typeof userSchema>

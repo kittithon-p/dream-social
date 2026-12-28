@@ -115,10 +115,13 @@ function WorkspaceScope({ me, workspaceId, children }: { me: AppContextValue['me
   const setWorkspace = useCallback(
     (nextId: string) => {
       if (nextId === workspaceId) return
-      beforeLeaving(() => {
-        setWorkspaceInStore(nextId)
-        void queryClient.invalidateQueries({ queryKey: ['workspaces', nextId] })
-      })
+      beforeLeaving(
+        () => {
+          setWorkspaceInStore(nextId)
+          void queryClient.invalidateQueries({ queryKey: ['workspaces', nextId] })
+        },
+        { inPlace: true },
+      )
     },
     [queryClient, setWorkspaceInStore, workspaceId],
   )

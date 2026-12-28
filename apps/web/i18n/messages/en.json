@@ -262,7 +262,8 @@
       "brandedTerms": "Branded Content Policy",
       "publicFrom": "Private until {date}, then everyone can see the video. This time was set through the API.",
       "removeTime": "Remove this time",
-      "paidNeedsReview": "Only possible once TikTok has reviewed the app, because such a post may not be private."
+      "paidNeedsReview": "Only possible once TikTok has reviewed the app, because such a post may not be private.",
+      "audienceGone": "{account} no longer offers this audience. Choose again who can see the post."
     },
     "overrideNone": "The main text is left out here. That was set through the API; write a text, or go back to the main caption."
   },
@@ -1939,7 +1940,8 @@
       "disableBodyNoPassword": "Your account will be less secure. Confirm with a 6-digit code from your app.",
       "disabledToast": "Two-factor authentication turned off",
       "code": "6-digit code",
-      "codesReplaced": "New recovery codes were made elsewhere. The ones shown here before no longer work."
+      "codesReplaced": "New recovery codes were made elsewhere. The ones shown here before no longer work.",
+      "codesUsed": "All the recovery codes shown here have been used. Make new ones."
     },
     "sessions": {
       "title": "Signed-in devices",

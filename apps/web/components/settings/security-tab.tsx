@@ -30,6 +30,7 @@ import type { RecoveryCodeSet, Session, TotpSetup } from '@/lib/api/schemas'
 import { formatDateTime } from '@/lib/datetime'
 import { applyFieldErrors, errorMessage } from '@/lib/errors'
 import { createChangePasswordSchema, createDisableTotpSchema, createOtpSchema } from '@/lib/forms/schemas'
+import { useUnsaved } from '@/lib/hooks/use-unsaved'
 import { describeUserAgent } from '@/lib/user-agent'
 import { cn } from '@/lib/utils'
 
@@ -77,7 +78,9 @@ function PasswordCard() {
       setFormError(applied ? null : errorMessage(error, dict))
     },
   })
-  const { errors } = form.formState
+  const { errors, dirtyFields } = form.formState
+  // The browser may fill in the current password by itself.
+  useUnsaved(Boolean(dirtyFields.new_password || dirtyFields.confirm), '/settings')
 
   return (
     <SettingsCard id="password-card" title={dict.settings.password.title} description={dict.settings.password.description}>
@@ -121,7 +124,7 @@ function TwoFactorCard() {
   const setUser = useSetUser()
   const [setup, setSetup] = useState<TotpSetup | null>(null)
   const [codes, setCodes] = useState<RecoveryCodeSet | null>(null)
-  const [replaced, setReplaced] = useState(false)
+  const [gone, setGone] = useState<'codesReplaced' | 'codesUsed' | null>(null)
   const [disableOpen, setDisableOpen] = useState(false)
   const [regenerateOpen, setRegenerateOpen] = useState(false)
   // Changed elsewhere: a code to scan is void, and so are recovery codes still on the page once it is turned off.
@@ -134,10 +137,19 @@ function TwoFactorCard() {
   // Another set was made elsewhere, so the one on the page no longer works.
   if (codes?.recovery_codes_at && user.recovery_codes_at && Date.parse(user.recovery_codes_at) > Date.parse(codes.recovery_codes_at)) {
     setCodes(null)
-    setReplaced(true)
+    setGone('codesReplaced')
+  }
+  // Null after a time: the last code was used. An older API sends no such field at all.
+  const [madeAt, setMadeAt] = useState(user.recovery_codes_at)
+  if (madeAt !== user.recovery_codes_at) {
+    setMadeAt(user.recovery_codes_at)
+    if (codes && madeAt && user.recovery_codes_at === null) {
+      setCodes(null)
+      setGone('codesUsed')
+    }
   }
   const show = (made: RecoveryCodeSet) => {
-    setReplaced(false)
+    setGone(null)
     setCodes(made)
     void setUser({ totp_enabled: true, recovery_codes_at: made.recovery_codes_at })
   }
@@ -162,9 +174,9 @@ function TwoFactorCard() {
 
   return (
     <SettingsCard id="twofactor-card" title={dict.settings.twoFactor.title} description={dict.settings.twoFactor.description} aside={status}>
-      {replaced && user.totp_enabled ? (
+      {gone && user.totp_enabled ? (
         <p role="status" className="mb-4 text-sm text-warning">
-          {dict.settings.twoFactor.codesReplaced}
+          {dict.settings.twoFactor[gone]}
         </p>
       ) : null}
       {codes ? (

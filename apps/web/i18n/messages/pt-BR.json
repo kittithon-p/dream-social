@@ -262,7 +262,8 @@
       "brandedTerms": "Política de conteúdo de marca",
       "publicFrom": "Privado até {date}; depois, todos podem ver o vídeo. Este horário foi definido pela API.",
       "removeTime": "Remover este horário",
-      "paidNeedsReview": "Só é possível depois que o TikTok analisar o app, porque um post assim não pode ser privado."
+      "paidNeedsReview": "Só é possível depois que o TikTok analisar o app, porque um post assim não pode ser privado.",
+      "audienceGone": "{account} não oferece mais este público. Escolha de novo quem pode ver a publicação."
     },
     "overrideNone": "Aqui a legenda principal não é enviada, como definido pela API. Escreva um texto ou volte à legenda principal."
   },
@@ -1939,7 +1940,8 @@
       "disableBodyNoPassword": "Sua conta ficará menos protegida. Confirme com um código de 6 dígitos do app.",
       "disabledToast": "Autenticação em duas etapas desativada",
       "code": "Código de 6 dígitos",
-      "codesReplaced": "Novos códigos de recuperação foram criados em outro lugar. Os que apareciam aqui não funcionam mais."
+      "codesReplaced": "Novos códigos de recuperação foram criados em outro lugar. Os que apareciam aqui não funcionam mais.",
+      "codesUsed": "Todos os códigos de recuperação mostrados aqui já foram usados. Crie novos."
     },
     "sessions": {
       "title": "Dispositivos conectados",

@@ -158,7 +158,7 @@ function AccountMenu() {
         <DropdownMenuItem
           onSelect={(event) => {
             event.preventDefault()
-            beforeLeaving(() => signOut.mutate())
+            beforeLeaving(() => signOut.mutate(), { inPlace: true })
           }}
           disabled={signOut.isPending}
           className="gap-2"

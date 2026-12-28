@@ -59,8 +59,12 @@ export function setAsker(next: typeof asker): () => void {
   }
 }
 
-/** Runs a step that takes the page away, after asking when something typed would be lost. */
-export function beforeLeaving(go: () => void): void {
-  if (asker && losesInput(null, { pathname: '', search: '' })) asker(go)
+/**
+ * Runs a step that may lose something typed, after asking. A step `inPlace`, such as another workspace, loads no other
+ * page: a form can still be there after it, so questions do not pause for it.
+ */
+export function beforeLeaving(go: () => void, { inPlace = false } = {}): void {
+  const step = inPlace ? go : () => leave(go)
+  if (asker && losesInput(null, { pathname: '', search: '' })) asker(step)
   else go()
 }

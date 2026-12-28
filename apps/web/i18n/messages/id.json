@@ -262,7 +262,8 @@
       "brandedTerms": "Kebijakan Konten Bermerek",
       "publicFrom": "Privat hingga {date}, setelah itu semua orang dapat melihat videonya. Waktu ini diatur melalui API.",
       "removeTime": "Hapus waktu ini",
-      "paidNeedsReview": "Hanya bisa setelah TikTok meninjau aplikasi, karena postingan seperti ini tidak boleh privat."
+      "paidNeedsReview": "Hanya bisa setelah TikTok meninjau aplikasi, karena postingan seperti ini tidak boleh privat.",
+      "audienceGone": "{account} tidak lagi menyediakan audiens ini. Pilih lagi siapa yang bisa melihat postingan."
     },
     "overrideNone": "Keterangan utama tidak dikirim di sini, sesuai pengaturan lewat API. Tulis teks, atau kembali ke keterangan utama."
   },
@@ -1939,7 +1940,8 @@
       "disableBodyNoPassword": "Akun Anda akan kurang aman. Konfirmasi dengan kode 6 digit dari aplikasi Anda.",
       "disabledToast": "Autentikasi dua faktor dimatikan",
       "code": "Kode 6 digit",
-      "codesReplaced": "Kode pemulihan baru dibuat di tempat lain. Kode yang tadi ditampilkan di sini tidak berlaku lagi."
+      "codesReplaced": "Kode pemulihan baru dibuat di tempat lain. Kode yang tadi ditampilkan di sini tidak berlaku lagi.",
+      "codesUsed": "Semua kode pemulihan yang ditampilkan di sini sudah terpakai. Buat yang baru."
     },
     "sessions": {
       "title": "Perangkat yang sedang masuk",

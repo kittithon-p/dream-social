@@ -41,14 +41,14 @@ export function UnsavedGuard() {
       event.preventDefault() // the link itself does nothing then
       // A menu closes by itself only when its link was followed.
       if (target.link.closest('[role="menu"]')) document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
-      setStep({ go: () => router.push(`${target.url.pathname}${target.url.search}${target.url.hash}`) })
+      setStep({ go: () => leave(() => router.push(`${target.url.pathname}${target.url.search}${target.url.hash}`)) })
     }
     const navigation = (window as unknown as { navigation?: NavigationApi }).navigation
     const onNavigate = (event: Event) => {
       const { navigationType, destination, cancelable } = event as NavigateEvent
       if (navigationType !== 'traverse' || !cancelable || !losesInput(new URL(destination.url), window.location)) return
       event.preventDefault()
-      setStep({ go: () => void navigation?.traverseTo(destination.key).finished.catch(() => undefined) })
+      setStep({ go: () => leave(() => void navigation?.traverseTo(destination.key).finished.catch(() => undefined)) })
     }
     const removeAsker = setAsker((go) => setStep({ go }))
     window.addEventListener('beforeunload', onUnload)
@@ -71,7 +71,7 @@ export function UnsavedGuard() {
       confirmLabel={dict.unsaved.leave}
       onConfirm={() => {
         setStep(null)
-        if (step) leave(step.go)
+        step?.go()
       }}
     />
   )

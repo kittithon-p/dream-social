@@ -262,7 +262,8 @@
       "brandedTerms": "Richtlinie für Markeninhalte",
       "publicFrom": "Privat bis {date}, danach können alle das Video sehen. Diese Zeit wurde über die API festgelegt.",
       "removeTime": "Diese Zeit entfernen",
-      "paidNeedsReview": "Erst möglich, wenn TikTok die App geprüft hat, denn ein solcher Beitrag darf nicht privat sein."
+      "paidNeedsReview": "Erst möglich, wenn TikTok die App geprüft hat, denn ein solcher Beitrag darf nicht privat sein.",
+      "audienceGone": "{account} bietet diese Zielgruppe nicht mehr an. Wähle neu, wer den Beitrag sehen kann."
     },
     "overrideNone": "Der Haupttext wird hier weggelassen, so wurde es über die API eingestellt. Schreibe einen Text oder verwende wieder den Haupttext."
   },
@@ -1939,7 +1940,8 @@
       "disableBodyNoPassword": "Ihr Konto ist dann weniger geschützt. Bestätigen Sie mit einem 6-stelligen Code aus der App.",
       "disabledToast": "Zwei-Faktor-Authentifizierung ausgeschaltet",
       "code": "6-stelliger Code",
-      "codesReplaced": "Anderswo wurden neue Wiederherstellungscodes erstellt. Die zuvor hier angezeigten gelten nicht mehr."
+      "codesReplaced": "Anderswo wurden neue Wiederherstellungscodes erstellt. Die zuvor hier angezeigten gelten nicht mehr.",
+      "codesUsed": "Alle hier gezeigten Wiederherstellungscodes sind verbraucht. Erstelle neue."
     },
     "sessions": {
       "title": "Angemeldete Geräte",

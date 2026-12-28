@@ -54,6 +54,15 @@ export function postPreviewQuery(workspaceId: string, postId: string, versionId:
   })
 }
 
+/** The choices a TikTok account offers at the moment; its owner can change them in the TikTok app. */
+export function tiktokCreatorQuery(workspaceId: string, accountId: string) {
+  return queryOptions({
+    queryKey: [...contentKeys.socialAccountsRoot(workspaceId), accountId, 'tiktok-creator'],
+    queryFn: () => contentApi.socialAccounts.tiktokCreator(workspaceId, accountId),
+    staleTime: 60_000,
+  })
+}
+
 /** Asks again while something stands in the way of a version: a file may be ready, or an account back, a moment later. */
 export const whileBlocked = (query: { state: { data: PostPreview | undefined } }) => (query.state.data?.blocking ? 10_000 : false)
 

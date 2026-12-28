@@ -14,11 +14,10 @@ import { Checkbox } from '@/components/ui/checkbox'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select'
-import { contentApi } from '@/lib/api/content-endpoints'
-import { contentKeys } from '@/lib/api/content-keys'
+import { tiktokCreatorQuery } from '@/lib/api/content-hooks'
 import type { SocialAccount } from '@/lib/api/content-schemas'
 import { unreadable } from '@/lib/api/query-state'
-import { TIKTOK_SELF_ONLY, YOUTUBE_LEVELS, plannedTime, withSetting, type TargetOptions } from '@/lib/composer/target-options'
+import { TIKTOK_SELF_ONLY, YOUTUBE_LEVELS, audienceGone, isOn, plannedTime, withSetting, type TargetOptions } from '@/lib/composer/target-options'
 import { formatDateTime } from '@/lib/datetime'
 import { Rich } from '@/lib/i18n/rich'
 
@@ -36,24 +35,25 @@ export function AccountSettings({ account, options, hasVideo, timeZone, onChange
       <h3 id={titleId} className="text-sm font-semibold">
         {t(dict.composer.accountSettings.for, { account: account.display_name })}
       </h3>
-      {account.provider === 'youtube' ? <YouTube options={options} timeZone={timeZone} onChange={onChange} /> : <TikTok account={account} options={options} hasVideo={hasVideo} onChange={onChange} />}
+      {account.provider === 'youtube' ? <YouTube account={account} options={options} timeZone={timeZone} onChange={onChange} /> : <TikTok account={account} options={options} hasVideo={hasVideo} onChange={onChange} />}
     </section>
   )
 }
 
-function YouTube({ options, timeZone, onChange }: { options: TargetOptions; timeZone: string; onChange: (options: TargetOptions) => void }) {
+function YouTube({ account, options, timeZone, onChange }: { account: SocialAccount; options: TargetOptions; timeZone: string; onChange: (options: TargetOptions) => void }) {
   const { dict, t, locale } = useI18n()
   const copy = dict.composer.accountSettings
   const level = typeof options.privacy_level === 'string' && options.privacy_level ? options.privacy_level : 'private'
   // YouTube keeps a video with such a time private until then and makes it public after that, whatever is chosen here.
   const publicFrom = plannedTime(options)
+  const gone = audienceGone(options, YOUTUBE_LEVELS)
   const [removed, setRemoved] = useState(false)
   return (
     <>
       <Field label={copy.videoTitle} hint={copy.videoTitleHint} optional>
         {(control) => <Input {...control} maxLength={100} value={String(options.title ?? '')} onChange={(event) => onChange(withSetting(options, 'title', event.target.value))} />}
       </Field>
-      {publicFrom ? (
+      {publicFrom && !gone ? (
         <div className="grid justify-items-start gap-2 text-sm">
           <p>
             <span className="font-medium">{copy.visibility}</span>
@@ -74,12 +74,12 @@ function YouTube({ options, timeZone, onChange }: { options: TargetOptions; time
           </Button>
         </div>
       ) : (
-        <Field label={copy.visibility}>
+        <Field label={copy.visibility} error={gone ? t(copy.audienceGone, { account: account.display_name }) : undefined}>
           {/* The button is gone after its click, so the focus goes to what can be chosen now. */}
           {(control) => <Levels {...control} autoFocus={removed} levels={YOUTUBE_LEVELS} value={level} onChange={(value) => onChange(withSetting(options, 'privacy_level', value))} />}
         </Field>
       )}
-      <Choice label={copy.madeForKids} checked={options.made_for_kids === true} onChange={(on) => onChange(withSetting(options, 'made_for_kids', on))} />
+      <Choice label={copy.madeForKids} checked={isOn(options.made_for_kids)} onChange={(on) => onChange(withSetting(options, 'made_for_kids', on))} />
     </>
   )
 }
@@ -89,21 +89,19 @@ function TikTok({ account, options, hasVideo, onChange }: { account: SocialAccou
   const { dict, t } = useI18n()
   const { workspaceId } = useApp()
   const copy = dict.composer.accountSettings
-  const creator = useQuery({
-    queryKey: [...contentKeys.socialAccountsRoot(workspaceId), account.id, 'tiktok-creator'],
-    queryFn: () => contentApi.socialAccounts.tiktokCreator(workspaceId, account.id),
-    staleTime: 60_000,
-  })
+  const creator = useQuery(tiktokCreatorQuery(workspaceId, account.id))
   if (creator.isPending) return <LoadingState rows={2} />
   if (unreadable(creator)) return <ErrorState compact error={creator.error} onRetry={() => void creator.refetch()} />
   const { nickname, username, reviewed, privacy_levels: levels, max_video_seconds: seconds, ...off } = creator.data
   const set = (name: string, value: string | boolean) => onChange(withSetting(options, name, value))
-  const branded = options.brand_content === true
-  const commercial = options.commercial_content === true || branded || options.brand_organic === true
+  const branded = isOn(options.brand_content)
+  const own = isOn(options.brand_organic)
+  const commercial = isOn(options.commercial_content) || branded || own
   const chosen = String(options.privacy_level ?? '')
   const allow = (name: string, label: string, disabled: boolean) => (
-    <Choice label={label} hint={disabled ? copy.switchedOff : undefined} disabled={disabled} checked={!disabled && options[name] === true} onChange={(on) => set(name, on)} />
+    <Choice label={label} hint={disabled ? copy.switchedOff : undefined} disabled={disabled} checked={!disabled && isOn(options[name])} onChange={(on) => set(name, on)} />
   )
+  const problem = audienceGone(options, levels) ? copy.audienceGone : branded && chosen === TIKTOK_SELF_ONLY ? dict.issueCodes.branded_content_private : null
   return (
     <>
       <RefreshFailed query={creator} />
@@ -111,7 +109,7 @@ function TikTok({ account, options, hasVideo, onChange }: { account: SocialAccou
         <bdi>{nickname}</bdi> {username ? <bdi className="text-muted-foreground">@{username}</bdi> : null}
       </p>
       {reviewed ? (
-        <Field label={copy.visibility} error={branded && chosen === TIKTOK_SELF_ONLY ? t(dict.issueCodes.branded_content_private, { account: account.display_name }) : undefined} required>
+        <Field label={copy.visibility} error={problem ? t(problem, { account: account.display_name }) : undefined} required>
           {(control) => <Levels {...control} levels={levels} value={chosen} placeholder={copy.pickVisibility} disabledLevel={branded ? TIKTOK_SELF_ONLY : undefined} onChange={(value) => set('privacy_level', value)} />}
         </Field>
       ) : (
@@ -130,10 +128,10 @@ function TikTok({ account, options, hasVideo, onChange }: { account: SocialAccou
       />
       {commercial ? (
         <div className="grid gap-2 ps-6">
-          <Choice label={copy.ownBrand} hint={copy.ownBrandHint} checked={options.brand_organic === true} onChange={(on) => onChange(withSetting(withSetting(options, 'commercial_content', true), 'brand_organic', on))} />
+          <Choice label={copy.ownBrand} hint={copy.ownBrandHint} checked={own} onChange={(on) => onChange(withSetting(withSetting(options, 'commercial_content', true), 'brand_organic', on))} />
           {/* Such a post may not be private, and without a review every post is. */}
           <Choice label={copy.paid} hint={reviewed ? copy.paidHint : copy.paidNeedsReview} disabled={!reviewed && !branded} checked={branded} onChange={(on) => onChange(withSetting(withSetting(options, 'commercial_content', true), 'brand_content', on))} />
-          {!branded && options.brand_organic !== true ? (
+          {!branded && !own ? (
             <p role="status" className="text-xs text-warning-subtle-foreground">
               {t(dict.issueCodes.commercial_content_unclear, { account: account.display_name })}
             </p>
@@ -154,7 +152,7 @@ export function TermsFor({ targets }: { targets: readonly { provider: string; op
   if (tiktok.length === 0) return null
   return (
     <div className="space-y-1 text-xs text-muted-foreground">
-      <TikTokTerms branded={tiktok.some((target) => target.options.brand_content === true)} />
+      <TikTokTerms branded={tiktok.some((target) => isOn(target.options.brand_content))} />
     </div>
   )
 }
@@ -183,9 +181,9 @@ function Levels({ levels, value, placeholder, disabledLevel, onChange, ...contro
   return (
     <NativeSelect {...control} className="w-full" value={value} onChange={(event) => onChange(event.target.value)}>
       {placeholder ? <NativeSelectOption value="">{placeholder}</NativeSelectOption> : null}
-      {/* Set through the API, or no longer offered: shown as chosen, so that another choice is a change. */}
+      {/* No longer offered: shown as what was chosen, but not to be chosen again. */}
       {(value && !levels.includes(value) ? [value, ...levels] : levels).map((level) => (
-        <NativeSelectOption key={level} value={level} disabled={level === disabledLevel}>
+        <NativeSelectOption key={level} value={level} disabled={level === disabledLevel || !levels.includes(level)}>
           {names.get(level) ?? level}
         </NativeSelectOption>
       ))}

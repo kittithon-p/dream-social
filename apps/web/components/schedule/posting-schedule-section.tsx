@@ -123,6 +123,8 @@ function Slots({ workspaceId, brandId, data, canManage }: PartProps) {
   const accounts = useSocialAccounts(workspaceId, brandId)
   const saved = useSaved(workspaceId, brandId)
   const [days, setDays] = useState<number[]>([])
+  // Without a day there is nothing to add; the other choices stay for the next time.
+  useUnsaved(canManage && days.length > 0)
   const [noDay, setNoDay] = useState(false)
   const [time, setTime] = useState('10:00')
   const [account, setAccount] = useState('')

@@ -262,7 +262,8 @@
       "brandedTerms": "品牌内容政策",
       "publicFrom": "在 {date} 之前为私享，之后所有人都能看到该视频。此时间是通过 API 设置的。",
       "removeTime": "移除此时间",
-      "paidNeedsReview": "只有在 TikTok 审核应用后才能选择，因为此类帖子不能设为私密。"
+      "paidNeedsReview": "只有在 TikTok 审核应用后才能选择，因为此类帖子不能设为私密。",
+      "audienceGone": "{account} 已不再提供此可见范围。请重新选择谁可以看到该帖子。"
     },
     "overrideNone": "此处不发送主文案，这是通过 API 设置的。你可以写一段文字，或改用主文案。"
   },
@@ -1939,7 +1940,8 @@
       "disableBodyNoPassword": "账号的安全性会降低。请输入应用中的 6 位验证码以确认。",
       "disabledToast": "两步验证已关闭",
       "code": "6 位验证码",
-      "codesReplaced": "已在其他地方生成新的恢复代码。此处之前显示的代码已失效。"
+      "codesReplaced": "已在其他地方生成新的恢复代码。此处之前显示的代码已失效。",
+      "codesUsed": "此处显示的恢复码已全部用完。请生成新的恢复码。"
     },
     "sessions": {
       "title": "已登录的设备",

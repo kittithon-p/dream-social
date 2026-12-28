@@ -5,7 +5,7 @@ import { errorHeadline, errorMessage } from '@/lib/errors'
 import { fieldText } from '@/lib/i18n/field-text'
 
 import { enDict, thDict } from './dicts'
-import { goSources } from './go-sources'
+import { goSource, goSources } from './go-sources'
 
 /** A cross-section of the server's messages; that none is missing is tested against its sources below. */
 const MESSAGES = [
@@ -135,7 +135,7 @@ const COMPOSED: Record<string, string | null> = {
   '"incorrect password for " + inv.Email': 'incorrect password for a@b.test',
   '"one of "+strings.Join(triggers, ", ")': null,
   '"one of "+strings.Join(thresholdMetrics, ", ")': null,
-  // Conditions of a rule and the rule of a repeating post; the latter's reasons are listed below.
+  // The conditions of an automation rule, chosen from lists on the page, and the rule of a repeating post: see seriesReasons.
   'err.Error()': null,
   '"choose from "+strings.Join(Names, ", ")': null,
   '"must be one of "+strings.Join(supportedTypes, ", ")': null,
@@ -157,7 +157,18 @@ const COMPOSED: Record<string, string | null> = {
   '"unknown permission " + p': null,
 }
 
-const SERIES_REASONS = ['give 1 to 60 dates', '2027-01-02 10:00 has passed', 'the interval is at most 12', 'at most 200 posts', 'the last date is within a year of the start', 'the rule gives no time in the future']
+/** Reasons about the rule of a repeating post that its form cannot cause: it sends a known kind, well-formed times and one end. */
+const SERIES_API_ONLY = ['dates are YYYY-MM-DD HH:MM', 'give either a last date or a number of posts', 'start is YYYY-MM-DD', 'unknown kind "x"', 'weekdays are 0 (Sunday) to 6']
+
+/** Every reason written in the rule of a repeating post, with the limits of the server in place of its placeholders. */
+function seriesReasons(): string[] {
+  const source = goSource('internal/series/rule.go')
+  return [...source.matchAll(/fmt\.Errorf\(/g)].map((call) => {
+    const [pattern, value] = parts(source, call.index + call[0].length - 1)
+    const limit = new RegExp(`\\b${value}\\s*=\\s*(\\d+)`).exec(source)?.[1]
+    return (JSON.parse(pattern!) as string).replace('%d', () => limit!).replace('%s', '2027-01-02 10:00').replace('%q', '"x"')
+  })
+}
 
 /** The arguments of a call, or the entries of a literal, from its opening bracket on. */
 function parts(source: string, open: number): string[] {
@@ -207,7 +218,13 @@ describe('the messages in the server\'s sources', () => {
 
   it('are translated when they are put together, too', () => {
     expect([...built].sort()).toEqual(Object.keys(COMPOSED).sort())
-    for (const example of [...Object.values(COMPOSED), ...SERIES_REASONS]) if (example) expect(unknown(example), example).toBe(false)
+    for (const example of Object.values(COMPOSED)) if (example) expect(unknown(example), example).toBe(false)
+  })
+
+  it('are translated for the rule of a repeating post', () => {
+    const reasons = seriesReasons()
+    expect(reasons).toContain('give 1 to 50 dates')
+    expect(reasons.filter(unknown).sort()).toEqual(SERIES_API_ONLY)
   })
 
   it('stand next to the general sentence where no field can show them', () => {

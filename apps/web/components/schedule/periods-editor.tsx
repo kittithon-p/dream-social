@@ -10,8 +10,11 @@ import { DateField, TimeField } from '@/components/ui/date-field'
 import { Label } from '@/components/ui/label'
 import type { Blackout, PostingPeriods } from '@/lib/api/posting-schedule'
 import { formatClock, formatPlainDate } from '@/lib/datetime'
+import { useUnsaved } from '@/lib/hooks/use-unsaved'
 
 import { useWeekdayNames, WeekdayPicker } from './weekdays'
+
+const FIRST_DRAFT: Blackout = { weekday: [], from: '22:00', to: '07:00' }
 
 /** Blackout periods and holidays of a brand or an account. */
 export function PeriodsEditor({ value, onChange, timeZone, readOnly = false }: { value: PostingPeriods; onChange: (next: PostingPeriods) => void; /** The zone the schedule counts its days in. */ timeZone: string; readOnly?: boolean }) {
@@ -19,8 +22,11 @@ export function PeriodsEditor({ value, onChange, timeZone, readOnly = false }: {
   const copy = dict.postingSchedule
   const names = useWeekdayNames('short')
   const id = useId()
-  const [draft, setDraft] = useState<Blackout>({ weekday: [], from: '22:00', to: '07:00' })
+  const [draft, setDraft] = useState(FIRST_DRAFT)
+  // The form keeps what was added last, so that a similar period is quick to add.
+  const [added, setAdded] = useState(FIRST_DRAFT)
   const [day, setDay] = useState('')
+  useUnsaved(!readOnly && (day !== '' || JSON.stringify(draft) !== JSON.stringify(added)))
 
   const describe = (b: Blackout) =>
     `${b.weekday.length === 0 ? copy.everyDay : b.weekday.map((d) => names[d]).join(', ')} · ${b.from === b.to ? copy.allDay : `${formatClock(b.from, locale)}–${formatClock(b.to, locale)}`}`
@@ -56,7 +62,10 @@ export function PeriodsEditor({ value, onChange, timeZone, readOnly = false }: {
                 <Label htmlFor={`${id}-to`}>{copy.to}</Label>
                 <TimeField id={`${id}-to`} aria-label={copy.to} value={draft.to} onChange={(to) => setDraft({ ...draft, to })} />
               </div>
-              <Button type="button" variant="outline" size="sm" disabled={!draft.from || !draft.to} onClick={() => onChange({ ...value, blackouts: [...value.blackouts, draft] })}>
+              <Button type="button" variant="outline" size="sm" disabled={!draft.from || !draft.to} onClick={() => {
+                  onChange({ ...value, blackouts: [...value.blackouts, draft] })
+                  setAdded(draft)
+                }}>
                 <Plus aria-hidden />
                 {copy.addBlackout}
               </Button>

@@ -55,4 +55,19 @@ describe('unsaved input', () => {
     expect(losesInput(null, at)).toBe(true)
     vi.useRealTimers()
   })
+
+  it('keeps asking after a step that leaves the page where it is', () => {
+    let step = () => {}
+    clean = [setAsker((go) => (step = go)), registerUnsaved({})]
+    const other = vi.fn()
+    beforeLeaving(other, { inPlace: true })
+    step()
+    expect(other).toHaveBeenCalledOnce()
+    expect(losesInput(url('/dashboard'), at)).toBe(true)
+    beforeLeaving(other)
+    step()
+    expect(losesInput(url('/dashboard'), at)).toBe(false)
+    leave(() => {})
+    clean.pop()?.()
+  })
 })

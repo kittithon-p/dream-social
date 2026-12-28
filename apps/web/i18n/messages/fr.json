@@ -262,7 +262,8 @@
       "brandedTerms": "Politique de contenu de marque",
       "publicFrom": "Privée jusqu’au {date}, puis tout le monde peut voir la vidéo. Cette heure a été définie via l’API.",
       "removeTime": "Retirer cette heure",
-      "paidNeedsReview": "Possible seulement une fois que TikTok a examiné l’application, car une telle publication ne peut pas être privée."
+      "paidNeedsReview": "Possible seulement une fois que TikTok a examiné l’application, car une telle publication ne peut pas être privée.",
+      "audienceGone": "{account} ne propose plus cette audience. Choisissez à nouveau qui peut voir la publication."
     },
     "overrideNone": "La légende principale n'est pas envoyée ici : cela a été défini par l'API. Écrivez un texte ou revenez à la légende principale."
   },
@@ -1939,7 +1940,8 @@
       "disableBodyNoPassword": "Votre compte sera moins protégé. Confirmez avec un code à 6 chiffres de l’application.",
       "disabledToast": "Authentification à deux facteurs désactivée",
       "code": "Code à 6 chiffres",
-      "codesReplaced": "De nouveaux codes de récupération ont été créés ailleurs. Ceux affichés ici ne fonctionnent plus."
+      "codesReplaced": "De nouveaux codes de récupération ont été créés ailleurs. Ceux affichés ici ne fonctionnent plus.",
+      "codesUsed": "Tous les codes de récupération affichés ici ont été utilisés. Créez-en de nouveaux."
     },
     "sessions": {
       "title": "Appareils connectés",

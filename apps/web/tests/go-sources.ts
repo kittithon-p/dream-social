@@ -11,6 +11,8 @@ function goFiles(dir: string): string[] {
   })
 }
 
+export const goSource = (path: string): string => readFileSync(join(ROOT, path), 'utf8')
+
 /** The text of every Go source under internal, without the tests. */
 export function goSources(): string[] {
   return goFiles(join(ROOT, 'internal')).map((path) => readFileSync(path, 'utf8'))

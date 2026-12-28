@@ -262,7 +262,8 @@
       "brandedTerms": "Chính sách nội dung thương hiệu",
       "publicFrom": "Riêng tư đến {date}, sau đó mọi người đều xem được video. Thời gian này được đặt qua API.",
       "removeTime": "Xóa thời gian này",
-      "paidNeedsReview": "Chỉ chọn được sau khi TikTok đã xét duyệt ứng dụng, vì bài đăng như vậy không được để riêng tư."
+      "paidNeedsReview": "Chỉ chọn được sau khi TikTok đã xét duyệt ứng dụng, vì bài đăng như vậy không được để riêng tư.",
+      "audienceGone": "{account} không còn cung cấp nhóm người xem này. Hãy chọn lại ai có thể xem bài viết."
     },
     "overrideNone": "Chú thích chính không được gửi ở đây, do được đặt qua API. Hãy viết nội dung hoặc quay lại chú thích chính."
   },
@@ -1939,7 +1940,8 @@
       "disableBodyNoPassword": "Tài khoản sẽ kém an toàn hơn. Xác nhận bằng mã 6 chữ số trong ứng dụng.",
       "disabledToast": "Đã tắt xác thực hai yếu tố",
       "code": "Mã 6 chữ số",
-      "codesReplaced": "Mã khôi phục mới đã được tạo ở nơi khác. Các mã hiển thị ở đây trước đó không còn dùng được."
+      "codesReplaced": "Mã khôi phục mới đã được tạo ở nơi khác. Các mã hiển thị ở đây trước đó không còn dùng được.",
+      "codesUsed": "Tất cả mã khôi phục hiển thị ở đây đã được dùng hết. Hãy tạo mã mới."
     },
     "sessions": {
       "title": "Thiết bị đã đăng nhập",

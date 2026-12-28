@@ -1,6 +1,6 @@
 'use client'
 
-import { useIsMutating, useMutation, useQuery } from '@tanstack/react-query'
+import { useIsMutating, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { CalendarClock, Copy, Loader2, Plus, Save, Send, Zap } from 'lucide-react'
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
@@ -31,12 +31,13 @@ import { Input } from '@/components/ui/input'
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select'
 import { isApiError } from '@/lib/api/client'
 import { contentApi } from '@/lib/api/content-endpoints'
-import { postPreviewQuery, useCampaigns, useCapabilities, usePost, usePostApprovals, useSocialAccounts, whileBlocked } from '@/lib/api/content-hooks'
-import { CONTENT_KINDS, type ContentKind, type MediaAsset, type Post, type PostDetail, type PostVersion } from '@/lib/api/content-schemas'
+import { postPreviewQuery, tiktokCreatorQuery, useCampaigns, useCapabilities, usePost, usePostApprovals, useSocialAccounts, whileBlocked } from '@/lib/api/content-hooks'
+import { CONTENT_KINDS, type ContentKind, type MediaAsset, type Post, type PostDetail, type PostVersion, type SocialAccount } from '@/lib/api/content-schemas'
 import { unreadable } from '@/lib/api/query-state'
 import { contentIssues, isEngineUnavailable, isVersionConflict, ruleViolations, validationDetails } from '@/lib/composer/errors'
 import { buildContentInput, sendsNothing, commentStopsChoice, composerSignature, contentChanged, emptyComposerState, hasContent, stateFromDetail, targetProviders, withBrand, dropUnusableBrand, campaignIsGone, type ComposerMedia, type ComposerState } from '@/lib/composer/payload'
 import { normalizeHashtags } from '@/lib/composer/render'
+import { YOUTUBE_LEVELS, audienceGone } from '@/lib/composer/target-options'
 import { formatDateTime, isBuddhistEraInput } from '@/lib/datetime'
 import { errorHeadline, errorMessage } from '@/lib/errors'
 import { fieldText } from '@/lib/i18n/field-text'
@@ -121,6 +122,7 @@ function ComposerForm({ initialDetail, onCreated }: { initialDetail: PostDetail 
   const router = useRouter()
   const left = useLeft()
   const invalidate = useInvalidateContent()
+  const queryClient = useQueryClient()
   const activeBrands = brands.filter((brand) => brand.status === 'active')
 
   const [state, setState] = useState<ComposerState>(() => {
@@ -311,8 +313,25 @@ function ComposerForm({ initialDetail, onCreated }: { initialDetail: PostDetail 
     }
   }
 
+  const cleared = saved !== null && !dirty && isApprovedCurrent(saved.post)
+  // Only the platform knows which audiences it offers now, so the server cannot say this before the post is refused there.
+  const audienceProblems = (): Record<string, string> => {
+    if (readOnly) return {}
+    const offered = (account: SocialAccount) => {
+      if (account.provider === 'youtube') return YOUTUBE_LEVELS
+      const creator = account.provider === 'tiktok' ? queryClient.getQueryData(tiktokCreatorQuery(workspaceId, account.id).queryKey) : undefined
+      return creator?.reviewed ? creator.privacy_levels : null
+    }
+    const account = selectedAccounts.find((entry) => {
+      const levels = offered(entry)
+      return levels !== null && audienceGone(view.targetOptions[entry.id] ?? {}, levels)
+    })
+    return account ? { accountSettings: t(dict.composer.accountSettings.audienceGone, { account: account.display_name }) } : {}
+  }
   const validate = (forSubmit: boolean): boolean => {
-    const errors = composerProblems(view, forSubmit, dict, nothingToSend(view))
+    // An approved version was checked before; only what the platform offers may have changed since.
+    const checked = forSubmit && cleared ? {} : composerProblems(view, forSubmit, dict, nothingToSend(view))
+    const errors = forSubmit ? { ...audienceProblems(), ...checked } : checked
     setFieldErrors(errors)
     const ok = Object.keys(errors).length === 0
     if (!ok) setRefused((count) => count + 1)
@@ -429,16 +448,15 @@ function ComposerForm({ initialDetail, onCreated }: { initialDetail: PostDetail 
     else submit.mutate()
   }
 
-  const cleared = saved !== null && !dirty && isApprovedCurrent(saved.post)
   // Saving takes the present time away before the post is published or gets a new one. A post at a reviewer has none.
   const asksFirst = givesUpApproval && status !== 'PENDING_REVIEW'
   const doPublish = () => {
-    if (!cleared && !validate(true)) return
+    if (!validate(true)) return
     if (asksFirst) setConfirm('publish-reset')
     else goOn.mutate('publish')
   }
   const doSchedule = () => {
-    if (!cleared && !validate(true)) return
+    if (!validate(true)) return
     if (asksFirst) setConfirm('schedule-reset')
     else goOn.mutate('schedule')
   }
@@ -498,7 +516,7 @@ function ComposerForm({ initialDetail, onCreated }: { initialDetail: PostDetail 
   const fieldError = (key: string) => fieldErrors[key] ?? Object.entries(fieldErrors).find(([k]) => k.startsWith(`${key}.`))?.[1]
   const accountsError = fieldError('accountIds') ?? fieldError('targets')
   const unmatched = Object.entries(fieldErrors).filter(
-    ([key]) => !['caption', 'link_url', 'linkUrl', 'targets', 'accountIds', 'brand_id', 'brandId', 'title', 'media', 'expires_at', 'campaign_id'].some((known) => key === known || key.startsWith(`${known}.`)),
+    ([key]) => !['caption', 'link_url', 'linkUrl', 'targets', 'accountIds', 'brand_id', 'brandId', 'title', 'media', 'expires_at', 'campaign_id', 'accountSettings'].some((known) => key === known || key.startsWith(`${known}.`)),
   )
 
   return (
