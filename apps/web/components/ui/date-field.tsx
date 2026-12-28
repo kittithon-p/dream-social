@@ -255,6 +255,7 @@ export function MonthField({ value, onChange }: { value: string; onChange: (valu
   const names = useMemo(() => fieldNames(locale), [locale])
   const [year, month] = [Number(value.slice(0, 4)), Number(value.slice(5, 7))]
   const set = (y: number, m: number) => onChange(monthValue(y, m))
+  const thisMonth = today.slice(0, 7)
   const lists = [
     <NativeSelect key="month" aria-label={names.word('month')} value={month} onChange={(event) => set(year, Number(event.target.value))}>
       {names.months.map((name, index) => (
@@ -267,7 +268,14 @@ export function MonthField({ value, onChange }: { value: string; onChange: (valu
   ]
   return (
     <div className="grid gap-1.5">
-      <div className="flex flex-wrap gap-2">{names.yearFirst ? lists.reverse() : lists}</div>
+      <div className="flex flex-wrap items-center gap-2">
+        {names.yearFirst ? lists.reverse() : lists}
+        {value === thisMonth ? null : (
+          <Button type="button" variant="ghost" size="sm" onClick={() => onChange(thisMonth)}>
+            {asHeading(names.thisMonth, locale)}
+          </Button>
+        )}
+      </div>
       <DateEraHint value={value} style="month-year" />
     </div>
   )

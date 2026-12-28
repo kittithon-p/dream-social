@@ -2,7 +2,12 @@ package compose
 
 import (
 	"bytes"
+	"maps"
 	"net/url"
+	"os"
+	"path/filepath"
+	"regexp"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -212,6 +217,69 @@ func TestTheSettingsOfAnAccountAreShown(t *testing.T) {
 			got, there := r.Options["scheduled_publish_time"]
 			if got != c.want || there != (c.want != nil) || (provider == social.YouTube && (r.Options["privacy_level"] == "private") != there) {
 				t.Errorf("%s at %v = %+v", provider, c.given, r.Options)
+			}
+		}
+	}
+}
+
+// Whoever publishes reads these settings first: one that the platform is not told must not be among them.
+func TestOnlySettingsThatAreSentAreShown(t *testing.T) {
+	all := map[string]any{"scheduled_publish_time": "2027-01-15T08:00:00Z", "title": "Mine", "visibility": "private", "privacy_level": "private", "allow_duet": true, "unknown": 1}
+	for _, c := range []struct {
+		provider, format string
+		kinds            []string
+		want             string
+	}{
+		{social.X, "feed", nil, ""},
+		{social.Facebook, "feed", nil, "scheduled_publish_time"},
+		{social.Facebook, "feed", []string{"image"}, ""},
+		{social.Facebook, "feed", []string{"image", "image"}, "scheduled_publish_time"},
+		{social.Facebook, "feed", []string{"video"}, "title"},
+		{social.Facebook, "reel", []string{"video"}, "scheduled_publish_time"},
+		{social.Facebook, "story", []string{"video"}, ""},
+		{social.TikTok, "feed", []string{"image"}, "privacy_level title"},
+		{social.TikTok, "video", []string{"video"}, "allow_duet privacy_level"},
+		{social.Mastodon, "feed", nil, "visibility"},
+		{"unheard_of", "feed", nil, ""},
+	} {
+		content := Content{Caption: "Hello"}
+		for i, kind := range c.kinds {
+			content.Media = append(content.Media, Media{AssetID: uuid.New(), Kind: kind, Position: i})
+		}
+		r := RenderTarget(content, Target{Provider: c.provider, Format: c.format, Options: all}, "")
+		if got := strings.Join(slices.Sorted(maps.Keys(r.Options)), " "); got != c.want {
+			t.Errorf("%s %s %v = %q, want %q", c.provider, c.format, c.kinds, got, c.want)
+		}
+	}
+}
+
+// An adapter that learns a new setting has to be named here too, or nobody sees the setting before publishing.
+func TestAdapterSettingsMatchTheAdapters(t *testing.T) {
+	read := regexp.MustCompile(`Options(?:, |\[)"([a-z_]+)"`)
+	for provider, settings := range adapterSettings {
+		dir := filepath.Join("..", "..", "social", strings.ReplaceAll(provider, "_", ""))
+		files, err := filepath.Glob(filepath.Join(dir, "*.go"))
+		if err != nil || len(files) == 0 {
+			t.Fatalf("%s: no adapter in %s (%v)", provider, dir, err)
+		}
+		var source strings.Builder
+		for _, file := range files {
+			if !strings.HasSuffix(file, "_test.go") {
+				b, err := os.ReadFile(file)
+				if err != nil {
+					t.Fatal(err)
+				}
+				source.Write(b)
+			}
+		}
+		for _, m := range read.FindAllStringSubmatch(source.String(), -1) {
+			if _, ok := settings[m[1]]; !ok {
+				t.Errorf("%s reads %s, which is not in adapterSettings", provider, m[1])
+			}
+		}
+		for name := range settings {
+			if !strings.Contains(source.String(), `"`+name+`"`) {
+				t.Errorf("%s does not read %s", provider, name)
 			}
 		}
 	}

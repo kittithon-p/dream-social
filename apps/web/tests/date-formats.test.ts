@@ -64,6 +64,7 @@ describe.each(LOCALES)('dates in %s', (locale) => {
     const names = fieldNames(locale)
     expect(new Set(names.months).size).toBe(12)
     expect(names.year(2026)).toBe('2026')
+    expect(names.thisMonth).not.toMatch(/\d/) // words, not "in 0 months"
     expect(formatFieldDate('2026-12-28', locale)).toContain('2026')
   })
 })

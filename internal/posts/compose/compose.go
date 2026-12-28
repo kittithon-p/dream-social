@@ -329,15 +329,36 @@ type Rendered struct {
 	HashtagCount    int       `json:"hashtag_count"`
 	MediaIDs        []string  `json:"media_ids"`
 	Issues          []Issue   `json:"issues"`
-	// Options are the platform settings that decide what people see besides the text, with the defaults of the adapter.
+	// Options are the platform settings the adapter reads for this post, with its defaults.
 	Options map[string]any `json:"options"`
 }
 
+// adapterSettings names the settings each adapter reads and the capabilities it reads them for ("" is every one).
+// Anything else a target carries never reaches the platform, so nobody may be told that it does: a post with a time
+// for later goes out at once where the adapter passes over the time. The test compares the names with the adapters.
+var adapterSettings = map[string]map[string]string{
+	social.Facebook:       {"scheduled_publish_time": "text carousel reels_short", "title": "video"},
+	social.Instagram:      {"share_to_feed": "video reels_short", "cover_url": "video reels_short"},
+	social.Threads:        {"topic_tag": "", "reply_control": ""},
+	social.X:              {},
+	social.TikTok:         {"privacy_level": "", "allow_comment": "", "brand_content": "", "brand_organic": "", "title": "image carousel", "allow_duet": "video reels_short", "allow_stitch": "video reels_short"},
+	social.YouTube:        {"title": "", "privacy_level": "", "scheduled_publish_time": "", "made_for_kids": "", "synthetic_media": "", "paid_promotion": "", "tags": "", "category_id": ""},
+	social.LinkedIn:       {"title": "video"},
+	social.Pinterest:      {"board_id": "", "title": "", "cover_image_url": "video reels_short"},
+	social.LineOA:         {"notification_disabled": "", "preview_image_url": "image video carousel"},
+	social.GoogleBusiness: {"language_code": "", "cta_type": "", "cta_url": "", "scheduled_publish_time": ""},
+	social.Bluesky:        {"langs": ""},
+	social.Mastodon:       {"visibility": "", "language": "", "spoiler_text": "", "sensitive": ""},
+	social.Mock:           {"mock": ""},
+}
+
 // sentOptions returns the settings of a target the way its adapter reads them.
-func sentOptions(t Target, caption string) map[string]any {
+func sentOptions(t Target, caption, capability string) map[string]any {
 	out := map[string]any{}
 	for k, v := range t.Options {
-		out[k] = v
+		if only, read := adapterSettings[t.Provider][k]; read && (only == "" || slices.Contains(strings.Fields(only), capability)) {
+			out[k] = v
+		}
 	}
 	// The adapters take RFC 3339 and unix seconds, and pass over anything else.
 	at, planned := adapterkit.OptTime(out, "scheduled_publish_time")
@@ -443,14 +464,16 @@ func RenderTarget(c Content, t Target, campaignUTM string) Rendered {
 			caption += r.LinkURL
 		}
 	}
-	r.Caption, r.FirstComment, r.Options = caption, first, sentOptions(t, caption)
+	r.Caption, r.FirstComment = caption, first
 	r.HashtagCount = len(hashtagRe.FindAllString(caption, -1))
 	lim := limitFor(t.Provider, t.Format)
 	r.CharLimit, r.CountMethod = lim.max, lim.method
 	r.CharCount = lim.count(caption)
+	var kinds []string
 	for _, m := range c.MediaFor(t.SocialAccountID) {
-		r.MediaIDs = append(r.MediaIDs, m.AssetID.String())
+		r.MediaIDs, kinds = append(r.MediaIDs, m.AssetID.String()), append(kinds, m.Kind)
 	}
+	r.Options = sentOptions(t, caption, social.FormatCapability(t.Format, kinds))
 	return r
 }
 

@@ -75,17 +75,18 @@ function Settings({ target }: { target: RenderedTarget }) {
   const { dict, locale } = useI18n()
   const timeZone = useViewerTimeZone()
   const copy = dict.composer.sentSettings
-  const names: Record<string, string> = { title: copy.title, privacy_level: copy.visibility, visibility: copy.visibility, scheduled_publish_time: copy.visibleFrom }
-  const levels: Record<string, string> = copy.levels
+  // Both come from the API as they were typed, so they are looked up in maps: an object also answers to names like "constructor".
+  const names = new Map([['title', copy.title], ['privacy_level', copy.visibility], ['visibility', copy.visibility], ['scheduled_publish_time', copy.visibleFrom]])
+  const levels = new Map(Object.entries(copy.levels))
   const settings = sentSettings(target)
   if (settings.length === 0) return null
   return (
     <dl className="grid gap-1 text-xs">
       {settings.map(([name, value]) => (
         <div key={name} className="flex flex-wrap gap-x-1.5">
-          <dt className="text-muted-foreground">{names[name] ?? <code dir="ltr">{name}</code>}:</dt>
+          <dt className="text-muted-foreground">{names.get(name) ?? <code dir="ltr">{name}</code>}:</dt>
           <dd className="min-w-0 break-words" dir="auto">
-            {name === 'privacy_level' || name === 'visibility' ? (levels[value] ?? value) : name === 'scheduled_publish_time' ? formatDateTime(value, { locale, timeZone }) : value}
+            {name === 'privacy_level' || name === 'visibility' ? (levels.get(value) ?? value) : name === 'scheduled_publish_time' ? formatDateTime(value, { locale, timeZone }) : value}
           </dd>
         </div>
       ))}

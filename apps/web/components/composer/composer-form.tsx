@@ -35,7 +35,7 @@ import { postPreviewQuery, useCampaigns, useCapabilities, usePost, usePostApprov
 import { CONTENT_KINDS, type ContentKind, type MediaAsset, type Post, type PostDetail, type PostVersion } from '@/lib/api/content-schemas'
 import { unreadable } from '@/lib/api/query-state'
 import { contentIssues, isEngineUnavailable, isVersionConflict, ruleViolations, validationDetails } from '@/lib/composer/errors'
-import { buildContentInput, commentStopsChoice, composerSignature, contentChanged, emptyComposerState, hasContent, stateFromDetail, targetProviders, withBrand, dropUnusableBrand, campaignIsGone, type ComposerMedia, type ComposerState } from '@/lib/composer/payload'
+import { buildContentInput, sendsNothing, commentStopsChoice, composerSignature, contentChanged, emptyComposerState, hasContent, stateFromDetail, targetProviders, withBrand, dropUnusableBrand, campaignIsGone, type ComposerMedia, type ComposerState } from '@/lib/composer/payload'
 import { normalizeHashtags } from '@/lib/composer/render'
 import { formatDateTime, isBuddhistEraInput } from '@/lib/datetime'
 import { errorMessage } from '@/lib/errors'
@@ -231,6 +231,7 @@ function ComposerForm({ initialDetail, onCreated }: { initialDetail: PostDetail 
     return true
   }
 
+  const nothingToSend = (state: ComposerState) => sendsNothing(state, { accounts: [...accounts, ...(saved ? targetProviders(saved.version) : [])], timeZone, base: saved })
   const save = useMutation({
     // The first save fixes the brand, also one that only followed the top of the page.
     onMutate: ({ snapshot, base }: SaveVars) => {
@@ -254,7 +255,7 @@ function ComposerForm({ initialDetail, onCreated }: { initialDetail: PostDetail 
     onSuccess: async (result, vars) => {
       setSaved({ post: result.post, version: result.version, signature: composerSignature(vars.snapshot), savedAt: new Date().toISOString() })
       // Autosave runs a moment after a refused submit: what it did not answer stays on the page.
-      setFieldErrors((current) => (vars.silent ? unansweredProblems(current, vars.snapshot, dict) : {}))
+      setFieldErrors((current) => (vars.silent ? unansweredProblems(current, vars.snapshot, dict, nothingToSend(vars.snapshot)) : {}))
       setConflict(null)
       if (result.created) {
         onCreated(result.post.id)
@@ -278,7 +279,7 @@ function ComposerForm({ initialDetail, onCreated }: { initialDetail: PostDetail 
     onError: (error, vars) => {
       if (askAboutConflict(error)) return
       const details = Object.fromEntries(Object.entries(validationDetails(error)).map(([field, message]) => [field, fieldText(message, dict)]))
-      if (Object.keys(details).length > 0) setFieldErrors((current) => ({ ...(vars.silent ? unansweredProblems(current, vars.snapshot, dict) : {}), ...details }))
+      if (Object.keys(details).length > 0) setFieldErrors((current) => ({ ...(vars.silent ? unansweredProblems(current, vars.snapshot, dict, nothingToSend(vars.snapshot)) : {}), ...details }))
       if (details.campaign_id) void campaigns.refetch()
       if (!vars.silent) {
         toast.error(errorMessage(error, dict))
@@ -308,7 +309,7 @@ function ComposerForm({ initialDetail, onCreated }: { initialDetail: PostDetail 
   }
 
   const validate = (forSubmit: boolean): boolean => {
-    const errors = composerProblems(view, forSubmit, dict)
+    const errors = composerProblems(view, forSubmit, dict, nothingToSend(view))
     setFieldErrors(errors)
     const ok = Object.keys(errors).length === 0
     if (!ok) setRefused((count) => count + 1)

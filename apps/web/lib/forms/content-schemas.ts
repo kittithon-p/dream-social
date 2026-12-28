@@ -30,19 +30,19 @@ export const createSubmitSchema = (dict: Dictionary) =>
 
 type Composed = z.input<ReturnType<typeof createComposerSchema>> & { expiresAt: string }
 
-/** What is wrong with a post, by field. Sending it for approval asks for more than saving a draft. */
-export function composerProblems(state: Composed, forSubmit: boolean, dict: Dictionary): Record<string, string> {
+/** What is wrong with a post, by field. Sending it on asks for more than saving a draft (`nothingToSend`: see sendsNothing). */
+export function composerProblems(state: Composed, forSubmit: boolean, dict: Dictionary, nothingToSend: boolean): Record<string, string> {
   const errors: Record<string, string> = {}
   const parsed = (forSubmit ? createSubmitSchema(dict) : createComposerSchema(dict)).safeParse(state)
   if (!parsed.success) for (const issue of parsed.error.issues) errors[String(issue.path[0] ?? 'form')] ??= issue.message
-  if (forSubmit && !state.caption.trim() && state.media.length === 0) errors.caption ??= dict.composer.validation.captionRequired
+  if (forSubmit && nothingToSend) errors.caption ??= dict.composer.validation.captionRequired
   if (isBuddhistEraInput(state.expiresAt)) errors.expires_at = dict.dates.buddhistYear
   return errors
 }
 
 /** The shown errors that a save has not answered: a draft may be saved without accounts, yet it cannot be sent without them. */
-export function unansweredProblems(shown: Readonly<Record<string, string>>, state: Composed, dict: Dictionary): Record<string, string> {
-  return Object.fromEntries(Object.entries(composerProblems(state, true, dict)).filter(([key]) => key in shown))
+export function unansweredProblems(shown: Readonly<Record<string, string>>, state: Composed, dict: Dictionary, nothingToSend: boolean): Record<string, string> {
+  return Object.fromEntries(Object.entries(composerProblems(state, true, dict, nothingToSend)).filter(([key]) => key in shown))
 }
 
 export const createCampaignSchema = (dict: Dictionary) =>

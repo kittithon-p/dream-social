@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { capabilityMatrixSchema } from '@/lib/api/content-schemas'
 import { thDict } from './dicts'
 import { accountGate, canConnectProvider, capabilityGate, formatCapability, formatFor, groupByProvider, withoutFirstComment } from '@/lib/composer/capabilities'
-import { commentStopsChoice, emptyComposerState, firstCommentFor, templateReplaces } from '@/lib/composer/payload'
+import { commentStopsChoice, emptyComposerState, firstCommentFor, sendsNothing, templateReplaces, type ComposerState, type SavedContent } from '@/lib/composer/payload'
 import { composerProblems, unansweredProblems } from '@/lib/forms/content-schemas'
 
 const matrix = capabilityMatrixSchema.parse({
@@ -98,21 +98,59 @@ describe('using a template', () => {
   })
 })
 
+const nothing = (state: ComposerState, base: SavedContent | null = null) =>
+  sendsNothing(state, { accounts: [{ id: 'fb', provider: 'facebook' }, { id: 'x', provider: 'x' }, { id: 'ig', provider: 'instagram' }], timeZone: 'Asia/Bangkok', base })
+
+describe('whether an account would get nothing', () => {
+  const state = emptyComposerState('b')
+  const picture = { assetId: 'm', altText: '', kind: 'image', status: 'ready', url: null, thumbnailUrl: null, name: '' }
+
+  it('takes a text for the platform or for the account as well as the main one', () => {
+    expect(nothing({ ...state, accountIds: ['fb'] })).toBe(true)
+    expect(nothing({ ...state, accountIds: ['fb'], caption: 'Hi' })).toBe(false)
+    expect(nothing({ ...state, accountIds: ['fb'], overrides: { facebook: { caption: 'Hi' } } })).toBe(false)
+    expect(nothing({ ...state, accountIds: ['fb'], overrides: { facebook: { caption: '  ' } } })).toBe(true)
+    expect(nothing({ ...state, accountIds: ['fb'], targetOverrides: { fb: { caption: 'Hi' } } })).toBe(false)
+    expect(nothing({ ...state, accountIds: ['fb'], media: [picture] })).toBe(false)
+  })
+
+  it('asks for something for every account', () => {
+    expect(nothing({ ...state, accountIds: ['fb', 'x'], overrides: { facebook: { caption: 'Hi' } } })).toBe(true)
+    expect(nothing({ ...state, accountIds: ['fb', 'x'], overrides: { facebook: { caption: 'Hi' }, x: { caption: 'Hi' } } })).toBe(false)
+  })
+
+  it('counts a link only where it goes out', () => {
+    const link = { ...state, linkUrl: 'https://example.com/a' }
+    expect([['fb'], ['x'], ['ig']].map((accountIds) => nothing({ ...link, accountIds }))).toEqual([false, false, true])
+  })
+
+  it('knows the pictures the API gave to one account', () => {
+    const base = { post: {}, version: { media: [{ media_asset_id: 'm', target_social_account_id: 'fb', alt_text: '', position: 0, kind: 'image', status: 'ready', url: null, crop: {} }] } } as unknown as SavedContent
+    expect(nothing({ ...state, accountIds: ['fb'] }, base)).toBe(false)
+    expect(nothing({ ...state, accountIds: ['fb', 'x'] }, base)).toBe(true)
+  })
+
+  it('looks at the main text while no account is chosen', () => {
+    expect(nothing(state)).toBe(true)
+    expect(nothing({ ...state, caption: 'Hi' })).toBe(false)
+  })
+})
+
 describe('what a refused submit shows', () => {
   const state = { ...emptyComposerState('b'), caption: 'Hello' }
 
   it('asks for an account only when the post is sent for approval', () => {
-    expect(composerProblems(state, false, thDict)).toEqual({})
-    expect(composerProblems(state, true, thDict)).toEqual({ accountIds: thDict.composer.validation.accountsRequired })
-    expect(Object.keys(composerProblems({ ...state, caption: ' ' }, true, thDict)).sort()).toEqual(['accountIds', 'caption'])
+    expect(composerProblems(state, false, thDict, nothing(state))).toEqual({})
+    expect(composerProblems(state, true, thDict, nothing(state))).toEqual({ accountIds: thDict.composer.validation.accountsRequired })
+    expect(Object.keys(composerProblems({ ...state, caption: ' ' }, true, thDict, nothing({ ...state, caption: ' ' }))).sort()).toEqual(['accountIds', 'caption'])
   })
 
   it('keeps the message through an autosave until an account is chosen', () => {
-    const shown = composerProblems(state, true, thDict)
-    expect(unansweredProblems(shown, state, thDict)).toEqual(shown)
-    expect(unansweredProblems(shown, { ...state, accountIds: ['a'] }, thDict)).toEqual({})
-    expect(unansweredProblems({}, state, thDict)).toEqual({}) // an autosave never brings up a new one
-    expect(unansweredProblems({ targets: 'old' }, state, thDict)).toEqual({})
+    const shown = composerProblems(state, true, thDict, nothing(state))
+    expect(unansweredProblems(shown, state, thDict, nothing(state))).toEqual(shown)
+    expect(unansweredProblems(shown, { ...state, accountIds: ['a'] }, thDict, nothing({ ...state, accountIds: ['a'] }))).toEqual({})
+    expect(unansweredProblems({}, state, thDict, nothing(state))).toEqual({}) // an autosave never brings up a new one
+    expect(unansweredProblems({ targets: 'old' }, state, thDict, nothing(state))).toEqual({})
   })
 })
 

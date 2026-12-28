@@ -83,12 +83,14 @@ export function fieldNames(locale: AppLocale) {
   const parts = new Intl.DateTimeFormat(intl, { month: 'long', year: 'numeric', timeZone: 'UTC' }).formatToParts(utc('2026-01-15')).map((part) => part.type)
   const clock = new Intl.DateTimeFormat(intl, DATE_TIME_STYLES.time).formatToParts(utc('2026-01-15'))
   const words = new Intl.DisplayNames(intl, { type: 'dateTimeField' })
+  const relative = new Intl.RelativeTimeFormat(intl, { numeric: 'auto' })
   return {
     months: Array.from({ length: 12 }, (_, index) => month.format(new Date(Date.UTC(2026, index, 15)))),
     // Without the era or the 年 that some languages add.
     year: (value: number) => year.formatToParts(utcDay(value, 5, 15)).find((part) => part.type === 'year')?.value ?? String(value),
     yearFirst: parts.indexOf('year') < parts.indexOf('month'),
     timeSeparator: clock.find((part) => part.type === 'literal')?.value ?? ':',
+    thisMonth: relative.format(0, 'month'),
     word: (field: 'year' | 'month' | 'hour' | 'minute') => words.of(field) ?? field,
   }
 }

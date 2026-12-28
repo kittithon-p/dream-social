@@ -2,7 +2,7 @@ import type { PostContentInput, PostMediaInput, PostTargetInput } from '@/lib/ap
 import type { ContentKind, PostDetail, SocialAccount, VersionMedia } from '@/lib/api/content-schemas'
 
 import { formatFor } from './capabilities'
-import { compactOverrides, normalizeHashtags, UTM_KEYS, type OverrideText, type Utm } from './render'
+import { compactOverrides, normalizeHashtags, renderForProvider, UTM_KEYS, type OverrideText, type Utm } from './render'
 import { localDateTimeInputToUtc, utcToLocalDateTimeInput } from './schedule'
 
 /** Composer state ⇄ PostContentInput conversion (the body of POST/PATCH /posts and POST /posts/preview). */
@@ -149,6 +149,23 @@ export function buildContentInput(state: ComposerState, options: BuildOptions): 
   if (options.mode === 'update' && options.lockVersion !== undefined) body.lock_version = options.lockVersion
   if (options.mode === 'update' && base && was && !options.overwrite && sameMedia(state, was, base.version.media)) delete body.media
   return body
+}
+
+/**
+ * Whether a chosen account would get nothing at all. Each counts by itself: a text for one platform, or a picture the API
+ * gave to one account, is enough for that one. Only Facebook takes a link without a text.
+ */
+export function sendsNothing(state: ComposerState, options: Omit<BuildOptions, 'mode'>): boolean {
+  if (state.accountIds.length === 0) return !state.caption.trim() && state.media.length === 0
+  const providerOf = new Map(options.accounts.map((account) => [account.id, account.provider]))
+  const media = mediaInput(state, options.base?.version.media ?? [])
+  return state.accountIds.some((id) => {
+    const provider = providerOf.get(id) ?? ''
+    const own = state.targetOverrides[id]?.caption
+    const text = renderForProvider({ ...state, caption: own ?? state.caption, overrides: own ? {} : state.overrides }, provider, '')
+    const pictures = media.some((item) => !item.target_social_account_id || item.target_social_account_id === id)
+    return !text.caption && !pictures && !(provider === 'facebook' && text.linkUrl)
+  })
 }
 
 /** The chosen campaign was deleted meanwhile: the server refuses the post until the writer chooses again. */
