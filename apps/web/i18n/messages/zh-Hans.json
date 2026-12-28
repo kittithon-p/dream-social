@@ -789,7 +789,6 @@
   },
   "dates": {
     "buddhistYear": "此字段使用公历年份（例如 2026），不是佛历年份。",
-    "eraHint": "公历年份：{date}",
     "placeholder": "选择日期",
     "previousMonth": "上个月",
     "nextMonth": "下个月",

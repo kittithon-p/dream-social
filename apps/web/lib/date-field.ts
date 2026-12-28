@@ -1,24 +1,14 @@
-import { formatPlainDate, monthDays, utcDay, type DateTimeStyle } from '@/lib/datetime'
+import { monthDays, utcDay } from '@/lib/datetime'
 import { intlLocale, type AppLocale } from '@/lib/i18n'
 import { DATE_TIME_STYLES } from '@/lib/i18n/date-styles'
 
 /**
- * What a date field shows. Its value is always a Gregorian ISO string (YYYY-MM-DD), whatever the reader sees.
+ * What a date field shows. Its value is always a Gregorian ISO string (YYYY-MM-DD); the reader sees the years of the
+ * language, as on every other page (พ.ศ. in Thai).
  */
-
-/** Date fields show Gregorian years in every language; in Thai a hint under the field gives the same day in พ.ศ. */
-export function fieldIntl(locale: AppLocale): string {
-  return new Intl.Locale(intlLocale(locale), { calendar: 'gregory' }).toString()
-}
 
 const utc = (day: string) => new Date(`${day}T00:00:00Z`)
 const iso = (date: Date) => date.toISOString().slice(0, 10)
-const isDay = (value: string) => /^\d{4}-\d{2}-\d{2}$/.test(value) && !Number.isNaN(utc(value).getTime())
-
-export function formatFieldDate(value: string, locale: AppLocale, style: DateTimeStyle = 'date'): string {
-  if (!isDay(value)) return formatPlainDate(value, locale, style)
-  return new Intl.DateTimeFormat(fieldIntl(locale), { ...DATE_TIME_STYLES[style], timeZone: 'UTC' }).format(utc(value))
-}
 
 /** A date is written with four digits for the year: the first and the last of them are where the calendar ends. */
 export const FIRST_YEAR = 1
@@ -77,7 +67,7 @@ export function dayForKey(day: string, key: string, options: { rtl: boolean; shi
 
 /** Names for the month and year lists, in the order the language writes them, and for the parts of a time. */
 export function fieldNames(locale: AppLocale) {
-  const intl = fieldIntl(locale)
+  const intl = intlLocale(locale)
   const month = new Intl.DateTimeFormat(intl, { month: 'long', timeZone: 'UTC' })
   const year = new Intl.DateTimeFormat(intl, { year: 'numeric', timeZone: 'UTC' })
   const parts = new Intl.DateTimeFormat(intl, { month: 'long', year: 'numeric', timeZone: 'UTC' }).formatToParts(utc('2026-01-15')).map((part) => part.type)
@@ -86,7 +76,7 @@ export function fieldNames(locale: AppLocale) {
   const relative = new Intl.RelativeTimeFormat(intl, { numeric: 'auto' })
   return {
     months: Array.from({ length: 12 }, (_, index) => month.format(new Date(Date.UTC(2026, index, 15)))),
-    // Without the era or the 年 that some languages add.
+    // Takes the Gregorian year of the value. Without the era or the 年 that some languages add.
     year: (value: number) => year.formatToParts(utcDay(value, 5, 15)).find((part) => part.type === 'year')?.value ?? String(value),
     yearFirst: parts.indexOf('year') < parts.indexOf('month'),
     timeSeparator: clock.find((part) => part.type === 'literal')?.value ?? ':',

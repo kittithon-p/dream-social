@@ -118,7 +118,7 @@
 | - | - | - | - |
 | NFR-I18N-01 | ภาษาไทยเป็นหลัก ภาษาอังกฤษเป็นรอง | ข้อความ UI ทั้งหมดผ่าน message catalog (`th`, `en`), ค่าเริ่มต้น `th` ที่ระดับ user/workspace/brand; อีเมลตาม locale ผู้ใช้ | ✅ backend locale + อีเมลไทย (`TestRenderEncodesThaiSubject`, `TestPasswordResetFlow`) · ⏳ web |
 | NFR-I18N-02 | IANA timezones | เก็บ UTC, แสดงตาม `users.timezone` (ค่าเริ่มต้น `Asia/Bangkok`) และ timezone ของแบรนด์; ตัวเลือก timezone เป็นรายการ IANA | ✅ schema · ⏳ UI |
-| NFR-I18N-03 | รูปแบบวันที่/เวลา | ภาษาไทย: `21 ธ.ค. 2026 09:00 น.` (ค.ศ.) เป็นค่าเริ่มต้น; ตัวเลือกแสดง **พุทธศักราช** (`21 ธ.ค. 2569`) ต่อผู้ใช้ (รอเจ้าของตัดสิน PRD Q16); API ใช้ ISO 8601/RFC 3339 เสมอ ไม่ใช้ พ.ศ. ใน API | ⏳ |
+| NFR-I18N-03 | รูปแบบวันที่/เวลา | ภาษาไทย: `21 ธ.ค. 2569 09:00` (**พุทธศักราช**) ทุกจุด รวมช่องเลือกวันที่ (PRD Q16 ตัดสินแล้ว); ภาษาอื่นแสดง ค.ศ. ตามรูปแบบของภาษานั้น; API ใช้ ISO 8601/RFC 3339 เสมอ ไม่ใช้ พ.ศ. ใน API | ✅ |
 | NFR-I18N-04 | ปีการศึกษา/ปี TCAS | ฟิลด์ `tcas_year` ระบุชัดว่าเป็น พ.ศ. (เช่น TCAS70 = 2570) และแสดงตามรูปแบบที่คนไทยคุ้นเคย | ⏳ Phase 5 |
 | NFR-I18N-05 | สกุลเงิน | THB เป็นค่าเริ่มต้น (`workspaces.currency`), ค่าใช้จ่ายจาก provider ที่เป็น USD แสดงทั้ง USD และ THB พร้อมอัตราที่ใช้และวันที่ | ✅ column · ⏳ cost UI |
 | NFR-I18N-06 | ข้อความภาษาไทยในแพลตฟอร์ม | character counter และ facet offset ต้องถูกต้องกับสระ/วรรณยุกต์ไทย (grapheme vs UTF-8 bytes vs UTF-16) มี unit test | ⏳ Phase 2-3 |

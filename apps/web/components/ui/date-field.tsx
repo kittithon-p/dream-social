@@ -4,14 +4,13 @@ import { CalendarDays, ChevronLeft, ChevronRight } from 'lucide-react'
 import { useEffect, useId, useImperativeHandle, useMemo, useRef, useState } from 'react'
 
 import { useViewerTimeZone } from '@/components/app/app-context'
-import { DateEraHint } from '@/components/common/date-era-hint'
 import { useI18n } from '@/components/providers/i18n-provider'
 import { Button } from '@/components/ui/button'
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { useFieldError } from '@/components/ui/use-field-error'
-import { addMonths, dayForKey, fieldNames, FIRST_YEAR, formatFieldDate, LAST_YEAR, monthValue, monthWeeks } from '@/lib/date-field'
-import { asHeading, weekdayHeads, zonedDateParts } from '@/lib/datetime'
+import { addMonths, dayForKey, fieldNames, FIRST_YEAR, LAST_YEAR, monthValue, monthWeeks } from '@/lib/date-field'
+import { asHeading, formatPlainDate, weekdayHeads, zonedDateParts } from '@/lib/datetime'
 import { firstDayOfWeek } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
 
@@ -47,7 +46,6 @@ export function DateField({ className, ...props }: DateFieldProps) {
   return (
     <div className={cn('grid min-w-0 gap-1.5', className)}>
       <DateBox {...props} />
-      <DateEraHint value={props.value} />
     </div>
   )
 }
@@ -84,7 +82,7 @@ function DateBox({ id, value, onChange, required, timeZone, ref, ...aria }: Omit
             aria-invalid={problem ? true : aria['aria-invalid']}
             aria-describedby={problem ? field.attributes['aria-describedby'] : aria['aria-describedby']}
           >
-            <bdi className={cn('truncate', !value && 'text-muted-foreground')}>{value ? formatFieldDate(value, locale) : dict.dates.placeholder}</bdi>
+            <bdi className={cn('truncate', !value && 'text-muted-foreground')}>{value ? formatPlainDate(value, locale) : dict.dates.placeholder}</bdi>
             <CalendarDays className="size-4 shrink-0 text-muted-foreground" aria-hidden />
           </button>
         </PopoverTrigger>
@@ -168,7 +166,7 @@ function Month({ value, today, onPick, onClear }: { value: string; today: string
       </div>
       <table
         role="grid"
-        aria-label={asHeading(formatFieldDate(cursor, locale, 'month-year'), locale)}
+        aria-label={asHeading(formatPlainDate(cursor, locale, 'month-year'), locale)}
         className="w-full table-fixed text-center text-sm"
         onKeyDown={(event) => {
           const next = dayForKey(cursor, event.key, { rtl: dir === 'rtl', shift: event.shiftKey, firstDay })
@@ -197,7 +195,7 @@ function Month({ value, today, onPick, onClear }: { value: string; today: string
                       ref={day === cursor ? current : undefined}
                       type="button"
                       tabIndex={day === cursor ? 0 : -1}
-                      aria-label={formatFieldDate(day, locale, 'weekday-date')}
+                      aria-label={formatPlainDate(day, locale, 'weekday-date')}
                       aria-current={day === today ? 'date' : undefined}
                       data-day={day}
                       data-choice
@@ -267,16 +265,13 @@ export function MonthField({ value, onChange }: { value: string; onChange: (valu
     <YearSelect key="year" value={year} today={today} onChange={(next) => set(next, month)} />,
   ]
   return (
-    <div className="grid gap-1.5">
-      <div className="flex flex-wrap items-center gap-2">
-        {names.yearFirst ? lists.reverse() : lists}
-        {value === thisMonth ? null : (
-          <Button type="button" variant="ghost" size="sm" onClick={() => onChange(thisMonth)}>
-            {asHeading(names.thisMonth, locale)}
-          </Button>
-        )}
-      </div>
-      <DateEraHint value={value} style="month-year" />
+    <div className="flex flex-wrap items-center gap-2">
+      {names.yearFirst ? lists.reverse() : lists}
+      {value === thisMonth ? null : (
+        <Button type="button" variant="ghost" size="sm" onClick={() => onChange(thisMonth)}>
+          {asHeading(names.thisMonth, locale)}
+        </Button>
+      )}
     </div>
   )
 }
@@ -337,7 +332,6 @@ export function DateTimeField({ value, onChange, defaultTime, className, ...prop
         </div>
         <TimeField aria-label={[props['aria-label'], dict.scheduleDialog.time].filter(Boolean).join(': ')} aria-invalid={props['aria-invalid']} aria-describedby={props['aria-describedby']} disabled={!day} value={time.slice(0, 5)} onChange={(next) => onChange(`${day}T${next}`)} />
       </div>
-      <DateEraHint value={day} />
     </div>
   )
 }

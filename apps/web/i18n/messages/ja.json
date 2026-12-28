@@ -789,7 +789,6 @@
   },
   "dates": {
     "buddhistYear": "この欄は西暦（例：2026）です。仏暦ではありません。",
-    "eraHint": "西暦：{date}",
     "placeholder": "日付を選択",
     "previousMonth": "前の月",
     "nextMonth": "次の月",

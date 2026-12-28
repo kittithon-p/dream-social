@@ -3,7 +3,7 @@ import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 
 import registry from '@/i18n/registry.json'
-import { addDays, addMonths, dayForKey, fieldNames, formatFieldDate, monthValue, monthWeeks } from '@/lib/date-field'
+import { addDays, addMonths, dayForKey, fieldNames, monthValue, monthWeeks } from '@/lib/date-field'
 import { formatClock, formatDateTime, formatPlainDate, formatPlainRange, weekdayHeads } from '@/lib/datetime'
 import { intlLocale, type AppLocale } from '@/lib/i18n'
 import { formatMessage } from '@/lib/i18n/message'
@@ -51,7 +51,7 @@ describe.each(LOCALES)('dates in %s', (locale) => {
     const week = formatPlainRange('2026-12-28', '2027-01-03', locale)
     expect(week).not.toMatch(/\d+[/.-]\d+[/.-]\d+/)
     for (const part of ['28', '3']) expect(week).toContain(part)
-    for (const text of [formatPlainDate('2026-12-28', locale), formatFieldDate('2026-12-28', locale)]) expect(text).not.toMatch(/\d+[/.-]\d+[/.-]\d+/)
+    expect(formatPlainDate('2026-12-28', locale)).not.toMatch(/\d+[/.-]\d+[/.-]\d+/)
   })
 
   it('tell the seven weekdays apart above a month', () => {
@@ -60,12 +60,13 @@ describe.each(LOCALES)('dates in %s', (locale) => {
     for (const head of heads) expect(head.length).toBeLessThanOrEqual(4)
   })
 
-  it('have twelve different month names in a field, with the year as the field takes it', () => {
+  it('have twelve different month names in a field, with the year every page shows', () => {
     const names = fieldNames(locale)
     expect(new Set(names.months).size).toBe(12)
-    expect(names.year(2026)).toBe('2026')
+    const year = locale === 'th' ? '2569' : '2026'
+    expect(names.year(2026)).toBe(year)
     expect(names.thisMonth).not.toMatch(/\d/) // words, not "in 0 months"
-    expect(formatFieldDate('2026-12-28', locale)).toContain('2026')
+    expect(formatPlainDate('2026-12-28', locale)).toContain(year)
   })
 })
 
@@ -86,7 +87,7 @@ describe('the month in a date field', () => {
     expect(addMonths('0001-01-15', -1)).toBe('0001-01-15')
     expect(addMonths('9999-12-31', 1)).toBe('9999-12-31')
     expect(addDays('9999-12-31', 1)).toBe('9999-12-31')
-    expect(formatFieldDate('0001-02-03', 'en', 'date')).toBe('3 Feb 1')
+    expect(formatPlainDate('0001-02-03', 'en')).toBe('3 Feb 1')
     expect(monthWeeks('0004-02-01', 1).flat().filter(Boolean)).toHaveLength(29)
     expect(addDays('2026-12-31', 1)).toBe('2027-01-01')
     expect([monthValue(2026, 1), monthValue(996, 12), monthValue(1, 2)]).toEqual(['2026-01', '0996-12', '0001-02'])

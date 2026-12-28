@@ -789,7 +789,6 @@
   },
   "dates": {
     "buddhistYear": "Ô này dùng năm dương lịch (ví dụ 2026), không dùng Phật lịch.",
-    "eraHint": "Dương lịch: {date}",
     "placeholder": "Chọn ngày",
     "previousMonth": "Tháng trước",
     "nextMonth": "Tháng sau",

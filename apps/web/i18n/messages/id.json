@@ -789,7 +789,6 @@
   },
   "dates": {
     "buddhistYear": "Kolom ini memakai tahun Masehi (misalnya 2026), bukan tahun Buddha.",
-    "eraHint": "Tahun Masehi: {date}",
     "placeholder": "Pilih tanggal",
     "previousMonth": "Bulan sebelumnya",
     "nextMonth": "Bulan berikutnya",

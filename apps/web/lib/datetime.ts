@@ -206,7 +206,7 @@ export function formatPlainDate(value: string | null | undefined, locale: AppLoc
   return formatDateTime(date, { locale, timeZone: 'UTC', style })
 }
 
-/** A year this large in a date input is a Buddhist year typed into a Gregorian field (2569 for 2026). */
+/** A year this large in a value is a Buddhist year sent where a Gregorian one belongs (2569 for 2026), or one far too late. */
 export function isBuddhistEraInput(value: string | null | undefined): boolean {
   const year = /^(\d{4,6})-/.exec(value ?? '')?.[1]
   return year !== undefined && Number(year) >= 2400

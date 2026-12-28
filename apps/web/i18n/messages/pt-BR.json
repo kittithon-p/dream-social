@@ -789,7 +789,6 @@
   },
   "dates": {
     "buddhistYear": "Este campo usa o ano gregoriano (por exemplo, 2026), não o budista.",
-    "eraHint": "Ano gregoriano: {date}",
     "placeholder": "Escolha uma data",
     "previousMonth": "Mês anterior",
     "nextMonth": "Próximo mês",

@@ -789,7 +789,6 @@
   },
   "dates": {
     "buddhistYear": "이 입력란은 서기 연도(예: 2026)를 사용합니다. 불기가 아닙니다.",
-    "eraHint": "서기: {date}",
     "placeholder": "날짜 선택",
     "previousMonth": "이전 달",
     "nextMonth": "다음 달",
