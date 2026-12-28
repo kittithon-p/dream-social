@@ -62,9 +62,9 @@ function AuthPicture() {
   const [failed, setFailed] = useState(false)
   if (!pictures || failed) return <AuthPanelGraphic />
   return (
-    // The picture's own night sky continues where it does not cover the panel.
-    <div className="absolute inset-0 bg-[rgb(21,27,55)]" aria-hidden>
-      <Image src="/art/auth.webp" alt="" fill unoptimized loading="eager" sizes="45vw" className="object-cover object-[50%_25%]" onError={() => setFailed(true)} />
+    // As wide as the panel, so that nothing is cut off at the sides; its own night sky continues below it.
+    <div className="absolute inset-0 overflow-hidden bg-[rgb(18,23,56)]" aria-hidden>
+      <Image src="/art/auth.png" alt="" width={1024} height={1536} unoptimized loading="eager" className="h-auto w-full" onError={() => setFailed(true)} />
     </div>
   )
 }

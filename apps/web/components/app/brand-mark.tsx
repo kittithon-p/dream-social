@@ -1,10 +1,12 @@
 'use client'
 
+import Image from 'next/image'
+
 import { useBranding } from '@/components/providers/branding-provider'
 import { DEFAULT_BRANDING } from '@/lib/branding'
 import { cn } from '@/lib/utils'
 
-/** The product mark: a crescent over a stacked post card, drawn on a 24px grid with 1.75px strokes. */
+/** The product mark: a crescent over two lines of a post on a blue tile, the same picture as app/icon.png. */
 export function BrandMark({ className }: { className?: string }) {
   const branding = useBranding()
   const logo = branding.logo_url ?? branding.icon_url
@@ -18,12 +20,5 @@ export function BrandMark({ className }: { className?: string }) {
         {Array.from(branding.name)[0]}
       </span>
     )
-  return (
-    <svg viewBox="0 0 32 32" aria-hidden className={cn('size-8', className)}>
-      <rect width="32" height="32" rx="8" fill="#354FCC" />
-      <path d="M19.5 7.5a6.5 6.5 0 1 0 5 10.6 5.2 5.2 0 0 1-5-10.6Z" fill="#F8FAFC" />
-      <rect x="7" y="18.5" width="12" height="2.2" rx="1.1" fill="#F8FAFC" opacity="0.9" />
-      <rect x="7" y="22.5" width="8" height="2.2" rx="1.1" fill="#F8FAFC" opacity="0.6" />
-    </svg>
-  )
+  return <Image src="/art/logo.png" alt="" aria-hidden width={256} height={256} unoptimized loading="eager" className={cn('size-8', className)} />
 }

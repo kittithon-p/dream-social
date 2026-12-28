@@ -76,12 +76,12 @@ Distribution ≈ 60 neutral / 30 navy / 10 primary blue. Primary ใช้กั
 - **Components**: shadcn/ui (new-york) over radix-ui, shadows stripped from controls. Native `<select>` for time zone / role / brand filter (best keyboard + SR behaviour, 400+ zones).
 - **States**: every data region has skeleton loading (`role=status`, `aria-busy`), empty (dashed border + copy), error (`role=alert` + request id + retry), success (sonner toasts, aria-live).
 - **Forms**: real `<label>`s, hints + errors wired via `aria-describedby`, `aria-invalid`; 422 `details` mapped onto fields; first invalid field focused.
-- **Iconography**: lucide 1.x at 16px, 2px stroke, one set only; every meaning has one icon in `lib/icons/map.ts`. Platform logos (Simple Icons) sit beside the platform name. Row actions are icon buttons (`common/icon-button.tsx`) with a tooltip that names them. Brand mark is a custom crescent + post-lines glyph.
+- **Iconography**: lucide 1.x at 16px, 2px stroke, one set only; every meaning has one icon in `lib/icons/map.ts`. Platform logos (Simple Icons) sit beside the platform name. Row actions are icon buttons (`common/icon-button.tsx`) with a tooltip that names them. Brand mark is a crescent over two post lines on a blue tile (`public/art/logo.png`, the same picture as `app/icon.png`).
 - **Bulk actions**: a checkbox on each row that allows the action; a bar above the list says how many are chosen, explains the actions and holds them. Each post reports its own result; what failed is listed with the reason.
 - **Irreversible actions** on a platform name the platform and account and say that it cannot be undone.
-- **Imagery**: one set of generated illustrations in `public/art`: a cut-paper night scene (navy sky, crescent, paper shapes), the same in light and dark theme. No stock photos, no other style.
+- **Imagery**: one set of generated 3D pictures in `public/art`, all PNG: soft clay shapes in a night scene (indigo sky, puffy crescent, gold stars, toy paper planes; cream, periwinkle, royal blue, mint), the same in light and dark theme. No stock photos, no other style. A new picture is generated with an existing one (`first-post.png`) as the style reference, 1200×675; `tests/art.test.ts` checks format and size.
   - Shown like a small window (`components/common/illustration.tsx`): rounded corners, hairline border in dark mode, at most 360px wide, decorative (empty alt), size reserved before loading, lazy, never mirrored in RTL.
-  - Where: auth panel (text sits in the picture's empty lower third; the week grid is the fallback), not-found, error, no-access, and the empty states of whole pages (first post, queue/calendar, media, drafts, approvals, nothing failed, analytics, automation), and onboarding. Small empty spots keep an icon.
+  - Where: auth panel (text sits in the picture's empty lower half; the week grid is the fallback), not-found, error, no-access, and the empty states of whole pages (first post, queue/calendar, media, drafts, approvals, nothing failed, analytics, automation), and onboarding. Small empty spots keep an icon.
   - White label can switch all of them off (`useIllustrations`).
 - **Dark mode**: designed, not inverted — near-black navy surfaces, elevation by lightness (bg < card < popover), primary desaturated to 0.70 L with dark text on buttons.
 - **Destructive actions**: confirm dialog (AlertDialog), stays open while pending; secrets (API token, recovery codes) require an explicit acknowledgement before dismissal.
@@ -108,5 +108,6 @@ Distribution ≈ 60 neutral / 30 navy / 10 primary blue. Primary ใช้กั
 
 ## Changelog
 
+- 2026-12-28 — all pictures, the brand mark and the app icon are 3D PNG files of one set (was: cut-paper WebP and SVG)
 - 2026-12-23 — v2: icons and platform logos, illustrations, permission gate, bulk selection, plans and setup screens; focus rings on tab panels and date/time fields
 - 2026-12-21 — v1: Phase 1 foundation (tokens, shell, auth, brands, team, API keys, activity, settings)
