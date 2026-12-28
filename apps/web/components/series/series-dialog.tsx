@@ -18,7 +18,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { contentApi } from '@/lib/api/content-endpoints'
 import { postPreviewQuery } from '@/lib/api/content-hooks'
 import type { PostDetail } from '@/lib/api/content-schemas'
-import { unreadable } from '@/lib/api/query-state'
+import { takeOver, unreadable } from '@/lib/api/query-state'
 import { seriesApi, seriesKey, useSeries, type Series } from '@/lib/api/series'
 import { formatDateTime } from '@/lib/datetime'
 import { errorMessage } from '@/lib/errors'
@@ -48,12 +48,13 @@ function Body({ seriesId, onClose }: { seriesId: string; onClose: () => void }) 
   const invalidate = useInvalidateContent()
   const series = useSeries(workspaceId, seriesId)
   const [cancelPosts, setCancelPosts] = useState(false)
-  const [confirmStop, setConfirmStop] = useState(false)
+  // Stopping cannot be undone, and neither can pausing when it takes the posts along.
+  const [ending, setEnding] = useState<'pause' | 'stop' | null>(null)
   // The text the coming posts would take over, as it was read when the button was pressed: that one is adopted, no later one.
   const [adopting, setAdopting] = useState<PostDetail | null>(null)
   const onSuccess = async (next: Series) => {
-    queryClient.setQueryData(seriesKey(workspaceId, seriesId), next)
-    setConfirmStop(false)
+    await takeOver(queryClient, seriesKey(workspaceId, seriesId), next)
+    setEnding(null)
     setAdopting(null)
     toast.success(copy.saved)
     await invalidate()
@@ -89,6 +90,7 @@ function Body({ seriesId, onClose }: { seriesId: string; onClose: () => void }) 
         <span className="font-medium">{states[data.state] ?? data.state}</span>
         {data.pause_reason ? <span className="text-muted-foreground"> · {reasons[data.pause_reason] ?? data.pause_reason}</span> : null}
       </p>
+      {data.state === 'stopped' ? null : <p className="text-muted-foreground">{data.skips_approval ? copy.approvalSkipped : copy.approvalNeeded}</p>}
       {manage ? (
         <div className="grid gap-2 rounded-md border border-border p-3">
           <label className="flex items-center gap-2">
@@ -97,7 +99,7 @@ function Body({ seriesId, onClose }: { seriesId: string; onClose: () => void }) 
           </label>
           <div className="flex flex-wrap gap-2">
             {data.state === 'active' ? (
-              <Button type="button" size="sm" variant="outline" disabled={busy} onClick={() => act.mutate('pause')}>
+              <Button type="button" size="sm" variant="outline" disabled={busy} onClick={() => (cancelPosts ? setEnding('pause') : act.mutate('pause'))}>
                 <Pause aria-hidden />
                 {copy.pause}
               </Button>
@@ -107,7 +109,7 @@ function Body({ seriesId, onClose }: { seriesId: string; onClose: () => void }) 
                 {copy.resume}
               </Button>
             )}
-            <Button type="button" size="sm" variant="destructive" disabled={busy} onClick={() => setConfirmStop(true)}>
+            <Button type="button" size="sm" variant="destructive" disabled={busy} onClick={() => setEnding('stop')}>
               <Square aria-hidden />
               {copy.stop}
             </Button>
@@ -140,12 +142,12 @@ function Body({ seriesId, onClose }: { seriesId: string; onClose: () => void }) 
       </ul>
       <p className="text-xs text-muted-foreground">{t(copy.zone, { timezone: data.timezone })}</p>
       <ConfirmDialog
-        open={confirmStop}
-        onOpenChange={setConfirmStop}
-        title={copy.stopTitle}
-        description={cancelPosts ? copy.stopCancelsPosts : copy.stopKeepsPosts}
-        confirmLabel={copy.stop}
-        onConfirm={() => act.mutate('stop')}
+        open={ending !== null}
+        onOpenChange={(open) => (open ? undefined : setEnding(null))}
+        title={ending === 'pause' ? copy.pauseTitle : copy.stopTitle}
+        description={ending === 'pause' ? copy.pauseCancelsPosts : cancelPosts ? copy.stopCancelsPosts : copy.stopKeepsPosts}
+        confirmLabel={ending === 'pause' ? copy.pause : copy.stop}
+        onConfirm={() => ending && act.mutate(ending)}
         pending={act.isPending}
       />
       <ConfirmDialog

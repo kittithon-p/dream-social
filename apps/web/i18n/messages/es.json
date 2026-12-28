@@ -2983,7 +2983,9 @@
   "series": {
     "repeat": "Repetir",
     "title": "Publicación recurrente",
-    "hint": "Cada vez es una publicación propia, creada con unas semanas de antelación. Necesita aprobación, salvo que quien la configuró pueda publicar.",
+    "hint": "Cada vez es una publicación propia, creada con unas semanas de antelación.",
+    "approvalSkipped": "Estas publicaciones no necesitan aprobación mientras quien las configuró pueda publicar. Si cambia la campaña o la caducidad de la publicación original, vuelven a necesitarla.",
+    "approvalNeeded": "Cada publicación sigue el ajuste de aprobación de la marca.",
     "repeatTitle": "Repetir esta publicación",
     "repeatHint": "Elige varias fechas o una regla con final.",
     "kind": "Frecuencia",
@@ -3051,7 +3053,9 @@
     "xIdentical": "X puede rechazar, o mostrar menos, una publicación con exactamente el mismo texto que otra anterior.",
     "stopTitle": "¿Detener definitivamente esta publicación recurrente?",
     "stopKeepsPosts": "No se crearán más publicaciones. Las ya creadas se quedan como están y las programadas se publicarán igualmente.",
-    "stopCancelsPosts": "No se crearán más publicaciones. Las programadas se cancelan y las que aún no están programadas se eliminan."
+    "stopCancelsPosts": "No se crearán más publicaciones. Las programadas se cancelan y las que aún no están programadas se eliminan.",
+    "pauseTitle": "¿Pausar esta publicación recurrente?",
+    "pauseCancelsPosts": "No se crearán publicaciones hasta que continúes. Las programadas se cancelan y las que aún no están programadas se eliminan. No vuelven al continuar."
   },
   "bulk": {
     "select": "Seleccionar {title}",

@@ -3064,7 +3064,9 @@
   "series": {
     "repeat": "Ulangi",
     "title": "Postingan berulang",
-    "hint": "Setiap waktu menjadi postingan tersendiri, dibuat beberapa minggu sebelumnya. Persetujuan diperlukan, kecuali orang yang mengaturnya boleh menerbitkan.",
+    "hint": "Setiap waktu menjadi postingan tersendiri, dibuat beberapa minggu sebelumnya.",
+    "approvalSkipped": "Postingan ini tidak memerlukan persetujuan selama orang yang mengaturnya boleh menerbitkan. Jika kampanye atau masa berlaku postingan asli berubah, persetujuan diperlukan lagi.",
+    "approvalNeeded": "Setiap postingan mengikuti pengaturan persetujuan merek.",
     "repeatTitle": "Ulangi postingan ini",
     "repeatHint": "Pilih beberapa tanggal atau aturan dengan akhir.",
     "kind": "Seberapa sering",
@@ -3132,7 +3134,9 @@
     "xIdentical": "X dapat menolak, atau kurang menampilkan, postingan dengan teks yang persis sama dengan sebelumnya.",
     "stopTitle": "Hentikan postingan berulang ini untuk selamanya?",
     "stopKeepsPosts": "Tidak ada postingan baru yang dibuat. Postingan yang sudah ada tetap seperti semula, dan yang terjadwal tetap terbit.",
-    "stopCancelsPosts": "Tidak ada postingan baru yang dibuat. Postingan terjadwal dibatalkan, dan yang belum dijadwalkan dihapus."
+    "stopCancelsPosts": "Tidak ada postingan baru yang dibuat. Postingan terjadwal dibatalkan, dan yang belum dijadwalkan dihapus.",
+    "pauseTitle": "Jeda postingan berulang ini?",
+    "pauseCancelsPosts": "Tidak ada postingan yang dibuat sampai Anda melanjutkan. Postingan terjadwal dibatalkan, dan yang belum dijadwalkan dihapus. Postingan itu tidak kembali saat Anda melanjutkan."
   },
   "platformApps": {
     "ready": "Siap dihubungkan",

@@ -2983,7 +2983,9 @@
   "series": {
     "repeat": "Répéter",
     "title": "Publication récurrente",
-    "hint": "Chaque date donne une publication à part, créée quelques semaines à l’avance. Elle demande une approbation, sauf si la personne qui l’a configurée peut publier.",
+    "hint": "Chaque date donne une publication à part, créée quelques semaines à l’avance.",
+    "approvalSkipped": "Ces publications ne demandent pas d’approbation tant que la personne qui les a configurées peut publier. Si la campagne ou l’expiration de la publication d’origine change, elles en demandent une à nouveau.",
+    "approvalNeeded": "Chaque publication suit le réglage d’approbation de la marque.",
     "repeatTitle": "Répéter cette publication",
     "repeatHint": "Choisissez plusieurs dates ou une règle avec une fin.",
     "kind": "Fréquence",
@@ -3051,7 +3053,9 @@
     "xIdentical": "X peut refuser, ou moins montrer, une publication au texte strictement identique à une précédente.",
     "stopTitle": "Arrêter définitivement cette publication récurrente ?",
     "stopKeepsPosts": "Plus aucune publication ne sera créée. Celles déjà créées restent telles quelles et les publications programmées partiront quand même.",
-    "stopCancelsPosts": "Plus aucune publication ne sera créée. Celles qui sont planifiées sont annulées, et celles qui ne le sont pas encore sont supprimées."
+    "stopCancelsPosts": "Plus aucune publication ne sera créée. Celles qui sont planifiées sont annulées, et celles qui ne le sont pas encore sont supprimées.",
+    "pauseTitle": "Suspendre cette publication récurrente ?",
+    "pauseCancelsPosts": "Aucune publication ne sera créée avant la reprise. Celles qui sont planifiées sont annulées, et celles qui ne le sont pas encore sont supprimées. Elles ne reviennent pas à la reprise."
   },
   "bulk": {
     "select": "Sélectionner {title}",

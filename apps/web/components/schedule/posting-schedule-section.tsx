@@ -18,7 +18,7 @@ import { Label } from '@/components/ui/label'
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select'
 import { useSocialAccounts } from '@/lib/api/content-hooks'
 import { postingScheduleApi, postingScheduleKey, usePostingSchedule, type PostingPeriods, type PostingSchedule, type SlotInput } from '@/lib/api/posting-schedule'
-import { unreadable } from '@/lib/api/query-state'
+import { takeOver, unreadable } from '@/lib/api/query-state'
 import { formatClock, formatDateTime } from '@/lib/datetime'
 import { errorMessage } from '@/lib/errors'
 import { focusFirstInvalid } from '@/lib/forms/focus-invalid'
@@ -80,8 +80,8 @@ function useSaved(workspaceId: string, brandId: string) {
   const { dict } = useI18n()
   const queryClient = useQueryClient()
   return {
-    onSuccess: (next: PostingSchedule) => {
-      queryClient.setQueryData(postingScheduleKey(workspaceId, brandId), next)
+    onSuccess: async (next: PostingSchedule) => {
+      await takeOver(queryClient, postingScheduleKey(workspaceId, brandId), next)
       toast.success(dict.postingSchedule.saved)
     },
     onError: (error: unknown) => {

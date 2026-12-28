@@ -12,7 +12,7 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { postingScheduleApi, postingScheduleKey, usePostingSchedule, type PostingRules, type PostingSchedule } from '@/lib/api/posting-schedule'
-import { unreadable } from '@/lib/api/query-state'
+import { takeOver, unreadable } from '@/lib/api/query-state'
 import { errorMessage } from '@/lib/errors'
 
 import { PeriodsEditor } from './periods-editor'
@@ -67,8 +67,8 @@ function RulesForm({ workspaceId, brandId, accountId, onOpenChange, schedule }: 
     const { social_account_id: _, ...rules } = own ?? { ...schedule.brand, blackouts: [], holidays: [], social_account_id: accountId }
     return rules
   })
-  const done = (next: PostingSchedule) => {
-    queryClient.setQueryData(postingScheduleKey(workspaceId, brandId), next)
+  const done = async (next: PostingSchedule) => {
+    await takeOver(queryClient, postingScheduleKey(workspaceId, brandId), next)
     toast.success(copy.saved)
     onOpenChange(false)
   }

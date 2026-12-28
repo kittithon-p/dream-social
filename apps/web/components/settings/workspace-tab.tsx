@@ -20,7 +20,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { api } from '@/lib/api/endpoints'
 import { queryKeys } from '@/lib/api/query-keys'
-import { unreadable } from '@/lib/api/query-state'
+import { takeOver, unreadable } from '@/lib/api/query-state'
 import type { Workspace, WorkspaceDetail } from '@/lib/api/schemas'
 import { applyFieldErrors, errorMessage } from '@/lib/errors'
 import { useFollowSaved } from '@/lib/forms/keep-typed'
@@ -50,7 +50,7 @@ function WorkspaceForm({ workspace }: { workspace: Workspace }) {
   const mutation = useMutation({
     mutationFn: ({ values }: { values: FormValues; typed: FormValues }) => api.workspaces.update(workspaceId, values),
     onSuccess: async (updated, { typed }) => {
-      queryClient.setQueryData<WorkspaceDetail>(queryKeys.workspace(workspaceId), (previous) => (previous ? { ...previous, workspace: updated } : previous))
+      await takeOver<WorkspaceDetail>(queryClient, queryKeys.workspace(workspaceId), (previous) => (previous ? { ...previous, workspace: updated } : previous))
       afterSave(typed, { name: updated.name, timezone: updated.timezone, locale: updated.locale, currency: updated.currency })
       await queryClient.invalidateQueries({ queryKey: queryKeys.me })
       toast.success(dict.settings.workspace.saved)

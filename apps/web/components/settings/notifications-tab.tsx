@@ -14,7 +14,7 @@ import { Checkbox } from '@/components/ui/checkbox'
 import { Label } from '@/components/ui/label'
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select'
 import { EMAIL_CHOICES, noticesApi, type EmailChoice, type NotificationPreferences } from '@/lib/api/notifications'
-import { unreadable } from '@/lib/api/query-state'
+import { takeOver, unreadable } from '@/lib/api/query-state'
 import { errorMessage } from '@/lib/errors'
 import { formatClock } from '@/lib/datetime'
 import { editedPreferences, NO_EDITS, preferencesToSave, remainingEdits, withoutPutBack, type PreferenceEdits } from '@/lib/pages/notification-preferences'
@@ -42,9 +42,9 @@ function Preferences({ saved }: { saved: NotificationPreferences }) {
   const names = dict.noticeKinds as Record<string, { title: string; hint: string }>
   const save = useMutation({
     mutationFn: (sent: PreferenceEdits) => noticesApi.savePreferences(workspaceId, preferencesToSave(saved, sent)),
-    onSuccess: (result, sent) => {
+    onSuccess: async (result, sent) => {
       toast.success(copy.saved)
-      queryClient.setQueryData(preferencesKey(workspaceId), result)
+      await takeOver(queryClient, preferencesKey(workspaceId), result)
       setEdits((current) => withoutPutBack(remainingEdits(current, sent), result))
     },
     onError: (error) => {

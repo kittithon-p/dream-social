@@ -456,6 +456,10 @@ func TestASeriesOfAPublisherNeedsNoApproval(t *testing.T) {
 				t.Fatalf("first copy: %+v", got.Counts)
 			}
 			tc.then(e, o, got.ID, post)
+			// The page says what holds for the copies to come, not what the person who looks at it may do.
+			if shown := apitest.Data[series.DTO](o.C.Do("GET", apitest.WS(o.WS, "/series/"+got.ID.String()), nil).Expect(200)); !got.SkipsApproval || shown.SkipsApproval != (e.count("SELECT count(*) FROM post_series WHERE skips_approval") == 1) || (tc.want == "scheduled" && !shown.SkipsApproval) {
+				t.Fatalf("shown as needing no approval: %v, then %v", got.SkipsApproval, shown.SkipsApproval)
+			}
 			e.svc.Now = func() time.Time { return time.Now().Add(20 * 24 * time.Hour) }
 			if err := e.svc.Tick(context.Background()); err != nil {
 				t.Fatal(err)

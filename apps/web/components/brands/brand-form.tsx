@@ -19,6 +19,7 @@ import { Switch } from '@/components/ui/switch'
 import { Textarea } from '@/components/ui/textarea'
 import { api } from '@/lib/api/endpoints'
 import { queryKeys } from '@/lib/api/query-keys'
+import { takeOver } from '@/lib/api/query-state'
 import type { Brand } from '@/lib/api/schemas'
 import { applyFieldErrors, errorMessage } from '@/lib/errors'
 import { resetKeepingTyped } from '@/lib/forms/keep-typed'
@@ -157,12 +158,13 @@ export function BrandForm({ mode, brand, workspaceId, workspaceTimezone, readOnl
         ? api.brands.create(workspaceId, brandFormToInput(values, 'create'))
         : api.brands.update(workspaceId, brand?.id ?? '', brandFormToInput(values, 'edit')),
     onSuccess: async (saved, { typed }) => {
+      // Before the form takes the answer over: an older copy arriving in between would count as a change by somebody else.
+      await takeOver(queryClient, queryKeys.brand(workspaceId, saved.id), saved)
       if (mode === 'edit') {
         const values = brandToFormValues(saved)
         resetKeepingTyped(form, typed, values)
         known.current = { at: saved.updated_at, values }
       }
-      queryClient.setQueryData(queryKeys.brand(workspaceId, saved.id), saved)
       // The list refreshes on its own: waiting for it would leave a slow connection with no sign that the brand exists.
       void queryClient.invalidateQueries({ queryKey: queryKeys.brands(workspaceId) })
       if (mode === 'create') {

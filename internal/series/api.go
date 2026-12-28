@@ -65,9 +65,11 @@ type DTO struct {
 	PauseReason  string         `json:"pause_reason"`
 	Counts       map[string]int `json:"counts"`
 	// ContentChanged: the source was edited since; "update content" uses the new text for posts not yet created.
-	ContentChanged bool      `json:"content_changed"`
-	CreatedAt      time.Time `json:"created_at"`
-	Occurrences    []Entry   `json:"occurrences,omitempty"`
+	ContentChanged bool `json:"content_changed"`
+	// SkipsApproval: copies go out without an approval, because a person who may publish decided about this text.
+	SkipsApproval bool      `json:"skips_approval"`
+	CreatedAt     time.Time `json:"created_at"`
+	Occurrences   []Entry   `json:"occurrences,omitempty"`
 }
 
 // Entry is one time of a series and what became of it.
@@ -276,7 +278,7 @@ func toDTOs(ctx context.Context, q *store.Queries, rows []store.PostSeries) ([]D
 		}
 		out = append(out, DTO{ID: s.ID, BrandID: s.BrandID, SourcePostID: s.SourcePostID, Timezone: s.Timezone, Rule: rule, State: s.State,
 			PauseReason: s.PauseReason, Counts: map[string]int{}, CreatedAt: s.CreatedAt,
-			ContentChanged: src.CurrentVersionID != nil && *src.CurrentVersionID != s.SourceVersionID})
+			ContentChanged: src.CurrentVersionID != nil && *src.CurrentVersionID != s.SourceVersionID, SkipsApproval: s.SkipsApproval && !s.MadeByAi})
 		ids = append(ids, s.ID)
 	}
 	counts, err := q.CountOccurrences(ctx, ids)

@@ -3064,7 +3064,9 @@
   "series": {
     "repeat": "Repeat",
     "title": "Recurring post",
-    "hint": "Each time is a post of its own, created a few weeks ahead. It needs an approval unless the person who set it up may publish.",
+    "hint": "Each time is a post of its own, created a few weeks ahead.",
+    "approvalSkipped": "These posts need no approval while the person who set them up may publish. If the campaign or expiry of the original post changes, they ask for one again.",
+    "approvalNeeded": "Each post follows the approval setting of the brand.",
     "repeatTitle": "Repeat this post",
     "repeatHint": "Choose several dates or a rule with an end.",
     "kind": "How often",
@@ -3132,7 +3134,9 @@
     "xIdentical": "X may refuse, or show less of, a post with exactly the same text as an earlier one.",
     "stopTitle": "Stop this recurring post for good?",
     "stopKeepsPosts": "No more posts are created. Posts already created stay as they are, and scheduled ones still go out.",
-    "stopCancelsPosts": "No more posts are created. Scheduled posts are cancelled, and those not scheduled yet are deleted."
+    "stopCancelsPosts": "No more posts are created. Scheduled posts are cancelled, and those not scheduled yet are deleted.",
+    "pauseTitle": "Pause this recurring post?",
+    "pauseCancelsPosts": "No posts are created until you continue. Scheduled posts are cancelled, and those not scheduled yet are deleted. They do not come back when you continue."
   },
   "platformApps": {
     "ready": "Ready to connect",

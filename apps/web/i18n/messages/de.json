@@ -2983,7 +2983,9 @@
   "series": {
     "repeat": "Wiederholen",
     "title": "Wiederkehrender Beitrag",
-    "hint": "Jeder Termin ist ein eigener Beitrag, der einige Wochen vorher erstellt wird. Er braucht eine Freigabe, außer die Person, die ihn eingerichtet hat, darf veröffentlichen.",
+    "hint": "Jeder Termin ist ein eigener Beitrag, der einige Wochen vorher erstellt wird.",
+    "approvalSkipped": "Diese Beiträge brauchen keine Freigabe, solange die Person, die sie eingerichtet hat, veröffentlichen darf. Ändert sich die Kampagne oder das Ablaufdatum des ursprünglichen Beitrags, brauchen sie wieder eine.",
+    "approvalNeeded": "Für jeden Beitrag gilt die Freigabeeinstellung der Marke.",
     "repeatTitle": "Diesen Beitrag wiederholen",
     "repeatHint": "Wählen Sie mehrere Termine oder eine Regel mit Ende.",
     "kind": "Wie oft",
@@ -3051,7 +3053,9 @@
     "xIdentical": "X kann einen Beitrag mit exakt demselben Text wie ein früherer ablehnen oder seltener anzeigen.",
     "stopTitle": "Diesen wiederkehrenden Beitrag beenden?",
     "stopKeepsPosts": "Es werden keine weiteren Beiträge erstellt. Bereits erstellte bleiben bestehen, und geplante werden trotzdem veröffentlicht.",
-    "stopCancelsPosts": "Es werden keine weiteren Beiträge erstellt. Geplante Beiträge werden abgesagt, noch nicht geplante gelöscht."
+    "stopCancelsPosts": "Es werden keine weiteren Beiträge erstellt. Geplante Beiträge werden abgesagt, noch nicht geplante gelöscht.",
+    "pauseTitle": "Diesen wiederkehrenden Beitrag pausieren?",
+    "pauseCancelsPosts": "Bis zum Fortsetzen werden keine Beiträge erstellt. Geplante Beiträge werden abgesagt, noch nicht geplante gelöscht. Beim Fortsetzen kommen sie nicht zurück."
   },
   "bulk": {
     "select": "{title} auswählen",

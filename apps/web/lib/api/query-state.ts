@@ -1,3 +1,5 @@
+import type { QueryClient, QueryKey, Updater } from '@tanstack/react-query'
+
 import { isApiError } from './client'
 
 /** The server no longer lets this person read it, or it is gone: what was loaded before must not stay on the page. */
@@ -15,4 +17,13 @@ export function unreadable<Q extends { isError: boolean; data: unknown; error: u
 /** The page still shows an older answer because the refresh failed. */
 export function isStale(state: { status: string; data: unknown; error: unknown }): boolean {
   return state.status === 'error' && state.data !== undefined && !refused(state.error)
+}
+
+/**
+ * Shows the answer of a save. A refresh of the same data may have been read before the save and arrive after it: it is
+ * stopped first, or the page would go back to the old values although it said that they were saved.
+ */
+export async function takeOver<T>(queryClient: QueryClient, queryKey: QueryKey, value: Updater<T | undefined, T | undefined>): Promise<void> {
+  await queryClient.cancelQueries({ queryKey, exact: true })
+  queryClient.setQueryData<T>(queryKey, value)
 }

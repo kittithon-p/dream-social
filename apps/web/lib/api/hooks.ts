@@ -4,6 +4,7 @@ import { useInfiniteQuery, useQuery, useQueryClient, type QueryClient } from '@t
 
 import { api } from './endpoints'
 import { queryKeys } from './query-keys'
+import { takeOver } from './query-state'
 import type { Me } from './schemas'
 import { announceSession } from '@/lib/session-signal'
 
@@ -33,8 +34,7 @@ export function useMe(options: { skipAuthRedirect?: boolean } = {}) {
 export function useSetUser() {
   const queryClient = useQueryClient()
   return async (patch: Partial<Me['user']>) => {
-    await queryClient.cancelQueries({ queryKey: queryKeys.me })
-    queryClient.setQueryData<Me>(queryKeys.me, (previous) => (previous ? { ...previous, user: { ...previous.user, ...patch } } : previous))
+    await takeOver<Me>(queryClient, queryKeys.me, (previous) => (previous ? { ...previous, user: { ...previous.user, ...patch } } : previous))
   }
 }
 

@@ -5,7 +5,7 @@ import { ApiError } from '@/lib/api/client'
 import { api } from '@/lib/api/endpoints'
 import { fetchMe } from '@/lib/api/hooks'
 import { queryKeys } from '@/lib/api/query-keys'
-import { isStale, unreadable } from '@/lib/api/query-state'
+import { isStale, takeOver, unreadable } from '@/lib/api/query-state'
 import type { Me } from '@/lib/api/schemas'
 import { campaignIsGone } from '@/lib/composer/payload'
 import { brandToShow } from '@/lib/pages/social'
@@ -26,6 +26,23 @@ describe('a refresh that failed', () => {
     expect(isStale({ status: 'error', data: undefined, error: apiError(503) })).toBe(false)
     expect(isStale({ status: 'error', data: [], error: apiError(404) })).toBe(false)
     expect(isStale({ status: 'success', data: [], error: null })).toBe(false)
+  })
+})
+
+describe('the answer of a save', () => {
+  it('is not covered by a refresh that was read before it', async () => {
+    const client = new QueryClient(), key = ['workspaces', 'w'], below = ['workspaces', 'w', 'posts']
+    client.setQueryData(key, 'old')
+    let answer: (value: string) => void = () => undefined, rest: (value: string) => void = () => undefined
+    void client.fetchQuery({ queryKey: key, queryFn: () => new Promise<string>((resolve) => { answer = resolve }) }).catch(() => undefined)
+    const posts = client.fetchQuery({ queryKey: below, queryFn: () => new Promise<string>((resolve) => { rest = resolve }) })
+    await takeOver(client, key, 'saved')
+    answer('old')
+    rest('posts')
+    await new Promise((resolve) => setTimeout(resolve, 20))
+    expect(client.getQueryData(key)).toBe('saved')
+    // Only this answer is stopped, not everything else of the workspace.
+    expect(await posts).toBe('posts')
   })
 })
 
