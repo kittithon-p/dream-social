@@ -17,7 +17,7 @@ import { isApiError } from '@/lib/api/client'
 import { contentApi } from '@/lib/api/content-endpoints'
 import { postPreviewQuery, whileBlocked } from '@/lib/api/content-hooks'
 import type { PostVersion, ScheduleResponse } from '@/lib/api/content-schemas'
-import { contentIssues, isVersionConflict, ruleViolations, type ContentIssue, type RuleViolation } from '@/lib/composer/errors'
+import { blockingIssues, contentIssues, isVersionConflict, ruleViolations, type ContentIssue, type RuleViolation } from '@/lib/composer/errors'
 import { buildSchedulePayload, defaultScheduleSlot, utcToZonedLocal, type ScheduleMode } from '@/lib/composer/schedule'
 import { formatDateTime } from '@/lib/datetime'
 import { errorMessage } from '@/lib/errors'
@@ -87,9 +87,11 @@ function ScheduleForm({ postId, versionId, notice, read, accountNames, initialAt
   const [issues, setIssues] = useState<ContentIssue[]>([])
   const [serverError, setServerError] = useState<{ message: string } | null>(null)
 
-  const text = useQuery({ ...postPreviewQuery(workspaceId, postId, read?.id ?? 'none'), enabled: read !== undefined, refetchInterval: whileBlocked })
-  // Nobody plans what cannot be read yet, or what the server refuses for the reason shown with the text.
-  const notReady = read !== undefined && text.data?.blocking !== false
+  const checkedId = read?.id ?? versionId
+  const check = useQuery({ ...postPreviewQuery(workspaceId, postId, checkedId ?? 'none'), enabled: Boolean(checkedId), refetchInterval: whileBlocked })
+  // Nobody plans what cannot be read yet, or what the server refuses. The reason stands with the text, or below the time.
+  const notReady = check.data?.blocking === true || (read !== undefined && check.data === undefined)
+  const refused = read ? [] : blockingIssues(check.data)
 
   const preview = mode === 'at' ? buildSchedulePayload({ mode, date, time, timeZone }, new Date(0)) : null
   const utcPreview = preview?.ok && preview.payload.mode === 'at' ? preview.payload.at : null
@@ -182,7 +184,7 @@ function ScheduleForm({ postId, versionId, notice, read, accountNames, initialAt
       {mode === 'next_slot' ? <NextSlotPreview workspaceId={workspaceId} postId={postId} timeZone={timeZone} accountNames={accountNames} /> : null}
       <FormError message={inputError} />
       <RuleViolationList violations={violations} accountNames={accountNames} />
-      <ContentIssueList issues={issues} accountNames={accountNames} />
+      <ContentIssueList issues={issues.length > 0 ? issues : refused} accountNames={accountNames} />
       {serverError && violations.length === 0 && issues.length === 0 ? <FormError message={serverError.message} /> : null}
       <DialogFooter>
         <Button type="button" variant="outline" onClick={() => onOpenChange(false)} disabled={mutation.isPending}>

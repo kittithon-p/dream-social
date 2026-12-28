@@ -52,7 +52,7 @@ export function PostListView({ variant }: { variant: PostListVariant }) {
 
 function PostList({ variant }: { variant: PostListVariant }) {
   const { dict, t } = useI18n()
-  const { workspaceId, selectedBrand, can } = useApp()
+  const { workspaceId, brands, selectedBrand, can } = useApp()
   const copy = dict.postList[variant]
   const [filter, setFilter] = useState('all')
   const [search, setSearch] = useState('')
@@ -66,11 +66,12 @@ function PostList({ variant }: { variant: PostListVariant }) {
   const [failures, setFailures] = useState<BulkResult[]>([])
   const outcome = useBulkOutcome()
   const invalidate = useInvalidateContent()
-  // An approved post can go onto the schedule from here, and a draft of somebody who needs no approval.
+  // An approved post can go onto the schedule from here, and a draft of somebody who needs no approval. An archived brand takes nothing new.
   const mayPublish = can('posts.publish')
-  const plannable = useCallback((now: string) => now === 'APPROVED' || (mayPublish && now === 'DRAFT'), [mayPublish])
+  const archived = useMemo(() => new Set(brands.filter((brand) => brand.status !== 'active').map((brand) => brand.id)), [brands])
+  const plannable = useCallback((post: PostListItem) => (post.status === 'APPROVED' || (mayPublish && post.status === 'DRAFT')) && !archived.has(post.brand_id), [mayPublish, archived])
   // Posts that left the list, or were scheduled meanwhile, must not stay chosen.
-  const chosen = useMemo(() => posts.filter((post) => selected.has(post.id) && plannable(post.status)), [posts, selected, plannable])
+  const chosen = useMemo(() => posts.filter((post) => selected.has(post.id) && plannable(post)), [posts, selected, plannable])
   const limit = chosen.some((post) => post.status !== 'APPROVED') ? RELEASE_LIMIT : BULK_LIMIT
   const titleOf = (postId: string) => {
     const found = posts.find((post) => post.id === postId)
@@ -196,7 +197,7 @@ function PostList({ variant }: { variant: PostListVariant }) {
                 links={links.get(post.id) ?? []}
                 onOpen={() => setOpenPost(post.id)}
                 checked={selected.has(post.id)}
-                onCheck={variant === 'drafts' && can('posts.schedule') && plannable(post.status) ? () => toggle(post) : undefined}
+                onCheck={variant === 'drafts' && can('posts.schedule') && plannable(post) ? () => toggle(post) : undefined}
               />
             ))}
           </ul>
@@ -208,7 +209,7 @@ function PostList({ variant }: { variant: PostListVariant }) {
         </>
       )}
       <PostDetailSheet postId={openPost} onOpenChange={(open) => (open ? undefined : setOpenPost(null))} />
-      <ReleaseDrafts drafts={plan?.workspaceId === workspaceId ? plan.drafts : []} confirmLabel={plan?.mode === 'next_slot' ? dict.bulk.nextSlot : dict.bulk.addToQueue} pending={schedule.isPending} onConfirm={() => plan && schedule.mutate(plan)} onClose={() => setPlan(null)} />
+      <ReleaseDrafts drafts={plan?.workspaceId === workspaceId ? plan.drafts : []} withApproved={plan !== null && plan.versions.size > plan.drafts.length} confirmLabel={plan?.mode === 'next_slot' ? dict.bulk.nextSlot : dict.bulk.addToQueue} pending={schedule.isPending} onConfirm={() => plan && schedule.mutate(plan)} onClose={() => setPlan(null)} />
       <BulkFailures rows={failures} label={titleOf} onClose={() => setFailures([])} />
     </div>
   )
@@ -271,6 +272,7 @@ function PostRow({ post, variant, links, onOpen, checked, onCheck }: { post: Pos
             {dict.postList.failed.reason}: {statusReasonText(post, dict)}
           </p>
         ) : null}
+        {variant === 'drafts' && brand && brand.status !== 'active' ? <p className="text-xs text-warning-subtle-foreground">{dict.statusReasons.brand_inactive}</p> : null}
         {note ? (
           <p className="line-clamp-2 text-xs break-words text-destructive">
             {note.decision === 'rejected' ? dict.approvalsPage.rejected : dict.approvalsPage.changesRequested}: {note.comment}

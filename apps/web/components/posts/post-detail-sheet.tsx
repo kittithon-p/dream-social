@@ -215,14 +215,15 @@ export function PostDetailContent({ detail, onClose, page = false }: { detail: P
 
   const canDraft = can('posts.draft')
   const canPublish = can('posts.publish')
-  const canScheduleNow = can('posts.schedule') && canSchedule(post, canPublish)
-  // Whoever releases a post without an approval has read what each account gets, so that text has to be on the screen.
-  const releases = !isApprovedCurrent(post) && canSchedule(post, canPublish)
-  const preview = useQuery({ ...postPreviewQuery(workspaceId, post.id, version.id), refetchInterval: releases ? whileBlocked : false })
-  const refused = releases ? blockingIssues(preview.data) : []
+  const sendable = canSchedule(post, canPublish)
+  const canScheduleNow = can('posts.schedule') && sendable
+  const preview = useQuery({ ...postPreviewQuery(workspaceId, post.id, version.id), refetchInterval: sendable ? whileBlocked : false })
+  const refused = sendable ? blockingIssues(preview.data) : []
   // The server takes nothing new for an archived brand.
   const closed = brand !== undefined && brand.status !== 'active'
-  const locked = closed || (releases && preview.data?.blocking !== false)
+  // Whoever releases a post without an approval has read what each account gets, so that text has to be on the screen.
+  const unread = !isApprovedCurrent(post) && preview.data === undefined
+  const locked = closed || (sendable && (unread || preview.data?.blocking === true))
   const overdue = version.targets.find((target) => target.status_reason_code === OVERDUE_REASON)
   const isScheduled = CANCELLABLE_STATUSES.has(post.status)
   const notice = releaseNotice(post, dict.composer)
@@ -296,7 +297,7 @@ export function PostDetailContent({ detail, onClose, page = false }: { detail: P
             {isScheduled ? dict.postDetail.actions.reschedule : dict.postDetail.actions.schedule}
           </Button>
         ) : null}
-        {canPublish && canSchedule(post, canPublish) && !overdue ? (
+        {canPublish && sendable && !overdue ? (
           <Button type="button" size="sm" variant="destructive" onClick={askPublish} disabled={busy || locked}>
             <Zap aria-hidden />
             {dict.composer.actions.publishNow}
@@ -333,6 +334,7 @@ export function PostDetailContent({ detail, onClose, page = false }: { detail: P
         <OverdueNotice
           text={codeText(dict.statusReasons, overdue.status_reason_code, overdue.status_reason_params, dict) ?? overdue.status_reason ?? dict.overdue.waiting}
           busy={busy}
+          locked={locked}
           onPublish={askPublish}
           onReschedule={askSchedule}
           onCancel={() => setConfirm('cancel')}

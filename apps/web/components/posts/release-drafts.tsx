@@ -11,14 +11,17 @@ import type { PostDetail } from '@/lib/api/content-schemas'
 import { postLabel } from './post-labels'
 import { VersionText } from './version-text'
 
-/** Drafts that go onto the schedule without an approval: whoever releases them reads what each account gets first. */
-export function ReleaseDrafts({ drafts, confirmLabel, pending, onConfirm, onClose }: { drafts: PostDetail[]; confirmLabel: string; pending: boolean; onConfirm: () => void; onClose: () => void }) {
+/**
+ * Drafts that go onto the schedule without an approval: whoever releases them reads what each account gets first.
+ * `withApproved`: approved posts are planned along with them, which need no reading.
+ */
+export function ReleaseDrafts({ drafts, withApproved, confirmLabel, pending, onConfirm, onClose }: { drafts: PostDetail[]; withApproved: boolean; confirmLabel: string; pending: boolean; onConfirm: () => void; onClose: () => void }) {
   const { dict } = useI18n()
   const { workspaceId } = useApp()
   const ready = useQueries({
     queries: drafts.map(({ post, version }) => postPreviewQuery(workspaceId, post.id, version.id)),
     // A draft the server refuses says why and does not hold up the others.
-    combine: (previews) => previews.every((preview) => preview.data !== undefined) && previews.some((preview) => preview.data?.blocking === false),
+    combine: (previews) => previews.every((preview) => preview.data !== undefined) && (withApproved || previews.some((preview) => preview.data?.blocking === false)),
   })
   return (
     <ConfirmDialog
