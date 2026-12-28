@@ -8,6 +8,7 @@ import { OperatorPlansTab, useOperatorPlans } from '@/components/billing/operato
 import { PlanTab } from '@/components/billing/plan-tab'
 import { usePlan } from '@/components/billing/use-plan'
 import { PageHeader } from '@/components/common/page-header'
+import { PasswordsOffScreen } from '@/components/common/password-input'
 import { useI18n } from '@/components/providers/i18n-provider'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 
@@ -52,7 +53,9 @@ export function SettingsView() {
           <ProfileTab />
         </TabsContent>
         <TabsContent {...kept('security')}>
-          <SecurityTab />
+          <PasswordsOffScreen value={tab !== 'security'}>
+            <SecurityTab />
+          </PasswordsOffScreen>
         </TabsContent>
         <TabsContent {...kept('notifications')}>
           <NotificationsTab />

@@ -1,14 +1,19 @@
 'use client'
 
 import { Eye, EyeOff } from 'lucide-react'
-import { forwardRef, useState } from 'react'
+import { createContext, forwardRef, useContext, useState } from 'react'
 
 import { useI18n } from '@/components/providers/i18n-provider'
 import { Input } from '@/components/ui/input'
 
+/** True where the fields are kept but off the screen (another tab is open): a password somebody made readable is covered again. */
+export const PasswordsOffScreen = createContext(false)
+
 export const PasswordInput = forwardRef<HTMLInputElement, Omit<React.ComponentProps<'input'>, 'type'>>(function PasswordInput(props, ref) {
   const { dict } = useI18n()
   const [visible, setVisible] = useState(false)
+  const offScreen = useContext(PasswordsOffScreen)
+  if (offScreen && visible) setVisible(false)
   return (
     <div className="relative">
       <Input ref={ref} type={visible ? 'text' : 'password'} className="pe-11" {...props} />

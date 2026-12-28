@@ -1,10 +1,10 @@
 import type { RenderedTarget, VersionMedia } from '@/lib/api/content-schemas'
 
-/** Accounts that get the same post, so that it is read once and not once per account. */
-export function groupRendered(targets: readonly RenderedTarget[]): RenderedTarget[][] {
+/** Accounts that get the same post, so that it is read once and not once per account. A picture may be described differently for an account. */
+export function groupRendered(targets: readonly RenderedTarget[], media: readonly VersionMedia[]): RenderedTarget[][] {
   const groups = new Map<string, RenderedTarget[]>()
   for (const target of targets) {
-    const key = JSON.stringify([target.caption, target.first_comment, target.link_url, target.media_ids, target.issues.map((issue) => issue.code)])
+    const key = JSON.stringify([target.caption, target.first_comment, target.link_url, picturesOf(target, media), target.issues.map((issue) => issue.code)])
     groups.set(key, [...(groups.get(key) ?? []), target])
   }
   return [...groups.values()]
@@ -16,7 +16,9 @@ export function mediaOf(target: Pick<RenderedTarget, 'social_account_id'> | unde
   return own.length > 0 ? own : media.filter((item) => item.target_social_account_id === null)
 }
 
-/** Whether some accounts get other pictures than the rest. */
-export function mediaDiffer(groups: readonly RenderedTarget[][]): boolean {
-  return new Set(groups.map(([first]) => JSON.stringify(first?.media_ids))).size > 1
+const picturesOf = (target: RenderedTarget | undefined, media: readonly VersionMedia[]) => [target?.media_ids, mediaOf(target, media).map((item) => item.alt_text)]
+
+/** Whether some accounts get other pictures, or other descriptions of them, than the rest. */
+export function mediaDiffer(groups: readonly RenderedTarget[][], media: readonly VersionMedia[]): boolean {
+  return new Set(groups.map(([first]) => JSON.stringify(picturesOf(first, media)))).size > 1
 }

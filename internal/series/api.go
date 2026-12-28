@@ -382,7 +382,12 @@ func (s *Service) stateChange(state, action string) httpx.HandlerFunc {
 					return err
 				}
 			}
-			if err := q.SetSeriesState(ctx, store.SetSeriesStateParams{State: state, ID: ser.ID}); err != nil {
+			// Pausing a series that is paused already keeps the reason: continuing depends on it.
+			reason := ""
+			if state == "paused" && ser.State == "paused" {
+				reason = ser.PauseReason
+			}
+			if err := q.SetSeriesState(ctx, store.SetSeriesStateParams{State: state, PauseReason: reason, ID: ser.ID}); err != nil {
 				return err
 			}
 			if state == "stopped" {

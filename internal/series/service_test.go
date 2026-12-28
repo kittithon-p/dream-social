@@ -450,6 +450,8 @@ func TestTakingOverASeriesReleasesNothingNew(t *testing.T) {
 			if _, err := e.Pool.Exec(context.Background(), "UPDATE post_series SET state = 'paused', pause_reason = 'creator_lost_access' WHERE id = $1", got.ID); err != nil {
 				t.Fatal(err)
 			}
+			// Pausing it once more does not hide that somebody has to take it over.
+			o.C.Do("POST", apitest.WS(o.WS, "/series/"+got.ID.String()+"/pause"), nil).Expect(200)
 			o.C.Do("POST", apitest.WS(o.WS, "/series/"+got.ID.String()+"/resume"), nil).Expect(200)
 			e.svc.Now = func() time.Time { return time.Now().Add(20 * 24 * time.Hour) }
 			if err := e.svc.Tick(context.Background()); err != nil {

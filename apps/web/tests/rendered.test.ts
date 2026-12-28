@@ -8,18 +8,28 @@ const target = (id: string, more: Partial<RenderedTarget> = {}): RenderedTarget 
 })
 const names = (groups: RenderedTarget[][]) => groups.map((group) => group.map((entry) => entry.social_account_id))
 
+const picture = (id: string, account: string | null, alt = '') => ({ media_asset_id: id, target_social_account_id: account, position: 0, alt_text: alt }) as VersionMedia
+
 describe('what a version sends to each account', () => {
   it('shows accounts that get the same post once, in their order', () => {
-    expect(names(groupRendered([target('1'), target('2', { caption: 'Other' }), target('3')]))).toEqual([['1', '3'], ['2']])
-    expect(groupRendered([])).toEqual([])
+    expect(names(groupRendered([target('1'), target('2', { caption: 'Other' }), target('3')], []))).toEqual([['1', '3'], ['2']])
+    expect(groupRendered([], [])).toEqual([])
   })
 
   it('keeps accounts apart when anything differs', () => {
-    for (const more of [{ caption: 'x' }, { first_comment: 'x' }, { link_url: 'https://example.com' }, { media_ids: ['b'] }]) expect(groupRendered([target('1'), target('2', more)])).toHaveLength(2)
+    for (const more of [{ caption: 'x' }, { first_comment: 'x' }, { link_url: 'https://example.com' }, { media_ids: ['b'] }]) expect(groupRendered([target('1'), target('2', more)], [])).toHaveLength(2)
+  })
+
+  it('keeps accounts apart that describe the same picture differently', () => {
+    const media = [picture('a', null, 'Shared'), picture('a', '2', 'For this account')]
+    const groups = groupRendered([target('1'), target('2'), target('3')], media)
+    expect(names(groups)).toEqual([['1', '3'], ['2']])
+    expect(mediaDiffer(groups, media)).toBe(true)
+    const same = [picture('a', null, 'Shared'), picture('a', '2', 'Shared')]
+    expect(groupRendered([target('1'), target('2')], same)).toHaveLength(1)
   })
 
   it('shows the pictures of an account instead of the shared ones', () => {
-    const picture = (id: string, account: string | null) => ({ media_asset_id: id, target_social_account_id: account, position: 0 }) as VersionMedia
     const media = [picture('a', null), picture('b', '1')]
     const ids = (id?: string) => mediaOf(id ? target(id) : undefined, media).map((item) => item.media_asset_id)
     expect(ids('1')).toEqual(['b'])
@@ -28,8 +38,8 @@ describe('what a version sends to each account', () => {
   })
 
   it('knows when the pictures differ', () => {
-    expect(mediaDiffer(groupRendered([target('1'), target('2', { caption: 'x' })]))).toBe(false)
-    expect(mediaDiffer(groupRendered([target('1'), target('2', { media_ids: [] })]))).toBe(true)
-    expect(mediaDiffer([])).toBe(false)
+    expect(mediaDiffer(groupRendered([target('1'), target('2', { caption: 'x' })], []), [])).toBe(false)
+    expect(mediaDiffer(groupRendered([target('1'), target('2', { media_ids: [] })], []), [])).toBe(true)
+    expect(mediaDiffer([], [])).toBe(false)
   })
 })

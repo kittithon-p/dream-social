@@ -27,8 +27,8 @@ export function VersionText({ postId, versionId, version, issues = false }: { po
   if (unreadable(preview)) return <ErrorState compact error={preview.error} onRetry={() => void preview.refetch()} />
   const names = new Map((version?.targets ?? []).map((target) => [target.social_account_id, target.account_name]))
   const media = version?.media ?? []
-  const groups = groupRendered(preview.data.targets)
-  const apart = mediaDiffer(groups)
+  const groups = groupRendered(preview.data.targets, media)
+  const apart = mediaDiffer(groups, media)
   return (
     <div className="space-y-2 text-sm">
       <RefreshFailed query={preview} />
@@ -89,15 +89,21 @@ function Pictures({ media }: { media: VersionMedia[] }) {
   return (
     <ul className="flex flex-wrap gap-2">
       {media.map((item) => (
-        <li key={`${item.media_asset_id}-${item.target_social_account_id ?? ''}-${item.position}`}>
+        <li key={`${item.media_asset_id}-${item.target_social_account_id ?? ''}-${item.position}`} className="w-24 space-y-1">
           {item.url && item.kind !== 'video' ? (
             // eslint-disable-next-line @next/next/no-img-element -- signed, short-lived media URL
             <img src={item.url} alt={item.alt_text} className="size-24 rounded-md border border-border object-cover" />
           ) : item.url ? (
-            <video src={item.url} controls className="h-24 rounded-md border border-border" aria-label={item.alt_text || item.kind} />
+            <video src={item.url} controls className="size-24 rounded-md border border-border" aria-label={item.alt_text || item.kind} />
           ) : (
             <span className="text-xs text-muted-foreground">{item.alt_text || item.kind}</span>
           )}
+          {/* The description goes out with the picture; screen readers have it from the picture itself. */}
+          {item.url && item.alt_text ? (
+            <p aria-hidden dir="auto" title={item.alt_text} className="line-clamp-3 text-xs break-words text-muted-foreground">
+              {item.alt_text}
+            </p>
+          ) : null}
         </li>
       ))}
     </ul>
