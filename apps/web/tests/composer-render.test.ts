@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 
-import { buildLink, compactOverrides, insertAt, normalizeHashtags, parseHashtagInput, renderForProvider, type RenderInput } from '@/lib/composer/render'
+import { buildLink, compactOverrides, insertAt, normalizeHashtags, overrideFromSaved, parseHashtagInput, renderForProvider, type RenderInput } from '@/lib/composer/render'
 
 const base: RenderInput = {
   caption: 'โปรโมชันเปิดร้านใหม่',
@@ -98,6 +98,17 @@ describe('renderForProvider', () => {
 describe('editing helpers', () => {
   it('drops empty overrides', () => {
     expect(compactOverrides({ x: { caption: ' ' }, threads: { caption: 'hi', first_comment: '' } })).toEqual({ threads: { caption: 'hi' } })
+  })
+
+  it('keeps a text that is none on purpose', () => {
+    const saved = { x: { caption: '', first_comment: ' ' }, threads: { caption: 'hi' } }
+    const overrides = Object.fromEntries(Object.entries(saved).map(([provider, value]) => [provider, overrideFromSaved(value)]))
+    expect(compactOverrides(overrides)).toEqual({ x: { caption: '', first_comment: '' }, threads: { caption: 'hi' } })
+    const input: RenderInput = { caption: 'main', firstComment: 'comment', linkUrl: '', utm: {}, hashtags: ['cat'], overrides }
+    expect(renderForProvider(input, 'x', 'feed')).toMatchObject({ caption: '#cat', firstComment: '' })
+    expect(renderForProvider(input, 'threads', 'feed')).toMatchObject({ caption: 'hi\n\n#cat', firstComment: 'comment' })
+    // Written and emptied on the page, it stands for the main text again.
+    expect(renderForProvider({ ...input, overrides: { x: { caption: '' } } }, 'x', 'feed').caption).toBe('main\n\n#cat')
   })
 
   it('inserts text at the caret', () => {

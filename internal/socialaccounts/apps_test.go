@@ -125,16 +125,17 @@ func (e *appConnect) answer(provider string, o apitest.Owner, code string, betwe
 		Choice string `json:"login_choice"`
 	}](start)
 	u, _ := url.Parse(out.URL)
+	name := socialaccounts.StateCookie(u.Query().Get("state"))
 	var cookie string
 	for _, c := range start.Header.Values("Set-Cookie") {
-		if v, ok := strings.CutPrefix(c, socialaccounts.StateCookie+"="); ok {
+		if v, ok := strings.CutPrefix(c, name+"="); ok {
 			cookie = strings.SplitN(v, ";", 2)[0]
 		}
 	}
 	if between != nil {
 		between()
 	}
-	res := o.C.Do("GET", "/api/v1/social-accounts/callback/"+provider+"?code="+code+"&state="+url.QueryEscape(u.Query().Get("state")), nil, "Cookie", socialaccounts.StateCookie+"="+cookie)
+	res := o.C.Do("GET", "/api/v1/social-accounts/callback/"+provider+"?code="+code+"&state="+url.QueryEscape(u.Query().Get("state")), nil, "Cookie", name+"="+cookie)
 	return res, out.Choice, u.Query().Get("client_id")
 }
 

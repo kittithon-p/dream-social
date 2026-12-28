@@ -12,7 +12,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select'
 import { AI_PROVIDER_TYPES, aiApi, type AiProvider, type AiProviderType } from '@/lib/api/ai'
-import { errorMessage, splitDetails } from '@/lib/errors'
+import { errorHeadline, splitDetails } from '@/lib/errors'
 import { useRevealProblem } from '@/lib/hooks/use-reveal-problem'
 import { MAX_MODELS, needsBaseUrl, providerBody, providerDetailField, providerProblem, toModelRows, toModels, type ModelRow } from '@/lib/pages/ai'
 
@@ -67,7 +67,7 @@ export function ProviderForm({ provider, onDone }: { provider: AiProvider | null
   const server = splitDetails(save.error, providerDetailField, dict)
   const errors: Record<string, string> = problem ? { [problem.field]: problem.problem === 'tooLong' ? dict.errors.fields.tooLong : copy[problem.problem] } : server.fields
   // A reason that belongs to no field stands beside the save button.
-  const general = !save.isError || (Object.keys(server.fields).length > 0 && server.other.length === 0) ? null : [errorMessage(save.error, dict), ...server.other].join(' ')
+  const general = !save.isError || (Object.keys(server.fields).length > 0 && server.other.length === 0) ? null : [errorHeadline(save.error, dict), ...server.other].join(' ')
   const formRef = useRevealProblem(problem, save.error)
   const marked = (field: string) => (errors[field] ? { 'aria-invalid': true, 'aria-describedby': `provider-${field}` } : {})
   const reason = (field: string) =>

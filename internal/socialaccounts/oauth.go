@@ -30,7 +30,7 @@ import (
 // OAuth connect flow (stateless, no table needed):
 //
 //  1. GET  /workspaces/{ws}/social-accounts/connect/{provider}/start?brand_id=  → {authorize_url}; sets the HttpOnly
-//     cookie ds_oauth_state = Encrypt({state, PKCE verifier, ws, brand, user, exp}, AAD "oauth_state:<user>").
+//     cookie ds_oauth_state_<start of state> = Encrypt({state, PKCE verifier, ws, brand, user, exp}, AAD "oauth_state:<user>").
 //  2. The provider redirects the browser to APP_URL/social-accounts/callback/{provider}?code&state (web page), which
 //     calls GET /api/v1/social-accounts/callback/{provider}?code&state. The API checks state against the cookie
 //     (constant time, same user, not expired), exchanges the code and returns the account candidates plus a
@@ -39,8 +39,11 @@ import (
 //  3. POST /workspaces/{ws}/social-accounts/connect/{provider}/finish {connection_token, external_account_ids}
 //     creates (or reconnects) the chosen accounts and stores their credentials encrypted per account.
 
-// StateCookie holds the encrypted OAuth state.
-const StateCookie = "ds_oauth_state"
+// StateCookie holds the encrypted OAuth state. Every login has a cookie of its own, so that logins started in two tabs
+// do not take each other's away.
+func StateCookie(state string) string {
+	return "ds_oauth_state_" + state[:min(len(state), 16)]
+}
 
 const connectTTL = 15 * time.Minute
 
@@ -171,10 +174,14 @@ func (s *Service) setStateCookie(w http.ResponseWriter, st oauthState) error {
 	if err != nil {
 		return err
 	}
-	http.SetCookie(w, &http.Cookie{ //nolint:gosec // G124: Secure follows COOKIE_SECURE (true in production, enforced by config)
-		Name: StateCookie, Value: sealed, Path: "/api/v1/social-accounts/callback", MaxAge: int(connectTTL.Seconds()),
-		HttpOnly: true, Secure: s.CookieSecure, SameSite: http.SameSiteLaxMode})
+	s.writeStateCookie(w, st.State, sealed, int(connectTTL.Seconds()))
 	return nil
+}
+
+func (s *Service) writeStateCookie(w http.ResponseWriter, state, value string, maxAge int) {
+	http.SetCookie(w, &http.Cookie{ //nolint:gosec // G124: Secure follows COOKIE_SECURE (true in production, enforced by config)
+		Name: StateCookie(state), Value: value, Path: "/api/v1/social-accounts/callback", MaxAge: maxAge,
+		HttpOnly: true, Secure: s.CookieSecure, SameSite: http.SameSiteLaxMode})
 }
 
 func (s *Service) handleConnectStart(w http.ResponseWriter, r *http.Request) error {
@@ -214,10 +221,13 @@ func (s *Service) handleCallback(w http.ResponseWriter, r *http.Request) error {
 	}
 	key := chi.URLParam(r, "provider")
 	qs := r.URL.Query()
-	if e := qs.Get("error"); e != "" {
+	ck, err := r.Cookie(StateCookie(qs.Get("state")))
+	if qs.Get("error") != "" {
+		if err == nil {
+			s.writeStateCookie(w, qs.Get("state"), "", -1) // this login is over
+		}
 		return apiError(http.StatusBadRequest, "oauth_denied", nil)
 	}
-	ck, err := r.Cookie(StateCookie)
 	if err != nil {
 		return errBadState
 	}
@@ -246,8 +256,7 @@ func (s *Service) handleCallback(w http.ResponseWriter, r *http.Request) error {
 		return httpx.BadRequest("oauth_code_missing", "missing authorization code")
 	}
 	// The state is single-use: clear the cookie whatever happens next.
-	http.SetCookie(w, &http.Cookie{ //nolint:gosec // G124: Secure follows COOKIE_SECURE (true in production, enforced by config)
-		Name: StateCookie, Value: "", Path: "/api/v1/social-accounts/callback", MaxAge: -1, HttpOnly: true, Secure: s.CookieSecure, SameSite: http.SameSiteLaxMode})
+	s.writeStateCookie(w, st.State, "", -1)
 	xctx, cancel := context.WithTimeout(ctx, 30*time.Second)
 	var cred social.Credential
 	var accounts []social.AccountInfo

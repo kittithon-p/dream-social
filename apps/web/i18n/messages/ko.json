@@ -134,7 +134,11 @@
       "levels": {
         "private": "비공개",
         "unlisted": "일부 공개",
-        "public": "공개"
+        "public": "공개",
+        "PUBLIC_TO_EVERYONE": "모든 사람",
+        "FOLLOWER_OF_CREATOR": "팔로워",
+        "MUTUAL_FOLLOW_FRIENDS": "친구(맞팔로우)",
+        "SELF_ONLY": "나만 보기"
       }
     },
     "linkPlaceholder": "https://example.com/news",
@@ -231,7 +235,33 @@
       "captionRequired": "문구를 작성하거나 미디어를 하나 이상 첨부하세요"
     },
     "awaitingApproval": "검토자를 기다리는 중입니다. 승인되면 예약하거나 게시할 수 있습니다.",
-    "mayPublish": "이 게시물은 승인 없이 게시할 수 있습니다."
+    "mayPublish": "이 게시물은 승인 없이 게시할 수 있습니다.",
+    "accountSettings": {
+      "for": "{account} 설정",
+      "visibility": "이 게시물을 볼 수 있는 사람",
+      "pickVisibility": "볼 수 있는 사람 선택",
+      "videoTitle": "동영상 제목",
+      "videoTitleHint": "비워 두면 본문의 첫 줄을 사용합니다.",
+      "madeForKids": "아동용 콘텐츠",
+      "comment": "댓글 허용",
+      "duet": "듀엣 허용",
+      "stitch": "이어찍기(Stitch) 허용",
+      "switchedOff": "이 계정의 TikTok 설정에서 꺼져 있습니다.",
+      "commercial": "이 게시물은 홍보를 포함합니다",
+      "commercialHint": "나 자신, 브랜드, 제품 또는 서비스를 홍보하는 게시물이면 켜세요.",
+      "ownBrand": "내 브랜드",
+      "ownBrandHint": "나 또는 내 사업을 홍보합니다. TikTok이 “Promotional content” 라벨을 붙입니다.",
+      "paid": "다른 사람의 브랜드",
+      "paidHint": "다른 브랜드를 홍보하거나 대가를 받은 게시물입니다. TikTok이 “Paid partnership” 라벨을 붙입니다.",
+      "unreviewed": "TikTok이 앱을 심사하기 전까지는 계정 주인만 게시물을 볼 수 있습니다.",
+      "delay": "게시한 뒤 TikTok에 나타나기까지 몇 분 걸릴 수 있습니다.",
+      "maxVideo": "이 계정의 최대 동영상 길이: {seconds}초",
+      "consent": "게시하면 TikTok의 {music}에 동의하는 것입니다.",
+      "consentBranded": "게시하면 TikTok의 {branded} 및 {music}에 동의하는 것입니다.",
+      "musicTerms": "음악 사용 확인",
+      "brandedTerms": "브랜드 콘텐츠 정책"
+    },
+    "overrideNone": "여기에는 기본 문구를 보내지 않습니다(API로 설정됨). 문구를 쓰거나 기본 문구로 되돌리세요."
   },
   "scheduleDialog": {
     "title": "게시 예약",
@@ -1286,7 +1316,9 @@
       "workspace_apps_off": "이 설치에서는 워크스페이스 자체 앱을 사용할 수 없습니다. 관리자에게 문의하세요.",
       "account_maybe_same": "이전에 다른 앱으로 연결한 “{name}” 계정으로 보입니다. 같은 계정인지 알려 주세요.",
       "account_maybe_same_hidden": "이 계정은 볼 수 없는 브랜드에 이미 연결되어 있을 수 있습니다. 모든 브랜드에 접근할 수 있는 사람에게 연결을 요청하세요.",
-      "series_limit": "이 브랜드에는 남은 일정이 있는 반복 게시물이 이미 {max}개 있습니다. 먼저 하나를 중지하세요."
+      "series_limit": "이 브랜드에는 남은 일정이 있는 반복 게시물이 이미 {max}개 있습니다. 먼저 하나를 중지하세요.",
+      "not_tiktok": "이 계정은 TikTok 계정이 아닙니다.",
+      "creator_unavailable": "{reason, select, address {서버 주소가 올바르지 않습니다. https://mastodon.social 같은 공개 https 사이트여야 합니다.} credentials {로그인 정보가 올바르지 않습니다. 확인한 뒤 다시 시도하세요.} rate_limited {지금은 플랫폼이 요청을 제한하고 있습니다. 나중에 다시 시도하세요.} temporary {플랫폼에 연결할 수 없습니다. 다시 시도하세요.} other {플랫폼이 거부했습니다. 입력한 내용을 확인하세요.}}"
     },
     "google": {
       "google_disabled": "Google 로그인을 사용할 수 없습니다.",
@@ -1351,7 +1383,14 @@
       "oneDraft": "규칙당 초안 또는 알림 작업은 하나만 가능합니다",
       "reminderSchedule": "알림은 스스로 예약되므로 예약 작업을 삭제하세요",
       "templateRequired": "템플릿이 필요합니다. AI 다시 쓰기는 사용할 수 없습니다",
-      "aboveZero": "0보다 커야 합니다"
+      "aboveZero": "0보다 커야 합니다",
+      "sheet": "Google 시트의 주소나 ID를 입력하세요",
+      "version": "이 플랫폼의 버전이 아닙니다",
+      "digits": "숫자만 입력하세요",
+      "noTimes": "이 규칙에는 앞으로 남은 시간이 없습니다",
+      "withinYear": "마지막 날짜는 시작일부터 1년 이내여야 합니다",
+      "maxDays": "기간은 최대 {max}일입니다",
+      "fileSize": "파일이 너무 큽니다. 최대 {size}입니다"
     }
   },
   "auth": {
@@ -1895,7 +1934,8 @@
       "disableBody": "계정의 보안이 약해집니다. 비밀번호와 앱의 6자리 코드로 확인하세요.",
       "disableBodyNoPassword": "계정의 보안이 약해집니다. 앱의 6자리 코드로 확인하세요.",
       "disabledToast": "2단계 인증을 껐습니다",
-      "code": "6자리 코드"
+      "code": "6자리 코드",
+      "codesReplaced": "다른 곳에서 새 복구 코드를 만들었습니다. 여기에 표시되던 코드는 더 이상 쓸 수 없습니다."
     },
     "sessions": {
       "title": "로그인된 기기",
@@ -2126,7 +2166,10 @@
     "account_needs_reconnect": "게시하기 전에 계정 {account}을(를) 다시 연결하세요.",
     "capability_not_supported": "이 플랫폼은 아직 이 형식을 지원하지 않습니다.",
     "capability_partial": "이 플랫폼은 이 형식을 일부만 지원합니다.",
-    "duplicate_media": "브랜드 보관함에 이미 있는 파일과 같습니다: {name}"
+    "duplicate_media": "브랜드 보관함에 이미 있는 파일과 같습니다: {name}",
+    "privacy_level_required": "{account} 게시물을 볼 수 있는 사람을 선택하세요.",
+    "branded_content_private": "다른 사람의 브랜드를 홍보하는 게시물은 나만 보기로 설정할 수 없습니다({account}).",
+    "commercial_content_unclear": "{account} 게시물이 내 브랜드를 홍보하는지, 다른 브랜드인지, 둘 다인지 선택하세요."
   },
   "statusReasons": {
     "content_expired": "콘텐츠가 만료되어 게시하지 않았습니다.",
@@ -3359,5 +3402,10 @@
     "invalidTitle": "링크가 작동하지 않습니다",
     "invalidBody": "링크가 불완전하거나 오래되었을 수 있습니다. 로그인한 뒤 알림 설정에서 바꿀 수 있습니다.",
     "settings": "알림 설정"
+  },
+  "unsaved": {
+    "title": "저장하지 않고 나갈까요?",
+    "body": "이 페이지에서 바꾼 내용이 저장되지 않아 사라집니다.",
+    "leave": "나가기"
   }
 }

@@ -20,12 +20,14 @@ import {
   useWorkspaceStore,
   type BrandSelection,
 } from '@/lib/stores/workspace-store'
+import { beforeLeaving, releaseUnsaved } from '@/lib/unsaved'
 
 import { AppContext, type AppContextValue } from './app-context'
 import { NoWorkspace } from './no-workspace'
 import { Sidebar } from './sidebar'
 import { StaleNotice } from './stale-notice'
 import { Topbar } from './topbar'
+import { UnsavedGuard } from './unsaved-guard'
 
 function useHydrated(): boolean {
   return useSyncExternalStore(
@@ -55,7 +57,10 @@ function RedirectToLogin({ expired, label }: { expired: boolean; label: string }
 function useSessionWatch(userId: string | undefined) {
   useEffect(() => {
     if (!userId) return
-    return watchSession(userId, () => window.location.reload())
+    return watchSession(userId, () => {
+      releaseUnsaved()
+      window.location.reload()
+    })
   }, [userId])
 }
 
@@ -110,8 +115,10 @@ function WorkspaceScope({ me, workspaceId, children }: { me: AppContextValue['me
   const setWorkspace = useCallback(
     (nextId: string) => {
       if (nextId === workspaceId) return
-      setWorkspaceInStore(nextId)
-      void queryClient.invalidateQueries({ queryKey: ['workspaces', nextId] })
+      beforeLeaving(() => {
+        setWorkspaceInStore(nextId)
+        void queryClient.invalidateQueries({ queryKey: ['workspaces', nextId] })
+      })
     },
     [queryClient, setWorkspaceInStore, workspaceId],
   )
@@ -182,6 +189,7 @@ function ShellChrome({ children }: { children: React.ReactNode }) {
           <div className="mx-auto w-full max-w-6xl">{children}</div>
         </main>
       </div>
+      <UnsavedGuard />
     </div>
   )
 }

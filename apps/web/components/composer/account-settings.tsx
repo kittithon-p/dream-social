@@ -1,0 +1,183 @@
+'use client'
+
+import { useQuery } from '@tanstack/react-query'
+import { useId } from 'react'
+
+import { useApp } from '@/components/app/app-context'
+import { Field } from '@/components/common/field'
+import { RefreshFailed } from '@/components/common/refresh-failed'
+import { ErrorState, LoadingState } from '@/components/common/states'
+import { useI18n } from '@/components/providers/i18n-provider'
+import { Checkbox } from '@/components/ui/checkbox'
+import { Input } from '@/components/ui/input'
+import { Label } from '@/components/ui/label'
+import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select'
+import { contentApi } from '@/lib/api/content-endpoints'
+import { contentKeys } from '@/lib/api/content-keys'
+import type { SocialAccount } from '@/lib/api/content-schemas'
+import { unreadable } from '@/lib/api/query-state'
+import { TIKTOK_SELF_ONLY, YOUTUBE_LEVELS, withSetting, type TargetOptions } from '@/lib/composer/target-options'
+import { Rich } from '@/lib/i18n/rich'
+
+const MUSIC_TERMS = 'https://www.tiktok.com/legal/page/global/music-usage-confirmation/en'
+const BRANDED_TERMS = 'https://www.tiktok.com/legal/page/global/bc-policy/en'
+
+export const hasAccountSettings = (account: Pick<SocialAccount, 'provider'>) => account.provider === 'youtube' || account.provider === 'tiktok'
+
+/** What a platform wants a person to decide for each account, such as who can see the post. */
+export function AccountSettings({ account, options, hasVideo, onChange }: { account: SocialAccount; options: TargetOptions; hasVideo: boolean; onChange: (options: TargetOptions) => void }) {
+  const { dict, t } = useI18n()
+  const titleId = useId()
+  return (
+    <section aria-labelledby={titleId} className="grid gap-3 rounded-md border border-border p-3">
+      <h3 id={titleId} className="text-sm font-semibold">
+        {t(dict.composer.accountSettings.for, { account: account.display_name })}
+      </h3>
+      {account.provider === 'youtube' ? <YouTube options={options} onChange={onChange} /> : <TikTok account={account} options={options} hasVideo={hasVideo} onChange={onChange} />}
+    </section>
+  )
+}
+
+function YouTube({ options, onChange }: { options: TargetOptions; onChange: (options: TargetOptions) => void }) {
+  const { dict } = useI18n()
+  const copy = dict.composer.accountSettings
+  const level = typeof options.privacy_level === 'string' && options.privacy_level ? options.privacy_level : 'private'
+  return (
+    <>
+      <Field label={copy.videoTitle} hint={copy.videoTitleHint} optional>
+        {(control) => <Input {...control} maxLength={100} value={String(options.title ?? '')} onChange={(event) => onChange(withSetting(options, 'title', event.target.value))} />}
+      </Field>
+      <Field label={copy.visibility}>
+        {(control) => <Levels {...control} levels={YOUTUBE_LEVELS} value={level} onChange={(value) => onChange(withSetting(options, 'privacy_level', value))} />}
+      </Field>
+      <Choice label={copy.madeForKids} checked={options.made_for_kids === true} onChange={(on) => onChange(withSetting(options, 'made_for_kids', on))} />
+    </>
+  )
+}
+
+/** The choices TikTok asks every app to offer, with nothing chosen beforehand (Content Sharing Guidelines). */
+function TikTok({ account, options, hasVideo, onChange }: { account: SocialAccount; options: TargetOptions; hasVideo: boolean; onChange: (options: TargetOptions) => void }) {
+  const { dict, t } = useI18n()
+  const { workspaceId } = useApp()
+  const copy = dict.composer.accountSettings
+  const creator = useQuery({
+    queryKey: [...contentKeys.socialAccountsRoot(workspaceId), account.id, 'tiktok-creator'],
+    queryFn: () => contentApi.socialAccounts.tiktokCreator(workspaceId, account.id),
+    staleTime: 60_000,
+  })
+  if (creator.isPending) return <LoadingState rows={2} />
+  if (unreadable(creator)) return <ErrorState compact error={creator.error} onRetry={() => void creator.refetch()} />
+  const { nickname, username, reviewed, privacy_levels: levels, max_video_seconds: seconds, ...off } = creator.data
+  const set = (name: string, value: string | boolean) => onChange(withSetting(options, name, value))
+  const branded = options.brand_content === true
+  const commercial = options.commercial_content === true || branded || options.brand_organic === true
+  const chosen = String(options.privacy_level ?? '')
+  const allow = (name: string, label: string, disabled: boolean) => (
+    <Choice label={label} hint={disabled ? copy.switchedOff : undefined} disabled={disabled} checked={!disabled && options[name] === true} onChange={(on) => set(name, on)} />
+  )
+  return (
+    <>
+      <RefreshFailed query={creator} />
+      <p className="text-sm">
+        <bdi>{nickname}</bdi> {username ? <bdi className="text-muted-foreground">@{username}</bdi> : null}
+      </p>
+      {reviewed ? (
+        <Field label={copy.visibility} error={branded && chosen === TIKTOK_SELF_ONLY ? t(dict.issueCodes.branded_content_private, { account: account.display_name }) : undefined} required>
+          {(control) => <Levels {...control} levels={levels} value={chosen} placeholder={copy.pickVisibility} disabledLevel={branded ? TIKTOK_SELF_ONLY : undefined} onChange={(value) => set('privacy_level', value)} />}
+        </Field>
+      ) : (
+        <p className="text-sm text-warning-subtle-foreground">{copy.unreviewed}</p>
+      )}
+      <div className="grid gap-2">
+        {allow('allow_comment', copy.comment, off.comment_disabled)}
+        {hasVideo ? allow('allow_duet', copy.duet, off.duet_disabled) : null}
+        {hasVideo ? allow('allow_stitch', copy.stitch, off.stitch_disabled) : null}
+      </div>
+      <Choice
+        label={copy.commercial}
+        hint={copy.commercialHint}
+        checked={commercial}
+        onChange={(on) => onChange(['brand_organic', 'brand_content'].reduce((rest, name) => (on ? rest : withSetting(rest, name, false)), withSetting(options, 'commercial_content', on)))}
+      />
+      {commercial ? (
+        <div className="grid gap-2 ps-6">
+          <Choice label={copy.ownBrand} hint={copy.ownBrandHint} checked={options.brand_organic === true} onChange={(on) => onChange(withSetting(withSetting(options, 'commercial_content', true), 'brand_organic', on))} />
+          <Choice label={copy.paid} hint={copy.paidHint} checked={branded} onChange={(on) => onChange(withSetting(withSetting(options, 'commercial_content', true), 'brand_content', on))} />
+          {!branded && options.brand_organic !== true ? (
+            <p role="status" className="text-xs text-warning-subtle-foreground">
+              {t(dict.issueCodes.commercial_content_unclear, { account: account.display_name })}
+            </p>
+          ) : null}
+        </div>
+      ) : null}
+      <div className="space-y-1 text-xs text-muted-foreground">
+        {hasVideo && seconds > 0 ? <p>{t(copy.maxVideo, { seconds })}</p> : null}
+        <TikTokTerms branded={branded} />
+      </div>
+    </>
+  )
+}
+
+/** TikTok wants its terms next to every button that publishes. */
+export function TermsFor({ targets }: { targets: readonly { provider: string; options: TargetOptions }[] }) {
+  const tiktok = targets.filter((target) => target.provider === 'tiktok')
+  if (tiktok.length === 0) return null
+  return (
+    <div className="space-y-1 text-xs text-muted-foreground">
+      <TikTokTerms branded={tiktok.some((target) => target.options.brand_content === true)} />
+    </div>
+  )
+}
+
+function TikTokTerms({ branded }: { branded: boolean }) {
+  const { dict } = useI18n()
+  const copy = dict.composer.accountSettings
+  const link = (href: string, label: string) => (
+    <a href={href} target="_blank" rel="noopener noreferrer" className="text-primary underline underline-offset-2">
+      {label}
+    </a>
+  )
+  return (
+    <>
+      <p>
+        <Rich template={branded ? copy.consentBranded : copy.consent} values={{ music: link(MUSIC_TERMS, copy.musicTerms), branded: link(BRANDED_TERMS, copy.brandedTerms) }} />
+      </p>
+      <p>{copy.delay}</p>
+    </>
+  )
+}
+
+function Levels({ levels, value, placeholder, disabledLevel, onChange, ...control }: Omit<React.ComponentProps<'select'>, 'onChange' | 'size'> & { levels: readonly string[]; value: string; placeholder?: string; disabledLevel?: string; onChange: (value: string) => void }) {
+  const { dict } = useI18n()
+  const names = new Map(Object.entries(dict.composer.sentSettings.levels))
+  return (
+    <NativeSelect {...control} className="w-full" value={value} onChange={(event) => onChange(event.target.value)}>
+      {placeholder ? <NativeSelectOption value="">{placeholder}</NativeSelectOption> : null}
+      {/* Set through the API, or no longer offered: shown as chosen, so that another choice is a change. */}
+      {(value && !levels.includes(value) ? [value, ...levels] : levels).map((level) => (
+        <NativeSelectOption key={level} value={level} disabled={level === disabledLevel}>
+          {names.get(level) ?? level}
+        </NativeSelectOption>
+      ))}
+    </NativeSelect>
+  )
+}
+
+function Choice({ label, hint, checked, disabled = false, onChange }: { label: string; hint?: string; checked: boolean; disabled?: boolean; onChange: (on: boolean) => void }) {
+  const id = useId()
+  return (
+    <div className="flex items-start gap-2">
+      <Checkbox id={id} className="mt-0.5" checked={checked} disabled={disabled} aria-describedby={hint ? `${id}-hint` : undefined} onCheckedChange={(value) => onChange(value === true)} />
+      <div className="grid gap-0.5">
+        <Label htmlFor={id} className="text-sm leading-snug font-normal">
+          {label}
+        </Label>
+        {hint ? (
+          <p id={`${id}-hint`} className="text-xs text-muted-foreground">
+            {hint}
+          </p>
+        ) : null}
+      </div>
+    </div>
+  )
+}

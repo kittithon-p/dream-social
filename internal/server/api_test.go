@@ -134,11 +134,24 @@ func TestTwoFactorFlow(t *testing.T) {
 	c.do("POST", "/api/v1/me/2fa/enable", map[string]string{"code": "000000"}).expectErr(t, 422, "validation_failed")
 	now := time.Now()
 	code, _ := security.TOTPCode(secret, security.TOTPStep(now)-1)
-	codes := data[struct {
-		RecoveryCodes []string `json:"recovery_codes"`
-	}](t, c.do("POST", "/api/v1/me/2fa/enable", map[string]string{"code": code}).expect(t, 200)).RecoveryCodes
+	type issued struct {
+		RecoveryCodes []string  `json:"recovery_codes"`
+		At            time.Time `json:"recovery_codes_at"`
+	}
+	made := data[issued](t, c.do("POST", "/api/v1/me/2fa/enable", map[string]string{"code": code}).expect(t, 200))
+	codes := made.RecoveryCodes
 	if len(codes) != 10 {
 		t.Fatalf("recovery codes = %v", codes)
+	}
+	// Every page of the person can tell which codes count.
+	counting := func() *time.Time {
+		t.Helper()
+		return data[struct {
+			User auth.UserDTO `json:"user"`
+		}](t, c.do("GET", "/api/v1/me", nil).expect(t, 200)).User.RecoveryCodesAt
+	}
+	if at := counting(); at == nil || made.At.IsZero() || !at.Equal(made.At) {
+		t.Fatalf("codes of %v count, made %v", at, made.At)
 	}
 
 	// New login now stops at the MFA challenge.
@@ -167,6 +180,24 @@ func TestTwoFactorFlow(t *testing.T) {
 	_ = e.pool.QueryRow(context.Background(), "SELECT totp_secret_enc FROM users WHERE email = 'owner@example.com'").Scan(&stored)
 	if strings.Contains(stored, secret) || !strings.HasPrefix(stored, "v1:") {
 		t.Fatalf("totp secret not encrypted: %s", stored)
+	}
+
+	// New codes make the old ones void, and turning it off leaves none.
+	step := func(ahead int64) string {
+		_, err := e.pool.Exec(context.Background(), "UPDATE users SET totp_last_step = 0 WHERE email = 'owner@example.com'")
+		if err != nil {
+			t.Fatal(err)
+		}
+		code, _ := security.TOTPCode(secret, security.TOTPStep(time.Now())+ahead)
+		return code
+	}
+	again := data[issued](t, c.do("POST", "/api/v1/me/2fa/recovery-codes", map[string]string{"code": step(0)}).expect(t, 200))
+	if at := counting(); at == nil || !again.At.After(made.At) || !at.Equal(again.At) {
+		t.Fatalf("codes of %v count, made %v and %v", at, made.At, again.At)
+	}
+	c.do("POST", "/api/v1/me/2fa/disable", map[string]string{"code": step(0), "password": testPassword}).expect(t, 204)
+	if at := counting(); at != nil {
+		t.Fatalf("codes of %v count after turning it off", at)
 	}
 }
 

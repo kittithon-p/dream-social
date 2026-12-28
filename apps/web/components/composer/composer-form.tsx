@@ -38,12 +38,13 @@ import { contentIssues, isEngineUnavailable, isVersionConflict, ruleViolations, 
 import { buildContentInput, sendsNothing, commentStopsChoice, composerSignature, contentChanged, emptyComposerState, hasContent, stateFromDetail, targetProviders, withBrand, dropUnusableBrand, campaignIsGone, type ComposerMedia, type ComposerState } from '@/lib/composer/payload'
 import { normalizeHashtags } from '@/lib/composer/render'
 import { formatDateTime, isBuddhistEraInput } from '@/lib/datetime'
-import { errorMessage } from '@/lib/errors'
+import { errorHeadline, errorMessage } from '@/lib/errors'
 import { fieldText } from '@/lib/i18n/field-text'
 import { withoutFirstComment } from '@/lib/composer/capabilities'
 import { composerProblems, unansweredProblems } from '@/lib/forms/content-schemas'
 import { useDebouncedValue } from '@/lib/hooks/use-debounced-value'
 import { useLeft } from '@/lib/hooks/use-left'
+import { useUnsaved } from '@/lib/hooks/use-unsaved'
 import { reviewNote } from '@/lib/pages/post-review'
 import { clearPrefill, readPrefill } from '@/lib/pages/prefill'
 import { adoptPost, composerTarget, followUrl, INITIAL_COMPOSER_SESSION } from '@/lib/pages/composer-session'
@@ -62,6 +63,7 @@ import { HashtagSetsPicker } from './hashtag-sets-picker'
 import { LinkSection, useLinkPreview } from './link-section'
 import { useMediaUpload } from '../media/use-media-upload'
 import { MediaSection, toComposerMedia } from './media-section'
+import { AccountSettings, hasAccountSettings } from './account-settings'
 import { PinterestBoards } from './pinterest-boards'
 import { PreviewPanel } from './preview-panel'
 import { WritingHelp } from './writing-help'
@@ -190,6 +192,7 @@ function ComposerForm({ initialDetail, onCreated }: { initialDetail: PostDetail 
   const autosaveAllowed = !readOnly && !eraError && !brandsQuery.isLoading && (!saved || AUTOSAVE_STATUSES.has(status)) && Boolean(view.brandId)
   const signature = composerSignature(view)
   const dirty = saved ? signature !== saved.signature : hasContent(view)
+  useUnsaved(dirty && !readOnly)
   // Only then does saving give up the approval and the scheduled time.
   const edited = saved !== null && contentChanged(saved.signature, signature)
   const givesUpApproval = resetOnEdit && edited
@@ -282,7 +285,7 @@ function ComposerForm({ initialDetail, onCreated }: { initialDetail: PostDetail 
       if (Object.keys(details).length > 0) setFieldErrors((current) => ({ ...(vars.silent ? unansweredProblems(current, vars.snapshot, dict, nothingToSend(vars.snapshot)) : {}), ...details }))
       if (details.campaign_id) void campaigns.refetch()
       if (!vars.silent) {
-        toast.error(errorMessage(error, dict))
+        toast.error(errorHeadline(error, dict))
         setRefused((count) => count + 1)
       }
     },
@@ -638,6 +641,17 @@ function ComposerForm({ initialDetail, onCreated }: { initialDetail: PostDetail 
                 patch({ targetOptions: { ...view.targetOptions, [accountId]: rest } })
               }}
             />
+            {readOnly
+              ? null
+              : selectedAccounts.filter(hasAccountSettings).map((account) => (
+                  <AccountSettings
+                    key={account.id}
+                    account={account}
+                    options={view.targetOptions[account.id] ?? {}}
+                    hasVideo={mediaKinds.length === 0 || mediaKinds.includes('video')}
+                    onChange={(options) => patch({ targetOptions: { ...view.targetOptions, [account.id]: options } })}
+                  />
+                ))}
           </Section>
 
           <Section title={dict.composer.sections.content}>

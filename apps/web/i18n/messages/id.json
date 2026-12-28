@@ -134,7 +134,11 @@
       "levels": {
         "private": "Pribadi",
         "unlisted": "Tidak publik",
-        "public": "Publik"
+        "public": "Publik",
+        "PUBLIC_TO_EVERYONE": "Semua orang",
+        "FOLLOWER_OF_CREATOR": "Pengikut",
+        "MUTUAL_FOLLOW_FRIENDS": "Teman (saling mengikuti)",
+        "SELF_ONLY": "Hanya saya"
       }
     },
     "linkPlaceholder": "https://example.com/berita",
@@ -231,7 +235,33 @@
       "captionRequired": "Tulis keterangan atau lampirkan minimal satu media"
     },
     "awaitingApproval": "Menunggu peninjau. Anda bisa menjadwalkan atau menerbitkan setelah disetujui.",
-    "mayPublish": "Anda dapat menerbitkan postingan ini tanpa persetujuan."
+    "mayPublish": "Anda dapat menerbitkan postingan ini tanpa persetujuan.",
+    "accountSettings": {
+      "for": "Pengaturan {account}",
+      "visibility": "Siapa yang bisa melihat postingan ini",
+      "pickVisibility": "Pilih siapa yang bisa melihat",
+      "videoTitle": "Judul video",
+      "videoTitleHint": "Jika kosong, baris pertama teks yang dipakai.",
+      "madeForKids": "Dibuat untuk anak-anak",
+      "comment": "Izinkan komentar",
+      "duet": "Izinkan Duet",
+      "stitch": "Izinkan Stitch",
+      "switchedOff": "Dimatikan di pengaturan TikTok akun ini.",
+      "commercial": "Postingan ini mempromosikan sesuatu",
+      "commercialHint": "Aktifkan bila postingan mempromosikan Anda, merek, produk, atau layanan.",
+      "ownBrand": "Merek Anda sendiri",
+      "ownBrandHint": "Anda mempromosikan diri atau bisnis sendiri. TikTok memberi label “Promotional content”.",
+      "paid": "Merek orang lain",
+      "paidHint": "Anda mempromosikan merek lain atau dibayar untuk postingan ini. TikTok memberi label “Paid partnership”.",
+      "unreviewed": "Sampai TikTok selesai meninjau aplikasi, hanya pemilik akun yang bisa melihat postingannya.",
+      "delay": "Postingan bisa butuh beberapa menit sampai muncul di TikTok.",
+      "maxVideo": "Video terpanjang untuk akun ini: {seconds} detik.",
+      "consent": "Dengan memposting, Anda menyetujui {music} TikTok.",
+      "consentBranded": "Dengan memposting, Anda menyetujui {branded} dan {music} TikTok.",
+      "musicTerms": "Konfirmasi Penggunaan Musik",
+      "brandedTerms": "Kebijakan Konten Bermerek"
+    },
+    "overrideNone": "Keterangan utama tidak dikirim di sini, sesuai pengaturan lewat API. Tulis teks, atau kembali ke keterangan utama."
   },
   "scheduleDialog": {
     "title": "Jadwalkan postingan",
@@ -1286,7 +1316,9 @@
       "workspace_apps_off": "Instalasi ini tidak mengizinkan ruang kerja memakai aplikasi sendiri. Tanyakan pengelolanya.",
       "account_maybe_same": "Ini tampak seperti “{name}”, yang sebelumnya terhubung lewat aplikasi lain. Tentukan apakah ini akun yang sama.",
       "account_maybe_same_hidden": "Akun ini mungkin sudah terhubung di merek yang tidak bisa Anda lihat. Minta orang dengan akses ke semua merek untuk menghubungkannya.",
-      "series_limit": "Merek ini sudah memiliki {max} postingan berulang yang masih terjadwal. Hentikan satu dulu."
+      "series_limit": "Merek ini sudah memiliki {max} postingan berulang yang masih terjadwal. Hentikan satu dulu.",
+      "not_tiktok": "Akun ini bukan akun TikTok.",
+      "creator_unavailable": "{reason, select, address {Alamat server tidak valid: harus situs https publik seperti https://mastodon.social.} credentials {Data masuk tidak benar. Periksa lalu coba lagi.} rate_limited {Platform sedang membatasi permintaan. Coba lagi nanti.} temporary {Platform tidak dapat dijangkau. Coba lagi.} other {Platform menolak. Periksa yang Anda masukkan.}}"
     },
     "google": {
       "google_disabled": "Masuk dengan Google tidak diaktifkan.",
@@ -1351,7 +1383,14 @@
       "oneDraft": "Hanya satu tindakan draf atau pengingat per aturan",
       "reminderSchedule": "Pengingat terjadwal sendiri, hapus tindakan penjadwalan",
       "templateRequired": "Templat wajib diisi; penulisan ulang AI tidak tersedia",
-      "aboveZero": "Harus lebih dari 0"
+      "aboveZero": "Harus lebih dari 0",
+      "sheet": "Masukkan alamat atau ID Google Sheet",
+      "version": "Ini bukan versi platform ini",
+      "digits": "Gunakan angka saja",
+      "noTimes": "Tidak ada waktu mendatang dalam aturan ini",
+      "withinYear": "Tanggal terakhir harus dalam satu tahun sejak mulai",
+      "maxDays": "Pilih rentang paling lama {max} hari",
+      "fileSize": "Berkas terlalu besar, maksimal {size}"
     }
   },
   "auth": {
@@ -1895,7 +1934,8 @@
       "disableBody": "Akun Anda akan kurang aman. Konfirmasi dengan kata sandi dan kode 6 digit dari aplikasi Anda.",
       "disableBodyNoPassword": "Akun Anda akan kurang aman. Konfirmasi dengan kode 6 digit dari aplikasi Anda.",
       "disabledToast": "Autentikasi dua faktor dimatikan",
-      "code": "Kode 6 digit"
+      "code": "Kode 6 digit",
+      "codesReplaced": "Kode pemulihan baru dibuat di tempat lain. Kode yang tadi ditampilkan di sini tidak berlaku lagi."
     },
     "sessions": {
       "title": "Perangkat yang sedang masuk",
@@ -2126,7 +2166,10 @@
     "account_needs_reconnect": "Hubungkan ulang akun {account} sebelum menerbitkan.",
     "capability_not_supported": "Platform ini belum mendukung format ini.",
     "capability_partial": "Platform ini hanya mendukung sebagian.",
-    "duplicate_media": "File ini sama dengan yang sudah ada di pustaka merek: {name}"
+    "duplicate_media": "File ini sama dengan yang sudah ada di pustaka merek: {name}",
+    "privacy_level_required": "Pilih siapa yang bisa melihat postingan {account}.",
+    "branded_content_private": "Postingan untuk merek orang lain tidak bisa hanya terlihat oleh Anda ({account}).",
+    "commercial_content_unclear": "Sebutkan apakah postingan {account} mempromosikan merek Anda sendiri, merek orang lain, atau keduanya."
   },
   "statusReasons": {
     "content_expired": "Konten sudah kedaluwarsa, jadi tidak diterbitkan.",
@@ -3359,5 +3402,10 @@
     "invalidTitle": "Tautan ini tidak berfungsi",
     "invalidBody": "Mungkin tidak lengkap atau terlalu lama. Anda bisa mengubahnya di pengaturan pemberitahuan setelah masuk.",
     "settings": "Pengaturan pemberitahuan"
+  },
+  "unsaved": {
+    "title": "Keluar tanpa menyimpan?",
+    "body": "Perubahan di halaman ini belum disimpan dan akan hilang.",
+    "leave": "Keluar"
   }
 }

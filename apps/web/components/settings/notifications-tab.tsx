@@ -18,6 +18,7 @@ import { takeOver, unreadable } from '@/lib/api/query-state'
 import { errorMessage } from '@/lib/errors'
 import { formatClock } from '@/lib/datetime'
 import { editedPreferences, NO_EDITS, preferencesToSave, remainingEdits, withoutPutBack, type PreferenceEdits } from '@/lib/pages/notification-preferences'
+import { useUnsaved } from '@/lib/hooks/use-unsaved'
 
 const preferencesKey = (workspaceId: string) => ['workspaces', workspaceId, 'notification-preferences'] as const
 
@@ -39,6 +40,7 @@ function Preferences({ saved }: { saved: NotificationPreferences }) {
   const [edits, setEdits] = useState<PreferenceEdits>(NO_EDITS)
   const [laidOver, setLaidOver] = useState(saved)
   const { kinds, digest, changed } = editedPreferences(saved, edits)
+  useUnsaved(changed, '/settings')
   const names = dict.noticeKinds as Record<string, { title: string; hint: string }>
   const save = useMutation({
     mutationFn: (sent: PreferenceEdits) => noticesApi.savePreferences(workspaceId, preferencesToSave(saved, sent)),

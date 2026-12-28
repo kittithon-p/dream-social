@@ -134,7 +134,11 @@
       "levels": {
         "private": "Privat",
         "unlisted": "Nicht gelistet",
-        "public": "Öffentlich"
+        "public": "Öffentlich",
+        "PUBLIC_TO_EVERYONE": "Alle",
+        "FOLLOWER_OF_CREATOR": "Follower",
+        "MUTUAL_FOLLOW_FRIENDS": "Freunde (ihr folgt einander)",
+        "SELF_ONLY": "Nur ich"
       }
     },
     "linkPlaceholder": "https://beispiel.de/neuigkeit",
@@ -231,7 +235,33 @@
       "captionRequired": "Schreiben Sie einen Text oder hängen Sie mindestens eine Datei an"
     },
     "awaitingApproval": "Wartet auf eine Prüfung. Nach der Freigabe können Sie planen oder veröffentlichen.",
-    "mayPublish": "Sie können diesen Beitrag ohne Freigabe veröffentlichen."
+    "mayPublish": "Sie können diesen Beitrag ohne Freigabe veröffentlichen.",
+    "accountSettings": {
+      "for": "Einstellungen für {account}",
+      "visibility": "Wer diesen Beitrag sehen kann",
+      "pickVisibility": "Auswählen, wer ihn sehen kann",
+      "videoTitle": "Titel des Videos",
+      "videoTitleHint": "Bleibt das Feld leer, wird die erste Zeile des Textes verwendet.",
+      "madeForKids": "Für Kinder gemacht",
+      "comment": "Kommentare erlauben",
+      "duet": "Duett erlauben",
+      "stitch": "Stitch erlauben",
+      "switchedOff": "In den TikTok-Einstellungen dieses Kontos ausgeschaltet.",
+      "commercial": "Dieser Beitrag wirbt für etwas",
+      "commercialHint": "Einschalten, wenn der Beitrag für dich, eine Marke, ein Produkt oder eine Dienstleistung wirbt.",
+      "ownBrand": "Deine eigene Marke",
+      "ownBrandHint": "Du wirbst für dich oder dein eigenes Unternehmen. TikTok kennzeichnet den Beitrag mit „Promotional content“.",
+      "paid": "Die Marke von jemand anderem",
+      "paidHint": "Du wirbst für eine andere Marke oder wirst dafür bezahlt. TikTok kennzeichnet den Beitrag mit „Paid partnership“.",
+      "unreviewed": "Bis TikTok die App geprüft hat, sieht nur der Inhaber des Kontos die Beiträge.",
+      "delay": "Es kann einige Minuten dauern, bis der Beitrag auf TikTok erscheint.",
+      "maxVideo": "Längstes Video für dieses Konto: {seconds} Sekunden.",
+      "consent": "Mit dem Veröffentlichen stimmst du der {music} von TikTok zu.",
+      "consentBranded": "Mit dem Veröffentlichen stimmst du der {branded} und der {music} von TikTok zu.",
+      "musicTerms": "Bestätigung zur Musiknutzung",
+      "brandedTerms": "Richtlinie für Markeninhalte"
+    },
+    "overrideNone": "Der Haupttext wird hier weggelassen, so wurde es über die API eingestellt. Schreibe einen Text oder verwende wieder den Haupttext."
   },
   "scheduleDialog": {
     "title": "Beitrag planen",
@@ -1286,7 +1316,9 @@
       "account_maybe_same": "Das sieht nach „{name}“ aus, früher über eine andere App verbunden. Geben Sie an, ob es dasselbe Konto ist.",
       "account_maybe_same_hidden": "Dieses Konto ist vielleicht schon in einer Marke verbunden, die Sie nicht sehen. Bitten Sie jemanden mit Zugriff auf alle Marken, es zu verbinden.",
       "series_limit": "Diese Marke hat bereits {max} wiederkehrende Beiträge mit ausstehenden Terminen. Beenden Sie zuerst einen.",
-      "preference_locked": "Diese Benachrichtigung kann nicht abgeschaltet werden."
+      "preference_locked": "Diese Benachrichtigung kann nicht abgeschaltet werden.",
+      "not_tiktok": "Dieses Konto ist kein TikTok-Konto.",
+      "creator_unavailable": "{reason, select, address {Die Serveradresse ist ungültig: Es muss eine öffentliche https-Seite sein, z. B. https://mastodon.social.} credentials {Die Anmeldedaten sind nicht korrekt. Prüfen Sie sie und versuchen Sie es erneut.} rate_limited {Die Plattform begrenzt derzeit die Anfragen. Versuchen Sie es später erneut.} temporary {Die Plattform war nicht erreichbar. Versuchen Sie es erneut.} other {Die Plattform hat abgelehnt. Prüfen Sie Ihre Eingaben.}}"
     },
     "google": {
       "google_disabled": "Die Google-Anmeldung ist nicht aktiviert.",
@@ -1351,7 +1383,14 @@
       "oneDraft": "Pro Regel nur eine Aktion für Entwurf oder Erinnerung",
       "reminderSchedule": "Eine Erinnerung plant sich selbst. Entfernen Sie die Planungsaktion",
       "templateRequired": "Eine Vorlage ist erforderlich; KI-Umschreiben ist nicht verfügbar",
-      "aboveZero": "Muss größer als 0 sein"
+      "aboveZero": "Muss größer als 0 sein",
+      "sheet": "Adresse oder ID einer Google-Tabelle eingeben",
+      "version": "Das ist keine Version dieser Plattform",
+      "digits": "Nur Ziffern verwenden",
+      "noTimes": "Keine Zeit dieser Regel liegt in der Zukunft",
+      "withinYear": "Das letzte Datum muss innerhalb eines Jahres nach dem Start liegen",
+      "maxDays": "Höchstens {max} Tage auswählen",
+      "fileSize": "Die Datei ist zu groß, höchstens {size}"
     }
   },
   "auth": {
@@ -1895,7 +1934,8 @@
       "disableBody": "Ihr Konto ist dann weniger geschützt. Bestätigen Sie mit Passwort und 6-stelligem Code aus der App.",
       "disableBodyNoPassword": "Ihr Konto ist dann weniger geschützt. Bestätigen Sie mit einem 6-stelligen Code aus der App.",
       "disabledToast": "Zwei-Faktor-Authentifizierung ausgeschaltet",
-      "code": "6-stelliger Code"
+      "code": "6-stelliger Code",
+      "codesReplaced": "Anderswo wurden neue Wiederherstellungscodes erstellt. Die zuvor hier angezeigten gelten nicht mehr."
     },
     "sessions": {
       "title": "Angemeldete Geräte",
@@ -2126,7 +2166,10 @@
     "account_needs_reconnect": "Verbinden Sie das Konto {account} vor dem Veröffentlichen neu.",
     "capability_not_supported": "Diese Plattform unterstützt dieses Format noch nicht.",
     "capability_partial": "Diese Plattform unterstützt das nur teilweise.",
-    "duplicate_media": "Diese Datei ist identisch mit einer Datei in der Bibliothek der Marke: {name}"
+    "duplicate_media": "Diese Datei ist identisch mit einer Datei in der Bibliothek der Marke: {name}",
+    "privacy_level_required": "Wähle aus, wer den Beitrag von {account} sehen kann.",
+    "branded_content_private": "Ein Beitrag für die Marke von jemand anderem darf nicht nur für dich sichtbar sein ({account}).",
+    "commercial_content_unclear": "Gib an, ob der Beitrag von {account} für deine eigene Marke wirbt, für eine andere oder für beide."
   },
   "statusReasons": {
     "content_expired": "Der Inhalt ist abgelaufen und wurde daher nicht veröffentlicht.",
@@ -3359,5 +3402,10 @@
     "invalidTitle": "Dieser Link funktioniert nicht",
     "invalidBody": "Er ist vielleicht unvollständig oder zu alt. Nach dem Anmelden können Sie dies in den Benachrichtigungseinstellungen ändern.",
     "settings": "Benachrichtigungseinstellungen"
+  },
+  "unsaved": {
+    "title": "Ohne Speichern verlassen?",
+    "body": "Die Änderungen auf dieser Seite sind nicht gespeichert und gehen verloren.",
+    "leave": "Verlassen"
   }
 }

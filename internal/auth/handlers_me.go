@@ -320,11 +320,12 @@ func (s *Service) handleTOTPEnable(w http.ResponseWriter, r *http.Request) error
 		return httpx.Validation{"code": "invalid code"}.Err()
 	}
 	codes := security.NewRecoveryCodes(recoveryCodesN)
+	var at *time.Time
 	err = db.InTx(ctx, s.Pool, func(q *store.Queries) error {
 		if err := q.EnableUserTOTP(ctx, store.EnableUserTOTPParams{ID: u.ID, TotpLastStep: step}); err != nil {
 			return err
 		}
-		if err := replaceRecoveryCodes(r, q, u.ID, codes); err != nil {
+		if at, err = replaceRecoveryCodes(r, q, u.ID, codes); err != nil {
 			return err
 		}
 		if err := s.securityNotice(ctx, q, u, "two_factor_enabled"); err != nil {
@@ -336,24 +337,25 @@ func (s *Service) handleTOTPEnable(w http.ResponseWriter, r *http.Request) error
 		return err
 	}
 	idempotency.MarkSensitive(w)
-	httpx.Data(w, http.StatusOK, map[string]any{"recovery_codes": codes})
+	httpx.Data(w, http.StatusOK, map[string]any{"recovery_codes": codes, "recovery_codes_at": at})
 	return nil
 }
 
-func replaceRecoveryCodes(r *http.Request, q *store.Queries, userID uuid.UUID, codes []string) error {
+// replaceRecoveryCodes stores new codes instead of the old ones and returns when that was.
+func replaceRecoveryCodes(r *http.Request, q *store.Queries, userID uuid.UUID, codes []string) (*time.Time, error) {
 	if err := q.DeleteRecoveryCodes(r.Context(), userID); err != nil {
-		return err
+		return nil, err
 	}
 	for _, c := range codes {
 		h, err := security.HashPassword(r.Context(), c)
 		if err != nil {
-			return err
+			return nil, err
 		}
 		if err := q.InsertRecoveryCode(r.Context(), store.InsertRecoveryCodeParams{UserID: userID, CodeHash: h}); err != nil {
-			return err
+			return nil, err
 		}
 	}
-	return nil
+	return q.TouchRecoveryCodes(r.Context(), userID)
 }
 
 // handleTOTPDisable requires both the password (when the account has one) and a current code.
@@ -420,6 +422,7 @@ func (s *Service) handleRegenerateRecoveryCodes(w http.ResponseWriter, r *http.R
 		return httpx.Conflict("totp_not_enabled", "two-factor authentication is not enabled")
 	}
 	codes := security.NewRecoveryCodes(recoveryCodesN)
+	var at *time.Time
 	err = db.InTx(ctx, s.Pool, func(q *store.Queries) error {
 		ok, _, err := s.verifySecondFactor(r, q, u, req.Code, "")
 		if err != nil {
@@ -428,7 +431,7 @@ func (s *Service) handleRegenerateRecoveryCodes(w http.ResponseWriter, r *http.R
 		if !ok {
 			return httpx.Validation{"code": "invalid code"}.Err()
 		}
-		if err := replaceRecoveryCodes(r, q, u.ID, codes); err != nil {
+		if at, err = replaceRecoveryCodes(r, q, u.ID, codes); err != nil {
 			return err
 		}
 		return s.record(ctx, q, r, audit.Entry{Action: "user.2fa_recovery_regenerate", TargetType: "user", TargetID: u.ID.String()})
@@ -437,6 +440,6 @@ func (s *Service) handleRegenerateRecoveryCodes(w http.ResponseWriter, r *http.R
 		return err
 	}
 	idempotency.MarkSensitive(w)
-	httpx.Data(w, http.StatusOK, map[string]any{"recovery_codes": codes})
+	httpx.Data(w, http.StatusOK, map[string]any{"recovery_codes": codes, "recovery_codes_at": at})
 	return nil
 }

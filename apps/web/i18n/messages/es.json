@@ -134,7 +134,11 @@
       "levels": {
         "private": "Privado",
         "unlisted": "Oculto",
-        "public": "Público"
+        "public": "Público",
+        "PUBLIC_TO_EVERYONE": "Todos",
+        "FOLLOWER_OF_CREATOR": "Seguidores",
+        "MUTUAL_FOLLOW_FRIENDS": "Amigos (os seguís mutuamente)",
+        "SELF_ONLY": "Solo yo"
       }
     },
     "linkPlaceholder": "https://ejemplo.com/noticia",
@@ -231,7 +235,33 @@
       "captionRequired": "Escribe un texto o adjunta al menos un archivo"
     },
     "awaitingApproval": "A la espera de revisión. Podrás programar o publicar cuando esté aprobada.",
-    "mayPublish": "Puedes publicar esta publicación sin aprobación."
+    "mayPublish": "Puedes publicar esta publicación sin aprobación.",
+    "accountSettings": {
+      "for": "Ajustes de {account}",
+      "visibility": "Quién puede ver esta publicación",
+      "pickVisibility": "Elige quién puede verla",
+      "videoTitle": "Título del vídeo",
+      "videoTitleHint": "Si lo dejas vacío, se usa la primera línea del texto.",
+      "madeForKids": "Contenido para niños",
+      "comment": "Permitir comentarios",
+      "duet": "Permitir Duet",
+      "stitch": "Permitir Stitch",
+      "switchedOff": "Desactivado en los ajustes de TikTok de esta cuenta.",
+      "commercial": "Esta publicación promociona algo",
+      "commercialHint": "Actívalo cuando la publicación te promocione a ti, a una marca, un producto o un servicio.",
+      "ownBrand": "Tu propia marca",
+      "ownBrandHint": "Te promocionas a ti o a tu propio negocio. TikTok la etiqueta como “Promotional content”.",
+      "paid": "La marca de otra persona",
+      "paidHint": "Promocionas otra marca o te han pagado por publicar. TikTok la etiqueta como “Paid partnership”.",
+      "unreviewed": "Hasta que TikTok revise la aplicación, solo el titular de la cuenta puede ver sus publicaciones.",
+      "delay": "La publicación puede tardar unos minutos en aparecer en TikTok.",
+      "maxVideo": "Vídeo más largo para esta cuenta: {seconds} segundos.",
+      "consent": "Al publicar, aceptas la {music} de TikTok.",
+      "consentBranded": "Al publicar, aceptas la {branded} y la {music} de TikTok.",
+      "musicTerms": "Confirmación de uso de música",
+      "brandedTerms": "Política de contenido de marca"
+    },
+    "overrideNone": "Aquí no se envía el texto principal, así se configuró por la API. Escribe un texto o vuelve al texto principal."
   },
   "scheduleDialog": {
     "title": "Programar publicación",
@@ -1286,7 +1316,9 @@
       "account_maybe_same": "Parece ser «{name}», conectada antes con otra aplicación. Indica si es la misma cuenta.",
       "account_maybe_same_hidden": "Puede que esta cuenta ya esté conectada en una marca que no puedes ver. Pide a alguien con acceso a todas las marcas que la conecte.",
       "series_limit": "Esta marca ya tiene {max} publicaciones recurrentes con fechas pendientes. Detén una primero.",
-      "preference_locked": "Esta notificación no se puede desactivar."
+      "preference_locked": "Esta notificación no se puede desactivar.",
+      "not_tiktok": "Esta cuenta no es una cuenta de TikTok.",
+      "creator_unavailable": "{reason, select, address {La dirección del servidor no es válida: debe ser un sitio público https, como https://mastodon.social.} credentials {Los datos de acceso no son correctos. Revísalos y vuelve a intentarlo.} rate_limited {La plataforma está limitando las peticiones por ahora. Inténtalo más tarde.} temporary {No se pudo contactar con la plataforma. Vuelve a intentarlo.} other {La plataforma lo ha rechazado. Revisa lo que has introducido.}}"
     },
     "google": {
       "google_disabled": "El acceso con Google no está activado.",
@@ -1351,7 +1383,14 @@
       "oneDraft": "Solo una acción de borrador o recordatorio por regla",
       "reminderSchedule": "El recordatorio se programa solo: quita la acción de programar",
       "templateRequired": "Se necesita una plantilla; la reescritura con IA no está disponible",
-      "aboveZero": "Debe ser mayor que 0"
+      "aboveZero": "Debe ser mayor que 0",
+      "sheet": "Introduce la dirección o el ID de una hoja de Google",
+      "version": "No es una versión de esta plataforma",
+      "digits": "Usa solo cifras",
+      "noTimes": "Ninguna hora de esta regla está en el futuro",
+      "withinYear": "La última fecha debe estar dentro del año siguiente al inicio",
+      "maxDays": "Elige un intervalo de {max} días como máximo",
+      "fileSize": "El archivo es demasiado grande, máximo {size}"
     }
   },
   "auth": {
@@ -1895,7 +1934,8 @@
       "disableBody": "Tu cuenta quedará menos protegida. Confirma con tu contraseña y un código de 6 dígitos de la app.",
       "disableBodyNoPassword": "Tu cuenta quedará menos protegida. Confirma con un código de 6 dígitos de la app.",
       "disabledToast": "Autenticación en dos pasos desactivada",
-      "code": "Código de 6 dígitos"
+      "code": "Código de 6 dígitos",
+      "codesReplaced": "Se crearon códigos de recuperación nuevos en otro lugar. Los que se mostraban aquí ya no funcionan."
     },
     "sessions": {
       "title": "Dispositivos con sesión iniciada",
@@ -2126,7 +2166,10 @@
     "account_needs_reconnect": "Vuelve a conectar la cuenta {account} antes de publicar.",
     "capability_not_supported": "Esta plataforma aún no admite este formato.",
     "capability_partial": "Esta plataforma solo lo admite en parte.",
-    "duplicate_media": "Este archivo es igual a otro que ya está en la biblioteca de la marca: {name}"
+    "duplicate_media": "Este archivo es igual a otro que ya está en la biblioteca de la marca: {name}",
+    "privacy_level_required": "Elige quién puede ver la publicación de {account}.",
+    "branded_content_private": "Una publicación para la marca de otra persona no puede ser visible solo para ti ({account}).",
+    "commercial_content_unclear": "Indica si la publicación de {account} promociona tu propia marca, la de otra persona o ambas."
   },
   "statusReasons": {
     "content_expired": "El contenido ha caducado, así que no se publicó.",
@@ -3359,5 +3402,10 @@
     "invalidTitle": "Este enlace no funciona",
     "invalidBody": "Puede estar incompleto o ser demasiado antiguo. Puedes cambiarlo en tus ajustes de notificaciones tras iniciar sesión.",
     "settings": "Ajustes de notificaciones"
+  },
+  "unsaved": {
+    "title": "¿Salir sin guardar?",
+    "body": "Los cambios de esta página no se han guardado y se perderán.",
+    "leave": "Salir"
   }
 }

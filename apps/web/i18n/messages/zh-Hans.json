@@ -134,7 +134,11 @@
       "levels": {
         "private": "私享",
         "unlisted": "不公开列出",
-        "public": "公开"
+        "public": "公开",
+        "PUBLIC_TO_EVERYONE": "所有人",
+        "FOLLOWER_OF_CREATOR": "粉丝",
+        "MUTUAL_FOLLOW_FRIENDS": "朋友（互相关注）",
+        "SELF_ONLY": "仅自己"
       }
     },
     "linkPlaceholder": "https://example.com/news",
@@ -231,7 +235,33 @@
       "captionRequired": "请撰写文案或至少添加一个媒体文件"
     },
     "awaitingApproval": "等待审核人处理。审核通过后即可定时或发布。",
-    "mayPublish": "您可以直接发布这条帖子，无需审批。"
+    "mayPublish": "您可以直接发布这条帖子，无需审批。",
+    "accountSettings": {
+      "for": "{account} 的设置",
+      "visibility": "谁可以看到这条帖子",
+      "pickVisibility": "选择谁可以看到",
+      "videoTitle": "视频标题",
+      "videoTitleHint": "留空时使用正文的第一行。",
+      "madeForKids": "面向儿童的内容",
+      "comment": "允许评论",
+      "duet": "允许合拍 (Duet)",
+      "stitch": "允许拼接 (Stitch)",
+      "switchedOff": "该账号已在 TikTok 设置中关闭。",
+      "commercial": "这条帖子包含推广内容",
+      "commercialHint": "当帖子推广你自己、品牌、产品或服务时请打开。",
+      "ownBrand": "你自己的品牌",
+      "ownBrandHint": "你在推广自己或自己的业务。TikTok 会标注“Promotional content”。",
+      "paid": "他人的品牌",
+      "paidHint": "你在推广其他品牌，或因此获得报酬。TikTok 会标注“Paid partnership”。",
+      "unreviewed": "在 TikTok 审核通过该应用之前，只有账号所有者能看到帖子。",
+      "delay": "发布后，帖子可能需要几分钟才会显示在 TikTok 上。",
+      "maxVideo": "该账号的视频最长 {seconds} 秒。",
+      "consent": "发布即表示你同意 TikTok 的{music}。",
+      "consentBranded": "发布即表示你同意 TikTok 的{branded}和{music}。",
+      "musicTerms": "音乐使用确认",
+      "brandedTerms": "品牌内容政策"
+    },
+    "overrideNone": "此处不发送主文案，这是通过 API 设置的。你可以写一段文字，或改用主文案。"
   },
   "scheduleDialog": {
     "title": "定时发布",
@@ -1286,7 +1316,9 @@
       "workspace_apps_off": "本系统不允许工作区使用自己的平台应用。请联系管理员。",
       "account_maybe_same": "这似乎是之前通过另一个应用连接的“{name}”。请说明是否为同一账号。",
       "account_maybe_same_hidden": "该账号可能已在您无法查看的品牌中连接。请让有权访问所有品牌的人进行连接。",
-      "series_limit": "此品牌已有 {max} 个尚有后续时间的定期帖子。请先停止一个。"
+      "series_limit": "此品牌已有 {max} 个尚有后续时间的定期帖子。请先停止一个。",
+      "not_tiktok": "该账号不是 TikTok 账号。",
+      "creator_unavailable": "{reason, select, address {服务器地址无效：必须是公开的 https 网站，例如 https://mastodon.social。} credentials {登录信息不正确。请检查后重试。} rate_limited {平台目前正在限制请求。请稍后再试。} temporary {无法连接到该平台。请重试。} other {平台拒绝了请求。请检查您填写的内容。}}"
     },
     "google": {
       "google_disabled": "未启用 Google 登录。",
@@ -1351,7 +1383,14 @@
       "oneDraft": "每条规则只能有一个创建草稿或提醒的操作",
       "reminderSchedule": "提醒会自行排期，请删除排期操作",
       "templateRequired": "必须填写模板，无法使用 AI 改写",
-      "aboveZero": "必须大于 0"
+      "aboveZero": "必须大于 0",
+      "sheet": "请输入 Google 表格的地址或 ID",
+      "version": "这不是该平台的版本",
+      "digits": "只能使用数字",
+      "noTimes": "此规则没有未来的时间",
+      "withinYear": "结束日期必须在开始后一年之内",
+      "maxDays": "范围最多 {max} 天",
+      "fileSize": "文件太大，最大 {size}"
     }
   },
   "auth": {
@@ -1895,7 +1934,8 @@
       "disableBody": "账号的安全性会降低。请输入密码和应用中的 6 位验证码以确认。",
       "disableBodyNoPassword": "账号的安全性会降低。请输入应用中的 6 位验证码以确认。",
       "disabledToast": "两步验证已关闭",
-      "code": "6 位验证码"
+      "code": "6 位验证码",
+      "codesReplaced": "已在其他地方生成新的恢复代码。此处之前显示的代码已失效。"
     },
     "sessions": {
       "title": "已登录的设备",
@@ -2126,7 +2166,10 @@
     "account_needs_reconnect": "发布前请重新连接账号 {account}。",
     "capability_not_supported": "此平台暂不支持这种格式。",
     "capability_partial": "此平台仅部分支持此格式。",
-    "duplicate_media": "此文件与品牌媒体库中已有的文件相同：{name}"
+    "duplicate_media": "此文件与品牌媒体库中已有的文件相同：{name}",
+    "privacy_level_required": "请选择谁可以看到 {account} 的帖子。",
+    "branded_content_private": "推广他人品牌的帖子不能设为仅自己可见（{account}）。",
+    "commercial_content_unclear": "请说明 {account} 的帖子推广的是你自己的品牌、他人的品牌，还是两者都有。"
   },
   "statusReasons": {
     "content_expired": "内容已过期，因此没有发布。",
@@ -3359,5 +3402,10 @@
     "invalidTitle": "此链接无效",
     "invalidBody": "链接可能不完整或已过期。登录后可在通知设置中更改。",
     "settings": "通知设置"
+  },
+  "unsaved": {
+    "title": "不保存就离开吗？",
+    "body": "此页面上的更改尚未保存，离开后会丢失。",
+    "leave": "离开"
   }
 }

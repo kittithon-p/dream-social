@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"net/http"
 	"net/url"
+	"reflect"
 	"strings"
 	"testing"
 	"time"
@@ -17,6 +18,7 @@ import (
 	"github.com/kittithon-p/dream-social/internal/social/mastodon"
 	"github.com/kittithon-p/dream-social/internal/social/pinterest"
 	pt "github.com/kittithon-p/dream-social/internal/social/providertest"
+	"github.com/kittithon-p/dream-social/internal/social/tiktok"
 	"github.com/kittithon-p/dream-social/internal/socialaccounts"
 	"github.com/kittithon-p/dream-social/internal/store"
 )
@@ -75,7 +77,7 @@ func newConnectEnv(t *testing.T) (*apitest.Env, *pt.Server) {
 	stub := pt.New(t)
 	env := apitest.New(t, func(e *apitest.Env, m apitest.Mounts) {
 		reg, err := social.NewRegistry(false, lineoa.New(lineoa.Config{BaseURL: stub.URL}, stub.Client),
-			pinterest.New(pinterest.Config{BaseURL: stub.URL}, stub.Client), &fakeBluesky{}, fakeMastodon{})
+			pinterest.New(pinterest.Config{BaseURL: stub.URL}, stub.Client), tiktok.New(tiktok.Config{BaseURL: stub.URL}, stub.Client), &fakeBluesky{}, fakeMastodon{})
 		if err != nil {
 			t.Fatal(err)
 		}
@@ -250,4 +252,41 @@ func TestExpiredTokensAreRenewedBeforeUse(t *testing.T) {
 	if v.Valid || v.Account.Status != "needs_reconnect" || stub.Count("GET", "/v5/user_account") != 0 {
 		t.Fatalf("validate = %+v", v)
 	}
+}
+
+func TestTikTokCreator(t *testing.T) {
+	env, stub := newConnectEnv(t)
+	o := env.NewOwner("owner@example.com", nil)
+	ctx := context.Background()
+	account := func(provider, id, flags string) string {
+		t.Helper()
+		a, err := env.Q().CreateSocialAccount(ctx, store.CreateSocialAccountParams{WorkspaceID: o.WS, BrandID: o.BrandA, Provider: provider,
+			ExternalAccountID: id, DisplayName: id, PublishMode: "validate_only", CapabilityFlags: []byte(flags)})
+		if err != nil {
+			t.Fatal(err)
+		}
+		if err := socialaccounts.SaveCredential(ctx, env.Q(), env.Keys, o.WS, a.ID, socialaccounts.AuthOAuth2, social.Credential{AccessToken: "tt-token-SECRET"}); err != nil {
+			t.Fatal(err)
+		}
+		return apitest.WS(o.WS, "/social-accounts/"+a.ID.String()+"/tiktok-creator")
+	}
+	o.C.Do("GET", account(social.Pinterest, "p1", "{}"), nil).ExpectErr(422, "not_tiktok")
+	const query = "/v2/post/publish/creator_info/query/"
+	stub.On("POST", query, pt.Seq(
+		pt.Reply(200, map[string]any{"data": map[string]any{"creator_nickname": "Cafe", "creator_username": "cafe", "privacy_level_options": []string{"PUBLIC_TO_EVERYONE", "SELF_ONLY"},
+			"comment_disabled": false, "duet_disabled": true, "stitch_disabled": false, "max_video_post_duration_sec": 300}, "error": map[string]any{"code": "ok"}}),
+		pt.Reply(200, map[string]any{"data": map[string]any{}, "error": map[string]any{"code": "ok"}}),
+		pt.Reply(200, map[string]any{"error": map[string]any{"code": "spam_risk_too_many_posts", "message": "bad tt-token-SECRET"}})))
+	reviewed := account(social.TikTok, "t1", `{"tiktok.direct_post_audited": true}`)
+	got := apitest.Data[socialaccounts.TikTokCreator](o.C.Do("GET", reviewed, nil).Expect(200))
+	want := socialaccounts.TikTokCreator{Nickname: "Cafe", Username: "cafe", Reviewed: true, PrivacyLevels: []string{"PUBLIC_TO_EVERYONE", "SELF_ONLY"}, DuetDisabled: true, MaxVideoSeconds: 300}
+	if !reflect.DeepEqual(got, want) {
+		t.Fatalf("creator = %+v", got)
+	}
+	if got := apitest.Data[socialaccounts.TikTokCreator](o.C.Do("GET", account(social.TikTok, "t2", "{}"), nil).Expect(200)); got.Reviewed || got.PrivacyLevels == nil {
+		t.Fatalf("without a review: %+v", got)
+	}
+	denied := o.C.Do("GET", reviewed, nil)
+	denied.ExpectErr(422, "creator_unavailable")
+	noSecrets(t, env, denied)
 }

@@ -22,6 +22,7 @@ import {
   mediaUsageListSchema,
   notificationsEnvelopeSchema,
   pinterestBoardListSchema,
+  tiktokCreatorSchema,
   pauseResponseSchema,
   resumePreviewSchema,
   postApprovalsSchema,
@@ -181,6 +182,8 @@ export const contentApi = {
       apiData(`${ws(workspaceId)}/social-accounts/connect/mastodon/start`, connectStartSchema, { method: 'POST', body }),
     pinterestBoards: (workspaceId: string, accountId: string) =>
       apiData(`${ws(workspaceId)}/social-accounts/${enc(accountId)}/pinterest-boards`, pinterestBoardListSchema),
+    tiktokCreator: (workspaceId: string, accountId: string) =>
+      apiData(`${ws(workspaceId)}/social-accounts/${enc(accountId)}/tiktok-creator`, tiktokCreatorSchema),
     /** Non-workspace OAuth callback: forwards ?code&state (or ?error) from the platform redirect. */
     callback: (provider: string, params: { code?: string; state?: string; error?: string }) =>
       apiData(`/social-accounts/callback/${enc(provider)}`, connectCallbackSchema, { query: params }),

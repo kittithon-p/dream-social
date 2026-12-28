@@ -127,6 +127,7 @@ var cannotSucceed = map[string]string{
 	"POST " + wsp + "/social-accounts/connect/{provider}/start":    "needs a real platform",
 	"POST " + wsp + "/social-accounts/connect/{provider}/finish":   "needs a real platform's OAuth",
 	"GET " + wsp + "/social-accounts/{accountID}/pinterest-boards": "needs a Pinterest account",
+	"GET " + wsp + "/social-accounts/{accountID}/tiktok-creator":   "needs a TikTok account",
 	"GET " + wsp + "/link-preview":                                 "needs the network, which the test cuts",
 	"POST " + wsp + "/articles/import":                             "needs the network",
 	"POST " + wsp + "/ai/generate":                                 "needs a model provider on the network",

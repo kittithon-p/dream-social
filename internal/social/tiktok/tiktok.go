@@ -254,7 +254,10 @@ func (p *Provider) Publish(ctx context.Context, cred social.Credential, req soci
 	return res, err
 }
 
-type creator struct {
+// Creator is what TikTok lets the connected account do right now. It can change with every post, so it is asked for again.
+type Creator struct {
+	Nickname            string   `json:"creator_nickname"`
+	Username            string   `json:"creator_username"`
 	PrivacyLevelOptions []string `json:"privacy_level_options"`
 	CommentDisabled     bool     `json:"comment_disabled"`
 	DuetDisabled        bool     `json:"duet_disabled"`
@@ -262,10 +265,20 @@ type creator struct {
 	MaxVideoSeconds     int      `json:"max_video_post_duration_sec"`
 }
 
+// Creator asks for the choices the page must offer before a post (Content Sharing Guidelines, Direct Post).
+func (p *Provider) Creator(ctx context.Context, cred social.Credential) (Creator, error) {
+	return p.creator(ctx, p.http(cred.AccessToken))
+}
+
+func (p *Provider) creator(ctx context.Context, h adapterkit.HTTP) (cr Creator, err error) {
+	err = envelope(ctx, h, http.MethodPost, p.api("/v2/post/publish/creator_info/query/"), map[string]any{}, &cr)
+	return cr, err
+}
+
 // postInfo runs creator_info and builds post_info. Interactions stay off unless the user switched them on.
 func (c *call) postInfo(ctx context.Context, photo bool) (map[string]any, error) {
-	var cr creator
-	if err := envelope(ctx, c.h, http.MethodPost, c.p.api("/v2/post/publish/creator_info/query/"), map[string]any{}, &cr); err != nil {
+	cr, err := c.p.creator(ctx, c.h)
+	if err != nil {
 		return nil, err
 	}
 	privacy := adapterkit.OptString(c.req.Options, "privacy_level")

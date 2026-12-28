@@ -134,7 +134,11 @@
       "levels": {
         "private": "Privé",
         "unlisted": "Non répertorié",
-        "public": "Public"
+        "public": "Public",
+        "PUBLIC_TO_EVERYONE": "Tout le monde",
+        "FOLLOWER_OF_CREATOR": "Abonnés",
+        "MUTUAL_FOLLOW_FRIENDS": "Amis (abonnés l'un à l'autre)",
+        "SELF_ONLY": "Moi uniquement"
       }
     },
     "linkPlaceholder": "https://exemple.fr/article",
@@ -231,7 +235,33 @@
       "captionRequired": "Écrivez une légende ou joignez au moins un fichier"
     },
     "awaitingApproval": "En attente d’un relecteur. Vous pourrez programmer ou publier une fois la publication approuvée.",
-    "mayPublish": "Vous pouvez publier cette publication sans approbation."
+    "mayPublish": "Vous pouvez publier cette publication sans approbation.",
+    "accountSettings": {
+      "for": "Réglages de {account}",
+      "visibility": "Qui peut voir cette publication",
+      "pickVisibility": "Choisissez qui peut la voir",
+      "videoTitle": "Titre de la vidéo",
+      "videoTitleHint": "Si le champ est vide, la première ligne du texte est utilisée.",
+      "madeForKids": "Contenu conçu pour les enfants",
+      "comment": "Autoriser les commentaires",
+      "duet": "Autoriser les Duos (Duet)",
+      "stitch": "Autoriser les Collages (Stitch)",
+      "switchedOff": "Désactivé dans les réglages TikTok de ce compte.",
+      "commercial": "Cette publication fait la promotion de quelque chose",
+      "commercialHint": "À activer quand la publication fait votre promotion ou celle d'une marque, d'un produit ou d'un service.",
+      "ownBrand": "Votre propre marque",
+      "ownBrandHint": "Vous faites votre promotion ou celle de votre entreprise. TikTok affiche la mention « Promotional content ».",
+      "paid": "La marque de quelqu'un d'autre",
+      "paidHint": "Vous faites la promotion d'une autre marque ou êtes payé pour publier. TikTok affiche « Paid partnership ».",
+      "unreviewed": "Tant que TikTok n'a pas validé l'application, seul le propriétaire du compte voit les publications.",
+      "delay": "La publication peut mettre quelques minutes à apparaître sur TikTok.",
+      "maxVideo": "Durée maximale d'une vidéo pour ce compte : {seconds} secondes.",
+      "consent": "En publiant, vous acceptez la {music} de TikTok.",
+      "consentBranded": "En publiant, vous acceptez la {branded} et la {music} de TikTok.",
+      "musicTerms": "Confirmation d'utilisation de musique",
+      "brandedTerms": "Politique de contenu de marque"
+    },
+    "overrideNone": "La légende principale n'est pas envoyée ici : cela a été défini par l'API. Écrivez un texte ou revenez à la légende principale."
   },
   "scheduleDialog": {
     "title": "Programmer la publication",
@@ -1286,7 +1316,9 @@
       "account_maybe_same": "On dirait « {name} », connecté auparavant avec une autre application. Indiquez s’il s’agit du même compte.",
       "account_maybe_same_hidden": "Ce compte est peut-être déjà connecté dans une marque que vous ne voyez pas. Demandez à une personne ayant accès à toutes les marques de le connecter.",
       "series_limit": "Cette marque a déjà {max} publications récurrentes avec des dates à venir. Arrêtez-en une d’abord.",
-      "preference_locked": "Cette notification ne peut pas être désactivée."
+      "preference_locked": "Cette notification ne peut pas être désactivée.",
+      "not_tiktok": "Ce compte n'est pas un compte TikTok.",
+      "creator_unavailable": "{reason, select, address {L’adresse du serveur n’est pas valide : il faut un site https public, comme https://mastodon.social.} credentials {Les identifiants sont incorrects. Vérifiez-les et réessayez.} rate_limited {La plateforme limite les requêtes pour le moment. Réessayez plus tard.} temporary {Impossible de joindre la plateforme. Réessayez.} other {La plateforme a refusé. Vérifiez votre saisie.}}"
     },
     "google": {
       "google_disabled": "La connexion avec Google n’est pas activée.",
@@ -1351,7 +1383,14 @@
       "oneDraft": "Une seule action de brouillon ou de rappel par règle",
       "reminderSchedule": "Un rappel se programme seul : retirez l’action de programmation",
       "templateRequired": "Un modèle est requis ; la réécriture par IA n’est pas disponible",
-      "aboveZero": "Doit être supérieur à 0"
+      "aboveZero": "Doit être supérieur à 0",
+      "sheet": "Saisissez l'adresse ou l'ID d'une feuille Google",
+      "version": "Ce n'est pas une version de cette plateforme",
+      "digits": "Chiffres uniquement",
+      "noTimes": "Aucune heure de cette règle n'est à venir",
+      "withinYear": "La dernière date doit être dans l'année qui suit le début",
+      "maxDays": "Choisissez une période de {max} jours au plus",
+      "fileSize": "Le fichier est trop volumineux, {size} au plus"
     }
   },
   "auth": {
@@ -1895,7 +1934,8 @@
       "disableBody": "Votre compte sera moins protégé. Confirmez avec votre mot de passe et un code à 6 chiffres de l’application.",
       "disableBodyNoPassword": "Votre compte sera moins protégé. Confirmez avec un code à 6 chiffres de l’application.",
       "disabledToast": "Authentification à deux facteurs désactivée",
-      "code": "Code à 6 chiffres"
+      "code": "Code à 6 chiffres",
+      "codesReplaced": "De nouveaux codes de récupération ont été créés ailleurs. Ceux affichés ici ne fonctionnent plus."
     },
     "sessions": {
       "title": "Appareils connectés",
@@ -2126,7 +2166,10 @@
     "account_needs_reconnect": "Reconnectez le compte {account} avant de publier.",
     "capability_not_supported": "Cette plateforme ne prend pas encore ce format en charge.",
     "capability_partial": "Cette plateforme ne le prend en charge qu’en partie.",
-    "duplicate_media": "Ce fichier est identique à un fichier déjà présent dans la bibliothèque de la marque : {name}"
+    "duplicate_media": "Ce fichier est identique à un fichier déjà présent dans la bibliothèque de la marque : {name}",
+    "privacy_level_required": "Choisissez qui peut voir la publication de {account}.",
+    "branded_content_private": "Une publication pour la marque de quelqu'un d'autre ne peut pas être visible par vous seul ({account}).",
+    "commercial_content_unclear": "Précisez si la publication de {account} promeut votre propre marque, celle de quelqu'un d'autre ou les deux."
   },
   "statusReasons": {
     "content_expired": "Le contenu a expiré, il n’a donc pas été publié.",
@@ -3359,5 +3402,10 @@
     "invalidTitle": "Ce lien ne fonctionne pas",
     "invalidBody": "Il est peut-être incomplet ou trop ancien. Vous pouvez modifier cela dans vos réglages de notifications après connexion.",
     "settings": "Réglages des notifications"
+  },
+  "unsaved": {
+    "title": "Quitter sans enregistrer ?",
+    "body": "Les modifications de cette page n'ont pas été enregistrées et seront perdues.",
+    "leave": "Quitter"
   }
 }

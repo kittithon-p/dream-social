@@ -134,7 +134,11 @@
       "levels": {
         "private": "Private",
         "unlisted": "Unlisted",
-        "public": "Public"
+        "public": "Public",
+        "PUBLIC_TO_EVERYONE": "Everyone",
+        "FOLLOWER_OF_CREATOR": "Followers",
+        "MUTUAL_FOLLOW_FRIENDS": "Friends (you follow each other)",
+        "SELF_ONLY": "Only me"
       }
     },
     "linkPlaceholder": "https://example.com/news",
@@ -231,7 +235,33 @@
       "captionRequired": "Write a caption or attach at least one media item"
     },
     "awaitingApproval": "Waiting for a reviewer. You can schedule or publish once it is approved.",
-    "mayPublish": "You can publish this post without an approval."
+    "mayPublish": "You can publish this post without an approval.",
+    "accountSettings": {
+      "for": "Settings for {account}",
+      "visibility": "Who can see this post",
+      "pickVisibility": "Choose who can see it",
+      "videoTitle": "Video title",
+      "videoTitleHint": "Left empty, the first line of the text is used.",
+      "madeForKids": "Made for children",
+      "comment": "Allow comments",
+      "duet": "Allow Duet",
+      "stitch": "Allow Stitch",
+      "switchedOff": "Turned off in this account's TikTok settings.",
+      "commercial": "This post promotes something",
+      "commercialHint": "Turn this on when the post promotes you, a brand, a product or a service.",
+      "ownBrand": "Your own brand",
+      "ownBrandHint": "You promote yourself or your own business. TikTok labels the post “Promotional content”.",
+      "paid": "Someone else's brand",
+      "paidHint": "You promote another brand or were paid for the post. TikTok labels it “Paid partnership”.",
+      "unreviewed": "Until TikTok has reviewed the app, only the owner of the account can see its posts.",
+      "delay": "It can take a few minutes until the post shows on TikTok.",
+      "maxVideo": "Longest video for this account: {seconds} seconds.",
+      "consent": "By posting, you agree to TikTok's {music}.",
+      "consentBranded": "By posting, you agree to TikTok's {branded} and {music}.",
+      "musicTerms": "Music Usage Confirmation",
+      "brandedTerms": "Branded Content Policy"
+    },
+    "overrideNone": "The main text is left out here. That was set through the API; write a text, or go back to the main caption."
   },
   "scheduleDialog": {
     "title": "Schedule post",
@@ -1286,7 +1316,9 @@
       "workspace_apps_off": "This installation does not allow workspaces to use their own platform apps. Ask the person who runs it.",
       "account_maybe_same": "This looks like “{name}”, connected earlier through another app. Say whether it is the same account.",
       "account_maybe_same_hidden": "This may be an account that is already connected in a brand you cannot see. Ask somebody with access to all brands to connect it.",
-      "series_limit": "This brand already has {max} recurring posts with times still to come. Stop one first."
+      "series_limit": "This brand already has {max} recurring posts with times still to come. Stop one first.",
+      "not_tiktok": "This account is not a TikTok account.",
+      "creator_unavailable": "{reason, select, address {The server address is not valid: it must be a public https site such as https://mastodon.social.} credentials {The sign-in details are not correct. Check them and try again.} rate_limited {The platform is limiting requests for now. Try again later.} temporary {The platform could not be reached. Try again.} other {The platform refused. Check what you entered.}}"
     },
     "google": {
       "google_disabled": "Google sign-in is not enabled.",
@@ -1351,7 +1383,14 @@
       "oneDraft": "Only one draft or reminder action per rule",
       "reminderSchedule": "A reminder schedules itself, so remove the schedule action",
       "templateRequired": "A template is required; AI rewriting is not available",
-      "aboveZero": "Must be more than 0"
+      "aboveZero": "Must be more than 0",
+      "sheet": "Enter the address or the ID of a Google sheet",
+      "version": "This is not a version of this platform",
+      "digits": "Use digits only",
+      "noTimes": "No time of this rule lies in the future",
+      "withinYear": "The last date must be within a year of the start",
+      "maxDays": "Choose a range of at most {max} days",
+      "fileSize": "The file is too large, at most {size}"
     }
   },
   "auth": {
@@ -1895,7 +1934,8 @@
       "disableBody": "Your account will be less secure. Confirm with your password and a 6-digit code from your app.",
       "disableBodyNoPassword": "Your account will be less secure. Confirm with a 6-digit code from your app.",
       "disabledToast": "Two-factor authentication turned off",
-      "code": "6-digit code"
+      "code": "6-digit code",
+      "codesReplaced": "New recovery codes were made elsewhere. The ones shown here before no longer work."
     },
     "sessions": {
       "title": "Signed-in devices",
@@ -2126,7 +2166,10 @@
     "account_needs_reconnect": "Reconnect the account {account} before publishing.",
     "capability_not_supported": "This platform does not support this format yet.",
     "capability_partial": "This platform supports this only partly.",
-    "duplicate_media": "This file is the same as one already in the brand's library: {name}"
+    "duplicate_media": "This file is the same as one already in the brand's library: {name}",
+    "privacy_level_required": "Choose who can see the post of {account}.",
+    "branded_content_private": "A post for someone else's brand cannot be visible to you only ({account}).",
+    "commercial_content_unclear": "Say whether the post of {account} promotes your own brand, someone else's, or both."
   },
   "statusReasons": {
     "content_expired": "The content has expired, so it was not published.",
@@ -3359,5 +3402,10 @@
     "invalidTitle": "This link does not work",
     "invalidBody": "It may be incomplete or too old. You can change this in your notification settings after signing in.",
     "settings": "Notification settings"
+  },
+  "unsaved": {
+    "title": "Leave without saving?",
+    "body": "What you changed on this page has not been saved and will be lost.",
+    "leave": "Leave"
   }
 }

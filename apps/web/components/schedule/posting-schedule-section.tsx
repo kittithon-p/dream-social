@@ -22,6 +22,7 @@ import { takeOver, unreadable } from '@/lib/api/query-state'
 import { formatClock, formatDateTime } from '@/lib/datetime'
 import { errorMessage } from '@/lib/errors'
 import { focusFirstInvalid } from '@/lib/forms/focus-invalid'
+import { useUnsaved } from '@/lib/hooks/use-unsaved'
 
 import { PeriodsEditor } from './periods-editor'
 import { useWeekdayNames, WeekdayPicker } from './weekdays'
@@ -97,6 +98,7 @@ function Periods({ workspaceId, brandId, data, canManage }: PartProps) {
   const saved = useSaved(workspaceId, brandId)
   const [value, setValue] = useState<PostingPeriods>({ blackouts: data.brand.blackouts, holidays: data.brand.holidays })
   const changed = JSON.stringify(value) !== JSON.stringify({ blackouts: data.brand.blackouts, holidays: data.brand.holidays })
+  useUnsaved(changed && canManage)
   const save = useMutation({ mutationFn: () => postingScheduleApi.savePeriods(workspaceId, brandId, value), ...saved })
   return (
     <>

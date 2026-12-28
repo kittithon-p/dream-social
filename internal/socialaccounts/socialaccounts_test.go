@@ -200,10 +200,11 @@ func TestOAuthConnectFlow(t *testing.T) {
 	if state == "" || out.RedirectURI != "http://app.test/social-accounts/callback/threads" {
 		t.Fatalf("start = %+v", out)
 	}
+	name := socialaccounts.StateCookie(state)
 	var cookie string
 	for _, c := range start.Header.Values("Set-Cookie") {
-		if strings.HasPrefix(c, socialaccounts.StateCookie+"=") {
-			cookie = strings.SplitN(strings.TrimPrefix(c, socialaccounts.StateCookie+"="), ";", 2)[0]
+		if strings.HasPrefix(c, name+"=") {
+			cookie = strings.SplitN(strings.TrimPrefix(c, name+"="), ";", 2)[0]
 			if !strings.Contains(c, "HttpOnly") {
 				t.Fatal("state cookie not HttpOnly")
 			}
@@ -213,14 +214,28 @@ func TestOAuthConnectFlow(t *testing.T) {
 		t.Fatal("state cookie missing or not encrypted")
 	}
 	cb := func(c *apitest.Client, qs string, ck string) apitest.Resp {
-		return c.Do("GET", "/api/v1/social-accounts/callback/threads?"+qs, nil, "Cookie", socialaccounts.StateCookie+"="+ck)
+		return c.Do("GET", "/api/v1/social-accounts/callback/threads?"+qs, nil, "Cookie", name+"="+ck)
 	}
 	// Wrong state, missing cookie, another user's cookie: all rejected.
 	cb(o.C, "code=good-code&state=wrong", cookie).ExpectErr(400, "oauth_state_invalid")
 	o.C.Do("GET", "/api/v1/social-accounts/callback/threads?code=good-code&state="+state, nil).ExpectErr(400, "oauth_state_invalid")
 	intruder := se.As(se.User("x@example.com", "x"))
 	cb(intruder, "code=good-code&state="+url.QueryEscape(state), cookie).ExpectErr(400, "oauth_state_invalid")
-	res := cb(o.C, "code=good-code&state="+url.QueryEscape(state), cookie).Expect(200)
+	// Another tab starts a login too; the first one still works, and only its own cookie goes.
+	second := (&http.Response{Header: o.C.Do("GET", apitest.WS(o.WS, "/social-accounts/connect/threads/start?brand_id="+o.BrandA.String()), nil).Expect(200).Header}).Cookies()
+	if len(second) != 1 || second[0].Name == name {
+		t.Fatalf("second login = %+v", second)
+	}
+	both := cookie + "; " + second[0].Name + "=" + second[0].Value
+	// Whoever says no at the platform has ended that login.
+	over := (&http.Response{Header: cb(o.C, "error=access_denied&state="+url.QueryEscape(state), both).ExpectErr(400, "oauth_denied").Header}).Cookies()
+	if len(over) != 1 || over[0].Name != name || over[0].MaxAge >= 0 {
+		t.Fatalf("cookies after a refusal = %+v", over)
+	}
+	res := cb(o.C, "code=good-code&state="+url.QueryEscape(state), both).Expect(200)
+	if used := (&http.Response{Header: res.Header}).Cookies(); len(used) != 1 || used[0].Name != name || used[0].MaxAge >= 0 {
+		t.Fatalf("cookies after the login = %+v", used)
+	}
 	if strings.Contains(string(res.Body), "SECRET") {
 		t.Fatal("tokens returned to the browser")
 	}

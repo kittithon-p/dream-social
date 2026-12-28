@@ -2,7 +2,7 @@ import type { PostContentInput, PostMediaInput, PostTargetInput } from '@/lib/ap
 import type { ContentKind, PostDetail, SocialAccount, VersionMedia } from '@/lib/api/content-schemas'
 
 import { formatFor } from './capabilities'
-import { compactOverrides, normalizeHashtags, renderForProvider, UTM_KEYS, type OverrideText, type Utm } from './render'
+import { compactOverrides, normalizeHashtags, overrideFromSaved, overrideToSave, ownOrMain, renderForProvider, UTM_KEYS, type OverrideText, type Utm } from './render'
 import { localDateTimeInputToUtc, utcToLocalDateTimeInput } from './schedule'
 
 /** Composer state ⇄ PostContentInput conversion (the body of POST/PATCH /posts and POST /posts/preview). */
@@ -122,9 +122,7 @@ export function buildContentInput(state: ComposerState, options: BuildOptions): 
     const format = was?.contentKind === state.contentKind ? base?.version.targets.find((old) => old.social_account_id === id)?.content_format : undefined
     if (format && format !== formatFor('', state.contentKind)) target.content_format = format
     else if (provider) target.content_format = formatFor(provider, state.contentKind)
-    const own = state.targetOverrides[id]
-    if (own?.caption) target.caption = own.caption
-    if (own?.first_comment) target.first_comment = own.first_comment
+    Object.assign(target, overrideToSave(state.targetOverrides[id] ?? {}))
     const extra = state.targetOptions[id]
     if (extra && Object.keys(extra).length > 0) target.options = extra
     return target
@@ -162,7 +160,7 @@ export function sendsNothing(state: ComposerState, options: Omit<BuildOptions, '
   return state.accountIds.some((id) => {
     const provider = providerOf.get(id) ?? ''
     const own = state.targetOverrides[id]?.caption
-    const text = renderForProvider({ ...state, caption: own ?? state.caption, overrides: own ? {} : state.overrides }, provider, '')
+    const text = renderForProvider({ ...state, caption: ownOrMain(own, state.caption), overrides: own === undefined ? state.overrides : {} }, provider, '')
     const pictures = media.some((item) => !item.target_social_account_id || item.target_social_account_id === id)
     return !text.caption && !pictures && !(provider === 'facebook' && text.linkUrl)
   })
@@ -180,9 +178,7 @@ export function stateFromDetail(detail: SavedContent, timeZone: string): Compose
   const targetOptions: Record<string, Record<string, unknown>> = {}
   for (const target of version.targets) {
     if (Object.keys(target.options).length > 0) targetOptions[target.social_account_id] = { ...target.options }
-    const own: OverrideText = {}
-    if (target.caption) own.caption = target.caption
-    if (target.first_comment) own.first_comment = target.first_comment
+    const own = overrideFromSaved(target)
     if (Object.keys(own).length > 0) targetOverrides[target.social_account_id] = own
   }
   const kinds = ['feed', 'reel', 'story', 'poster', 'carousel', 'video', 'text'] as const
@@ -196,7 +192,7 @@ export function stateFromDetail(detail: SavedContent, timeZone: string): Compose
     linkUrl: version.link_url ?? '',
     utm: { ...version.utm },
     hashtags: [...version.hashtags],
-    overrides: Object.fromEntries(Object.entries(version.platform_overrides).map(([provider, value]) => [provider, { ...value }])),
+    overrides: Object.fromEntries(Object.entries(version.platform_overrides).map(([provider, value]) => [provider, overrideFromSaved(value)])),
     targetOverrides,
     targetOptions,
     accountIds: Array.from(new Set(version.targets.map((target) => target.social_account_id))),
@@ -240,11 +236,10 @@ export function dropUnusableBrand(state: ComposerState, usable: readonly string[
 
 /**
  * The first comment one account gets when this state is saved: its own text, else its platform's, else the main one.
- * An empty field means "use the main text" here, as in compactOverrides, which sends no empty overrides to the server.
+ * An empty field means "use the main text" here, as in compactOverrides; null means none.
  */
 export function firstCommentFor(state: Pick<ComposerState, 'firstComment' | 'overrides' | 'targetOverrides'>, account: Pick<SocialAccount, 'id' | 'provider'>): string {
-  const texts = [state.targetOverrides[account.id]?.first_comment, state.overrides[account.provider]?.first_comment, state.firstComment]
-  return texts.map((text) => text?.trim() ?? '').find(Boolean) ?? ''
+  return ownOrMain(state.targetOverrides[account.id]?.first_comment, ownOrMain(state.overrides[account.provider]?.first_comment, state.firstComment)).trim()
 }
 
 /**
@@ -258,7 +253,7 @@ export function commentStopsChoice(state: Pick<ComposerState, 'firstComment' | '
 
 /** Whether using a template would take away text that was written here: the caption or the text of one platform. */
 export function templateReplaces(state: Pick<ComposerState, 'caption' | 'overrides'>, template: { body: string; platform_overrides: Readonly<Record<string, OverrideText>> }): boolean {
-  const lost = (written: string | undefined, next: string | undefined) => Boolean(written?.trim()) && written !== (next ?? '')
+  const lost = (written: string | null | undefined, next: string | null | undefined) => Boolean(written?.trim()) && written !== (next ?? '')
   return (
     lost(state.caption, template.body) ||
     Object.entries(template.platform_overrides).some(([provider, next]) => lost(state.overrides[provider]?.caption, next.caption) || lost(state.overrides[provider]?.first_comment, next.first_comment))

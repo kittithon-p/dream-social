@@ -14,6 +14,7 @@ import { groupRendered, linkLeftOut, mediaDiffer, mediaOf, sentSettings } from '
 import { formatDateTime } from '@/lib/datetime'
 import { issueText } from '@/lib/i18n/server-text'
 
+import { TermsFor } from '../composer/account-settings'
 import { ProviderMark } from './status-badge'
 
 /**
@@ -66,6 +67,7 @@ export function VersionText({ postId, versionId, version, issues = false }: { po
         )
       })}
       {apart ? null : <Pictures media={mediaOf(groups[0]?.[0], media)} />}
+      {issues ? <TermsFor targets={preview.data.targets} /> : null}
       {issues
         ? preview.data.issues
             .filter((issue) => !issue.social_account_id)
@@ -85,7 +87,9 @@ function Settings({ target }: { target: RenderedTarget }) {
   const timeZone = useViewerTimeZone()
   const copy = dict.composer.sentSettings
   // Both come from the API as they were typed, so they are looked up in maps: an object also answers to names like "constructor".
-  const names = new Map([['title', copy.title], ['privacy_level', copy.visibility], ['visibility', copy.visibility], ['scheduled_publish_time', copy.visibleFrom]])
+  const own = dict.composer.accountSettings
+  const switches = new Map([['allow_comment', own.comment], ['allow_duet', own.duet], ['allow_stitch', own.stitch], ['brand_organic', own.ownBrand], ['brand_content', own.paid], ['made_for_kids', own.madeForKids]])
+  const names = new Map([['title', copy.title], ['privacy_level', copy.visibility], ['visibility', copy.visibility], ['scheduled_publish_time', copy.visibleFrom], ...switches])
   const levels = new Map(Object.entries(copy.levels))
   const settings = sentSettings(target)
   if (settings.length === 0) return null
@@ -95,7 +99,7 @@ function Settings({ target }: { target: RenderedTarget }) {
         <div key={name} className="flex flex-wrap gap-x-1.5">
           <dt className="text-muted-foreground">{names.get(name) ?? <code dir="ltr">{name}</code>}:</dt>
           <dd className="min-w-0 break-words" dir="auto">
-            {name === 'privacy_level' || name === 'visibility' ? (levels.get(value) ?? value) : name === 'scheduled_publish_time' ? formatDateTime(value, { locale, timeZone }) : value}
+            {name === 'privacy_level' || name === 'visibility' ? (levels.get(value) ?? value) : name === 'scheduled_publish_time' ? formatDateTime(value, { locale, timeZone }) : switches.has(name) ? (value === 'true' ? dict.common.yes : dict.common.no) : value}
           </dd>
         </div>
       ))}

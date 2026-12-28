@@ -9,6 +9,9 @@ paths:
   /api/v1/workspaces/{workspaceID}/social-accounts/{accountID}/pinterest-boards:
     parameters: [{$ref: '#/components/parameters/WorkspaceID'}, {name: accountID, in: path, required: true, schema: {type: string, format: uuid}}]
     get: {tags: [social-accounts], operationId: listPinterestBoards, x-permission: social_accounts.read, responses: {'200': {description: OK, content: {application/json: {schema: {type: object, properties: {data: {type: array, items: {$ref: '#/components/schemas/PinterestBoard'}}}}}}}, '404': {$ref: '#/components/responses/NotFound'}, '422': {$ref: '#/components/responses/ValidationFailed'}}}
+  /api/v1/workspaces/{workspaceID}/social-accounts/{accountID}/tiktok-creator:
+    parameters: [{$ref: '#/components/parameters/WorkspaceID'}, {name: accountID, in: path, required: true, schema: {type: string, format: uuid}}]
+    get: {tags: [social-accounts], operationId: getTikTokCreator, x-permission: social_accounts.read, summary: 'What TikTok allows this account right now; the choices for targets[].options before a post', responses: {'200': {description: OK, content: {application/json: {schema: {type: object, properties: {data: {$ref: '#/components/schemas/TikTokCreator'}}}}}}, '404': {$ref: '#/components/responses/NotFound'}, '422': {$ref: '#/components/responses/ValidationFailed'}}}
 components:
   schemas:
     ConnectLineRequest:
@@ -39,3 +42,15 @@ components:
         id: {type: string}
         name: {type: string}
         privacy: {type: string}
+    TikTokCreator:
+      type: object
+      required: [nickname, username, reviewed, privacy_levels, comment_disabled, duet_disabled, stitch_disabled, max_video_seconds]
+      properties:
+        nickname: {type: string}
+        username: {type: string}
+        reviewed: {type: boolean, description: 'false until TikTok has audited the app; every post is then visible to the account owner only'}
+        privacy_levels: {type: array, items: {type: string}, description: 'Values allowed for targets[].options.privacy_level'}
+        comment_disabled: {type: boolean}
+        duet_disabled: {type: boolean}
+        stitch_disabled: {type: boolean}
+        max_video_seconds: {type: integer}

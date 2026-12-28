@@ -1,4 +1,5 @@
 import { format, type Dictionary } from '@/lib/i18n'
+import { formatBytes } from '@/lib/pages/plans'
 
 /**
  * The server explains a refused field in English only. These are its messages for the fields the web forms send;
@@ -10,7 +11,7 @@ function known(key: string, ...messages: string[]): void {
   for (const message of messages) EXACT[message] = key
 }
 
-known('required', 'required', 'required for this provider', 'required for this type', 'required for a new client id', 'required: tell the author why', 'message is required')
+known('required', 'required', 'required for this provider', 'required for this type', 'required for a new client id', 'required: tell the author why', 'message is required', 'webhook_id is required')
 known('tooLong', 'too long', 'text too long')
 known('tooMany', 'too many')
 known('email', 'must be a valid e-mail address')
@@ -42,7 +43,7 @@ known('reservedKey', 'reserved for a system role')
 known('cannotChange', 'cannot be changed')
 known('selectPermission', 'select at least one permission')
 known('selectScope', 'select at least one scope')
-known('selectBrand', 'select at least one brand or enable all_brands', 'select at least one brand or omit for all brands')
+known('selectBrand', 'select at least one brand or enable all_brands', 'select at least one brand or omit for all brands', 'select at least one brand, or send null for all brands')
 known(
   'unavailable',
   'unknown role',
@@ -55,6 +56,8 @@ known(
   'parent folder not found in this brand',
   "media not found in this brand's library",
   'social account not found',
+  'not a plan that can be bought',
+  'unknown or unavailable action',
 )
 known('otherBrand', 'belongs to another brand', 'social account belongs to another brand', 'accounts of this brand only', 'account_ids must be accounts of this brand')
 known('endBeforeStart', 'must be on or after starts_on', 'before the start date', 'must be after from', 'must not be before from')
@@ -77,6 +80,11 @@ known('oneDraft', 'at most one of create_draft or create_reminder per rule')
 known('reminderSchedule', 'a reminder schedules itself; remove schedule_post')
 known('templateRequired', 'template is required; AI rewriting is not available')
 known('aboveZero', 'must be more than 0')
+known('sheet', 'the address or id of a Google sheet')
+known('version', 'not a version of this platform')
+known('digits', 'digits, for Meta only')
+known('noTimes', 'the rule gives no time in the future')
+known('withinYear', 'the last date is within a year of the start')
 
 const PATTERNS: [RegExp, string][] = [
   [/^incorrect password for (?<email>\S+)$/, 'wrongPasswordFor'],
@@ -84,16 +92,25 @@ const PATTERNS: [RegExp, string][] = [
   [/^(?:must be )?(?<min>\d+)-(?<max>\d+) characters(?: of .*)?$/, 'length'],
   [/^(?:required, )?(?:must be at most|at most|max) (?<max>\d+) characters$/, 'maxChars'],
   [/^required, (?:at most|max) (?<max>\d+) characters$/, 'maxChars'],
-  [/^each hashtag must be at most (?<max>\d+) characters$/, 'maxChars'],
-  [/^(?:at most|max) (?<max>\d+)(?: (?:hashtags|tags|models|entries|brands|targets|media items|ids))?$/, 'maxItems'],
-  [/^(?:must be )?(?<min>\d+)-(?<max>\d+)$/, 'range'],
+  [/^each (?:hashtag|tag) must be at most (?<max>\d+) characters$/, 'maxChars'],
+  [/^(?:at most|max) (?<max>\d+)(?: (?:hashtags|tags|models|entries|brands|targets|media items|ids|posts))?$/, 'maxItems'],
+  [/^a brand can have at most (?<max>\d+) (?:sets|posting times)$/, 'maxItems'],
+  [/^give \d+(?:-| to )(?<max>\d+) (?:posts|dates)$/, 'maxItems'],
+  [/^the interval is at most (?<max>\d+)$/, 'maxItems'],
+  [/^range must be at most (?<max>\d+) days$/, 'maxDays'],
+  [/^\d{4}-\d{2}-\d{2} \d{2}:\d{2} has passed$/, 'future'],
+  [/^(?:media is not usable|unknown account|brand not found:) /, 'unavailable'],
+  [/^(?:must be )?(?<min>\d+)-(?<max>\d+)(?: hashtags)?$/, 'range'],
   [/^(?:must be )?between (?<min>\d+) and (?<max>[\d,]+)$/, 'range'],
 ]
 
 export function fieldText(message: string, dict: Dictionary): string {
+  const texts: Record<string, string> = dict.errors.fields
+  // A number of bytes means little to anybody.
+  const bytes = /^must be 1-(\d+) bytes for \w+$/.exec(message)?.[1]
+  if (bytes) return format(texts.fileSize!, { size: formatBytes(Number(bytes), dict.meta.code) }, dict.meta.code)
   // English readers keep the server's own words, which are more exact than any general sentence.
   if (dict.meta.code === 'en') return message
-  const texts: Record<string, string> = dict.errors.fields
   if (Object.hasOwn(EXACT, message)) return texts[EXACT[message]!]!
   for (const [pattern, key] of PATTERNS) {
     const match = pattern.exec(message)

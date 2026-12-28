@@ -719,12 +719,26 @@ func Check(c Content, campaignUTM string, strict bool) ([]Rendered, []Issue) {
 		if mx, ok := maxHashtags[t.Provider]; ok && r.HashtagCount > mx {
 			add(&r, SeverityError, "too_many_hashtags", "text", map[string]any{"max": mx, "count": r.HashtagCount})
 		}
-		if t.AccountStatus == "needs_reconnect" || t.AccountStatus == "disabled" {
-			sev := SeverityWarning
-			if strict {
-				sev = SeverityError
+		later := SeverityWarning // a draft may still lack it
+		if strict {
+			later = SeverityError
+		}
+		if t.Provider == social.TikTok {
+			// TikTok wants a person to choose; there is no value to fall back on.
+			if r.Options["privacy_level"] == nil {
+				add(&r, later, "privacy_level_required", "", map[string]any{"account": t.AccountName})
 			}
-			add(&r, sev, "account_needs_reconnect", "", map[string]any{"account": t.AccountName})
+			if r.Options["privacy_level"] == tiktok.SelfOnly && r.Options["brand_content"] == true {
+				add(&r, later, "branded_content_private", "", map[string]any{"account": t.AccountName})
+			}
+			// commercial_content is the switch above the two kinds of advertising. TikTok has no field for it, but it
+			// wants one of the two before the post goes out.
+			if on, _ := adapterkit.OptBool(t.Options, "commercial_content"); on && r.Options["brand_content"] != true && r.Options["brand_organic"] != true {
+				add(&r, later, "commercial_content_unclear", "", map[string]any{"account": t.AccountName})
+			}
+		}
+		if t.AccountStatus == "needs_reconnect" || t.AccountStatus == "disabled" {
+			add(&r, later, "account_needs_reconnect", "", map[string]any{"account": t.AccountName})
 		}
 		out = append(out, r)
 	}

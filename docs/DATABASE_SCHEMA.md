@@ -634,6 +634,7 @@ CREATE TABLE users (
   status              text NOT NULL DEFAULT 'active' CHECK (status IN ('active', 'disabled')),
   totp_secret_enc     text,
   totp_enabled_at     timestamptz,
+  recovery_codes_at   timestamptz,                      -- when the recovery codes in force were made (00049)
   totp_last_step      bigint NOT NULL DEFAULT 0,
   password_changed_at timestamptz,
   last_login_at       timestamptz,

@@ -17,7 +17,7 @@ import { Textarea } from '@/components/ui/textarea'
 import { ACTIONS, automationApi, OPERATORS, THRESHOLD_METRICS, TRIGGERS, type Action, type Automation, type Condition, type ConditionField, type Trigger } from '@/lib/api/automation'
 import { aiApi } from '@/lib/api/ai'
 import { useSocialAccounts } from '@/lib/api/content-hooks'
-import { errorMessage, splitDetails } from '@/lib/errors'
+import { errorHeadline, splitDetails } from '@/lib/errors'
 import { useRevealProblem } from '@/lib/hooks/use-reveal-problem'
 import { newCondition, ruleDetailField, ruleProblem, toDraft, toRule, weekdayName, withOperator, type RuleDraft } from '@/lib/pages/automation'
 
@@ -54,7 +54,7 @@ export function RuleForm({ rule, onDone, onSecret }: { rule: Automation | null; 
   const server = splitDetails(save.error, ruleDetailField, dict)
   const errors: Record<string, string> = problem ? { [problem.field]: copy.problems[problem.problem] } : server.fields
   // A reason that belongs to no field stands beside the save button.
-  const general = !save.isError || (Object.keys(server.fields).length > 0 && server.other.length === 0) ? null : [errorMessage(save.error, dict), ...server.other].join(' ')
+  const general = !save.isError || (Object.keys(server.fields).length > 0 && server.other.length === 0) ? null : [errorHeadline(save.error, dict), ...server.other].join(' ')
   const formRef = useRevealProblem(problem, save.error)
   const marked = (field: string) => (errors[field] ? { 'aria-invalid': true, 'aria-describedby': `rule-${field}` } : {})
   const reason = (field: string) =>

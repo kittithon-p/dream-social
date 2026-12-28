@@ -134,7 +134,11 @@
       "levels": {
         "private": "非公開",
         "unlisted": "限定公開",
-        "public": "公開"
+        "public": "公開",
+        "PUBLIC_TO_EVERYONE": "全員",
+        "FOLLOWER_OF_CREATOR": "フォロワー",
+        "MUTUAL_FOLLOW_FRIENDS": "友達（相互フォロー）",
+        "SELF_ONLY": "自分のみ"
       }
     },
     "linkPlaceholder": "https://example.com/news",
@@ -231,7 +235,33 @@
       "captionRequired": "キャプションを入力するか、メディアを1件以上添付してください"
     },
     "awaitingApproval": "レビュー担当者を待っています。承認されると予約や公開ができます。",
-    "mayPublish": "この投稿は承認なしで公開できます。"
+    "mayPublish": "この投稿は承認なしで公開できます。",
+    "accountSettings": {
+      "for": "{account} の設定",
+      "visibility": "この投稿を見られる人",
+      "pickVisibility": "公開範囲を選択",
+      "videoTitle": "動画のタイトル",
+      "videoTitleHint": "空欄の場合は本文の1行目を使います。",
+      "madeForKids": "子ども向けの動画",
+      "comment": "コメントを許可",
+      "duet": "デュエットを許可",
+      "stitch": "リミックス (Stitch) を許可",
+      "switchedOff": "このアカウントの TikTok 設定でオフになっています。",
+      "commercial": "この投稿は宣伝を含みます",
+      "commercialHint": "自分、ブランド、商品、サービスを宣伝する投稿のときにオンにします。",
+      "ownBrand": "自分のブランド",
+      "ownBrandHint": "自分や自分の事業を宣伝します。TikTok が「Promotional content」と表示します。",
+      "paid": "他者のブランド",
+      "paidHint": "他のブランドを宣伝する、または報酬を受けた投稿です。TikTok が「Paid partnership」と表示します。",
+      "unreviewed": "TikTok がアプリを審査するまで、投稿はアカウントの持ち主だけに表示されます。",
+      "delay": "公開後、TikTok に表示されるまで数分かかることがあります。",
+      "maxVideo": "このアカウントで投稿できる動画は最長 {seconds} 秒です。",
+      "consent": "投稿すると、TikTok の{music}に同意したことになります。",
+      "consentBranded": "投稿すると、TikTok の{branded}と{music}に同意したことになります。",
+      "musicTerms": "音楽使用に関する確認",
+      "brandedTerms": "ブランドコンテンツポリシー"
+    },
+    "overrideNone": "ここでは共通キャプションを送りません（API で設定）。文章を書くか、共通キャプションに戻してください。"
   },
   "scheduleDialog": {
     "title": "投稿を予約",
@@ -1286,7 +1316,9 @@
       "workspace_apps_off": "このインストールでは、ワークスペース独自のアプリは使用できません。管理者にお問い合わせください。",
       "account_maybe_same": "以前に別のアプリで接続した「{name}」のようです。同じアカウントかどうか指定してください。",
       "account_maybe_same_hidden": "このアカウントは、あなたが閲覧できないブランドに接続済みの可能性があります。すべてのブランドにアクセスできる人に接続を依頼してください。",
-      "series_limit": "このブランドには今後の予定がある繰り返し投稿がすでに {max} 件あります。先にどれかを停止してください。"
+      "series_limit": "このブランドには今後の予定がある繰り返し投稿がすでに {max} 件あります。先にどれかを停止してください。",
+      "not_tiktok": "このアカウントは TikTok アカウントではありません。",
+      "creator_unavailable": "{reason, select, address {サーバーアドレスが無効です。https://mastodon.social のような公開された https サイトを指定してください。} credentials {サインイン情報が正しくありません。確認してもう一度お試しください。} rate_limited {現在プラットフォームがリクエストを制限しています。後でもう一度お試しください。} temporary {プラットフォームに接続できませんでした。もう一度お試しください。} other {プラットフォームに拒否されました。入力内容を確認してください。}}"
     },
     "google": {
       "google_disabled": "Google サインインは無効です。",
@@ -1351,7 +1383,14 @@
       "oneDraft": "下書き作成かリマインダーは1ルールに1つまでです",
       "reminderSchedule": "リマインダーは自動で予約されます。予約の操作を削除してください",
       "templateRequired": "テンプレートが必要です。AIでの書き換えは使えません",
-      "aboveZero": "0より大きい値にしてください"
+      "aboveZero": "0より大きい値にしてください",
+      "sheet": "Google スプレッドシートのアドレスまたは ID を入力してください",
+      "version": "このプラットフォームのバージョンではありません",
+      "digits": "数字だけを使ってください",
+      "noTimes": "このルールには今後の時刻がありません",
+      "withinYear": "最終日は開始から 1 年以内にしてください",
+      "maxDays": "期間は最大 {max} 日です",
+      "fileSize": "ファイルが大きすぎます。最大 {size} です"
     }
   },
   "auth": {
@@ -1895,7 +1934,8 @@
       "disableBody": "アカウントの安全性が下がります。パスワードとアプリの6桁のコードで確認してください。",
       "disableBodyNoPassword": "アカウントの安全性が下がります。アプリの6桁のコードで確認してください。",
       "disabledToast": "2段階認証を無効にしました",
-      "code": "6桁のコード"
+      "code": "6桁のコード",
+      "codesReplaced": "別の場所で新しいリカバリーコードが作成されました。ここに表示されていたコードはもう使えません。"
     },
     "sessions": {
       "title": "サインイン中の端末",
@@ -2126,7 +2166,10 @@
     "account_needs_reconnect": "公開前にアカウント {account} を再接続してください。",
     "capability_not_supported": "このプラットフォームはこの形式にまだ対応していません。",
     "capability_partial": "このプラットフォームではこの形式は一部対応です。",
-    "duplicate_media": "このファイルはブランドのライブラリにある次のファイルと同じです：{name}"
+    "duplicate_media": "このファイルはブランドのライブラリにある次のファイルと同じです：{name}",
+    "privacy_level_required": "{account} の投稿を見られる人を選んでください。",
+    "branded_content_private": "他者のブランドを宣伝する投稿は「自分のみ」にできません（{account}）。",
+    "commercial_content_unclear": "{account} の投稿が宣伝するのは自分のブランドか、他者のブランドか、両方かを選んでください。"
   },
   "statusReasons": {
     "content_expired": "内容の有効期限が切れたため、公開しませんでした。",
@@ -3359,5 +3402,10 @@
     "invalidTitle": "このリンクは使えません",
     "invalidBody": "リンクが不完全か古い可能性があります。サインイン後、通知設定で変更できます。",
     "settings": "通知設定"
+  },
+  "unsaved": {
+    "title": "保存せずに移動しますか？",
+    "body": "このページの変更は保存されておらず、失われます。",
+    "leave": "移動する"
   }
 }

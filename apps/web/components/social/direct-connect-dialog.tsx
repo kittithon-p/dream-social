@@ -17,7 +17,7 @@ import { focusFirstInvalid } from '@/lib/forms/focus-invalid'
 import { providerLabel } from '@/lib/composer/capabilities'
 import { validationDetails } from '@/lib/composer/errors'
 import { fieldText } from '@/lib/i18n/field-text'
-import { errorMessage } from '@/lib/errors'
+import { errorHeadline } from '@/lib/errors'
 import { useLeft } from '@/lib/hooks/use-left'
 import { brandToShow, CONNECT_MUTATION, DIRECT_CONNECT_FIELDS, isSafeAuthorizeUrl, missingFields, type DirectProvider, type Reconnect } from '@/lib/pages/social'
 import { useWorkspaceStore } from '@/lib/stores/workspace-store'
@@ -96,7 +96,7 @@ function ConnectForm({ provider, initialBrandId, reconnect, onDone }: { provider
     },
     onError: (error) => {
       setErrors(Object.fromEntries(Object.entries(validationDetails(error)).map(([name, message]) => [name, fieldText(message, dict)])))
-      setFailure(errorMessage(error, dict))
+      setFailure(errorHeadline(error, dict))
     },
   })
 

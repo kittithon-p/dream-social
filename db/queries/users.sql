@@ -36,7 +36,7 @@ UPDATE users SET totp_secret_enc = @totp_secret_enc, totp_enabled_at = NULL, tot
 UPDATE users SET totp_enabled_at = now(), totp_last_step = @totp_last_step WHERE id = @id AND totp_secret_enc IS NOT NULL;
 
 -- name: DisableUserTOTP :exec
-UPDATE users SET totp_secret_enc = NULL, totp_enabled_at = NULL, totp_last_step = 0 WHERE id = $1;
+UPDATE users SET totp_secret_enc = NULL, totp_enabled_at = NULL, totp_last_step = 0, recovery_codes_at = NULL WHERE id = $1;
 
 -- AdvanceTOTPStep is the replay guard: it only succeeds when the step is newer than the last accepted one.
 -- name: AdvanceTOTPStep :execrows
@@ -47,6 +47,9 @@ DELETE FROM user_recovery_codes WHERE user_id = $1;
 
 -- name: InsertRecoveryCode :exec
 INSERT INTO user_recovery_codes (user_id, code_hash) VALUES ($1, $2);
+
+-- name: TouchRecoveryCodes :one
+UPDATE users SET recovery_codes_at = now() WHERE id = $1 RETURNING recovery_codes_at;
 
 -- name: ListUnusedRecoveryCodes :many
 SELECT id, code_hash FROM user_recovery_codes WHERE user_id = $1 AND used_at IS NULL;

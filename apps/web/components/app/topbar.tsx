@@ -22,6 +22,7 @@ import {
 } from '@/components/ui/dropdown-menu'
 import { api } from '@/lib/api/endpoints'
 import { useSetUser } from '@/lib/api/hooks'
+import { beforeLeaving } from '@/lib/unsaved'
 import { errorMessage } from '@/lib/errors'
 import type { AppLocale } from '@/lib/i18n'
 import { loadDictionary } from '@/lib/i18n/load'
@@ -157,7 +158,7 @@ function AccountMenu() {
         <DropdownMenuItem
           onSelect={(event) => {
             event.preventDefault()
-            signOut.mutate()
+            beforeLeaving(() => signOut.mutate())
           }}
           disabled={signOut.isPending}
           className="gap-2"

@@ -21,7 +21,7 @@ import { api } from '@/lib/api/endpoints'
 import { queryKeys } from '@/lib/api/query-keys'
 import { takeOver } from '@/lib/api/query-state'
 import type { Brand } from '@/lib/api/schemas'
-import { applyFieldErrors, errorMessage } from '@/lib/errors'
+import { applyFieldErrors, errorHeadline, errorMessage } from '@/lib/errors'
 import { resetKeepingTyped } from '@/lib/forms/keep-typed'
 import {
   BRAND_FORM_FIELDS,
@@ -34,6 +34,7 @@ import {
   type BrandFormValues,
 } from '@/lib/forms/schemas'
 import { useLeft } from '@/lib/hooks/use-left'
+import { useUnsaved } from '@/lib/hooks/use-unsaved'
 import { CONTENT_LANGUAGES, languageName } from '@/lib/i18n/language'
 import { brandsUsingColor } from '@/lib/pages/brands'
 import { cn } from '@/lib/utils'
@@ -144,6 +145,7 @@ export function BrandForm({ mode, brand, workspaceId, workspaceTimezone, readOnl
     known.current = { at: brand.updated_at, values }
   }, [brand, form, readOnly])
   const { errors, isDirty } = form.formState
+  useUnsaved(isDirty && !readOnly)
   const err = (path: BrandPath) => getError(errors as Record<string, unknown>, path)
   const approvalMode = useWatch({ control: form.control, name: 'approval_policy.mode' })
   const color = useWatch({ control: form.control, name: 'color' })
@@ -177,7 +179,7 @@ export function BrandForm({ mode, brand, workspaceId, workspaceTimezone, readOnl
     onError: (error) => {
       const { applied, unmatched } = applyFieldErrors(error, form.setError, BRAND_FORM_FIELDS, dict)
       const extra = Object.entries(unmatched).map(([key, message]) => `${key}: ${message}`).join(' · ')
-      setFormError(applied && !extra ? null : [errorMessage(error, dict), extra].filter(Boolean).join(' — '))
+      setFormError(applied && !extra ? null : [errorHeadline(error, dict), extra].filter(Boolean).join(' — '))
       if (!applied) toast.error(errorMessage(error, dict))
     },
   })

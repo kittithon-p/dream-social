@@ -10,7 +10,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { Textarea } from '@/components/ui/textarea'
 import { capabilityKey, capabilityReason, formatFor, providerLabel } from '@/lib/composer/capabilities'
 import type { ComposerState } from '@/lib/composer/payload'
-import { insertAt, renderForProvider, type OverrideText, type RenderInput } from '@/lib/composer/render'
+import { insertAt, overrideToSave, ownOrMain, renderForProvider, type OverrideText, type RenderInput } from '@/lib/composer/render'
 import { cn } from '@/lib/utils'
 
 import { CharCounter } from './char-counter'
@@ -64,7 +64,7 @@ export function CaptionEditor({
       <TabsList className="h-auto flex-wrap justify-start">
         <TabsTrigger value="all">{dict.composer.allPlatforms}</TabsTrigger>
         {providers.map((provider) => {
-          const customized = Boolean(state.overrides[provider]?.caption || state.overrides[provider]?.first_comment)
+          const customized = isCustomized(state.overrides[provider])
           return (
             <TabsTrigger key={provider} value={provider}>
               <PlatformIcon provider={provider} className="size-3.5" />
@@ -113,7 +113,7 @@ export function CaptionEditor({
             noComment.length > 0 ? (
               <NoFirstComment
                 // A platform with a comment of its own does not get this one.
-                urgent={state.firstComment.trim() !== '' && noComment.some((provider) => !state.overrides[provider]?.first_comment?.trim())}
+                urgent={state.firstComment.trim() !== '' && noComment.some((provider) => ownOrMain(state.overrides[provider]?.first_comment, state.firstComment) === state.firstComment)}
               >
                 {t(dict.composer.firstCommentUnsupported, { platforms: noComment.map(providerLabel).join(', ') })}
                 {noComment.length < providers.length ? ` ${dict.composer.firstCommentElsewhere}` : null}
@@ -126,7 +126,7 @@ export function CaptionEditor({
       {providers.map((provider) => {
         const override = state.overrides[provider] ?? {}
         const rendered = renderForProvider(input, provider, formatFor(provider, state.contentKind))
-        const customized = Boolean(override.caption || override.first_comment)
+        const customized = isCustomized(override)
         return (
           <TabsContent key={provider} value={provider} className="space-y-4">
             <div className="flex flex-wrap items-center justify-between gap-2">
@@ -142,22 +142,25 @@ export function CaptionEditor({
               label={t(dict.composer.overrideCaption, { platform: providerLabel(provider) })}
               hint={dict.composer.overrideHint}
               value={override.caption ?? ''}
-              placeholder={state.caption.slice(0, 300)}
+              placeholder={override.caption === null ? undefined : state.caption.slice(0, 300)}
               onChange={(caption) => setOverride(provider, { caption })}
               disabled={disabled}
               rows={6}
               footer={<CharCounter provider={provider} chars={rendered.chars} />}
+              notice={override.caption === null ? <LeftOut /> : null}
             />
             <TextWithEmoji
               label={t(dict.composer.overrideFirstComment, { platform: providerLabel(provider) })}
               hint={dict.composer.overrideHint}
               value={override.first_comment ?? ''}
-              placeholder={state.firstComment.slice(0, 200)}
+              placeholder={override.first_comment === null ? undefined : state.firstComment.slice(0, 200)}
               onChange={(firstComment) => setOverride(provider, { first_comment: firstComment })}
               disabled={disabled}
               rows={2}
               notice={
-                noComment.includes(provider) ? (
+                override.first_comment === null ? (
+                  <LeftOut />
+                ) : noComment.includes(provider) ? (
                   <NoFirstComment urgent={Boolean(override.first_comment?.trim() || state.firstComment.trim())}>
                     {capabilityReason(capabilityKey(provider, formatFor(provider, state.contentKind)), 'first_comment', dict) ??
                       t(dict.composer.firstCommentUnsupported, { platforms: providerLabel(provider) })}
@@ -170,6 +173,14 @@ export function CaptionEditor({
       })}
     </Tabs>
   )
+}
+
+const isCustomized = (override: OverrideText | undefined) => override !== undefined && Object.keys(overrideToSave(override)).length > 0
+
+/** An empty field usually stands for the main text. Not here: the API asked for none, and the page keeps that. */
+function LeftOut() {
+  const { dict } = useI18n()
+  return <p className="text-xs text-warning-subtle-foreground">{dict.composer.overrideNone}</p>
 }
 
 /** Said under the comment itself, so that nobody has to look for the reason beside the accounts. */

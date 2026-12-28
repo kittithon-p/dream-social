@@ -15,10 +15,12 @@ import (
 	"github.com/kittithon-p/dream-social/internal/platform/db"
 	"github.com/kittithon-p/dream-social/internal/platform/httpx"
 	"github.com/kittithon-p/dream-social/internal/platform/ratelimit"
+	"github.com/kittithon-p/dream-social/internal/posts/compose"
 	"github.com/kittithon-p/dream-social/internal/publishing"
 	"github.com/kittithon-p/dream-social/internal/social"
 	"github.com/kittithon-p/dream-social/internal/social/mastodon"
 	"github.com/kittithon-p/dream-social/internal/social/pinterest"
+	"github.com/kittithon-p/dream-social/internal/social/tiktok"
 	"github.com/kittithon-p/dream-social/internal/store"
 )
 
@@ -47,6 +49,10 @@ type instanceConnector interface {
 
 type boardLister interface {
 	Boards(ctx context.Context, cred social.Credential) ([]pinterest.Board, error)
+}
+
+type creatorInfo interface {
+	Creator(ctx context.Context, cred social.Credential) (tiktok.Creator, error)
 }
 
 // instanceApp is the per-server OAuth client carried in the encrypted state.
@@ -251,45 +257,89 @@ func (s *Service) freshToken(ctx context.Context, accountID uuid.UUID) (publishi
 	return publishing.NewTokenRefresher(s.Pool, publishing.KeyringCredentials{Keys: s.Keys}, s.apps(), 0).Fresh(ctx, accountID, 5*time.Minute, nil)
 }
 
+// askPlatform calls ask with an account's adapter and a valid credential. What the platform refuses is answered with the
+// error code failed and the kind of the problem, never with the platform's own words.
+func askPlatform[T, A any](s *Service, r *http.Request, acct store.SocialAccount, failed string, ask func(context.Context, A, social.Credential) (T, error)) (out T, err error) {
+	res, err := s.freshToken(r.Context(), acct.ID)
+	if err != nil {
+		return out, err
+	}
+	adapter, ok := res.Provider.(A)
+	if res.NoApp != nil || !ok {
+		return out, apiError(http.StatusUnprocessableEntity, "provider_unavailable", nil)
+	}
+	if res.Missing {
+		return out, apiError(http.StatusUnprocessableEntity, "credential_missing", nil)
+	}
+	problem := res.Failure
+	if problem == nil {
+		ctx, cancel := context.WithTimeout(r.Context(), 20*time.Second)
+		defer cancel()
+		if out, err = ask(ctx, adapter, res.Credential); err == nil {
+			return out, nil
+		}
+		problem = social.AsError(err)
+	}
+	e := apiError(http.StatusUnprocessableEntity, failed, map[string]any{"reason": problemReason(problem.Kind)})
+	e.Details = map[string]string{"code": problem.Code, "kind": string(problem.Kind)}
+	return out, e
+}
+
 // handlePinterestBoards lists the boards a Pinterest account can pin to.
 func (s *Service) handlePinterestBoards(w http.ResponseWriter, r *http.Request) error {
-	ctx := r.Context()
-	q := s.q()
-	acct, err := s.loadAccount(r, q)
+	acct, err := s.loadAccount(r, s.q())
 	if err != nil {
 		return err
 	}
 	if acct.Provider != social.Pinterest {
 		return apiError(http.StatusUnprocessableEntity, "not_pinterest", nil)
 	}
-	res, err := s.freshToken(ctx, acct.ID)
+	boards, err := askPlatform(s, r, acct, "boards_unavailable", func(ctx context.Context, p boardLister, cred social.Credential) ([]pinterest.Board, error) {
+		return p.Boards(ctx, cred)
+	})
 	if err != nil {
 		return err
-	}
-	lister, ok := res.Provider.(boardLister)
-	if res.NoApp != nil || !ok {
-		return apiError(http.StatusUnprocessableEntity, "provider_unavailable", nil)
-	}
-	if res.Missing {
-		return apiError(http.StatusUnprocessableEntity, "credential_missing", nil)
-	}
-	unavailable := func(pe *social.Error) error {
-		e := apiError(http.StatusUnprocessableEntity, "boards_unavailable", map[string]any{"reason": problemReason(pe.Kind)})
-		e.Details = map[string]string{"code": pe.Code, "kind": string(pe.Kind)}
-		return e
-	}
-	if res.Failure != nil {
-		return unavailable(res.Failure)
-	}
-	bctx, cancel := context.WithTimeout(ctx, 20*time.Second)
-	boards, err := lister.Boards(bctx, res.Credential)
-	cancel()
-	if err != nil {
-		return unavailable(social.AsError(err))
 	}
 	if boards == nil {
 		boards = []pinterest.Board{}
 	}
 	httpx.Data(w, http.StatusOK, boards)
+	return nil
+}
+
+// TikTokCreator is what the page offers before a post to a TikTok account.
+type TikTokCreator struct {
+	Nickname string `json:"nickname"`
+	Username string `json:"username"`
+	// Reviewed is false until TikTok has audited the app: every post is then visible to the account's owner only.
+	Reviewed        bool     `json:"reviewed"`
+	PrivacyLevels   []string `json:"privacy_levels"`
+	CommentDisabled bool     `json:"comment_disabled"`
+	DuetDisabled    bool     `json:"duet_disabled"`
+	StitchDisabled  bool     `json:"stitch_disabled"`
+	MaxVideoSeconds int      `json:"max_video_seconds"`
+}
+
+// handleTikTokCreator tells who can be allowed to see a post of a TikTok account and what else can be switched on.
+func (s *Service) handleTikTokCreator(w http.ResponseWriter, r *http.Request) error {
+	acct, err := s.loadAccount(r, s.q())
+	if err != nil {
+		return err
+	}
+	if acct.Provider != social.TikTok {
+		return apiError(http.StatusUnprocessableEntity, "not_tiktok", nil)
+	}
+	cr, err := askPlatform(s, r, acct, "creator_unavailable", func(ctx context.Context, p creatorInfo, cred social.Credential) (tiktok.Creator, error) {
+		return p.Creator(ctx, cred)
+	})
+	if err != nil {
+		return err
+	}
+	out := TikTokCreator{Nickname: cr.Nickname, Username: cr.Username, Reviewed: compose.AccountFlags(acct)[tiktok.FlagAudited], PrivacyLevels: cr.PrivacyLevelOptions,
+		CommentDisabled: cr.CommentDisabled, DuetDisabled: cr.DuetDisabled, StitchDisabled: cr.StitchDisabled, MaxVideoSeconds: cr.MaxVideoSeconds}
+	if out.PrivacyLevels == nil {
+		out.PrivacyLevels = []string{}
+	}
+	httpx.Data(w, http.StatusOK, out)
 	return nil
 }

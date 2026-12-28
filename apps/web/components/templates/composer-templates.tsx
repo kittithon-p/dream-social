@@ -9,7 +9,7 @@ import { useI18n } from '@/components/providers/i18n-provider'
 import { Button } from '@/components/ui/button'
 import type { Template } from '@/lib/api/content-schemas'
 import { templateReplaces, type ComposerState } from '@/lib/composer/payload'
-import { normalizeHashtags } from '@/lib/composer/render'
+import { compactOverrides, normalizeHashtags } from '@/lib/composer/render'
 
 import { SaveTemplateDialog, UseTemplateDialog } from './template-dialogs'
 
@@ -24,7 +24,8 @@ export function UseTemplate({ state, onPatch, disabled }: { state: ComposerState
     onPatch({
       caption: template.body,
       hashtags: normalizeHashtags([...state.hashtags, ...template.hashtags]),
-      overrides: { ...state.overrides, ...template.platform_overrides },
+      // A template holds empty texts from fields that were emptied while it was written: they mean the main text.
+      overrides: { ...state.overrides, ...compactOverrides(template.platform_overrides) },
     })
     setPending(null)
   }
@@ -62,7 +63,7 @@ export function SaveAsTemplate({ state }: { state: ComposerState }) {
         <BookmarkPlus aria-hidden />
         {dict.templates.save}
       </Button>
-      <SaveTemplateDialog open={open} onOpenChange={setOpen} brandId={state.brandId} content={{ body: state.caption, hashtags: state.hashtags, platform_overrides: state.overrides }} />
+      <SaveTemplateDialog open={open} onOpenChange={setOpen} brandId={state.brandId} content={{ body: state.caption, hashtags: state.hashtags, platform_overrides: compactOverrides(state.overrides) }} />
     </div>
   )
 }

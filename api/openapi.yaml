@@ -482,7 +482,7 @@ paths:
     post: {tags: [social-accounts], operationId: createMockSocialAccount, x-permission: social_accounts.manage, summary: 'Development only (mock provider registered). An archived brand answers 409 brand_inactive', requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/MockAccountRequest'}}}}, responses: {'201': {description: Created, content: {application/json: {schema: {type: object, properties: {data: {$ref: '#/components/schemas/SocialAccount'}}}}}}, '403': {$ref: '#/components/responses/Forbidden'}, '404': {$ref: '#/components/responses/NotFound'}, '422': {$ref: '#/components/responses/ValidationFailed'}}}
   /api/v1/workspaces/{workspaceID}/social-accounts/connect/{provider}/start:
     parameters: [{$ref: '#/components/parameters/WorkspaceID'}, {name: provider, in: path, required: true, schema: {type: string}}]
-    get: {tags: [social-accounts], operationId: startSocialConnect, x-permission: social_accounts.manage, summary: 'Session only. Sets HttpOnly cookie ds_oauth_state (encrypted state + PKCE verifier). An archived brand answers 409 brand_inactive', parameters: [{name: brand_id, in: query, required: true, schema: {type: string, format: uuid}}], responses: {'200': {description: OK, content: {application/json: {schema: {type: object, properties: {data: {$ref: '#/components/schemas/ConnectStartResponse'}}}}}}, '403': {$ref: '#/components/responses/Forbidden'}, '404': {$ref: '#/components/responses/NotFound'}, '422': {$ref: '#/components/responses/ValidationFailed'}}}
+    get: {tags: [social-accounts], operationId: startSocialConnect, x-permission: social_accounts.manage, summary: 'Session only. Sets HttpOnly cookie ds_oauth_state_* (encrypted state + PKCE verifier). An archived brand answers 409 brand_inactive', parameters: [{name: brand_id, in: query, required: true, schema: {type: string, format: uuid}}], responses: {'200': {description: OK, content: {application/json: {schema: {type: object, properties: {data: {$ref: '#/components/schemas/ConnectStartResponse'}}}}}}, '403': {$ref: '#/components/responses/Forbidden'}, '404': {$ref: '#/components/responses/NotFound'}, '422': {$ref: '#/components/responses/ValidationFailed'}}}
     post: {tags: [social-accounts], operationId: startInstanceConnect, x-permission: social_accounts.manage, summary: 'Session only, rate limited. Mastodon: registers on the server and sets the state cookie; then the OAuth callback and finish. An archived brand answers 409 brand_inactive', requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/ConnectInstanceRequest'}}}}, responses: {'200': {description: OK, content: {application/json: {schema: {type: object, properties: {data: {type: object, required: [authorize_url, redirect_uri, expires_at], properties: {authorize_url: {type: string}, redirect_uri: {type: string}, expires_at: {type: string, format: date-time}}}}}}}}, '403': {$ref: '#/components/responses/Forbidden'}, '404': {$ref: '#/components/responses/NotFound'}, '422': {$ref: '#/components/responses/ValidationFailed'}, '429': {description: Too many attempts}}}
   /api/v1/workspaces/{workspaceID}/social-accounts/connect/{provider}/finish:
     parameters: [{$ref: '#/components/parameters/WorkspaceID'}, {name: provider, in: path, required: true, schema: {type: string}}]
@@ -700,6 +700,9 @@ paths:
   /api/v1/workspaces/{workspaceID}/social-accounts/{accountID}/pinterest-boards:
     parameters: [{$ref: '#/components/parameters/WorkspaceID'}, {name: accountID, in: path, required: true, schema: {type: string, format: uuid}}]
     get: {tags: [social-accounts], operationId: listPinterestBoards, x-permission: social_accounts.read, responses: {'200': {description: OK, content: {application/json: {schema: {type: object, properties: {data: {type: array, items: {$ref: '#/components/schemas/PinterestBoard'}}}}}}}, '404': {$ref: '#/components/responses/NotFound'}, '422': {$ref: '#/components/responses/ValidationFailed'}}}
+  /api/v1/workspaces/{workspaceID}/social-accounts/{accountID}/tiktok-creator:
+    parameters: [{$ref: '#/components/parameters/WorkspaceID'}, {name: accountID, in: path, required: true, schema: {type: string, format: uuid}}]
+    get: {tags: [social-accounts], operationId: getTikTokCreator, x-permission: social_accounts.read, summary: 'What TikTok allows this account right now; the choices for targets[].options before a post', responses: {'200': {description: OK, content: {application/json: {schema: {type: object, properties: {data: {$ref: '#/components/schemas/TikTokCreator'}}}}}}, '404': {$ref: '#/components/responses/NotFound'}, '422': {$ref: '#/components/responses/ValidationFailed'}}}
   /api/v1/workspaces/{workspaceID}/integrations:
     parameters: [{$ref: '#/components/parameters/WorkspaceID'}]
     get: {tags: [integrations], operationId: listIntegrations, x-permission: integrations.manage, responses: {'200': {description: OK, content: {application/json: {schema: {type: object, properties: {data: {type: array, items: {$ref: '#/components/schemas/Integration'}}}}}}}}}
@@ -940,13 +943,13 @@ components:
     RegisterRequest: {type: object, required: [token, password, display_name, workspace_name], additionalProperties: false, properties: {token: {type: string, maxLength: 200}, password: {type: string, minLength: 12, maxLength: 128}, display_name: {type: string, maxLength: 120}, workspace_name: {type: string, maxLength: 120}}}
     UpdateMeRequest: {type: object, additionalProperties: false, properties: {display_name: {type: string, maxLength: 120}, locale: {type: string, description: 'Interface language, a code from the language registry, e.g. en, th or zh-Hans'}, timezone: {type: string}}}
     CodeRequest: {type: object, additionalProperties: false, properties: {code: {type: string}, password: {type: string}}}
-    RecoveryCodesEnvelope: {type: object, properties: {data: {type: object, required: [recovery_codes], properties: {recovery_codes: {type: array, items: {type: string}, minItems: 10, maxItems: 10}}}}}
+    RecoveryCodesEnvelope: {type: object, properties: {data: {type: object, required: [recovery_codes, recovery_codes_at], properties: {recovery_codes: {type: array, items: {type: string}, minItems: 10, maxItems: 10}, recovery_codes_at: {type: string, format: date-time, description: 'When these codes were made; equal to user.recovery_codes_at while they count'}}}}}
     AcceptInvitationRequest: {type: object, required: [token], additionalProperties: false, properties: {token: {type: string}, display_name: {type: string}, password: {type: string}}}
     AcceptInvitationEnvelope: {type: object, properties: {data: {type: object, required: [workspace_id, mfa_required], properties: {workspace_id: {type: string, format: uuid}, mfa_required: {type: boolean}}}}}
     InvitationLookupEnvelope: {type: object, properties: {data: {type: object, required: [workspace_name, email, role_name, user_exists], properties: {workspace_name: {type: string}, email: {type: string}, role_name: {type: string}, user_exists: {type: boolean}, expires_at: {type: string, format: date-time}}}}}
     User:
       type: object
-      required: [id, email, display_name, locale, timezone, is_super_admin, totp_enabled, email_verified, has_password, created_at]
+      required: [id, email, display_name, locale, timezone, is_super_admin, totp_enabled, recovery_codes_at, email_verified, has_password, created_at]
       properties:
         id: {type: string, format: uuid}
         email: {type: string, format: email}
@@ -955,6 +958,7 @@ components:
         timezone: {type: string}
         is_super_admin: {type: boolean}
         totp_enabled: {type: boolean}
+        recovery_codes_at: {type: [string, 'null'], format: date-time, description: 'When the recovery codes that count now were made'}
         email_verified: {type: boolean}
         has_password: {type: boolean}
         created_at: {type: string, format: date-time}
@@ -1157,6 +1161,18 @@ components:
         id: {type: string}
         name: {type: string}
         privacy: {type: string}
+    TikTokCreator:
+      type: object
+      required: [nickname, username, reviewed, privacy_levels, comment_disabled, duet_disabled, stitch_disabled, max_video_seconds]
+      properties:
+        nickname: {type: string}
+        username: {type: string}
+        reviewed: {type: boolean, description: 'false until TikTok has audited the app; every post is then visible to the account owner only'}
+        privacy_levels: {type: array, items: {type: string}, description: 'Values allowed for targets[].options.privacy_level'}
+        comment_disabled: {type: boolean}
+        duet_disabled: {type: boolean}
+        stitch_disabled: {type: boolean}
+        max_video_seconds: {type: integer}
     Integration: {type: object, properties: {id: {type: string, format: uuid}, brand_id: {type: string, format: uuid}, website_id: {type: [string, 'null']}, type: {type: string, enum: [ghost, wordpress, custom_cms, rss, generic_webhook, google_sheets]}, name: {type: string}, base_url: {type: [string, 'null']}, config: {type: object}, status: {type: string, enum: [active, paused, error]}, has_credentials: {type: boolean}, webhook_path: {type: string}, webhook_secret: {type: string, description: Only in create and rotate responses}, last_synced_at: {type: [string, 'null']}, last_error: {type: [string, 'null']}, reason_code: {type: string, description: Code of last_error in errors.codes}, created_at: {type: string}}}
     IntegrationCredentials: {type: object, properties: {admin_api_key: {type: string, writeOnly: true}, username: {type: string}, app_password: {type: string, writeOnly: true}, service_account: {type: string, writeOnly: true, description: Google service account JSON key file}}}
     IntegrationCreate: {type: object, required: [brand_id, type, name], properties: {brand_id: {type: string, format: uuid}, website_id: {type: [string, 'null']}, type: {type: string}, name: {type: string}, base_url: {type: string}, config: {type: object, properties: {poll_minutes: {type: integer}, spreadsheet_id: {type: string}, range: {type: string}, columns: {type: object, additionalProperties: {type: string}, description: 'field (key, title, text, url, tags, expires_at, image_url) to header'}, account_ids: {type: array, items: {type: string, format: uuid}}}}, credentials: {$ref: '#/components/schemas/IntegrationCredentials'}}}

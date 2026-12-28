@@ -134,7 +134,11 @@
       "levels": {
         "private": "Privado",
         "unlisted": "Não listado",
-        "public": "Público"
+        "public": "Público",
+        "PUBLIC_TO_EVERYONE": "Todos",
+        "FOLLOWER_OF_CREATOR": "Seguidores",
+        "MUTUAL_FOLLOW_FRIENDS": "Amigos (vocês se seguem)",
+        "SELF_ONLY": "Somente eu"
       }
     },
     "linkPlaceholder": "https://exemplo.com/noticia",
@@ -231,7 +235,33 @@
       "captionRequired": "Escreva uma legenda ou anexe pelo menos um arquivo"
     },
     "awaitingApproval": "Aguardando um revisor. Você poderá agendar ou publicar depois da aprovação.",
-    "mayPublish": "Você pode publicar esta publicação sem aprovação."
+    "mayPublish": "Você pode publicar esta publicação sem aprovação.",
+    "accountSettings": {
+      "for": "Configurações de {account}",
+      "visibility": "Quem pode ver esta publicação",
+      "pickVisibility": "Escolha quem pode ver",
+      "videoTitle": "Título do vídeo",
+      "videoTitleHint": "Se ficar vazio, será usada a primeira linha do texto.",
+      "madeForKids": "Conteúdo para crianças",
+      "comment": "Permitir comentários",
+      "duet": "Permitir Duet",
+      "stitch": "Permitir Stitch",
+      "switchedOff": "Desativado nas configurações do TikTok desta conta.",
+      "commercial": "Esta publicação promove algo",
+      "commercialHint": "Ative quando a publicação promover você, uma marca, um produto ou um serviço.",
+      "ownBrand": "Sua própria marca",
+      "ownBrandHint": "Você promove a si mesmo ou o seu negócio. O TikTok marca a publicação como “Promotional content”.",
+      "paid": "A marca de outra pessoa",
+      "paidHint": "Você promove outra marca ou foi pago pela publicação. O TikTok marca como “Paid partnership”.",
+      "unreviewed": "Até o TikTok revisar o aplicativo, só o dono da conta vê as publicações.",
+      "delay": "A publicação pode levar alguns minutos para aparecer no TikTok.",
+      "maxVideo": "Vídeo mais longo para esta conta: {seconds} segundos.",
+      "consent": "Ao publicar, você concorda com a {music} do TikTok.",
+      "consentBranded": "Ao publicar, você concorda com a {branded} e a {music} do TikTok.",
+      "musicTerms": "Confirmação de uso de música",
+      "brandedTerms": "Política de conteúdo de marca"
+    },
+    "overrideNone": "Aqui a legenda principal não é enviada, como definido pela API. Escreva um texto ou volte à legenda principal."
   },
   "scheduleDialog": {
     "title": "Agendar publicação",
@@ -1286,7 +1316,9 @@
       "account_maybe_same": "Parece ser “{name}”, conectada antes por outro app. Diga se é a mesma conta.",
       "account_maybe_same_hidden": "Esta conta pode já estar conectada em uma marca que você não vê. Peça a alguém com acesso a todas as marcas para conectá-la.",
       "series_limit": "Esta marca já tem {max} publicações recorrentes com datas por vir. Encerre uma primeiro.",
-      "preference_locked": "Esta notificação não pode ser desativada."
+      "preference_locked": "Esta notificação não pode ser desativada.",
+      "not_tiktok": "Esta conta não é uma conta do TikTok.",
+      "creator_unavailable": "{reason, select, address {O endereço do servidor é inválido: precisa ser um site https público, como https://mastodon.social.} credentials {Os dados de acesso estão incorretos. Confira e tente de novo.} rate_limited {A plataforma está limitando as requisições no momento. Tente mais tarde.} temporary {Não foi possível acessar a plataforma. Tente de novo.} other {A plataforma recusou. Confira o que você informou.}}"
     },
     "google": {
       "google_disabled": "O login com Google não está ativado.",
@@ -1351,7 +1383,14 @@
       "oneDraft": "Apenas uma ação de rascunho ou lembrete por regra",
       "reminderSchedule": "O lembrete se agenda sozinho: remova a ação de agendar",
       "templateRequired": "É necessário um modelo; a reescrita por IA não está disponível",
-      "aboveZero": "Deve ser maior que 0"
+      "aboveZero": "Deve ser maior que 0",
+      "sheet": "Informe o endereço ou o ID de uma planilha Google",
+      "version": "Não é uma versão desta plataforma",
+      "digits": "Use apenas números",
+      "noTimes": "Nenhum horário desta regra está no futuro",
+      "withinYear": "A última data deve ficar dentro de um ano após o início",
+      "maxDays": "Escolha um intervalo de no máximo {max} dias",
+      "fileSize": "O arquivo é grande demais, no máximo {size}"
     }
   },
   "auth": {
@@ -1895,7 +1934,8 @@
       "disableBody": "Sua conta ficará menos protegida. Confirme com sua senha e um código de 6 dígitos do app.",
       "disableBodyNoPassword": "Sua conta ficará menos protegida. Confirme com um código de 6 dígitos do app.",
       "disabledToast": "Autenticação em duas etapas desativada",
-      "code": "Código de 6 dígitos"
+      "code": "Código de 6 dígitos",
+      "codesReplaced": "Novos códigos de recuperação foram criados em outro lugar. Os que apareciam aqui não funcionam mais."
     },
     "sessions": {
       "title": "Dispositivos conectados",
@@ -2126,7 +2166,10 @@
     "account_needs_reconnect": "Reconecte a conta {account} antes de publicar.",
     "capability_not_supported": "Esta plataforma ainda não suporta este formato.",
     "capability_partial": "Esta plataforma suporta isso só em parte.",
-    "duplicate_media": "Este arquivo é igual a um que já está na biblioteca da marca: {name}"
+    "duplicate_media": "Este arquivo é igual a um que já está na biblioteca da marca: {name}",
+    "privacy_level_required": "Escolha quem pode ver a publicação de {account}.",
+    "branded_content_private": "Uma publicação para a marca de outra pessoa não pode ser visível só para você ({account}).",
+    "commercial_content_unclear": "Informe se a publicação de {account} promove a sua própria marca, a de outra pessoa ou as duas."
   },
   "statusReasons": {
     "content_expired": "O conteúdo expirou, então não foi publicado.",
@@ -3359,5 +3402,10 @@
     "invalidTitle": "Este link não funciona",
     "invalidBody": "Pode estar incompleto ou ser antigo demais. Você pode mudar isso nas configurações de notificação depois de entrar.",
     "settings": "Configurações de notificação"
+  },
+  "unsaved": {
+    "title": "Sair sem salvar?",
+    "body": "As alterações desta página não foram salvas e serão perdidas.",
+    "leave": "Sair"
   }
 }

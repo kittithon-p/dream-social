@@ -9,7 +9,7 @@ import {
   queueResponseSchema,
   socialAccountSchema,
 } from '@/lib/api/content-schemas'
-import { buildContentInput, composerSignature, emptyComposerState, stateFromDetail } from '@/lib/composer/payload'
+import { buildContentInput, composerSignature, emptyComposerState, firstCommentFor, sendsNothing, stateFromDetail } from '@/lib/composer/payload'
 
 const ts = '2026-12-21T03:00:00Z'
 
@@ -197,6 +197,23 @@ describe('composer payload', () => {
     // Another kind of post starts with the usual format, and a new expiry is used as typed.
     expect(buildContentInput({ ...state, contentKind: 'reel', expiresAt: '2027-11-08T10:00' }, options)).toMatchObject({ expires_at: '2027-11-08T15:00:00Z', targets: [{ content_format: 'reel' }, { content_format: 'reel' }] })
     expect(buildContentInput({ ...state, expiresAt: '' }, options).expires_at).toBeNull()
+  })
+
+  it('keeps the accounts and platforms that get no text', () => {
+    const raw = structuredClone(detail) as unknown as { version: Record<string, unknown> & { targets: Record<string, unknown>[]; media: unknown[] } }
+    raw.version.media = []
+    raw.version.platform_overrides = { instagram: { caption: '', first_comment: 'own' } }
+    raw.version.targets = [{ ...raw.version.targets[0], caption: '', first_comment: '' }, { ...raw.version.targets[0], id: 't2', social_account_id: 'a2', provider: 'instagram', caption: null, first_comment: null }]
+    const base = postDetailSchema.parse(raw)
+    const options = { accounts: [{ id: 'a1', provider: 'facebook' }, { id: 'a2', provider: 'instagram' }], timeZone: 'UTC', base }
+    const state = { ...stateFromDetail(base, 'UTC'), caption: 'New text', firstComment: 'main', hashtags: [], linkUrl: '' }
+    const body = buildContentInput(state, { ...options, mode: 'update', lockVersion: 1 })
+    expect(body.platform_overrides).toEqual({ instagram: { caption: '', first_comment: 'own' } })
+    expect(body.targets?.map((target) => [target.caption, target.first_comment])).toEqual([['', ''], [undefined, undefined]])
+    expect([firstCommentFor(state, { id: 'a1', provider: 'facebook' }), firstCommentFor(state, { id: 'a2', provider: 'instagram' })]).toEqual(['', 'own'])
+    expect(sendsNothing({ ...state, accountIds: ['a1'] }, options)).toBe(true)
+    expect(sendsNothing({ ...state, accountIds: ['a2'] }, options)).toBe(true)
+    expect(sendsNothing({ ...state, accountIds: ['a2'], overrides: {} }, options)).toBe(false)
   })
 
   it('restores composer state from a post detail', () => {

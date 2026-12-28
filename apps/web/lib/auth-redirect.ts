@@ -1,4 +1,5 @@
 import { safePath } from '@/lib/safe-path'
+import { releaseUnsaved } from '@/lib/unsaved'
 
 export const AUTH_ROUTES = ['/login', '/forgot-password', '/reset-password', '/invite', '/register'] as const
 
@@ -39,6 +40,7 @@ export function redirectToLogin(reason?: 'expired'): void {
  */
 export function hardNavigate(path: string): void {
   if (typeof window === 'undefined') return
+  releaseUnsaved()
   window.location.assign(path)
 }
 

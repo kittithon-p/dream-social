@@ -33,6 +33,7 @@ error confirmation_required
 error connect_failed
 error content_changed
 error content_invalid
+error creator_unavailable
 error credential_missing
 error csrf_failed
 error data_changed
@@ -99,6 +100,7 @@ error not_failed
 error not_found
 error not_pinterest
 error not_revocable
+error not_tiktok
 error nothing_to_cancel
 error oauth_code_missing
 error oauth_denied
@@ -494,6 +496,7 @@ response GET /api/v1/me 200 data.user.has_password boolean
 response GET /api/v1/me 200 data.user.id string (uuid)
 response GET /api/v1/me 200 data.user.is_super_admin boolean
 response GET /api/v1/me 200 data.user.locale string
+response GET /api/v1/me 200 data.user.recovery_codes_at string|null (date-time)
 response GET /api/v1/me 200 data.user.timezone string
 response GET /api/v1/me 200 data.user.totp_enabled boolean
 response GET /api/v1/me 200 data.workspaces array

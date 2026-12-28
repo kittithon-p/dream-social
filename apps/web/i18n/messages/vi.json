@@ -134,7 +134,11 @@
       "levels": {
         "private": "Riêng tư",
         "unlisted": "Không công khai",
-        "public": "Công khai"
+        "public": "Công khai",
+        "PUBLIC_TO_EVERYONE": "Mọi người",
+        "FOLLOWER_OF_CREATOR": "Người theo dõi",
+        "MUTUAL_FOLLOW_FRIENDS": "Bạn bè (theo dõi lẫn nhau)",
+        "SELF_ONLY": "Chỉ mình tôi"
       }
     },
     "linkPlaceholder": "https://example.com/news",
@@ -231,7 +235,33 @@
       "captionRequired": "Viết chú thích hoặc đính kèm ít nhất một phương tiện"
     },
     "awaitingApproval": "Đang chờ người duyệt. Bạn có thể lên lịch hoặc đăng sau khi bài được duyệt.",
-    "mayPublish": "Bạn có thể đăng bài này mà không cần duyệt."
+    "mayPublish": "Bạn có thể đăng bài này mà không cần duyệt.",
+    "accountSettings": {
+      "for": "Cài đặt cho {account}",
+      "visibility": "Ai có thể xem bài đăng này",
+      "pickVisibility": "Chọn người có thể xem",
+      "videoTitle": "Tiêu đề video",
+      "videoTitleHint": "Nếu để trống, dòng đầu tiên của nội dung sẽ được dùng.",
+      "madeForKids": "Dành cho trẻ em",
+      "comment": "Cho phép bình luận",
+      "duet": "Cho phép Duet",
+      "stitch": "Cho phép Stitch",
+      "switchedOff": "Đã tắt trong cài đặt TikTok của tài khoản này.",
+      "commercial": "Bài đăng này có quảng bá",
+      "commercialHint": "Bật khi bài đăng quảng bá cho bạn, một thương hiệu, sản phẩm hoặc dịch vụ.",
+      "ownBrand": "Thương hiệu của bạn",
+      "ownBrandHint": "Bạn quảng bá cho mình hoặc doanh nghiệp của mình. TikTok gắn nhãn “Promotional content”.",
+      "paid": "Thương hiệu của người khác",
+      "paidHint": "Bạn quảng bá cho thương hiệu khác hoặc được trả tiền. TikTok gắn nhãn “Paid partnership”.",
+      "unreviewed": "Cho đến khi TikTok duyệt ứng dụng, chỉ chủ tài khoản xem được bài đăng.",
+      "delay": "Bài đăng có thể mất vài phút mới hiện trên TikTok.",
+      "maxVideo": "Video dài nhất của tài khoản này: {seconds} giây.",
+      "consent": "Khi đăng bài, bạn đồng ý với {music} của TikTok.",
+      "consentBranded": "Khi đăng bài, bạn đồng ý với {branded} và {music} của TikTok.",
+      "musicTerms": "Xác nhận sử dụng âm nhạc",
+      "brandedTerms": "Chính sách nội dung thương hiệu"
+    },
+    "overrideNone": "Chú thích chính không được gửi ở đây, do được đặt qua API. Hãy viết nội dung hoặc quay lại chú thích chính."
   },
   "scheduleDialog": {
     "title": "Lên lịch đăng",
@@ -1286,7 +1316,9 @@
       "workspace_apps_off": "Hệ thống này không cho phép không gian làm việc dùng ứng dụng riêng. Hãy liên hệ người quản trị.",
       "account_maybe_same": "Đây có vẻ là “{name}”, đã kết nối trước đó qua ứng dụng khác. Hãy cho biết có phải cùng một tài khoản không.",
       "account_maybe_same_hidden": "Tài khoản này có thể đã được kết nối ở một thương hiệu bạn không xem được. Hãy nhờ người có quyền với mọi thương hiệu kết nối.",
-      "series_limit": "Thương hiệu này đã có {max} bài lặp lại còn lịch sắp tới. Hãy dừng một bài trước."
+      "series_limit": "Thương hiệu này đã có {max} bài lặp lại còn lịch sắp tới. Hãy dừng một bài trước.",
+      "not_tiktok": "Tài khoản này không phải là tài khoản TikTok.",
+      "creator_unavailable": "{reason, select, address {Địa chỉ máy chủ không hợp lệ: phải là trang https công khai, ví dụ https://mastodon.social.} credentials {Thông tin đăng nhập không đúng. Kiểm tra rồi thử lại.} rate_limited {Nền tảng đang giới hạn yêu cầu. Hãy thử lại sau.} temporary {Không kết nối được với nền tảng. Hãy thử lại.} other {Nền tảng từ chối. Kiểm tra lại thông tin bạn đã nhập.}}"
     },
     "google": {
       "google_disabled": "Đăng nhập bằng Google chưa được bật.",
@@ -1351,7 +1383,14 @@
       "oneDraft": "Mỗi quy tắc chỉ một hành động tạo nháp hoặc nhắc việc",
       "reminderSchedule": "Nhắc việc tự lên lịch, hãy bỏ hành động lên lịch",
       "templateRequired": "Cần có mẫu; không dùng được AI viết lại",
-      "aboveZero": "Phải lớn hơn 0"
+      "aboveZero": "Phải lớn hơn 0",
+      "sheet": "Nhập địa chỉ hoặc ID của một Google Sheet",
+      "version": "Đây không phải phiên bản của nền tảng này",
+      "digits": "Chỉ dùng chữ số",
+      "noTimes": "Quy tắc này không có thời điểm nào trong tương lai",
+      "withinYear": "Ngày cuối phải trong vòng một năm kể từ ngày bắt đầu",
+      "maxDays": "Chọn khoảng tối đa {max} ngày",
+      "fileSize": "Tệp quá lớn, tối đa {size}"
     }
   },
   "auth": {
@@ -1895,7 +1934,8 @@
       "disableBody": "Tài khoản sẽ kém an toàn hơn. Xác nhận bằng mật khẩu và mã 6 chữ số trong ứng dụng.",
       "disableBodyNoPassword": "Tài khoản sẽ kém an toàn hơn. Xác nhận bằng mã 6 chữ số trong ứng dụng.",
       "disabledToast": "Đã tắt xác thực hai yếu tố",
-      "code": "Mã 6 chữ số"
+      "code": "Mã 6 chữ số",
+      "codesReplaced": "Mã khôi phục mới đã được tạo ở nơi khác. Các mã hiển thị ở đây trước đó không còn dùng được."
     },
     "sessions": {
       "title": "Thiết bị đã đăng nhập",
@@ -2126,7 +2166,10 @@
     "account_needs_reconnect": "Kết nối lại tài khoản {account} trước khi đăng.",
     "capability_not_supported": "Nền tảng này chưa hỗ trợ định dạng này.",
     "capability_partial": "Nền tảng này chỉ hỗ trợ một phần.",
-    "duplicate_media": "Tệp này giống một tệp đã có trong thư viện của thương hiệu: {name}"
+    "duplicate_media": "Tệp này giống một tệp đã có trong thư viện của thương hiệu: {name}",
+    "privacy_level_required": "Chọn ai có thể xem bài đăng của {account}.",
+    "branded_content_private": "Bài đăng cho thương hiệu của người khác không thể chỉ mình bạn xem ({account}).",
+    "commercial_content_unclear": "Cho biết bài đăng của {account} quảng bá thương hiệu của bạn, của người khác hay cả hai."
   },
   "statusReasons": {
     "content_expired": "Nội dung đã hết hạn nên không được đăng.",
@@ -3359,5 +3402,10 @@
     "invalidTitle": "Liên kết này không dùng được",
     "invalidBody": "Liên kết có thể không đầy đủ hoặc quá cũ. Bạn có thể thay đổi trong cài đặt thông báo sau khi đăng nhập.",
     "settings": "Cài đặt thông báo"
+  },
+  "unsaved": {
+    "title": "Rời đi mà không lưu?",
+    "body": "Thay đổi trên trang này chưa được lưu và sẽ bị mất.",
+    "leave": "Rời đi"
   }
 }

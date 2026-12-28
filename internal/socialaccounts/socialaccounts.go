@@ -88,6 +88,7 @@ func (s *Service) Routes(r chi.Router) {
 	r.With(workspace.Require(rbac.PermSocialAccountsManage), workspace.RequireSession).Post("/social-accounts/connect/{provider}", httpx.Handle(s.handleConnectManual))
 	r.With(workspace.Require(rbac.PermSocialAccountsManage), workspace.RequireSession).Post("/social-accounts/connect/{provider}/start", httpx.Handle(s.handleInstanceStart))
 	r.With(workspace.Require(rbac.PermSocialAccountsRead)).Get("/social-accounts/{accountID}/pinterest-boards", httpx.Handle(s.handlePinterestBoards))
+	r.With(workspace.Require(rbac.PermSocialAccountsRead)).Get("/social-accounts/{accountID}/tiktok-creator", httpx.Handle(s.handleTikTokCreator))
 	r.With(workspace.Require(rbac.PermSocialAccountsRead)).Get("/social-accounts/{accountID}", httpx.Handle(s.handleGet))
 	r.With(workspace.Require(rbac.PermSocialAccountsManage)).Patch("/social-accounts/{accountID}", httpx.Handle(s.handleUpdate))
 	r.With(workspace.Require(rbac.PermSocialAccountsManage)).Delete("/social-accounts/{accountID}", httpx.Handle(s.handleDelete))

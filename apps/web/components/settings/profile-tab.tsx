@@ -18,6 +18,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { api } from '@/lib/api/endpoints'
 import { useSetUser } from '@/lib/api/hooks'
+import { useUnsaved } from '@/lib/hooks/use-unsaved'
 import { loadDictionary } from '@/lib/i18n/load'
 import { applyFieldErrors, errorMessage } from '@/lib/errors'
 import { useFollowSaved } from '@/lib/forms/keep-typed'
@@ -53,6 +54,7 @@ export function ProfileTab() {
     },
   })
   const { errors, isDirty } = form.formState
+  useUnsaved(isDirty, '/settings')
 
   return (
     <SettingsCard id="profile-card" title={dict.settings.profile.title} description={dict.settings.profile.description}>

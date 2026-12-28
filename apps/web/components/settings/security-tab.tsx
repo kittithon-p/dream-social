@@ -26,7 +26,7 @@ import { isApiError } from '@/lib/api/client'
 import { api } from '@/lib/api/endpoints'
 import { queryKeys } from '@/lib/api/query-keys'
 import { unreadable } from '@/lib/api/query-state'
-import type { Session, TotpSetup } from '@/lib/api/schemas'
+import type { RecoveryCodeSet, Session, TotpSetup } from '@/lib/api/schemas'
 import { formatDateTime } from '@/lib/datetime'
 import { applyFieldErrors, errorMessage } from '@/lib/errors'
 import { createChangePasswordSchema, createDisableTotpSchema, createOtpSchema } from '@/lib/forms/schemas'
@@ -120,7 +120,8 @@ function TwoFactorCard() {
   const { user } = useApp()
   const setUser = useSetUser()
   const [setup, setSetup] = useState<TotpSetup | null>(null)
-  const [codes, setCodes] = useState<string[] | null>(null)
+  const [codes, setCodes] = useState<RecoveryCodeSet | null>(null)
+  const [replaced, setReplaced] = useState(false)
   const [disableOpen, setDisableOpen] = useState(false)
   const [regenerateOpen, setRegenerateOpen] = useState(false)
   // Changed elsewhere: a code to scan is void, and so are recovery codes still on the page once it is turned off.
@@ -129,6 +130,16 @@ function TwoFactorCard() {
     setOn(user.totp_enabled)
     setSetup(null)
     if (!user.totp_enabled) setCodes(null)
+  }
+  // Another set was made elsewhere, so the one on the page no longer works.
+  if (codes && user.recovery_codes_at && Date.parse(user.recovery_codes_at) > Date.parse(codes.recovery_codes_at)) {
+    setCodes(null)
+    setReplaced(true)
+  }
+  const show = (made: RecoveryCodeSet) => {
+    setReplaced(false)
+    setCodes(made)
+    void setUser({ totp_enabled: true, recovery_codes_at: made.recovery_codes_at })
   }
 
   const start = useMutation({
@@ -151,8 +162,13 @@ function TwoFactorCard() {
 
   return (
     <SettingsCard id="twofactor-card" title={dict.settings.twoFactor.title} description={dict.settings.twoFactor.description} aside={status}>
+      {replaced && user.totp_enabled ? (
+        <p role="status" className="mb-4 text-sm text-warning">
+          {dict.settings.twoFactor.codesReplaced}
+        </p>
+      ) : null}
       {codes ? (
-        <RecoveryCodes codes={codes} onDone={() => setCodes(null)} />
+        <RecoveryCodes codes={codes.recovery_codes} madeAt={codes.recovery_codes_at} onDone={() => setCodes(null)} />
       ) : user.totp_enabled ? (
         <div className="flex flex-wrap gap-2">
           <Button type="button" variant="outline" onClick={() => setRegenerateOpen(true)}>
@@ -166,10 +182,9 @@ function TwoFactorCard() {
         <EnableTotp
           setup={setup}
           onCancel={() => setSetup(null)}
-          onEnabled={(recovery) => {
+          onEnabled={(made) => {
             setSetup(null)
-            void setUser({ totp_enabled: true })
-            setCodes(recovery)
+            show(made)
           }}
         />
       ) : (
@@ -183,9 +198,9 @@ function TwoFactorCard() {
         <DialogContent>
           {regenerateOpen ? (
             <RegenerateForm
-              onDone={(recovery) => {
+              onDone={(made) => {
                 setRegenerateOpen(false)
-                setCodes(recovery)
+                show(made)
               }}
             />
           ) : null}
@@ -197,7 +212,7 @@ function TwoFactorCard() {
             <DisableForm
               onDone={() => {
                 setDisableOpen(false)
-                void setUser({ totp_enabled: false })
+                void setUser({ totp_enabled: false, recovery_codes_at: null })
               }}
             />
           ) : null}
@@ -211,7 +226,7 @@ function manualSecret(secret: string): string {
   return secret.replace(/(.{4})/g, '$1 ').trim()
 }
 
-function EnableTotp({ setup, onCancel, onEnabled }: { setup: TotpSetup; onCancel: () => void; onEnabled: (codes: string[]) => void }) {
+function EnableTotp({ setup, onCancel, onEnabled }: { setup: TotpSetup; onCancel: () => void; onEnabled: (made: RecoveryCodeSet) => void }) {
   const { dict } = useI18n()
   const [formError, setFormError] = useState<string | null>(null)
   const form = useForm({ resolver: zodResolver(createOtpSchema(dict)), defaultValues: { code: '' } })
@@ -221,7 +236,7 @@ function EnableTotp({ setup, onCancel, onEnabled }: { setup: TotpSetup; onCancel
     mutationFn: (code: string) => api.me.enableTotp({ code }),
     onSuccess: (result) => {
       toast.success(dict.settings.twoFactor.enabled)
-      onEnabled(result.recovery_codes)
+      onEnabled(result)
     },
     onError: (error) => {
       const { applied } = applyFieldErrors(error, form.setError, ['code'], dict)
@@ -272,7 +287,7 @@ function EnableTotp({ setup, onCancel, onEnabled }: { setup: TotpSetup; onCancel
   )
 }
 
-function RecoveryCodes({ codes, onDone }: { codes: string[]; onDone: () => void }) {
+function RecoveryCodes({ codes, madeAt, onDone }: { codes: string[]; madeAt: string; onDone: () => void }) {
   const { dict, t, locale } = useI18n()
   const { user } = useApp()
   const [saved, setSaved] = useState(false)
@@ -281,7 +296,7 @@ function RecoveryCodes({ codes, onDone }: { codes: string[]; onDone: () => void 
   function download() {
     const header = t(dict.settings.twoFactor.fileHeader, {
       email: user.email,
-      date: formatDateTime(new Date(), { locale, timeZone: user.timezone }),
+      date: formatDateTime(madeAt, { locale, timeZone: user.timezone }),
     })
     const blob = new Blob([`${header}\n\n${text}\n`], { type: 'text/plain;charset=utf-8' })
     const url = URL.createObjectURL(blob)
@@ -330,7 +345,7 @@ function RecoveryCodes({ codes, onDone }: { codes: string[]; onDone: () => void 
   )
 }
 
-function RegenerateForm({ onDone }: { onDone: (codes: string[]) => void }) {
+function RegenerateForm({ onDone }: { onDone: (made: RecoveryCodeSet) => void }) {
   const { dict } = useI18n()
   const [formError, setFormError] = useState<string | null>(null)
   const form = useForm({ resolver: zodResolver(createOtpSchema(dict)), defaultValues: { code: '' } })
@@ -340,7 +355,7 @@ function RegenerateForm({ onDone }: { onDone: (codes: string[]) => void }) {
     mutationFn: (code: string) => api.me.regenerateRecoveryCodes({ code }),
     onSuccess: (result) => {
       toast.success(dict.settings.twoFactor.regenerated)
-      onDone(result.recovery_codes)
+      onDone(result)
     },
     onError: (error) => {
       const { applied } = applyFieldErrors(error, form.setError, ['code'], dict)

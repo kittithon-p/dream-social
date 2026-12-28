@@ -14,7 +14,7 @@ import { Textarea } from '@/components/ui/textarea'
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select'
 import { INTEGRATION_TYPES, integrationsApi, type Integration, type IntegrationType } from '@/lib/api/integrations'
 import { useSocialAccounts } from '@/lib/api/content-hooks'
-import { errorMessage, splitDetails } from '@/lib/errors'
+import { errorHeadline, splitDetails } from '@/lib/errors'
 import { useRevealProblem } from '@/lib/hooks/use-reveal-problem'
 import { buildIntegration, fieldsFor, integrationDetailField, sheetConfig, type IntegrationField } from '@/lib/pages/integrations'
 
@@ -59,7 +59,7 @@ export function IntegrationForm({ integration, onDone, onSecret }: { integration
   const server = splitDetails(save.error, (key) => integrationDetailField(type, key), dict)
   const errors: Partial<Record<string, string>> = missing.length > 0 ? Object.fromEntries(missing.map((name) => [name, dict.validation.required])) : server.fields
   // A reason that belongs to no field stands above them all.
-  const failure = !save.isError || (Object.keys(server.fields).length > 0 && server.other.length === 0) ? null : [errorMessage(save.error, dict), ...server.other].join(' ')
+  const failure = !save.isError || (Object.keys(server.fields).length > 0 && server.other.length === 0) ? null : [errorHeadline(save.error, dict), ...server.other].join(' ')
   const formRef = useRevealProblem(missing.length > 0 ? missing : null, save.error)
 
   return (

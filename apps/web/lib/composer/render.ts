@@ -6,10 +6,22 @@ export const UTM_KEYS = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_conten
 export type UtmKey = (typeof UTM_KEYS)[number]
 export type Utm = Partial<Record<UtmKey, string>>
 
+/** A text for one platform or account. Empty means "use the main text"; null means none at all, which only the API can set. */
 export interface OverrideText {
-  caption?: string
-  first_comment?: string
+  caption?: string | null
+  first_comment?: string | null
 }
+
+/** What was saved, as the page keeps it. For the server an empty text is none at all, and it must not turn into the main one. */
+export function overrideFromSaved(saved: { caption?: string | null; first_comment?: string | null }): OverrideText {
+  const out: OverrideText = {}
+  if (typeof saved.caption === 'string') out.caption = saved.caption.trim() ? saved.caption : null
+  if (typeof saved.first_comment === 'string') out.first_comment = saved.first_comment.trim() ? saved.first_comment : null
+  return out
+}
+
+/** The text an account gets: its own, none, or the main one. */
+export const ownOrMain = (own: string | null | undefined, main: string) => (own === null ? '' : own?.trim() ? own : main)
 
 /** Providers whose API has no separate link field: the link is appended to the caption. */
 export const LINK_INLINE_PROVIDERS = new Set(['x', 'threads', 'bluesky', 'mastodon', 'line_oa', 'linkedin', 'youtube', 'mock'])
@@ -108,9 +120,8 @@ export interface RenderedText {
 /** Final caption of one provider: override → hashtags not already present → link (inline providers). */
 export function renderForProvider(input: RenderInput, provider: string, format: string): RenderedText {
   const override = input.overrides[provider]
-  // Only spaces means "use the main text", as in compactOverrides: the preview must show what is sent.
-  let caption = normalizeText(override?.caption?.trim() ? override.caption : input.caption)
-  const firstComment = normalizeText(override?.first_comment?.trim() ? override.first_comment : input.firstComment)
+  let caption = normalizeText(ownOrMain(override?.caption, input.caption))
+  const firstComment = normalizeText(ownOrMain(override?.first_comment, input.firstComment))
   const present = new Set(extractHashtags(caption).map((tag) => tag.slice(1).toLowerCase()))
   const add = normalizeHashtags(input.hashtags)
     .filter((tag) => !present.has(tag.toLowerCase()))
@@ -131,13 +142,19 @@ export function renderForProvider(input: RenderInput, provider: string, format: 
   }
 }
 
+/** One override as the server takes it: an empty field is left out, none at all is an empty text. */
+export function overrideToSave(value: OverrideText): { caption?: string; first_comment?: string } {
+  const entry: { caption?: string; first_comment?: string } = {}
+  if (value.caption === null || value.caption?.trim()) entry.caption = value.caption ?? ''
+  if (value.first_comment === null || value.first_comment?.trim()) entry.first_comment = value.first_comment ?? ''
+  return entry
+}
+
 /** Drops empty override fields so unchanged platforms send nothing. */
-export function compactOverrides(overrides: Readonly<Record<string, OverrideText>>): Record<string, OverrideText> {
-  const out: Record<string, OverrideText> = {}
+export function compactOverrides(overrides: Readonly<Record<string, OverrideText>>): Record<string, { caption?: string; first_comment?: string }> {
+  const out: Record<string, { caption?: string; first_comment?: string }> = {}
   for (const [provider, value] of Object.entries(overrides)) {
-    const entry: OverrideText = {}
-    if (value.caption && value.caption.trim() !== '') entry.caption = value.caption
-    if (value.first_comment && value.first_comment.trim() !== '') entry.first_comment = value.first_comment
+    const entry = overrideToSave(value)
     if (Object.keys(entry).length > 0) out[provider] = entry
   }
   return out

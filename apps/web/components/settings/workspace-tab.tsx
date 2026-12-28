@@ -25,6 +25,7 @@ import type { Workspace, WorkspaceDetail } from '@/lib/api/schemas'
 import { applyFieldErrors, errorMessage } from '@/lib/errors'
 import { useFollowSaved } from '@/lib/forms/keep-typed'
 import { createWorkspaceSettingsSchema } from '@/lib/forms/schemas'
+import { useUnsaved } from '@/lib/hooks/use-unsaved'
 
 import { SettingsCard } from './settings-card'
 
@@ -61,6 +62,7 @@ function WorkspaceForm({ workspace }: { workspace: Workspace }) {
     },
   })
   const { errors, isDirty } = form.formState
+  useUnsaved(isDirty, '/settings')
 
   return (
     <SettingsCard id="workspace-card" title={dict.settings.workspace.title} description={dict.settings.workspace.description}>

@@ -346,3 +346,39 @@ func TestTheLinkIsInTheTextOnce(t *testing.T) {
 		t.Errorf("facebook = %+v", card)
 	}
 }
+
+// TikTok refuses a post nobody chose an audience for, and paid content only its owner can see.
+func TestTikTokNeedsAnAudience(t *testing.T) {
+	video := []Media{{AssetID: uuid.New(), Kind: "video", Status: "ready", DurationMs: 9000, Width: 1080, Height: 1920}}
+	for name, c := range map[string]struct {
+		options map[string]any
+		audited bool
+		want    string
+	}{
+		"nothing chosen":                 {nil, true, "privacy_level_required"},
+		"chosen":                         {map[string]any{"privacy_level": "PUBLIC_TO_EVERYONE", "brand_content": true}, true, ""},
+		"paid content for oneself":       {map[string]any{"privacy_level": "SELF_ONLY", "brand_content": true}, true, "branded_content_private"},
+		"app without a review":           {nil, false, ""},
+		"advertising, for whom unknown":  {map[string]any{"privacy_level": "PUBLIC_TO_EVERYONE", "commercial_content": true, "brand_content": false}, true, "commercial_content_unclear"},
+		"advertising for oneself":        {map[string]any{"privacy_level": "SELF_ONLY", "commercial_content": true, "brand_organic": true}, true, ""},
+		"paid content, without a review": {map[string]any{"privacy_level": "PUBLIC_TO_EVERYONE", "brand_content": true}, false, "branded_content_private"},
+	} {
+		content := Content{Caption: "Hi", Media: video, Targets: []Target{{SocialAccountID: uuid.New(), Provider: social.TikTok, Format: social.FormatReel,
+			AccountStatus: "active", AccountName: "Cafe", Options: c.options, Flags: map[string]bool{tiktok.FlagAudited: c.audited}}}}
+		for _, strict := range []bool{false, true} {
+			_, issues := Check(content, "", strict)
+			found := ""
+			for _, i := range issues {
+				if i.Code == "privacy_level_required" || i.Code == "branded_content_private" || i.Code == "commercial_content_unclear" {
+					found = i.Code
+					if (i.Severity == SeverityError) != strict {
+						t.Errorf("%s, strict %v: severity %s", name, strict, i.Severity)
+					}
+				}
+			}
+			if found != c.want {
+				t.Errorf("%s, strict %v: %q, want %q", name, strict, found, c.want)
+			}
+		}
+	}
+}

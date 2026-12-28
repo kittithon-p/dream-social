@@ -26,6 +26,8 @@ export const userSchema = z.object({
   totp_enabled: z.boolean(),
   email_verified: z.boolean(),
   has_password: z.boolean().default(true),
+  /** When the current set of recovery codes was made; null without two-step sign-in. */
+  recovery_codes_at: nullableTimestamp,
   created_at: timestamp,
 })
 export type User = z.infer<typeof userSchema>
@@ -90,7 +92,8 @@ export const sessionListSchema = list(sessionSchema)
 export const revokedCountSchema = z.object({ revoked: z.number().int() })
 export const totpSetupSchema = z.object({ secret: z.string().min(1), otpauth_url: z.string().min(1) })
 export type TotpSetup = z.infer<typeof totpSetupSchema>
-export const recoveryCodesSchema = z.object({ recovery_codes: list(z.string()) })
+export const recoveryCodesSchema = z.object({ recovery_codes: list(z.string()), recovery_codes_at: timestamp })
+export type RecoveryCodeSet = z.infer<typeof recoveryCodesSchema>
 
 export const permissionSchema = z.object({
   key: z.string(),

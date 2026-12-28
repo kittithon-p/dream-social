@@ -130,6 +130,18 @@ export type AccountValidation = z.infer<typeof accountValidationSchema>
 
 export const pinterestBoardListSchema = list(z.object({ id: z.string(), name: z.string(), privacy: text }))
 
+/** What TikTok allows an account right now; the page may offer nothing else. */
+export const tiktokCreatorSchema = z.object({
+  nickname: text,
+  username: text,
+  reviewed: z.boolean(),
+  privacy_levels: list(z.string()),
+  comment_disabled: z.boolean(),
+  duet_disabled: z.boolean(),
+  stitch_disabled: z.boolean(),
+  max_video_seconds: z.number().int(),
+})
+
 export const connectStartSchema = z.object({ authorize_url: z.string().min(1), redirect_uri: text, expires_at: nullableTimestamp,
   /** "log_out_first": the platform signs in whoever the browser already is. */
   login_choice: text,

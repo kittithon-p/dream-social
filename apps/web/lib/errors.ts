@@ -5,8 +5,8 @@ import { format, type Dictionary } from '@/lib/i18n'
 import { fieldText } from '@/lib/i18n/field-text'
 import { codeText } from '@/lib/i18n/server-text'
 
-/** User-facing message for any thrown value, translated when the backend code is known. */
-export function errorMessage(error: unknown, dict: Dictionary): string {
+/** What went wrong in one sentence, for places that show the reasons of refused fields themselves. */
+export function errorHeadline(error: unknown, dict: Dictionary): string {
   if (isApiError(error)) {
     if (error.code === 'rate_limited' && error.retryAfter !== null && error.retryAfter > 0) {
       return format(dict.errors.rateLimitedSeconds, { seconds: error.retryAfter })
@@ -18,6 +18,13 @@ export function errorMessage(error: unknown, dict: Dictionary): string {
     return error.message || dict.errors.generic
   }
   return dict.errors.generic
+}
+
+/** User-facing message for any thrown value, with the reasons why fields were refused. */
+export function errorMessage(error: unknown, dict: Dictionary): string {
+  const reasons = isApiError(error) && error.status === 422 ? Object.values(error.details).map((detail) => fieldText(detail, dict)) : []
+  // The general sentence for a reason the web does not know adds nothing.
+  return [errorHeadline(error, dict), ...new Set(reasons.filter((reason) => reason !== dict.errors.fields.invalid))].join(' ')
 }
 
 /** Splits 422 details into those of a form's own fields and the rest, for forms that are not react-hook-form. */
