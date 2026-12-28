@@ -25,6 +25,7 @@ import { changedFields, diffText, previousVersion } from '@/lib/composer/diff'
 import { errorMessage } from '@/lib/errors'
 import { createDecisionCommentSchema } from '@/lib/forms/content-schemas'
 import { approvalRefusal } from '@/lib/pages/post-review'
+import { beforeLeaving } from '@/lib/unsaved'
 
 export function ReviewSheet({ request, onClose }: { request: ApprovalRequest | null; onClose: () => void }) {
   const { dict } = useI18n()
@@ -89,7 +90,7 @@ function ReviewContent({ request, detail, onClose }: { request: ApprovalRequest;
       toast.success(
         decision === 'approve' ? dict.approvalsPage.approved : decision === 'reject' ? dict.approvalsPage.rejected : dict.approvalsPage.changesRequested,
         // An approved post still has to be scheduled or published: offer the way there.
-        decision === 'approve' ? { duration: 8000, action: { label: dict.approvalsPage.openPost, onClick: () => router.push(`/posts/${request.post_id}`) } } : undefined,
+        decision === 'approve' ? { duration: 8000, action: { label: dict.approvalsPage.openPost, onClick: () => beforeLeaving(() => router.push(`/posts/${request.post_id}`)) } } : undefined,
       )
       onClose()
       await invalidate()

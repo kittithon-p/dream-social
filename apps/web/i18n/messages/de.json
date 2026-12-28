@@ -259,7 +259,10 @@
       "consent": "Mit dem Veröffentlichen stimmst du der {music} von TikTok zu.",
       "consentBranded": "Mit dem Veröffentlichen stimmst du der {branded} und der {music} von TikTok zu.",
       "musicTerms": "Bestätigung zur Musiknutzung",
-      "brandedTerms": "Richtlinie für Markeninhalte"
+      "brandedTerms": "Richtlinie für Markeninhalte",
+      "publicFrom": "Privat bis {date}, danach können alle das Video sehen. Diese Zeit wurde über die API festgelegt.",
+      "removeTime": "Diese Zeit entfernen",
+      "paidNeedsReview": "Erst möglich, wenn TikTok die App geprüft hat, denn ein solcher Beitrag darf nicht privat sein."
     },
     "overrideNone": "Der Haupttext wird hier weggelassen, so wurde es über die API eingestellt. Schreibe einen Text oder verwende wieder den Haupttext."
   },
@@ -1390,7 +1393,8 @@
       "noTimes": "Keine Zeit dieser Regel liegt in der Zukunft",
       "withinYear": "Das letzte Datum muss innerhalb eines Jahres nach dem Start liegen",
       "maxDays": "Höchstens {max} Tage auswählen",
-      "fileSize": "Die Datei ist zu groß, höchstens {size}"
+      "fileSize": "Die Datei ist zu groß, höchstens {size}",
+      "itemRange": "Gib {min} bis {max} Einträge an"
     }
   },
   "auth": {

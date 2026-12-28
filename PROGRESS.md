@@ -18,7 +18,7 @@
 
 ## จุดค้างใน TASKS.md (2026-12-28)
 
-- ✅ A-21, A-24, A-25, A-26, A-28, A-29, A-30 แก้ครบ (รายละเอียดใน [TASKS.md](TASKS.md) และ [CHANGELOG.md](CHANGELOG.md)); migration 00049 เพิ่มคอลัมน์ `users.recovery_codes_at`
+- ✅ A-21, A-24, A-25, A-26, A-28, A-29, A-30 แก้ครบ (รายละเอียดใน [TASKS.md](TASKS.md) และ [CHANGELOG.md](CHANGELOG.md)); ไม่มี migration ใหม่
 - 🔑 ตัวเลือกของ TikTok ทดสอบกับ stub เท่านั้น ยังไม่ได้ลองกับบัญชีและแอปจริง
 
 ## ภาพ 3D ทั้งชุด (2026-12-28)

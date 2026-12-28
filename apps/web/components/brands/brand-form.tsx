@@ -34,6 +34,7 @@ import {
   type BrandFormValues,
 } from '@/lib/forms/schemas'
 import { useLeft } from '@/lib/hooks/use-left'
+import { beforeLeaving } from '@/lib/unsaved'
 import { useUnsaved } from '@/lib/hooks/use-unsaved'
 import { CONTENT_LANGUAGES, languageName } from '@/lib/i18n/language'
 import { brandsUsingColor } from '@/lib/pages/brands'
@@ -407,7 +408,7 @@ export function BrandForm({ mode, brand, workspaceId, workspaceTimezone, readOnl
       {readOnly ? null : (
         <div className="sticky bottom-0 z-10 -mx-4 flex items-center justify-end gap-3 border-t border-border bg-background/95 px-4 py-3 backdrop-blur sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8">
           {mode === 'edit' && isDirty ? <p className="me-auto text-sm text-muted-foreground" role="status">{dict.brands.unsaved}</p> : null}
-          <Button type="button" variant="outline" onClick={() => (mode === 'create' ? router.push('/brands') : form.reset())} disabled={mutation.isPending || (mode === 'edit' && !isDirty)}>
+          <Button type="button" variant="outline" onClick={() => (mode === 'create' ? beforeLeaving(() => router.push('/brands')) : form.reset())} disabled={mutation.isPending || (mode === 'edit' && !isDirty)}>
             <X aria-hidden />
             {dict.common.cancel}
           </Button>

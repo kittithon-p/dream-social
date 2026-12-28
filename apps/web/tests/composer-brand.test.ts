@@ -58,4 +58,12 @@ describe('what counts as a change', () => {
     expect(hasContent({ ...empty, overrides: { facebook: { first_comment: 'x' } } })).toBe(true)
     expect(hasContent({ ...empty, firstComment: 'x' })).toBe(true)
   })
+
+  it('counts what was entered for a chosen account and the end of the post', () => {
+    const empty = { ...emptyComposerState('b1'), accountIds: ['a'] }
+    expect(hasContent({ ...empty, targetOptions: { a: {}, other: { title: 'x' } } })).toBe(false)
+    expect(hasContent({ ...empty, targetOptions: { a: { title: 'My video' } } })).toBe(true)
+    expect(hasContent({ ...empty, expiresAt: '2027-01-02T10:00' })).toBe(true)
+    expect(hasContent({ ...empty, utm: { ...empty.utm, utm_source: 'x' } })).toBe(true)
+  })
 })

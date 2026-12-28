@@ -95,7 +95,7 @@ const PATTERNS: [RegExp, string][] = [
   [/^each (?:hashtag|tag) must be at most (?<max>\d+) characters$/, 'maxChars'],
   [/^(?:at most|max) (?<max>\d+)(?: (?:hashtags|tags|models|entries|brands|targets|media items|ids|posts))?$/, 'maxItems'],
   [/^a brand can have at most (?<max>\d+) (?:sets|posting times)$/, 'maxItems'],
-  [/^give \d+(?:-| to )(?<max>\d+) (?:posts|dates)$/, 'maxItems'],
+  [/^give (?<min>\d+)(?:-| to )(?<max>\d+) (?:posts|dates)$/, 'itemRange'],
   [/^the interval is at most (?<max>\d+)$/, 'maxItems'],
   [/^range must be at most (?<max>\d+) days$/, 'maxDays'],
   [/^\d{4}-\d{2}-\d{2} \d{2}:\d{2} has passed$/, 'future'],

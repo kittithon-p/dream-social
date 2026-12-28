@@ -85,7 +85,7 @@ func (q *Queries) CreateOAuthIdentity(ctx context.Context, arg CreateOAuthIdenti
 const createUser = `-- name: CreateUser :one
 INSERT INTO users (email, password_hash, display_name, locale, timezone, is_super_admin, email_verified_at, password_changed_at)
 VALUES ($1, $2, $3, $4, $5, $6, $7, $8)
-RETURNING id, email, email_verified_at, password_hash, display_name, locale, timezone, is_super_admin, status, totp_secret_enc, totp_enabled_at, totp_last_step, password_changed_at, last_login_at, created_at, updated_at, deleted_at, recovery_codes_at
+RETURNING id, email, email_verified_at, password_hash, display_name, locale, timezone, is_super_admin, status, totp_secret_enc, totp_enabled_at, totp_last_step, password_changed_at, last_login_at, created_at, updated_at, deleted_at
 `
 
 type CreateUserParams struct {
@@ -129,7 +129,6 @@ func (q *Queries) CreateUser(ctx context.Context, arg CreateUserParams) (User, e
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.DeletedAt,
-		&i.RecoveryCodesAt,
 	)
 	return i, err
 }
@@ -144,7 +143,7 @@ func (q *Queries) DeleteRecoveryCodes(ctx context.Context, userID uuid.UUID) err
 }
 
 const disableUserTOTP = `-- name: DisableUserTOTP :exec
-UPDATE users SET totp_secret_enc = NULL, totp_enabled_at = NULL, totp_last_step = 0, recovery_codes_at = NULL WHERE id = $1
+UPDATE users SET totp_secret_enc = NULL, totp_enabled_at = NULL, totp_last_step = 0 WHERE id = $1
 `
 
 func (q *Queries) DisableUserTOTP(ctx context.Context, id uuid.UUID) error {
@@ -190,7 +189,7 @@ func (q *Queries) GetOAuthIdentity(ctx context.Context, arg GetOAuthIdentityPara
 }
 
 const getUserByEmail = `-- name: GetUserByEmail :one
-SELECT id, email, email_verified_at, password_hash, display_name, locale, timezone, is_super_admin, status, totp_secret_enc, totp_enabled_at, totp_last_step, password_changed_at, last_login_at, created_at, updated_at, deleted_at, recovery_codes_at FROM users WHERE email = $1 AND deleted_at IS NULL
+SELECT id, email, email_verified_at, password_hash, display_name, locale, timezone, is_super_admin, status, totp_secret_enc, totp_enabled_at, totp_last_step, password_changed_at, last_login_at, created_at, updated_at, deleted_at FROM users WHERE email = $1 AND deleted_at IS NULL
 `
 
 func (q *Queries) GetUserByEmail(ctx context.Context, email string) (User, error) {
@@ -214,13 +213,12 @@ func (q *Queries) GetUserByEmail(ctx context.Context, email string) (User, error
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.DeletedAt,
-		&i.RecoveryCodesAt,
 	)
 	return i, err
 }
 
 const getUserByID = `-- name: GetUserByID :one
-SELECT id, email, email_verified_at, password_hash, display_name, locale, timezone, is_super_admin, status, totp_secret_enc, totp_enabled_at, totp_last_step, password_changed_at, last_login_at, created_at, updated_at, deleted_at, recovery_codes_at FROM users WHERE id = $1 AND deleted_at IS NULL
+SELECT id, email, email_verified_at, password_hash, display_name, locale, timezone, is_super_admin, status, totp_secret_enc, totp_enabled_at, totp_last_step, password_changed_at, last_login_at, created_at, updated_at, deleted_at FROM users WHERE id = $1 AND deleted_at IS NULL
 `
 
 func (q *Queries) GetUserByID(ctx context.Context, id uuid.UUID) (User, error) {
@@ -244,7 +242,6 @@ func (q *Queries) GetUserByID(ctx context.Context, id uuid.UUID) (User, error) {
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.DeletedAt,
-		&i.RecoveryCodesAt,
 	)
 	return i, err
 }
@@ -313,6 +310,18 @@ func (q *Queries) MarkUserEmailVerified(ctx context.Context, id uuid.UUID) error
 	return err
 }
 
+const recoveryCodesMadeAt = `-- name: RecoveryCodesMadeAt :one
+SELECT created_at FROM user_recovery_codes WHERE user_id = $1 AND used_at IS NULL ORDER BY created_at DESC LIMIT 1
+`
+
+// RecoveryCodesMadeAt is read from the codes themselves, so that it is right whoever replaced them.
+func (q *Queries) RecoveryCodesMadeAt(ctx context.Context, userID uuid.UUID) (time.Time, error) {
+	row := q.db.QueryRow(ctx, recoveryCodesMadeAt, userID)
+	var created_at time.Time
+	err := row.Scan(&created_at)
+	return created_at, err
+}
+
 const rehashUserPassword = `-- name: RehashUserPassword :exec
 UPDATE users SET password_hash = $1 WHERE id = $2
 `
@@ -342,17 +351,6 @@ func (q *Queries) SetUserTOTPSecret(ctx context.Context, arg SetUserTOTPSecretPa
 	return err
 }
 
-const touchRecoveryCodes = `-- name: TouchRecoveryCodes :one
-UPDATE users SET recovery_codes_at = now() WHERE id = $1 RETURNING recovery_codes_at
-`
-
-func (q *Queries) TouchRecoveryCodes(ctx context.Context, id uuid.UUID) (*time.Time, error) {
-	row := q.db.QueryRow(ctx, touchRecoveryCodes, id)
-	var recovery_codes_at *time.Time
-	err := row.Scan(&recovery_codes_at)
-	return recovery_codes_at, err
-}
-
 const touchUserLogin = `-- name: TouchUserLogin :exec
 UPDATE users SET last_login_at = now() WHERE id = $1
 `
@@ -378,7 +376,7 @@ func (q *Queries) UpdateUserPassword(ctx context.Context, arg UpdateUserPassword
 
 const updateUserProfile = `-- name: UpdateUserProfile :one
 UPDATE users SET display_name = $1, locale = $2, timezone = $3
-WHERE id = $4 AND deleted_at IS NULL RETURNING id, email, email_verified_at, password_hash, display_name, locale, timezone, is_super_admin, status, totp_secret_enc, totp_enabled_at, totp_last_step, password_changed_at, last_login_at, created_at, updated_at, deleted_at, recovery_codes_at
+WHERE id = $4 AND deleted_at IS NULL RETURNING id, email, email_verified_at, password_hash, display_name, locale, timezone, is_super_admin, status, totp_secret_enc, totp_enabled_at, totp_last_step, password_changed_at, last_login_at, created_at, updated_at, deleted_at
 `
 
 type UpdateUserProfileParams struct {
@@ -414,7 +412,6 @@ func (q *Queries) UpdateUserProfile(ctx context.Context, arg UpdateUserProfilePa
 		&i.CreatedAt,
 		&i.UpdatedAt,
 		&i.DeletedAt,
-		&i.RecoveryCodesAt,
 	)
 	return i, err
 }

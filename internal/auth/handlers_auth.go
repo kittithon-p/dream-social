@@ -127,12 +127,17 @@ func (s *Service) handleLogin(w http.ResponseWriter, r *http.Request) error {
 	if err != nil {
 		return err
 	}
-	s.setSessionCookies(w, token, exp)
 	if mfa {
+		s.setSessionCookies(w, token, exp)
 		httpx.Data(w, http.StatusOK, map[string]any{"mfa_required": true})
 		return nil
 	}
-	httpx.Data(w, http.StatusOK, map[string]any{"mfa_required": false, "user": ToUserDTO(u)})
+	user, err := userDTO(ctx, s.q(), u)
+	if err != nil {
+		return err
+	}
+	s.setSessionCookies(w, token, exp)
+	httpx.Data(w, http.StatusOK, map[string]any{"mfa_required": false, "user": user})
 	return nil
 }
 
@@ -183,7 +188,12 @@ func (s *Service) handleMFAVerify(w http.ResponseWriter, r *http.Request) error 
 	}
 	token := security.RandomToken(32)
 	exp := s.now().Add(s.Cfg.SessionTTL)
+	var user UserDTO
 	err = db.InTx(ctx, s.Pool, func(q *store.Queries) error {
+		var err error
+		if user, err = userDTO(ctx, q, u); err != nil {
+			return err
+		}
 		if err := q.CompleteSessionMFA(ctx, store.CompleteSessionMFAParams{ID: si.ID, TokenHash: security.HashToken(token), ExpiresAt: exp}); err != nil {
 			return err
 		}
@@ -198,7 +208,7 @@ func (s *Service) handleMFAVerify(w http.ResponseWriter, r *http.Request) error 
 	s.resetLimits(ctx, rulesMFASignIn, u.ID.String())
 	_ = s.Limiter.Reset(ctx, ruleLoginEmail, u.Email)
 	s.setSessionCookies(w, token, exp)
-	httpx.Data(w, http.StatusOK, map[string]any{"user": ToUserDTO(u)})
+	httpx.Data(w, http.StatusOK, map[string]any{"user": user})
 	return nil
 }
 

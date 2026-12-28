@@ -259,7 +259,10 @@
       "consent": "게시하면 TikTok의 {music}에 동의하는 것입니다.",
       "consentBranded": "게시하면 TikTok의 {branded} 및 {music}에 동의하는 것입니다.",
       "musicTerms": "음악 사용 확인",
-      "brandedTerms": "브랜드 콘텐츠 정책"
+      "brandedTerms": "브랜드 콘텐츠 정책",
+      "publicFrom": "{date}까지 비공개이며, 그 후에는 모든 사람이 동영상을 볼 수 있습니다. 이 시간은 API로 설정되었습니다.",
+      "removeTime": "이 시간 삭제",
+      "paidNeedsReview": "이런 게시물은 비공개로 할 수 없으므로 TikTok이 앱을 심사한 뒤에만 선택할 수 있습니다."
     },
     "overrideNone": "여기에는 기본 문구를 보내지 않습니다(API로 설정됨). 문구를 쓰거나 기본 문구로 되돌리세요."
   },
@@ -1390,7 +1393,8 @@
       "noTimes": "이 규칙에는 앞으로 남은 시간이 없습니다",
       "withinYear": "마지막 날짜는 시작일부터 1년 이내여야 합니다",
       "maxDays": "기간은 최대 {max}일입니다",
-      "fileSize": "파일이 너무 큽니다. 최대 {size}입니다"
+      "fileSize": "파일이 너무 큽니다. 최대 {size}입니다",
+      "itemRange": "{min}~{max}개를 입력하세요"
     }
   },
   "auth": {

@@ -259,7 +259,10 @@
       "consent": "Ao publicar, você concorda com a {music} do TikTok.",
       "consentBranded": "Ao publicar, você concorda com a {branded} e a {music} do TikTok.",
       "musicTerms": "Confirmação de uso de música",
-      "brandedTerms": "Política de conteúdo de marca"
+      "brandedTerms": "Política de conteúdo de marca",
+      "publicFrom": "Privado até {date}; depois, todos podem ver o vídeo. Este horário foi definido pela API.",
+      "removeTime": "Remover este horário",
+      "paidNeedsReview": "Só é possível depois que o TikTok analisar o app, porque um post assim não pode ser privado."
     },
     "overrideNone": "Aqui a legenda principal não é enviada, como definido pela API. Escreva um texto ou volte à legenda principal."
   },
@@ -1390,7 +1393,8 @@
       "noTimes": "Nenhum horário desta regra está no futuro",
       "withinYear": "A última data deve ficar dentro de um ano após o início",
       "maxDays": "Escolha um intervalo de no máximo {max} dias",
-      "fileSize": "O arquivo é grande demais, no máximo {size}"
+      "fileSize": "O arquivo é grande demais, no máximo {size}",
+      "itemRange": "Informe de {min} a {max} itens"
     }
   },
   "auth": {

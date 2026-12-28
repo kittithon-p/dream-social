@@ -184,8 +184,12 @@ func (s *Service) handleRegisterVerify(w http.ResponseWriter, r *http.Request) e
 	if err != nil {
 		return err
 	}
+	out, err := userDTO(ctx, s.q(), user)
+	if err != nil {
+		return err
+	}
 	s.setSessionCookies(w, token, exp)
-	httpx.Data(w, http.StatusCreated, map[string]any{"user": ToUserDTO(user)})
+	httpx.Data(w, http.StatusCreated, map[string]any{"user": out})
 	return nil
 }
 

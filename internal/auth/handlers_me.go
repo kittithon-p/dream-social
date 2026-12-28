@@ -70,7 +70,11 @@ func (s *Service) handleMe(w http.ResponseWriter, r *http.Request) error {
 			workspaces = append(workspaces, workspaceSummary{ID: w.ID, Name: w.Name, Slug: w.Slug, Timezone: w.Timezone, RoleKey: w.RoleKey, RoleName: w.RoleName})
 		}
 	}
-	httpx.Data(w, http.StatusOK, map[string]any{"user": ToUserDTO(u), "workspaces": workspaces})
+	user, err := userDTO(ctx, q, u)
+	if err != nil {
+		return err
+	}
+	httpx.Data(w, http.StatusOK, map[string]any{"user": user, "workspaces": workspaces})
 	return nil
 }
 
@@ -110,10 +114,13 @@ func (s *Service) handleUpdateMe(w http.ResponseWriter, r *http.Request) error {
 	if err := v.Err(); err != nil {
 		return err
 	}
-	var out store.User
+	var out UserDTO
 	err = db.InTx(ctx, s.Pool, func(q *store.Queries) error {
-		var err error
-		if out, err = q.UpdateUserProfile(ctx, arg); err != nil {
+		u, err := q.UpdateUserProfile(ctx, arg)
+		if err != nil {
+			return err
+		}
+		if out, err = userDTO(ctx, q, u); err != nil {
 			return err
 		}
 		return s.record(ctx, q, r, audit.Entry{Action: "user.update_profile", TargetType: "user", TargetID: u.ID.String()})
@@ -121,7 +128,7 @@ func (s *Service) handleUpdateMe(w http.ResponseWriter, r *http.Request) error {
 	if err != nil {
 		return err
 	}
-	httpx.Data(w, http.StatusOK, map[string]any{"user": ToUserDTO(out)})
+	httpx.Data(w, http.StatusOK, map[string]any{"user": out})
 	return nil
 }
 
@@ -355,7 +362,7 @@ func replaceRecoveryCodes(r *http.Request, q *store.Queries, userID uuid.UUID, c
 			return nil, err
 		}
 	}
-	return q.TouchRecoveryCodes(r.Context(), userID)
+	return recoveryCodesAt(r.Context(), q, userID)
 }
 
 // handleTOTPDisable requires both the password (when the account has one) and a current code.

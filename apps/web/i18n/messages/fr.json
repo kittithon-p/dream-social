@@ -259,7 +259,10 @@
       "consent": "En publiant, vous acceptez la {music} de TikTok.",
       "consentBranded": "En publiant, vous acceptez la {branded} et la {music} de TikTok.",
       "musicTerms": "Confirmation d'utilisation de musique",
-      "brandedTerms": "Politique de contenu de marque"
+      "brandedTerms": "Politique de contenu de marque",
+      "publicFrom": "Privée jusqu’au {date}, puis tout le monde peut voir la vidéo. Cette heure a été définie via l’API.",
+      "removeTime": "Retirer cette heure",
+      "paidNeedsReview": "Possible seulement une fois que TikTok a examiné l’application, car une telle publication ne peut pas être privée."
     },
     "overrideNone": "La légende principale n'est pas envoyée ici : cela a été défini par l'API. Écrivez un texte ou revenez à la légende principale."
   },
@@ -1390,7 +1393,8 @@
       "noTimes": "Aucune heure de cette règle n'est à venir",
       "withinYear": "La dernière date doit être dans l'année qui suit le début",
       "maxDays": "Choisissez une période de {max} jours au plus",
-      "fileSize": "Le fichier est trop volumineux, {size} au plus"
+      "fileSize": "Le fichier est trop volumineux, {size} au plus",
+      "itemRange": "Indiquez de {min} à {max} éléments"
     }
   },
   "auth": {

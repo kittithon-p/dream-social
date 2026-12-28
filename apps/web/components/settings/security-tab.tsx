@@ -132,7 +132,7 @@ function TwoFactorCard() {
     if (!user.totp_enabled) setCodes(null)
   }
   // Another set was made elsewhere, so the one on the page no longer works.
-  if (codes && user.recovery_codes_at && Date.parse(user.recovery_codes_at) > Date.parse(codes.recovery_codes_at)) {
+  if (codes?.recovery_codes_at && user.recovery_codes_at && Date.parse(user.recovery_codes_at) > Date.parse(codes.recovery_codes_at)) {
     setCodes(null)
     setReplaced(true)
   }
@@ -287,7 +287,7 @@ function EnableTotp({ setup, onCancel, onEnabled }: { setup: TotpSetup; onCancel
   )
 }
 
-function RecoveryCodes({ codes, madeAt, onDone }: { codes: string[]; madeAt: string; onDone: () => void }) {
+function RecoveryCodes({ codes, madeAt, onDone }: { codes: string[]; madeAt: string | null; onDone: () => void }) {
   const { dict, t, locale } = useI18n()
   const { user } = useApp()
   const [saved, setSaved] = useState(false)
@@ -296,7 +296,7 @@ function RecoveryCodes({ codes, madeAt, onDone }: { codes: string[]; madeAt: str
   function download() {
     const header = t(dict.settings.twoFactor.fileHeader, {
       email: user.email,
-      date: formatDateTime(madeAt, { locale, timeZone: user.timezone }),
+      date: formatDateTime(madeAt ?? new Date(), { locale, timeZone: user.timezone }),
     })
     const blob = new Blob([`${header}\n\n${text}\n`], { type: 'text/plain;charset=utf-8' })
     const url = URL.createObjectURL(blob)

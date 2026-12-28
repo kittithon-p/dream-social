@@ -649,6 +649,7 @@ function ComposerForm({ initialDetail, onCreated }: { initialDetail: PostDetail 
                     account={account}
                     options={view.targetOptions[account.id] ?? {}}
                     hasVideo={mediaKinds.length === 0 || mediaKinds.includes('video')}
+                    timeZone={timeZone}
                     onChange={(options) => patch({ targetOptions: { ...view.targetOptions, [account.id]: options } })}
                   />
                 ))}

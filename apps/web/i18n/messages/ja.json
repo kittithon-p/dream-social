@@ -259,7 +259,10 @@
       "consent": "投稿すると、TikTok の{music}に同意したことになります。",
       "consentBranded": "投稿すると、TikTok の{branded}と{music}に同意したことになります。",
       "musicTerms": "音楽使用に関する確認",
-      "brandedTerms": "ブランドコンテンツポリシー"
+      "brandedTerms": "ブランドコンテンツポリシー",
+      "publicFrom": "{date} までは非公開で、その後は全員が動画を見られます。この日時は API で設定されました。",
+      "removeTime": "この日時を削除",
+      "paidNeedsReview": "このような投稿は非公開にできないため、TikTok がアプリを審査した後にのみ選べます。"
     },
     "overrideNone": "ここでは共通キャプションを送りません（API で設定）。文章を書くか、共通キャプションに戻してください。"
   },
@@ -1390,7 +1393,8 @@
       "noTimes": "このルールには今後の時刻がありません",
       "withinYear": "最終日は開始から 1 年以内にしてください",
       "maxDays": "期間は最大 {max} 日です",
-      "fileSize": "ファイルが大きすぎます。最大 {size} です"
+      "fileSize": "ファイルが大きすぎます。最大 {size} です",
+      "itemRange": "{min}～{max} 件を入力してください"
     }
   },
   "auth": {

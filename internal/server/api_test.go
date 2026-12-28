@@ -154,6 +154,14 @@ func TestTwoFactorFlow(t *testing.T) {
 		t.Fatalf("codes of %v count, made %v", at, made.At)
 	}
 
+	// Also when they were replaced by something that knows nothing of this time, such as an older version during an update.
+	if _, err := e.pool.Exec(t.Context(), `WITH gone AS (DELETE FROM user_recovery_codes RETURNING user_id, code_hash) INSERT INTO user_recovery_codes (user_id, code_hash, created_at) SELECT user_id, code_hash, now() FROM gone`); err != nil {
+		t.Fatal(err)
+	}
+	if at := counting(); at == nil || !at.After(made.At) {
+		t.Fatalf("codes of %v count, replaced after %v", at, made.At)
+	}
+
 	// New login now stops at the MFA challenge.
 	b := e.client()
 	out := data[map[string]any](t, b.do("POST", "/api/v1/auth/login", map[string]string{"email": "owner@example.com", "password": testPassword}).expect(t, 200))

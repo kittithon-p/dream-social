@@ -259,7 +259,10 @@
       "consent": "Dengan memposting, Anda menyetujui {music} TikTok.",
       "consentBranded": "Dengan memposting, Anda menyetujui {branded} dan {music} TikTok.",
       "musicTerms": "Konfirmasi Penggunaan Musik",
-      "brandedTerms": "Kebijakan Konten Bermerek"
+      "brandedTerms": "Kebijakan Konten Bermerek",
+      "publicFrom": "Privat hingga {date}, setelah itu semua orang dapat melihat videonya. Waktu ini diatur melalui API.",
+      "removeTime": "Hapus waktu ini",
+      "paidNeedsReview": "Hanya bisa setelah TikTok meninjau aplikasi, karena postingan seperti ini tidak boleh privat."
     },
     "overrideNone": "Keterangan utama tidak dikirim di sini, sesuai pengaturan lewat API. Tulis teks, atau kembali ke keterangan utama."
   },
@@ -1390,7 +1393,8 @@
       "noTimes": "Tidak ada waktu mendatang dalam aturan ini",
       "withinYear": "Tanggal terakhir harus dalam satu tahun sejak mulai",
       "maxDays": "Pilih rentang paling lama {max} hari",
-      "fileSize": "Berkas terlalu besar, maksimal {size}"
+      "fileSize": "Berkas terlalu besar, maksimal {size}",
+      "itemRange": "Isi {min} sampai {max} item"
     }
   },
   "auth": {

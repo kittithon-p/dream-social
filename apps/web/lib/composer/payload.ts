@@ -278,8 +278,9 @@ export function contentChanged(before: string, after: string): boolean {
   return content(before) !== content(after)
 }
 
-/** True when the composer holds anything worth saving, also a text for one platform only. */
+/** True when the composer holds anything worth saving, also a text for one platform or a setting of one account only. */
 export function hasContent(state: ComposerState): boolean {
-  const texts = [state.caption, state.title, state.firstComment, state.linkUrl]
-  return texts.some((text) => text.trim() !== '') || state.media.length > 0 || state.hashtags.length > 0 || Object.keys(compactOverrides(state.overrides)).length > 0
+  const texts = [state.caption, state.title, state.firstComment, state.linkUrl, state.expiresAt]
+  const sets = [compactOverrides(state.overrides), compactUtm(state.utm), ...state.accountIds.map((id) => state.targetOptions[id] ?? {})]
+  return texts.some((text) => text.trim() !== '') || state.media.length > 0 || state.hashtags.length > 0 || sets.some((set) => Object.keys(set).length > 0)
 }

@@ -259,7 +259,10 @@
       "consent": "Khi đăng bài, bạn đồng ý với {music} của TikTok.",
       "consentBranded": "Khi đăng bài, bạn đồng ý với {branded} và {music} của TikTok.",
       "musicTerms": "Xác nhận sử dụng âm nhạc",
-      "brandedTerms": "Chính sách nội dung thương hiệu"
+      "brandedTerms": "Chính sách nội dung thương hiệu",
+      "publicFrom": "Riêng tư đến {date}, sau đó mọi người đều xem được video. Thời gian này được đặt qua API.",
+      "removeTime": "Xóa thời gian này",
+      "paidNeedsReview": "Chỉ chọn được sau khi TikTok đã xét duyệt ứng dụng, vì bài đăng như vậy không được để riêng tư."
     },
     "overrideNone": "Chú thích chính không được gửi ở đây, do được đặt qua API. Hãy viết nội dung hoặc quay lại chú thích chính."
   },
@@ -1390,7 +1393,8 @@
       "noTimes": "Quy tắc này không có thời điểm nào trong tương lai",
       "withinYear": "Ngày cuối phải trong vòng một năm kể từ ngày bắt đầu",
       "maxDays": "Chọn khoảng tối đa {max} ngày",
-      "fileSize": "Tệp quá lớn, tối đa {size}"
+      "fileSize": "Tệp quá lớn, tối đa {size}",
+      "itemRange": "Nhập từ {min} đến {max} mục"
     }
   },
   "auth": {

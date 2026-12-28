@@ -1,13 +1,15 @@
 'use client'
 
 import { useQuery } from '@tanstack/react-query'
-import { useId } from 'react'
+import { CalendarX2 } from 'lucide-react'
+import { useId, useState } from 'react'
 
 import { useApp } from '@/components/app/app-context'
 import { Field } from '@/components/common/field'
 import { RefreshFailed } from '@/components/common/refresh-failed'
 import { ErrorState, LoadingState } from '@/components/common/states'
 import { useI18n } from '@/components/providers/i18n-provider'
+import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -16,7 +18,8 @@ import { contentApi } from '@/lib/api/content-endpoints'
 import { contentKeys } from '@/lib/api/content-keys'
 import type { SocialAccount } from '@/lib/api/content-schemas'
 import { unreadable } from '@/lib/api/query-state'
-import { TIKTOK_SELF_ONLY, YOUTUBE_LEVELS, withSetting, type TargetOptions } from '@/lib/composer/target-options'
+import { TIKTOK_SELF_ONLY, YOUTUBE_LEVELS, plannedTime, withSetting, type TargetOptions } from '@/lib/composer/target-options'
+import { formatDateTime } from '@/lib/datetime'
 import { Rich } from '@/lib/i18n/rich'
 
 const MUSIC_TERMS = 'https://www.tiktok.com/legal/page/global/music-usage-confirmation/en'
@@ -25,7 +28,7 @@ const BRANDED_TERMS = 'https://www.tiktok.com/legal/page/global/bc-policy/en'
 export const hasAccountSettings = (account: Pick<SocialAccount, 'provider'>) => account.provider === 'youtube' || account.provider === 'tiktok'
 
 /** What a platform wants a person to decide for each account, such as who can see the post. */
-export function AccountSettings({ account, options, hasVideo, onChange }: { account: SocialAccount; options: TargetOptions; hasVideo: boolean; onChange: (options: TargetOptions) => void }) {
+export function AccountSettings({ account, options, hasVideo, timeZone, onChange }: { account: SocialAccount; options: TargetOptions; hasVideo: boolean; timeZone: string; onChange: (options: TargetOptions) => void }) {
   const { dict, t } = useI18n()
   const titleId = useId()
   return (
@@ -33,23 +36,49 @@ export function AccountSettings({ account, options, hasVideo, onChange }: { acco
       <h3 id={titleId} className="text-sm font-semibold">
         {t(dict.composer.accountSettings.for, { account: account.display_name })}
       </h3>
-      {account.provider === 'youtube' ? <YouTube options={options} onChange={onChange} /> : <TikTok account={account} options={options} hasVideo={hasVideo} onChange={onChange} />}
+      {account.provider === 'youtube' ? <YouTube options={options} timeZone={timeZone} onChange={onChange} /> : <TikTok account={account} options={options} hasVideo={hasVideo} onChange={onChange} />}
     </section>
   )
 }
 
-function YouTube({ options, onChange }: { options: TargetOptions; onChange: (options: TargetOptions) => void }) {
-  const { dict } = useI18n()
+function YouTube({ options, timeZone, onChange }: { options: TargetOptions; timeZone: string; onChange: (options: TargetOptions) => void }) {
+  const { dict, t, locale } = useI18n()
   const copy = dict.composer.accountSettings
   const level = typeof options.privacy_level === 'string' && options.privacy_level ? options.privacy_level : 'private'
+  // YouTube keeps a video with such a time private until then and makes it public after that, whatever is chosen here.
+  const publicFrom = plannedTime(options)
+  const [removed, setRemoved] = useState(false)
   return (
     <>
       <Field label={copy.videoTitle} hint={copy.videoTitleHint} optional>
         {(control) => <Input {...control} maxLength={100} value={String(options.title ?? '')} onChange={(event) => onChange(withSetting(options, 'title', event.target.value))} />}
       </Field>
-      <Field label={copy.visibility}>
-        {(control) => <Levels {...control} levels={YOUTUBE_LEVELS} value={level} onChange={(value) => onChange(withSetting(options, 'privacy_level', value))} />}
-      </Field>
+      {publicFrom ? (
+        <div className="grid justify-items-start gap-2 text-sm">
+          <p>
+            <span className="font-medium">{copy.visibility}</span>
+            <br />
+            {t(copy.publicFrom, { date: formatDateTime(publicFrom, { locale, timeZone }) })}
+          </p>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={() => {
+              setRemoved(true)
+              onChange(withSetting(options, 'scheduled_publish_time', ''))
+            }}
+          >
+            <CalendarX2 aria-hidden />
+            {copy.removeTime}
+          </Button>
+        </div>
+      ) : (
+        <Field label={copy.visibility}>
+          {/* The button is gone after its click, so the focus goes to what can be chosen now. */}
+          {(control) => <Levels {...control} autoFocus={removed} levels={YOUTUBE_LEVELS} value={level} onChange={(value) => onChange(withSetting(options, 'privacy_level', value))} />}
+        </Field>
+      )}
       <Choice label={copy.madeForKids} checked={options.made_for_kids === true} onChange={(on) => onChange(withSetting(options, 'made_for_kids', on))} />
     </>
   )
@@ -102,7 +131,8 @@ function TikTok({ account, options, hasVideo, onChange }: { account: SocialAccou
       {commercial ? (
         <div className="grid gap-2 ps-6">
           <Choice label={copy.ownBrand} hint={copy.ownBrandHint} checked={options.brand_organic === true} onChange={(on) => onChange(withSetting(withSetting(options, 'commercial_content', true), 'brand_organic', on))} />
-          <Choice label={copy.paid} hint={copy.paidHint} checked={branded} onChange={(on) => onChange(withSetting(withSetting(options, 'commercial_content', true), 'brand_content', on))} />
+          {/* Such a post may not be private, and without a review every post is. */}
+          <Choice label={copy.paid} hint={reviewed ? copy.paidHint : copy.paidNeedsReview} disabled={!reviewed && !branded} checked={branded} onChange={(on) => onChange(withSetting(withSetting(options, 'commercial_content', true), 'brand_content', on))} />
           {!branded && options.brand_organic !== true ? (
             <p role="status" className="text-xs text-warning-subtle-foreground">
               {t(dict.issueCodes.commercial_content_unclear, { account: account.display_name })}

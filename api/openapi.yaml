@@ -958,7 +958,7 @@ components:
         timezone: {type: string}
         is_super_admin: {type: boolean}
         totp_enabled: {type: boolean}
-        recovery_codes_at: {type: [string, 'null'], format: date-time, description: 'When the recovery codes that count now were made'}
+        recovery_codes_at: {type: [string, 'null'], format: date-time, description: 'When the recovery codes that count now were made; null when there are none'}
         email_verified: {type: boolean}
         has_password: {type: boolean}
         created_at: {type: string, format: date-time}
