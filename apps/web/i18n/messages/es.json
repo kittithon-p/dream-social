@@ -2984,7 +2984,7 @@
     "repeat": "Repetir",
     "title": "Publicación recurrente",
     "hint": "Cada vez es una publicación propia, creada con unas semanas de antelación.",
-    "approvalSkipped": "Estas publicaciones no necesitan aprobación mientras quien las configuró pueda publicar. Si cambia la campaña o la caducidad de la publicación original, vuelven a necesitarla.",
+    "approvalSkipped": "Estas publicaciones no necesitan aprobación mientras quien las configuró pueda publicar. Si cambia la campaña o la caducidad de la publicación original, vuelven a seguir el ajuste de aprobación de la marca.",
     "approvalNeeded": "Cada publicación sigue el ajuste de aprobación de la marca.",
     "repeatTitle": "Repetir esta publicación",
     "repeatHint": "Elige varias fechas o una regla con final.",

@@ -3065,7 +3065,7 @@
     "repeat": "Lặp lại",
     "title": "Bài lặp lại",
     "hint": "Mỗi lần là một bài riêng, được tạo trước vài tuần.",
-    "approvalSkipped": "Các bài này không cần duyệt khi người thiết lập vẫn có quyền đăng bài. Nếu chiến dịch hoặc thời hạn của bài gốc thay đổi, các bài sẽ lại cần được duyệt.",
+    "approvalSkipped": "Các bài này không cần duyệt khi người thiết lập vẫn có quyền đăng bài. Nếu chiến dịch hoặc thời hạn của bài gốc thay đổi, các bài sẽ lại tuân theo cài đặt duyệt của thương hiệu.",
     "approvalNeeded": "Mỗi bài tuân theo cài đặt duyệt của thương hiệu.",
     "repeatTitle": "Lặp lại bài này",
     "repeatHint": "Chọn nhiều ngày hoặc một quy tắc có điểm kết thúc.",

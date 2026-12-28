@@ -2984,7 +2984,7 @@
     "repeat": "Wiederholen",
     "title": "Wiederkehrender Beitrag",
     "hint": "Jeder Termin ist ein eigener Beitrag, der einige Wochen vorher erstellt wird.",
-    "approvalSkipped": "Diese Beiträge brauchen keine Freigabe, solange die Person, die sie eingerichtet hat, veröffentlichen darf. Ändert sich die Kampagne oder das Ablaufdatum des ursprünglichen Beitrags, brauchen sie wieder eine.",
+    "approvalSkipped": "Diese Beiträge brauchen keine Freigabe, solange die Person, die sie eingerichtet hat, veröffentlichen darf. Ändert sich die Kampagne oder das Ablaufdatum des ursprünglichen Beitrags, gilt für sie wieder die Freigabeeinstellung der Marke.",
     "approvalNeeded": "Für jeden Beitrag gilt die Freigabeeinstellung der Marke.",
     "repeatTitle": "Diesen Beitrag wiederholen",
     "repeatHint": "Wählen Sie mehrere Termine oder eine Regel mit Ende.",

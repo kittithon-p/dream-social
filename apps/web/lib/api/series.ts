@@ -13,6 +13,7 @@ const seriesSchema = z.object({
   counts: z.record(z.string(), z.number()),
   content_changed: z.boolean(),
   skips_approval: z.boolean(),
+  made_by_ai: z.boolean(),
   occurrences: z.array(occurrenceSchema).optional(),
 })
 const previewSchema = z.object({ warnings: z.array(z.string()).optional(), timezone: z.string(), count: z.number(), first: z.array(z.object({ local: z.string(), at: z.string(), refused: z.array(z.string()) })) })

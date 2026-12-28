@@ -410,7 +410,8 @@ function ComposerForm({ initialDetail, onCreated }: { initialDetail: PostDetail 
   const overwrite = async () => {
     if (!saved) return
     const detail = await contentApi.posts.get(workspaceId, saved.post.id)
-    save.mutate({ snapshot: view, base: { ...saved, post: detail.post }, lockOverride: detail.post.lock_version })
+    // What is kept is measured against the version this page was opened with; only the status is the one of now.
+    save.mutate({ snapshot: view, base: { ...saved, post: { ...saved.post, status: detail.post.status } }, lockOverride: detail.post.lock_version })
   }
 
   const doSave = () => {

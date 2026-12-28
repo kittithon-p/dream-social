@@ -3065,7 +3065,7 @@
     "repeat": "Repeat",
     "title": "Recurring post",
     "hint": "Each time is a post of its own, created a few weeks ahead.",
-    "approvalSkipped": "These posts need no approval while the person who set them up may publish. If the campaign or expiry of the original post changes, they ask for one again.",
+    "approvalSkipped": "These posts need no approval while the person who set them up may publish. If the campaign or expiry of the original post changes, they follow the approval setting of the brand again.",
     "approvalNeeded": "Each post follows the approval setting of the brand.",
     "repeatTitle": "Repeat this post",
     "repeatHint": "Choose several dates or a rule with an end.",

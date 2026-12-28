@@ -35,20 +35,22 @@ interface Props {
 /** Repeat a post: several dates, or a rule with an end. The number of posts and the first times are shown before saving. */
 export function RepeatDialog(props: Props) {
   const { dict } = useI18n()
+  // The reason of a refusal is shown in the form: it stays open until the answer is there.
+  const [sending, setSending] = useState(false)
   return (
-    <Dialog open={props.versionId !== null} onOpenChange={(open) => (open ? undefined : props.onClose())}>
+    <Dialog open={props.versionId !== null} onOpenChange={(open) => (open || sending ? undefined : props.onClose())}>
       <DialogContent className="max-h-[85vh] overflow-y-auto sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>{dict.series.repeatTitle}</DialogTitle>
           <DialogDescription>{dict.series.repeatHint}</DialogDescription>
         </DialogHeader>
-        {props.versionId !== null ? <RepeatForm {...props} /> : null}
+        {props.versionId !== null ? <RepeatForm {...props} onSending={setSending} /> : null}
       </DialogContent>
     </Dialog>
   )
 }
 
-function RepeatForm({ postId, versionId, onClose, onCreated }: Props) {
+function RepeatForm({ postId, versionId, onClose, onCreated, onSending }: Props & { onSending: (sending: boolean) => void }) {
   const { dict, t, locale } = useI18n()
   const copy = dict.series
   const { workspaceId, brands } = useApp()
@@ -91,13 +93,16 @@ function RepeatForm({ postId, versionId, onClose, onCreated }: Props) {
   })
   const create = useMutation({
     mutationFn: () => seriesApi.create(workspaceId, postId, rule, versionId),
+    onMutate: () => onSending(true),
     onSuccess: async (series) => {
+      onSending(false)
       toast.success(copy.created)
       await invalidate()
       onClose()
       onCreated(series.id)
     },
     onError: (e) => {
+      onSending(false)
       if (!isVersionConflict(e)) return setError(errorMessage(e, dict))
       // The new text has to be looked at before it is repeated.
       onClose()
@@ -194,7 +199,7 @@ function RepeatForm({ postId, versionId, onClose, onCreated }: Props) {
         </div>
       ) : null}
       <DialogFooter>
-        <Button type="button" variant="outline" onClick={onClose}>
+        <Button type="button" variant="outline" onClick={onClose} disabled={create.isPending}>
           <X aria-hidden />
           {dict.common.cancel}
         </Button>

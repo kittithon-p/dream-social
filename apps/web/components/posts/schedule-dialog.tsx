@@ -52,14 +52,16 @@ export interface ScheduleDialogProps {
 /** Schedule / reschedule: pick a local date-time (viewer IANA zone → UTC), next free slot, or append to the queue. */
 export function ScheduleDialog(props: ScheduleDialogProps) {
   const { dict, t } = useI18n()
+  // The reason of a refusal is shown in the form: it stays open until the answer is there.
+  const [sending, setSending] = useState(false)
   return (
-    <Dialog open={props.open} onOpenChange={props.onOpenChange}>
+    <Dialog open={props.open} onOpenChange={(open) => (sending && !open ? undefined : props.onOpenChange(open))}>
       <DialogContent className="sm:max-w-lg">
         <DialogHeader>
           <DialogTitle>{props.reschedule ? dict.scheduleDialog.rescheduleTitle : dict.scheduleDialog.title}</DialogTitle>
           <TimeZoneDescription render={(timezone) => t(dict.scheduleDialog.description, { timezone })} />
         </DialogHeader>
-        {props.open ? <ScheduleForm {...props} /> : null}
+        {props.open ? <ScheduleForm {...props} onSending={setSending} /> : null}
       </DialogContent>
     </Dialog>
   )
@@ -70,7 +72,7 @@ function TimeZoneDescription({ render }: { render: (timezone: string) => string 
   return <DialogDescription>{render(timeZone)}</DialogDescription>
 }
 
-function ScheduleForm({ postId, versionId, notice, read, accountNames, initialAt, onOpenChange, onScheduled, onConflict }: ScheduleDialogProps) {
+function ScheduleForm({ postId, versionId, notice, read, accountNames, initialAt, onOpenChange, onScheduled, onConflict, onSending }: ScheduleDialogProps & { onSending: (sending: boolean) => void }) {
   const { dict, t, locale } = useI18n()
   const { workspaceId } = useApp()
   const timeZone = useViewerTimeZone()
@@ -94,13 +96,16 @@ function ScheduleForm({ postId, versionId, notice, read, accountNames, initialAt
   const mutation = useMutation({
     mutationKey: scheduleMutation(postId),
     mutationFn: (payload: Parameters<typeof contentApi.posts.schedule>[2]) => contentApi.posts.schedule(workspaceId, postId, payload, versionId),
+    onMutate: () => onSending(true),
     onSuccess: async (result) => {
+      onSending(false)
       toast.success(t(dict.scheduleDialog.scheduled, { count: result.targets.length }))
       onScheduled?.(result)
       await invalidate()
       onOpenChange(false)
     },
     onError: (error) => {
+      onSending(false)
       if (isVersionConflict(error)) {
         // The new text has to be looked at before it gets a time.
         onOpenChange(false)

@@ -566,6 +566,40 @@ func TestWhoDecidesAboutASeries(t *testing.T) {
 	}
 }
 
+// A publisher who read the edited text decides about the next posts, and the answer says so before and after; a series an AI
+// set up goes on asking whoever takes a new text over.
+func TestAPublisherWhoTakesTheNewTextDecidesAboutIt(t *testing.T) {
+	far := time.Now().UTC().AddDate(0, 0, 40).Format(time.DateOnly) + " 10:00"
+	for name, byAI := range map[string]bool{"set up by an editor": false, "set up by an AI": true} {
+		t.Run(name, func(t *testing.T) {
+			e := newEnv(t)
+			o := e.NewOwner("owner@example.com", map[string]any{"mode": "manual", "levels": 1})
+			post := e.source(o)
+			by := e.member(o, "editor", writer...)
+			if byAI {
+				by = e.AsKey(o.WS, o.UserID, writer, true)
+			}
+			got := apitest.Data[series.DTO](by.Do("POST", apitest.WS(o.WS, "/posts/"+post.String()+"/series"), map[string]any{"kind": "dates", "dates": []string{far}, "version_id": e.version(post)}).Expect(201))
+			if got.SkipsApproval || got.MadeByAI != byAI {
+				t.Fatalf("set up: skips %v, by an AI %v", got.SkipsApproval, got.MadeByAI)
+			}
+			o.C.Do("PATCH", apitest.WS(o.WS, "/posts/"+post.String()), map[string]any{"caption": "Edited"}).Expect(200)
+			got = apitest.Data[series.DTO](o.C.Do("POST", apitest.WS(o.WS, "/series/"+got.ID.String()+"/update-content"), map[string]any{"version_id": e.version(post)}).Expect(200))
+			if got.SkipsApproval == byAI || got.MadeByAI != byAI {
+				t.Fatalf("taken over: skips %v, by an AI %v", got.SkipsApproval, got.MadeByAI)
+			}
+			e.svc.Now = func() time.Time { return time.Now().Add(20 * 24 * time.Hour) }
+			if err := e.svc.Tick(context.Background()); err != nil {
+				t.Fatal(err)
+			}
+			want := map[bool]string{false: "scheduled", true: "waiting"}[byAI]
+			if n := e.count("SELECT count(*) FROM post_occurrences WHERE state = $1", want); n != 1 {
+				t.Fatalf("the copy is not %s", want)
+			}
+		})
+	}
+}
+
 // Whoever continues a series after its creator left answers for it, but has not read it: it asks if it asked before.
 func TestTakingOverASeriesReleasesNothingNew(t *testing.T) {
 	soon, far := time.Now().UTC().AddDate(0, 0, 3).Format(time.DateOnly)+" 10:00", time.Now().UTC().AddDate(0, 0, 40).Format(time.DateOnly)+" 10:00"

@@ -123,10 +123,11 @@ function TwoFactorCard() {
   const [codes, setCodes] = useState<string[] | null>(null)
   const [disableOpen, setDisableOpen] = useState(false)
   const [regenerateOpen, setRegenerateOpen] = useState(false)
-  // Turned off elsewhere: codes still on the page are worth nothing and must not be saved by anyone.
+  // Changed elsewhere: a code to scan is void, and so are recovery codes still on the page once it is turned off.
   const [on, setOn] = useState(user.totp_enabled)
   if (on !== user.totp_enabled) {
     setOn(user.totp_enabled)
+    setSetup(null)
     if (!user.totp_enabled) setCodes(null)
   }
 

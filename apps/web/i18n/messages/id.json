@@ -3065,7 +3065,7 @@
     "repeat": "Ulangi",
     "title": "Postingan berulang",
     "hint": "Setiap waktu menjadi postingan tersendiri, dibuat beberapa minggu sebelumnya.",
-    "approvalSkipped": "Postingan ini tidak memerlukan persetujuan selama orang yang mengaturnya boleh menerbitkan. Jika kampanye atau masa berlaku postingan asli berubah, persetujuan diperlukan lagi.",
+    "approvalSkipped": "Postingan ini tidak memerlukan persetujuan selama orang yang mengaturnya boleh menerbitkan. Jika kampanye atau masa berlaku postingan asli berubah, postingan ini kembali mengikuti pengaturan persetujuan merek.",
     "approvalNeeded": "Setiap postingan mengikuti pengaturan persetujuan merek.",
     "repeatTitle": "Ulangi postingan ini",
     "repeatHint": "Pilih beberapa tanggal atau aturan dengan akhir.",

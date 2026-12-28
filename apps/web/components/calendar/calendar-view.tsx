@@ -97,7 +97,9 @@ function CalendarBoard() {
 
   const query = useCalendar(workspaceId, range ? { ...range, brand_id: selectedBrand?.id, timezone: timeZone } : null)
   const campaigns = useCampaigns(workspaceId, selectedBrand?.id)
-  const items = useMemo(() => query.data ?? [], [query.data])
+  // Posts this person may no longer see do not stay on the page.
+  const loaded = unreadable(query) ? undefined : query.data
+  const items = useMemo(() => loaded ?? [], [loaded])
   const facets = useMemo(() => facetValues(items), [items])
   const canReschedule = can('posts.schedule')
   const clock = ({ start }: { start: CalendarMoment }) => formatClock(`${start.hour}:${String(start.minute).padStart(2, '0')}`, locale)

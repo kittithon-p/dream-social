@@ -83,6 +83,8 @@ function Body({ seriesId, onClose }: { seriesId: string; onClose: () => void }) 
   const states = copy.states as Record<string, string>
   const reasons = timeReasons(dict)
   const manage = can('posts.schedule') && data.state !== 'stopped'
+  // Whoever confirms the text answers for it: with the right to publish, the next posts go out without an approval.
+  const afterwards = can('posts.publish') && !data.made_by_ai ? copy.approvalSkipped : copy.approvalNeeded
   return (
     <div className="grid gap-4 text-sm">
       <RefreshFailed query={series} />
@@ -154,7 +156,7 @@ function Body({ seriesId, onClose }: { seriesId: string; onClose: () => void }) 
         open={adopting !== null}
         onOpenChange={(open) => (open ? undefined : setAdopting(null))}
         title={copy.updateContent}
-        description={copy.contentChanged}
+        description={[copy.contentChanged, afterwards].join(copy.contentChanged.endsWith('。') ? '' : ' ')}
         confirmLabel={copy.updateContent}
         onConfirm={() => adopting && adopt.mutate(adopting.version.id)}
         pending={adopt.isPending}
