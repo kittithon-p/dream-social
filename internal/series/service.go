@@ -169,6 +169,12 @@ func (s *Service) create(ctx context.Context, tx pgx.Tx, seriesID, occurrenceID 
 		return true, err
 	}
 
+	// Asked of the source: a copy is written in the name of whoever set the series up.
+	aiText, err := q.VersionWrittenByAI(ctx, version.ID)
+	if err != nil {
+		return true, err
+	}
+
 	direct := false
 	if ser.SkipsApproval && !ser.MadeByAi {
 		publishers, err := notify.Members(ctx, q, ser.WorkspaceID, ser.BrandID, rbac.PermPostsPublish)
@@ -214,7 +220,7 @@ func (s *Service) create(ctx context.Context, tx pgx.Tx, seriesID, occurrenceID 
 			return err
 		}
 		creator := ser.CreatedBy
-		actor := approval.Actor{Type: "user", UserID: &creator, Person: &creator, Via: "automation", IsAI: ser.MadeByAi || v.CreatedByType == "mcp_oauth" || v.CreatedByType == "automation"}
+		actor := approval.Actor{Type: "user", UserID: &creator, Person: &creator, Via: "automation", IsAI: ser.MadeByAi || aiText}
 		// Whoever set the series up and may still publish needs no approval for its posts, as for a single one. A
 		// campaign or expiry that was changed since is not what they saw, so such a copy asks like any other.
 		if direct && asSeen {

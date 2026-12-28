@@ -23,7 +23,7 @@ import { queryKeys } from '@/lib/api/query-keys'
 import { unreadable } from '@/lib/api/query-state'
 import type { Workspace, WorkspaceDetail } from '@/lib/api/schemas'
 import { applyFieldErrors, errorMessage } from '@/lib/errors'
-import { resetKeepingTyped } from '@/lib/forms/keep-typed'
+import { resetKeepingTyped, useFollowSaved } from '@/lib/forms/keep-typed'
 import { createWorkspaceSettingsSchema } from '@/lib/forms/schemas'
 
 import { SettingsCard } from './settings-card'
@@ -43,19 +43,10 @@ function WorkspaceForm({ workspace }: { workspace: Workspace }) {
   const queryClient = useQueryClient()
   const canManage = can('workspace.manage')
   const [formError, setFormError] = useState<string | null>(null)
-  const form = useForm({
-    resolver: zodResolver(createWorkspaceSettingsSchema(dict)),
-    defaultValues: {
-      name: workspace.name,
-      timezone: workspace.timezone,
-      locale: workspace.locale,
-      currency: workspace.currency,
-    },
-    // Untouched fields follow a change made elsewhere, typed ones stay.
-    values: { name: workspace.name, timezone: workspace.timezone, locale: workspace.locale, currency: workspace.currency },
-    resetOptions: { keepDirtyValues: true },
-    disabled: !canManage,
-  })
+  const saved = { name: workspace.name, timezone: workspace.timezone, locale: workspace.locale, currency: workspace.currency }
+  const form = useForm({ resolver: zodResolver(createWorkspaceSettingsSchema(dict)), defaultValues: saved, disabled: !canManage })
+  // Untouched fields follow a change made elsewhere, typed ones stay.
+  useFollowSaved(form, saved, !canManage)
   const mutation = useMutation({
     mutationFn: ({ values }: { values: FormValues; typed: FormValues }) => api.workspaces.update(workspaceId, values),
     onSuccess: async (updated, { typed }) => {

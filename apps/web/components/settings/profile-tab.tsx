@@ -21,7 +21,7 @@ import { queryKeys } from '@/lib/api/query-keys'
 import type { Me } from '@/lib/api/schemas'
 import { loadDictionary } from '@/lib/i18n/load'
 import { applyFieldErrors, errorMessage } from '@/lib/errors'
-import { resetKeepingTyped } from '@/lib/forms/keep-typed'
+import { resetKeepingTyped, useFollowSaved } from '@/lib/forms/keep-typed'
 import { createProfileSchema } from '@/lib/forms/schemas'
 
 import { SettingsCard } from './settings-card'
@@ -33,13 +33,10 @@ export function ProfileTab() {
   const { user } = useApp()
   const queryClient = useQueryClient()
   const [formError, setFormError] = useState<string | null>(null)
-  const form = useForm({
-    resolver: zodResolver(createProfileSchema(dict)),
-    defaultValues: { display_name: user.display_name, locale: user.locale, timezone: user.timezone },
-    // The tab stays mounted: untouched fields follow a change made elsewhere, typed ones stay.
-    values: { display_name: user.display_name, locale: user.locale, timezone: user.timezone },
-    resetOptions: { keepDirtyValues: true },
-  })
+  const saved: FormValues = { display_name: user.display_name, locale: user.locale, timezone: user.timezone }
+  const form = useForm({ resolver: zodResolver(createProfileSchema(dict)), defaultValues: saved })
+  // The tab stays mounted: untouched fields follow a change made elsewhere, typed ones stay.
+  useFollowSaved(form, saved)
   const mutation = useMutation({
     mutationFn: ({ values }: { values: Parameters<typeof api.me.update>[0]; typed: FormValues }) => api.me.update(values),
     onSuccess: ({ user: updated }, { typed }) => {

@@ -92,3 +92,8 @@ SELECT count(*) FROM post_series s WHERE s.brand_id = @brand_id AND s.state <> '
 -- One creation at a time per brand, so that the limit holds.
 -- name: LockSeriesCreation :exec
 SELECT pg_advisory_xact_lock(hashtextextended('post_series:' || @brand_id::text, 0));
+
+-- name: VersionWrittenByAI :one
+-- True when an AI client, the API key of an AI agent or an automation wrote this version.
+SELECT (v.created_by_type IN ('mcp_oauth', 'automation') OR COALESCE(k.is_ai_agent, false))::boolean AS by_ai
+FROM post_versions v LEFT JOIN api_keys k ON k.id = v.created_by_api_key_id WHERE v.id = @id;

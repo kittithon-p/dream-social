@@ -260,6 +260,31 @@ func TestAnAIClientCannotSlipTextPastApprovalThroughASeries(t *testing.T) {
 	}
 }
 
+// What an AI agent's key wrote stays the text of an AI, also when a person or an ordinary key repeats it.
+func TestASeriesOfATextFromAnAIKeyAsksForApproval(t *testing.T) {
+	perms := []string{"posts.read", "posts.draft", "posts.schedule"}
+	for name, tc := range map[string]struct {
+		aiWrites, allowed bool
+		want              string
+	}{
+		"written by an AI key":               {aiWrites: true, want: "waiting"},
+		"written by an AI key, brand allows": {aiWrites: true, allowed: true, want: "scheduled"},
+		"written by an ordinary key":         {want: "scheduled"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			e := newEnv(t)
+			o := e.NewOwner("owner@example.com", map[string]any{"mode": "automatic", "allow_ai_self_approval": tc.allowed})
+			post := e.source(o)
+			e.AsKey(o.WS, o.UserID, perms, tc.aiWrites).Do("PATCH", apitest.WS(o.WS, "/posts/"+post.String()), map[string]any{"caption": "Another tip"}).Expect(200)
+			day := time.Now().UTC().AddDate(0, 0, 3).Format(time.DateOnly)
+			e.AsKey(o.WS, o.UserID, perms, false).Do("POST", apitest.WS(o.WS, "/posts/"+post.String()+"/series"), map[string]any{"kind": "dates", "dates": []string{day + " 10:00"}}).Expect(201)
+			if e.count("SELECT count(*) FROM post_occurrences WHERE state = $1", tc.want) != 1 {
+				t.Fatalf("the copy is not %s", tc.want)
+			}
+		})
+	}
+}
+
 // A waiting copy that a person deleted is cancelled, not reported as missed.
 func TestADeletedWaitingCopyIsCancelled(t *testing.T) {
 	e := newEnv(t)

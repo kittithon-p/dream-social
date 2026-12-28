@@ -33,6 +33,19 @@ describe('resetKeepingTyped', () => {
     mount()
     expect(form.getValues()).toEqual({ name: 'Newer', locale: 'th', hours: [{ from: '10:00' }] })
   })
+  it('forgets a typed value that was saved elsewhere too, so that the next change made there shows', () => {
+    const { form, mount } = make()
+    const known = structuredClone(form.getValues())
+    form.setValue('name', 'B', { shouldDirty: true })
+    form.setValue('locale', 'th', { shouldDirty: true })
+    const second = { ...known, name: 'B' }
+    resetKeepingTyped(form, known, second)
+    mount()
+    expect(form.getValues()).toMatchObject({ name: 'B', locale: 'th' })
+    resetKeepingTyped(form, second, { ...known, name: 'C' })
+    mount()
+    expect(form.getValues()).toMatchObject({ name: 'C', locale: 'th' })
+  })
   it('keeps one typed field of a group and takes over what somebody else changed next to it', () => {
     const { form, mount } = make()
     form.setValue('rules', { limit: 5, duplicates: false, days: [1, 2] })

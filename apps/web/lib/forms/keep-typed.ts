@@ -1,3 +1,4 @@
+import { useEffect, useRef } from 'react'
 import type { FieldValues, Path, PathValue, UseFormReturn } from 'react-hook-form'
 
 const isGroup = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value)
@@ -13,4 +14,18 @@ export function resetKeepingTyped<Values extends FieldValues, Context, Output>(f
   const typed = typedFields(form.getValues(), sent, '')
   form.reset(saved)
   for (const [path, value] of typed) form.setValue(path as Path<Values>, value as PathValue<Values, Path<Values>>, { shouldDirty: true })
+}
+
+/**
+ * Lays a newer saved copy (a save here, a refresh after somebody else's) under the form. Only what still differs from the copy
+ * known before counts as typed, so a value that was saved elsewhere too does not cover the next change made there.
+ */
+export function useFollowSaved<Values extends FieldValues, Context, Output>(form: UseFormReturn<Values, Context, Output>, saved: Values, readOnly = false) {
+  const known = useRef(saved)
+  useEffect(() => {
+    if (JSON.stringify(known.current) === JSON.stringify(saved)) return
+    if (readOnly) form.reset(saved)
+    else resetKeepingTyped(form, known.current, saved)
+    known.current = saved
+  }, [form, saved, readOnly])
 }

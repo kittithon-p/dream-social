@@ -577,6 +577,19 @@ func (q *Queries) SetSeriesState(ctx context.Context, arg SetSeriesStateParams) 
 	return err
 }
 
+const versionWrittenByAI = `-- name: VersionWrittenByAI :one
+SELECT (v.created_by_type IN ('mcp_oauth', 'automation') OR COALESCE(k.is_ai_agent, false))::boolean AS by_ai
+FROM post_versions v LEFT JOIN api_keys k ON k.id = v.created_by_api_key_id WHERE v.id = $1
+`
+
+// True when an AI client, the API key of an AI agent or an automation wrote this version.
+func (q *Queries) VersionWrittenByAI(ctx context.Context, id uuid.UUID) (bool, error) {
+	row := q.db.QueryRow(ctx, versionWrittenByAI, id)
+	var by_ai bool
+	err := row.Scan(&by_ai)
+	return by_ai, err
+}
+
 const waitingOccurrences = `-- name: WaitingOccurrences :many
 SELECT o.id, o.series_id, o.due_at, o.post_id, s.workspace_id, s.brand_id, s.created_by, p.status AS post_status,
   p.approved_version_id, p.current_version_id, p.deleted_at
