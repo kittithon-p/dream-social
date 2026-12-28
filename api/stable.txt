@@ -372,12 +372,15 @@ request POST /api/v1/workspaces/{workspaceID}/posts utm.utm_source string
 request POST /api/v1/workspaces/{workspaceID}/posts utm.utm_term string
 request POST /api/v1/workspaces/{workspaceID}/posts/{postID}/approve comment string
 request POST /api/v1/workspaces/{workspaceID}/posts/{postID}/approve content_hash string
+request POST /api/v1/workspaces/{workspaceID}/posts/{postID}/approve version_id string (uuid)
 request POST /api/v1/workspaces/{workspaceID}/posts/{postID}/cancel reason string
 request POST /api/v1/workspaces/{workspaceID}/posts/{postID}/publish-now version_id string (uuid)
 request POST /api/v1/workspaces/{workspaceID}/posts/{postID}/reject comment string
 request POST /api/v1/workspaces/{workspaceID}/posts/{postID}/reject content_hash string
+request POST /api/v1/workspaces/{workspaceID}/posts/{postID}/reject version_id string (uuid)
 request POST /api/v1/workspaces/{workspaceID}/posts/{postID}/request-changes comment string
 request POST /api/v1/workspaces/{workspaceID}/posts/{postID}/request-changes content_hash string
+request POST /api/v1/workspaces/{workspaceID}/posts/{postID}/request-changes version_id string (uuid)
 request POST /api/v1/workspaces/{workspaceID}/posts/{postID}/schedule at string (date-time)
 request POST /api/v1/workspaces/{workspaceID}/posts/{postID}/schedule local_date string (date)
 request POST /api/v1/workspaces/{workspaceID}/posts/{postID}/schedule local_time string
@@ -386,6 +389,7 @@ request POST /api/v1/workspaces/{workspaceID}/posts/{postID}/schedule timezone s
 request POST /api/v1/workspaces/{workspaceID}/posts/{postID}/schedule version_id string (uuid)
 request POST /api/v1/workspaces/{workspaceID}/posts/{postID}/submit comment string
 request POST /api/v1/workspaces/{workspaceID}/posts/{postID}/submit content_hash string
+request POST /api/v1/workspaces/{workspaceID}/posts/{postID}/submit version_id string (uuid)
 require DELETE /api/v1/workspaces/{workspaceID}/event-webhooks/{webhookID} path webhookID
 require DELETE /api/v1/workspaces/{workspaceID}/event-webhooks/{webhookID} path workspaceID
 require DELETE /api/v1/workspaces/{workspaceID}/posts/{postID} path postID

@@ -24,6 +24,7 @@ import (
 
 	"github.com/kittithon-p/dream-social/internal/locales"
 	"github.com/kittithon-p/dream-social/internal/social"
+	"github.com/kittithon-p/dream-social/internal/social/adapterkit"
 	"github.com/kittithon-p/dream-social/internal/store"
 )
 
@@ -321,13 +322,35 @@ type Rendered struct {
 	Format          string    `json:"content_format"`
 	Caption         string    `json:"caption"`       // what is sent as the post text (link appended for providers without a link field)
 	FirstComment    string    `json:"first_comment"` // after overrides
-	LinkURL         string    `json:"link_url"`      // link with UTM parameters
+	LinkURL         string    `json:"link_url"`      // link with UTM parameters, or the one the account has of its own
 	CharCount       int       `json:"char_count"`
 	CharLimit       int       `json:"char_limit"`
 	CountMethod     string    `json:"count_method"`
 	HashtagCount    int       `json:"hashtag_count"`
 	MediaIDs        []string  `json:"media_ids"`
 	Issues          []Issue   `json:"issues"`
+	// Options are the platform settings that decide what people see besides the text, with the defaults of the adapter.
+	Options map[string]any `json:"options"`
+}
+
+// sentOptions returns the settings of a target the way its adapter reads them.
+func sentOptions(t Target, caption string) map[string]any {
+	out := map[string]any{}
+	for k, v := range t.Options {
+		out[k] = v
+	}
+	if t.Provider == social.YouTube {
+		if adapterkit.OptString(out, "title") == "" {
+			out["title"] = adapterkit.Title(caption, 100)
+		}
+		if adapterkit.OptString(out, "privacy_level") == "" {
+			out["privacy_level"] = "private"
+		}
+		if _, planned := adapterkit.OptTime(out, "scheduled_publish_time"); planned {
+			out["privacy_level"] = "private" // YouTube makes it public at that time
+		}
+	}
+	return out
 }
 
 // MediaFor returns the media of a target: target-specific media when any exist, otherwise the shared media.
@@ -394,6 +417,15 @@ func RenderTarget(c Content, t Target, campaignUTM string) Rendered {
 	if link, err := BuildLink(c.LinkURL, c.UTM, t.Provider, campaignUTM); err == nil {
 		r.LinkURL = link
 	}
+	if t.Provider == social.GoogleBusiness {
+		// The button of the post has a link of its own, and one that calls has none.
+		if own := adapterkit.OptString(t.Options, "cta_url"); own != "" {
+			r.LinkURL = own
+		}
+		if strings.EqualFold(adapterkit.OptString(t.Options, "cta_type"), "CALL") {
+			r.LinkURL = ""
+		}
+	}
 	if r.LinkURL != "" && linkInline[t.Provider] {
 		if strings.Contains(caption, c.LinkURL) {
 			r.LinkURL = c.LinkURL // written in the text already: it is not added a second time
@@ -404,7 +436,7 @@ func RenderTarget(c Content, t Target, campaignUTM string) Rendered {
 			caption += r.LinkURL
 		}
 	}
-	r.Caption, r.FirstComment = caption, first
+	r.Caption, r.FirstComment, r.Options = caption, first, sentOptions(t, caption)
 	r.HashtagCount = len(hashtagRe.FindAllString(caption, -1))
 	lim := limitFor(t.Provider, t.Format)
 	r.CharLimit, r.CountMethod = lim.max, lim.method

@@ -127,6 +127,16 @@
     "link": "लिंक",
     "linkHint": "X, Threads, Bluesky, Mastodon, LinkedIn, YouTube और LINE लिंक को कैप्शन में जोड़ते हैं। Pinterest और Google Business उसे अलग से लगाते हैं, Facebook केवल बिना तस्वीर या वीडियो वाली पोस्ट में। Instagram और TikTok लिंक नहीं लेते।",
     "linkLeftOut": "लिंक इस खाते पर नहीं भेजा जाता। लोगों को दिखाना हो तो उसे कैप्शन में लिखें।",
+    "sentSettings": {
+      "title": "शीर्षक",
+      "visibility": "दृश्यता",
+      "visibleFrom": "प्लैटफ़ॉर्म पर दिखेगा",
+      "levels": {
+        "private": "निजी",
+        "unlisted": "असूचीबद्ध",
+        "public": "सार्वजनिक"
+      }
+    },
     "linkPlaceholder": "https://example.com/news",
     "utm": "UTM बिल्डर",
     "utmHint": "डिफ़ॉल्ट: utm_source = प्लेटफ़ॉर्म, utm_medium = social, utm_campaign = कैंपेन मान। प्लेटफ़ॉर्म के नाम के लिए {provider} लिखें।",

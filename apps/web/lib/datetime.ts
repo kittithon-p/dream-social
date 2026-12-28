@@ -161,10 +161,17 @@ export function weekdayHeads(locale: AppLocale, firstDay: number): { head: strin
   return heads.map((head, index) => ({ head, long: long[index] ?? head }))
 }
 
+/** Midnight UTC of a day; the month counts from 0 like in Date.UTC, which takes the years 0 to 99 for 1900 to 1999. */
+export function utcDay(year: number, month: number, day: number): Date {
+  const date = new Date(0)
+  date.setUTCFullYear(year, month, day)
+  return date
+}
+
 /** The days of a month (1-12) in full weeks starting on `firstDay`; null pads the first and the last week. */
 export function monthDays(year: number, month: number, firstDay: number): (number | null)[] {
-  const firstWeekday = new Date(Date.UTC(year, month - 1, 1)).getUTCDay()
-  const daysInMonth = new Date(Date.UTC(year, month, 0)).getUTCDate()
+  const firstWeekday = utcDay(year, month - 1, 1).getUTCDay()
+  const daysInMonth = utcDay(year, month, 0).getUTCDate()
   const leading = (firstWeekday - firstDay + 7) % 7
   return Array.from({ length: Math.ceil((leading + daysInMonth) / 7) * 7 }, (_, index) => {
     const day = index - leading + 1
@@ -195,7 +202,7 @@ export function listTimeZones(): string[] {
 export function formatPlainDate(value: string | null | undefined, locale: AppLocale, style: DateTimeStyle = 'date'): string {
   const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(value ?? '')
   if (!match) return value || '—'
-  const date = new Date(Date.UTC(Number(match[1]), Number(match[2]) - 1, Number(match[3])))
+  const date = utcDay(Number(match[1]), Number(match[2]) - 1, Number(match[3]))
   return formatDateTime(date, { locale, timeZone: 'UTC', style })
 }
 

@@ -6,10 +6,18 @@ import { leavesLinkOut } from './render'
 export function groupRendered(targets: readonly RenderedTarget[], media: readonly VersionMedia[]): RenderedTarget[][] {
   const groups = new Map<string, RenderedTarget[]>()
   for (const target of targets) {
-    const key = JSON.stringify([target.caption, target.first_comment, target.link_url, linkLeftOut(target, media), picturesOf(target, media), target.issues.map((issue) => issue.code)])
+    const key = JSON.stringify([target.caption, target.first_comment, target.link_url, linkLeftOut(target, media), picturesOf(target, media), sentSettings(target), target.issues.map((issue) => issue.code)])
     groups.set(key, [...(groups.get(key) ?? []), target])
   }
   return [...groups.values()]
+}
+
+/** The settings of the platform that decide what people see, by name. The link has a line of its own. */
+export function sentSettings(target: Pick<RenderedTarget, 'options'>): [name: string, value: string][] {
+  return Object.entries(target.options)
+    .filter(([name, value]) => name !== 'cta_url' && value !== null && value !== '')
+    .map(([name, value]): [string, string] => [name, typeof value === 'string' ? value : JSON.stringify(value)])
+    .sort(([a], [b]) => a.localeCompare(b, 'en'))
 }
 
 /** Whether the link of this version does not reach the account. */

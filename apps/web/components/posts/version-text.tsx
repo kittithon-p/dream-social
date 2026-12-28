@@ -3,14 +3,15 @@
 import { useQuery } from '@tanstack/react-query'
 import { MessageCircle } from 'lucide-react'
 
-import { useApp } from '@/components/app/app-context'
+import { useApp, useViewerTimeZone } from '@/components/app/app-context'
 import { RefreshFailed } from '@/components/common/refresh-failed'
 import { ErrorState, LoadingState } from '@/components/common/states'
 import { useI18n } from '@/components/providers/i18n-provider'
 import { postPreviewQuery } from '@/lib/api/content-hooks'
-import type { PostVersion, VersionMedia } from '@/lib/api/content-schemas'
+import type { PostVersion, RenderedTarget, VersionMedia } from '@/lib/api/content-schemas'
 import { unreadable } from '@/lib/api/query-state'
-import { groupRendered, linkLeftOut, mediaDiffer, mediaOf } from '@/lib/composer/rendered'
+import { groupRendered, linkLeftOut, mediaDiffer, mediaOf, sentSettings } from '@/lib/composer/rendered'
+import { formatDateTime } from '@/lib/datetime'
 import { issueText } from '@/lib/i18n/server-text'
 
 import { ProviderMark } from './status-badge'
@@ -52,6 +53,7 @@ export function VersionText({ postId, versionId, version, issues = false }: { po
             ) : first.link_url && !first.caption.includes(first.link_url) ? (
               <p className="text-xs break-all text-muted-foreground">{first.link_url}</p>
             ) : null}
+            <Settings target={first} />
             {apart ? <Pictures media={mediaOf(first, media)} /> : null}
             {issues
               ? first.issues.map((issue, index) => (
@@ -65,6 +67,29 @@ export function VersionText({ postId, versionId, version, issues = false }: { po
       })}
       {apart ? null : <Pictures media={mediaOf(groups[0]?.[0], media)} />}
     </div>
+  )
+}
+
+/** What the platform is told besides the text. Names without a translation are those of the API that set them. */
+function Settings({ target }: { target: RenderedTarget }) {
+  const { dict, locale } = useI18n()
+  const timeZone = useViewerTimeZone()
+  const copy = dict.composer.sentSettings
+  const names: Record<string, string> = { title: copy.title, privacy_level: copy.visibility, visibility: copy.visibility, scheduled_publish_time: copy.visibleFrom }
+  const levels: Record<string, string> = copy.levels
+  const settings = sentSettings(target)
+  if (settings.length === 0) return null
+  return (
+    <dl className="grid gap-1 text-xs">
+      {settings.map(([name, value]) => (
+        <div key={name} className="flex flex-wrap gap-x-1.5">
+          <dt className="text-muted-foreground">{names[name] ?? <code dir="ltr">{name}</code>}:</dt>
+          <dd className="min-w-0 break-words" dir="auto">
+            {name === 'privacy_level' || name === 'visibility' ? (levels[value] ?? value) : name === 'scheduled_publish_time' ? formatDateTime(value, { locale, timeZone }) : value}
+          </dd>
+        </div>
+      ))}
+    </dl>
   )
 }
 

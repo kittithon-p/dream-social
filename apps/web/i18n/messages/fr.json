@@ -127,6 +127,16 @@
     "link": "Lien",
     "linkHint": "X, Threads, Bluesky, Mastodon, LinkedIn, YouTube et LINE ajoutent le lien au texte. Pinterest et Google Business le joignent à part ; Facebook, seulement aux publications sans image ni vidéo. Instagram et TikTok n’acceptent pas de lien.",
     "linkLeftOut": "Le lien n’est pas envoyé à ce compte. Écrivez-le dans le texte si vous voulez qu’il soit visible.",
+    "sentSettings": {
+      "title": "Titre",
+      "visibility": "Visibilité",
+      "visibleFrom": "Visible sur la plateforme à partir du",
+      "levels": {
+        "private": "Privé",
+        "unlisted": "Non répertorié",
+        "public": "Public"
+      }
+    },
     "linkPlaceholder": "https://exemple.fr/article",
     "utm": "Générateur d’UTM",
     "utmHint": "Par défaut : utm_source = plateforme, utm_medium = social, utm_campaign = valeur de la campagne. Utilisez {provider} pour le nom de la plateforme.",

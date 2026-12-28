@@ -177,6 +177,33 @@ func TestUnconvertedVideoWarns(t *testing.T) {
 	t.Fatalf("issues = %+v", issues)
 }
 
+// The question before publishing shows these: a setting of the API may send people somewhere else, or show the video to nobody.
+func TestTheSettingsOfAnAccountAreShown(t *testing.T) {
+	render := func(provider string, options map[string]any) Rendered {
+		return RenderTarget(Content{Caption: "Open today\nCome in", LinkURL: "https://example.com/a"}, Target{Provider: provider, Format: "feed", Options: options}, "")
+	}
+	if r := render(social.GoogleBusiness, nil); !strings.HasPrefix(r.LinkURL, "https://example.com/a") || len(r.Options) != 0 {
+		t.Errorf("no settings = %+v", r)
+	}
+	if r := render(social.GoogleBusiness, map[string]any{"cta_type": "SHOP", "cta_url": "https://example.com/b"}); r.LinkURL != "https://example.com/b" || r.Options["cta_type"] != "SHOP" {
+		t.Errorf("own link = %+v", r)
+	}
+	if r := render(social.GoogleBusiness, map[string]any{"cta_type": "call", "cta_url": "https://example.com/b"}); r.LinkURL != "" {
+		t.Errorf("a button that calls = %+v", r)
+	}
+	if r := render(social.YouTube, nil); r.Options["title"] != "Open today" || r.Options["privacy_level"] != "private" {
+		t.Errorf("youtube defaults = %+v", r.Options)
+	}
+	given := map[string]any{"title": "Mine", "privacy_level": "public"}
+	if r := render(social.YouTube, given); r.Options["title"] != "Mine" || r.Options["privacy_level"] != "public" {
+		t.Errorf("youtube settings = %+v", r.Options)
+	}
+	given["scheduled_publish_time"] = "2027-01-02T03:04:05Z"
+	if r := render(social.YouTube, given); r.Options["privacy_level"] != "private" || given["privacy_level"] != "public" {
+		t.Errorf("planned on youtube = %+v, given = %+v", r.Options, given)
+	}
+}
+
 func TestTheLinkIsInTheTextOnce(t *testing.T) {
 	const link = "https://example.com/news"
 	utm := map[string]string{"utm_content": "post"}

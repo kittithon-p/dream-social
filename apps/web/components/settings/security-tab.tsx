@@ -21,12 +21,12 @@ import { Checkbox } from '@/components/ui/checkbox'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { useSessions } from '@/lib/api/hooks'
+import { useSessions, useSetUser } from '@/lib/api/hooks'
 import { isApiError } from '@/lib/api/client'
 import { api } from '@/lib/api/endpoints'
 import { queryKeys } from '@/lib/api/query-keys'
 import { unreadable } from '@/lib/api/query-state'
-import type { Me, Session, TotpSetup } from '@/lib/api/schemas'
+import type { Session, TotpSetup } from '@/lib/api/schemas'
 import { formatDateTime } from '@/lib/datetime'
 import { applyFieldErrors, errorMessage } from '@/lib/errors'
 import { createChangePasswordSchema, createDisableTotpSchema, createOtpSchema } from '@/lib/forms/schemas'
@@ -48,15 +48,6 @@ export function SecurityTab() {
       <ConnectedAppsCard />
     </div>
   )
-}
-
-function useSetUser() {
-  const queryClient = useQueryClient()
-  return async (patch: Partial<Me['user']>) => {
-    // An answer asked for before the change would put the old state back, and with it hide codes that are shown only once.
-    await queryClient.cancelQueries({ queryKey: queryKeys.me })
-    queryClient.setQueryData<Me>(queryKeys.me, (previous) => (previous ? { ...previous, user: { ...previous.user, ...patch } } : previous))
-  }
 }
 
 function OtpInput(props: React.ComponentProps<typeof Input>) {

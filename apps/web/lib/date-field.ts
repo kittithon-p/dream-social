@@ -1,4 +1,4 @@
-import { formatPlainDate, monthDays, type DateTimeStyle } from '@/lib/datetime'
+import { formatPlainDate, monthDays, utcDay, type DateTimeStyle } from '@/lib/datetime'
 import { intlLocale, type AppLocale } from '@/lib/i18n'
 import { DATE_TIME_STYLES } from '@/lib/i18n/date-styles'
 
@@ -20,19 +20,24 @@ export function formatFieldDate(value: string, locale: AppLocale, style: DateTim
   return new Intl.DateTimeFormat(fieldIntl(locale), { ...DATE_TIME_STYLES[style], timeZone: 'UTC' }).format(utc(value))
 }
 
+/** A date is written with four digits for the year: the first and the last of them are where the calendar ends. */
+export const FIRST_YEAR = 1
+export const LAST_YEAR = 9999
+const within = (date: Date, otherwise: string) => (date.getUTCFullYear() >= FIRST_YEAR && date.getUTCFullYear() <= LAST_YEAR ? iso(date) : otherwise)
+
 export function addDays(day: string, count: number): string {
   const date = utc(day)
   date.setUTCDate(date.getUTCDate() + count)
-  return iso(date)
+  return within(date, day)
 }
 
 /** The same day of another month, or that month's last day when it is shorter. */
 export function addMonths(day: string, count: number): string {
   const date = utc(day)
-  const target = new Date(Date.UTC(date.getUTCFullYear(), date.getUTCMonth() + count, 1))
-  const last = new Date(Date.UTC(target.getUTCFullYear(), target.getUTCMonth() + 1, 0)).getUTCDate()
+  const target = utcDay(date.getUTCFullYear(), date.getUTCMonth() + count, 1)
+  const last = utcDay(target.getUTCFullYear(), target.getUTCMonth() + 1, 0).getUTCDate()
   target.setUTCDate(Math.min(date.getUTCDate(), last))
-  return iso(target)
+  return within(target, day)
 }
 
 /** The weeks of the month `day` is in, as ISO days; null before the first and after the last. */
@@ -76,7 +81,7 @@ export function fieldNames(locale: AppLocale) {
   return {
     months: Array.from({ length: 12 }, (_, index) => month.format(new Date(Date.UTC(2026, index, 15)))),
     // Without the era or the 年 that some languages add.
-    year: (value: number) => year.formatToParts(new Date(Date.UTC(value, 5, 15))).find((part) => part.type === 'year')?.value ?? String(value),
+    year: (value: number) => year.formatToParts(utcDay(value, 5, 15)).find((part) => part.type === 'year')?.value ?? String(value),
     yearFirst: parts.indexOf('year') < parts.indexOf('month'),
     timeSeparator: clock.find((part) => part.type === 'literal')?.value ?? ':',
     word: (field: 'year' | 'month' | 'hour' | 'minute') => words.of(field) ?? field,

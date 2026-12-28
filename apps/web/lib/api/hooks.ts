@@ -1,6 +1,6 @@
 'use client'
 
-import { useInfiniteQuery, useQuery, type QueryClient } from '@tanstack/react-query'
+import { useInfiniteQuery, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query'
 
 import { api } from './endpoints'
 import { queryKeys } from './query-keys'
@@ -24,6 +24,18 @@ export function useMe(options: { skipAuthRedirect?: boolean } = {}) {
     staleTime: 60_000,
     meta: { skipAuthRedirect: options.skipAuthRedirect ?? true },
   })
+}
+
+/**
+ * Takes over what a change of the signed-in person was about, and only that: the rest of its answer is as old as the
+ * request, and would put back what was changed meanwhile, hiding codes that are shown only once.
+ */
+export function useSetUser() {
+  const queryClient = useQueryClient()
+  return async (patch: Partial<Me['user']>) => {
+    await queryClient.cancelQueries({ queryKey: queryKeys.me })
+    queryClient.setQueryData<Me>(queryKeys.me, (previous) => (previous ? { ...previous, user: { ...previous.user, ...patch } } : previous))
+  }
 }
 
 export function useAuthConfig() {

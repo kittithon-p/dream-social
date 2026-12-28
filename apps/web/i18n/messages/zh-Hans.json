@@ -127,6 +127,16 @@
     "link": "链接",
     "linkHint": "X、Threads、Bluesky、Mastodon、LinkedIn、YouTube 和 LINE 会把链接附在文案后面。Pinterest 和 Google Business 单独附带链接，Facebook 仅在帖子没有图片或视频时附带。Instagram 和 TikTok 不支持链接。",
     "linkLeftOut": "链接不会发送到此账号。如果希望别人看到，请写在文案里。",
+    "sentSettings": {
+      "title": "标题",
+      "visibility": "可见范围",
+      "visibleFrom": "在平台上显示的时间",
+      "levels": {
+        "private": "私享",
+        "unlisted": "不公开列出",
+        "public": "公开"
+      }
+    },
     "linkPlaceholder": "https://example.com/news",
     "utm": "UTM 生成器",
     "utmHint": "默认值：utm_source = 平台，utm_medium = social，utm_campaign = 营销活动值。用 {provider} 代表平台名称。",

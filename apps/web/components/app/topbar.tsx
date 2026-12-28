@@ -1,6 +1,6 @@
 'use client'
 
-import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { useMutation } from '@tanstack/react-query'
 import { Code, Languages, LogOut, Menu, Monitor, Moon, Scale, Settings, ShieldCheck, Sun, UserRound } from 'lucide-react'
 import Link from 'next/link'
 import { useTheme } from 'next-themes'
@@ -21,8 +21,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu'
 import { api } from '@/lib/api/endpoints'
-import { queryKeys } from '@/lib/api/query-keys'
-import type { Me } from '@/lib/api/schemas'
+import { useSetUser } from '@/lib/api/hooks'
 import { errorMessage } from '@/lib/errors'
 import type { AppLocale } from '@/lib/i18n'
 import { loadDictionary } from '@/lib/i18n/load'
@@ -88,12 +87,12 @@ function AccountMenu() {
   const { dict, locale } = useI18n()
   const branding = useBranding()
   const { user } = useApp()
-  const queryClient = useQueryClient()
+  const setUser = useSetUser()
   const signOut = useSignOut()
   const localeMutation = useMutation({
     mutationFn: (next: AppLocale) => api.me.update({ locale: next }),
-    onSuccess: ({ user: updated }) => {
-      queryClient.setQueryData<Me>(queryKeys.me, (previous) => (previous ? { ...previous, user: updated } : previous))
+    onSuccess: async ({ user: updated }) => {
+      await setUser({ locale: updated.locale })
       void loadDictionary(updated.locale).then((next) => toast.success(next.shell.languageChanged))
     },
     onError: (error) => toast.error(errorMessage(error, dict)),

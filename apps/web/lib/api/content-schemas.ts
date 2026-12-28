@@ -456,6 +456,7 @@ export const renderedTargetSchema = z.object({
   count_method: text,
   hashtag_count: z.number().int().nullish().transform((value) => value ?? 0),
   media_ids: list(z.string()),
+  options: jsonObject,
   issues: list(composerIssueSchema),
 })
 export type RenderedTarget = z.infer<typeof renderedTargetSchema>

@@ -17,8 +17,7 @@ import { useI18n } from '@/components/providers/i18n-provider'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { api } from '@/lib/api/endpoints'
-import { queryKeys } from '@/lib/api/query-keys'
-import type { Me } from '@/lib/api/schemas'
+import { useSetUser } from '@/lib/api/hooks'
 import { loadDictionary } from '@/lib/i18n/load'
 import { applyFieldErrors, errorMessage } from '@/lib/errors'
 import { useFollowSaved } from '@/lib/forms/keep-typed'
@@ -32,6 +31,7 @@ export function ProfileTab() {
   const { dict } = useI18n()
   const { user } = useApp()
   const queryClient = useQueryClient()
+  const setUser = useSetUser()
   const [formError, setFormError] = useState<string | null>(null)
   const saved: FormValues = { display_name: user.display_name, locale: user.locale, timezone: user.timezone }
   const form = useForm({ resolver: zodResolver(createProfileSchema(dict)), defaultValues: saved })
@@ -39,9 +39,10 @@ export function ProfileTab() {
   const afterSave = useFollowSaved(form, saved)
   const mutation = useMutation({
     mutationFn: ({ values }: { values: Parameters<typeof api.me.update>[0]; typed: FormValues }) => api.me.update(values),
-    onSuccess: ({ user: updated }, { typed }) => {
-      queryClient.setQueryData<Me>(queryKeys.me, (previous) => (previous ? { ...previous, user: updated } : previous))
-      afterSave(typed, { display_name: updated.display_name, locale: updated.locale, timezone: updated.timezone })
+    onSuccess: async ({ user: updated }, { typed }) => {
+      const now = { display_name: updated.display_name, locale: updated.locale, timezone: updated.timezone }
+      await setUser(now)
+      afterSave(typed, now)
       // The notification tab shows this time zone and may still be mounted.
       void queryClient.invalidateQueries({ predicate: (query) => query.queryKey[2] === 'notification-preferences' })
       void loadDictionary(updated.locale).then((next) => toast.success(next.settings.profile.saved))

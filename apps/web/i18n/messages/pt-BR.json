@@ -127,6 +127,16 @@
     "link": "Link",
     "linkHint": "X, Threads, Bluesky, Mastodon, LinkedIn, YouTube e LINE incluem o link no texto. Pinterest e Google Business anexam o link à parte; o Facebook, só em posts sem imagem nem vídeo. Instagram e TikTok não aceitam links.",
     "linkLeftOut": "O link não é enviado para esta conta. Escreva-o no texto se quiser que as pessoas o vejam.",
+    "sentSettings": {
+      "title": "Título",
+      "visibility": "Visibilidade",
+      "visibleFrom": "Visível na plataforma a partir de",
+      "levels": {
+        "private": "Privado",
+        "unlisted": "Não listado",
+        "public": "Público"
+      }
+    },
     "linkPlaceholder": "https://exemplo.com/noticia",
     "utm": "Gerador de UTM",
     "utmHint": "Padrão: utm_source = plataforma, utm_medium = social, utm_campaign = valor da campanha. Use {provider} para o nome da plataforma.",

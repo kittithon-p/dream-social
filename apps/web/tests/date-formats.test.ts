@@ -79,6 +79,14 @@ describe('the month in a date field', () => {
     expect(addMonths('2027-01-31', 1)).toBe('2027-02-28')
     expect(addMonths('2026-12-28', 1)).toBe('2027-01-28')
     expect(addMonths('2028-02-29', -12)).toBe('2027-02-28')
+    // The first centuries are not the last one, and the calendar ends with four digits.
+    expect(addMonths('0001-01-01', 1)).toBe('0001-02-01')
+    expect(addMonths('0099-12-31', 2)).toBe('0100-02-28')
+    expect(addMonths('0001-01-15', -1)).toBe('0001-01-15')
+    expect(addMonths('9999-12-31', 1)).toBe('9999-12-31')
+    expect(addDays('9999-12-31', 1)).toBe('9999-12-31')
+    expect(formatFieldDate('0001-02-03', 'en', 'date')).toBe('3 Feb 1')
+    expect(monthWeeks('0004-02-01', 1).flat().filter(Boolean)).toHaveLength(29)
     expect(addDays('2026-12-31', 1)).toBe('2027-01-01')
   })
 

@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest'
 
 import type { RenderedTarget, VersionMedia } from '@/lib/api/content-schemas'
-import { groupRendered, linkLeftOut, mediaDiffer, mediaOf } from '@/lib/composer/rendered'
+import { groupRendered, linkLeftOut, mediaDiffer, mediaOf, sentSettings } from '@/lib/composer/rendered'
 
 const target = (id: string, more: Partial<RenderedTarget> = {}): RenderedTarget => ({
-  social_account_id: id, account_name: id, provider: 'mock', content_format: 'feed', caption: 'Hello', first_comment: '', link_url: '', char_count: 5, char_limit: 100, count_method: 'graphemes', hashtag_count: 0, media_ids: ['a'], issues: [], ...more,
+  social_account_id: id, account_name: id, provider: 'mock', content_format: 'feed', caption: 'Hello', first_comment: '', link_url: '', char_count: 5, char_limit: 100, count_method: 'graphemes', hashtag_count: 0, media_ids: ['a'], options: {}, issues: [], ...more,
 })
 const names = (groups: RenderedTarget[][]) => groups.map((group) => group.map((entry) => entry.social_account_id))
 
@@ -17,7 +17,7 @@ describe('what a version sends to each account', () => {
   })
 
   it('keeps accounts apart when anything differs', () => {
-    for (const more of [{ caption: 'x' }, { first_comment: 'x' }, { link_url: 'https://example.com' }, { media_ids: ['b'] }]) expect(groupRendered([target('1'), target('2', more)], [])).toHaveLength(2)
+    for (const more of [{ caption: 'x' }, { first_comment: 'x' }, { link_url: 'https://example.com' }, { media_ids: ['b'] }, { options: { privacy_level: 'public' } }]) expect(groupRendered([target('1'), target('2', more)], [])).toHaveLength(2)
   })
 
   it('keeps accounts apart that describe the same picture differently', () => {
@@ -27,6 +27,10 @@ describe('what a version sends to each account', () => {
     expect(mediaDiffer(groups, media)).toBe(true)
     const same = [picture('a', null, 'Shared'), picture('a', '2', 'Shared')]
     expect(groupRendered([target('1'), target('2')], same)).toHaveLength(1)
+  })
+
+  it('lists the settings of an account, without the link that is shown already', () => {
+    expect(sentSettings({ options: { title: 'Mine', cta_url: 'https://example.com/b', tags: ['a', 'b'], made_for_kids: false, board_id: '', category_id: null } })).toEqual([['made_for_kids', 'false'], ['tags', '["a","b"]'], ['title', 'Mine']])
   })
 
   it('says when the link does not reach an account', () => {

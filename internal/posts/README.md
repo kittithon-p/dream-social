@@ -41,7 +41,7 @@
 
 `PostContentInput`: `{brand_id, title, content_kind: feed|reel|story|poster|carousel|video|text, caption, first_comment, link_url, utm: {utm_source, utm_medium, utm_campaign, utm_content, utm_term}, hashtags: [], platform_overrides: {<provider>: {caption?, first_comment?}}, targets: [{social_account_id, content_format?, options?, caption?, first_comment?}], media: [{media_asset_id, alt_text?, target_social_account_id?, position?, crop?}], expires_at, campaign_id, change_note, lock_version}`
 
-`PostPreview`: `{content_hash, blocking, issues:[{social_account_id, provider, severity: error|warning, code, capability, reason_th}], targets:[{social_account_id, account_name, provider, content_format, caption, first_comment, link_url, char_count, char_limit, count_method, hashtag_count, media_ids, issues}]}`
+`PostPreview`: `{content_hash, blocking, issues:[{social_account_id, provider, severity: error|warning, code, capability, reason_th}], targets:[{social_account_id, account_name, provider, content_format, caption, first_comment, link_url, char_count, char_limit, count_method, hashtag_count, media_ids, options, issues}]}` (`options` คือการตั้งค่าที่ส่งจริงรวมค่าเริ่มต้นของแพลตฟอร์ม)
 
 OpenAPI ของทุก route ในแพ็กเกจเหล่านี้: [openapi-fragment.yaml](openapi-fragment.yaml) (63 operations, ตรงกับ chi routes)
 

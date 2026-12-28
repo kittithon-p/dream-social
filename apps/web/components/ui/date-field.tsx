@@ -10,7 +10,7 @@ import { Button } from '@/components/ui/button'
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { useFieldError } from '@/components/ui/use-field-error'
-import { addMonths, dayForKey, fieldNames, formatFieldDate, monthWeeks } from '@/lib/date-field'
+import { addMonths, dayForKey, fieldNames, FIRST_YEAR, formatFieldDate, LAST_YEAR, monthWeeks } from '@/lib/date-field'
 import { asHeading, weekdayHeads, zonedDateParts } from '@/lib/datetime'
 import { firstDayOfWeek } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
@@ -235,11 +235,11 @@ function YearSelect({ value, today, size, onChange }: { value: number; today: st
   const { locale } = useI18n()
   const names = useMemo(() => fieldNames(locale), [locale])
   const thisYear = Number(today.slice(0, 4))
-  const first = Math.min(value, thisYear) - 10
-  const last = Math.max(value, thisYear) + 10
+  // A date far away has the years around it and those around today, not all of the centuries between.
+  const years = [...new Set([value, thisYear].flatMap((middle) => Array.from({ length: 21 }, (_, index) => middle - 10 + index)))].filter((year) => year >= FIRST_YEAR && year <= LAST_YEAR).sort((a, b) => a - b)
   return (
     <NativeSelect size={size} className={size === 'sm' ? 'ps-2.5 pe-8' : undefined} aria-label={names.word('year')} value={value} onChange={(event) => onChange(Number(event.target.value))}>
-      {Array.from({ length: last - first + 1 }, (_, index) => first + index).map((year) => (
+      {years.map((year) => (
         <NativeSelectOption key={year} value={year}>
           {names.year(year)}
         </NativeSelectOption>

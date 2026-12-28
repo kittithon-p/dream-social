@@ -127,6 +127,16 @@
     "link": "リンク",
     "linkHint": "X、Threads、Bluesky、Mastodon、LinkedIn、YouTube、LINE ではリンクをキャプションに追記します。Pinterest と Google Business では別に添付し、Facebook では画像も動画もない投稿にだけ添付します。Instagram と TikTok にはリンクを送れません。",
     "linkLeftOut": "このアカウントにはリンクが送信されません。見せたい場合はキャプションに書いてください。",
+    "sentSettings": {
+      "title": "タイトル",
+      "visibility": "公開範囲",
+      "visibleFrom": "プラットフォームでの公開日時",
+      "levels": {
+        "private": "非公開",
+        "unlisted": "限定公開",
+        "public": "公開"
+      }
+    },
     "linkPlaceholder": "https://example.com/news",
     "utm": "UTM 作成ツール",
     "utmHint": "初期値：utm_source = プラットフォーム、utm_medium = social、utm_campaign = キャンペーンの値。プラットフォーム名には {provider} を使います。",

@@ -127,6 +127,16 @@
     "link": "Ссылка",
     "linkHint": "X, Threads, Bluesky, Mastodon, LinkedIn, YouTube и LINE добавляют ссылку в подпись. Pinterest и Google Business прикрепляют её отдельно, Facebook — только к публикациям без фото и видео. Instagram и TikTok не принимают ссылки.",
     "linkLeftOut": "Ссылка не отправляется в этот аккаунт. Напишите её в подписи, если её должны увидеть.",
+    "sentSettings": {
+      "title": "Название",
+      "visibility": "Доступ",
+      "visibleFrom": "На платформе будет видно с",
+      "levels": {
+        "private": "Закрытый",
+        "unlisted": "По ссылке",
+        "public": "Открытый"
+      }
+    },
     "linkPlaceholder": "https://example.com/news",
     "utm": "Конструктор UTM",
     "utmHint": "По умолчанию: utm_source = платформа, utm_medium = social, utm_campaign = значение кампании. {provider} подставит название платформы.",

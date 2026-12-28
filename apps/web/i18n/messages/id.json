@@ -127,6 +127,16 @@
     "link": "Tautan",
     "linkHint": "X, Threads, Bluesky, Mastodon, LinkedIn, YouTube, dan LINE menempelkan tautan ke keterangan. Pinterest dan Google Business melampirkannya terpisah, Facebook hanya pada postingan tanpa gambar atau video. Instagram dan TikTok tidak menerima tautan.",
     "linkLeftOut": "Tautan tidak dikirim ke akun ini. Tulis di keterangan jika ingin terlihat.",
+    "sentSettings": {
+      "title": "Judul",
+      "visibility": "Visibilitas",
+      "visibleFrom": "Tampil di platform mulai",
+      "levels": {
+        "private": "Pribadi",
+        "unlisted": "Tidak publik",
+        "public": "Publik"
+      }
+    },
     "linkPlaceholder": "https://example.com/berita",
     "utm": "Pembuat UTM",
     "utmHint": "Bawaan: utm_source = platform, utm_medium = social, utm_campaign = nilai kampanye. Gunakan {provider} untuk nama platform.",
