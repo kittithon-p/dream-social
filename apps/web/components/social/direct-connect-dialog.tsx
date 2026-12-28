@@ -62,6 +62,7 @@ function ConnectForm({ provider, initialBrandId, reconnect, onDone }: { provider
 
   const connect = useMutation({
     mutationKey: CONNECT_MUTATION,
+    gcTime: 0,
     mutationFn: async () => {
       const api = contentApi.socialAccounts
       if (provider === 'mastodon') return { redirect: await api.connectMastodon(workspaceId, { brand_id: brandId, instance: value('instance') }) }
@@ -89,8 +90,10 @@ function ConnectForm({ provider, initialBrandId, reconnect, onDone }: { provider
       if (!closed.current) onDone()
     },
     // Secrets are dropped as soon as the request is over, whatever its outcome.
-    onSettled: () =>
-      setValues((current) => Object.fromEntries(Object.entries(current).filter(([name]) => !DIRECT_CONNECT_FIELDS[provider].some((field) => field.name === name && field.secret)))),
+    onSettled: (): void => {
+      setValues((current) => Object.fromEntries(Object.entries(current).filter(([name]) => !DIRECT_CONNECT_FIELDS[provider].some((field) => field.name === name && field.secret))))
+      connect.reset()
+    },
     onError: (error) => {
       setErrors(Object.fromEntries(Object.entries(validationDetails(error)).map(([name, message]) => [name, fieldText(message, dict)])))
       setFailure(errorMessage(error, dict))

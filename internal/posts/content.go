@@ -139,8 +139,9 @@ func (req contentRequest) apply(st *draftState) error {
 	if req.ExpiresAt.Set {
 		c.ExpiresAt = nil
 		if !req.ExpiresAt.Null {
+			// Whole seconds, as the content hash counts them: what changes the end also makes a new version.
 			t := req.ExpiresAt.V.UTC()
-			c.ExpiresAt = &t
+			c.ExpiresAt = wholeSecond(&t)
 		}
 	}
 	if req.CampaignID.Set {

@@ -34,6 +34,15 @@ type Draft struct {
 	StrictExpiry bool
 }
 
+// wholeSecond drops the part of a time that the content hash does not count.
+func wholeSecond(at *time.Time) *time.Time {
+	if at == nil {
+		return nil
+	}
+	t := at.Truncate(time.Second)
+	return &t
+}
+
 // CreateDraft creates a DRAFT post with its first version inside the transaction of q. Target accounts and media must
 // belong to the brand.
 func CreateDraft(ctx context.Context, q *store.Queries, d Draft) (store.Post, store.PostVersion, error) {
@@ -43,6 +52,7 @@ func CreateDraft(ctx context.Context, q *store.Queries, d Draft) (store.Post, st
 	} else if err := errIfArchived(b); err != nil {
 		return store.Post{}, v, err
 	}
+	d.ExpiresAt = wholeSecond(d.ExpiresAt)
 	d.Content.ExpiresAt = d.ExpiresAt
 	if d.Content.ContentKind == "" {
 		d.Content.ContentKind = "feed"
@@ -66,6 +76,7 @@ func CreateDraft(ctx context.Context, q *store.Queries, d Draft) (store.Post, st
 // any approval of the old version and holds the post lock.
 func ReviseDraft(ctx context.Context, q *store.Queries, post store.Post, d Draft) (store.Post, store.PostVersion, error) {
 	var v store.PostVersion
+	d.ExpiresAt = wholeSecond(d.ExpiresAt)
 	d.Content.ExpiresAt = d.ExpiresAt
 	if d.Content.ContentKind == "" {
 		d.Content.ContentKind = post.ContentKind

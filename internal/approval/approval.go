@@ -352,6 +352,14 @@ type actionRequest struct {
 	VersionID *uuid.UUID `json:"version_id"`
 }
 
+// stale refuses an action about another version than the one the person saw.
+func (r actionRequest) stale(version uuid.UUID, hash []byte) error {
+	if (r.VersionID == nil || *r.VersionID == version) && (r.ContentHash == "" || strings.EqualFold(r.ContentHash, hex.EncodeToString(hash))) {
+		return nil
+	}
+	return httpx.Coded(http.StatusConflict, "content_changed", map[string]any{"reason": "stale"})
+}
+
 func decodeAction(w http.ResponseWriter, r *http.Request) (actionRequest, error) {
 	var req actionRequest
 	if r.ContentLength != 0 {
@@ -607,9 +615,8 @@ func (s *Service) decision(action string) httpx.HandlerFunc {
 			if p.CurrentVersionID == nil || *p.CurrentVersionID != req.PostVersionID {
 				return httpx.Coded(http.StatusConflict, "content_changed", map[string]any{"reason": "edited"})
 			}
-			if (body.ContentHash != "" && !strings.EqualFold(body.ContentHash, hex.EncodeToString(req.ContentHash))) ||
-				(body.VersionID != nil && *body.VersionID != req.PostVersionID) {
-				return httpx.Coded(http.StatusConflict, "content_changed", map[string]any{"reason": "stale"})
+			if err := body.stale(req.PostVersionID, req.ContentHash); err != nil {
+				return err
 			}
 			policy := parsePolicy(req.PolicySnapshot)
 			if actor.IsAI && !policy.AllowAISelfApproval {
@@ -738,6 +745,9 @@ func (s *Service) handleRevoke(w http.ResponseWriter, r *http.Request) error {
 		}
 		req, err := q.LatestApprovedRequestForVersion(ctx, store.LatestApprovedRequestForVersionParams{PostID: p.ID, PostVersionID: *p.ApprovedVersionID})
 		if err != nil && !db.IsNotFound(err) {
+			return err
+		}
+		if err := body.stale(*p.ApprovedVersionID, req.ContentHash); err != nil {
 			return err
 		}
 		if err == nil {
@@ -869,6 +879,9 @@ func (s *Service) handleComment(w http.ResponseWriter, r *http.Request) error {
 			return httpx.Coded(http.StatusConflict, "no_approval_request", nil)
 		}
 		if err != nil {
+			return err
+		}
+		if err := body.stale(req.PostVersionID, req.ContentHash); err != nil {
 			return err
 		}
 		actor := ActorFrom(ctx)

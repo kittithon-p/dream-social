@@ -150,6 +150,9 @@ function KeysForm({ app, scope, name, connectName, onClose, onConnect }: { app: 
   // A different app needs its secret; the saved one is kept when the box is left empty for the same app.
   const secretNeeded = !app.own || clientId.trim() !== app.own.client_id
   const save = useMutation({
+    // The secret goes with the finished request; after a failure it stays in its box, and the reason is shown.
+    gcTime: 0,
+    onSettled: (_saved, error): void => (error ? undefined : save.reset()),
     mutationFn: () =>
       platformAppsApi.save(workspaceId, scope, app.family, {
         client_id: clientId.trim(),

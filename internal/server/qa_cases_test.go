@@ -246,9 +246,11 @@ func (r *qaRun) prepare(op qaOp, who *principal, ids map[string]string) func(*qa
 		ids["accountID"] = q.mk(owner, base+"/social-accounts/mock", obj{"brand_id": ids["brandID"], "display_name": unique("qa ")})
 		ids["social_account_id"] = ids["accountID"]
 		ids["postID"] = approved()
-		if !strings.HasSuffix(op.path, "/revoke") {
-			return setBody(obj{"version_id": q.row("SELECT current_version_id FROM posts WHERE id = $1", ids["postID"])})
+		seen := obj{"version_id": q.row("SELECT current_version_id FROM posts WHERE id = $1", ids["postID"])}
+		if strings.HasSuffix(op.path, "/revoke") {
+			seen["content_hash"] = q.row("SELECT encode(content_hash, 'hex') FROM post_versions WHERE id = $1", seen["version_id"])
 		}
+		return setBody(seen)
 	case "POST W/posts/{postID}/cancel":
 		ids["postID"] = approved()
 		owner.do("POST", base+"/posts/"+ids["postID"]+"/schedule", obj{"mode": "at", "at": time.Now().Add(48 * time.Hour).UTC().Format(time.RFC3339)}).expect(t, 200)

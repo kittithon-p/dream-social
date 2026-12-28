@@ -85,7 +85,40 @@ func TestADecisionCountsForTheVersionThatWasRead(t *testing.T) {
 	reviewer.Do("POST", p+"/request-changes", map[string]any{"comment": "x", "content_hash": now.Version.ContentHash, "version_id": now.Version.ID}).Expect(200)
 	editor.Do("POST", p+"/submit", map[string]any{"content_hash": read.Version.ContentHash, "version_id": read.Version.ID}).ExpectErr(409, "version_conflict")
 	editor.Do("POST", p+"/submit", map[string]any{"content_hash": now.Version.ContentHash, "version_id": now.Version.ID}).Expect(200)
+	for _, seen := range []map[string]any{{"version_id": read.Version.ID}, {"content_hash": strings.Repeat("0", 64)}} {
+		seen["comment"] = "about the text I read"
+		reviewer.Do("POST", p+"/comments", seen).ExpectErr(409, "content_changed")
+	}
+	reviewer.Do("POST", p+"/comments", map[string]any{"comment": "x", "content_hash": now.Version.ContentHash, "version_id": now.Version.ID}).Expect(201)
 	reviewer.Do("POST", p+"/approve", map[string]any{"version_id": now.Version.ID}).Expect(200)
+	o.C.Do("POST", p+"/approve", map[string]any{"version_id": now.Version.ID}).Expect(200)
+	for _, seen := range []map[string]any{{"version_id": read.Version.ID}, {"content_hash": strings.Repeat("0", 64)}} {
+		seen["comment"] = "about the text I read"
+		reviewer.Do("POST", p+"/revoke", seen).ExpectErr(409, "content_changed")
+	}
+	if st, approved := pe.status(read.Post.ID); st != "APPROVED" || approved == nil || *approved != now.Version.ID {
+		t.Fatalf("after refused actions: %s, approved %v", st, approved)
+	}
+	reviewer.Do("POST", p+"/revoke", map[string]any{"comment": "x", "content_hash": now.Version.ContentHash, "version_id": now.Version.ID}).Expect(200)
+}
+
+// The end of a post is kept in whole seconds, as its content hash counts it: no change of it goes unnoticed.
+func TestTheEndOfAPostHasWholeSeconds(t *testing.T) {
+	pe := newPostEnv(t)
+	o := pe.NewOwner("owner@example.com", strict)
+	acct := pe.account(o.WS, o.BrandA, "mock", "Mock")
+	end := time.Now().Add(96 * time.Hour).UTC().Truncate(time.Second)
+	p := pe.create(o.C, o.WS, map[string]any{"brand_id": o.BrandA, "caption": "Until Friday", "expires_at": end.Add(100 * time.Millisecond).Format(time.RFC3339Nano),
+		"targets": []map[string]any{{"social_account_id": acct}}})
+	for _, c := range []struct {
+		at      time.Time
+		version bool
+	}{{end.Add(900 * time.Millisecond), false}, {end.Add(1100 * time.Millisecond), true}} {
+		got := apitest.Data[createResp](o.C.Do("PATCH", postPath(o.WS, p.Post.ID, ""), map[string]any{"expires_at": c.at.Format(time.RFC3339Nano)}).Expect(200))
+		if !got.Post.ExpiresAt.Equal(c.at.Truncate(time.Second)) || (got.Version.ID != p.Version.ID) != c.version {
+			t.Fatalf("end %s: kept %v, new version %v", c.at, got.Post.ExpiresAt, got.Version.ID != p.Version.ID)
+		}
+	}
 }
 
 // Whoever may publish does so at once, whatever the policy of the brand says, and the record names them.
