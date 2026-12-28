@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import type { NotificationPreferences } from '@/lib/api/notifications'
-import { editedPreferences, NO_EDITS, remainingEdits, withoutPutBack } from '@/lib/pages/notification-preferences'
+import { editedPreferences, NO_EDITS, preferencesToSave, remainingEdits, withoutPutBack } from '@/lib/pages/notification-preferences'
 
 const saved = {
   email_enabled: true,
@@ -15,6 +15,13 @@ const saved = {
 describe('unsaved notification choices', () => {
   it('has nothing to save without edits', () => {
     expect(editedPreferences(saved, NO_EDITS).changed).toBe(false)
+  })
+
+  it('sends only what was changed here, so that a choice from another device stays', () => {
+    expect(preferencesToSave(saved, { kinds: { b: { email: 'digest' }, a: {} }, digest: {} })).toEqual({ kinds: [{ kind: 'b', in_app: true, email: 'digest' }] })
+    expect(preferencesToSave(saved, { kinds: {}, digest: { hour: 9 } })).toEqual({ digest: { hour: 9 } })
+    const locked = { ...saved, kinds: [{ ...saved.kinds[0]!, locked: true }] }
+    expect(preferencesToSave(locked, { kinds: { a: { in_app: false } }, digest: {} })).toEqual({})
   })
 
   it('stay on top of a newer copy from the server', () => {

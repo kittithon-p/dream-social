@@ -6,6 +6,7 @@ import (
 	"net/url"
 	"os"
 	"path/filepath"
+	"reflect"
 	"regexp"
 	"slices"
 	"strings"
@@ -15,6 +16,7 @@ import (
 	"github.com/google/uuid"
 
 	"github.com/kittithon-p/dream-social/internal/social"
+	"github.com/kittithon-p/dream-social/internal/social/tiktok"
 )
 
 func TestBuildLinkUTM(t *testing.T) {
@@ -253,9 +255,44 @@ func TestOnlySettingsThatAreSentAreShown(t *testing.T) {
 	}
 }
 
+// The adapters convert what the API was given; the question before publishing shows the outcome and not the input.
+func TestSettingsAreShownAsTheyAreRead(t *testing.T) {
+	audited := map[string]bool{tiktok.FlagAudited: true}
+	for _, c := range []struct {
+		provider, kind string
+		flags          map[string]bool
+		given, want    map[string]any
+	}{
+		{social.YouTube, "video", nil, map[string]any{"made_for_kids": 1, "synthetic_media": "yes", "paid_promotion": "true", "tags": "a,b", "title": true},
+			map[string]any{"made_for_kids": false, "synthetic_media": false, "paid_promotion": true, "tags": []string{"a", "b"}, "title": "Hello", "privacy_level": "private"}},
+		{social.YouTube, "video", nil, nil, map[string]any{"title": "Hello", "privacy_level": "private"}},
+		{social.Mastodon, "", nil, map[string]any{"sensitive": 1, "visibility": false, "language": 5}, map[string]any{"language": "5"}},
+		{social.Mastodon, "", nil, map[string]any{"sensitive": "1"}, map[string]any{"sensitive": true}},
+		{social.Instagram, "video", nil, map[string]any{"share_to_feed": 0}, map[string]any{}},
+		{social.LineOA, "", nil, map[string]any{"notification_disabled": 1}, map[string]any{"notification_disabled": false}},
+		{social.Bluesky, "", nil, map[string]any{"langs": []any{"th", "en", 3, "ja", "de"}}, map[string]any{"langs": []string{"th", "en", "ja"}}},
+		{social.GoogleBusiness, "", nil, map[string]any{"cta_type": "shop"}, map[string]any{"cta_type": "SHOP"}},
+		{social.Pinterest, "image", nil, map[string]any{"board_id": 12.0}, map[string]any{"board_id": "12", "title": "Hello"}},
+		{social.LinkedIn, "video", nil, nil, map[string]any{"title": "Hello"}},
+		{social.LinkedIn, "", nil, map[string]any{"title": "Mine"}, map[string]any{}},
+		{social.TikTok, "image", audited, map[string]any{"privacy_level": "PUBLIC_TO_EVERYONE"}, map[string]any{"privacy_level": "PUBLIC_TO_EVERYONE", "title": "Hello"}},
+		{social.TikTok, "video", nil, map[string]any{"privacy_level": "PUBLIC_TO_EVERYONE", "allow_comment": 1}, map[string]any{"privacy_level": tiktok.SelfOnly, "allow_comment": false}},
+	} {
+		content := Content{Caption: "Hello\nCome in"}
+		if c.kind != "" {
+			content.Media = []Media{{AssetID: uuid.New(), Kind: c.kind}}
+		}
+		if r := RenderTarget(content, Target{Provider: c.provider, Format: "feed", Options: c.given, Flags: c.flags}, ""); !reflect.DeepEqual(r.Options, c.want) {
+			t.Errorf("%s %v = %#v, want %#v", c.provider, c.given, r.Options, c.want)
+		}
+	}
+}
+
 // An adapter that learns a new setting has to be named here too, or nobody sees the setting before publishing.
 func TestAdapterSettingsMatchTheAdapters(t *testing.T) {
-	read := regexp.MustCompile(`Options(?:, |\[)"([a-z_]+)"`)
+	read := regexp.MustCompile(`(?:Opt(Bool|Time|Strings|String)\([a-z.]*)?Options(?:, |\[)"([a-z_]+)"`)
+	sample := map[string]map[string]any{"Bool": {"k": "true"}, "Time": {"k": 1800000000.0}, "Strings": {"k": []any{"a"}}, "String": {"k": "a"}}
+	kind := map[string]any{"Bool": true, "Time": "2027-01-15T08:00:00Z", "Strings": []string{"a"}, "String": "a"}
 	for provider, settings := range adapterSettings {
 		dir := filepath.Join("..", "..", "social", strings.ReplaceAll(provider, "_", ""))
 		files, err := filepath.Glob(filepath.Join(dir, "*.go"))
@@ -273,8 +310,13 @@ func TestAdapterSettingsMatchTheAdapters(t *testing.T) {
 			}
 		}
 		for _, m := range read.FindAllStringSubmatch(source.String(), -1) {
-			if _, ok := settings[m[1]]; !ok {
-				t.Errorf("%s reads %s, which is not in adapterSettings", provider, m[1])
+			s, ok := settings[m[2]]
+			if !ok {
+				t.Errorf("%s reads %s, which is not in adapterSettings", provider, m[2])
+			} else if m[1] != "" {
+				if got := s.read(sample[m[1]], "k"); !reflect.DeepEqual(got, kind[m[1]]) && got != "A" {
+					t.Errorf("%s reads %s with Opt%s, adapterSettings makes it %v", provider, m[2], m[1], got)
+				}
 			}
 		}
 		for name := range settings {

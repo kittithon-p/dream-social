@@ -241,7 +241,7 @@ func resolveOwnership(ctx context.Context, q *store.Queries, wsID, brandID uuid.
 			v.Add(f, "social account belongs to another brand")
 			continue
 		}
-		t.Provider, t.AccountName, t.AccountStatus = acct.Provider, acct.DisplayName, acct.Status
+		t.Provider, t.AccountName, t.AccountStatus, t.Flags = acct.Provider, acct.DisplayName, acct.Status, compose.AccountFlags(acct)
 		if t.Options == nil {
 			t.Options = map[string]any{}
 		}

@@ -25,6 +25,7 @@ import (
 	"github.com/kittithon-p/dream-social/internal/locales"
 	"github.com/kittithon-p/dream-social/internal/social"
 	"github.com/kittithon-p/dream-social/internal/social/adapterkit"
+	"github.com/kittithon-p/dream-social/internal/social/tiktok"
 	"github.com/kittithon-p/dream-social/internal/store"
 )
 
@@ -45,6 +46,8 @@ type Target struct {
 	FirstComment    *string        `json:"first_comment,omitempty"`
 	AccountName     string         `json:"-"`
 	AccountStatus   string         `json:"-"`
+	// Flags are the capability flags of the account.
+	Flags map[string]bool `json:"-"`
 }
 
 // Media is one attachment of a version.
@@ -333,50 +336,114 @@ type Rendered struct {
 	Options map[string]any `json:"options"`
 }
 
-// adapterSettings names the settings each adapter reads and the capabilities it reads them for ("" is every one).
-// Anything else a target carries never reaches the platform, so nobody may be told that it does: a post with a time
-// for later goes out at once where the adapter passes over the time. The test compares the names with the adapters.
-var adapterSettings = map[string]map[string]string{
-	social.Facebook:       {"scheduled_publish_time": "text carousel reels_short", "title": "video"},
-	social.Instagram:      {"share_to_feed": "video reels_short", "cover_url": "video reels_short"},
-	social.Threads:        {"topic_tag": "", "reply_control": ""},
-	social.X:              {},
-	social.TikTok:         {"privacy_level": "", "allow_comment": "", "brand_content": "", "brand_organic": "", "title": "image carousel", "allow_duet": "video reels_short", "allow_stitch": "video reels_short"},
-	social.YouTube:        {"title": "", "privacy_level": "", "scheduled_publish_time": "", "made_for_kids": "", "synthetic_media": "", "paid_promotion": "", "tags": "", "category_id": ""},
-	social.LinkedIn:       {"title": "video"},
-	social.Pinterest:      {"board_id": "", "title": "", "cover_image_url": "video reels_short"},
-	social.LineOA:         {"notification_disabled": "", "preview_image_url": "image video carousel"},
-	social.GoogleBusiness: {"language_code": "", "cta_type": "", "cta_url": "", "scheduled_publish_time": ""},
-	social.Bluesky:        {"langs": ""},
-	social.Mastodon:       {"visibility": "", "language": "", "spoiler_text": "", "sensitive": ""},
-	social.Mock:           {"mock": ""},
+// setting is how an adapter reads one option (nil: the platform is told nothing) and the capabilities it reads it for
+// (none given: every one).
+type setting struct {
+	read func(options map[string]any, name string) any
+	only string
 }
 
-// sentOptions returns the settings of a target the way its adapter reads them.
+// The readers convert like the adapters do: made_for_kids: 1 is no boolean for them and goes out as false.
+func text(o map[string]any, k string) any {
+	if v := adapterkit.OptString(o, k); v != "" {
+		return v
+	}
+	return nil
+}
+
+func upper(o map[string]any, k string) any {
+	if v := adapterkit.OptString(o, k); v != "" {
+		return strings.ToUpper(v)
+	}
+	return nil
+}
+
+// flag always reaches the platform, as false when it cannot be read.
+func flag(o map[string]any, k string) any {
+	v, _ := adapterkit.OptBool(o, k)
+	return v
+}
+
+// choice reaches the platform only when it can be read.
+func choice(o map[string]any, k string) any {
+	if v, ok := adapterkit.OptBool(o, k); ok {
+		return v
+	}
+	return nil
+}
+
+func moment(o map[string]any, k string) any {
+	if at, ok := adapterkit.OptTime(o, k); ok {
+		return at.Format(time.RFC3339)
+	}
+	return nil
+}
+
+func list(o map[string]any, k string) any {
+	if v := adapterkit.OptStrings(o, k); len(v) > 0 {
+		return v
+	}
+	return nil
+}
+
+func upToThree(o map[string]any, k string) any {
+	if v := adapterkit.OptStrings(o, k); len(v) > 0 {
+		return v[:min(len(v), 3)]
+	}
+	return nil
+}
+
+const anyVideo, anyPhoto = "video reels_short", "image carousel"
+
+// adapterSettings names the settings each adapter reads. Anything else a target carries never reaches the platform, so
+// nobody may be told that it does: a post with a time for later goes out at once where the adapter passes over the time.
+// The test compares the names and the kinds with the adapters.
+var adapterSettings = map[string]map[string]setting{
+	social.Facebook:  {"scheduled_publish_time": {moment, "text carousel reels_short"}, "title": {text, "video"}},
+	social.Instagram: {"share_to_feed": {choice, anyVideo}, "cover_url": {text, anyVideo}},
+	social.Threads:   {"topic_tag": {text, ""}, "reply_control": {text, ""}},
+	social.X:         {},
+	social.TikTok: {"privacy_level": {text, ""}, "allow_comment": {flag, ""}, "brand_content": {flag, ""}, "brand_organic": {flag, ""},
+		"title": {text, anyPhoto}, "allow_duet": {flag, anyVideo}, "allow_stitch": {flag, anyVideo}},
+	social.YouTube: {"title": {text, ""}, "privacy_level": {text, ""}, "scheduled_publish_time": {moment, ""}, "made_for_kids": {flag, ""},
+		"synthetic_media": {flag, ""}, "paid_promotion": {flag, ""}, "tags": {list, ""}, "category_id": {text, ""}},
+	social.LinkedIn:       {"title": {text, "video"}},
+	social.Pinterest:      {"board_id": {text, ""}, "title": {text, ""}, "cover_image_url": {text, anyVideo}},
+	social.LineOA:         {"notification_disabled": {flag, ""}, "preview_image_url": {text, "image video carousel"}},
+	social.GoogleBusiness: {"language_code": {text, ""}, "cta_type": {upper, ""}, "cta_url": {text, ""}, "scheduled_publish_time": {moment, ""}},
+	social.Bluesky:        {"langs": {upToThree, ""}},
+	social.Mastodon:       {"visibility": {text, ""}, "language": {text, ""}, "spoiler_text": {text, ""}, "sensitive": {choice, ""}},
+	social.Mock:           {"mock": {text, ""}},
+}
+
+// titleLength is how much of the first line becomes the title where the platform wants one and none was given.
+var titleLength = map[string]int{social.YouTube: 100, social.Pinterest: 100, social.LinkedIn: 100, social.TikTok: 45}
+
+// sentOptions returns the settings of a target the way its adapter reads them, with the title and the visibility the
+// adapter chooses by itself.
 func sentOptions(t Target, caption, capability string) map[string]any {
 	out := map[string]any{}
-	for k, v := range t.Options {
-		if only, read := adapterSettings[t.Provider][k]; read && (only == "" || slices.Contains(strings.Fields(only), capability)) {
-			out[k] = v
+	reads := func(name string) bool {
+		s, ok := adapterSettings[t.Provider][name]
+		return ok && (s.only == "" || slices.Contains(strings.Fields(s.only), capability))
+	}
+	for name := range t.Options {
+		if reads(name) {
+			if v := adapterSettings[t.Provider][name].read(t.Options, name); v != nil {
+				out[name] = v
+			}
 		}
 	}
-	// The adapters take RFC 3339 and unix seconds, and pass over anything else.
-	at, planned := adapterkit.OptTime(out, "scheduled_publish_time")
-	if planned {
-		out["scheduled_publish_time"] = at.Format(time.RFC3339)
-	} else {
-		delete(out, "scheduled_publish_time")
+	if n := titleLength[t.Provider]; n > 0 && reads("title") && out["title"] == nil {
+		if title := adapterkit.Title(caption, n); title != "" {
+			out["title"] = title
+		}
 	}
-	if t.Provider == social.YouTube {
-		if adapterkit.OptString(out, "title") == "" {
-			out["title"] = adapterkit.Title(caption, 100)
-		}
-		if adapterkit.OptString(out, "privacy_level") == "" {
-			out["privacy_level"] = "private"
-		}
-		if planned {
-			out["privacy_level"] = "private" // YouTube makes it public at that time
-		}
+	switch {
+	case t.Provider == social.YouTube && (out["privacy_level"] == nil || out["scheduled_publish_time"] != nil):
+		out["privacy_level"] = "private" // with a time, YouTube makes it public then
+	case t.Provider == social.TikTok && !t.Flags[tiktok.FlagAudited]:
+		out["privacy_level"] = tiktok.SelfOnly // whatever was chosen, until TikTok has reviewed the app
 	}
 	return out
 }
@@ -707,6 +774,12 @@ func CampaignUTM(ctx context.Context, q *store.Queries, p store.Post) string {
 	return *c.UtmCampaign
 }
 
+// AccountFlags are the capability flags of an account, such as whether TikTok has reviewed the app.
+func AccountFlags(a store.SocialAccount) (flags map[string]bool) {
+	_ = json.Unmarshal(a.CapabilityFlags, &flags)
+	return flags
+}
+
 // LoadVersion rebuilds the Content of a stored version (targets with account status, media with asset state).
 func LoadVersion(ctx context.Context, q *store.Queries, p store.Post, v store.PostVersion) (Content, error) {
 	c := Content{ContentKind: p.ContentKind, CampaignID: p.CampaignID, ExpiresAt: p.ExpiresAt, Caption: v.Caption, FirstComment: v.FirstComment, Hashtags: v.Hashtags}
@@ -724,7 +797,7 @@ func LoadVersion(ctx context.Context, q *store.Queries, p store.Post, v store.Po
 			FirstComment: t.FirstCommentOverride, AccountName: t.AccountName, AccountStatus: "active"}
 		_ = json.Unmarshal(t.Options, &ct.Options)
 		if acct, err := q.GetSocialAccountByID(ctx, t.SocialAccountID); err == nil {
-			ct.AccountStatus = acct.Status
+			ct.AccountStatus, ct.Flags = acct.Status, AccountFlags(acct)
 		} else {
 			ct.AccountStatus = "disabled"
 		}

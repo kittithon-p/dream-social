@@ -30,7 +30,7 @@ describe('what a version sends to each account', () => {
   })
 
   it('lists the settings of an account, without the link that is shown already', () => {
-    expect(sentSettings({ options: { title: 'Mine', cta_url: 'https://example.com/b', tags: ['a', 'b'], made_for_kids: false, board_id: '', category_id: null } })).toEqual([['made_for_kids', 'false'], ['tags', '["a","b"]'], ['title', 'Mine']])
+    expect(sentSettings({ options: { title: 'Mine', cta_url: 'https://example.com/b', tags: ['a', 'b'], made_for_kids: false, board_id: '', category_id: null } })).toEqual([['made_for_kids', 'false'], ['tags', 'a, b'], ['title', 'Mine']])
   })
 
   it('says when the link does not reach an account', () => {

@@ -16,7 +16,7 @@ export function groupRendered(targets: readonly RenderedTarget[], media: readonl
 export function sentSettings(target: Pick<RenderedTarget, 'options'>): [name: string, value: string][] {
   return Object.entries(target.options)
     .filter(([name, value]) => name !== 'cta_url' && value !== null && value !== '')
-    .map(([name, value]): [string, string] => [name, typeof value === 'string' ? value : JSON.stringify(value)])
+    .map(([name, value]): [string, string] => [name, typeof value === 'string' ? value : Array.isArray(value) ? value.join(', ') : JSON.stringify(value)])
     .sort(([a], [b]) => a.localeCompare(b, 'en'))
 }
 

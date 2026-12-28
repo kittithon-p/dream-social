@@ -33,8 +33,9 @@ const (
 	FlagAudited = "tiktok.direct_post_audited"
 	// StateWarning is the provider_state key of a note about how the post was published.
 	StateWarning = "warning"
-	selfOnly     = "SELF_ONLY"
-	privacyNote  = "posted as private (SELF_ONLY): this TikTok app has not passed the Direct Post audit"
+	// SelfOnly is the visibility TikTok gives every post until it has reviewed the app.
+	SelfOnly    = "SELF_ONLY"
+	privacyNote = "posted as private (SELF_ONLY): this TikTok app has not passed the Direct Post audit"
 
 	singleChunkMax = 64 << 20
 	chunkSize      = 10 << 20
@@ -269,7 +270,7 @@ func (c *call) postInfo(ctx context.Context, photo bool) (map[string]any, error)
 	}
 	privacy := adapterkit.OptString(c.req.Options, "privacy_level")
 	if !c.req.Account.Flags[FlagAudited] {
-		privacy = selfOnly
+		privacy = SelfOnly
 		if err := c.st.Save(ctx, map[string]any{StateWarning: privacyNote}); err != nil {
 			return nil, err
 		}

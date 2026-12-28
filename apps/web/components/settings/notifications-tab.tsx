@@ -17,7 +17,7 @@ import { EMAIL_CHOICES, noticesApi, type EmailChoice, type NotificationPreferenc
 import { unreadable } from '@/lib/api/query-state'
 import { errorMessage } from '@/lib/errors'
 import { formatClock } from '@/lib/datetime'
-import { editedPreferences, NO_EDITS, remainingEdits, withoutPutBack, type PreferenceEdits } from '@/lib/pages/notification-preferences'
+import { editedPreferences, NO_EDITS, preferencesToSave, remainingEdits, withoutPutBack, type PreferenceEdits } from '@/lib/pages/notification-preferences'
 
 const preferencesKey = (workspaceId: string) => ['workspaces', workspaceId, 'notification-preferences'] as const
 
@@ -41,9 +41,7 @@ function Preferences({ saved }: { saved: NotificationPreferences }) {
   const { kinds, digest, changed } = editedPreferences(saved, edits)
   const names = dict.noticeKinds as Record<string, { title: string; hint: string }>
   const save = useMutation({
-    mutationFn: (_sent: PreferenceEdits) =>
-      // A locked kind cannot be changed, and sending it would be refused.
-      noticesApi.savePreferences(workspaceId, { kinds: kinds.filter((entry) => !entry.locked).map(({ kind, in_app, email }) => ({ kind, in_app, email })), digest }),
+    mutationFn: (sent: PreferenceEdits) => noticesApi.savePreferences(workspaceId, preferencesToSave(saved, sent)),
     onSuccess: (result, sent) => {
       toast.success(copy.saved)
       queryClient.setQueryData(preferencesKey(workspaceId), result)

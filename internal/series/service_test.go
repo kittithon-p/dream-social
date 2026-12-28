@@ -463,6 +463,13 @@ func TestASeriesOfAPublisherNeedsNoApproval(t *testing.T) {
 			if n := e.count("SELECT count(*) FROM post_occurrences WHERE state = $1 AND local_at = $2", tc.want, far); n != 1 {
 				t.Fatalf("the second copy is not %s", tc.want)
 			}
+			// Each copy on its way is in the audit log with who is behind it, and says that nobody approved it.
+			released := e.count("SELECT count(*) FROM approval_history WHERE action = 'released'")
+			if n := e.count(`SELECT count(*) FROM audit_logs a JOIN post_occurrences o ON o.post_id::text = a.target_id JOIN post_series s ON s.id = o.series_id
+				WHERE a.action = 'post.schedule' AND a.metadata->>'without_approval' = 'true' AND a.metadata->>'series_id' = s.id::text
+				AND a.metadata->>'version_id' IS NOT NULL AND a.actor_type = 'user' AND a.actor_user_id = (SELECT p.created_by_user_id FROM posts p WHERE p.id = o.post_id)`); n != released || n == 0 {
+				t.Fatalf("%d of %d releases in the audit log", n, released)
+			}
 			if n := e.count("SELECT count(*) FROM post_series WHERE pause_reason = 'creator_lost_access'"); (n == 1) != (tc.want == "planned") {
 				t.Fatalf("paused series: %d", n)
 			}

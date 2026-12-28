@@ -15,6 +15,7 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 
 	"github.com/kittithon-p/dream-social/internal/approval"
+	"github.com/kittithon-p/dream-social/internal/audit"
 	"github.com/kittithon-p/dream-social/internal/notify"
 	"github.com/kittithon-p/dream-social/internal/platform/db"
 	"github.com/kittithon-p/dream-social/internal/platform/httpx"
@@ -228,7 +229,7 @@ func (s *Service) create(ctx context.Context, tx pgx.Tx, seriesID, occurrenceID 
 				return err
 			}
 			state = stateScheduled
-			return s.scheduleAt(ctx, q, ser.CreatedBy, post.ID, v.ID, occ.DueAt)
+			return s.scheduleAt(ctx, q, ser, post.ID, v.ID, occ.DueAt, true)
 		}
 		if actor.IsAI {
 			actor.Type = "automation" // kept with the request: an ordinary API key does not release what an AI set up
@@ -242,7 +243,7 @@ func (s *Service) create(ctx context.Context, tx pgx.Tx, seriesID, occurrenceID 
 			return nil
 		}
 		state = stateScheduled
-		return s.scheduleAt(ctx, q, ser.CreatedBy, post.ID, v.ID, occ.DueAt)
+		return s.scheduleAt(ctx, q, ser, post.ID, v.ID, occ.DueAt, false)
 	})
 	var no refusal
 	switch {
@@ -270,14 +271,23 @@ func refusedBy(err error) string {
 	return ""
 }
 
-func (s *Service) scheduleAt(ctx context.Context, q *store.Queries, creator, postID, versionID uuid.UUID, at time.Time) error {
+// scheduleAt schedules a copy in the name of whoever set the series up; released says that nobody approved it.
+func (s *Service) scheduleAt(ctx context.Context, q *store.Queries, ser store.PostSeries, postID, versionID uuid.UUID, at time.Time, released bool) error {
 	post, err := q.GetPostByIDForUpdate(ctx, postID)
 	if err != nil {
 		return err
 	}
-	_, err = s.Engine.Schedule(ctx, q, posts.ScheduleInput{WorkspaceID: post.WorkspaceID, BrandID: post.BrandID, PostID: post.ID, VersionID: versionID,
-		Mode: "at", At: &at, ActorType: "user", ActorUserID: &creator})
-	return err
+	targets, err := s.Engine.Schedule(ctx, q, posts.ScheduleInput{WorkspaceID: post.WorkspaceID, BrandID: post.BrandID, PostID: post.ID, VersionID: versionID,
+		Mode: "at", At: &at, ActorType: "user", ActorUserID: &ser.CreatedBy})
+	if err != nil {
+		return err
+	}
+	meta := map[string]any{"version_id": versionID.String(), "targets": len(targets), "mode": "at", "series_id": ser.ID.String()}
+	if released {
+		meta["without_approval"] = true
+	}
+	return audit.Record(ctx, q, "", audit.Entry{WorkspaceID: &post.WorkspaceID, BrandID: &post.BrandID, Action: "post.schedule", TargetType: "post",
+		TargetID: post.ID.String(), Metadata: meta, ActorUserID: &ser.CreatedBy})
 }
 
 // settle looks after an occurrence that waited for approval. Everything is read again under the series lock, so
@@ -325,7 +335,7 @@ func (s *Service) settle(ctx context.Context, w store.WaitingOccurrencesRow) err
 			return nil
 		}
 		err = pgx.BeginFunc(ctx, tx, func(sp pgx.Tx) error {
-			return s.scheduleAt(ctx, store.New(sp), ser.CreatedBy, post.ID, *post.ApprovedVersionID, occ.DueAt)
+			return s.scheduleAt(ctx, store.New(sp), ser, post.ID, *post.ApprovedVersionID, occ.DueAt, false)
 		})
 		if refused := refusedBy(err); refused == "brand_inactive" {
 			return nil // waits for the brand; missed if its time passes first

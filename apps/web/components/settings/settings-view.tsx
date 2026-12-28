@@ -1,7 +1,8 @@
 'use client'
 
+import { useQueryClient } from '@tanstack/react-query'
 import { useRouter, useSearchParams } from 'next/navigation'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 
 import { useApp } from '@/components/app/app-context'
 import { OperatorPlansTab, useOperatorPlans } from '@/components/billing/operator-plans-tab'
@@ -35,6 +36,9 @@ export function SettingsView() {
   // A form stays mounted once opened, so another tab does not lose what was typed or codes shown only once.
   const [opened, setOpened] = useState<SettingsTab[]>([tab])
   if (!opened.includes(tab)) setOpened([...opened, tab])
+  // Coming back to a mounted tab is like opening it: a session or a choice from another device must show.
+  const queryClient = useQueryClient()
+  useEffect(() => void queryClient.refetchQueries({ type: 'active', stale: true }, { cancelRefetch: false }), [queryClient, tab])
   const kept = (item: SettingsTab) => ({ value: item, forceMount: opened.includes(item) || undefined, className: 'mt-6 data-[state=inactive]:hidden' })
   const label = (item: SettingsTab) => (item === 'notifications' ? dict.notifications.title : item === 'setup' ? dict.setupPage.tab : item === 'plan' ? dict.planPage.tab : item === 'operator' ? dict.planPage.operator.tab : dict.settings.tabs[item])
 
