@@ -33,6 +33,13 @@ describe('UTM builder', () => {
     expect(url.searchParams.get('x')).toBe('1')
   })
 
+  it('keeps every parameter of a link, also oddly written ones', () => {
+    // The same case is in internal/posts/compose/compose_test.go: the preview and the link that is sent agree.
+    expect(buildLink('https://x.test/item?variants=red;blue&off=100%&q=%E0%B8%81+x&flag&&a=1&a=2#top', {}, 'x', 'sale')).toBe(
+      'https://x.test/item?a=1&a=2&flag=&off=100%25&q=%E0%B8%81+x&utm_campaign=sale&utm_medium=social&utm_source=x&variants=red%3Bblue#top',
+    )
+  })
+
   it('lets explicit values win over defaults and rejects invalid links', () => {
     const url = new URL(buildLink('https://a.co', { utm_source: 'newsletter', utm_campaign: 'own' }, 'x', 'campaign'))
     expect(url.searchParams.get('utm_source')).toBe('newsletter')

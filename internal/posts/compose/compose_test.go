@@ -30,6 +30,10 @@ func TestBuildLinkUTM(t *testing.T) {
 	if got, _ := BuildLink("https://x.test/a", nil, "threads", "admission"); !strings.Contains(got, "utm_campaign=admission") || !strings.Contains(got, "utm_source=threads") {
 		t.Fatalf("campaign default = %s", got)
 	}
+	// Every parameter survives, written as browsers write it (the same case is in apps/web/tests/composer-render.test.ts).
+	if got, _ := BuildLink("https://x.test/item?variants=red;blue&off=100%&q=%E0%B8%81+x&flag&&a=1&a=2#top", nil, "x", "sale"); got != "https://x.test/item?a=1&a=2&flag=&off=100%25&q=%E0%B8%81+x&utm_campaign=sale&utm_medium=social&utm_source=x&variants=red%3Bblue#top" {
+		t.Fatalf("odd parameters = %s", got)
+	}
 	if _, err := BuildLink("javascript:alert(1)", nil, "x", ""); err == nil {
 		t.Fatal("non-http link accepted")
 	}

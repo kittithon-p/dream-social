@@ -48,6 +48,7 @@ export function LoginForm() {
   const mutation = useMutation({
     mutationFn: api.auth.login,
     gcTime: 0,
+    onSettled: (): void => mutation.reset(), // the password is not kept with a finished request
     meta: { skipAuthRedirect: true },
     onSuccess: async (result) => {
       if (result.mfa_required) {

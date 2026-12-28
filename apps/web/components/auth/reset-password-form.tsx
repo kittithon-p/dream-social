@@ -30,6 +30,7 @@ export function ResetPasswordForm() {
     mutationFn: (password: string) => api.auth.resetPassword({ token, password }),
     meta: { skipAuthRedirect: true },
     gcTime: 0,
+    onSettled: (): void => mutation.reset(), // the password is not kept with a finished request
     onSuccess: (keys) => setDone({ keys }),
     onError: (error) => {
       const { applied } = applyFieldErrors(error, form.setError, ['password'], dict)

@@ -47,9 +47,10 @@ function useVerify(next: string, onFailure: (message: string) => void) {
   const { dict } = useI18n()
   const router = useRouter()
   const queryClient = useQueryClient()
-  return useMutation({
+  const mutation = useMutation({
     mutationFn: api.auth.verifyMfa,
     gcTime: 0,
+    onSettled: (): void => mutation.reset(), // the code is not kept with a finished request
     meta: { skipAuthRedirect: true },
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: queryKeys.me })
@@ -63,6 +64,7 @@ function useVerify(next: string, onFailure: (message: string) => void) {
       onFailure(errorMessage(error, dict))
     },
   })
+  return mutation
 }
 
 function CodeForm({ next }: { next: string }) {

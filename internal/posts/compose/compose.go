@@ -256,7 +256,7 @@ func BuildLink(rawURL string, utm map[string]string, provider, campaignUTM strin
 	if vals["utm_campaign"] == "" && campaignUTM != "" {
 		vals["utm_campaign"] = campaignUTM
 	}
-	q := u.Query()
+	q := linkQuery(u.RawQuery)
 	for _, k := range UTMKeys {
 		if v, ok := vals[k]; ok {
 			q.Set(k, v)
@@ -264,6 +264,34 @@ func BuildLink(rawURL string, utm map[string]string, provider, campaignUTM strin
 	}
 	u.RawQuery = q.Encode()
 	return u.String(), nil
+}
+
+var percent = regexp.MustCompile(`%(?:[0-9A-Fa-f]{2})?`)
+
+// linkQuery reads the parameters the way browsers do (and the preview of the web app). url.ParseQuery leaves out what it
+// finds odd, a bare semicolon or percent sign, and the link that is sent would lose those parameters.
+func linkQuery(raw string) url.Values {
+	text := func(s string) string {
+		s = percent.ReplaceAllStringFunc(strings.ReplaceAll(s, "+", " "), func(m string) string {
+			if m == "%" {
+				return "%25"
+			}
+			return m
+		})
+		if out, err := url.PathUnescape(s); err == nil {
+			return out
+		}
+		return s
+	}
+	q := url.Values{}
+	for pair := range strings.SplitSeq(raw, "&") {
+		if pair == "" {
+			continue
+		}
+		key, value, _ := strings.Cut(pair, "=")
+		q.Add(text(key), text(value))
+	}
+	return q
 }
 
 // Severity of an issue.

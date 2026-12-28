@@ -27,6 +27,9 @@ import { ContentIssueList, RuleViolationList } from './rule-violations'
 import { useInvalidateContent } from './use-content-invalidate'
 import { VersionText } from './version-text'
 
+/** Names the request, so that a page behind the dialog knows of it also after the dialog was closed. */
+export const scheduleMutation = (postId: string) => ['schedule-post', postId]
+
 export interface ScheduleDialogProps {
   open: boolean
   onOpenChange: (open: boolean) => void
@@ -89,11 +92,12 @@ function ScheduleForm({ postId, versionId, notice, read, accountNames, initialAt
   const utcPreview = preview?.ok && preview.payload.mode === 'at' ? preview.payload.at : null
 
   const mutation = useMutation({
+    mutationKey: scheduleMutation(postId),
     mutationFn: (payload: Parameters<typeof contentApi.posts.schedule>[2]) => contentApi.posts.schedule(workspaceId, postId, payload, versionId),
     onSuccess: async (result) => {
       toast.success(t(dict.scheduleDialog.scheduled, { count: result.targets.length }))
-      await invalidate()
       onScheduled?.(result)
+      await invalidate()
       onOpenChange(false)
     },
     onError: (error) => {

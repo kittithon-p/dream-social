@@ -85,6 +85,7 @@ function useAccept(token: string, onFieldError: (error: unknown) => boolean) {
   const mutation = useMutation({
     mutationFn: (body: AcceptBody) => api.invitations.accept(body),
     gcTime: 0,
+    onSettled: (): void => mutation.reset(), // the password is not kept with a finished request
     meta: { skipAuthRedirect: true },
     onMutate: () => setFormError(null),
     onSuccess: async (result, body) => {

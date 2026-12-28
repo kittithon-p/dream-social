@@ -1,6 +1,6 @@
 'use client'
 
-import { useMutation, useQuery } from '@tanstack/react-query'
+import { useIsMutating, useMutation, useQuery } from '@tanstack/react-query'
 import { CalendarClock, Copy, Loader2, Plus, Save, Send, Zap } from 'lucide-react'
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
@@ -51,7 +51,7 @@ import { cn } from '@/lib/utils'
 
 import { AUTOSAVE_STATUSES, EDITABLE_STATUSES, isApprovedCurrent, releaseNotice, RESET_ON_EDIT_STATUSES, scheduleWaitsFor, sentBySaving, SUBMITTABLE_STATUSES, TIMED_STATUSES } from '../posts/post-labels'
 import { ContentIssueList, RuleViolationList } from '../posts/rule-violations'
-import { ScheduleDialog } from '../posts/schedule-dialog'
+import { ScheduleDialog, scheduleMutation } from '../posts/schedule-dialog'
 import { StatusBadge } from '../posts/status-badge'
 import { useInvalidateContent } from '../posts/use-content-invalidate'
 import { VersionText } from '../posts/version-text'
@@ -154,8 +154,17 @@ function ComposerForm({ initialDetail, onCreated }: { initialDetail: PostDetail 
   const view = useMemo<ComposerState>(() => withBrand(written, saved?.post.brand_id, fallbackBrand), [written, saved, fallbackBrand])
   const patch = useCallback((value: Partial<ComposerState>) => setState((current) => ({ ...current, ...value })), [])
   const setMedia = useCallback((updater: (current: ComposerMedia[]) => ComposerMedia[]) => setState((current) => ({ ...current, media: updater(current.media) })), [])
-  const onUploaded = useCallback((asset: MediaAsset) => setMedia((current) => [...current, toComposerMedia(asset)]), [setMedia])
-  const uploader = useMediaUpload({ brandId: view.brandId || null, contentKind: view.contentKind, onUploaded })
+  // A file belongs to the brand it was uploaded for: a post of another brand cannot use it.
+  const onUploaded = useCallback((asset: MediaAsset) => setState((current) => (current.brandId === asset.brand_id ? { ...current, media: [...current.media, toComposerMedia(asset)] } : current)), [])
+  const uploads = useMediaUpload({ brandId: view.brandId || null, contentKind: view.contentKind, onUploaded })
+  const uploader = {
+    ...uploads,
+    upload: (files: File[]) => {
+      // From here on the brand is chosen, also when it only followed the one at the top of the page.
+      patch({ brandId: view.brandId })
+      return uploads.upload(files)
+    },
+  }
 
   // Whoever may publish needs no approval; the server decides the same (internal/approval/direct.go).
   const mayPublish = can('posts.publish')
@@ -273,24 +282,6 @@ function ComposerForm({ initialDetail, onCreated }: { initialDetail: PostDetail 
     },
   })
 
-  const debouncedSignature = useDebouncedValue(signature, 2500)
-  const lastFailed = save.isError && save.variables ? composerSignature(save.variables.snapshot) : null
-  // Autosave (debounced PATCH) only for drafts/rejected posts: editing approved/scheduled posts resets approval.
-  const shouldAutosave =
-    autosaveAllowed &&
-    !conflict &&
-    // An open question or time picker is about what is on the page now; it saves by itself.
-    confirm === null &&
-    !scheduleOpen &&
-    !save.isPending &&
-    debouncedSignature === signature &&
-    lastFailed !== signature &&
-    (saved ? saved.signature !== signature : hasContent(view))
-  const mutateSave = save.mutate
-  useEffect(() => {
-    if (shouldAutosave) mutateSave({ snapshot: view, base: saved, silent: true })
-  }, [shouldAutosave, mutateSave, view, saved])
-
   /** Takes over the new state of the post. A version other than the one on the page is not taken over silently: nobody here has read it. */
   const refreshPost = async (postId: string, versionId: string) => {
     const detail = await contentApi.posts.get(workspaceId, postId)
@@ -302,10 +293,11 @@ function ComposerForm({ initialDetail, onCreated }: { initialDetail: PostDetail 
   }
   /** After a step that went through. When only the newest state cannot be read, the step has not failed: the page shows the status it was answered with. */
   const refreshAfter = async (postId: string, versionId: string, answered: string) => {
+    // At once, not after the refresh: while the page took the post for a draft, autosave would undo the step just made.
+    setSaved((previous) => (previous?.post.id === postId ? { ...previous, post: { ...previous.post, status: answered as Post['status'] } } : previous))
     try {
       await refreshPost(postId, versionId)
     } catch {
-      setSaved((previous) => (previous?.post.id === postId ? { ...previous, post: { ...previous.post, status: answered as Post['status'] } } : previous))
       toast.warning(dict.states.stale)
     }
   }
@@ -441,7 +433,29 @@ function ComposerForm({ initialDetail, onCreated }: { initialDetail: PostDetail 
     else goOn.mutate('schedule')
   }
 
-  const busy = save.isPending || submit.isPending || publishNow.isPending || goOn.isPending
+  // The time picker can be closed before the answer is there.
+  const scheduling = useIsMutating({ mutationKey: scheduleMutation(saved?.post.id ?? '') }) > 0
+  const busy = save.isPending || submit.isPending || publishNow.isPending || goOn.isPending || scheduling
+
+  const debouncedSignature = useDebouncedValue(signature, 2500)
+  const lastFailed = save.isError && save.variables ? composerSignature(save.variables.snapshot) : null
+  // Autosave (debounced PATCH) only for drafts/rejected posts: editing approved/scheduled posts resets approval.
+  const shouldAutosave =
+    autosaveAllowed &&
+    !conflict &&
+    // An open question or time picker is about what is on the page now; it saves by itself.
+    confirm === null &&
+    !scheduleOpen &&
+    // Nor while a step is on its way: a save would give up what is just being done.
+    !busy &&
+    debouncedSignature === signature &&
+    lastFailed !== signature &&
+    (saved ? saved.signature !== signature : hasContent(view))
+  const mutateSave = save.mutate
+  useEffect(() => {
+    if (shouldAutosave) mutateSave({ snapshot: view, base: saved, silent: true })
+  }, [shouldAutosave, mutateSave, view, saved])
+
   // A post that goes on without its picture would lose its time or approval as soon as the picture arrives.
   const waitsForFile = uploader.uploading
   // A new title alone leaves an approved or scheduled post as it is: there is nothing to approve again.
@@ -516,13 +530,13 @@ function ComposerForm({ initialDetail, onCreated }: { initialDetail: PostDetail 
         <fieldset ref={formRef} disabled={readOnly || held} className="min-w-0 space-y-6">
           <legend className="sr-only">{dict.composer.title}</legend>
           <Section title={dict.composer.sections.setup}>
-            <Field label={dict.composer.brand} error={fieldError('brandId') ?? fieldError('brand_id')} hint={saved ? dict.composer.brandLocked : undefined} required>
+            <Field label={dict.composer.brand} error={fieldError('brandId') ?? fieldError('brand_id')} hint={saved ? dict.composer.brandLocked : uploads.uploading ? dict.mediaPage.statuses.uploading : undefined} required>
               {(props) => (
                 <NativeSelect
                   {...props}
                   className="w-full"
                   value={view.brandId}
-                  disabled={saved !== null}
+                  disabled={saved !== null || uploads.uploading}
                   onChange={(event) => patch({ brandId: event.target.value, accountIds: [], media: [], campaignId: '' })}
                 >
                   <NativeSelectOption value="">{dict.composer.validation.brandRequired}</NativeSelectOption>

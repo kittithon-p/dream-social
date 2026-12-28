@@ -35,6 +35,7 @@ export function VerifyRegistration() {
   const account = useQuery({ queryKey: ['auth', 'registration', token], queryFn: () => api.auth.lookupRegistration(token), enabled: token !== '', retry: false, gcTime: 0, meta: { skipAuthRedirect: true } })
   const mutation = useMutation({
     gcTime: 0,
+    onSettled: (): void => mutation.reset(), // the password is not kept with a finished request
     mutationFn: (values: { display_name: string; workspace_name: string; password: string }) => api.auth.verifyRegistration({ token, ...values }),
     meta: { skipAuthRedirect: true },
     onSuccess: async () => {
