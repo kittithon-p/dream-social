@@ -1,13 +1,20 @@
 import type { RenderedTarget, VersionMedia } from '@/lib/api/content-schemas'
 
+import { leavesLinkOut } from './render'
+
 /** Accounts that get the same post, so that it is read once and not once per account. A picture may be described differently for an account. */
 export function groupRendered(targets: readonly RenderedTarget[], media: readonly VersionMedia[]): RenderedTarget[][] {
   const groups = new Map<string, RenderedTarget[]>()
   for (const target of targets) {
-    const key = JSON.stringify([target.caption, target.first_comment, target.link_url, picturesOf(target, media), target.issues.map((issue) => issue.code)])
+    const key = JSON.stringify([target.caption, target.first_comment, target.link_url, linkLeftOut(target, media), picturesOf(target, media), target.issues.map((issue) => issue.code)])
     groups.set(key, [...(groups.get(key) ?? []), target])
   }
   return [...groups.values()]
+}
+
+/** Whether the link of this version does not reach the account. */
+export function linkLeftOut(target: RenderedTarget, media: readonly VersionMedia[]): boolean {
+  return leavesLinkOut(target.provider, { caption: target.caption, link: target.link_url }, mediaOf(target, media).length > 0)
 }
 
 /** The pictures of one account: its own when it has any, else the shared ones. */

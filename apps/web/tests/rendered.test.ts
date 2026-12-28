@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import type { RenderedTarget, VersionMedia } from '@/lib/api/content-schemas'
-import { groupRendered, mediaDiffer, mediaOf } from '@/lib/composer/rendered'
+import { groupRendered, linkLeftOut, mediaDiffer, mediaOf } from '@/lib/composer/rendered'
 
 const target = (id: string, more: Partial<RenderedTarget> = {}): RenderedTarget => ({
   social_account_id: id, account_name: id, provider: 'mock', content_format: 'feed', caption: 'Hello', first_comment: '', link_url: '', char_count: 5, char_limit: 100, count_method: 'graphemes', hashtag_count: 0, media_ids: ['a'], issues: [], ...more,
@@ -27,6 +27,19 @@ describe('what a version sends to each account', () => {
     expect(mediaDiffer(groups, media)).toBe(true)
     const same = [picture('a', null, 'Shared'), picture('a', '2', 'Shared')]
     expect(groupRendered([target('1'), target('2')], same)).toHaveLength(1)
+  })
+
+  it('says when the link does not reach an account', () => {
+    const link = 'https://example.com/a'
+    const media = [picture('a', '2')]
+    const reaches = (id: string, provider: string, caption = 'Hello') => !linkLeftOut(target(id, { provider, caption, link_url: link }), media)
+    for (const provider of ['pinterest', 'google_business', 'x', 'line_oa', 'facebook']) expect(reaches('1', provider), provider).toBe(true)
+    for (const provider of ['instagram', 'tiktok']) expect(reaches('1', provider), provider).toBe(false)
+    // Facebook attaches no link to a post with a picture, but one written in the text is there.
+    expect(reaches('2', 'facebook')).toBe(false)
+    expect(reaches('2', 'facebook', `Read ${link}`)).toBe(true)
+    expect(linkLeftOut(target('1', { provider: 'instagram' }), media)).toBe(false)
+    expect(names(groupRendered([target('1', { provider: 'facebook', link_url: link }), target('3', { provider: 'instagram', link_url: link })], []))).toEqual([['1'], ['3']])
   })
 
   it('shows the pictures of an account instead of the shared ones', () => {

@@ -74,15 +74,21 @@ func (e *env) version(post uuid.UUID) (v uuid.UUID) {
 	return v
 }
 
-// picture adds an image without a description to the post.
-func (e *env) picture(o apitest.Owner, post uuid.UUID) {
+// asset is an image without a description in the library of the brand.
+func (e *env) asset(o apitest.Owner) uuid.UUID {
 	e.T.Helper()
 	a, err := e.Q().CreateMediaAsset(context.Background(), store.CreateMediaAssetParams{WorkspaceID: o.WS, BrandID: o.BrandA, Kind: "image", Purpose: "image", Status: "ready",
 		StorageDriver: "local", Bucket: "local", StorageKey: "images/2026-12/" + uuid.NewString() + ".jpg", OriginalName: "f", MimeType: "image/jpeg", SizeBytes: 100, Tags: []string{}, Metadata: []byte("{}")})
 	if err != nil {
 		e.T.Fatal(err)
 	}
-	o.C.Do("PATCH", apitest.WS(o.WS, "/posts/"+post.String()), map[string]any{"media": []map[string]any{{"media_asset_id": a.ID}}}).Expect(200)
+	return a.ID
+}
+
+// picture adds an image without a description to the post.
+func (e *env) picture(o apitest.Owner, post uuid.UUID) {
+	e.T.Helper()
+	o.C.Do("PATCH", apitest.WS(o.WS, "/posts/"+post.String()), map[string]any{"media": []map[string]any{{"media_asset_id": e.asset(o)}}}).Expect(200)
 }
 
 // member is a client of a new member with exactly these permissions.
@@ -464,6 +470,50 @@ func TestASeriesOfAPublisherNeedsNoApproval(t *testing.T) {
 				t.Fatal("a copy has a description that the source does not have")
 			}
 		})
+	}
+}
+
+// An account disconnected since is left out of the next copies, with the pictures made for it. The others get exactly what
+// the publisher read, so nobody is asked again, as with a single post that is already scheduled.
+func TestADisconnectedAccountIsLeftOutOfACopy(t *testing.T) {
+	ctx, e := context.Background(), newEnv(t)
+	o := e.NewOwner("owner@example.com", map[string]any{"mode": "manual", "levels": 1})
+	c := e.member(o, "publisher", append([]string{rbac.PermPostsPublish}, writer...)...)
+	post := e.source(o)
+	var first uuid.UUID
+	if err := e.Pool.QueryRow(ctx, "SELECT id FROM social_accounts").Scan(&first); err != nil {
+		t.Fatal(err)
+	}
+	second, err := e.Q().CreateSocialAccount(ctx, store.CreateSocialAccountParams{WorkspaceID: o.WS, BrandID: o.BrandA, Provider: "mock",
+		ExternalAccountID: "mock-2", DisplayName: "Second", PublishMode: "validate_only", CapabilityFlags: []byte("{}")})
+	if err != nil {
+		t.Fatal(err)
+	}
+	o.C.Do("PATCH", apitest.WS(o.WS, "/posts/"+post.String()), map[string]any{
+		"targets": []map[string]any{{"social_account_id": first, "content_format": "feed"}, {"social_account_id": second.ID, "content_format": "feed"}},
+		"media":   []map[string]any{{"media_asset_id": e.asset(o)}, {"media_asset_id": e.asset(o), "target_social_account_id": second.ID}}}).Expect(200)
+	day := func(n int) string { return time.Now().UTC().AddDate(0, 0, n).Format(time.DateOnly) + " 10:00" }
+	got := apitest.Data[series.DTO](c.Do("POST", apitest.WS(o.WS, "/posts/"+post.String()+"/series"),
+		map[string]any{"kind": "dates", "dates": []string{day(3), day(40)}, "version_id": e.version(post)}).Expect(201))
+	if got.Counts["scheduled"] != 1 {
+		t.Fatalf("first copy: %+v", got.Counts)
+	}
+	if _, err := e.Pool.Exec(ctx, "UPDATE social_accounts SET status = 'disabled', deleted_at = now() WHERE id = $1", second.ID); err != nil {
+		t.Fatal(err)
+	}
+	e.svc.Now = func() time.Time { return time.Now().Add(20 * 24 * time.Hour) }
+	if err := e.svc.Tick(ctx); err != nil {
+		t.Fatal(err)
+	}
+	const copied = " FROM post_occurrences o JOIN posts p ON p.id = o.post_id "
+	if n := e.count("SELECT count(*)"+copied+"WHERE o.state = 'scheduled' AND o.local_at = $1", day(40)); n != 1 {
+		t.Fatal("the second copy waits")
+	}
+	if n := e.count("SELECT count(*)"+copied+"JOIN post_targets t ON t.post_version_id = p.current_version_id WHERE o.local_at = $1", day(40)); n != 1 {
+		t.Fatalf("%d accounts", n)
+	}
+	if n := e.count("SELECT count(*)"+copied+"JOIN post_media m ON m.post_version_id = p.current_version_id WHERE o.local_at = $1", day(40)); n != 1 {
+		t.Fatalf("%d pictures", n)
 	}
 }
 

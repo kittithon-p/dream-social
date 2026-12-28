@@ -154,14 +154,15 @@ function ComposerForm({ initialDetail, onCreated }: { initialDetail: PostDetail 
   const view = useMemo<ComposerState>(() => withBrand(written, saved?.post.brand_id, fallbackBrand), [written, saved, fallbackBrand])
   const patch = useCallback((value: Partial<ComposerState>) => setState((current) => ({ ...current, ...value })), [])
   const setMedia = useCallback((updater: (current: ComposerMedia[]) => ComposerMedia[]) => setState((current) => ({ ...current, media: updater(current.media) })), [])
+  // Accounts, files and campaigns belong to a brand: from the first one on it no longer follows the top of the page.
+  const chosenFor = (value: Partial<ComposerState>) => patch({ brandId: view.brandId, ...value })
   // A file belongs to the brand it was uploaded for: a post of another brand cannot use it.
   const onUploaded = useCallback((asset: MediaAsset) => setState((current) => (current.brandId === asset.brand_id ? { ...current, media: [...current.media, toComposerMedia(asset)] } : current)), [])
   const uploads = useMediaUpload({ brandId: view.brandId || null, contentKind: view.contentKind, onUploaded })
   const uploader = {
     ...uploads,
     upload: (files: File[]) => {
-      // From here on the brand is chosen, also when it only followed the one at the top of the page.
-      patch({ brandId: view.brandId })
+      chosenFor({})
       return uploads.upload(files)
     },
   }
@@ -231,6 +232,10 @@ function ComposerForm({ initialDetail, onCreated }: { initialDetail: PostDetail 
   }
 
   const save = useMutation({
+    // The first save fixes the brand, also one that only followed the top of the page.
+    onMutate: ({ snapshot, base }: SaveVars) => {
+      if (!base) patch({ brandId: snapshot.brandId })
+    },
     mutationFn: async ({ snapshot, base, lockOverride }: SaveVars) => {
       if (!base) {
         const created = await contentApi.posts.create(workspaceId, buildContentInput(snapshot, { accounts, timeZone, mode: 'create' }))
@@ -530,13 +535,13 @@ function ComposerForm({ initialDetail, onCreated }: { initialDetail: PostDetail 
         <fieldset ref={formRef} disabled={readOnly || held} className="min-w-0 space-y-6">
           <legend className="sr-only">{dict.composer.title}</legend>
           <Section title={dict.composer.sections.setup}>
-            <Field label={dict.composer.brand} error={fieldError('brandId') ?? fieldError('brand_id')} hint={saved ? dict.composer.brandLocked : uploads.uploading ? dict.mediaPage.statuses.uploading : undefined} required>
+            <Field label={dict.composer.brand} error={fieldError('brandId') ?? fieldError('brand_id')} hint={saved || save.isPending ? dict.composer.brandLocked : uploads.uploading ? dict.mediaPage.statuses.uploading : undefined} required>
               {(props) => (
                 <NativeSelect
                   {...props}
                   className="w-full"
                   value={view.brandId}
-                  disabled={saved !== null || uploads.uploading}
+                  disabled={saved !== null || save.isPending || uploads.uploading}
                   onChange={(event) => patch({ brandId: event.target.value, accountIds: [], media: [], campaignId: '' })}
                 >
                   <NativeSelectOption value="">{dict.composer.validation.brandRequired}</NativeSelectOption>
@@ -577,7 +582,10 @@ function ComposerForm({ initialDetail, onCreated }: { initialDetail: PostDetail 
               brandId={view.brandId}
               uploader={uploader}
               media={view.media}
-              onChange={setMedia}
+              onChange={(updater) => {
+                chosenFor({})
+                setMedia(updater)
+              }}
               disabled={readOnly || held}
               canUpload={can('media.manage')}
               canBrowse={can('media.read')}
@@ -605,7 +613,7 @@ function ComposerForm({ initialDetail, onCreated }: { initialDetail: PostDetail 
                 matrix={capabilities.data?.matrix ?? null}
                 selected={view.accountIds}
                 onChange={(accountIds) => {
-                  patch({ accountIds })
+                  chosenFor({ accountIds })
                   // The choice answers the error above it.
                   setFieldErrors((current) => Object.fromEntries(Object.entries(current).filter(([key]) => !/^(accountIds|targets)(\.|$)/.test(key))))
                 }}
@@ -648,7 +656,7 @@ function ComposerForm({ initialDetail, onCreated }: { initialDetail: PostDetail 
             {/* Before the link: the campaign fills in the link's utm_campaign. */}
             <Field label={dict.composer.campaign} error={campaignGone && !readOnly ? dict.composer.campaignDeleted : fieldError('campaign_id')} optional>
               {(props) => (
-                <NativeSelect {...props} className="w-full" value={view.campaignId} onChange={(event) => patch({ campaignId: event.target.value })}>
+                <NativeSelect {...props} className="w-full" value={view.campaignId} onChange={(event) => chosenFor({ campaignId: event.target.value })}>
                   <NativeSelectOption value="">{dict.composer.noCampaign}</NativeSelectOption>
                   {/* Shown as chosen, so that another choice, also the empty one, is a change. */}
                   {view.campaignId && !campaigns.data?.some((campaign) => campaign.id === view.campaignId) ? (

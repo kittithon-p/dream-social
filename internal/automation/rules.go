@@ -167,7 +167,8 @@ func holds(c Condition, f Facts) bool {
 		case "after":
 			return day > c.Value
 		}
-		return strconv.Itoa(int(f.Now.Weekday())) == c.Value
+		weekday, err := strconv.Atoi(c.Value) // "01" is a valid value too
+		return err == nil && weekday == int(f.Now.Weekday())
 	case "time":
 		at, err := time.Parse("15:04", c.Value) // "9:30" is a valid value too
 		if err != nil {

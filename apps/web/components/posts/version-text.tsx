@@ -10,7 +10,7 @@ import { useI18n } from '@/components/providers/i18n-provider'
 import { postPreviewQuery } from '@/lib/api/content-hooks'
 import type { PostVersion, VersionMedia } from '@/lib/api/content-schemas'
 import { unreadable } from '@/lib/api/query-state'
-import { groupRendered, mediaDiffer, mediaOf } from '@/lib/composer/rendered'
+import { groupRendered, linkLeftOut, mediaDiffer, mediaOf } from '@/lib/composer/rendered'
 import { issueText } from '@/lib/i18n/server-text'
 
 import { ProviderMark } from './status-badge'
@@ -47,7 +47,11 @@ export function VersionText({ postId, versionId, version, issues = false }: { po
               ))}
             </ul>
             <Text caption={first.caption} firstComment={first.first_comment} />
-            {first.link_url && !first.caption.includes(first.link_url) ? <p className="text-xs break-all text-muted-foreground">{first.link_url}</p> : null}
+            {linkLeftOut(first, media) ? (
+              <p className="text-xs text-warning-subtle-foreground">{dict.composer.linkLeftOut}</p>
+            ) : first.link_url && !first.caption.includes(first.link_url) ? (
+              <p className="text-xs break-all text-muted-foreground">{first.link_url}</p>
+            ) : null}
             {apart ? <Pictures media={mediaOf(first, media)} /> : null}
             {issues
               ? first.issues.map((issue, index) => (

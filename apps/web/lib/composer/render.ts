@@ -14,6 +14,15 @@ export interface OverrideText {
 /** Providers whose API has no separate link field: the link is appended to the caption. */
 export const LINK_INLINE_PROVIDERS = new Set(['x', 'threads', 'bluesky', 'mastodon', 'line_oa', 'linkedin', 'youtube', 'mock'])
 
+/** Providers with a field for the link. Instagram and TikTok have neither, and a Facebook post with media takes none. */
+const LINK_FIELD_PROVIDERS = new Set(['facebook', 'pinterest', 'google_business'])
+
+/** Whether a link that was entered does not reach an account, so that nobody finds out only after publishing. */
+export function leavesLinkOut(provider: string, text: { caption: string; link: string }, hasMedia: boolean): boolean {
+  if (!text.link || text.caption.includes(text.link) || LINK_INLINE_PROVIDERS.has(provider)) return false
+  return !LINK_FIELD_PROVIDERS.has(provider) || (provider === 'facebook' && hasMedia)
+}
+
 const HASHTAG_PATTERN = /#[\p{L}\p{M}\p{N}_]+/gu
 
 /** NFC, LF line endings, trimmed. */

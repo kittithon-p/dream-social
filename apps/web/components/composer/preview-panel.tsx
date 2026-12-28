@@ -9,7 +9,7 @@ import type { ComposerIssue, LinkPreview, PostPreview, SocialAccount, VersionMed
 import { formatFor, providerLabel } from '@/lib/composer/capabilities'
 import { countCaption } from '@/lib/composer/counting'
 import type { ComposerState } from '@/lib/composer/payload'
-import { LINK_INLINE_PROVIDERS, renderForProvider } from '@/lib/composer/render'
+import { LINK_INLINE_PROVIDERS, leavesLinkOut, renderForProvider } from '@/lib/composer/render'
 import { cn } from '@/lib/utils'
 
 import { MediaThumb } from '../media/media-thumb'
@@ -83,7 +83,8 @@ export function PreviewPanel({
             const firstComment = exact && server ? server.first_comment : rendered.firstComment
             const own = savedMedia.filter((item) => item.target_social_account_id === account.id)
             const pictures = own.length > 0 ? own.map((item) => ({ id: item.media_asset_id, kind: item.kind, thumbnailUrl: null, url: item.url, altText: item.alt_text, name: '' })) : state.media.map((item) => ({ ...item, id: item.assetId }))
-            const showLinkCard = rendered.linkUrl && !LINK_INLINE_PROVIDERS.has(account.provider)
+            const leftOut = leavesLinkOut(account.provider, { caption, link: rendered.linkUrl }, pictures.length > 0)
+            const showLinkCard = rendered.linkUrl && !leftOut && !LINK_INLINE_PROVIDERS.has(account.provider)
             return (
               <li key={account.id} className={cn('mx-auto w-full', device === 'mobile' ? 'max-w-[22.5rem]' : 'max-w-none')}>
                 <article aria-label={`${providerLabel(account.provider)} · ${account.display_name}`} className="overflow-hidden rounded-xl border border-border bg-card shadow-none">
@@ -116,6 +117,7 @@ export function PreviewPanel({
                         ))}
                       </div>
                     ) : null}
+                    {leftOut ? <p className="text-xs text-warning-subtle-foreground">{dict.composer.linkLeftOut}</p> : null}
                     {showLinkCard ? <LinkPreviewCard preview={linkPreview} loading={false} error={null} compact={device === 'mobile'} /> : null}
                     {firstComment ? (
                       <div className="flex gap-2 rounded-md bg-muted/60 px-2.5 py-2 text-xs">

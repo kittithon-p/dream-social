@@ -52,8 +52,11 @@ export function SecurityTab() {
 
 function useSetUser() {
   const queryClient = useQueryClient()
-  return (patch: Partial<Me['user']>) =>
+  return async (patch: Partial<Me['user']>) => {
+    // An answer asked for before the change would put the old state back, and with it hide codes that are shown only once.
+    await queryClient.cancelQueries({ queryKey: queryKeys.me })
     queryClient.setQueryData<Me>(queryKeys.me, (previous) => (previous ? { ...previous, user: { ...previous.user, ...patch } } : previous))
+  }
 }
 
 function OtpInput(props: React.ComponentProps<typeof Input>) {
@@ -129,6 +132,12 @@ function TwoFactorCard() {
   const [codes, setCodes] = useState<string[] | null>(null)
   const [disableOpen, setDisableOpen] = useState(false)
   const [regenerateOpen, setRegenerateOpen] = useState(false)
+  // Turned off elsewhere: codes still on the page are worth nothing and must not be saved by anyone.
+  const [on, setOn] = useState(user.totp_enabled)
+  if (on !== user.totp_enabled) {
+    setOn(user.totp_enabled)
+    if (!user.totp_enabled) setCodes(null)
+  }
 
   const start = useMutation({
     gcTime: 0,
@@ -136,7 +145,7 @@ function TwoFactorCard() {
     mutationFn: api.me.setupTotp,
     onSuccess: setSetup,
     onError: (error) => {
-      if (isApiError(error) && error.code === 'totp_already_enabled') setUser({ totp_enabled: true })
+      if (isApiError(error) && error.code === 'totp_already_enabled') void setUser({ totp_enabled: true })
       toast.error(errorMessage(error, dict))
     },
   })
@@ -167,7 +176,7 @@ function TwoFactorCard() {
           onCancel={() => setSetup(null)}
           onEnabled={(recovery) => {
             setSetup(null)
-            setUser({ totp_enabled: true })
+            void setUser({ totp_enabled: true })
             setCodes(recovery)
           }}
         />
@@ -196,7 +205,7 @@ function TwoFactorCard() {
             <DisableForm
               onDone={() => {
                 setDisableOpen(false)
-                setUser({ totp_enabled: false })
+                void setUser({ totp_enabled: false })
               }}
             />
           ) : null}

@@ -15,6 +15,8 @@ import (
 // owned by the person who set the series up, so that the approval rules treat it as theirs. authorType is who wrote
 // the source version (an AI-written text stays AI-written). The approval of the source is never copied. asSeen is false
 // when the campaign or the expiry of the source changed after that version: the copy then says something nobody has read.
+// An account disconnected since does not count as such a change: the others get exactly what was read, as with a single
+// post that is already scheduled (ADR-022).
 func CopyForOccurrence(ctx context.Context, q *store.Queries, src store.Post, v store.PostVersion, creator uuid.UUID) (post store.Post, nv store.PostVersion, c compose.Content, asSeen bool, err error) {
 	if c, err = compose.LoadVersion(ctx, q, src, v); err != nil {
 		return post, nv, c, false, err
@@ -22,6 +24,9 @@ func CopyForOccurrence(ctx context.Context, q *store.Queries, src store.Post, v 
 	asSeen = bytes.Equal(c.Hash(), v.ContentHash)
 	// Accounts disconnected since then are left out; media must still be usable.
 	c.Targets = slices.DeleteFunc(c.Targets, func(t compose.Target) bool { return t.AccountStatus == "disabled" })
+	c.Media = slices.DeleteFunc(c.Media, func(m compose.Media) bool {
+		return m.TargetAccountID != nil && !slices.ContainsFunc(c.Targets, func(t compose.Target) bool { return t.SocialAccountID == *m.TargetAccountID })
+	})
 	if err := resolveSaved(ctx, q, src.WorkspaceID, src.BrandID, &c); err != nil {
 		return post, nv, c, false, err
 	}

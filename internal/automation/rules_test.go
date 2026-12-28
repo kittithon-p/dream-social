@@ -20,6 +20,8 @@ func TestConditions(t *testing.T) {
 		"platform":        {Condition{Field: "platform", Op: "is_not", Value: "line"}, true},
 		"date":            {Condition{Field: "date", Op: "after", Value: "2027-01-01"}, true},
 		"weekday":         {Condition{Field: "date", Op: "weekday_is", Value: "1"}, true},
+		"weekday, 01":     {Condition{Field: "date", Op: "weekday_is", Value: "01"}, true},
+		"another weekday": {Condition{Field: "date", Op: "weekday_is", Value: "02"}, false},
 		"time":            {Condition{Field: "time", Op: "before", Value: "10:00"}, false},
 		"time, one digit": {Condition{Field: "time", Op: "before", Value: "9:30"}, false},
 		"time after":      {Condition{Field: "time", Op: "after", Value: "9:30"}, true},
