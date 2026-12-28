@@ -220,7 +220,7 @@
       "captionRequired": "キャプションを入力するか、メディアを1件以上添付してください"
     },
     "awaitingApproval": "レビュー担当者を待っています。承認されると予約や公開ができます。",
-    "mayPublish": "この投稿は承認なしで公開または予約できます。"
+    "mayPublish": "この投稿は承認なしで公開できます。"
   },
   "scheduleDialog": {
     "title": "投稿を予約",

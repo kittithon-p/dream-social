@@ -220,7 +220,7 @@
       "captionRequired": "Viết chú thích hoặc đính kèm ít nhất một phương tiện"
     },
     "awaitingApproval": "Đang chờ người duyệt. Bạn có thể lên lịch hoặc đăng sau khi bài được duyệt.",
-    "mayPublish": "Bạn có thể đăng hoặc lên lịch bài này mà không cần duyệt."
+    "mayPublish": "Bạn có thể đăng bài này mà không cần duyệt."
   },
   "scheduleDialog": {
     "title": "Lên lịch đăng",

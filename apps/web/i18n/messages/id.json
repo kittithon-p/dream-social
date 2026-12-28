@@ -220,7 +220,7 @@
       "captionRequired": "Tulis keterangan atau lampirkan minimal satu media"
     },
     "awaitingApproval": "Menunggu peninjau. Anda bisa menjadwalkan atau menerbitkan setelah disetujui.",
-    "mayPublish": "Anda dapat menerbitkan atau menjadwalkan postingan ini tanpa persetujuan."
+    "mayPublish": "Anda dapat menerbitkan postingan ini tanpa persetujuan."
   },
   "scheduleDialog": {
     "title": "Jadwalkan postingan",

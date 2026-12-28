@@ -220,7 +220,7 @@
       "captionRequired": "Écrivez une légende ou joignez au moins un fichier"
     },
     "awaitingApproval": "En attente d’un relecteur. Vous pourrez programmer ou publier une fois la publication approuvée.",
-    "mayPublish": "Vous pouvez publier ou programmer cette publication sans approbation."
+    "mayPublish": "Vous pouvez publier cette publication sans approbation."
   },
   "scheduleDialog": {
     "title": "Programmer la publication",

@@ -220,7 +220,7 @@
       "captionRequired": "Schreiben Sie einen Text oder hängen Sie mindestens eine Datei an"
     },
     "awaitingApproval": "Wartet auf eine Prüfung. Nach der Freigabe können Sie planen oder veröffentlichen.",
-    "mayPublish": "Sie können diesen Beitrag ohne Freigabe veröffentlichen oder planen."
+    "mayPublish": "Sie können diesen Beitrag ohne Freigabe veröffentlichen."
   },
   "scheduleDialog": {
     "title": "Beitrag planen",

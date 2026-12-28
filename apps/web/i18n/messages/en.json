@@ -220,7 +220,7 @@
       "captionRequired": "Write a caption or attach at least one media item"
     },
     "awaitingApproval": "Waiting for a reviewer. You can schedule or publish once it is approved.",
-    "mayPublish": "You can publish or schedule this post without an approval."
+    "mayPublish": "You can publish this post without an approval."
   },
   "scheduleDialog": {
     "title": "Schedule post",

@@ -220,7 +220,7 @@
       "captionRequired": "请撰写文案或至少添加一个媒体文件"
     },
     "awaitingApproval": "等待审核人处理。审核通过后即可定时或发布。",
-    "mayPublish": "您可以直接发布或定时发布这条帖子，无需审批。"
+    "mayPublish": "您可以直接发布这条帖子，无需审批。"
   },
   "scheduleDialog": {
     "title": "定时发布",

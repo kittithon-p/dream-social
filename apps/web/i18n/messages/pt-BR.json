@@ -220,7 +220,7 @@
       "captionRequired": "Escreva uma legenda ou anexe pelo menos um arquivo"
     },
     "awaitingApproval": "Aguardando um revisor. Você poderá agendar ou publicar depois da aprovação.",
-    "mayPublish": "Você pode publicar ou agendar esta publicação sem aprovação."
+    "mayPublish": "Você pode publicar esta publicação sem aprovação."
   },
   "scheduleDialog": {
     "title": "Agendar publicação",

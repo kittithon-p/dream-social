@@ -37,6 +37,7 @@ function Preferences({ saved }: { saved: NotificationPreferences }) {
   const queryClient = useQueryClient()
   const id = useId()
   const [edits, setEdits] = useState<PreferenceEdits>(NO_EDITS)
+  const [laidOver, setLaidOver] = useState(saved)
   const { kinds, digest, changed } = editedPreferences(saved, edits)
   const names = dict.noticeKinds as Record<string, { title: string; hint: string }>
   const save = useMutation({
@@ -53,6 +54,11 @@ function Preferences({ saved }: { saved: NotificationPreferences }) {
       setEdits((current) => withoutPutBack(current, saved))
     },
   })
+  // A choice that somebody saved elsewhere too is no longer one of this page: kept, it would cover the next change made there.
+  if (saved !== laidOver && !save.isPending) {
+    setLaidOver(saved)
+    setEdits(withoutPutBack(edits, saved))
+  }
   // While a save is under way the saved copy is about to change: a choice put back then is a change of its own.
   const edit = (change: (current: PreferenceEdits) => PreferenceEdits) => setEdits((current) => (save.isPending ? change(current) : withoutPutBack(change(current), saved)))
   const set = (kind: string, patch: { in_app?: boolean; email?: EmailChoice }) => edit((current) => ({ ...current, kinds: { ...current.kinds, [kind]: { ...current.kinds[kind], ...patch } } }))

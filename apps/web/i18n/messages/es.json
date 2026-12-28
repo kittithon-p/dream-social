@@ -220,7 +220,7 @@
       "captionRequired": "Escribe un texto o adjunta al menos un archivo"
     },
     "awaitingApproval": "A la espera de revisión. Podrás programar o publicar cuando esté aprobada.",
-    "mayPublish": "Puedes publicar o programar esta publicación sin aprobación."
+    "mayPublish": "Puedes publicar esta publicación sin aprobación."
   },
   "scheduleDialog": {
     "title": "Programar publicación",
