@@ -40,6 +40,11 @@ export function addMonths(day: string, count: number): string {
   return within(target, day)
 }
 
+/** The value of a month field, YYYY-MM. */
+export function monthValue(year: number, month: number): string {
+  return `${String(year).padStart(4, '0')}-${String(month).padStart(2, '0')}`
+}
+
 /** The weeks of the month `day` is in, as ISO days; null before the first and after the last. */
 export function monthWeeks(day: string, firstDay: number): (string | null)[][] {
   const days = monthDays(Number(day.slice(0, 4)), Number(day.slice(5, 7)), firstDay).map((n) => (n === null ? null : `${day.slice(0, 8)}${String(n).padStart(2, '0')}`))

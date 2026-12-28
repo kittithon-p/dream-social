@@ -3,7 +3,7 @@ import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
 
 import registry from '@/i18n/registry.json'
-import { addDays, addMonths, dayForKey, fieldNames, formatFieldDate, monthWeeks } from '@/lib/date-field'
+import { addDays, addMonths, dayForKey, fieldNames, formatFieldDate, monthValue, monthWeeks } from '@/lib/date-field'
 import { formatClock, formatDateTime, formatPlainDate, formatPlainRange, weekdayHeads } from '@/lib/datetime'
 import { intlLocale, type AppLocale } from '@/lib/i18n'
 import { formatMessage } from '@/lib/i18n/message'
@@ -88,6 +88,7 @@ describe('the month in a date field', () => {
     expect(formatFieldDate('0001-02-03', 'en', 'date')).toBe('3 Feb 1')
     expect(monthWeeks('0004-02-01', 1).flat().filter(Boolean)).toHaveLength(29)
     expect(addDays('2026-12-31', 1)).toBe('2027-01-01')
+    expect([monthValue(2026, 1), monthValue(996, 12), monthValue(1, 2)]).toEqual(['2026-01', '0996-12', '0001-02'])
   })
 
   it('moves with the keys, the other way round in Arabic', () => {

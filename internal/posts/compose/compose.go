@@ -339,6 +339,13 @@ func sentOptions(t Target, caption string) map[string]any {
 	for k, v := range t.Options {
 		out[k] = v
 	}
+	// The adapters take RFC 3339 and unix seconds, and pass over anything else.
+	at, planned := adapterkit.OptTime(out, "scheduled_publish_time")
+	if planned {
+		out["scheduled_publish_time"] = at.Format(time.RFC3339)
+	} else {
+		delete(out, "scheduled_publish_time")
+	}
 	if t.Provider == social.YouTube {
 		if adapterkit.OptString(out, "title") == "" {
 			out["title"] = adapterkit.Title(caption, 100)
@@ -346,7 +353,7 @@ func sentOptions(t Target, caption string) map[string]any {
 		if adapterkit.OptString(out, "privacy_level") == "" {
 			out["privacy_level"] = "private"
 		}
-		if _, planned := adapterkit.OptTime(out, "scheduled_publish_time"); planned {
+		if planned {
 			out["privacy_level"] = "private" // YouTube makes it public at that time
 		}
 	}

@@ -202,6 +202,19 @@ func TestTheSettingsOfAnAccountAreShown(t *testing.T) {
 	if r := render(social.YouTube, given); r.Options["privacy_level"] != "private" || given["privacy_level"] != "public" {
 		t.Errorf("planned on youtube = %+v, given = %+v", r.Options, given)
 	}
+	// A time is shown however it was written; what no adapter can read is not sent, so nobody is told about it.
+	for _, c := range []struct{ given, want any }{
+		{"2027-01-15T15:00:00+07:00", "2027-01-15T08:00:00Z"}, {float64(1800000000), "2027-01-15T08:00:00Z"}, {"1800000000", "2027-01-15T08:00:00Z"},
+		{"soon", nil}, {"", nil}, {float64(0), nil}, {nil, nil},
+	} {
+		for _, provider := range []string{social.YouTube, social.Facebook, social.GoogleBusiness} {
+			r := render(provider, map[string]any{"privacy_level": "public", "scheduled_publish_time": c.given})
+			got, there := r.Options["scheduled_publish_time"]
+			if got != c.want || there != (c.want != nil) || (provider == social.YouTube && (r.Options["privacy_level"] == "private") != there) {
+				t.Errorf("%s at %v = %+v", provider, c.given, r.Options)
+			}
+		}
+	}
 }
 
 func TestTheLinkIsInTheTextOnce(t *testing.T) {

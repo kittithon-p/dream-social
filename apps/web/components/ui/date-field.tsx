@@ -10,7 +10,7 @@ import { Button } from '@/components/ui/button'
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { useFieldError } from '@/components/ui/use-field-error'
-import { addMonths, dayForKey, fieldNames, FIRST_YEAR, formatFieldDate, LAST_YEAR, monthWeeks } from '@/lib/date-field'
+import { addMonths, dayForKey, fieldNames, FIRST_YEAR, formatFieldDate, LAST_YEAR, monthValue, monthWeeks } from '@/lib/date-field'
 import { asHeading, weekdayHeads, zonedDateParts } from '@/lib/datetime'
 import { firstDayOfWeek } from '@/lib/i18n'
 import { cn } from '@/lib/utils'
@@ -254,7 +254,7 @@ export function MonthField({ value, onChange }: { value: string; onChange: (valu
   const today = isoToday(useViewerTimeZone())
   const names = useMemo(() => fieldNames(locale), [locale])
   const [year, month] = [Number(value.slice(0, 4)), Number(value.slice(5, 7))]
-  const set = (y: number, m: number) => onChange(`${y}-${String(m).padStart(2, '0')}`)
+  const set = (y: number, m: number) => onChange(monthValue(y, m))
   const lists = [
     <NativeSelect key="month" aria-label={names.word('month')} value={month} onChange={(event) => set(year, Number(event.target.value))}>
       {names.months.map((name, index) => (
