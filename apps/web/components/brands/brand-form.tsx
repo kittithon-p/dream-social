@@ -4,7 +4,7 @@ import { zodResolver } from '@hookform/resolvers/zod'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Loader2, Lock, X } from 'lucide-react'
 import { useRouter } from 'next/navigation'
-import { useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Controller, useForm, useWatch, type Control, type FieldPath } from 'react-hook-form'
 import { toast } from 'sonner'
 
@@ -21,6 +21,7 @@ import { api } from '@/lib/api/endpoints'
 import { queryKeys } from '@/lib/api/query-keys'
 import type { Brand } from '@/lib/api/schemas'
 import { applyFieldErrors, errorMessage } from '@/lib/errors'
+import { resetKeepingTyped } from '@/lib/forms/keep-typed'
 import {
   BRAND_FORM_FIELDS,
   brandFormToInput,
@@ -132,6 +133,15 @@ export function BrandForm({ mode, brand, workspaceId, workspaceTimezone, readOnl
     defaultValues: brand ? brandToFormValues(brand) : defaultBrandValues(workspaceTimezone, locale),
     disabled: readOnly,
   })
+  // The brand can change under the form, by a save here or by somebody else: fields nobody touched follow it, typed ones stay.
+  const known = useRef(brand ? { at: brand.updated_at, values: brandToFormValues(brand) } : null)
+  useEffect(() => {
+    if (!brand || !known.current || known.current.at === brand.updated_at) return
+    const values = brandToFormValues(brand)
+    if (readOnly) form.reset(values)
+    else resetKeepingTyped(form, known.current.values, values)
+    known.current = { at: brand.updated_at, values }
+  }, [brand, form, readOnly])
   const { errors, isDirty } = form.formState
   const err = (path: BrandPath) => getError(errors as Record<string, unknown>, path)
   const approvalMode = useWatch({ control: form.control, name: 'approval_policy.mode' })
@@ -142,11 +152,16 @@ export function BrandForm({ mode, brand, workspaceId, workspaceTimezone, readOnl
   // Archiving holds everything scheduled: say so before it is saved.
   const archiving = useWatch({ control: form.control, name: 'status' }) === 'archived' && brand?.status !== 'archived'
   const mutation = useMutation({
-    mutationFn: (values: BrandFormOutput) =>
+    mutationFn: ({ values }: { values: BrandFormOutput; typed: BrandFormValues }) =>
       mode === 'create'
         ? api.brands.create(workspaceId, brandFormToInput(values, 'create'))
         : api.brands.update(workspaceId, brand?.id ?? '', brandFormToInput(values, 'edit')),
-    onSuccess: async (saved) => {
+    onSuccess: async (saved, { typed }) => {
+      if (mode === 'edit') {
+        const values = brandToFormValues(saved)
+        resetKeepingTyped(form, typed, values)
+        known.current = { at: saved.updated_at, values }
+      }
       queryClient.setQueryData(queryKeys.brand(workspaceId, saved.id), saved)
       // The list refreshes on its own: waiting for it would leave a slow connection with no sign that the brand exists.
       void queryClient.invalidateQueries({ queryKey: queryKeys.brands(workspaceId) })
@@ -155,7 +170,6 @@ export function BrandForm({ mode, brand, workspaceId, workspaceTimezone, readOnl
         if (!left.current) router.replace(`/brands/${saved.id}`)
       } else {
         toast.success(t(dict.brands.updated, { name: saved.name }))
-        form.reset(brandToFormValues(saved))
       }
     },
     onError: (error) => {
@@ -177,7 +191,8 @@ export function BrandForm({ mode, brand, workspaceId, workspaceTimezone, readOnl
       noValidate
       onSubmit={form.handleSubmit((values) => {
         setFormError(null)
-        mutation.mutate(values)
+        // A copy: the lists and groups of the form are changed in place.
+        mutation.mutate({ values, typed: structuredClone(form.getValues()) })
       })}
       className="space-y-2"
     >

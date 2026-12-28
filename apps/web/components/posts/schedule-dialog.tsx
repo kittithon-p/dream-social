@@ -1,6 +1,6 @@
 'use client'
 
-import { useMutation } from '@tanstack/react-query'
+import { useMutation, useQuery } from '@tanstack/react-query'
 import { Loader2, X } from 'lucide-react'
 import { useId, useState } from 'react'
 import { toast } from 'sonner'
@@ -15,7 +15,8 @@ import { DateField, TimeField } from '@/components/ui/date-field'
 import { Label } from '@/components/ui/label'
 import { isApiError } from '@/lib/api/client'
 import { contentApi } from '@/lib/api/content-endpoints'
-import type { ScheduleResponse } from '@/lib/api/content-schemas'
+import { postPreviewQuery } from '@/lib/api/content-hooks'
+import type { PostVersion, ScheduleResponse } from '@/lib/api/content-schemas'
 import { contentIssues, isVersionConflict, ruleViolations, type ContentIssue, type RuleViolation } from '@/lib/composer/errors'
 import { buildSchedulePayload, defaultScheduleSlot, utcToZonedLocal, type ScheduleMode } from '@/lib/composer/schedule'
 import { formatDateTime } from '@/lib/datetime'
@@ -24,6 +25,7 @@ import { cn } from '@/lib/utils'
 
 import { ContentIssueList, RuleViolationList } from './rule-violations'
 import { useInvalidateContent } from './use-content-invalidate'
+import { VersionText } from './version-text'
 
 export interface ScheduleDialogProps {
   open: boolean
@@ -33,6 +35,8 @@ export interface ScheduleDialogProps {
   versionId?: string | null
   /** Shown above the form, for example that a reviewer has not decided yet. */
   notice?: string | null
+  /** Nobody has approved this version: what it sends to each account is shown, and has to be there, before it gets a time. */
+  read?: PostVersion
   /** target id → account name, to label rule violations. */
   accountNames: ReadonlyMap<string, string>
   reschedule?: boolean
@@ -63,7 +67,7 @@ function TimeZoneDescription({ render }: { render: (timezone: string) => string 
   return <DialogDescription>{render(timeZone)}</DialogDescription>
 }
 
-function ScheduleForm({ postId, versionId, notice, accountNames, initialAt, onOpenChange, onScheduled, onConflict }: ScheduleDialogProps) {
+function ScheduleForm({ postId, versionId, notice, read, accountNames, initialAt, onOpenChange, onScheduled, onConflict }: ScheduleDialogProps) {
   const { dict, t, locale } = useI18n()
   const { workspaceId } = useApp()
   const timeZone = useViewerTimeZone()
@@ -77,6 +81,9 @@ function ScheduleForm({ postId, versionId, notice, accountNames, initialAt, onOp
   const [violations, setViolations] = useState<RuleViolation[]>([])
   const [issues, setIssues] = useState<ContentIssue[]>([])
   const [serverError, setServerError] = useState<{ message: string } | null>(null)
+
+  const text = useQuery({ ...postPreviewQuery(workspaceId, postId, read?.id ?? 'none'), enabled: read !== undefined })
+  const unread = read !== undefined && text.data === undefined
 
   const preview = mode === 'at' ? buildSchedulePayload({ mode, date, time, timeZone }, new Date(0)) : null
   const utcPreview = preview?.ok && preview.payload.mode === 'at' ? preview.payload.at : null
@@ -123,6 +130,11 @@ function ScheduleForm({ postId, versionId, notice, accountNames, initialAt, onOp
   return (
     <form onSubmit={submit} className="space-y-4" noValidate>
       {notice ? <p className="rounded-md border border-warning/30 bg-warning-subtle px-3 py-2 text-sm text-warning-subtle-foreground">{notice}</p> : null}
+      {read ? (
+        <div className="max-h-56 overflow-y-auto">
+          <VersionText postId={postId} versionId={read.id} version={read} issues />
+        </div>
+      ) : null}
       <fieldset className="grid gap-2">
         <legend className="sr-only">{dict.scheduleDialog.title}</legend>
         {modes.map((option) => (
@@ -142,7 +154,7 @@ function ScheduleForm({ postId, versionId, notice, accountNames, initialAt, onOp
         ))}
       </fieldset>
       {mode === 'at' ? (
-        <div className="grid gap-3 sm:grid-cols-2">
+        <div className="grid items-start gap-3 sm:grid-cols-2">
           <div className="grid gap-1.5">
             <Label htmlFor={`${baseId}-date`}>{dict.scheduleDialog.date}</Label>
             <DateField id={`${baseId}-date`} value={date} onChange={setDate} required aria-invalid={inputError ? true : undefined} />
@@ -167,7 +179,7 @@ function ScheduleForm({ postId, versionId, notice, accountNames, initialAt, onOp
           <X aria-hidden />
           {dict.common.cancel}
         </Button>
-        <Button type="submit" disabled={mutation.isPending} aria-busy={mutation.isPending}>
+        <Button type="submit" disabled={mutation.isPending || unread} aria-busy={mutation.isPending}>
           {mutation.isPending ? <Loader2 className="animate-spin" aria-hidden /> : null}
           {mutation.isPending ? dict.scheduleDialog.confirming : dict.scheduleDialog.confirm}
         </Button>

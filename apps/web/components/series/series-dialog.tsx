@@ -159,11 +159,7 @@ function Body({ seriesId, onClose }: { seriesId: string; onClose: () => void }) 
         ready={shown.data !== undefined}
         destructive={false}
       >
-        {adopting ? (
-          <div className="max-h-[50vh] overflow-y-auto">
-            <VersionText postId={adopting.post.id} versionId={adopting.version.id} version={adopting.version} />
-          </div>
-        ) : null}
+        {adopting ? <VersionText postId={adopting.post.id} versionId={adopting.version.id} version={adopting.version} /> : null}
       </ConfirmDialog>
     </div>
   )

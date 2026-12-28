@@ -121,7 +121,7 @@ export function BrandDetail({ brandId }: { brandId: string }) {
       )}
       {data.status === 'active' ? <ConnectAccountStep brandId={brandId} /> : null}
       <BrandForm
-        key={data.updated_at}
+        key={data.id}
         mode="edit"
         brand={data}
         workspaceId={workspaceId}

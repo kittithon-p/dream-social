@@ -736,6 +736,41 @@ func TestApproveUsesThePreviewedContent(t *testing.T) {
 	s.fails("confirmation_mismatch", "approve_post", with(args, "idempotency_key", key(), "confirmation_token", dry.Meta.ConfirmationToken))
 }
 
+// An account may have a text of its own. Whoever confirms an approval or a publication sees that text, not only the main one.
+func TestThePreviewShowsWhatEachAccountGets(t *testing.T) {
+	f := newMCP(t)
+	token, _ := f.token(allScopes, nil)
+	s := f.connect(token, "")
+	body := with(f.content("outgoing"), "link_url", "https://example.com/news",
+		"targets", []map[string]any{{"social_account_id": f.account, "content_format": "feed", "caption": "Only for this account"}})
+	id := apitest.Data[struct {
+		Post posts.PostDTO `json:"post"`
+	}](f.owner.C.Do(http.MethodPost, apitest.WS(f.owner.WS, "/posts"), body).Expect(http.StatusCreated)).Post.ID.String()
+	f.owner.C.Do(http.MethodPost, apitest.WS(f.owner.WS, "/posts/"+id+"/submit"), nil).Expect(http.StatusOK)
+	for _, name := range []string{"approve_post", "reject_post", "publish_post"} {
+		args := map[string]any{"post_id": id, "dry_run": true}
+		if name == "reject_post" {
+			args["comment"] = "no"
+		}
+		dry := s.ok(name, args)
+		var got struct {
+			Outgoing struct {
+				Targets []struct {
+					Caption string `json:"caption"`
+					LinkURL string `json:"link_url"`
+				} `json:"targets"`
+			} `json:"outgoing"`
+		}
+		if err := json.Unmarshal(dry.Data, &got); err != nil {
+			t.Fatal(err)
+		}
+		if len(got.Outgoing.Targets) != 1 || !strings.HasPrefix(got.Outgoing.Targets[0].Caption, "Only for this account") ||
+			!strings.HasPrefix(got.Outgoing.Targets[0].LinkURL, "https://example.com/news") {
+			t.Errorf("%s: outgoing = %+v", name, got.Outgoing)
+		}
+	}
+}
+
 func TestRetryNeverCarriesAHumanDecision(t *testing.T) {
 	f := newMCP(t)
 	token, _ := f.token(allScopes, nil)

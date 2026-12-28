@@ -6,6 +6,7 @@ import { Loader2 } from 'lucide-react'
 import { useState } from 'react'
 import { Controller, useForm } from 'react-hook-form'
 import { toast } from 'sonner'
+import type { z } from 'zod'
 
 import { useApp } from '@/components/app/app-context'
 import { LanguagePicker } from '@/components/common/language-picker'
@@ -22,9 +23,12 @@ import { queryKeys } from '@/lib/api/query-keys'
 import { unreadable } from '@/lib/api/query-state'
 import type { Workspace, WorkspaceDetail } from '@/lib/api/schemas'
 import { applyFieldErrors, errorMessage } from '@/lib/errors'
+import { resetKeepingTyped } from '@/lib/forms/keep-typed'
 import { createWorkspaceSettingsSchema } from '@/lib/forms/schemas'
 
 import { SettingsCard } from './settings-card'
+
+type FormValues = z.input<ReturnType<typeof createWorkspaceSettingsSchema>>
 
 export function WorkspaceTab() {
   const { workspaceQuery } = useApp()
@@ -53,10 +57,10 @@ function WorkspaceForm({ workspace }: { workspace: Workspace }) {
     disabled: !canManage,
   })
   const mutation = useMutation({
-    mutationFn: (values: { name: string; timezone: string; locale: string; currency: string }) => api.workspaces.update(workspaceId, values),
-    onSuccess: async (updated) => {
+    mutationFn: ({ values }: { values: FormValues; typed: FormValues }) => api.workspaces.update(workspaceId, values),
+    onSuccess: async (updated, { typed }) => {
       queryClient.setQueryData<WorkspaceDetail>(queryKeys.workspace(workspaceId), (previous) => (previous ? { ...previous, workspace: updated } : previous))
-      form.reset({ name: updated.name, timezone: updated.timezone, locale: updated.locale, currency: updated.currency })
+      resetKeepingTyped(form, typed, { name: updated.name, timezone: updated.timezone, locale: updated.locale, currency: updated.currency })
       await queryClient.invalidateQueries({ queryKey: queryKeys.me })
       toast.success(dict.settings.workspace.saved)
     },
@@ -80,7 +84,7 @@ function WorkspaceForm({ workspace }: { workspace: Workspace }) {
           className="grid gap-5"
           onSubmit={form.handleSubmit((values) => {
             setFormError(null)
-            mutation.mutate(values)
+            mutation.mutate({ values, typed: form.getValues() })
           })}
         >
           <FormError message={formError} />

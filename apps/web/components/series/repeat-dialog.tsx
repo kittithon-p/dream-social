@@ -81,10 +81,11 @@ function RepeatForm({ postId, versionId, onClose, onCreated }: Props) {
   const fresh = preview !== null && JSON.stringify(preview.rule) === JSON.stringify(rule)
 
   const check = useMutation({
-    mutationFn: () => seriesApi.preview(workspaceId, postId, rule),
-    onSuccess: (data) => {
+    mutationFn: (asked: SeriesRule) => seriesApi.preview(workspaceId, postId, asked),
+    onSuccess: (data, asked) => {
       setError(null)
-      setPreview({ rule, data })
+      // The times belong to the rule that was sent; another one typed meanwhile has to be checked again.
+      setPreview({ rule: asked, data })
     },
     onError: (e) => setError(errorMessage(e, dict)),
   })
@@ -112,7 +113,7 @@ function RepeatForm({ postId, versionId, onClose, onCreated }: Props) {
       onSubmit={(event) => {
         event.preventDefault()
         if (fresh) create.mutate()
-        else check.mutate()
+        else check.mutate(rule)
       }}
     >
       <div className="grid gap-1.5">

@@ -7,6 +7,7 @@ import { issueText } from '@/lib/i18n/server-text'
 import { useI18n } from '@/components/providers/i18n-provider'
 import type { ComposerIssue, LinkPreview, PostPreview, SocialAccount } from '@/lib/api/content-schemas'
 import { formatFor, providerLabel } from '@/lib/composer/capabilities'
+import { countCaption } from '@/lib/composer/counting'
 import type { ComposerState } from '@/lib/composer/payload'
 import { LINK_INLINE_PROVIDERS, renderForProvider } from '@/lib/composer/render'
 import { cn } from '@/lib/utils'
@@ -23,6 +24,7 @@ export function PreviewPanel({
   accounts,
   campaignUtm,
   serverPreview,
+  exact,
   checking,
   linkPreview,
 }: {
@@ -30,6 +32,8 @@ export function PreviewPanel({
   accounts: SocialAccount[]
   campaignUtm: string
   serverPreview: PostPreview | undefined
+  /** The server's answer is about what is on the page now. It also knows the texts of a single account, which only the API can set. */
+  exact: boolean
   checking: boolean
   linkPreview: LinkPreview | null
 }) {
@@ -72,6 +76,8 @@ export function PreviewPanel({
             const format = formatFor(account.provider, state.contentKind)
             const rendered = renderForProvider(input, account.provider, format)
             const server = serverPreview?.targets.find((target) => target.social_account_id === account.id)
+            const caption = exact && server ? server.caption : rendered.caption
+            const firstComment = exact && server ? server.first_comment : rendered.firstComment
             const showLinkCard = rendered.linkUrl && !LINK_INLINE_PROVIDERS.has(account.provider)
             return (
               <li key={account.id} className={cn('mx-auto w-full', device === 'mobile' ? 'max-w-[22.5rem]' : 'max-w-none')}>
@@ -86,11 +92,11 @@ export function PreviewPanel({
                         <ProviderMark provider={account.provider} showLabel /> · {(dict.formats as Record<string, string>)[format] ?? format}
                       </p>
                     </div>
-                    <CharCounter provider={account.provider} chars={rendered.chars} />
+                    <CharCounter provider={account.provider} chars={exact && server ? countCaption(account.provider, format, server.caption) : rendered.chars} />
                   </header>
                   <div className={cn('space-y-3 px-3 py-3', device === 'desktop' && 'sm:px-4')}>
-                    {rendered.caption ? (
-                      <p className="text-sm leading-relaxed break-words whitespace-pre-wrap">{rendered.caption}</p>
+                    {caption ? (
+                      <p className="text-sm leading-relaxed break-words whitespace-pre-wrap">{caption}</p>
                     ) : (
                       <p className="text-sm text-muted-foreground italic">{dict.composer.previewNoText}</p>
                     )}
@@ -106,12 +112,12 @@ export function PreviewPanel({
                       </div>
                     ) : null}
                     {showLinkCard ? <LinkPreviewCard preview={linkPreview} loading={false} error={null} compact={device === 'mobile'} /> : null}
-                    {rendered.firstComment ? (
+                    {firstComment ? (
                       <div className="flex gap-2 rounded-md bg-muted/60 px-2.5 py-2 text-xs">
                         <MessageCircle className="mt-0.5 size-3.5 shrink-0 text-muted-foreground" aria-hidden />
                         <p className="whitespace-pre-wrap">
                           <span className="sr-only">{dict.composer.firstCommentPreview}: </span>
-                          {rendered.firstComment}
+                          {firstComment}
                         </p>
                       </div>
                     ) : null}

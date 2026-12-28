@@ -6,6 +6,7 @@ import { BadgeCheck, CircleAlert, Loader2 } from 'lucide-react'
 import { useState } from 'react'
 import { Controller, useForm } from 'react-hook-form'
 import { toast } from 'sonner'
+import type { z } from 'zod'
 
 import { useApp } from '@/components/app/app-context'
 import { LanguagePicker } from '@/components/common/language-picker'
@@ -20,9 +21,12 @@ import { queryKeys } from '@/lib/api/query-keys'
 import type { Me } from '@/lib/api/schemas'
 import { loadDictionary } from '@/lib/i18n/load'
 import { applyFieldErrors, errorMessage } from '@/lib/errors'
+import { resetKeepingTyped } from '@/lib/forms/keep-typed'
 import { createProfileSchema } from '@/lib/forms/schemas'
 
 import { SettingsCard } from './settings-card'
+
+type FormValues = z.input<ReturnType<typeof createProfileSchema>>
 
 export function ProfileTab() {
   const { dict } = useI18n()
@@ -37,10 +41,10 @@ export function ProfileTab() {
     resetOptions: { keepDirtyValues: true },
   })
   const mutation = useMutation({
-    mutationFn: api.me.update,
-    onSuccess: ({ user: updated }) => {
+    mutationFn: ({ values }: { values: Parameters<typeof api.me.update>[0]; typed: FormValues }) => api.me.update(values),
+    onSuccess: ({ user: updated }, { typed }) => {
       queryClient.setQueryData<Me>(queryKeys.me, (previous) => (previous ? { ...previous, user: updated } : previous))
-      form.reset({ display_name: updated.display_name, locale: updated.locale, timezone: updated.timezone })
+      resetKeepingTyped(form, typed, { display_name: updated.display_name, locale: updated.locale, timezone: updated.timezone })
       // The notification tab shows this time zone and may still be mounted.
       void queryClient.invalidateQueries({ predicate: (query) => query.queryKey[2] === 'notification-preferences' })
       void loadDictionary(updated.locale).then((next) => toast.success(next.settings.profile.saved))
@@ -59,7 +63,7 @@ export function ProfileTab() {
         className="grid max-w-xl gap-5"
         onSubmit={form.handleSubmit((values) => {
           setFormError(null)
-          mutation.mutate(values)
+          mutation.mutate({ values, typed: form.getValues() })
         })}
       >
         <FormError message={formError} />

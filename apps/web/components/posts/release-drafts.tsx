@@ -31,7 +31,7 @@ export function ReleaseDrafts({ drafts, confirmLabel, pending, onConfirm, onClos
       ready={ready}
       destructive={false}
     >
-      <ul className="max-h-[50vh] space-y-4 overflow-y-auto">
+      <ul className="space-y-4">
         {drafts.map(({ post, version }) => (
           <li key={post.id} className="space-y-2">
             <h3 dir="auto" className="text-sm font-semibold break-words">

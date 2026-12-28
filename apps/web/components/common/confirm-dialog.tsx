@@ -43,12 +43,13 @@ export function ConfirmDialog({
   const { dict } = useI18n()
   return (
     <AlertDialog open={open} onOpenChange={(next) => (pending ? undefined : onOpenChange(next))}>
-      <AlertDialogContent>
+      {/* A long text scrolls between the question and the buttons, which stay in reach on a short screen. */}
+      <AlertDialogContent className={children ? 'flex flex-col' : undefined}>
         <AlertDialogHeader>
           <AlertDialogTitle>{title}</AlertDialogTitle>
           <AlertDialogDescription>{description}</AlertDialogDescription>
         </AlertDialogHeader>
-        {children}
+        {children ? <div className="min-h-24 overflow-y-auto">{children}</div> : null}
         <AlertDialogFooter>
           <AlertDialogCancel disabled={pending}>{dict.common.cancel}</AlertDialogCancel>
           <Button type="button" variant={destructive ? 'destructive' : 'default'} onClick={onConfirm} disabled={pending || !ready} aria-busy={pending}>

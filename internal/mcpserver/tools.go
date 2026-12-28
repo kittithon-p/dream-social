@@ -171,6 +171,18 @@ func (s *Server) previewPost(ctx context.Context, g *grant, postID, action strin
 	if len(warnings) > 0 {
 		data["warnings"] = warnings
 	}
+	// An account can have a text, a first comment or a link of its own: whoever confirms has to see what goes out.
+	if p.Post.CurrentVersionID != nil && !slices.Contains([]string{"update_draft", "cancel_post"}, action) {
+		path, err := postPath(postID, "/preview")
+		if err != nil {
+			return previewed{}, err
+		}
+		res, err := s.invoke(ctx, g, http.MethodGet, path, query("version_id", p.Post.CurrentVersionID.String()), nil)
+		if err != nil {
+			return previewed{}, err
+		}
+		data["outgoing"] = res.Data
+	}
 	out := previewed{Data: data, State: state}
 	if p.Version != nil {
 		out.ContentHash = p.Version.ContentHash

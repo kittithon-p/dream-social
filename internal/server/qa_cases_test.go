@@ -226,15 +226,20 @@ func (r *qaRun) prepare(op qaOp, who *principal, ids map[string]string) func(*qa
 			ids["postID"] = ids["reviewPostID"]
 		}
 		hash := q.row("SELECT encode(content_hash, 'hex') FROM approval_requests WHERE post_id = $1 AND status = 'pending'", ids["reviewPostID"])
+		version := q.row("SELECT post_version_id FROM approval_requests WHERE post_id = $1 AND status = 'pending'", ids["reviewPostID"])
 		return func(req *qaReq) {
 			b := body(req)
 			if _, ok := b["content_hash"]; ok {
 				b["content_hash"] = hash
 			}
+			if _, ok := b["version_id"]; ok {
+				b["version_id"] = version
+			}
 		}
 	case "POST W/posts/{postID}/submit":
 		ids["postID"] = q.post(owner, ws, ids, unique("qa submit "))
-		return setBody(obj{"content_hash": q.row("SELECT encode(v.content_hash, 'hex') FROM posts p JOIN post_versions v ON v.id = p.current_version_id WHERE p.id = $1", ids["postID"])})
+		return setBody(obj{"content_hash": q.row("SELECT encode(v.content_hash, 'hex') FROM posts p JOIN post_versions v ON v.id = p.current_version_id WHERE p.id = $1", ids["postID"]),
+			"version_id": q.row("SELECT current_version_id FROM posts WHERE id = $1", ids["postID"])})
 	case "POST W/posts/{postID}/revoke", "POST W/posts/{postID}/publish-now", "POST W/posts/{postID}/schedule":
 		exec("UPDATE queue_pauses SET resumed_at = now() WHERE workspace_id = $1 AND resumed_at IS NULL", ws)
 		// An account of its own: the posting rules keep posts of one account apart.
