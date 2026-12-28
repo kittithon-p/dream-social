@@ -215,6 +215,14 @@ func (s *Service) SubmitVersion(ctx context.Context, q *store.Queries, post stor
 	for _, o := range opts {
 		o(&so)
 	}
+	if actor.APIKeyID != nil && !actor.IsAI {
+		// An ordinary key that submits or edits the text of an AI is no person who read it (as in MayPublishDirectly).
+		touched, err := q.PostTouchedByAI(ctx, store.PostTouchedByAIParams{WorkspaceID: post.WorkspaceID, PostID: post.ID})
+		if err != nil {
+			return Result{}, err
+		}
+		actor.IsAI = touched
+	}
 	a, err := s.assess(ctx, q, post, c, actor)
 	if err != nil {
 		return Result{}, err
@@ -521,14 +529,7 @@ func (s *Service) handleSubmit(w http.ResponseWriter, r *http.Request) error {
 		if compose.HasErrors(issues) {
 			return ValidationError(issues)
 		}
-		actor := ActorFrom(ctx)
-		if actor.APIKeyID != nil && !actor.IsAI {
-			// An ordinary key that submits the text of an AI is no person who read it (as in MayPublishDirectly).
-			if actor.IsAI, err = q.PostTouchedByAI(ctx, store.PostTouchedByAIParams{WorkspaceID: p.WorkspaceID, PostID: p.ID}); err != nil {
-				return err
-			}
-		}
-		res, err := s.SubmitVersion(ctx, q, p, v, c, actor, req.Comment)
+		res, err := s.SubmitVersion(ctx, q, p, v, c, ActorFrom(ctx), req.Comment)
 		if err != nil {
 			return err
 		}

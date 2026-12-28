@@ -49,6 +49,7 @@ function useVerify(next: string, onFailure: (message: string) => void) {
   const queryClient = useQueryClient()
   return useMutation({
     mutationFn: api.auth.verifyMfa,
+    gcTime: 0,
     meta: { skipAuthRedirect: true },
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: queryKeys.me })

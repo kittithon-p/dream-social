@@ -319,6 +319,18 @@ func TestAKeyDoesNotSubmitTheTextOfAnAIAsItsOwn(t *testing.T) {
 			t.Errorf("%s: approved = %v", tc.name, got.AutoApproved)
 		}
 	}
+	// An edit of a post that waits for a reviewer sends it again by itself, also when only the expiry changed.
+	for name, tc := range map[string]struct {
+		edits  *apitest.Client
+		status string
+	}{"key edits the AI's post": {key, "PENDING_REVIEW"}, "person edits the AI's post": {o.C, "APPROVED"}} {
+		p := pe.create(ai, o.WS, map[string]any{"brand_id": o.BrandA, "caption": name, "targets": []map[string]any{{"social_account_id": acct}}})
+		ai.Do("POST", postPath(o.WS, p.Post.ID, "/submit"), nil).Expect(200)
+		tc.edits.Do("PATCH", postPath(o.WS, p.Post.ID, ""), map[string]any{"lock_version": p.Post.LockVersion, "expires_at": time.Now().Add(96 * time.Hour).Format(time.RFC3339)}).Expect(200)
+		if got, _ := pe.status(p.Post.ID); got != tc.status {
+			t.Errorf("%s: status = %s", name, got)
+		}
+	}
 }
 
 // Going back to the version before ADR-022 must not turn a release into an approval nobody gave.

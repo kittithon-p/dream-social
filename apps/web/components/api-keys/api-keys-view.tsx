@@ -283,6 +283,7 @@ function CreateKeyForm({ onCreated, onClose }: { onCreated: (result: ApiKeyCreat
 
   const mutation = useMutation({
     mutationFn: (body: ApiKeyInput) => api.apiKeys.create(workspaceId, body),
+    gcTime: 0,
     onSuccess: async (result) => {
       await queryClient.invalidateQueries({ queryKey: queryKeys.apiKeys(workspaceId) })
       toast.success(t(dict.apiKeys.created, { name: result.api_key.name }))

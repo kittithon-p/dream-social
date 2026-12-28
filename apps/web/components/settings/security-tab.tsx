@@ -37,6 +37,8 @@ import { QrCode } from './qr-code'
 import { ConnectedAppsCard } from './connected-apps-card'
 import { SettingsCard } from './settings-card'
 
+// The tab stays mounted while others are open: every request here forgets its password, code or answer when it is done
+// (gcTime 0 and reset), so that nothing but what is on the page is kept.
 export function SecurityTab() {
   return (
     <div className="grid gap-6">
@@ -68,6 +70,8 @@ function PasswordCard() {
     defaultValues: { current_password: '', new_password: '', confirm: '' },
   })
   const mutation = useMutation({
+    gcTime: 0,
+    onSettled: (): void => mutation.reset(),
     mutationFn: (values: { current_password: string; new_password: string }) => api.me.changePassword(values),
     onSuccess: async () => {
       form.reset()
@@ -127,6 +131,8 @@ function TwoFactorCard() {
   const [regenerateOpen, setRegenerateOpen] = useState(false)
 
   const start = useMutation({
+    gcTime: 0,
+    onSettled: (): void => start.reset(),
     mutationFn: api.me.setupTotp,
     onSuccess: setSetup,
     onError: (error) => {
@@ -209,6 +215,8 @@ function EnableTotp({ setup, onCancel, onEnabled }: { setup: TotpSetup; onCancel
   const [formError, setFormError] = useState<string | null>(null)
   const form = useForm({ resolver: zodResolver(createOtpSchema(dict)), defaultValues: { code: '' } })
   const mutation = useMutation({
+    gcTime: 0,
+    onSettled: (): void => mutation.reset(),
     mutationFn: (code: string) => api.me.enableTotp({ code }),
     onSuccess: (result) => {
       toast.success(dict.settings.twoFactor.enabled)
@@ -326,6 +334,8 @@ function RegenerateForm({ onDone }: { onDone: (codes: string[]) => void }) {
   const [formError, setFormError] = useState<string | null>(null)
   const form = useForm({ resolver: zodResolver(createOtpSchema(dict)), defaultValues: { code: '' } })
   const mutation = useMutation({
+    gcTime: 0,
+    onSettled: (): void => mutation.reset(),
     mutationFn: (code: string) => api.me.regenerateRecoveryCodes({ code }),
     onSuccess: (result) => {
       toast.success(dict.settings.twoFactor.regenerated)
@@ -369,6 +379,8 @@ function DisableForm({ onDone }: { onDone: () => void }) {
   const [formError, setFormError] = useState<string | null>(null)
   const form = useForm({ resolver: zodResolver(createDisableTotpSchema(dict, user.has_password)), defaultValues: { password: '', code: '' } })
   const mutation = useMutation({
+    gcTime: 0,
+    onSettled: (): void => mutation.reset(),
     mutationFn: (values: { password: string; code: string }) =>
       api.me.disableTotp(user.has_password ? { code: values.code, password: values.password } : { code: values.code }),
     onSuccess: () => {

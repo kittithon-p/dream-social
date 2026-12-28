@@ -47,6 +47,7 @@ export function LoginForm() {
   const form = useForm({ resolver: zodResolver(createLoginSchema(dict)), defaultValues: { email: '', password: '' } })
   const mutation = useMutation({
     mutationFn: api.auth.login,
+    gcTime: 0,
     meta: { skipAuthRedirect: true },
     onSuccess: async (result) => {
       if (result.mfa_required) {

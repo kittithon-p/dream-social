@@ -84,6 +84,7 @@ function useAccept(token: string, onFieldError: (error: unknown) => boolean) {
   const [formError, setFormError] = useState<string | null>(null)
   const mutation = useMutation({
     mutationFn: (body: AcceptBody) => api.invitations.accept(body),
+    gcTime: 0,
     meta: { skipAuthRedirect: true },
     onMutate: () => setFormError(null),
     onSuccess: async (result, body) => {

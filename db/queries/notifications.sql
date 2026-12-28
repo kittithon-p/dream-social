@@ -14,7 +14,9 @@ UPDATE notifications SET read_at = now() WHERE 'in_app' = ANY(channels) AND work
 SELECT count(*) FROM notifications WHERE workspace_id = $1 AND user_id = $2 AND read_at IS NULL;
 
 -- name: MembersWithPermission :many
+-- A disabled or deleted user keeps the membership, but nothing happens in their name and nobody writes to them.
 SELECT DISTINCT m.user_id FROM workspace_members m JOIN role_permissions rp ON rp.role_id = m.role_id
+  JOIN users u ON u.id = m.user_id AND u.status = 'active' AND u.deleted_at IS NULL
 WHERE m.workspace_id = @workspace_id AND m.status = 'active' AND rp.permission_key = @permission_key
   AND (m.all_brands OR EXISTS (SELECT 1 FROM workspace_member_brands b WHERE b.member_id = m.id AND b.brand_id = @brand_id));
 

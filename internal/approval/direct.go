@@ -27,11 +27,21 @@ func MayPublishDirectly(ctx context.Context, q *store.Queries, post store.Post) 
 	if a == nil || p == nil || p.IsAIAgent || p.IsMCP() || !a.Has(rbac.PermPostsPublish) || a.WorkspaceID != post.WorkspaceID || !a.CanAccessBrand(post.BrandID) {
 		return false, nil
 	}
-	if p.IsSessionUser() {
+	ai, err := ActsForAI(ctx, q, post)
+	return err == nil && !ai, err
+}
+
+// ActsForAI reports whether what the caller does with the post counts as done by an AI: the caller is one, or an API key
+// passes on a post an AI wrote, edited or submitted, which no person looks at then.
+func ActsForAI(ctx context.Context, q *store.Queries, post store.Post) (bool, error) {
+	p := identity.PrincipalFrom(ctx)
+	if p == nil || p.IsSessionUser() {
+		return false, nil
+	}
+	if p.IsAIAgent || p.IsMCP() {
 		return true, nil
 	}
-	touched, err := q.PostTouchedByAI(ctx, store.PostTouchedByAIParams{WorkspaceID: post.WorkspaceID, PostID: post.ID})
-	return err == nil && !touched, err
+	return q.PostTouchedByAI(ctx, store.PostTouchedByAIParams{WorkspaceID: post.WorkspaceID, PostID: post.ID})
 }
 
 // CheckSeen refuses to go on when the version the caller looked at is no longer the current one, so that nobody publishes a

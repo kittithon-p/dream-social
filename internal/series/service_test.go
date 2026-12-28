@@ -306,12 +306,15 @@ func TestAnOrdinaryKeyDoesNotReleaseWhatAnAISetUp(t *testing.T) {
 			}
 			key := e.AsKey(o.WS, o.UserID, append([]string{"posts.publish"}, perms...), false)
 			key.Do("POST", apitest.WS(o.WS, "/posts/"+occ.String()+"/schedule"), map[string]any{"mode": "at", "at": time.Now().Add(48 * time.Hour).Format(time.RFC3339), "version_id": e.version(occ)}).ExpectErr(409, "approval_required")
-			if !aiWrites {
-				return
-			}
-			key.Do("POST", apitest.WS(o.WS, "/posts/"+occ.String()+"/series"), map[string]any{"kind": "dates", "dates": []string{day + " 15:00"}}).Expect(201)
-			if e.count("SELECT count(*) FROM post_occurrences WHERE state = 'waiting'") != 2 {
-				t.Fatal("the copy of a copy was approved by itself")
+			// The series is made from the copy, and the next one from the copy of the copy.
+			for i, at := range []string{" 15:00", " 20:00"} {
+				key.Do("POST", apitest.WS(o.WS, "/posts/"+occ.String()+"/series"), map[string]any{"kind": "dates", "dates": []string{day + at}}).Expect(201)
+				if e.count("SELECT count(*) FROM post_occurrences WHERE state = 'waiting'") != i+2 {
+					t.Fatalf("the copy at%s was approved by itself", at)
+				}
+				if err := e.Pool.QueryRow(context.Background(), "SELECT post_id FROM post_occurrences WHERE local_at = $1", day+at).Scan(&occ); err != nil {
+					t.Fatal(err)
+				}
 			}
 		})
 	}
@@ -412,6 +415,11 @@ func TestASeriesOfAPublisherNeedsNoApproval(t *testing.T) {
 			}
 			e.allow(role, writer...)
 		}, want: "waiting"},
+		"account disabled": {then: func(e *env, o apitest.Owner, _, _ uuid.UUID) {
+			if _, err := e.Pool.Exec(context.Background(), "UPDATE users SET status = 'disabled' WHERE email = 'publisher@example.com'"); err != nil {
+				e.T.Fatal(err)
+			}
+		}, want: "planned"},
 		"a writer changed what it says": {then: func(e *env, o apitest.Owner, id, post uuid.UUID) {
 			e.member(o, "writer", writer...).Do("POST", apitest.WS(o.WS, "/series/"+id.String()+"/update-content"), map[string]any{"version_id": e.version(post)}).Expect(200)
 		}, want: "waiting"},
@@ -448,6 +456,9 @@ func TestASeriesOfAPublisherNeedsNoApproval(t *testing.T) {
 			}
 			if n := e.count("SELECT count(*) FROM post_occurrences WHERE state = $1 AND local_at = $2", tc.want, far); n != 1 {
 				t.Fatalf("the second copy is not %s", tc.want)
+			}
+			if n := e.count("SELECT count(*) FROM post_series WHERE pause_reason = 'creator_lost_access'"); (n == 1) != (tc.want == "planned") {
+				t.Fatalf("paused series: %d", n)
 			}
 			if n := e.count("SELECT count(*) FROM post_media WHERE alt_text <> ''"); n != 0 {
 				t.Fatal("a copy has a description that the source does not have")

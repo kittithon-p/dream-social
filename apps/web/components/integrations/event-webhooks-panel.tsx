@@ -89,6 +89,7 @@ function HookForm({ onDone, onSecret }: { onDone: () => void; onSecret: (hook: E
   const [brandId, setBrandId] = useState(selectedBrand?.id ?? (everyBrand ? '' : (active[0]?.id ?? '')))
   const [events, setEvents] = useState<string[]>(['post.published', 'post.failed'])
   const create = useMutation({
+    gcTime: 0,
     mutationFn: () => eventWebhooksApi.create(workspaceId, { brand_id: brandId || null, name: name.trim(), url: url.trim(), events }),
     onSuccess: async (hook) => {
       onDone()
@@ -214,6 +215,8 @@ function HookRow({ hook, onSecret }: { hook: EventWebhook; onSecret: (hook: Even
     onError,
   })
   const rotate = useMutation({
+    gcTime: 0,
+    onSettled: (): void => rotate.reset(), // the row stays: the new secret is not kept with it
     mutationFn: () => eventWebhooksApi.rotate(workspaceId, hook.id),
     onSuccess: async (result) => {
       setDialog(null)
