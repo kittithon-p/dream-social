@@ -329,6 +329,7 @@ export const versionMediaSchema = z.object({
   target_social_account_id: nullableString,
   position: z.number().int(),
   alt_text: text,
+  crop: jsonObject,
   kind: text,
   mime_type: text,
   status: text,

@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 
 import { resetKeepingTyped } from '@/lib/forms/keep-typed'
 
-type Values = { name: string; locale: string; hours: { from: string }[] }
+type Values = { name: string; locale: string; hours: { from: string }[]; rules?: { limit: number; duplicates: boolean; days: number[] } }
 const make = () => {
   const form = createFormControl<Values>({ defaultValues: { name: 'Old', locale: 'en', hours: [{ from: '09:00' }] } })
   // What useForm does on a page; without it the library answers with the default values.
@@ -32,5 +32,14 @@ describe('resetKeepingTyped', () => {
     resetKeepingTyped(form, sent, { ...sent, locale: 'th' })
     mount()
     expect(form.getValues()).toEqual({ name: 'Newer', locale: 'th', hours: [{ from: '10:00' }] })
+  })
+  it('keeps one typed field of a group and takes over what somebody else changed next to it', () => {
+    const { form, mount } = make()
+    form.setValue('rules', { limit: 5, duplicates: false, days: [1, 2] })
+    const sent = structuredClone(form.getValues())
+    form.setValue('rules.limit', 8)
+    resetKeepingTyped(form, sent, { ...sent, rules: { limit: 5, duplicates: true, days: [3] } })
+    mount()
+    expect(form.getValues('rules')).toEqual({ limit: 8, duplicates: true, days: [3] })
   })
 })

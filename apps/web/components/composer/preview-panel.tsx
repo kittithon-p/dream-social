@@ -5,7 +5,7 @@ import { useState } from 'react'
 
 import { issueText } from '@/lib/i18n/server-text'
 import { useI18n } from '@/components/providers/i18n-provider'
-import type { ComposerIssue, LinkPreview, PostPreview, SocialAccount } from '@/lib/api/content-schemas'
+import type { ComposerIssue, LinkPreview, PostPreview, SocialAccount, VersionMedia } from '@/lib/api/content-schemas'
 import { formatFor, providerLabel } from '@/lib/composer/capabilities'
 import { countCaption } from '@/lib/composer/counting'
 import type { ComposerState } from '@/lib/composer/payload'
@@ -23,6 +23,7 @@ export function PreviewPanel({
   state,
   accounts,
   campaignUtm,
+  savedMedia,
   serverPreview,
   exact,
   checking,
@@ -31,6 +32,8 @@ export function PreviewPanel({
   state: ComposerState
   accounts: SocialAccount[]
   campaignUtm: string
+  /** Pictures of the saved version. Some may belong to a single account, which only the API can set. */
+  savedMedia: readonly VersionMedia[]
   serverPreview: PostPreview | undefined
   /** The server's answer is about what is on the page now. It also knows the texts of a single account, which only the API can set. */
   exact: boolean
@@ -73,11 +76,13 @@ export function PreviewPanel({
       ) : (
         <ul className="space-y-4">
           {accounts.map((account) => {
-            const format = formatFor(account.provider, state.contentKind)
-            const rendered = renderForProvider(input, account.provider, format)
             const server = serverPreview?.targets.find((target) => target.social_account_id === account.id)
+            const format = (exact && server?.content_format) || formatFor(account.provider, state.contentKind)
+            const rendered = renderForProvider(input, account.provider, format)
             const caption = exact && server ? server.caption : rendered.caption
             const firstComment = exact && server ? server.first_comment : rendered.firstComment
+            const own = savedMedia.filter((item) => item.target_social_account_id === account.id)
+            const pictures = own.length > 0 ? own.map((item) => ({ id: item.media_asset_id, kind: item.kind, thumbnailUrl: null, url: item.url, altText: item.alt_text, name: '' })) : state.media.map((item) => ({ ...item, id: item.assetId }))
             const showLinkCard = rendered.linkUrl && !LINK_INLINE_PROVIDERS.has(account.provider)
             return (
               <li key={account.id} className={cn('mx-auto w-full', device === 'mobile' ? 'max-w-[22.5rem]' : 'max-w-none')}>
@@ -100,11 +105,11 @@ export function PreviewPanel({
                     ) : (
                       <p className="text-sm text-muted-foreground italic">{dict.composer.previewNoText}</p>
                     )}
-                    {state.media.length > 0 ? (
-                      <div className={cn('grid gap-1', state.media.length > 1 ? 'grid-cols-2' : 'grid-cols-1')}>
-                        {state.media.slice(0, 4).map((item) => (
+                    {pictures.length > 0 ? (
+                      <div className={cn('grid gap-1', pictures.length > 1 ? 'grid-cols-2' : 'grid-cols-1')}>
+                        {pictures.slice(0, 4).map((item) => (
                           <MediaThumb
-                            key={item.assetId}
+                            key={item.id}
                             asset={{ kind: item.kind === 'video' ? 'video' : 'image', thumbnail_url: item.thumbnailUrl, url: item.url, alt_text: item.altText, original_name: item.name, status: 'ready' }}
                             className={cn('w-full rounded', state.contentKind === 'reel' || state.contentKind === 'story' ? 'aspect-[9/16]' : 'aspect-[4/5]')}
                           />

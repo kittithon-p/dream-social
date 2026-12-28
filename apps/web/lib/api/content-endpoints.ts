@@ -67,6 +67,7 @@ export interface PostMediaInput {
   alt_text?: string
   target_social_account_id?: string | null
   position?: number
+  crop?: Record<string, unknown>
 }
 
 /** PostContentInput (internal/posts README). Omitted fields are unchanged on PATCH; brand_id is create-only. */

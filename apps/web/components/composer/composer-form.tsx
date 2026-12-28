@@ -188,7 +188,7 @@ function ComposerForm({ initialDetail, onCreated }: { initialDetail: PostDetail 
   const campaignUtm = saved && !edited ? saved.version.campaign_utm : (campaigns.data?.find((campaign) => campaign.id === view.campaignId)?.utm_campaign ?? '')
 
   // Server-side validation preview (authoritative counts + capability issues).
-  const previewBody = useMemo(() => buildContentInput(view, { accounts, timeZone, mode: 'create' }), [view, accounts, timeZone])
+  const previewBody = useMemo(() => buildContentInput(view, { accounts, timeZone, mode: 'create', base: saved }), [view, accounts, timeZone, saved])
   const debouncedPreviewBody = useDebouncedValue(JSON.stringify(previewBody), 900)
   // Unchanged content is checked as the version that goes out: a draft would be checked with the campaign of today.
   const asSaved = saved !== null && !edited
@@ -233,7 +233,7 @@ function ComposerForm({ initialDetail, onCreated }: { initialDetail: PostDetail 
       const updated = await contentApi.posts.update(
         workspaceId,
         base.post.id,
-        renamed ? { title: snapshot.title.trim(), lock_version: lockVersion } : buildContentInput(snapshot, { accounts: [...accounts, ...targetProviders(base.version)], timeZone, mode: 'update', lockVersion }),
+        renamed ? { title: snapshot.title.trim(), lock_version: lockVersion } : buildContentInput(snapshot, { accounts: [...accounts, ...targetProviders(base.version)], timeZone, mode: 'update', lockVersion, base, overwrite: lockOverride !== undefined }),
       )
       return { ...updated, created: false }
     },
@@ -677,6 +677,7 @@ function ComposerForm({ initialDetail, onCreated }: { initialDetail: PostDetail 
             state={view}
             accounts={selectedAccounts}
             campaignUtm={campaignUtm}
+            savedMedia={saved?.version.media ?? []}
             serverPreview={view.accountIds.length > 0 ? checked : undefined}
             exact={asSaved ? savedPreview.data !== undefined : serverPreview.isSuccess && !serverPreview.isPlaceholderData && debouncedPreviewBody === JSON.stringify(previewBody)}
             checking={asSaved ? savedPreview.isFetching : serverPreview.isFetching}

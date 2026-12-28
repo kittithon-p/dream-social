@@ -146,6 +146,8 @@ type mfx struct {
 	ai        aiStub
 	mu        sync.Mutex
 	offset    time.Duration
+	// meanwhile runs once, after a confirmation was checked and before the change it was given for.
+	meanwhile func()
 }
 
 func (f *mfx) exec(sql string, args ...any) {
@@ -204,7 +206,20 @@ func newMCPLimited(t *testing.T, limiter ratelimit.Limiter, guard ...*plans.Guar
 		r.Get("/media/{mediaID}", func(http.ResponseWriter, *http.Request) { panic("boom with details") })
 	}
 	s := mcpserver.New(mcpserver.Config{Pool: f.env.Pool, OAuth: oauthserver.New(f.env.Pool, oauthserver.Config{Issuer: srv.URL}, nil, nil), Keys: f.env.Keys, Plans: pg, Slots: scheduling.NewService(), Limiter: limiter, AI: f.authoring.ai, Integrations: f.authoring.integrations,
-		Mounts: []mcpserver.Routes{ps.Routes, ap.Routes, uploads, (&analytics.Reports{Pool: f.env.Pool}).Routes, f.authoring.automation.Routes,
+		Mounts: []mcpserver.Routes{func(r chi.Router) {
+			r.Group(func(r chi.Router) {
+				r.Use(func(next http.Handler) http.Handler {
+					return http.HandlerFunc(func(w http.ResponseWriter, req *http.Request) {
+						if fn := f.meanwhile; fn != nil && req.Method == http.MethodPost {
+							f.meanwhile = nil
+							fn()
+						}
+						next.ServeHTTP(w, req)
+					})
+				})
+				ps.Routes(r)
+			})
+		}, ap.Routes, uploads, (&analytics.Reports{Pool: f.env.Pool}).Routes, f.authoring.automation.Routes,
 			f.authoring.integrations.Routes, f.authoring.ai.Routes}, Version: "test", Now: func() time.Time {
 			f.mu.Lock()
 			defer f.mu.Unlock()
@@ -495,6 +510,35 @@ func TestConfirmationStaleAfterEdit(t *testing.T) {
 	dry := s.ok("approve_post", map[string]any{"post_id": id, "dry_run": true})
 	f.owner.C.Do(http.MethodPatch, apitest.WS(f.owner.WS, "/posts/"+id), map[string]any{"caption": "changed"}).Expect(http.StatusOK)
 	s.fails("confirmation_mismatch", "approve_post", map[string]any{"post_id": id, "idempotency_key": key(), "confirmation_token": dry.Meta.ConfirmationToken})
+}
+
+// Another version may be approved between the check of a confirmation and the change: only the previewed one goes out.
+func TestAConfirmationIsForTheVersionPreviewed(t *testing.T) {
+	f := newMCP(t)
+	token, _ := f.token(allScopes, nil)
+	s := f.connect(token, "")
+	id := f.humanPost("seen")
+	s.confirmed("approve_post", map[string]any{"post_id": id})
+	n := 0
+	replaced := func() {
+		n++
+		f.owner.C.Do(http.MethodPatch, apitest.WS(f.owner.WS, "/posts/"+id), map[string]any{"caption": "not seen " + strings.Repeat("x", n)}).Expect(http.StatusOK)
+		f.owner.C.Do(http.MethodPost, apitest.WS(f.owner.WS, "/posts/"+id+"/submit"), nil).Expect(http.StatusOK)
+		f.owner.C.Do(http.MethodPost, apitest.WS(f.owner.WS, "/posts/"+id+"/approve"), nil).Expect(http.StatusOK)
+	}
+	soon := map[string]any{"post_id": id, "mode": "at", "at": time.Now().Add(5 * time.Minute).Format(time.RFC3339)}
+	for _, c := range []struct {
+		tool string
+		args map[string]any
+	}{{"publish_post", map[string]any{"post_id": id}}, {"schedule_post", soon}, {"reschedule_post", soon}} {
+		dry := s.ok(c.tool, with(c.args, "dry_run", true))
+		f.meanwhile = replaced
+		s.fails("version_conflict", c.tool, with(c.args, "idempotency_key", key(), "confirmation_token", dry.Meta.ConfirmationToken))
+	}
+	if n != 3 || f.engine.count("publish") != 0 || f.engine.count("schedule") != 0 {
+		t.Fatalf("replaced %d times, calls = %v", n, f.engine.calls)
+	}
+	s.confirmed("publish_post", map[string]any{"post_id": id})
 }
 
 func TestScheduleConfirmationNearPublish(t *testing.T) {

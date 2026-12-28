@@ -172,6 +172,33 @@ describe('composer payload', () => {
     expect(body.lock_version).toBe(4)
   })
 
+  it('keeps what the page does not show when a saved post is edited', () => {
+    const raw = structuredClone(detail) as unknown as { post: Record<string, unknown>; version: Record<string, unknown> & { targets: Record<string, unknown>[]; media: Record<string, unknown>[] } }
+    // 01:30 comes twice on this night in New York; the page can only show it once, and without the seconds.
+    raw.post.expires_at = '2027-11-07T06:30:15Z'
+    raw.version.targets = [{ ...raw.version.targets[0], content_format: 'story' }, { ...raw.version.targets[0], id: 't2', social_account_id: 'a2', provider: 'instagram' }]
+    raw.version.media = [{ ...raw.version.media[0], crop: { ratio: '4:5' } }, { ...raw.version.media[0], media_asset_id: 'm2', target_social_account_id: 'a2', alt_text: 'own' }]
+    const base = postDetailSchema.parse(raw)
+    const options = { accounts: [{ id: 'a1', provider: 'facebook' }, { id: 'a2', provider: 'instagram' }], timeZone: 'America/New_York', mode: 'update' as const, lockVersion: 3, base }
+    const state = { ...stateFromDetail(base, 'America/New_York'), caption: 'New text' }
+    const own = { media_asset_id: 'm2', target_social_account_id: 'a2', alt_text: 'own', position: 0 }
+    const shared = { media_asset_id: 'm1', alt_text: 'โปสเตอร์', position: 0, crop: { ratio: '4:5' } }
+
+    const body = buildContentInput(state, options)
+    expect(body).not.toHaveProperty('media')
+    expect(body.expires_at).toBe('2027-11-07T06:30:15Z')
+    expect(body.targets?.map((target) => target.content_format)).toEqual(['story', 'feed'])
+    // A check of the text and an overwritten version need all of it.
+    expect(buildContentInput(state, { ...options, mode: 'create' }).media).toEqual([shared, own])
+    expect(buildContentInput(state, { ...options, overwrite: true }).media).toEqual([shared, own])
+    // Other shared pictures leave those of the account alone; without the account its pictures go too.
+    expect(buildContentInput({ ...state, media: [] }, options).media).toEqual([own])
+    expect(buildContentInput({ ...state, accountIds: ['a1'] }, options).media).toEqual([shared])
+    // Another kind of post starts with the usual format, and a new expiry is used as typed.
+    expect(buildContentInput({ ...state, contentKind: 'reel', expiresAt: '2027-11-08T10:00' }, options)).toMatchObject({ expires_at: '2027-11-08T15:00:00Z', targets: [{ content_format: 'reel' }, { content_format: 'reel' }] })
+    expect(buildContentInput({ ...state, expiresAt: '' }, options).expires_at).toBeNull()
+  })
+
   it('restores composer state from a post detail', () => {
     const state = stateFromDetail(postDetailSchema.parse(detail), 'Asia/Bangkok')
     expect(state).toMatchObject({ brandId: 'b1', caption: 'สวัสดี', accountIds: ['a1'], expiresAt: '2026-12-31T23:59' })

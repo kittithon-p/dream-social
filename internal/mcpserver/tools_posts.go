@@ -201,7 +201,11 @@ func (s *Server) registerPostTools() {
 				if err != nil {
 					return Result{}, err
 				}
-				return s.post(ctx, g, path, in.body())
+				body := in.body()
+				if id := verifiedVersion(ctx); id != "" {
+					body["version_id"] = id
+				}
+				return s.post(ctx, g, path, body)
 			},
 		}
 	}
@@ -324,6 +328,10 @@ func (s *Server) registerPostTools() {
 				path, err := postPath(in.PostID, suffix)
 				if err != nil {
 					return Result{}, err
+				}
+				// Exactly what was previewed goes out: the handler refuses when another version took its place.
+				if id := verifiedVersion(ctx); id != "" && sp.name == "publish_post" {
+					return s.post(ctx, g, path, map[string]string{"version_id": id})
 				}
 				return s.post(ctx, g, path, nil)
 			},

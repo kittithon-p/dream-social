@@ -1,11 +1,16 @@
 import type { FieldValues, Path, PathValue, UseFormReturn } from 'react-hook-form'
 
-/** After a save: the form takes over the saved values, and what was typed while the answer was on its way stays as a change. */
+const isGroup = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null && !Array.isArray(value)
+
+/** The fields typed since `sent`, each by itself: a group is looked into, a list counts as one value. */
+function typedFields(now: unknown, sent: unknown, path: string): [string, unknown][] {
+  if (isGroup(now) && isGroup(sent)) return Object.keys({ ...sent, ...now }).flatMap((key) => typedFields(now[key], sent[key], path ? `${path}.${key}` : key))
+  return JSON.stringify(now) === JSON.stringify(sent) ? [] : [[path, now]]
+}
+
+/** After a save or a refresh: the form takes over the saved values, and only what was typed since `sent` stays as a change. */
 export function resetKeepingTyped<Values extends FieldValues, Context, Output>(form: UseFormReturn<Values, Context, Output>, sent: Values, saved: Values) {
-  const now = form.getValues()
+  const typed = typedFields(form.getValues(), sent, '')
   form.reset(saved)
-  for (const key of Object.keys(saved) as Path<Values>[]) {
-    if (JSON.stringify(now[key]) === JSON.stringify(sent[key])) continue
-    form.setValue(key, now[key] as PathValue<Values, Path<Values>>, { shouldDirty: true })
-  }
+  for (const [path, value] of typed) form.setValue(path as Path<Values>, value as PathValue<Values, Path<Values>>, { shouldDirty: true })
 }

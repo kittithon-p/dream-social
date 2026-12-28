@@ -1,5 +1,5 @@
-import type { PostContentInput, PostTargetInput } from '@/lib/api/content-endpoints'
-import type { ContentKind, PostDetail, SocialAccount } from '@/lib/api/content-schemas'
+import type { PostContentInput, PostMediaInput, PostTargetInput } from '@/lib/api/content-endpoints'
+import type { ContentKind, PostDetail, SocialAccount, VersionMedia } from '@/lib/api/content-schemas'
 
 import { formatFor } from './capabilities'
 import { compactOverrides, normalizeHashtags, UTM_KEYS, type OverrideText, type Utm } from './render'
@@ -75,6 +75,34 @@ export interface BuildOptions {
   timeZone: string
   mode: 'create' | 'update'
   lockVersion?: number
+  /** The saved post the state comes from. It holds what the page does not show, such as pictures of a single account. */
+  base?: SavedContent | null
+  /** Somebody else's change is overwritten: also send what was not changed here. */
+  overwrite?: boolean
+}
+
+export type SavedContent = Pick<PostDetail, 'post' | 'version'>
+
+/** The shared pictures of the page and the pictures the API gave to a single account. */
+function mediaInput(state: ComposerState, saved: readonly VersionMedia[]): PostMediaInput[] {
+  const own = saved.filter((item) => item.target_social_account_id !== null && state.accountIds.includes(item.target_social_account_id))
+  return [
+    ...state.media.map((item, position) => ({
+      media_asset_id: item.assetId,
+      alt_text: item.altText.trim(),
+      position,
+      ...withCrop(saved.find((old) => old.target_social_account_id === null && old.media_asset_id === item.assetId)),
+    })),
+    ...own.map((item) => ({ media_asset_id: item.media_asset_id, target_social_account_id: item.target_social_account_id, alt_text: item.alt_text, position: item.position, ...withCrop(item) })),
+  ]
+}
+
+const withCrop = (item: VersionMedia | undefined) => (item && Object.keys(item.crop).length > 0 ? { crop: item.crop } : {})
+
+/** Whether a save would leave the pictures as they are. */
+function sameMedia(state: ComposerState, was: ComposerState, saved: readonly VersionMedia[]): boolean {
+  const list = (media: readonly ComposerMedia[]) => JSON.stringify(media.map((item) => [item.assetId, item.altText]))
+  return list(state.media) === list(was.media) && saved.every((item) => item.target_social_account_id === null || state.accountIds.includes(item.target_social_account_id))
 }
 
 /** The platforms of the saved destinations, for when the accounts themselves could not be read. */
@@ -84,11 +112,16 @@ export function targetProviders(version: PostDetail['version']): Pick<SocialAcco
 
 /** Builds the request body. Targets carry an explicit content_format (YouTube reels go out as Shorts). */
 export function buildContentInput(state: ComposerState, options: BuildOptions): PostContentInput {
+  const { base } = options
+  const was = base ? stateFromDetail(base, options.timeZone) : null
   const providerOf = new Map(options.accounts.map((account) => [account.id, account.provider]))
   const targets: PostTargetInput[] = state.accountIds.map((id) => {
     const provider = providerOf.get(id)
     const target: PostTargetInput = { social_account_id: id }
-    if (provider) target.content_format = formatFor(provider, state.contentKind)
+    // A format chosen through the API for one account stays while the kind of the post stays.
+    const format = was?.contentKind === state.contentKind ? base?.version.targets.find((old) => old.social_account_id === id)?.content_format : undefined
+    if (format && format !== formatFor('', state.contentKind)) target.content_format = format
+    else if (provider) target.content_format = formatFor(provider, state.contentKind)
     const own = state.targetOverrides[id]
     if (own?.caption) target.caption = own.caption
     if (own?.first_comment) target.first_comment = own.first_comment
@@ -106,13 +139,15 @@ export function buildContentInput(state: ComposerState, options: BuildOptions): 
     hashtags: normalizeHashtags(state.hashtags),
     platform_overrides: compactOverrides(state.overrides),
     targets,
-    media: state.media.map((item, position) => ({ media_asset_id: item.assetId, alt_text: item.altText.trim(), position })),
-    expires_at: state.expiresAt ? localDateTimeInputToUtc(state.expiresAt, options.timeZone) : null,
+    media: mediaInput(state, base?.version.media ?? []),
+    // The field shows minutes, and an hour that comes twice in autumn only once: an untouched expiry stays as it was saved.
+    expires_at: base && state.expiresAt === was?.expiresAt ? base.post.expires_at : localDateTimeInputToUtc(state.expiresAt, options.timeZone),
     campaign_id: state.campaignId || null,
   }
   if (state.changeNote.trim()) body.change_note = state.changeNote.trim()
   if (options.mode === 'create') body.brand_id = state.brandId
   if (options.mode === 'update' && options.lockVersion !== undefined) body.lock_version = options.lockVersion
+  if (options.mode === 'update' && base && was && !options.overwrite && sameMedia(state, was, base.version.media)) delete body.media
   return body
 }
 
@@ -122,7 +157,7 @@ export function campaignIsGone(campaignId: string, query: { isSuccess: boolean; 
 }
 
 /** Composer state of an existing post's current version. */
-export function stateFromDetail(detail: PostDetail, timeZone: string): ComposerState {
+export function stateFromDetail(detail: SavedContent, timeZone: string): ComposerState {
   const { post, version } = detail
   const targetOverrides: Record<string, OverrideText> = {}
   const targetOptions: Record<string, Record<string, unknown>> = {}
