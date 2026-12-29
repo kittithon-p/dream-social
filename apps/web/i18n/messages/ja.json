@@ -263,7 +263,8 @@
       "publicFrom": "{date} までは非公開で、その後は全員が動画を見られます。この日時は API で設定されました。",
       "removeTime": "この日時を削除",
       "paidNeedsReview": "このような投稿は非公開にできないため、TikTok がアプリを審査した後にのみ選べます。",
-      "audienceGone": "{account} ではこの公開範囲を選べなくなりました。投稿の公開範囲を選び直してください。"
+      "audienceGone": "{account} ではこの公開範囲を選べなくなりました。投稿の公開範囲を選び直してください。",
+      "unread": "{account} の設定をまだ受け取っていません。それまでは下書きとしてのみ保存できます。"
     },
     "overrideNone": "ここでは共通キャプションを送りません（API で設定）。文章を書くか、共通キャプションに戻してください。"
   },
@@ -1390,7 +1391,7 @@
       "aboveZero": "0より大きい値にしてください",
       "sheet": "Google スプレッドシートのアドレスまたは ID を入力してください",
       "version": "このプラットフォームのバージョンではありません",
-      "digits": "数字だけを使ってください",
+      "digits": "数字だけを 32 桁以内で入力してください",
       "noTimes": "このルールには今後の時刻がありません",
       "withinYear": "最終日は開始から 1 年以内にしてください",
       "maxDays": "期間は最大 {max} 日です",
@@ -2175,7 +2176,8 @@
     "duplicate_media": "このファイルはブランドのライブラリにある次のファイルと同じです：{name}",
     "privacy_level_required": "{account} の投稿を見られる人を選んでください。",
     "branded_content_private": "他者のブランドを宣伝する投稿は「自分のみ」にできません（{account}）。",
-    "commercial_content_unclear": "{account} の投稿が宣伝するのは自分のブランドか、他者のブランドか、両方かを選んでください。"
+    "commercial_content_unclear": "{account} の投稿が宣伝するのは自分のブランドか、他者のブランドか、両方かを選んでください。",
+    "video_title_invalid": "{account} の動画に 100 文字以内のタイトルを付けるか、タイトルの元になる本文を書いてください。"
   },
   "statusReasons": {
     "content_expired": "内容の有効期限が切れたため、公開しませんでした。",

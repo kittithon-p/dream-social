@@ -23,6 +23,7 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { automationApi, type Automation } from '@/lib/api/automation'
 import { unreadable } from '@/lib/api/query-state'
 import { errorMessage } from '@/lib/errors'
+import { useKeptTabs } from '@/lib/hooks/use-kept-tabs'
 
 import { RuleForm } from './rule-form'
 import { DryRunDialog, RunsDialog } from './run-dialogs'
@@ -33,14 +34,15 @@ export function AutomationView() {
   const { dict } = useI18n()
   const copy = dict.automationPage
   const { can } = useApp()
-  const tab = useSearchParams().get('tab') === 'webhooks' ? 'webhooks' : 'rules'
+  const [tab, setTab] = useState<'rules' | 'webhooks'>(useSearchParams().get('tab') === 'webhooks' ? 'webhooks' : 'rules')
+  const kept = useKeptTabs(tab)
   if (!can('automation.read')) return <ForbiddenState permission="automation.read" />
   return (
     <div className="space-y-6">
       <PageHeader title={copy.title} description={copy.subtitle} />
       <PlanNotice feature="automation" />
       {can('automation.manage') ? (
-        <Tabs defaultValue={tab}>
+        <Tabs value={tab} onValueChange={(next) => setTab(next === 'webhooks' ? 'webhooks' : 'rules')}>
           <TabsList>
             <TabsTrigger value="rules">{copy.tabs.rules}</TabsTrigger>
             <TabsTrigger value="webhooks">{copy.tabs.webhooks}</TabsTrigger>
@@ -48,7 +50,7 @@ export function AutomationView() {
           <TabsContent value="rules" className="pt-4">
             <Rules />
           </TabsContent>
-          <TabsContent value="webhooks" className="pt-4">
+          <TabsContent {...kept('webhooks')} className="pt-4 data-[state=inactive]:hidden">
             <WebhooksPanel />
           </TabsContent>
         </Tabs>

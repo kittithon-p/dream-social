@@ -34,7 +34,7 @@ export function WebhooksPanel() {
   const [brandId, setBrandId] = useState(brands.find((brand) => brand.id === asked)?.id ?? selectedBrand?.id ?? brands[0]?.id ?? '')
   const [name, setName] = useState('')
   const [url, setUrl] = useState('')
-  useUnsaved(Boolean(name.trim() || url.trim()))
+  useUnsaved(Boolean(name.trim() || url.trim()), '/automation')
   const [invalid, setInvalid] = useState<string | null>(null)
   const [secret, setSecret] = useState<string | null>(null)
   const [deleting, setDeleting] = useState<OutgoingWebhook | null>(null)

@@ -263,7 +263,8 @@
       "publicFrom": "Privado hasta el {date}; después, todos podrán ver el video. Esta hora se fijó a través de la API.",
       "removeTime": "Quitar esta hora",
       "paidNeedsReview": "Solo es posible cuando TikTok haya revisado la aplicación, porque una publicación así no puede ser privada.",
-      "audienceGone": "{account} ya no ofrece esta audiencia. Vuelve a elegir quién puede ver la publicación."
+      "audienceGone": "{account} ya no ofrece esta audiencia. Vuelve a elegir quién puede ver la publicación.",
+      "unread": "Todavía no han llegado los ajustes de {account}. Mientras tanto, la publicación solo se puede guardar como borrador."
     },
     "overrideNone": "Aquí no se envía el texto principal, así se configuró por la API. Escribe un texto o vuelve al texto principal."
   },
@@ -1390,7 +1391,7 @@
       "aboveZero": "Debe ser mayor que 0",
       "sheet": "Introduce la dirección o el ID de una hoja de Google",
       "version": "No es una versión de esta plataforma",
-      "digits": "Usa solo cifras",
+      "digits": "Usa solo cifras, 32 como máximo",
       "noTimes": "Ninguna hora de esta regla está en el futuro",
       "withinYear": "La última fecha debe estar dentro del año siguiente al inicio",
       "maxDays": "Elige un intervalo de {max} días como máximo",
@@ -2175,7 +2176,8 @@
     "duplicate_media": "Este archivo es igual a otro que ya está en la biblioteca de la marca: {name}",
     "privacy_level_required": "Elige quién puede ver la publicación de {account}.",
     "branded_content_private": "Una publicación para la marca de otra persona no puede ser visible solo para ti ({account}).",
-    "commercial_content_unclear": "Indica si la publicación de {account} promociona tu propia marca, la de otra persona o ambas."
+    "commercial_content_unclear": "Indica si la publicación de {account} promociona tu propia marca, la de otra persona o ambas.",
+    "video_title_invalid": "Pon al video de {account} un título de 100 caracteres como máximo, o escribe un texto del que tomarlo."
   },
   "statusReasons": {
     "content_expired": "El contenido ha caducado, así que no se publicó.",

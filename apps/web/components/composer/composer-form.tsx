@@ -1,6 +1,6 @@
 'use client'
 
-import { useIsMutating, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useIsMutating, useMutation, useQueries, useQuery } from '@tanstack/react-query'
 import { CalendarClock, Copy, Loader2, Plus, Save, Send, Zap } from 'lucide-react'
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
@@ -124,7 +124,6 @@ function ComposerForm({ initialDetail, onCreated }: { initialDetail: PostDetail 
   const router = useRouter()
   const left = useLeft()
   const invalidate = useInvalidateContent()
-  const queryClient = useQueryClient()
   const activeBrands = brands.filter((brand) => brand.status === 'active')
 
   const [state, setState] = useState<ComposerState>(() => {
@@ -222,6 +221,11 @@ function ComposerForm({ initialDetail, onCreated }: { initialDetail: PostDetail 
   })
   const checked = asSaved ? (savedPreview.data ?? serverPreview.data) : serverPreview.data
   const linkPreview = useLinkPreview(view.linkUrl)
+  // What TikTok offers each account now; the settings below the accounts show the same answers.
+  const tiktokAccounts = readOnly ? [] : selectedAccounts.filter((account) => account.provider === 'tiktok')
+  const creators = useQueries({ queries: tiktokAccounts.map((account) => tiktokCreatorQuery(workspaceId, account.id)) })
+  // Without it nobody sees who the post is for, so it goes no further than a draft.
+  const unseen = tiktokAccounts.find((_account, index) => creators[index]?.isPending || (creators[index] && unreadable(creators[index])))
   // Platforms without first comments. The saved destinations stand in for accounts that could not be read.
   const unread = (saved?.version.targets ?? []).filter((target) => view.accountIds.includes(target.social_account_id) && !accounts.some((account) => account.id === target.social_account_id))
   const chosenProviders = Array.from(new Set([...providers, ...unread.map((target) => target.provider)]))
@@ -262,7 +266,8 @@ function ComposerForm({ initialDetail, onCreated }: { initialDetail: PostDetail 
       return { ...updated, created: false }
     },
     onSuccess: async (result, vars) => {
-      setSaved({ post: result.post, version: result.version, signature: composerSignature(vars.snapshot), savedAt: new Date().toISOString(), note: vars.snapshot.changeNote.trim() })
+      // A new name alone makes no version, and the note belongs to one: it is still to be sent.
+      setSaved((previous) => ({ post: result.post, version: result.version, signature: composerSignature(vars.snapshot), savedAt: new Date().toISOString(), note: result.new_version ? vars.snapshot.changeNote.trim() : previous?.note }))
       // Autosave runs a moment after a refused submit: what it did not answer stays on the page.
       setFieldErrors((current) => (vars.silent ? unansweredProblems(current, vars.snapshot, dict, nothingToSend(vars.snapshot)) : {}))
       setConflict(null)
@@ -323,7 +328,7 @@ function ComposerForm({ initialDetail, onCreated }: { initialDetail: PostDetail 
     if (readOnly) return {}
     const offered = (account: SocialAccount) => {
       if (account.provider === 'youtube') return YOUTUBE_LEVELS
-      const creator = account.provider === 'tiktok' ? queryClient.getQueryData(tiktokCreatorQuery(workspaceId, account.id).queryKey) : undefined
+      const creator = creators[tiktokAccounts.indexOf(account)]?.data
       return creator?.reviewed ? creator.privacy_levels : null
     }
     const account = selectedAccounts.find((entry) => {
@@ -361,17 +366,17 @@ function ComposerForm({ initialDetail, onCreated }: { initialDetail: PostDetail 
           // The save has already said so when an approval or a scheduled time was given up.
           const told = result.approval_reset || result.requires_reschedule
           const sent = result.post.status === 'PENDING_REVIEW'
-          return { ...page, answered: result.post.status, message: autoApproved ? dict.composer.autoApproved : told ? null : sent ? dict.composer.submitted : savedText(result.post.status) }
+          return { ...page, noted: result.new_version, answered: result.post.status, message: autoApproved ? dict.composer.autoApproved : told ? null : sent ? dict.composer.submitted : savedText(result.post.status) }
         }
       }
       if (!page) throw new Error('missing post')
       const result = await contentApi.approvals.submit(workspaceId, page.post.id, page.version, view.changeNote.trim() || undefined)
-      return { ...page, answered: result.post_status, message: result.auto_approved ? dict.composer.autoApproved : dict.composer.submitted }
+      return { ...page, noted: true, answered: result.post_status, message: result.auto_approved ? dict.composer.autoApproved : dict.composer.submitted }
     },
-    onSuccess: async ({ post, version, message, answered }) => {
+    onSuccess: async ({ post, version, message, answered, noted }) => {
       setHeld(false)
       setActionError(null)
-      setSaved((previous) => (previous?.post.id === post.id ? { ...previous, note: view.changeNote.trim() } : previous))
+      if (noted) setSaved((previous) => (previous?.post.id === post.id ? { ...previous, note: view.changeNote.trim() } : previous))
       if (message) toast.success(message)
       await refreshAfter(post.id, version.id, answered)
       await invalidate()
@@ -491,6 +496,7 @@ function ComposerForm({ initialDetail, onCreated }: { initialDetail: PostDetail 
 
   // A post that goes on without its picture would lose its time or approval as soon as the picture arrives.
   const waitsForFile = uploader.uploading
+  const waits = waitsForFile || unseen !== undefined
   // A new title alone leaves an approved or scheduled post as it is: there is nothing to approve again.
   const submittable = saved === null || SUBMITTABLE_STATUSES.has(status) || givesUpApproval
   // Scheduling and publishing are greyed out until then, so the reason is there from the first moment.
@@ -506,7 +512,7 @@ function ComposerForm({ initialDetail, onCreated }: { initialDetail: PostDetail 
   }[waitsFor]
   const notice = mayPublish ? releaseNotice(saved?.post, dict.composer) : null
   // Why the buttons are grey, or that no approval is needed although the brand asks others for one.
-  const barText = (brandClosed ? dict.errors.codes.brand_inactive : null) || (waitsForFile ? dict.mediaPage.statuses.uploading : null) || waitingFor || (mayPublish && !cleared ? (notice ?? dict.composer.mayPublish) : null)
+  const barText = (brandClosed ? dict.errors.codes.brand_inactive : null) || (waitsForFile ? dict.mediaPage.statuses.uploading : null) || (unseen ? t(dict.composer.accountSettings.unread, { account: unseen.display_name }) : null) || waitingFor || (mayPublish && !cleared ? (notice ?? dict.composer.mayPublish) : null)
   const autosaveText = save.isPending
     ? dict.composer.autosave.saving
     : conflict
@@ -776,19 +782,19 @@ function ComposerForm({ initialDetail, onCreated }: { initialDetail: PostDetail 
             {save.isPending ? dict.composer.actions.saving : AUTOSAVE_STATUSES.has(status) ? dict.composer.actions.saveDraft : dict.common.saveChanges}
           </Button>
           {submittable ? (
-            <Button type="button" variant={schedulable ? 'outline' : 'default'} onClick={doSubmit} disabled={busy || waitsForFile || brandClosed} aria-busy={submit.isPending} aria-describedby={waitsForFile || brandClosed ? reasonId : undefined}>
+            <Button type="button" variant={schedulable ? 'outline' : 'default'} onClick={doSubmit} disabled={busy || waits || brandClosed} aria-busy={submit.isPending} aria-describedby={waits || brandClosed ? reasonId : undefined}>
               {submit.isPending ? <Loader2 className="animate-spin" aria-hidden /> : <Send aria-hidden />}
               {submit.isPending ? dict.composer.actions.submitting : dict.composer.actions.submit}
             </Button>
           ) : null}
           {can('posts.schedule') ? (
-            <Button type="button" onClick={doSchedule} disabled={busy || waitsForFile || !schedulable} aria-busy={goOn.isPending && goOn.variables === 'schedule'} aria-describedby={barText ? reasonId : undefined}>
+            <Button type="button" onClick={doSchedule} disabled={busy || waits || !schedulable} aria-busy={goOn.isPending && goOn.variables === 'schedule'} aria-describedby={barText ? reasonId : undefined}>
               {goOn.isPending && goOn.variables === 'schedule' ? <Loader2 className="animate-spin" aria-hidden /> : <CalendarClock aria-hidden />}
               {dict.composer.actions.schedule}
             </Button>
           ) : null}
           {mayPublish ? (
-            <Button type="button" variant="destructive" onClick={doPublish} disabled={busy || waitsForFile || !schedulable} aria-busy={goOn.isPending && goOn.variables === 'publish'} aria-describedby={barText ? reasonId : undefined}>
+            <Button type="button" variant="destructive" onClick={doPublish} disabled={busy || waits || !schedulable} aria-busy={goOn.isPending && goOn.variables === 'publish'} aria-describedby={barText ? reasonId : undefined}>
               {goOn.isPending && goOn.variables === 'publish' ? <Loader2 className="animate-spin" aria-hidden /> : <Zap aria-hidden />}
               {dict.composer.actions.publishNow}
             </Button>

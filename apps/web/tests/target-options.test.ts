@@ -5,13 +5,14 @@ import { audienceGone, isOn, plannedTime, withSetting } from '@/lib/composer/tar
 import { fieldText } from '@/lib/i18n/field-text'
 
 import { thDict } from './dicts'
+import { goSource } from './go-sources'
 
 describe('settings of one account', () => {
   it('reads a time from the API as the server does', () => {
-    const at = '2027-01-02T03:00:00.000Z'
-    for (const value of ['2027-01-02T10:00:00+07:00', '2027-01-02T03:00:00Z', 1798858800, '1798858800']) expect(plannedTime({ scheduled_publish_time: value })?.toISOString(), String(value)).toBe(at)
-    // The server ignores these, so the video follows the visibility.
-    for (const value of [undefined, null, '', 0, '0', '2027-01-02', 'tomorrow', true, {}]) expect(plannedTime({ scheduled_publish_time: value }), String(value)).toBeNull()
+    const cases = JSON.parse(goSource('internal/social/adapterkit/testdata/times.json')) as { value: unknown; at: string | null }[]
+    expect(cases.length).toBeGreaterThan(40)
+    for (const { value, at } of cases) expect(plannedTime({ scheduled_publish_time: value })?.toISOString() ?? null, JSON.stringify(value)).toBe(at)
+    expect(plannedTime({})).toBeNull()
   })
 
   it('reads a switch as the server does', () => {

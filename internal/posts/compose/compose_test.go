@@ -347,6 +347,42 @@ func TestTheLinkIsInTheTextOnce(t *testing.T) {
 	}
 }
 
+// YouTube refuses a video without a title for good, after the post was approved.
+func TestAVideoNeedsATitle(t *testing.T) {
+	video := []Media{{AssetID: uuid.New(), Kind: "video", Status: "ready", DurationMs: 9000, Width: 1080, Height: 1920}}
+	for name, c := range map[string]struct {
+		caption, link string
+		options       map[string]any
+		want          bool
+	}{
+		"neither text nor title":  {"", "", nil, true},
+		"title from the text":     {"Our new menu\nCome in", "", nil, false},
+		"title from the link":     {"", "https://example.com/menu", nil, false},
+		"title of its own":        {"", "", map[string]any{"title": "Menu"}, false},
+		"blank title of its own":  {"Our new menu", "", map[string]any{"title": "  "}, true},
+		"title that is too long":  {"Our new menu", "", map[string]any{"title": strings.Repeat("ก", 101)}, true},
+		"title as long as it may": {"Our new menu", "", map[string]any{"title": strings.Repeat("ก", 100)}, false},
+	} {
+		content := Content{Caption: c.caption, LinkURL: c.link, Media: video, Targets: []Target{{SocialAccountID: uuid.New(), Provider: social.YouTube, Format: social.FormatVideo,
+			AccountStatus: "active", AccountName: "Cafe", Options: c.options}}}
+		for _, strict := range []bool{false, true} {
+			_, issues := Check(content, "", strict)
+			found := false
+			for _, i := range issues {
+				if i.Code == "video_title_invalid" {
+					found = true
+					if (i.Severity == SeverityError) != strict {
+						t.Errorf("%s, strict %v: severity %s", name, strict, i.Severity)
+					}
+				}
+			}
+			if found != c.want {
+				t.Errorf("%s, strict %v: found %v", name, strict, found)
+			}
+		}
+	}
+}
+
 // TikTok refuses a post nobody chose an audience for, and paid content only its owner can see.
 func TestTikTokNeedsAnAudience(t *testing.T) {
 	video := []Media{{AssetID: uuid.New(), Kind: "video", Status: "ready", DurationMs: 9000, Width: 1080, Height: 1920}}

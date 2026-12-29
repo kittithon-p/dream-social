@@ -17,7 +17,7 @@ import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select'
 import { tiktokCreatorQuery } from '@/lib/api/content-hooks'
 import type { SocialAccount } from '@/lib/api/content-schemas'
 import { unreadable } from '@/lib/api/query-state'
-import { TIKTOK_SELF_ONLY, YOUTUBE_LEVELS, audienceGone, isOn, plannedTime, withSetting, type TargetOptions } from '@/lib/composer/target-options'
+import { TIKTOK_SELF_ONLY, YOUTUBE_LEVELS, audienceGone, isOn, optionText, plannedTime, withSetting, type TargetOptions } from '@/lib/composer/target-options'
 import { formatDateTime } from '@/lib/datetime'
 import { Rich } from '@/lib/i18n/rich'
 
@@ -43,7 +43,7 @@ export function AccountSettings({ account, options, hasVideo, timeZone, onChange
 function YouTube({ account, options, timeZone, onChange }: { account: SocialAccount; options: TargetOptions; timeZone: string; onChange: (options: TargetOptions) => void }) {
   const { dict, t, locale } = useI18n()
   const copy = dict.composer.accountSettings
-  const level = typeof options.privacy_level === 'string' && options.privacy_level ? options.privacy_level : 'private'
+  const level = optionText(options, 'privacy_level') || 'private'
   // YouTube keeps a video with such a time private until then and makes it public after that, whatever is chosen here.
   const publicFrom = plannedTime(options)
   const gone = audienceGone(options, YOUTUBE_LEVELS)
@@ -51,7 +51,7 @@ function YouTube({ account, options, timeZone, onChange }: { account: SocialAcco
   return (
     <>
       <Field label={copy.videoTitle} hint={copy.videoTitleHint} optional>
-        {(control) => <Input {...control} maxLength={100} value={String(options.title ?? '')} onChange={(event) => onChange(withSetting(options, 'title', event.target.value))} />}
+        {(control) => <Input {...control} maxLength={100} value={optionText(options, 'title')} onChange={(event) => onChange(withSetting(options, 'title', event.target.value))} />}
       </Field>
       {publicFrom && !gone ? (
         <div className="grid justify-items-start gap-2 text-sm">
@@ -97,7 +97,7 @@ function TikTok({ account, options, hasVideo, onChange }: { account: SocialAccou
   const branded = isOn(options.brand_content)
   const own = isOn(options.brand_organic)
   const commercial = isOn(options.commercial_content) || branded || own
-  const chosen = String(options.privacy_level ?? '')
+  const chosen = optionText(options, 'privacy_level')
   const allow = (name: string, label: string, disabled: boolean) => (
     <Choice label={label} hint={disabled ? copy.switchedOff : undefined} disabled={disabled} checked={!disabled && isOn(options[name])} onChange={(on) => set(name, on)} />
   )

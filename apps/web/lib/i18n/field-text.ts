@@ -82,7 +82,7 @@ known('templateRequired', 'template is required; AI rewriting is not available')
 known('aboveZero', 'must be more than 0')
 known('sheet', 'the address or id of a Google sheet')
 known('version', 'not a version of this platform')
-known('digits', 'digits, for Meta only')
+known('digits', 'at most 32 digits, for Meta only')
 known('noTimes', 'the rule gives no time in the future')
 known('withinYear', 'the last date is within a year of the start')
 

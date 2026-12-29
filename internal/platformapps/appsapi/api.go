@@ -288,7 +288,7 @@ func (req *saveRequest) check(family string) error {
 		"client_secret", "no spaces, at most 500 characters")
 	vr := versionRe[family]
 	v.Check(req.Version == "" || (vr != nil && vr.MatchString(req.Version)), "version", "not a version of this platform")
-	v.Check(req.ConfigID == "" || (family == "meta" && configIDRe.MatchString(req.ConfigID)), "config_id", "digits, for Meta only")
+	v.Check(req.ConfigID == "" || (family == "meta" && configIDRe.MatchString(req.ConfigID)), "config_id", "at most 32 digits, for Meta only")
 	v.Check(req.TikTokAudited == nil || !*req.TikTokAudited || family == "tiktok", "tiktok_audited", "for TikTok only")
 	v.Check(req.YouTubeAnalyticsApproved == nil || !*req.YouTubeAnalyticsApproved || family == "youtube", "youtube_analytics_approved", "for YouTube only")
 	return v.Err()

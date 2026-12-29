@@ -263,7 +263,8 @@
       "publicFrom": "Private until {date}, then everyone can see the video. This time was set through the API.",
       "removeTime": "Remove this time",
       "paidNeedsReview": "Only possible once TikTok has reviewed the app, because such a post may not be private.",
-      "audienceGone": "{account} no longer offers this audience. Choose again who can see the post."
+      "audienceGone": "{account} no longer offers this audience. Choose again who can see the post.",
+      "unread": "The settings of {account} have not arrived yet. Until then the post can only be saved as a draft."
     },
     "overrideNone": "The main text is left out here. That was set through the API; write a text, or go back to the main caption."
   },
@@ -1390,7 +1391,7 @@
       "aboveZero": "Must be more than 0",
       "sheet": "Enter the address or the ID of a Google sheet",
       "version": "This is not a version of this platform",
-      "digits": "Use digits only",
+      "digits": "Use digits only, 32 at most",
       "noTimes": "No time of this rule lies in the future",
       "withinYear": "The last date must be within a year of the start",
       "maxDays": "Choose a range of at most {max} days",
@@ -2175,7 +2176,8 @@
     "duplicate_media": "This file is the same as one already in the brand's library: {name}",
     "privacy_level_required": "Choose who can see the post of {account}.",
     "branded_content_private": "A post for someone else's brand cannot be visible to you only ({account}).",
-    "commercial_content_unclear": "Say whether the post of {account} promotes your own brand, someone else's, or both."
+    "commercial_content_unclear": "Say whether the post of {account} promotes your own brand, someone else's, or both.",
+    "video_title_invalid": "Give the video of {account} a title of at most 100 characters, or write a text it can be taken from."
   },
   "statusReasons": {
     "content_expired": "The content has expired, so it was not published.",

@@ -214,7 +214,7 @@ function KeysForm({ app, scope, name, connectName, onClose, onConnect }: { app: 
             {app.family === 'meta' ? (
               <div className="grid gap-1.5">
                 <Label htmlFor={`${id}-config`}>{copy.configId}</Label>
-                <Input id={`${id}-config`} dir="ltr" value={configId} onChange={(event) => setConfigId(event.target.value)} />
+                <Input id={`${id}-config`} dir="ltr" inputMode="numeric" maxLength={32} value={configId} onChange={(event) => setConfigId(event.target.value)} />
               </div>
             ) : null}
           </div>

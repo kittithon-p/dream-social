@@ -1,8 +1,6 @@
 'use client'
 
-import { useQueryClient } from '@tanstack/react-query'
 import { useRouter, useSearchParams } from 'next/navigation'
-import { useEffect, useState } from 'react'
 
 import { useApp } from '@/components/app/app-context'
 import { OperatorPlansTab, useOperatorPlans } from '@/components/billing/operator-plans-tab'
@@ -12,6 +10,7 @@ import { PageHeader } from '@/components/common/page-header'
 import { PasswordsOffScreen } from '@/components/common/password-input'
 import { useI18n } from '@/components/providers/i18n-provider'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { useKeptTabs } from '@/lib/hooks/use-kept-tabs'
 
 import { NotificationsTab } from './notifications-tab'
 import { ProfileTab } from './profile-tab'
@@ -33,13 +32,8 @@ export function SettingsView() {
   // The setup of the server is for whoever runs it; the API refuses everyone else.
   const tabs = TABS.filter((item) => (item === 'plan' ? plans : item === 'setup' ? user.is_super_admin : item === 'operator' ? operator : true))
   const tab: SettingsTab = tabs.includes(requested as SettingsTab) ? (requested as SettingsTab) : 'profile'
-  // A form stays mounted once opened, so another tab does not lose what was typed or codes shown only once.
-  const [opened, setOpened] = useState<SettingsTab[]>([tab])
-  if (!opened.includes(tab)) setOpened([...opened, tab])
-  // Coming back to a mounted tab is like opening it: a session or a choice from another device must show.
-  const queryClient = useQueryClient()
-  useEffect(() => void queryClient.refetchQueries({ type: 'active', stale: true }, { cancelRefetch: false }), [queryClient, tab])
-  const kept = (item: SettingsTab) => ({ value: item, forceMount: opened.includes(item) || undefined, className: 'mt-6 data-[state=inactive]:hidden' })
+  const keptTab = useKeptTabs(tab)
+  const kept = (item: SettingsTab) => ({ ...keptTab(item), className: 'mt-6 data-[state=inactive]:hidden' })
   const label = (item: SettingsTab) => (item === 'notifications' ? dict.notifications.title : item === 'setup' ? dict.setupPage.tab : item === 'plan' ? dict.planPage.tab : item === 'operator' ? dict.planPage.operator.tab : dict.settings.tabs[item])
 
   return (

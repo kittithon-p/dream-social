@@ -723,6 +723,12 @@ func Check(c Content, campaignUTM string, strict bool) ([]Rendered, []Issue) {
 		if strict {
 			later = SeverityError
 		}
+		if t.Provider == social.YouTube {
+			// Taken from the first line of the text when none was given, so a video without any text has none.
+			if title, _ := r.Options["title"].(string); strings.TrimSpace(title) == "" || utf8.RuneCountInString(title) > titleLength[t.Provider] {
+				add(&r, later, "video_title_invalid", "", map[string]any{"account": t.AccountName})
+			}
+		}
 		if t.Provider == social.TikTok {
 			// TikTok wants a person to choose; there is no value to fall back on.
 			if r.Options["privacy_level"] == nil {

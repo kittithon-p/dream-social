@@ -263,7 +263,8 @@
       "publicFrom": "在 {date} 之前为私享，之后所有人都能看到该视频。此时间是通过 API 设置的。",
       "removeTime": "移除此时间",
       "paidNeedsReview": "只有在 TikTok 审核应用后才能选择，因为此类帖子不能设为私密。",
-      "audienceGone": "{account} 已不再提供此可见范围。请重新选择谁可以看到该帖子。"
+      "audienceGone": "{account} 已不再提供此可见范围。请重新选择谁可以看到该帖子。",
+      "unread": "尚未收到 {account} 的设置。在此之前，帖子只能保存为草稿。"
     },
     "overrideNone": "此处不发送主文案，这是通过 API 设置的。你可以写一段文字，或改用主文案。"
   },
@@ -1390,7 +1391,7 @@
       "aboveZero": "必须大于 0",
       "sheet": "请输入 Google 表格的地址或 ID",
       "version": "这不是该平台的版本",
-      "digits": "只能使用数字",
+      "digits": "只能使用数字，最多 32 位",
       "noTimes": "此规则没有未来的时间",
       "withinYear": "结束日期必须在开始后一年之内",
       "maxDays": "范围最多 {max} 天",
@@ -2175,7 +2176,8 @@
     "duplicate_media": "此文件与品牌媒体库中已有的文件相同：{name}",
     "privacy_level_required": "请选择谁可以看到 {account} 的帖子。",
     "branded_content_private": "推广他人品牌的帖子不能设为仅自己可见（{account}）。",
-    "commercial_content_unclear": "请说明 {account} 的帖子推广的是你自己的品牌、他人的品牌，还是两者都有。"
+    "commercial_content_unclear": "请说明 {account} 的帖子推广的是你自己的品牌、他人的品牌，还是两者都有。",
+    "video_title_invalid": "请为 {account} 的视频填写不超过 100 个字符的标题，或写一段可用作标题的正文。"
   },
   "statusReasons": {
     "content_expired": "内容已过期，因此没有发布。",

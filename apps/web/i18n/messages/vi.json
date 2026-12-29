@@ -263,7 +263,8 @@
       "publicFrom": "Riêng tư đến {date}, sau đó mọi người đều xem được video. Thời gian này được đặt qua API.",
       "removeTime": "Xóa thời gian này",
       "paidNeedsReview": "Chỉ chọn được sau khi TikTok đã xét duyệt ứng dụng, vì bài đăng như vậy không được để riêng tư.",
-      "audienceGone": "{account} không còn cung cấp nhóm người xem này. Hãy chọn lại ai có thể xem bài viết."
+      "audienceGone": "{account} không còn cung cấp nhóm người xem này. Hãy chọn lại ai có thể xem bài viết.",
+      "unread": "Chưa nhận được cài đặt của {account}. Trong lúc này chỉ có thể lưu bài đăng dưới dạng bản nháp."
     },
     "overrideNone": "Chú thích chính không được gửi ở đây, do được đặt qua API. Hãy viết nội dung hoặc quay lại chú thích chính."
   },
@@ -1390,7 +1391,7 @@
       "aboveZero": "Phải lớn hơn 0",
       "sheet": "Nhập địa chỉ hoặc ID của một Google Sheet",
       "version": "Đây không phải phiên bản của nền tảng này",
-      "digits": "Chỉ dùng chữ số",
+      "digits": "Chỉ dùng chữ số, tối đa 32",
       "noTimes": "Quy tắc này không có thời điểm nào trong tương lai",
       "withinYear": "Ngày cuối phải trong vòng một năm kể từ ngày bắt đầu",
       "maxDays": "Chọn khoảng tối đa {max} ngày",
@@ -2175,7 +2176,8 @@
     "duplicate_media": "Tệp này giống một tệp đã có trong thư viện của thương hiệu: {name}",
     "privacy_level_required": "Chọn ai có thể xem bài đăng của {account}.",
     "branded_content_private": "Bài đăng cho thương hiệu của người khác không thể chỉ mình bạn xem ({account}).",
-    "commercial_content_unclear": "Cho biết bài đăng của {account} quảng bá thương hiệu của bạn, của người khác hay cả hai."
+    "commercial_content_unclear": "Cho biết bài đăng của {account} quảng bá thương hiệu của bạn, của người khác hay cả hai.",
+    "video_title_invalid": "Đặt cho video của {account} một tiêu đề tối đa 100 ký tự, hoặc viết nội dung để lấy làm tiêu đề."
   },
   "statusReasons": {
     "content_expired": "Nội dung đã hết hạn nên không được đăng.",

@@ -263,7 +263,8 @@
       "publicFrom": "Privée jusqu’au {date}, puis tout le monde peut voir la vidéo. Cette heure a été définie via l’API.",
       "removeTime": "Retirer cette heure",
       "paidNeedsReview": "Possible seulement une fois que TikTok a examiné l’application, car une telle publication ne peut pas être privée.",
-      "audienceGone": "{account} ne propose plus cette audience. Choisissez à nouveau qui peut voir la publication."
+      "audienceGone": "{account} ne propose plus cette audience. Choisissez à nouveau qui peut voir la publication.",
+      "unread": "Les réglages de {account} ne sont pas encore arrivés. En attendant, la publication ne peut être enregistrée que comme brouillon."
     },
     "overrideNone": "La légende principale n'est pas envoyée ici : cela a été défini par l'API. Écrivez un texte ou revenez à la légende principale."
   },
@@ -1390,7 +1391,7 @@
       "aboveZero": "Doit être supérieur à 0",
       "sheet": "Saisissez l'adresse ou l'ID d'une feuille Google",
       "version": "Ce n'est pas une version de cette plateforme",
-      "digits": "Chiffres uniquement",
+      "digits": "Chiffres uniquement, 32 au maximum",
       "noTimes": "Aucune heure de cette règle n'est à venir",
       "withinYear": "La dernière date doit être dans l'année qui suit le début",
       "maxDays": "Choisissez une période de {max} jours au plus",
@@ -2175,7 +2176,8 @@
     "duplicate_media": "Ce fichier est identique à un fichier déjà présent dans la bibliothèque de la marque : {name}",
     "privacy_level_required": "Choisissez qui peut voir la publication de {account}.",
     "branded_content_private": "Une publication pour la marque de quelqu'un d'autre ne peut pas être visible par vous seul ({account}).",
-    "commercial_content_unclear": "Précisez si la publication de {account} promeut votre propre marque, celle de quelqu'un d'autre ou les deux."
+    "commercial_content_unclear": "Précisez si la publication de {account} promeut votre propre marque, celle de quelqu'un d'autre ou les deux.",
+    "video_title_invalid": "Donnez à la vidéo de {account} un titre de 100 caractères au maximum, ou écrivez un texte dont il sera tiré."
   },
   "statusReasons": {
     "content_expired": "Le contenu a expiré, il n’a donc pas été publié.",

@@ -263,7 +263,8 @@
       "publicFrom": "Privat bis {date}, danach können alle das Video sehen. Diese Zeit wurde über die API festgelegt.",
       "removeTime": "Diese Zeit entfernen",
       "paidNeedsReview": "Erst möglich, wenn TikTok die App geprüft hat, denn ein solcher Beitrag darf nicht privat sein.",
-      "audienceGone": "{account} bietet diese Zielgruppe nicht mehr an. Wähle neu, wer den Beitrag sehen kann."
+      "audienceGone": "{account} bietet diese Zielgruppe nicht mehr an. Wähle neu, wer den Beitrag sehen kann.",
+      "unread": "Die Einstellungen von {account} sind noch nicht da. Bis dahin lässt sich der Beitrag nur als Entwurf speichern."
     },
     "overrideNone": "Der Haupttext wird hier weggelassen, so wurde es über die API eingestellt. Schreibe einen Text oder verwende wieder den Haupttext."
   },
@@ -1390,7 +1391,7 @@
       "aboveZero": "Muss größer als 0 sein",
       "sheet": "Adresse oder ID einer Google-Tabelle eingeben",
       "version": "Das ist keine Version dieser Plattform",
-      "digits": "Nur Ziffern verwenden",
+      "digits": "Nur Ziffern verwenden, höchstens 32",
       "noTimes": "Keine Zeit dieser Regel liegt in der Zukunft",
       "withinYear": "Das letzte Datum muss innerhalb eines Jahres nach dem Start liegen",
       "maxDays": "Höchstens {max} Tage auswählen",
@@ -2175,7 +2176,8 @@
     "duplicate_media": "Diese Datei ist identisch mit einer Datei in der Bibliothek der Marke: {name}",
     "privacy_level_required": "Wähle aus, wer den Beitrag von {account} sehen kann.",
     "branded_content_private": "Ein Beitrag für die Marke von jemand anderem darf nicht nur für dich sichtbar sein ({account}).",
-    "commercial_content_unclear": "Gib an, ob der Beitrag von {account} für deine eigene Marke wirbt, für eine andere oder für beide."
+    "commercial_content_unclear": "Gib an, ob der Beitrag von {account} für deine eigene Marke wirbt, für eine andere oder für beide.",
+    "video_title_invalid": "Gib dem Video von {account} einen Titel mit höchstens 100 Zeichen oder schreibe einen Text, aus dem er entsteht."
   },
   "statusReasons": {
     "content_expired": "Der Inhalt ist abgelaufen und wurde daher nicht veröffentlicht.",

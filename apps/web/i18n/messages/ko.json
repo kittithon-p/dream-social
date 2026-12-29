@@ -263,7 +263,8 @@
       "publicFrom": "{date}까지 비공개이며, 그 후에는 모든 사람이 동영상을 볼 수 있습니다. 이 시간은 API로 설정되었습니다.",
       "removeTime": "이 시간 삭제",
       "paidNeedsReview": "이런 게시물은 비공개로 할 수 없으므로 TikTok이 앱을 심사한 뒤에만 선택할 수 있습니다.",
-      "audienceGone": "{account}에서 이 공개 범위를 더 이상 제공하지 않습니다. 게시물을 볼 수 있는 사람을 다시 선택하세요."
+      "audienceGone": "{account}에서 이 공개 범위를 더 이상 제공하지 않습니다. 게시물을 볼 수 있는 사람을 다시 선택하세요.",
+      "unread": "{account} 설정을 아직 받지 못했습니다. 그때까지는 게시물을 초안으로만 저장할 수 있습니다."
     },
     "overrideNone": "여기에는 기본 문구를 보내지 않습니다(API로 설정됨). 문구를 쓰거나 기본 문구로 되돌리세요."
   },
@@ -1390,7 +1391,7 @@
       "aboveZero": "0보다 커야 합니다",
       "sheet": "Google 시트의 주소나 ID를 입력하세요",
       "version": "이 플랫폼의 버전이 아닙니다",
-      "digits": "숫자만 입력하세요",
+      "digits": "숫자만 최대 32자리까지 입력하세요",
       "noTimes": "이 규칙에는 앞으로 남은 시간이 없습니다",
       "withinYear": "마지막 날짜는 시작일부터 1년 이내여야 합니다",
       "maxDays": "기간은 최대 {max}일입니다",
@@ -2175,7 +2176,8 @@
     "duplicate_media": "브랜드 보관함에 이미 있는 파일과 같습니다: {name}",
     "privacy_level_required": "{account} 게시물을 볼 수 있는 사람을 선택하세요.",
     "branded_content_private": "다른 사람의 브랜드를 홍보하는 게시물은 나만 보기로 설정할 수 없습니다({account}).",
-    "commercial_content_unclear": "{account} 게시물이 내 브랜드를 홍보하는지, 다른 브랜드인지, 둘 다인지 선택하세요."
+    "commercial_content_unclear": "{account} 게시물이 내 브랜드를 홍보하는지, 다른 브랜드인지, 둘 다인지 선택하세요.",
+    "video_title_invalid": "{account} 동영상에 100자 이하의 제목을 입력하거나 제목으로 쓸 본문을 작성하세요."
   },
   "statusReasons": {
     "content_expired": "콘텐츠가 만료되어 게시하지 않았습니다.",

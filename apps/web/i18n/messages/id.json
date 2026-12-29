@@ -263,7 +263,8 @@
       "publicFrom": "Privat hingga {date}, setelah itu semua orang dapat melihat videonya. Waktu ini diatur melalui API.",
       "removeTime": "Hapus waktu ini",
       "paidNeedsReview": "Hanya bisa setelah TikTok meninjau aplikasi, karena postingan seperti ini tidak boleh privat.",
-      "audienceGone": "{account} tidak lagi menyediakan audiens ini. Pilih lagi siapa yang bisa melihat postingan."
+      "audienceGone": "{account} tidak lagi menyediakan audiens ini. Pilih lagi siapa yang bisa melihat postingan.",
+      "unread": "Pengaturan {account} belum diterima. Sementara itu postingan hanya bisa disimpan sebagai draf."
     },
     "overrideNone": "Keterangan utama tidak dikirim di sini, sesuai pengaturan lewat API. Tulis teks, atau kembali ke keterangan utama."
   },
@@ -1390,7 +1391,7 @@
       "aboveZero": "Harus lebih dari 0",
       "sheet": "Masukkan alamat atau ID Google Sheet",
       "version": "Ini bukan versi platform ini",
-      "digits": "Gunakan angka saja",
+      "digits": "Gunakan angka saja, paling banyak 32",
       "noTimes": "Tidak ada waktu mendatang dalam aturan ini",
       "withinYear": "Tanggal terakhir harus dalam satu tahun sejak mulai",
       "maxDays": "Pilih rentang paling lama {max} hari",
@@ -2175,7 +2176,8 @@
     "duplicate_media": "File ini sama dengan yang sudah ada di pustaka merek: {name}",
     "privacy_level_required": "Pilih siapa yang bisa melihat postingan {account}.",
     "branded_content_private": "Postingan untuk merek orang lain tidak bisa hanya terlihat oleh Anda ({account}).",
-    "commercial_content_unclear": "Sebutkan apakah postingan {account} mempromosikan merek Anda sendiri, merek orang lain, atau keduanya."
+    "commercial_content_unclear": "Sebutkan apakah postingan {account} mempromosikan merek Anda sendiri, merek orang lain, atau keduanya.",
+    "video_title_invalid": "Beri video {account} judul paling banyak 100 karakter, atau tulis teks yang bisa dijadikan judul."
   },
   "statusReasons": {
     "content_expired": "Konten sudah kedaluwarsa, jadi tidak diterbitkan.",
