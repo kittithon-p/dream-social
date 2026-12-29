@@ -18,20 +18,26 @@ import { queryKeys } from '@/lib/api/query-keys'
 import { DEFAULT_TIMEZONE } from '@/lib/datetime'
 import { applyFieldErrors, errorMessage } from '@/lib/errors'
 import { createWorkspaceSchema } from '@/lib/forms/schemas'
-import { useWorkspaceStore } from '@/lib/stores/workspace-store'
+
+import { useApp } from './app-context'
 
 export function CreateWorkspaceDialog({ open, onOpenChange }: { open: boolean; onOpenChange: (open: boolean) => void }) {
+  const { setWorkspace } = useApp()
+  // Closed first: the page below may hold something unsaved, and the question about it needs the screen.
+  const created = (id: string) => {
+    onOpenChange(false)
+    setWorkspace(id)
+  }
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent>{open ? <CreateWorkspaceForm onDone={() => onOpenChange(false)} /> : null}</DialogContent>
+      <DialogContent>{open ? <CreateWorkspaceForm onCreated={created} /> : null}</DialogContent>
     </Dialog>
   )
 }
 
-export function CreateWorkspaceForm({ onDone, inDialog = true }: { onDone?: () => void; inDialog?: boolean }) {
+export function CreateWorkspaceForm({ onCreated, inDialog = true }: { onCreated: (id: string) => void; inDialog?: boolean }) {
   const { dict, t } = useI18n()
   const queryClient = useQueryClient()
-  const setWorkspace = useWorkspaceStore((state) => state.setWorkspace)
   const [formError, setFormError] = useState<string | null>(null)
   const form = useForm({
     resolver: zodResolver(createWorkspaceSchema(dict)),
@@ -42,9 +48,8 @@ export function CreateWorkspaceForm({ onDone, inDialog = true }: { onDone?: () =
       api.workspaces.create({ name: values.name, slug: values.slug || undefined, timezone: values.timezone }),
     onSuccess: async (workspace) => {
       await queryClient.invalidateQueries({ queryKey: queryKeys.me })
-      setWorkspace(workspace.id)
       toast.success(t(dict.workspaceForm.created, { name: workspace.name }))
-      onDone?.()
+      onCreated(workspace.id)
     },
     onError: (error) => {
       const { applied } = applyFieldErrors(error, form.setError, ['name', 'slug', 'timezone'], dict)

@@ -300,7 +300,7 @@ paths:
       operationId: createWorkspace
       security: [{cookieAuth: []}]
       parameters: [{$ref: '#/components/parameters/IdempotencyKey'}]
-      requestBody: {required: true, content: {application/json: {schema: {type: object, required: [name], additionalProperties: false, properties: {name: {type: string, maxLength: 120}, slug: {type: string, pattern: '^[a-z0-9]+(-[a-z0-9]+)*$', maxLength: 60}, timezone: {type: string, examples: [Asia/Bangkok]}, currency: {type: string, pattern: '^[A-Z]{3}$', description: 'ISO 4217 code, USD when omitted'}}}}}}
+      requestBody: {required: true, content: {application/json: {schema: {type: object, required: [name], additionalProperties: false, properties: {name: {type: string, maxLength: 120}, slug: {type: string, pattern: '^[a-z0-9]+(-[a-z0-9]+)*$', maxLength: 60, description: 'Made from the name when omitted, with a number when that one is taken'}, timezone: {type: string, examples: [Asia/Bangkok]}, currency: {type: string, pattern: '^[A-Z]{3}$', description: 'ISO 4217 code, USD when omitted'}}}}}}
       responses: {'201': {description: Created, content: {application/json: {schema: {type: object, properties: {data: {$ref: '#/components/schemas/Workspace'}}}}}}, '422': {$ref: '#/components/responses/ValidationFailed'}}
   /api/v1/workspaces/{workspaceID}:
     parameters: [{$ref: '#/components/parameters/WorkspaceID'}]

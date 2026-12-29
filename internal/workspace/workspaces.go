@@ -109,7 +109,8 @@ func (s *Service) handleCreateWorkspace(w http.ResponseWriter, r *http.Request) 
 	ctx := r.Context()
 	p := identity.PrincipalFrom(ctx)
 	req.Name = strings.TrimSpace(req.Name)
-	if req.Slug == "" {
+	made := req.Slug == ""
+	if made {
 		req.Slug = slug.Make(req.Name)
 	}
 	if req.Timezone == "" {
@@ -139,7 +140,10 @@ func (s *Service) handleCreateWorkspace(w http.ResponseWriter, r *http.Request) 
 		if err := s.Plans.NewWorkspace(ctx, q, p.UserID); err != nil {
 			return err
 		}
-		ws, err = q.CreateWorkspace(ctx, store.CreateWorkspaceParams{Name: req.Name, Slug: req.Slug, Timezone: req.Timezone, Locale: locales.Normalize(p.Locale), Currency: req.Currency, CreatedBy: &p.UserID})
+		// Slugs are shared by the whole installation: one made from the name moves on to the next free number.
+		for i := 0; i == 0 || (made && i < 50 && db.IsNotFound(err)); i++ {
+			ws, err = q.CreateWorkspace(ctx, store.CreateWorkspaceParams{Name: req.Name, Slug: slug.WithSuffix(req.Slug, i), Timezone: req.Timezone, Locale: locales.Normalize(p.Locale), Currency: req.Currency, CreatedBy: &p.UserID})
+		}
 		if db.IsNotFound(err) {
 			return httpx.Validation{"slug": "already taken"}.Err()
 		}

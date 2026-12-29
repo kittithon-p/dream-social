@@ -270,6 +270,20 @@ func TestTenantIsolation(t *testing.T) {
 	}
 }
 
+func TestWorkspaceSlugMadeFromTheNameIsAlwaysFree(t *testing.T) {
+	e := newEnv(t)
+	e.createUser("owner@example.com", "Owner", "WS")
+	c := e.login("owner@example.com", testPassword)
+	for _, step := range []struct{ name, want string }{{"ร้านกาแฟ Cafe", "cafe"}, {"ร้านขนม Cafe", "cafe-2"}, {"Cafe", "cafe-3"}} {
+		ws := data[map[string]any](t, c.do("POST", "/api/v1/workspaces", map[string]any{"name": step.name}).expect(t, 201))
+		if ws["slug"] != step.want || ws["name"] != step.name {
+			t.Fatalf("workspace = %v, want slug %s", ws, step.want)
+		}
+	}
+	// One that was typed is taken as it is or refused.
+	c.do("POST", "/api/v1/workspaces", map[string]any{"name": "Other", "slug": "cafe"}).expectErr(t, 422, "validation_failed")
+}
+
 func TestBrandCRUDAndValidation(t *testing.T) {
 	e := newEnv(t)
 	_, ws := e.createUser("owner@example.com", "Owner", "WS")

@@ -147,11 +147,11 @@ function TwoFactorCard() {
     setCodes(null)
     setGone('codesReplaced')
   }
-  // Null after a time: the last code was used. An older API sends no such field at all.
+  // It turned null while codes are on the page: the last one was used. An older API sends no such field at all.
   const [madeAt, setMadeAt] = useState(user.recovery_codes_at)
   if (madeAt !== user.recovery_codes_at) {
     setMadeAt(user.recovery_codes_at)
-    if (codes && madeAt && user.recovery_codes_at === null) {
+    if (codes && user.recovery_codes_at === null) {
       setCodes(null)
       setGone('codesUsed')
     }
