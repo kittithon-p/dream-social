@@ -5,6 +5,7 @@ import { useId, useState } from 'react'
 
 import { useI18n } from '@/components/providers/i18n-provider'
 import { Input } from '@/components/ui/input'
+import { useUnsaved } from '@/lib/hooks/use-unsaved'
 import { normalizeHashtags, parseHashtagInput } from '@/lib/composer/render'
 
 /** Chip input for hashtags: Enter/comma adds, Backspace on empty removes the last tag. */
@@ -12,6 +13,7 @@ export function HashtagInput({ value, onChange, disabled = false }: { value: str
   const { dict, t } = useI18n()
   const [draft, setDraft] = useState('')
   const id = useId()
+  useUnsaved(draft.trim() !== '')
   const commit = () => {
     const tags = parseHashtagInput(draft)
     if (tags.length > 0) onChange(normalizeHashtags([...value, ...tags]))

@@ -2175,6 +2175,7 @@
     "capability_partial": "Diese Plattform unterstützt das nur teilweise.",
     "duplicate_media": "Diese Datei ist identisch mit einer Datei in der Bibliothek der Marke: {name}",
     "privacy_level_required": "Wähle aus, wer den Beitrag von {account} sehen kann.",
+    "privacy_level_unreviewed": "Bis TikTok die App geprüft hat, sieht nur der Inhaber den Beitrag von {account}. Wähle „Nur ich“, damit er später nicht öffentlich werden kann.",
     "branded_content_private": "Ein Beitrag für die Marke von jemand anderem darf nicht nur für dich sichtbar sein ({account}).",
     "commercial_content_unclear": "Gib an, ob der Beitrag von {account} für deine eigene Marke wirbt, für eine andere oder für beide.",
     "video_title_invalid": "Gib dem Video von {account} einen Titel mit höchstens 100 Zeichen oder schreibe einen Text, aus dem er entsteht."

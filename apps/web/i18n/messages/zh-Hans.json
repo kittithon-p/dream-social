@@ -2175,6 +2175,7 @@
     "capability_partial": "此平台仅部分支持此格式。",
     "duplicate_media": "此文件与品牌媒体库中已有的文件相同：{name}",
     "privacy_level_required": "请选择谁可以看到 {account} 的帖子。",
+    "privacy_level_unreviewed": "在 TikTok 审核应用之前，只有账号所有者能看到 {account} 的帖子。请选择“仅自己”，以免帖子日后变为公开。",
     "branded_content_private": "推广他人品牌的帖子不能设为仅自己可见（{account}）。",
     "commercial_content_unclear": "请说明 {account} 的帖子推广的是你自己的品牌、他人的品牌，还是两者都有。",
     "video_title_invalid": "请为 {account} 的视频填写不超过 100 个字符的标题，或写一段可用作标题的正文。"

@@ -2175,6 +2175,7 @@
     "capability_partial": "This platform supports this only partly.",
     "duplicate_media": "This file is the same as one already in the brand's library: {name}",
     "privacy_level_required": "Choose who can see the post of {account}.",
+    "privacy_level_unreviewed": "Until TikTok has reviewed the app, only the owner sees the post of {account}. Choose “Only me”, so that it cannot become public later.",
     "branded_content_private": "A post for someone else's brand cannot be visible to you only ({account}).",
     "commercial_content_unclear": "Say whether the post of {account} promotes your own brand, someone else's, or both.",
     "video_title_invalid": "Give the video of {account} a title of at most 100 characters, or write a text it can be taken from."

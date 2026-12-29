@@ -2175,6 +2175,7 @@
     "capability_partial": "Platform ini hanya mendukung sebagian.",
     "duplicate_media": "File ini sama dengan yang sudah ada di pustaka merek: {name}",
     "privacy_level_required": "Pilih siapa yang bisa melihat postingan {account}.",
+    "privacy_level_unreviewed": "Sampai TikTok meninjau aplikasi, hanya pemilik yang melihat postingan {account}. Pilih “Hanya saya” agar postingan tidak menjadi publik di kemudian hari.",
     "branded_content_private": "Postingan untuk merek orang lain tidak bisa hanya terlihat oleh Anda ({account}).",
     "commercial_content_unclear": "Sebutkan apakah postingan {account} mempromosikan merek Anda sendiri, merek orang lain, atau keduanya.",
     "video_title_invalid": "Beri video {account} judul paling banyak 100 karakter, atau tulis teks yang bisa dijadikan judul."

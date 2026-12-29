@@ -391,13 +391,15 @@ func TestTikTokNeedsAnAudience(t *testing.T) {
 		audited bool
 		want    string
 	}{
-		"nothing chosen":                 {nil, true, "privacy_level_required"},
-		"chosen":                         {map[string]any{"privacy_level": "PUBLIC_TO_EVERYONE", "brand_content": true}, true, ""},
-		"paid content for oneself":       {map[string]any{"privacy_level": "SELF_ONLY", "brand_content": true}, true, "branded_content_private"},
-		"app without a review":           {nil, false, ""},
-		"advertising, for whom unknown":  {map[string]any{"privacy_level": "PUBLIC_TO_EVERYONE", "commercial_content": true, "brand_content": false}, true, "commercial_content_unclear"},
-		"advertising for oneself":        {map[string]any{"privacy_level": "SELF_ONLY", "commercial_content": true, "brand_organic": true}, true, ""},
-		"paid content, without a review": {map[string]any{"privacy_level": "PUBLIC_TO_EVERYONE", "brand_content": true}, false, "branded_content_private"},
+		"nothing chosen":                  {nil, true, "privacy_level_required"},
+		"chosen":                          {map[string]any{"privacy_level": "PUBLIC_TO_EVERYONE", "brand_content": true}, true, ""},
+		"paid content for oneself":        {map[string]any{"privacy_level": "SELF_ONLY", "brand_content": true}, true, "branded_content_private"},
+		"app without a review":            {nil, false, ""},
+		"advertising, for whom unknown":   {map[string]any{"privacy_level": "PUBLIC_TO_EVERYONE", "commercial_content": true, "brand_content": false}, true, "commercial_content_unclear"},
+		"advertising for oneself":         {map[string]any{"privacy_level": "SELF_ONLY", "commercial_content": true, "brand_organic": true}, true, ""},
+		"for everybody, without a review": {map[string]any{"privacy_level": "PUBLIC_TO_EVERYONE"}, false, "privacy_level_unreviewed"},
+		"for oneself, without a review":   {map[string]any{"privacy_level": "SELF_ONLY"}, false, ""},
+		"paid content, without a review":  {map[string]any{"privacy_level": "PUBLIC_TO_EVERYONE", "brand_content": true}, false, "branded_content_private"},
 	} {
 		content := Content{Caption: "Hi", Media: video, Targets: []Target{{SocialAccountID: uuid.New(), Provider: social.TikTok, Format: social.FormatReel,
 			AccountStatus: "active", AccountName: "Cafe", Options: c.options, Flags: map[string]bool{tiktok.FlagAudited: c.audited}}}}
@@ -405,7 +407,7 @@ func TestTikTokNeedsAnAudience(t *testing.T) {
 			_, issues := Check(content, "", strict)
 			found := ""
 			for _, i := range issues {
-				if i.Code == "privacy_level_required" || i.Code == "branded_content_private" || i.Code == "commercial_content_unclear" {
+				if i.Code == "privacy_level_required" || i.Code == "privacy_level_unreviewed" || i.Code == "branded_content_private" || i.Code == "commercial_content_unclear" {
 					found = i.Code
 					if (i.Severity == SeverityError) != strict {
 						t.Errorf("%s, strict %v: severity %s", name, strict, i.Severity)

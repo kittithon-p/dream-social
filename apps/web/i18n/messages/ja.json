@@ -2175,6 +2175,7 @@
     "capability_partial": "このプラットフォームではこの形式は一部対応です。",
     "duplicate_media": "このファイルはブランドのライブラリにある次のファイルと同じです：{name}",
     "privacy_level_required": "{account} の投稿を見られる人を選んでください。",
+    "privacy_level_unreviewed": "TikTok がアプリを審査するまで、{account} の投稿は所有者にしか表示されません。後で公開されないように「自分のみ」を選んでください。",
     "branded_content_private": "他者のブランドを宣伝する投稿は「自分のみ」にできません（{account}）。",
     "commercial_content_unclear": "{account} の投稿が宣伝するのは自分のブランドか、他者のブランドか、両方かを選んでください。",
     "video_title_invalid": "{account} の動画に 100 文字以内のタイトルを付けるか、タイトルの元になる本文を書いてください。"

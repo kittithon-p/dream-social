@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
 import { recoveryCodesSchema } from '@/lib/api/schemas'
-import { audienceGone, isOn, plannedTime, withSetting } from '@/lib/composer/target-options'
+import { audienceGone, isOn, plannedTime, withSetting, tiktokAudiences } from '@/lib/composer/target-options'
 import { fieldText } from '@/lib/i18n/field-text'
 
 import { thDict } from './dicts'
@@ -24,6 +24,9 @@ describe('settings of one account', () => {
     const offered = ['FOLLOWER_OF_CREATOR', 'SELF_ONLY']
     expect(audienceGone({ privacy_level: 'PUBLIC_TO_EVERYONE' }, offered)).toBe(true)
     expect(audienceGone({ privacy_level: 'SELF_ONLY' }, offered)).toBe(false)
+    // Without a review everybody but the owner is left out, so a wider choice would only count later.
+    expect(tiktokAudiences({ reviewed: true, privacy_levels: offered })).toEqual(offered)
+    expect(tiktokAudiences({ reviewed: false, privacy_levels: ['PUBLIC_TO_EVERYONE', 'SELF_ONLY'] })).toEqual(['SELF_ONLY'])
     // Nothing chosen yet is another matter.
     expect(audienceGone({}, offered)).toBe(false)
   })

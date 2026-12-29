@@ -74,6 +74,6 @@ Cookie `ds_session` (HttpOnly) + `ds_csrf` ต้องเป็น `Path=/`; lo
 
 ห้ามใช้ข้อมูลจำลองใน production code — ส่วนที่ยังไม่มีข้อมูลแสดง empty state ตามจริง
 
-ปีที่แสดงในภาษาไทยเป็น พ.ศ. (ผ่าน `lib/datetime.ts`); ช่องกรอกวันที่และค่าที่ส่ง API เป็น ค.ศ. เสมอ
+ปีที่แสดงในภาษาไทยเป็น พ.ศ. ทั้งในหน้าและในช่องวันที่ (ผ่าน `lib/datetime.ts` และ `components/ui/date-field.tsx`); ค่าที่เก็บและที่ส่ง API เป็น ค.ศ. เสมอ
 
 Secret ที่ผู้ใช้กรอก (LINE channel secret, Bluesky app password) อยู่ใน state ของฟอร์มเท่านั้น ห้ามใส่ URL, query cache, storage หรือ log

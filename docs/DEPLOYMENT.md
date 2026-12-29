@@ -130,6 +130,8 @@ docker compose up -d                   # migrations run before the api starts
 docker compose ps -a
 ```
 
+If you replace the services one at a time, update every `api` before `web`: a new page can need an answer that an old server does not have.
+
 Compare `.env.example` with your `.env` for new settings (`git diff HEAD@{1} -- .env.example`). If Compose cannot recreate a network, run `docker compose down` and `docker compose up -d`. **Never add `-v`**: it deletes the database, the queue and the certificates.
 
 ## A new PostgreSQL major version

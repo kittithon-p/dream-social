@@ -38,10 +38,13 @@ export function UnsavedGuard() {
     const onClick = (event: MouseEvent) => {
       const target = linkTarget(event)
       if (!target || !losesInput(target.url, window.location)) return
-      event.preventDefault() // the link itself does nothing then
+      // The link does nothing yet, and neither does what its page does on the click, such as choosing a brand.
+      event.preventDefault()
+      event.stopPropagation()
       // A menu closes by itself only when its link was followed.
       if (target.link.closest('[role="menu"]')) document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
-      setStep({ go: () => leave(() => router.push(`${target.url.pathname}${target.url.search}${target.url.hash}`)) })
+      const { url, link } = target
+      setStep({ go: () => leave(() => (link.isConnected ? link.click() : router.push(`${url.pathname}${url.search}${url.hash}`))) })
     }
     const navigation = (window as unknown as { navigation?: NavigationApi }).navigation
     const onNavigate = (event: Event) => {

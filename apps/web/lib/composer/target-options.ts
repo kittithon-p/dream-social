@@ -21,6 +21,9 @@ export const optionText = (options: TargetOptions, name: string): string => {
 /** A switch as the server reads it (strconv.ParseBool): the API may have sent it as text. */
 export const isOn = (value: unknown): boolean => value === true || (typeof value === 'string' && ['1', 't', 'T', 'TRUE', 'true', 'True'].includes(value))
 
+/** Until TikTok has reviewed the app it shows every post to the owner alone, whatever the account offers. */
+export const tiktokAudiences = (creator: { reviewed: boolean; privacy_levels: readonly string[] }): readonly string[] => (creator.reviewed ? creator.privacy_levels : [TIKTOK_SELF_ONLY])
+
 /** The audience of a saved post is no longer among those the platform offers, so it would refuse the post. */
 export function audienceGone(options: TargetOptions, offered: readonly string[]): boolean {
   const level = optionText(options, 'privacy_level')

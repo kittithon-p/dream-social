@@ -2175,6 +2175,7 @@
     "capability_partial": "Nền tảng này chỉ hỗ trợ một phần.",
     "duplicate_media": "Tệp này giống một tệp đã có trong thư viện của thương hiệu: {name}",
     "privacy_level_required": "Chọn ai có thể xem bài đăng của {account}.",
+    "privacy_level_unreviewed": "Cho đến khi TikTok xét duyệt ứng dụng, chỉ chủ tài khoản thấy bài viết của {account}. Hãy chọn “Chỉ mình tôi” để bài viết không trở thành công khai về sau.",
     "branded_content_private": "Bài đăng cho thương hiệu của người khác không thể chỉ mình bạn xem ({account}).",
     "commercial_content_unclear": "Cho biết bài đăng của {account} quảng bá thương hiệu của bạn, của người khác hay cả hai.",
     "video_title_invalid": "Đặt cho video của {account} một tiêu đề tối đa 100 ký tự, hoặc viết nội dung để lấy làm tiêu đề."

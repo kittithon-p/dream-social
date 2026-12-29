@@ -2175,6 +2175,7 @@
     "capability_partial": "تدعم هذه المنصة هذا جزئيًا فقط.",
     "duplicate_media": "هذا الملف مطابق لملف في مكتبة العلامة: {name}",
     "privacy_level_required": "اختر من يمكنه رؤية منشور {account}.",
+    "privacy_level_unreviewed": "إلى أن يراجع TikTok التطبيق، لا يرى منشور {account} إلا صاحب الحساب. اختر «أنا فقط» حتى لا يصبح المنشور عامًا لاحقًا.",
     "branded_content_private": "لا يمكن أن يكون المنشور لعلامة تجارية لغيرك مرئيًا لك وحدك ({account}).",
     "commercial_content_unclear": "حدّد هل يروّج منشور {account} لعلامتك التجارية أم لعلامة غيرك أم لكليهما.",
     "video_title_invalid": "أعطِ فيديو {account} عنوانًا لا يزيد على 100 حرف، أو اكتب نصًا يؤخذ منه العنوان."

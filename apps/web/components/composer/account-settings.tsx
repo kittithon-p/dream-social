@@ -17,7 +17,7 @@ import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select'
 import { tiktokCreatorQuery } from '@/lib/api/content-hooks'
 import type { SocialAccount } from '@/lib/api/content-schemas'
 import { unreadable } from '@/lib/api/query-state'
-import { TIKTOK_SELF_ONLY, YOUTUBE_LEVELS, audienceGone, isOn, optionText, plannedTime, withSetting, type TargetOptions } from '@/lib/composer/target-options'
+import { TIKTOK_SELF_ONLY, YOUTUBE_LEVELS, audienceGone, isOn, optionText, plannedTime, tiktokAudiences, withSetting, type TargetOptions } from '@/lib/composer/target-options'
 import { formatDateTime } from '@/lib/datetime'
 import { Rich } from '@/lib/i18n/rich'
 
@@ -95,29 +95,31 @@ function TikTok({ account, options, hasVideo, onChange }: { account: SocialAccou
   const creator = useQuery(tiktokCreatorQuery(workspaceId, account.id))
   if (creator.isPending) return <LoadingState rows={2} />
   if (unreadable(creator)) return <ErrorState compact error={creator.error} onRetry={() => void creator.refetch()} />
-  const { nickname, username, reviewed, privacy_levels: levels, max_video_seconds: seconds, ...off } = creator.data
+  const { nickname, username, reviewed, max_video_seconds: seconds, ...off } = creator.data
   const set = (name: string, value: string | boolean) => onChange(withSetting(options, name, value))
   const branded = isOn(options.brand_content)
   const own = isOn(options.brand_organic)
   const commercial = isOn(options.commercial_content) || branded || own
   const chosen = optionText(options, 'privacy_level')
   const allow = (name: string, label: string, disabled: boolean) => (
-    <Choice label={label} hint={disabled ? copy.switchedOff : undefined} disabled={disabled} checked={!disabled && isOn(options[name])} onChange={(on) => set(name, on)} />
+    // What was allowed before stays visible and can be taken back: it would count again as soon as TikTok allows it.
+    <Choice label={label} hint={disabled ? copy.switchedOff : undefined} disabled={disabled && !isOn(options[name])} checked={isOn(options[name])} onChange={(on) => set(name, on)} />
   )
-  const problem = audienceGone(options, levels) ? copy.audienceGone : branded && chosen === TIKTOK_SELF_ONLY ? dict.issueCodes.branded_content_private : null
+  const offered = tiktokAudiences(creator.data)
+  const gone = reviewed ? copy.audienceGone : dict.issueCodes.privacy_level_unreviewed
+  const problem = audienceGone(options, offered) ? gone : branded && chosen === TIKTOK_SELF_ONLY ? dict.issueCodes.branded_content_private : null
   return (
     <>
       <RefreshFailed query={creator} />
       <p className="text-sm">
         <bdi>{nickname}</bdi> {username ? <bdi className="text-muted-foreground">@{username}</bdi> : null}
       </p>
-      {reviewed ? (
+      {reviewed ? null : <p className="text-sm text-warning-subtle-foreground">{copy.unreviewed}</p>}
+      {reviewed || chosen ? (
         <Field label={copy.visibility} error={problem ? t(problem, { account: account.display_name }) : undefined} required>
-          {(control) => <Levels {...control} levels={levels} value={chosen} placeholder={copy.pickVisibility} disabledLevel={branded ? TIKTOK_SELF_ONLY : undefined} onChange={(value) => set('privacy_level', value)} />}
+          {(control) => <Levels {...control} levels={offered} value={chosen} placeholder={reviewed ? copy.pickVisibility : undefined} disabledLevel={branded ? TIKTOK_SELF_ONLY : undefined} onChange={(value) => set('privacy_level', value)} />}
         </Field>
-      ) : (
-        <p className="text-sm text-warning-subtle-foreground">{copy.unreviewed}</p>
-      )}
+      ) : null}
       <div className="grid gap-2">
         {allow('allow_comment', copy.comment, off.comment_disabled)}
         {hasVideo ? allow('allow_duet', copy.duet, off.duet_disabled) : null}

@@ -37,7 +37,7 @@ import { unreadable } from '@/lib/api/query-state'
 import { contentIssues, isEngineUnavailable, isVersionConflict, ruleViolations, validationDetails } from '@/lib/composer/errors'
 import { buildContentInput, sendsNothing, commentStopsChoice, composerSignature, contentChanged, emptyComposerState, hasContent, stateFromDetail, targetProviders, withBrand, dropUnusableBrand, campaignIsGone, type ComposerMedia, type ComposerState } from '@/lib/composer/payload'
 import { normalizeHashtags } from '@/lib/composer/render'
-import { YOUTUBE_LEVELS, audienceGone } from '@/lib/composer/target-options'
+import { YOUTUBE_LEVELS, audienceGone, tiktokAudiences } from '@/lib/composer/target-options'
 import { formatDateTime, isBuddhistEraInput } from '@/lib/datetime'
 import { errorHeadline, errorMessage } from '@/lib/errors'
 import { fieldText } from '@/lib/i18n/field-text'
@@ -336,13 +336,15 @@ function ComposerForm({ initialDetail, onCreated }: { initialDetail: PostDetail 
     const offered = (account: SocialAccount) => {
       if (account.provider === 'youtube') return YOUTUBE_LEVELS
       const creator = creators[tiktokAccounts.indexOf(account)]?.data
-      return creator?.reviewed ? creator.privacy_levels : null
+      return creator ? tiktokAudiences(creator) : null
     }
     const account = selectedAccounts.find((entry) => {
       const levels = offered(entry)
       return levels !== null && audienceGone(view.targetOptions[entry.id] ?? {}, levels)
     })
-    return account ? { accountSettings: t(dict.composer.accountSettings.audienceGone, { account: account.display_name }) } : {}
+    if (!account) return {}
+    const unreviewed = creators[tiktokAccounts.indexOf(account)]?.data?.reviewed === false
+    return { accountSettings: t(unreviewed ? dict.issueCodes.privacy_level_unreviewed : dict.composer.accountSettings.audienceGone, { account: account.display_name }) }
   }
   const validate = (forSubmit: boolean): boolean => {
     // An approved version was checked before; only what the platform offers may have changed since.

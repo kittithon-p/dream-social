@@ -734,8 +734,13 @@ func Check(c Content, campaignUTM string, strict bool) ([]Rendered, []Issue) {
 			if r.Options["privacy_level"] == nil {
 				add(&r, later, "privacy_level_required", "", map[string]any{"account": t.AccountName})
 			}
-			if r.Options["privacy_level"] == tiktok.SelfOnly && r.Options["brand_content"] == true {
+			chosen := adapterkit.OptString(t.Options, "privacy_level")
+			switch {
+			case r.Options["privacy_level"] == tiktok.SelfOnly && r.Options["brand_content"] == true:
 				add(&r, later, "branded_content_private", "", map[string]any{"account": t.AccountName})
+			case !t.Flags[tiktok.FlagAudited] && chosen != "" && chosen != tiktok.SelfOnly:
+				// Shown as private here, the post would go out to everybody once the app counts as reviewed.
+				add(&r, later, "privacy_level_unreviewed", "", map[string]any{"account": t.AccountName})
 			}
 			// commercial_content is the switch above the two kinds of advertising. TikTok has no field for it, but it
 			// wants one of the two before the post goes out.

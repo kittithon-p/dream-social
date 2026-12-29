@@ -2175,6 +2175,7 @@
     "capability_partial": "Cette plateforme ne le prend en charge qu’en partie.",
     "duplicate_media": "Ce fichier est identique à un fichier déjà présent dans la bibliothèque de la marque : {name}",
     "privacy_level_required": "Choisissez qui peut voir la publication de {account}.",
+    "privacy_level_unreviewed": "Tant que TikTok n’a pas examiné l’application, seul le titulaire voit la publication de {account}. Choisissez « Moi uniquement » pour qu’elle ne puisse pas devenir publique plus tard.",
     "branded_content_private": "Une publication pour la marque de quelqu'un d'autre ne peut pas être visible par vous seul ({account}).",
     "commercial_content_unclear": "Précisez si la publication de {account} promeut votre propre marque, celle de quelqu'un d'autre ou les deux.",
     "video_title_invalid": "Donnez à la vidéo de {account} un titre de 100 caractères au maximum, ou écrivez un texte dont il sera tiré."

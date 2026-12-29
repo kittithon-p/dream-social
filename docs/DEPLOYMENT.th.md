@@ -116,6 +116,8 @@ scripts/ops/backup.sh                                       # สำรองก
 git pull && docker compose build && docker compose up -d    # migrate รันก่อน api อัตโนมัติ
 ```
 
+ถ้าอัปเดตทีละบริการ ให้อัปเดต `api` ทุกตัวก่อน `web` เพราะหน้าเว็บใหม่อาจต้องใช้คำตอบที่เซิร์ฟเวอร์เก่ายังไม่มี
+
 ถ้าเวอร์ชันใหม่เปลี่ยนเครือข่าย (เช่น การอัปเดตครั้งแรกหลังเพิ่ม subnet ของ edge) Compose จะสร้างเครือข่ายเดิมใหม่ไม่ได้ ให้รัน `docker compose down` แล้ว `docker compose up -d`
 **ห้ามใส่ `-v`**: `down -v` ลบ volume ของฐานข้อมูล คิว และใบรับรอง HTTPS
 
