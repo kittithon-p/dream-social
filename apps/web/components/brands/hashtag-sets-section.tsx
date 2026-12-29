@@ -57,8 +57,9 @@ export function HashtagSetsSection({ workspaceId, brandId, canManage }: { worksp
                 </div>
                 {canManage ? (
                   <>
-                    <IconButton label={t(copy.edit, { name: set.name })} icon={Pencil} onClick={() => setEditing(set)} />
-                    <IconButton label={t(copy.remove, { name: set.name })} icon={Trash2} destructive onClick={() => setDeleting(set)} />
+                    {/* One form at a time: another set would replace what is typed in the open one. */}
+                    <IconButton label={t(copy.edit, { name: set.name })} icon={Pencil} disabled={editing !== null} onClick={() => setEditing(set)} />
+                    <IconButton label={t(copy.remove, { name: set.name })} icon={Trash2} destructive disabled={editing !== null} onClick={() => setDeleting(set)} />
                   </>
                 ) : null}
               </li>

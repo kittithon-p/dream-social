@@ -74,6 +74,8 @@ interface Saved {
   version: PostVersion
   signature: string
   savedAt: string
+  /** The note about the change that went along with the last save or submit. */
+  note?: string
 }
 
 /** /posts/new[?post=<id>]: the composer. A post created by autosave keeps the same form instance. */
@@ -194,7 +196,9 @@ function ComposerForm({ initialDetail, onCreated }: { initialDetail: PostDetail 
   const autosaveAllowed = !readOnly && !eraError && !brandsQuery.isLoading && (!saved || AUTOSAVE_STATUSES.has(status)) && Boolean(view.brandId)
   const signature = composerSignature(view)
   const dirty = saved ? signature !== saved.signature : hasContent(view)
-  useUnsaved(dirty && !readOnly)
+  // A note is not part of the post, so typing one saves nothing by itself.
+  const noteLeft = view.changeNote.trim() !== (saved?.note ?? '')
+  useUnsaved((dirty || noteLeft) && !readOnly)
   // Only then does saving give up the approval and the scheduled time.
   const edited = saved !== null && contentChanged(saved.signature, signature)
   const givesUpApproval = resetOnEdit && edited
@@ -258,7 +262,7 @@ function ComposerForm({ initialDetail, onCreated }: { initialDetail: PostDetail 
       return { ...updated, created: false }
     },
     onSuccess: async (result, vars) => {
-      setSaved({ post: result.post, version: result.version, signature: composerSignature(vars.snapshot), savedAt: new Date().toISOString() })
+      setSaved({ post: result.post, version: result.version, signature: composerSignature(vars.snapshot), savedAt: new Date().toISOString(), note: vars.snapshot.changeNote.trim() })
       // Autosave runs a moment after a refused submit: what it did not answer stays on the page.
       setFieldErrors((current) => (vars.silent ? unansweredProblems(current, vars.snapshot, dict, nothingToSend(vars.snapshot)) : {}))
       setConflict(null)
@@ -367,6 +371,7 @@ function ComposerForm({ initialDetail, onCreated }: { initialDetail: PostDetail 
     onSuccess: async ({ post, version, message, answered }) => {
       setHeld(false)
       setActionError(null)
+      setSaved((previous) => (previous?.post.id === post.id ? { ...previous, note: view.changeNote.trim() } : previous))
       if (message) toast.success(message)
       await refreshAfter(post.id, version.id, answered)
       await invalidate()
