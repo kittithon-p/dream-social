@@ -1291,7 +1291,7 @@
       "invalid_external_url": "Geben Sie den Link zum veröffentlichten Beitrag ein (https://...).",
       "preview_failed": "Die Linkvorschau konnte nicht geladen werden.",
       "connect_failed": "{reason, select, address {Die Serveradresse ist ungültig: Es muss eine öffentliche https-Seite sein, z. B. https://mastodon.social.} credentials {Die Anmeldedaten sind nicht korrekt. Prüfen Sie sie und versuchen Sie es erneut.} rate_limited {Die Plattform begrenzt derzeit die Anfragen. Versuchen Sie es später erneut.} temporary {Die Plattform war nicht erreichbar. Versuchen Sie es erneut.} other {Die Plattform hat abgelehnt. Prüfen Sie Ihre Eingaben.}}",
-      "boards_unavailable": "{reason, select, address {Die Serveradresse ist ungültig: Es muss eine öffentliche https-Seite sein, z. B. https://mastodon.social.} credentials {Die Anmeldedaten sind nicht korrekt. Prüfen Sie sie und versuchen Sie es erneut.} rate_limited {Die Plattform begrenzt derzeit die Anfragen. Versuchen Sie es später erneut.} temporary {Die Plattform war nicht erreichbar. Versuchen Sie es erneut.} other {Die Plattform hat abgelehnt. Prüfen Sie Ihre Eingaben.}}",
+      "boards_unavailable": "{reason, select, reconnect {Die Verbindung ist abgelaufen oder wurde widerrufen. Verbinden Sie das Konto neu.} rate_limited {Die Plattform begrenzt derzeit die Anfragen. Versuchen Sie es später erneut.} temporary {Die Plattform war nicht erreichbar. Versuchen Sie es erneut.} other {Die Plattform hat abgelehnt.}}",
       "manual_connect_not_supported": "Diese Plattform wird nicht durch Eingabe von Daten verbunden.",
       "instance_connect_not_supported": "Diese Plattform braucht keine Serveradresse.",
       "not_pinterest": "Dieses Konto ist kein Pinterest-Konto.",
@@ -1323,7 +1323,7 @@
       "series_limit": "Diese Marke hat bereits {max} wiederkehrende Beiträge mit ausstehenden Terminen. Beenden Sie zuerst einen.",
       "preference_locked": "Diese Benachrichtigung kann nicht abgeschaltet werden.",
       "not_tiktok": "Dieses Konto ist kein TikTok-Konto.",
-      "creator_unavailable": "{reason, select, address {Die Serveradresse ist ungültig: Es muss eine öffentliche https-Seite sein, z. B. https://mastodon.social.} credentials {Die Anmeldedaten sind nicht korrekt. Prüfen Sie sie und versuchen Sie es erneut.} rate_limited {Die Plattform begrenzt derzeit die Anfragen. Versuchen Sie es später erneut.} temporary {Die Plattform war nicht erreichbar. Versuchen Sie es erneut.} other {Die Plattform hat abgelehnt. Prüfen Sie Ihre Eingaben.}}"
+      "creator_unavailable": "{reason, select, reconnect {Die Verbindung ist abgelaufen oder wurde widerrufen. Verbinden Sie das Konto neu.} rate_limited {Die Plattform begrenzt derzeit die Anfragen. Versuchen Sie es später erneut.} temporary {Die Plattform war nicht erreichbar. Versuchen Sie es erneut.} other {Die Plattform hat abgelehnt.}}"
     },
     "google": {
       "google_disabled": "Die Google-Anmeldung ist nicht aktiviert.",
@@ -3415,6 +3415,7 @@
   "unsaved": {
     "title": "Ohne Speichern verlassen?",
     "body": "Die Änderungen auf dieser Seite sind nicht gespeichert und gehen verloren.",
-    "leave": "Verlassen"
+    "leave": "Verlassen",
+    "codes": "Die Wiederherstellungscodes auf dieser Seite werden nur einmal angezeigt. Bewahren Sie sie auf, bevor Sie die Seite verlassen."
   }
 }

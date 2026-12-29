@@ -8,8 +8,8 @@ import { ConfirmDialog } from '@/components/common/confirm-dialog'
 import { useI18n } from '@/components/providers/i18n-provider'
 import { Button } from '@/components/ui/button'
 import type { Template } from '@/lib/api/content-schemas'
-import { templateReplaces, type ComposerState } from '@/lib/composer/payload'
-import { compactOverrides, normalizeHashtags } from '@/lib/composer/render'
+import { templatePatch, templateReplaces, type ComposerState } from '@/lib/composer/payload'
+import { compactOverrides } from '@/lib/composer/render'
 
 import { SaveTemplateDialog, UseTemplateDialog } from './template-dialogs'
 
@@ -21,12 +21,7 @@ export function UseTemplate({ state, onPatch, disabled }: { state: ComposerState
   const [pending, setPending] = useState<Template | null>(null)
 
   const apply = (template: Template) => {
-    onPatch({
-      caption: template.body,
-      hashtags: normalizeHashtags([...state.hashtags, ...template.hashtags]),
-      // A template holds empty texts from fields that were emptied while it was written: they mean the main text.
-      overrides: { ...state.overrides, ...compactOverrides(template.platform_overrides) },
-    })
+    onPatch(templatePatch(state, template))
     setPending(null)
   }
   return (

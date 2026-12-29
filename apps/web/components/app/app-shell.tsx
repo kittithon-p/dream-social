@@ -120,7 +120,8 @@ function WorkspaceScope({ me, workspaceId, children }: { me: AppContextValue['me
           setWorkspaceInStore(nextId)
           void queryClient.invalidateQueries({ queryKey: ['workspaces', nextId] })
         },
-        { inPlace: true },
+        // While its data is still to come, nothing stays on the page.
+        { inPlace: true, keepsUser: queryClient.getQueryData(queryKeys.workspace(nextId)) !== undefined },
       )
     },
     [queryClient, setWorkspaceInStore, workspaceId],

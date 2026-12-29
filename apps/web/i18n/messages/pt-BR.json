@@ -1291,7 +1291,7 @@
       "invalid_external_url": "Informe o link da publicação já no ar (https://...).",
       "preview_failed": "Não foi possível carregar a prévia do link.",
       "connect_failed": "{reason, select, address {O endereço do servidor é inválido: precisa ser um site https público, como https://mastodon.social.} credentials {Os dados de acesso estão incorretos. Confira e tente de novo.} rate_limited {A plataforma está limitando as requisições no momento. Tente mais tarde.} temporary {Não foi possível acessar a plataforma. Tente de novo.} other {A plataforma recusou. Confira o que você informou.}}",
-      "boards_unavailable": "{reason, select, address {O endereço do servidor é inválido: precisa ser um site https público, como https://mastodon.social.} credentials {Os dados de acesso estão incorretos. Confira e tente de novo.} rate_limited {A plataforma está limitando as requisições no momento. Tente mais tarde.} temporary {Não foi possível acessar a plataforma. Tente de novo.} other {A plataforma recusou. Confira o que você informou.}}",
+      "boards_unavailable": "{reason, select, reconnect {A conexão expirou ou foi revogada. Reconecte a conta.} rate_limited {A plataforma está limitando as requisições no momento. Tente mais tarde.} temporary {Não foi possível acessar a plataforma. Tente de novo.} other {A plataforma recusou a solicitação.}}",
       "manual_connect_not_supported": "Esta plataforma não é conectada informando dados.",
       "instance_connect_not_supported": "Esta plataforma não precisa de endereço de servidor.",
       "not_pinterest": "Esta conta não é do Pinterest.",
@@ -1323,7 +1323,7 @@
       "series_limit": "Esta marca já tem {max} publicações recorrentes com datas por vir. Encerre uma primeiro.",
       "preference_locked": "Esta notificação não pode ser desativada.",
       "not_tiktok": "Esta conta não é uma conta do TikTok.",
-      "creator_unavailable": "{reason, select, address {O endereço do servidor é inválido: precisa ser um site https público, como https://mastodon.social.} credentials {Os dados de acesso estão incorretos. Confira e tente de novo.} rate_limited {A plataforma está limitando as requisições no momento. Tente mais tarde.} temporary {Não foi possível acessar a plataforma. Tente de novo.} other {A plataforma recusou. Confira o que você informou.}}"
+      "creator_unavailable": "{reason, select, reconnect {A conexão expirou ou foi revogada. Reconecte a conta.} rate_limited {A plataforma está limitando as requisições no momento. Tente mais tarde.} temporary {Não foi possível acessar a plataforma. Tente de novo.} other {A plataforma recusou a solicitação.}}"
     },
     "google": {
       "google_disabled": "O login com Google não está ativado.",
@@ -3415,6 +3415,7 @@
   "unsaved": {
     "title": "Sair sem salvar?",
     "body": "As alterações desta página não foram salvas e serão perdidas.",
-    "leave": "Sair"
+    "leave": "Sair",
+    "codes": "Os códigos de recuperação desta página são mostrados só uma vez. Guarde-os antes de sair."
   }
 }

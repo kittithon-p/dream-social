@@ -1292,7 +1292,7 @@
       "invalid_external_url": "Enter the link of the published post (https://...).",
       "preview_failed": "The link preview could not be loaded.",
       "connect_failed": "{reason, select, address {The server address is not valid: it must be a public https site such as https://mastodon.social.} credentials {The sign-in details are not correct. Check them and try again.} rate_limited {The platform is limiting requests for now. Try again later.} temporary {The platform could not be reached. Try again.} other {The platform refused. Check what you entered.}}",
-      "boards_unavailable": "{reason, select, address {The server address is not valid: it must be a public https site such as https://mastodon.social.} credentials {The sign-in details are not correct. Check them and try again.} rate_limited {The platform is limiting requests for now. Try again later.} temporary {The platform could not be reached. Try again.} other {The platform refused. Check what you entered.}}",
+      "boards_unavailable": "{reason, select, reconnect {The connection has expired or was revoked. Reconnect the account.} rate_limited {The platform is limiting requests for now. Try again later.} temporary {The platform could not be reached. Try again.} other {The platform refused.}}",
       "manual_connect_not_supported": "This platform is not connected by entering details.",
       "instance_connect_not_supported": "This platform does not need a server address.",
       "not_pinterest": "This account is not a Pinterest account.",
@@ -1323,7 +1323,7 @@
       "account_maybe_same_hidden": "This may be an account that is already connected in a brand you cannot see. Ask somebody with access to all brands to connect it.",
       "series_limit": "This brand already has {max} recurring posts with times still to come. Stop one first.",
       "not_tiktok": "This account is not a TikTok account.",
-      "creator_unavailable": "{reason, select, address {The server address is not valid: it must be a public https site such as https://mastodon.social.} credentials {The sign-in details are not correct. Check them and try again.} rate_limited {The platform is limiting requests for now. Try again later.} temporary {The platform could not be reached. Try again.} other {The platform refused. Check what you entered.}}"
+      "creator_unavailable": "{reason, select, reconnect {The connection has expired or was revoked. Reconnect the account.} rate_limited {The platform is limiting requests for now. Try again later.} temporary {The platform could not be reached. Try again.} other {The platform refused.}}"
     },
     "google": {
       "google_disabled": "Google sign-in is not enabled.",
@@ -3415,6 +3415,7 @@
   "unsaved": {
     "title": "Leave without saving?",
     "body": "What you changed on this page has not been saved and will be lost.",
-    "leave": "Leave"
+    "leave": "Leave",
+    "codes": "The recovery codes on this page are shown only once. Keep them before you leave."
   }
 }

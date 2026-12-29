@@ -54,7 +54,7 @@ export function ProfileTab() {
     },
   })
   const { errors, isDirty } = form.formState
-  useUnsaved(isDirty, '/settings')
+  useUnsaved(isDirty, { keptOn: '/settings', ofUser: true })
 
   return (
     <SettingsCard id="profile-card" title={dict.settings.profile.title} description={dict.settings.profile.description}>

@@ -1292,7 +1292,7 @@
       "invalid_external_url": "Nhập liên kết của bài đã đăng (https://...).",
       "preview_failed": "Không tải được bản xem trước liên kết.",
       "connect_failed": "{reason, select, address {Địa chỉ máy chủ không hợp lệ: phải là trang https công khai, ví dụ https://mastodon.social.} credentials {Thông tin đăng nhập không đúng. Kiểm tra rồi thử lại.} rate_limited {Nền tảng đang giới hạn yêu cầu. Hãy thử lại sau.} temporary {Không kết nối được với nền tảng. Hãy thử lại.} other {Nền tảng từ chối. Kiểm tra lại thông tin bạn đã nhập.}}",
-      "boards_unavailable": "{reason, select, address {Địa chỉ máy chủ không hợp lệ: phải là trang https công khai, ví dụ https://mastodon.social.} credentials {Thông tin đăng nhập không đúng. Kiểm tra rồi thử lại.} rate_limited {Nền tảng đang giới hạn yêu cầu. Hãy thử lại sau.} temporary {Không kết nối được với nền tảng. Hãy thử lại.} other {Nền tảng từ chối. Kiểm tra lại thông tin bạn đã nhập.}}",
+      "boards_unavailable": "{reason, select, reconnect {Kết nối đã hết hạn hoặc bị thu hồi. Hãy kết nối lại tài khoản.} rate_limited {Nền tảng đang giới hạn yêu cầu. Hãy thử lại sau.} temporary {Không kết nối được với nền tảng. Hãy thử lại.} other {Nền tảng đã từ chối yêu cầu.}}",
       "manual_connect_not_supported": "Nền tảng này không kết nối được bằng cách nhập thông tin.",
       "instance_connect_not_supported": "Nền tảng này không cần địa chỉ máy chủ.",
       "not_pinterest": "Tài khoản này không phải tài khoản Pinterest.",
@@ -1323,7 +1323,7 @@
       "account_maybe_same_hidden": "Tài khoản này có thể đã được kết nối ở một thương hiệu bạn không xem được. Hãy nhờ người có quyền với mọi thương hiệu kết nối.",
       "series_limit": "Thương hiệu này đã có {max} bài lặp lại còn lịch sắp tới. Hãy dừng một bài trước.",
       "not_tiktok": "Tài khoản này không phải là tài khoản TikTok.",
-      "creator_unavailable": "{reason, select, address {Địa chỉ máy chủ không hợp lệ: phải là trang https công khai, ví dụ https://mastodon.social.} credentials {Thông tin đăng nhập không đúng. Kiểm tra rồi thử lại.} rate_limited {Nền tảng đang giới hạn yêu cầu. Hãy thử lại sau.} temporary {Không kết nối được với nền tảng. Hãy thử lại.} other {Nền tảng từ chối. Kiểm tra lại thông tin bạn đã nhập.}}"
+      "creator_unavailable": "{reason, select, reconnect {Kết nối đã hết hạn hoặc bị thu hồi. Hãy kết nối lại tài khoản.} rate_limited {Nền tảng đang giới hạn yêu cầu. Hãy thử lại sau.} temporary {Không kết nối được với nền tảng. Hãy thử lại.} other {Nền tảng đã từ chối yêu cầu.}}"
     },
     "google": {
       "google_disabled": "Đăng nhập bằng Google chưa được bật.",
@@ -3415,6 +3415,7 @@
   "unsaved": {
     "title": "Rời đi mà không lưu?",
     "body": "Thay đổi trên trang này chưa được lưu và sẽ bị mất.",
-    "leave": "Rời đi"
+    "leave": "Rời đi",
+    "codes": "Mã khôi phục trên trang này chỉ hiển thị một lần. Hãy lưu lại trước khi rời đi."
   }
 }

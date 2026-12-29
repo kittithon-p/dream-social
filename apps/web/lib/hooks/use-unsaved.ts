@@ -1,8 +1,8 @@
 import { useEffect } from 'react'
 
-import { registerUnsaved } from '@/lib/unsaved'
+import { registerUnsaved, type UnsavedForm } from '@/lib/unsaved'
 
-/** Asks before the page is left while `dirty`. `keptOn`: the path on which the form stays although the query changes. */
-export function useUnsaved(dirty: boolean, keptOn?: string): void {
-  useEffect(() => (dirty ? registerUnsaved({ keptOn }) : undefined), [dirty, keptOn])
+/** Asks before the page is left while `dirty`. */
+export function useUnsaved(dirty: boolean, { keptOn, ofUser, codes }: UnsavedForm = {}): void {
+  useEffect(() => (dirty ? registerUnsaved({ keptOn, ofUser, codes }) : undefined), [dirty, keptOn, ofUser, codes])
 }

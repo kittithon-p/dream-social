@@ -1292,7 +1292,7 @@
       "invalid_external_url": "Masukkan tautan postingan yang terbit (https://...).",
       "preview_failed": "Pratinjau tautan gagal dimuat.",
       "connect_failed": "{reason, select, address {Alamat server tidak valid: harus situs https publik seperti https://mastodon.social.} credentials {Data masuk tidak benar. Periksa lalu coba lagi.} rate_limited {Platform sedang membatasi permintaan. Coba lagi nanti.} temporary {Platform tidak dapat dijangkau. Coba lagi.} other {Platform menolak. Periksa yang Anda masukkan.}}",
-      "boards_unavailable": "{reason, select, address {Alamat server tidak valid: harus situs https publik seperti https://mastodon.social.} credentials {Data masuk tidak benar. Periksa lalu coba lagi.} rate_limited {Platform sedang membatasi permintaan. Coba lagi nanti.} temporary {Platform tidak dapat dijangkau. Coba lagi.} other {Platform menolak. Periksa yang Anda masukkan.}}",
+      "boards_unavailable": "{reason, select, reconnect {Koneksi sudah kedaluwarsa atau dicabut. Hubungkan ulang akunnya.} rate_limited {Platform sedang membatasi permintaan. Coba lagi nanti.} temporary {Platform tidak dapat dijangkau. Coba lagi.} other {Platform menolak permintaan.}}",
       "manual_connect_not_supported": "Platform ini tidak dihubungkan dengan memasukkan data.",
       "instance_connect_not_supported": "Platform ini tidak memerlukan alamat server.",
       "not_pinterest": "Akun ini bukan akun Pinterest.",
@@ -1323,7 +1323,7 @@
       "account_maybe_same_hidden": "Akun ini mungkin sudah terhubung di merek yang tidak bisa Anda lihat. Minta orang dengan akses ke semua merek untuk menghubungkannya.",
       "series_limit": "Merek ini sudah memiliki {max} postingan berulang yang masih terjadwal. Hentikan satu dulu.",
       "not_tiktok": "Akun ini bukan akun TikTok.",
-      "creator_unavailable": "{reason, select, address {Alamat server tidak valid: harus situs https publik seperti https://mastodon.social.} credentials {Data masuk tidak benar. Periksa lalu coba lagi.} rate_limited {Platform sedang membatasi permintaan. Coba lagi nanti.} temporary {Platform tidak dapat dijangkau. Coba lagi.} other {Platform menolak. Periksa yang Anda masukkan.}}"
+      "creator_unavailable": "{reason, select, reconnect {Koneksi sudah kedaluwarsa atau dicabut. Hubungkan ulang akunnya.} rate_limited {Platform sedang membatasi permintaan. Coba lagi nanti.} temporary {Platform tidak dapat dijangkau. Coba lagi.} other {Platform menolak permintaan.}}"
     },
     "google": {
       "google_disabled": "Masuk dengan Google tidak diaktifkan.",
@@ -3415,6 +3415,7 @@
   "unsaved": {
     "title": "Keluar tanpa menyimpan?",
     "body": "Perubahan di halaman ini belum disimpan dan akan hilang.",
-    "leave": "Keluar"
+    "leave": "Keluar",
+    "codes": "Kode pemulihan di halaman ini hanya ditampilkan sekali. Simpan dulu sebelum keluar."
   }
 }

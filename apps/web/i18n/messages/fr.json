@@ -1291,7 +1291,7 @@
       "invalid_external_url": "Saisissez le lien de la publication en ligne (https://...).",
       "preview_failed": "Impossible de charger l’aperçu du lien.",
       "connect_failed": "{reason, select, address {L’adresse du serveur n’est pas valide : il faut un site https public, comme https://mastodon.social.} credentials {Les identifiants sont incorrects. Vérifiez-les et réessayez.} rate_limited {La plateforme limite les requêtes pour le moment. Réessayez plus tard.} temporary {Impossible de joindre la plateforme. Réessayez.} other {La plateforme a refusé. Vérifiez votre saisie.}}",
-      "boards_unavailable": "{reason, select, address {L’adresse du serveur n’est pas valide : il faut un site https public, comme https://mastodon.social.} credentials {Les identifiants sont incorrects. Vérifiez-les et réessayez.} rate_limited {La plateforme limite les requêtes pour le moment. Réessayez plus tard.} temporary {Impossible de joindre la plateforme. Réessayez.} other {La plateforme a refusé. Vérifiez votre saisie.}}",
+      "boards_unavailable": "{reason, select, reconnect {La connexion a expiré ou a été révoquée. Reconnectez le compte.} rate_limited {La plateforme limite les requêtes pour le moment. Réessayez plus tard.} temporary {Impossible de joindre la plateforme. Réessayez.} other {La plateforme a refusé la demande.}}",
       "manual_connect_not_supported": "Cette plateforme ne se connecte pas en saisissant des informations.",
       "instance_connect_not_supported": "Cette plateforme n’a pas besoin d’adresse de serveur.",
       "not_pinterest": "Ce compte n’est pas un compte Pinterest.",
@@ -1323,7 +1323,7 @@
       "series_limit": "Cette marque a déjà {max} publications récurrentes avec des dates à venir. Arrêtez-en une d’abord.",
       "preference_locked": "Cette notification ne peut pas être désactivée.",
       "not_tiktok": "Ce compte n'est pas un compte TikTok.",
-      "creator_unavailable": "{reason, select, address {L’adresse du serveur n’est pas valide : il faut un site https public, comme https://mastodon.social.} credentials {Les identifiants sont incorrects. Vérifiez-les et réessayez.} rate_limited {La plateforme limite les requêtes pour le moment. Réessayez plus tard.} temporary {Impossible de joindre la plateforme. Réessayez.} other {La plateforme a refusé. Vérifiez votre saisie.}}"
+      "creator_unavailable": "{reason, select, reconnect {La connexion a expiré ou a été révoquée. Reconnectez le compte.} rate_limited {La plateforme limite les requêtes pour le moment. Réessayez plus tard.} temporary {Impossible de joindre la plateforme. Réessayez.} other {La plateforme a refusé la demande.}}"
     },
     "google": {
       "google_disabled": "La connexion avec Google n’est pas activée.",
@@ -3415,6 +3415,7 @@
   "unsaved": {
     "title": "Quitter sans enregistrer ?",
     "body": "Les modifications de cette page n'ont pas été enregistrées et seront perdues.",
-    "leave": "Quitter"
+    "leave": "Quitter",
+    "codes": "Les codes de récupération de cette page ne sont affichés qu’une seule fois. Conservez-les avant de quitter."
   }
 }

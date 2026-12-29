@@ -1292,7 +1292,7 @@
       "invalid_external_url": "请输入已发布帖子的链接（https://...）。",
       "preview_failed": "无法加载链接预览。",
       "connect_failed": "{reason, select, address {服务器地址无效：必须是公开的 https 网站，例如 https://mastodon.social。} credentials {登录信息不正确。请检查后重试。} rate_limited {平台目前正在限制请求。请稍后再试。} temporary {无法连接到该平台。请重试。} other {平台拒绝了请求。请检查您填写的内容。}}",
-      "boards_unavailable": "{reason, select, address {服务器地址无效：必须是公开的 https 网站，例如 https://mastodon.social。} credentials {登录信息不正确。请检查后重试。} rate_limited {平台目前正在限制请求。请稍后再试。} temporary {无法连接到该平台。请重试。} other {平台拒绝了请求。请检查您填写的内容。}}",
+      "boards_unavailable": "{reason, select, reconnect {连接已过期或已被撤销。请重新连接账号。} rate_limited {平台目前正在限制请求。请稍后再试。} temporary {无法连接到该平台。请重试。} other {平台拒绝了请求。}}",
       "manual_connect_not_supported": "此平台不能通过填写信息来连接。",
       "instance_connect_not_supported": "此平台不需要填写服务器地址。",
       "not_pinterest": "此账号不是 Pinterest 账号。",
@@ -1323,7 +1323,7 @@
       "account_maybe_same_hidden": "该账号可能已在您无法查看的品牌中连接。请让有权访问所有品牌的人进行连接。",
       "series_limit": "此品牌已有 {max} 个尚有后续时间的定期帖子。请先停止一个。",
       "not_tiktok": "该账号不是 TikTok 账号。",
-      "creator_unavailable": "{reason, select, address {服务器地址无效：必须是公开的 https 网站，例如 https://mastodon.social。} credentials {登录信息不正确。请检查后重试。} rate_limited {平台目前正在限制请求。请稍后再试。} temporary {无法连接到该平台。请重试。} other {平台拒绝了请求。请检查您填写的内容。}}"
+      "creator_unavailable": "{reason, select, reconnect {连接已过期或已被撤销。请重新连接账号。} rate_limited {平台目前正在限制请求。请稍后再试。} temporary {无法连接到该平台。请重试。} other {平台拒绝了请求。}}"
     },
     "google": {
       "google_disabled": "未启用 Google 登录。",
@@ -3415,6 +3415,7 @@
   "unsaved": {
     "title": "不保存就离开吗？",
     "body": "此页面上的更改尚未保存，离开后会丢失。",
-    "leave": "离开"
+    "leave": "离开",
+    "codes": "此页面上的恢复代码只显示一次。离开前请先保存好。"
   }
 }

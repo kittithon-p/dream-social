@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { capabilityMatrixSchema } from '@/lib/api/content-schemas'
 import { thDict } from './dicts'
 import { accountGate, canConnectProvider, capabilityGate, formatCapability, formatFor, groupByProvider, withoutFirstComment } from '@/lib/composer/capabilities'
-import { commentStopsChoice, emptyComposerState, firstCommentFor, sendsNothing, templateReplaces, type ComposerState, type SavedContent } from '@/lib/composer/payload'
+import { commentStopsChoice, emptyComposerState, firstCommentFor, sendsNothing, templatePatch, templateReplaces, type ComposerState, type SavedContent } from '@/lib/composer/payload'
 import { composerProblems, unansweredProblems } from '@/lib/forms/content-schemas'
 
 const matrix = capabilityMatrixSchema.parse({
@@ -93,6 +93,12 @@ describe('using a template', () => {
     expect(templateReplaces({ ...empty, caption: 'Mine' }, template)).toBe(true)
     expect(templateReplaces({ ...empty, overrides: { x: { caption: 'Mine for X' } } }, template)).toBe(true)
     expect(templateReplaces({ ...empty, overrides: { x: { first_comment: 'Comment' } } }, template)).toBe(true)
+  })
+
+  it('takes the place of the text of a platform, also with an empty one', () => {
+    const state = { ...emptyComposerState('b'), caption: 'Mine', hashtags: ['a'], overrides: { x: { caption: 'Mine for X', first_comment: 'Mine' }, facebook: { caption: 'Stays' } } }
+    const patch = templatePatch(state, { body: 'Template', hashtags: ['b'], platform_overrides: { x: { caption: '' }, threads: { caption: 'Short', first_comment: ' ' } } })
+    expect(patch).toEqual({ caption: 'Template', hashtags: ['a', 'b'], overrides: { x: {}, facebook: { caption: 'Stays' }, threads: { caption: 'Short' } } })
   })
 
   it('does not ask when nothing would be lost', () => {

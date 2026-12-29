@@ -280,7 +280,12 @@ func askPlatform[T, A any](s *Service, r *http.Request, acct store.SocialAccount
 		}
 		problem = social.AsError(err)
 	}
-	e := apiError(http.StatusUnprocessableEntity, failed, map[string]any{"reason": problemReason(problem.Kind)})
+	reason := problemReason(problem.Kind)
+	if problem.Kind == social.AuthExpired {
+		// Nothing was typed here: only a new connection helps.
+		reason = "reconnect"
+	}
+	e := apiError(http.StatusUnprocessableEntity, failed, map[string]any{"reason": reason})
 	e.Details = map[string]string{"code": problem.Code, "kind": string(problem.Kind)}
 	return out, e
 }

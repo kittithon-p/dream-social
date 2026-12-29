@@ -212,6 +212,9 @@ func TestPinterestBoards(t *testing.T) {
 	}
 	denied := o.C.Do("GET", path, nil)
 	denied.ExpectErr(422, "boards_unavailable")
+	if reason := refusal(t, denied); reason != "reconnect" {
+		t.Fatalf("a revoked login is answered with %q", reason)
+	}
 	noSecrets(t, env, denied)
 	other := env.NewOwner("other@example.com", nil)
 	if r := other.C.Do("GET", path, nil); r.Status != http.StatusForbidden && r.Status != http.StatusNotFound {
@@ -254,6 +257,22 @@ func TestExpiredTokensAreRenewedBeforeUse(t *testing.T) {
 	}
 }
 
+// refusal is the reason an error names in its parameters.
+func refusal(t *testing.T, r apitest.Resp) string {
+	t.Helper()
+	var body struct {
+		Error struct {
+			Params struct {
+				Reason string `json:"reason"`
+			} `json:"params"`
+		} `json:"error"`
+	}
+	if err := json.Unmarshal(r.Body, &body); err != nil {
+		t.Fatal(err)
+	}
+	return body.Error.Params.Reason
+}
+
 func TestTikTokCreator(t *testing.T) {
 	env, stub := newConnectEnv(t)
 	o := env.NewOwner("owner@example.com", nil)
@@ -276,7 +295,8 @@ func TestTikTokCreator(t *testing.T) {
 		pt.Reply(200, map[string]any{"data": map[string]any{"creator_nickname": "Cafe", "creator_username": "cafe", "privacy_level_options": []string{"PUBLIC_TO_EVERYONE", "SELF_ONLY"},
 			"comment_disabled": false, "duet_disabled": true, "stitch_disabled": false, "max_video_post_duration_sec": 300}, "error": map[string]any{"code": "ok"}}),
 		pt.Reply(200, map[string]any{"data": map[string]any{}, "error": map[string]any{"code": "ok"}}),
-		pt.Reply(200, map[string]any{"error": map[string]any{"code": "spam_risk_too_many_posts", "message": "bad tt-token-SECRET"}})))
+		pt.Reply(200, map[string]any{"error": map[string]any{"code": "spam_risk_too_many_posts", "message": "bad tt-token-SECRET"}}),
+		pt.Reply(401, map[string]any{"error": map[string]any{"code": "access_token_invalid", "message": "bad tt-token-SECRET"}})))
 	reviewed := account(social.TikTok, "t1", `{"tiktok.direct_post_audited": true}`)
 	got := apitest.Data[socialaccounts.TikTokCreator](o.C.Do("GET", reviewed, nil).Expect(200))
 	want := socialaccounts.TikTokCreator{Nickname: "Cafe", Username: "cafe", Reviewed: true, PrivacyLevels: []string{"PUBLIC_TO_EVERYONE", "SELF_ONLY"}, DuetDisabled: true, MaxVideoSeconds: 300}
@@ -289,4 +309,13 @@ func TestTikTokCreator(t *testing.T) {
 	denied := o.C.Do("GET", reviewed, nil)
 	denied.ExpectErr(422, "creator_unavailable")
 	noSecrets(t, env, denied)
+	if reason := refusal(t, denied); reason == "reconnect" {
+		t.Fatal("a new connection does not help against too many posts")
+	}
+	expired := o.C.Do("GET", reviewed, nil)
+	expired.ExpectErr(422, "creator_unavailable")
+	noSecrets(t, env, expired)
+	if reason := refusal(t, expired); reason != "reconnect" {
+		t.Fatalf("an expired login is answered with %q", reason)
+	}
 }

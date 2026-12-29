@@ -80,7 +80,7 @@ function PasswordCard() {
   })
   const { errors, dirtyFields } = form.formState
   // The browser may fill in the current password by itself.
-  useUnsaved(Boolean(dirtyFields.new_password || dirtyFields.confirm), '/settings')
+  useUnsaved(Boolean(dirtyFields.new_password || dirtyFields.confirm), { keptOn: '/settings', ofUser: true })
 
   return (
     <SettingsCard id="password-card" title={dict.settings.password.title} description={dict.settings.password.description}>
@@ -317,6 +317,7 @@ function RecoveryCodes({ codes, madeAt, onDone }: { codes: string[]; madeAt?: st
   const [saved, setSaved] = useState(false)
   const [checking, setChecking] = useState(false)
   const text = codes.join('\n')
+  useUnsaved(!saved, { keptOn: '/settings', ofUser: true, codes: true })
 
   /** Asks whether these codes still count. When they do not, the card takes them off the page and says why. */
   async function stillCount(): Promise<boolean> {

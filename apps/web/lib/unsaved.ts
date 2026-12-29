@@ -2,19 +2,26 @@
  * Forms on a page whose typed values have not been saved. Whatever takes the page away asks here first.
  * It lives outside React, because the browser's own events (closing a tab, the back button) need the answer at once.
  */
-interface Form {
+export interface UnsavedForm {
   /** The form stays on the page as long as only the query changes, as with the tabs of the settings. */
   keptOn?: string
+  /** It is about the person, so it stays when another workspace is chosen. */
+  ofUser?: boolean
+  /** Not typed, but recovery codes that are shown only once. */
+  codes?: boolean
 }
+
+/** What a step would take away, for the words of the question. */
+export type Loss = 'input' | 'codes' | null
 
 const STAYED_AFTER_ALL = 10_000
 
-const forms = new Set<Form>()
+const forms = new Set<UnsavedForm>()
 let released = false
 let timer: ReturnType<typeof setTimeout> | undefined
-let asker: ((go: () => void) => void) | null = null
+let asker: ((go: () => void, loss: Loss) => void) | null = null
 
-export function registerUnsaved(form: Form): () => void {
+export function registerUnsaved(form: UnsavedForm): () => void {
   forms.add(form)
   return () => {
     forms.delete(form)
@@ -27,13 +34,15 @@ function hold(): void {
   released = false
 }
 
-/** Whether going to an address of this app, or away from it (null), would lose something typed. */
-export function losesInput(to: URL | null, from: { pathname: string; search: string }): boolean {
-  if (released) return false
-  return [...forms].some((form) => {
-    if (!to || to.pathname !== from.pathname) return true
-    return to.search !== from.search && form.keptOn !== to.pathname
-  })
+function lossOf(lost: (form: UnsavedForm) => boolean): Loss {
+  const gone = released ? [] : [...forms].filter(lost)
+  if (gone.length === 0) return null
+  return gone.some((form) => form.codes) ? 'codes' : 'input'
+}
+
+/** What going to an address of this app, or away from it (null), would lose. */
+export function lossOnLeaving(to: URL | null, from: { pathname: string; search: string }): Loss {
+  return lossOf((form) => !to || to.pathname !== from.pathname || (to.search !== from.search && form.keptOn !== to.pathname))
 }
 
 /** For a session that has ended: the page goes at once and without a question. */
@@ -60,11 +69,11 @@ export function setAsker(next: typeof asker): () => void {
 }
 
 /**
- * Runs a step that may lose something typed, after asking. A step `inPlace`, such as another workspace, loads no other
- * page: a form can still be there after it, so questions do not pause for it.
+ * Runs a step that may lose something, after asking. A step `inPlace`, such as another workspace, loads no other page:
+ * a form can still be there after it, so questions do not pause for it. With `keepsUser` the forms of the person stay.
  */
-export function beforeLeaving(go: () => void, { inPlace = false } = {}): void {
-  const step = inPlace ? go : () => leave(go)
-  if (asker && losesInput(null, { pathname: '', search: '' })) asker(step)
+export function beforeLeaving(go: () => void, { inPlace = false, keepsUser = false } = {}): void {
+  const loss = lossOf((form) => !(keepsUser && form.ofUser))
+  if (asker && loss) asker(inPlace ? go : () => leave(go), loss)
   else go()
 }

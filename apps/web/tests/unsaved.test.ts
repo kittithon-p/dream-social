@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import { beforeLeaving, leave, losesInput, registerUnsaved, setAsker } from '@/lib/unsaved'
+import { beforeLeaving, leave, lossOnLeaving, registerUnsaved, setAsker } from '@/lib/unsaved'
 
 const at = { pathname: '/settings', search: '?tab=profile' }
 const url = (path: string) => new URL(path, 'https://app.test')
@@ -12,22 +12,22 @@ afterEach(() => {
 
 describe('unsaved input', () => {
   it('is asked about only while a form holds something', () => {
-    expect(losesInput(null, at)).toBe(false)
+    expect(lossOnLeaving(null, at)).toBeNull()
     const saved = registerUnsaved({})
-    expect(losesInput(null, at)).toBe(true)
-    expect(losesInput(url('/calendar'), at)).toBe(true)
+    expect(lossOnLeaving(null, at)).toBe('input')
+    expect(lossOnLeaving(url('/calendar'), at)).toBe('input')
     saved()
-    expect(losesInput(url('/calendar'), at)).toBe(false)
+    expect(lossOnLeaving(url('/calendar'), at)).toBeNull()
   })
 
   it('knows where a form stays on the page', () => {
     clean = [registerUnsaved({ keptOn: '/settings' })]
-    expect(losesInput(url('/settings?tab=security'), at)).toBe(false)
-    expect(losesInput(url('/team?tab=profile'), at)).toBe(true)
+    expect(lossOnLeaving(url('/settings?tab=security'), at)).toBeNull()
+    expect(lossOnLeaving(url('/team?tab=profile'), at)).toBe('input')
     // Another post opens under the same path.
     clean.push(registerUnsaved({}))
-    expect(losesInput(url('/settings?tab=security'), at)).toBe(true)
-    expect(losesInput(url('/settings?tab=profile#main-content'), at)).toBe(false)
+    expect(lossOnLeaving(url('/settings?tab=security'), at)).toBe('input')
+    expect(lossOnLeaving(url('/settings?tab=profile#main-content'), at)).toBeNull()
   })
 
   it('asks before a step and not a second time once agreed', () => {
@@ -44,15 +44,15 @@ describe('unsaved input', () => {
     expect(go).toHaveBeenCalledTimes(2)
     // The router may still load the next page in full, which the browser would ask about.
     vi.advanceTimersByTime(5_000)
-    expect(losesInput(null, at)).toBe(false)
+    expect(lossOnLeaving(null, at)).toBeNull()
     // The page stayed: what is typed there is asked about again.
     vi.advanceTimersByTime(5_000)
-    expect(losesInput(null, at)).toBe(true)
+    expect(lossOnLeaving(null, at)).toBe('input')
     // The next page has forms of its own.
     leave(go)
     clean.pop()?.()
     clean.push(registerUnsaved({}))
-    expect(losesInput(null, at)).toBe(true)
+    expect(lossOnLeaving(null, at)).toBe('input')
     vi.useRealTimers()
   })
 
@@ -63,11 +63,28 @@ describe('unsaved input', () => {
     beforeLeaving(other, { inPlace: true })
     step()
     expect(other).toHaveBeenCalledOnce()
-    expect(losesInput(url('/dashboard'), at)).toBe(true)
+    expect(lossOnLeaving(url('/dashboard'), at)).toBe('input')
     beforeLeaving(other)
     step()
-    expect(losesInput(url('/dashboard'), at)).toBe(false)
+    expect(lossOnLeaving(url('/dashboard'), at)).toBeNull()
     leave(() => {})
     clean.pop()?.()
+  })
+
+  it('keeps the forms of the person when the other workspace is there already', () => {
+    const ask = vi.fn()
+    const go = vi.fn()
+    clean = [setAsker(ask), registerUnsaved({ keptOn: '/settings', ofUser: true })]
+    beforeLeaving(go, { inPlace: true, keepsUser: true })
+    expect([go.mock.calls.length, ask.mock.calls.length]).toEqual([1, 0])
+    beforeLeaving(go, { inPlace: true, keepsUser: false })
+    expect(ask).toHaveBeenLastCalledWith(go, 'input')
+    clean.push(registerUnsaved({ ofUser: true, codes: true }))
+    beforeLeaving(go, { inPlace: true })
+    expect(ask).toHaveBeenLastCalledWith(go, 'codes')
+    clean.push(registerUnsaved({}))
+    beforeLeaving(go, { inPlace: true, keepsUser: true })
+    expect(ask).toHaveBeenLastCalledWith(go, 'input')
+    expect(go).toHaveBeenCalledOnce()
   })
 })

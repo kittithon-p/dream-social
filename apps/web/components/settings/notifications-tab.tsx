@@ -40,7 +40,7 @@ function Preferences({ saved }: { saved: NotificationPreferences }) {
   const [edits, setEdits] = useState<PreferenceEdits>(NO_EDITS)
   const [laidOver, setLaidOver] = useState(saved)
   const { kinds, digest, changed } = editedPreferences(saved, edits)
-  useUnsaved(changed, '/settings')
+  useUnsaved(changed, { keptOn: '/settings' })
   const names = dict.noticeKinds as Record<string, { title: string; hint: string }>
   const save = useMutation({
     mutationFn: (sent: PreferenceEdits) => noticesApi.savePreferences(workspaceId, preferencesToSave(saved, sent)),

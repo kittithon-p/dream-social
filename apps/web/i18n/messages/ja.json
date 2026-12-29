@@ -1292,7 +1292,7 @@
       "invalid_external_url": "公開された投稿のリンク（https://...）を入力してください。",
       "preview_failed": "リンクのプレビューを読み込めませんでした。",
       "connect_failed": "{reason, select, address {サーバーアドレスが無効です。https://mastodon.social のような公開された https サイトを指定してください。} credentials {サインイン情報が正しくありません。確認してもう一度お試しください。} rate_limited {現在プラットフォームがリクエストを制限しています。後でもう一度お試しください。} temporary {プラットフォームに接続できませんでした。もう一度お試しください。} other {プラットフォームに拒否されました。入力内容を確認してください。}}",
-      "boards_unavailable": "{reason, select, address {サーバーアドレスが無効です。https://mastodon.social のような公開された https サイトを指定してください。} credentials {サインイン情報が正しくありません。確認してもう一度お試しください。} rate_limited {現在プラットフォームがリクエストを制限しています。後でもう一度お試しください。} temporary {プラットフォームに接続できませんでした。もう一度お試しください。} other {プラットフォームに拒否されました。入力内容を確認してください。}}",
+      "boards_unavailable": "{reason, select, reconnect {接続の有効期限が切れたか、取り消されました。アカウントを再接続してください。} rate_limited {現在プラットフォームがリクエストを制限しています。後でもう一度お試しください。} temporary {プラットフォームに接続できませんでした。もう一度お試しください。} other {プラットフォームに拒否されました。}}",
       "manual_connect_not_supported": "このプラットフォームは情報の入力では接続できません。",
       "instance_connect_not_supported": "このプラットフォームにサーバーアドレスは不要です。",
       "not_pinterest": "このアカウントは Pinterest アカウントではありません。",
@@ -1323,7 +1323,7 @@
       "account_maybe_same_hidden": "このアカウントは、あなたが閲覧できないブランドに接続済みの可能性があります。すべてのブランドにアクセスできる人に接続を依頼してください。",
       "series_limit": "このブランドには今後の予定がある繰り返し投稿がすでに {max} 件あります。先にどれかを停止してください。",
       "not_tiktok": "このアカウントは TikTok アカウントではありません。",
-      "creator_unavailable": "{reason, select, address {サーバーアドレスが無効です。https://mastodon.social のような公開された https サイトを指定してください。} credentials {サインイン情報が正しくありません。確認してもう一度お試しください。} rate_limited {現在プラットフォームがリクエストを制限しています。後でもう一度お試しください。} temporary {プラットフォームに接続できませんでした。もう一度お試しください。} other {プラットフォームに拒否されました。入力内容を確認してください。}}"
+      "creator_unavailable": "{reason, select, reconnect {接続の有効期限が切れたか、取り消されました。アカウントを再接続してください。} rate_limited {現在プラットフォームがリクエストを制限しています。後でもう一度お試しください。} temporary {プラットフォームに接続できませんでした。もう一度お試しください。} other {プラットフォームに拒否されました。}}"
     },
     "google": {
       "google_disabled": "Google サインインは無効です。",
@@ -3415,6 +3415,7 @@
   "unsaved": {
     "title": "保存せずに移動しますか？",
     "body": "このページの変更は保存されておらず、失われます。",
-    "leave": "移動する"
+    "leave": "移動する",
+    "codes": "このページのリカバリーコードは一度しか表示されません。移動する前に保管してください。"
   }
 }

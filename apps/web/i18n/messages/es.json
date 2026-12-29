@@ -1291,7 +1291,7 @@
       "invalid_external_url": "Introduce el enlace de la publicación publicada (https://...).",
       "preview_failed": "No se pudo cargar la vista previa del enlace.",
       "connect_failed": "{reason, select, address {La dirección del servidor no es válida: debe ser un sitio público https, como https://mastodon.social.} credentials {Los datos de acceso no son correctos. Revísalos y vuelve a intentarlo.} rate_limited {La plataforma está limitando las peticiones por ahora. Inténtalo más tarde.} temporary {No se pudo contactar con la plataforma. Vuelve a intentarlo.} other {La plataforma lo ha rechazado. Revisa lo que has introducido.}}",
-      "boards_unavailable": "{reason, select, address {La dirección del servidor no es válida: debe ser un sitio público https, como https://mastodon.social.} credentials {Los datos de acceso no son correctos. Revísalos y vuelve a intentarlo.} rate_limited {La plataforma está limitando las peticiones por ahora. Inténtalo más tarde.} temporary {No se pudo contactar con la plataforma. Vuelve a intentarlo.} other {La plataforma lo ha rechazado. Revisa lo que has introducido.}}",
+      "boards_unavailable": "{reason, select, reconnect {La conexión ha caducado o se ha revocado. Vuelve a conectar la cuenta.} rate_limited {La plataforma está limitando las peticiones por ahora. Inténtalo más tarde.} temporary {No se pudo contactar con la plataforma. Vuelve a intentarlo.} other {La plataforma ha rechazado la petición.}}",
       "manual_connect_not_supported": "Esta plataforma no se conecta introduciendo datos.",
       "instance_connect_not_supported": "Esta plataforma no necesita una dirección de servidor.",
       "not_pinterest": "Esta cuenta no es de Pinterest.",
@@ -1323,7 +1323,7 @@
       "series_limit": "Esta marca ya tiene {max} publicaciones recurrentes con fechas pendientes. Detén una primero.",
       "preference_locked": "Esta notificación no se puede desactivar.",
       "not_tiktok": "Esta cuenta no es una cuenta de TikTok.",
-      "creator_unavailable": "{reason, select, address {La dirección del servidor no es válida: debe ser un sitio público https, como https://mastodon.social.} credentials {Los datos de acceso no son correctos. Revísalos y vuelve a intentarlo.} rate_limited {La plataforma está limitando las peticiones por ahora. Inténtalo más tarde.} temporary {No se pudo contactar con la plataforma. Vuelve a intentarlo.} other {La plataforma lo ha rechazado. Revisa lo que has introducido.}}"
+      "creator_unavailable": "{reason, select, reconnect {La conexión ha caducado o se ha revocado. Vuelve a conectar la cuenta.} rate_limited {La plataforma está limitando las peticiones por ahora. Inténtalo más tarde.} temporary {No se pudo contactar con la plataforma. Vuelve a intentarlo.} other {La plataforma ha rechazado la petición.}}"
     },
     "google": {
       "google_disabled": "El acceso con Google no está activado.",
@@ -3415,6 +3415,7 @@
   "unsaved": {
     "title": "¿Salir sin guardar?",
     "body": "Los cambios de esta página no se han guardado y se perderán.",
-    "leave": "Salir"
+    "leave": "Salir",
+    "codes": "Los códigos de recuperación de esta página se muestran una sola vez. Guárdalos antes de salir."
   }
 }

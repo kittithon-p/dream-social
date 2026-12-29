@@ -261,6 +261,15 @@ export function templateReplaces(state: Pick<ComposerState, 'caption' | 'overrid
   )
 }
 
+/**
+ * What using a template changes. Its text for a platform takes the place of the one written here, also when it is empty:
+ * a template holds empty texts from fields that were emptied while it was written, and they mean the main text.
+ */
+export function templatePatch(state: Pick<ComposerState, 'hashtags' | 'overrides'>, template: { body: string; hashtags: readonly string[]; platform_overrides: Readonly<Record<string, OverrideText>> }): Pick<ComposerState, 'caption' | 'hashtags' | 'overrides'> {
+  const texts = Object.entries(template.platform_overrides).map(([provider, value]) => [provider, overrideToSave(value)] as const)
+  return { caption: template.body, hashtags: normalizeHashtags([...state.hashtags, ...template.hashtags]), overrides: { ...state.overrides, ...Object.fromEntries(texts) } }
+}
+
 /** Stable string of everything that is saved (used for dirty detection / autosave). */
 export function composerSignature(state: ComposerState): string {
   return JSON.stringify({

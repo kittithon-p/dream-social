@@ -62,7 +62,7 @@ function WorkspaceForm({ workspace }: { workspace: Workspace }) {
     },
   })
   const { errors, isDirty } = form.formState
-  useUnsaved(isDirty, '/settings')
+  useUnsaved(isDirty, { keptOn: '/settings' })
 
   return (
     <SettingsCard id="workspace-card" title={dict.settings.workspace.title} description={dict.settings.workspace.description}>
