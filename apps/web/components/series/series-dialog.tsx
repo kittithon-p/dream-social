@@ -11,6 +11,7 @@ import { ConfirmDialog } from '@/components/common/confirm-dialog'
 import { RefreshFailed } from '@/components/common/refresh-failed'
 import { ErrorState, LoadingState } from '@/components/common/states'
 import { useI18n } from '@/components/providers/i18n-provider'
+import { TermsFor } from '@/components/composer/account-settings'
 import { VersionText } from '@/components/posts/version-text'
 import { useInvalidateContent } from '@/components/posts/use-content-invalidate'
 import { Button } from '@/components/ui/button'
@@ -163,7 +164,12 @@ function Body({ seriesId, onClose }: { seriesId: string; onClose: () => void }) 
         ready={shown.data !== undefined}
         destructive={false}
       >
-        {adopting ? <VersionText postId={adopting.post.id} versionId={adopting.version.id} version={adopting.version} /> : null}
+        {adopting ? (
+          <>
+            <VersionText postId={adopting.post.id} versionId={adopting.version.id} version={adopting.version} />
+            <TermsFor targets={adopting.version.targets} />
+          </>
+        ) : null}
       </ConfirmDialog>
     </div>
   )

@@ -22,6 +22,7 @@ import { formatDateTime } from '@/lib/datetime'
 import { Rich } from '@/lib/i18n/rich'
 
 const MUSIC_TERMS = 'https://www.tiktok.com/legal/page/global/music-usage-confirmation/en'
+const TITLE_LENGTH = 100
 const BRANDED_TERMS = 'https://www.tiktok.com/legal/page/global/bc-policy/en'
 
 export const hasAccountSettings = (account: Pick<SocialAccount, 'provider'>) => account.provider === 'youtube' || account.provider === 'tiktok'
@@ -43,6 +44,7 @@ export function AccountSettings({ account, options, hasVideo, timeZone, onChange
 function YouTube({ account, options, timeZone, onChange }: { account: SocialAccount; options: TargetOptions; timeZone: string; onChange: (options: TargetOptions) => void }) {
   const { dict, t, locale } = useI18n()
   const copy = dict.composer.accountSettings
+  const title = optionText(options, 'title')
   const level = optionText(options, 'privacy_level') || 'private'
   // YouTube keeps a video with such a time private until then and makes it public after that, whatever is chosen here.
   const publicFrom = plannedTime(options)
@@ -50,8 +52,9 @@ function YouTube({ account, options, timeZone, onChange }: { account: SocialAcco
   const [removed, setRemoved] = useState(false)
   return (
     <>
-      <Field label={copy.videoTitle} hint={copy.videoTitleHint} optional>
-        {(control) => <Input {...control} maxLength={100} value={optionText(options, 'title')} onChange={(event) => onChange(withSetting(options, 'title', event.target.value))} />}
+      {/* Counted as the server does: an emoji is one character here and two for the browser's own limit. */}
+      <Field label={copy.videoTitle} hint={copy.videoTitleHint} error={Array.from(title).length > TITLE_LENGTH ? t(dict.validation.maxLength, { max: TITLE_LENGTH }) : undefined} optional>
+        {(control) => <Input {...control} value={title} onChange={(event) => onChange(withSetting(options, 'title', event.target.value))} />}
       </Field>
       {publicFrom && !gone ? (
         <div className="grid justify-items-start gap-2 text-sm">
@@ -146,8 +149,11 @@ function TikTok({ account, options, hasVideo, onChange }: { account: SocialAccou
   )
 }
 
+type Destination = { provider: string; options: TargetOptions }
+export const hasTerms = (targets: readonly { provider: string }[]) => targets.some((target) => target.provider === 'tiktok')
+
 /** TikTok wants its terms next to every button that publishes. */
-export function TermsFor({ targets }: { targets: readonly { provider: string; options: TargetOptions }[] }) {
+export function TermsFor({ targets }: { targets: readonly Destination[] }) {
   const tiktok = targets.filter((target) => target.provider === 'tiktok')
   if (tiktok.length === 0) return null
   return (

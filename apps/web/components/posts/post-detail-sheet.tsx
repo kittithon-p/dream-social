@@ -38,6 +38,7 @@ import { SeriesButtons } from '@/components/series/series-buttons'
 import { ScheduleDialog } from './schedule-dialog'
 import { BrandDot, ProviderMark, StatusBadge } from './status-badge'
 import { useInvalidateContent } from './use-content-invalidate'
+import { TermsFor, hasTerms } from '../composer/account-settings'
 import { VersionText } from './version-text'
 
 /** Slide-over with a post's current version, targets, approval history and every post action. */
@@ -438,6 +439,7 @@ export function PostDetailContent({ detail, onClose, page = false }: { detail: P
         onOpenChange={setScheduleOpen}
         postId={post.id}
         versionId={seen}
+        targets={version.targets}
         notice={notice}
         accountNames={accountNames}
         reschedule={isScheduled}
@@ -451,7 +453,9 @@ export function PostDetailContent({ detail, onClose, page = false }: { detail: P
         confirmLabel={dict.composer.publishConfirm}
         onConfirm={() => publishNow.mutate()}
         pending={publishNow.isPending}
-      />
+      >
+        {hasTerms(version.targets) ? <TermsFor targets={version.targets} /> : null}
+      </ConfirmDialog>
       <ConfirmDialog
         open={confirm === 'cancel'}
         onOpenChange={(open) => setConfirm(open ? 'cancel' : null)}

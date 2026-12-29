@@ -27,6 +27,7 @@ import { errorMessage } from '@/lib/errors'
 import { useDebouncedValue } from '@/lib/hooks/use-debounced-value'
 import { rowReviewNote } from '@/lib/pages/post-review'
 
+import { TermsFor } from '../composer/account-settings'
 import { BulkFailures, useBulkOutcome } from './bulk-results'
 import { PostDetailSheet } from './post-detail-sheet'
 import { useInvalidateContent } from './use-content-invalidate'
@@ -171,6 +172,8 @@ function PostList({ variant }: { variant: PostListVariant }) {
             {dict.bulk.addToQueue}
           </Button>
           <p className="w-full text-xs text-muted-foreground">{dict.bulk.scheduleHelp}</p>
+          {/* The list does not know which posts are branded content, so the terms name both. */}
+          {chosen.some((post) => post.providers.includes('tiktok')) ? <TermsFor targets={[{ provider: 'tiktok', options: { brand_content: true } }]} /> : null}
         </div>
       ) : null}
 

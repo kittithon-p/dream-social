@@ -184,6 +184,12 @@ function ComposerForm({ initialDetail, onCreated }: { initialDetail: PostDetail 
   const providers = Array.from(new Set(selectedAccounts.map((account) => account.provider)))
   const campaignGone = campaignIsGone(view.campaignId, campaigns)
   const mediaKinds = view.media.map((item) => item.kind)
+  // Files the API gave to one account replace the shared ones there; without any file yet it may still become a video.
+  const sendsVideo = (accountId: string) => {
+    const own = (saved?.version.media ?? []).filter((item) => item.target_social_account_id === accountId).map((item) => item.kind)
+    const kinds = own.length > 0 ? own : mediaKinds
+    return kinds.length === 0 || kinds.includes('video')
+  }
 
   const status = saved?.post.status ?? 'DRAFT'
   const readOnly = !can('posts.draft') || (saved !== null && !EDITABLE_STATUSES.has(status))
@@ -225,10 +231,11 @@ function ComposerForm({ initialDetail, onCreated }: { initialDetail: PostDetail 
   const tiktokAccounts = readOnly ? [] : selectedAccounts.filter((account) => account.provider === 'tiktok')
   const creators = useQueries({ queries: tiktokAccounts.map((account) => tiktokCreatorQuery(workspaceId, account.id)) })
   // Without it nobody sees who the post is for, so it goes no further than a draft.
-  const unseen = tiktokAccounts.find((_account, index) => creators[index]?.isPending || (creators[index] && unreadable(creators[index])))
   // Platforms without first comments. The saved destinations stand in for accounts that could not be read.
   const unread = (saved?.version.targets ?? []).filter((target) => view.accountIds.includes(target.social_account_id) && !accounts.some((account) => account.id === target.social_account_id))
   const chosenProviders = Array.from(new Set([...providers, ...unread.map((target) => target.provider)]))
+  // An account that is not in the list cannot be asked at all.
+  const unseen = tiktokAccounts.find((_account, index) => creators[index]?.isPending || (creators[index] && unreadable(creators[index])))?.display_name ?? (readOnly || !canReadAccounts ? undefined : unread.find((target) => target.provider === 'tiktok')?.account_name)
   const noComment = withoutFirstComment(capabilities.data?.matrix, chosenProviders, view.contentKind, dict)
 
   const accountNames = useMemo(() => {
@@ -512,7 +519,7 @@ function ComposerForm({ initialDetail, onCreated }: { initialDetail: PostDetail 
   }[waitsFor]
   const notice = mayPublish ? releaseNotice(saved?.post, dict.composer) : null
   // Why the buttons are grey, or that no approval is needed although the brand asks others for one.
-  const barText = (brandClosed ? dict.errors.codes.brand_inactive : null) || (waitsForFile ? dict.mediaPage.statuses.uploading : null) || (unseen ? t(dict.composer.accountSettings.unread, { account: unseen.display_name }) : null) || waitingFor || (mayPublish && !cleared ? (notice ?? dict.composer.mayPublish) : null)
+  const barText = (brandClosed ? dict.errors.codes.brand_inactive : null) || (waitsForFile ? dict.mediaPage.statuses.uploading : null) || (unseen !== undefined ? t(dict.composer.accountSettings.unread, { account: unseen }) : null) || waitingFor || (mayPublish && !cleared ? (notice ?? dict.composer.mayPublish) : null)
   const autosaveText = save.isPending
     ? dict.composer.autosave.saving
     : conflict
@@ -677,7 +684,7 @@ function ComposerForm({ initialDetail, onCreated }: { initialDetail: PostDetail 
                     key={account.id}
                     account={account}
                     options={view.targetOptions[account.id] ?? {}}
-                    hasVideo={mediaKinds.length === 0 || mediaKinds.includes('video')}
+                    hasVideo={sendsVideo(account.id)}
                     timeZone={timeZone}
                     onChange={(options) => patch({ targetOptions: { ...view.targetOptions, [account.id]: options } })}
                   />
@@ -810,6 +817,7 @@ function ComposerForm({ initialDetail, onCreated }: { initialDetail: PostDetail 
           versionId={saved.version.id}
           notice={notice}
           read={isApprovedCurrent(saved.post) ? undefined : saved.version}
+          targets={saved.version.targets}
           accountNames={accountNames}
           onScheduled={(result) => void refreshAfter(saved.post.id, saved.version.id, result.post_status)}
           onConflict={setConflict}

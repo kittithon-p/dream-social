@@ -123,12 +123,14 @@ function Slots({ workspaceId, brandId, data, canManage }: PartProps) {
   const accounts = useSocialAccounts(workspaceId, brandId)
   const saved = useSaved(workspaceId, brandId)
   const [days, setDays] = useState<number[]>([])
-  // Without a day there is nothing to add; the other choices stay for the next time.
-  useUnsaved(canManage && days.length > 0)
   const [noDay, setNoDay] = useState(false)
   const [time, setTime] = useState('10:00')
   const [account, setAccount] = useState('')
   const [kind, setKind] = useState('')
+  // The time, account and kind stay for the next slot, so only a change since the last one is something typed.
+  const typed = JSON.stringify([time, account, kind])
+  const [added, setAdded] = useState(typed)
+  useUnsaved(canManage && (days.length > 0 || typed !== added))
   const add = useMutation({
     mutationFn: (input: SlotInput) => postingScheduleApi.addSlots(workspaceId, brandId, input),
     ...saved,
@@ -173,7 +175,12 @@ function Slots({ workspaceId, brandId, data, canManage }: PartProps) {
             setNoDay(days.length === 0)
             if (days.length === 0) focusFirstInvalid(event.currentTarget)
             if (days.length === 0 || !time) return
-            add.mutate({ weekdays: days, time, social_account_id: account || undefined, content_kind: kind || undefined }, { onSuccess: () => setDays([]) })
+            add.mutate({ weekdays: days, time, social_account_id: account || undefined, content_kind: kind || undefined }, {
+              onSuccess: () => {
+                setDays([])
+                setAdded(typed)
+              },
+            })
           }}
         >
           <WeekdayPicker label={copy.days} value={days} onChange={setDays} error={noDay && days.length === 0 ? copy.pickDay : undefined} />

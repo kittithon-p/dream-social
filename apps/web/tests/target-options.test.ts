@@ -36,7 +36,9 @@ describe('settings of one account', () => {
 
 describe('answers of the server', () => {
   it('shows new recovery codes even without the time they were made', () => {
-    expect(recoveryCodesSchema.parse({ recovery_codes: ['a-b'] })).toEqual({ recovery_codes: ['a-b'], recovery_codes_at: null })
+    expect(recoveryCodesSchema.parse({ recovery_codes: ['a-b'] })).toEqual({ recovery_codes: ['a-b'] })
+    // Null would mean that the last code was used, which takes the codes off the page.
+    expect(recoveryCodesSchema.parse({ recovery_codes: ['a-b'] }).recovery_codes_at).toBeUndefined()
   })
 
   it('names both ends of a number of dates', () => {

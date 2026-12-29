@@ -9,6 +9,7 @@ import { useApp } from '@/components/app/app-context'
 import { FormError } from '@/components/common/field'
 import { IconButton } from '@/components/common/icon-button'
 import { useI18n } from '@/components/providers/i18n-provider'
+import { TermsFor } from '@/components/composer/account-settings'
 import { useInvalidateContent } from '@/components/posts/use-content-invalidate'
 import { WeekdayPicker } from '@/components/schedule/weekdays'
 import { Button } from '@/components/ui/button'
@@ -198,6 +199,7 @@ function RepeatForm({ postId, versionId, onClose, onCreated, onSending }: Props 
           <p className="text-xs text-muted-foreground">{t(copy.zone, { timezone: preview.data.timezone })}</p>
         </div>
       ) : null}
+      {fresh ? <TermsFor targets={post.data?.version.targets ?? []} /> : null}
       <DialogFooter>
         <Button type="button" variant="outline" onClick={onClose} disabled={create.isPending}>
           <X aria-hidden />

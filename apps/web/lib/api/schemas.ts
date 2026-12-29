@@ -93,7 +93,7 @@ export const revokedCountSchema = z.object({ revoked: z.number().int() })
 export const totpSetupSchema = z.object({ secret: z.string().min(1), otpauth_url: z.string().min(1) })
 export type TotpSetup = z.infer<typeof totpSetupSchema>
 /** The codes are shown this once, so nothing else in the answer may stand in their way: the time is missing while a server is being updated. */
-export const recoveryCodesSchema = z.object({ recovery_codes: list(z.string()), recovery_codes_at: nullableTimestamp })
+export const recoveryCodesSchema = z.object({ recovery_codes: list(z.string()), recovery_codes_at: z.string().nullish() })
 export type RecoveryCodeSet = z.infer<typeof recoveryCodesSchema>
 
 export const permissionSchema = z.object({

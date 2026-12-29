@@ -25,6 +25,7 @@ import { cn } from '@/lib/utils'
 
 import { ContentIssueList, RuleViolationList } from './rule-violations'
 import { useInvalidateContent } from './use-content-invalidate'
+import { TermsFor } from '../composer/account-settings'
 import { VersionText } from './version-text'
 
 /** Names the request, so that a page behind the dialog knows of it also after the dialog was closed. */
@@ -40,6 +41,8 @@ export interface ScheduleDialogProps {
   notice?: string | null
   /** Nobody has approved this version: what it sends to each account is shown, and has to be there, before it gets a time. */
   read?: PostVersion
+  /** Where the version goes: some platforms want their terms next to the button. */
+  targets: PostVersion['targets']
   /** target id → account name, to label rule violations. */
   accountNames: ReadonlyMap<string, string>
   reschedule?: boolean
@@ -72,7 +75,7 @@ function TimeZoneDescription({ render }: { render: (timezone: string) => string 
   return <DialogDescription>{render(timeZone)}</DialogDescription>
 }
 
-function ScheduleForm({ postId, versionId, notice, read, accountNames, initialAt, onOpenChange, onScheduled, onConflict, onSending }: ScheduleDialogProps & { onSending: (sending: boolean) => void }) {
+function ScheduleForm({ postId, versionId, notice, read, targets, accountNames, initialAt, onOpenChange, onScheduled, onConflict, onSending }: ScheduleDialogProps & { onSending: (sending: boolean) => void }) {
   const { dict, t, locale } = useI18n()
   const { workspaceId } = useApp()
   const timeZone = useViewerTimeZone()
@@ -186,6 +189,7 @@ function ScheduleForm({ postId, versionId, notice, read, accountNames, initialAt
       <RuleViolationList violations={violations} accountNames={accountNames} />
       <ContentIssueList issues={issues.length > 0 ? issues : refused} accountNames={accountNames} />
       {serverError && violations.length === 0 && issues.length === 0 ? <FormError message={serverError.message} /> : null}
+      {read ? null : <TermsFor targets={targets} />}
       <DialogFooter>
         <Button type="button" variant="outline" onClick={() => onOpenChange(false)} disabled={mutation.isPending}>
           <X aria-hidden />

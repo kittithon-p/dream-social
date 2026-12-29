@@ -299,7 +299,7 @@ function EnableTotp({ setup, onCancel, onEnabled }: { setup: TotpSetup; onCancel
   )
 }
 
-function RecoveryCodes({ codes, madeAt, onDone }: { codes: string[]; madeAt: string | null; onDone: () => void }) {
+function RecoveryCodes({ codes, madeAt, onDone }: { codes: string[]; madeAt?: string | null; onDone: () => void }) {
   const { dict, t, locale } = useI18n()
   const { user } = useApp()
   const [saved, setSaved] = useState(false)
