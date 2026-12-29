@@ -248,7 +248,8 @@ export function firstCommentFor(state: Pick<ComposerState, 'firstComment' | 'ove
  * again, or the comment could never be taken away.
  */
 export function commentStopsChoice(state: Pick<ComposerState, 'firstComment' | 'overrides' | 'targetOverrides'>, account: Pick<SocialAccount, 'id' | 'provider'>, chosenProviders: readonly string[]): boolean {
-  return (chosenProviders.includes(account.provider) ? firstCommentFor(state, account) : state.firstComment.trim()) !== ''
+  if (firstCommentFor(state, account) === '') return false
+  return chosenProviders.includes(account.provider) || state.firstComment.trim() !== ''
 }
 
 /** Whether using a template would take away text that was written here: the caption or the text of one platform. */

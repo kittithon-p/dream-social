@@ -7,7 +7,7 @@ import { toast } from 'sonner'
 import { useI18n } from '@/components/providers/i18n-provider'
 import { Button } from '@/components/ui/button'
 
-export function CopyButton({ value, label, variant = 'outline', size = 'sm' }: { value: string; label?: string; variant?: 'outline' | 'secondary' | 'ghost' | 'default'; size?: 'sm' | 'default' | 'icon-sm' }) {
+export function CopyButton({ value, label, variant = 'outline', size = 'sm', onCopied }: { value: string; label?: string; variant?: 'outline' | 'secondary' | 'ghost' | 'default'; size?: 'sm' | 'default' | 'icon-sm'; onCopied?: () => void }) {
   const { dict } = useI18n()
   const [copied, setCopied] = useState(false)
 
@@ -17,6 +17,7 @@ export function CopyButton({ value, label, variant = 'outline', size = 'sm' }: {
       setCopied(true)
       toast.success(dict.common.copied)
       window.setTimeout(() => setCopied(false), 2000)
+      onCopied?.()
     } catch {
       toast.error(dict.common.copyFailed)
     }

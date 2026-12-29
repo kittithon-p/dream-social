@@ -78,6 +78,9 @@ describe('a comment written for one platform', () => {
     expect(commentStopsChoice(state, line, ['line_oa'])).toBe(true)
     // The main comment is always on the page, so it still counts.
     expect(commentStopsChoice({ ...state, firstComment: 'Main' }, line, [])).toBe(true)
+    // The API can say that this platform or this account gets no comment at all.
+    expect(commentStopsChoice({ ...state, firstComment: 'Main', overrides: { line_oa: { first_comment: null } } }, line, [])).toBe(false)
+    expect(commentStopsChoice({ ...state, firstComment: 'Main', overrides: {}, targetOverrides: { a1: { first_comment: null } } }, line, [])).toBe(false)
   })
 })
 

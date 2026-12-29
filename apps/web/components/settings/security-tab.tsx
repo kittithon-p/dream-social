@@ -26,7 +26,7 @@ import { isApiError } from '@/lib/api/client'
 import { api } from '@/lib/api/endpoints'
 import { queryKeys } from '@/lib/api/query-keys'
 import { unreadable } from '@/lib/api/query-state'
-import type { RecoveryCodeSet, Session, TotpSetup } from '@/lib/api/schemas'
+import type { Me, RecoveryCodeSet, Session, TotpSetup } from '@/lib/api/schemas'
 import { formatDateTime } from '@/lib/datetime'
 import { applyFieldErrors, errorMessage } from '@/lib/errors'
 import { createChangePasswordSchema, createDisableTotpSchema, createOtpSchema } from '@/lib/forms/schemas'
@@ -118,6 +118,14 @@ function PasswordCard() {
   )
 }
 
+type CodesAge = { recovery_codes_at?: string | null }
+
+/** Another set was made after this one. */
+const codesReplaced = (shown: CodesAge, now: CodesAge) => Boolean(shown.recovery_codes_at && now.recovery_codes_at && Date.parse(now.recovery_codes_at) > Date.parse(shown.recovery_codes_at))
+
+/** Whether codes on the page can no longer be used; an older API tells no age, so they are taken as good. */
+const codesVoid = (shown: CodesAge, now: CodesAge & { totp_enabled: boolean }) => !now.totp_enabled || now.recovery_codes_at === null || codesReplaced(shown, now)
+
 function TwoFactorCard() {
   const { dict } = useI18n()
   const { user } = useApp()
@@ -135,7 +143,7 @@ function TwoFactorCard() {
     if (!user.totp_enabled) setCodes(null)
   }
   // Another set was made elsewhere, so the one on the page no longer works.
-  if (codes?.recovery_codes_at && user.recovery_codes_at && Date.parse(user.recovery_codes_at) > Date.parse(codes.recovery_codes_at)) {
+  if (codes && codesReplaced(codes, user)) {
     setCodes(null)
     setGone('codesReplaced')
   }
@@ -299,13 +307,29 @@ function EnableTotp({ setup, onCancel, onEnabled }: { setup: TotpSetup; onCancel
   )
 }
 
+/** How long keeping the codes waits for the server. They are shown only once, so without an answer they can still be kept. */
+const CODES_CHECK_MS = 4000
+
 function RecoveryCodes({ codes, madeAt, onDone }: { codes: string[]; madeAt?: string | null; onDone: () => void }) {
   const { dict, t, locale } = useI18n()
   const { user } = useApp()
+  const queryClient = useQueryClient()
   const [saved, setSaved] = useState(false)
+  const [checking, setChecking] = useState(false)
   const text = codes.join('\n')
 
-  function download() {
+  /** Asks whether these codes still count. When they do not, the card takes them off the page and says why. */
+  async function stillCount(): Promise<boolean> {
+    await Promise.race([queryClient.refetchQueries({ queryKey: queryKeys.me, exact: true }), new Promise((resolve) => setTimeout(resolve, CODES_CHECK_MS))])
+    const now = queryClient.getQueryData<Me>(queryKeys.me)?.user
+    return !now || !codesVoid({ recovery_codes_at: madeAt }, now)
+  }
+
+  async function download() {
+    setChecking(true)
+    const valid = await stillCount()
+    setChecking(false)
+    if (!valid) return
     const header = t(dict.settings.twoFactor.fileHeader, {
       email: user.email,
       date: formatDateTime(madeAt ?? new Date(), { locale, timeZone: user.timezone }),
@@ -335,9 +359,10 @@ function RecoveryCodes({ codes, madeAt, onDone }: { codes: string[]; madeAt?: st
         ))}
       </ol>
       <div className="flex flex-wrap gap-2">
-        <CopyButton value={text} label={dict.settings.twoFactor.copyAll} />
-        <Button type="button" variant="outline" size="sm" onClick={download}>
-          <Download aria-hidden />
+        {/* Browsers allow copying only right at the click, so the question to the server comes after it. */}
+        <CopyButton value={text} label={dict.settings.twoFactor.copyAll} onCopied={() => void stillCount()} />
+        <Button type="button" variant="outline" size="sm" onClick={() => void download()} disabled={checking} aria-busy={checking}>
+          {checking ? <Loader2 className="animate-spin" aria-hidden /> : <Download aria-hidden />}
           {dict.settings.twoFactor.downloadTxt}
         </Button>
       </div>

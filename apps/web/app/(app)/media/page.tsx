@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 
 import { navTitle } from '@/lib/server-locale'
+import { PerWorkspace } from '@/components/app/per-workspace'
 import { MediaLibrary } from '@/components/media/media-library'
 
 export function generateMetadata(): Promise<Metadata> {
@@ -8,5 +9,9 @@ export function generateMetadata(): Promise<Metadata> {
 }
 
 export default function Page() {
-  return <MediaLibrary />
+  return (
+    <PerWorkspace>
+      <MediaLibrary />
+    </PerWorkspace>
+  )
 }
