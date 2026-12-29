@@ -11,6 +11,7 @@ import { Glyph } from '@/components/common/glyph'
 import { kindIcon } from '@/lib/icons/map'
 import { SaveAsTemplate, UseTemplate } from '@/components/templates/composer-templates'
 import { useApp, useViewerTimeZone } from '@/components/app/app-context'
+import { BottomBar } from '@/components/common/bottom-bar'
 import { ConfirmDialog } from '@/components/common/confirm-dialog'
 import { Field, FormError } from '@/components/common/field'
 import { PageHeader } from '@/components/common/page-header'
@@ -780,7 +781,7 @@ function ComposerForm({ initialDetail, onCreated }: { initialDetail: PostDetail 
       </div>
 
       {readOnly ? null : (
-        <div className="sticky bottom-0 z-10 -mx-4 flex flex-wrap items-center justify-end gap-2 border-t border-border bg-background/95 px-4 py-3 backdrop-blur sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8">
+        <BottomBar className="flex-wrap gap-2">
           {barText ? (
             <p id={reasonId} role="status" className="me-auto text-xs text-muted-foreground">
               {barText}
@@ -808,7 +809,7 @@ function ComposerForm({ initialDetail, onCreated }: { initialDetail: PostDetail 
               {dict.composer.actions.publishNow}
             </Button>
           ) : null}
-        </div>
+        </BottomBar>
       )}
 
       {saved ? (

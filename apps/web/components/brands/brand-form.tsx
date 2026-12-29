@@ -8,6 +8,7 @@ import { useEffect, useRef, useState } from 'react'
 import { Controller, useForm, useWatch, type Control, type FieldPath } from 'react-hook-form'
 import { toast } from 'sonner'
 
+import { BottomBar } from '@/components/common/bottom-bar'
 import { Field, FormError } from '@/components/common/field'
 import { TimezoneSelect } from '@/components/common/timezone-select'
 import { useApp } from '@/components/app/app-context'
@@ -202,225 +203,227 @@ export function BrandForm({ mode, brand, workspaceId, workspaceTimezone, readOnl
         // A copy: the lists and groups of the form are changed in place.
         mutation.mutate({ values, typed: structuredClone(form.getValues()) })
       })}
-      className="space-y-2"
     >
-      <FormError message={formError} />
+      {/* The page of the new brand opens with the answer, so nothing typed until then could be kept. */}
+      <fieldset disabled={mode === 'create' && mutation.isPending} className="min-w-0 space-y-2">
+        <FormError message={formError} />
 
-      <FormSection id="brand-general" title={dict.brands.sections.general} hint={dict.brands.sections.generalHint}>
-        <div className="grid gap-5 sm:grid-cols-2">
-          <Field label={dict.brands.fields.name} error={err('name')} required>
-            {(props) => <Input {...props} autoComplete="off" {...nameField} />}
-          </Field>
-          <Field label={dict.brands.fields.slug} hint={dict.brands.fields.slugHint} error={err('slug')} optional={mode === 'create'} required={mode === 'edit'}>
-            {(props) => (
-              <Input
-                {...props}
-                className="font-mono"
-                spellCheck={false}
-                autoCapitalize="none"
-                {...form.register('slug', { onChange: () => setSlugTouched(true) })}
-              />
-            )}
-          </Field>
-        </div>
-        <Field
-          label={dict.brands.fields.color}
-          hint={
-            <>
-              {dict.brands.fields.colorHint}
-              {sharing.length > 0 ? (
-                <span className="block text-warning-subtle-foreground">{t(dict.brandColor.shared, { brands: sharing.map((other) => other.name).join(', ') })}</span>
-              ) : null}
-            </>
-          } error={err('color')} required>
-          {(props) => (
-            <div className="flex items-center gap-3">
-              <Controller
-                control={form.control}
-                name="color"
-                render={({ field }) => (
-                  <input
-                    type="color"
-                    aria-label={dict.brands.fields.color}
-                    value={/^#[0-9A-Fa-f]{6}$/.test(field.value) ? field.value : '#354FCC'}
-                    onChange={(event) => field.onChange(event.target.value.toUpperCase())}
-                    disabled={field.disabled}
-                    className="h-9 w-12 cursor-pointer rounded-md border border-input bg-transparent p-1 disabled:cursor-not-allowed"
-                  />
-                )}
-              />
-              <Input {...props} className="max-w-32 font-mono uppercase" maxLength={7} spellCheck={false} {...form.register('color')} />
-              <span className="hidden items-center gap-2 rounded-full border border-border px-2.5 py-1 text-xs sm:inline-flex" aria-hidden>
-                <span className="size-2.5 rounded-full" style={{ backgroundColor: /^#[0-9A-Fa-f]{6}$/.test(color) ? color : 'transparent' }} />
-                {form.getValues('name') || dict.brands.fields.name}
-              </span>
-            </div>
-          )}
-        </Field>
-        <Field label={dict.brands.fields.description} error={err('description')} optional>
-          {(props) => <Textarea {...props} rows={3} {...form.register('description')} />}
-        </Field>
-        <div className="grid gap-5 sm:grid-cols-2">
-          <Field label={dict.brands.fields.timezone} error={err('timezone')} required>
-            {(props) => (
-              <Controller
-                control={form.control}
-                name="timezone"
-                render={({ field }) => (
-                  <TimezoneSelect {...props} value={field.value} name={field.name} onBlur={field.onBlur} disabled={field.disabled} onChange={(event) => field.onChange(event.target.value)} />
-                )}
-              />
-            )}
-          </Field>
-          <Field label={dict.brands.fields.defaultLanguage} hint={dict.contentLanguage.hint} error={err('default_language')} required>
-            {(props) => (
+        <FormSection id="brand-general" title={dict.brands.sections.general} hint={dict.brands.sections.generalHint}>
+          <div className="grid gap-5 sm:grid-cols-2">
+            <Field label={dict.brands.fields.name} error={err('name')} required>
+              {(props) => <Input {...props} autoComplete="off" {...nameField} />}
+            </Field>
+            <Field label={dict.brands.fields.slug} hint={dict.brands.fields.slugHint} error={err('slug')} optional={mode === 'create'} required={mode === 'edit'}>
+              {(props) => (
+                <Input
+                  {...props}
+                  className="font-mono"
+                  spellCheck={false}
+                  autoCapitalize="none"
+                  {...form.register('slug', { onChange: () => setSlugTouched(true) })}
+                />
+              )}
+            </Field>
+          </div>
+          <Field
+            label={dict.brands.fields.color}
+            hint={
               <>
-                <Input {...props} list="content-languages" spellCheck={false} autoCapitalize="none" {...form.register('default_language')} />
-                <datalist id="content-languages">
-                  {CONTENT_LANGUAGES.map((tag) => (
-                    <option key={tag} value={tag}>
-                      {languageName(tag, locale)}
-                    </option>
-                  ))}
-                </datalist>
+                {dict.brands.fields.colorHint}
+                {sharing.length > 0 ? (
+                  <span className="block text-warning-subtle-foreground">{t(dict.brandColor.shared, { brands: sharing.map((other) => other.name).join(', ') })}</span>
+                ) : null}
               </>
-            )}
-          </Field>
-        </div>
-        {mode === 'edit' ? (
-          <Field label={dict.brands.fields.status} hint={archiving ? dict.brands.archiveWarning : undefined} error={err('status')}>
+            } error={err('color')} required>
             {(props) => (
-              <NativeSelect {...props} className="w-full sm:w-60" {...form.register('status')}>
-                <NativeSelectOption value="active">{dict.common.active}</NativeSelectOption>
-                <NativeSelectOption value="archived">{dict.common.archived}</NativeSelectOption>
-              </NativeSelect>
+              <div className="flex items-center gap-3">
+                <Controller
+                  control={form.control}
+                  name="color"
+                  render={({ field }) => (
+                    <input
+                      type="color"
+                      aria-label={dict.brands.fields.color}
+                      value={/^#[0-9A-Fa-f]{6}$/.test(field.value) ? field.value : '#354FCC'}
+                      onChange={(event) => field.onChange(event.target.value.toUpperCase())}
+                      disabled={field.disabled}
+                      className="h-9 w-12 cursor-pointer rounded-md border border-input bg-transparent p-1 disabled:cursor-not-allowed"
+                    />
+                  )}
+                />
+                <Input {...props} className="max-w-32 font-mono uppercase" maxLength={7} spellCheck={false} {...form.register('color')} />
+                <span className="hidden items-center gap-2 rounded-full border border-border px-2.5 py-1 text-xs sm:inline-flex" aria-hidden>
+                  <span className="size-2.5 rounded-full" style={{ backgroundColor: /^#[0-9A-Fa-f]{6}$/.test(color) ? color : 'transparent' }} />
+                  {form.getValues('name') || dict.brands.fields.name}
+                </span>
+              </div>
             )}
           </Field>
-        ) : null}
-      </FormSection>
-
-      <FormSection id="brand-guidelines" title={dict.brands.sections.guidelines} hint={dict.brands.sections.guidelinesHint}>
-        <Field label={dict.brands.fields.guidelines} error={err('guidelines')} optional>
-          {(props) => <Textarea {...props} rows={6} {...form.register('guidelines')} />}
-        </Field>
-      </FormSection>
-
-      <FormSection id="brand-ai" title={dict.brands.sections.ai} hint={dict.brands.sections.aiHint}>
-        <Field label={dict.brands.fields.systemPrompt} hint={dict.brands.fields.systemPromptHint} error={err('ai_settings.system_prompt')} optional>
-          {(props) => <Textarea {...props} rows={4} {...form.register('ai_settings.system_prompt')} />}
-        </Field>
-        <div className="grid gap-5 sm:grid-cols-2">
-          <Field label={dict.brands.fields.toneOfVoice} error={err('ai_settings.tone_of_voice')} optional>
-            {(props) => <Textarea {...props} rows={3} {...form.register('ai_settings.tone_of_voice')} />}
+          <Field label={dict.brands.fields.description} error={err('description')} optional>
+            {(props) => <Textarea {...props} rows={3} {...form.register('description')} />}
           </Field>
-          <Field label={dict.brands.fields.targetAudience} error={err('ai_settings.target_audience')} optional>
-            {(props) => <Textarea {...props} rows={3} {...form.register('ai_settings.target_audience')} />}
-          </Field>
-        </div>
-        <Field label={dict.brands.fields.forbiddenWords} hint={dict.brands.fields.forbiddenWordsHint} error={err('ai_settings.forbidden_words')} optional>
-          {(props) => <Textarea {...props} rows={3} {...form.register('ai_settings.forbidden_words')} />}
-        </Field>
-        <div className="grid gap-5 sm:grid-cols-2">
-          <Field label={dict.brands.fields.hashtagRules} error={err('ai_settings.hashtag_rules')} optional>
-            {(props) => <Textarea {...props} rows={3} {...form.register('ai_settings.hashtag_rules')} />}
-          </Field>
-          <Field label={dict.brands.fields.ctaRules} error={err('ai_settings.cta_rules')} optional>
-            {(props) => <Textarea {...props} rows={3} {...form.register('ai_settings.cta_rules')} />}
-          </Field>
-          <Field label={dict.brands.fields.logoRules} error={err('ai_settings.logo_rules')} optional>
-            {(props) => <Textarea {...props} rows={3} {...form.register('ai_settings.logo_rules')} />}
-          </Field>
-          <Field label={dict.brands.fields.contentGuidelines} error={err('ai_settings.content_guidelines')} optional>
-            {(props) => <Textarea {...props} rows={3} {...form.register('ai_settings.content_guidelines')} />}
-          </Field>
-        </div>
-        <div className="grid gap-5 sm:grid-cols-2">
-          <Field label={dict.brands.fields.model} hint={dict.brands.fields.modelHint} error={err('ai_settings.model')} optional>
-            {(props) => <Input {...props} className="font-mono" spellCheck={false} {...form.register('ai_settings.model')} />}
-          </Field>
-          <Field label={dict.brands.fields.monthlyBudget} hint={dict.brands.fields.monthlyBudgetHint} error={err('ai_settings.monthly_budget_usd')}>
-            {(props) => <NumberInput {...props} control={form.control} name="ai_settings.monthly_budget_usd" min={0} step="any" />}
-          </Field>
-        </div>
-      </FormSection>
-
-      <FormSection id="brand-publishing" title={dict.brands.sections.publishing} hint={dict.brands.sections.publishingHint}>
-        <div className="grid gap-5 sm:grid-cols-3">
-          <Field label={dict.brands.fields.minInterval} hint={dict.brands.fields.minIntervalHint} error={err('publishing_rules.min_interval_minutes')} required>
-            {(props) => <NumberInput {...props} control={form.control} name="publishing_rules.min_interval_minutes" min={0} max={10080} step={1} />}
-          </Field>
-          <Field label={dict.brands.fields.dailyLimit} hint={dict.brands.fields.dailyLimitHint} error={err('publishing_rules.daily_post_limit')} required>
-            {(props) => <NumberInput {...props} control={form.control} name="publishing_rules.daily_post_limit" min={0} max={1000} step={1} />}
-          </Field>
-          <Field label={dict.brands.fields.reelsLead} hint={dict.brands.fields.reelsLeadHint} error={err('publishing_rules.reels_min_lead_minutes')} required>
-            {(props) => <NumberInput {...props} control={form.control} name="publishing_rules.reels_min_lead_minutes" min={0} max={10080} step={1} />}
-          </Field>
-        </div>
-        <div className="grid gap-3">
-          <SwitchRow control={form.control} name="publishing_rules.duplicate_check" label={dict.brands.fields.duplicateCheck} disabled={readOnly} />
-          <SwitchRow control={form.control} name="publishing_rules.block_expired_content" label={dict.brands.fields.blockExpired} disabled={readOnly} />
-        </div>
-      </FormSection>
-
-      <FormSection id="brand-approval" title={dict.brands.sections.approval} hint={dict.brands.sections.approvalHint}>
-        <fieldset className="grid gap-2" disabled={readOnly}>
-          <legend className="mb-1.5 text-sm font-medium">{dict.brands.fields.approvalMode}</legend>
-          <div className="grid gap-2 sm:grid-cols-3">
-            {(['manual', 'risk_based', 'automatic'] as const).map((option) => (
-              <label
-                key={option}
-                className={cn(
-                  'flex cursor-pointer flex-col gap-1 rounded-md border p-3 text-sm transition-colors has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-ring has-[:disabled]:cursor-not-allowed',
-                  approvalMode === option ? 'border-primary bg-accent text-accent-foreground' : 'border-border hover:bg-muted',
-                )}
-              >
-                <span className="flex items-center gap-2 font-medium">
-                  <input type="radio" value={option} className="size-4 accent-[var(--primary)]" {...form.register('approval_policy.mode')} />
-                  {dict.brands.approvalModes[option]}
-                </span>
-                <span className={cn('text-xs', approvalMode === option ? 'text-accent-foreground/80' : 'text-muted-foreground')}>{dict.brands.approvalModeHints[option]}</span>
-              </label>
-            ))}
+          <div className="grid gap-5 sm:grid-cols-2">
+            <Field label={dict.brands.fields.timezone} error={err('timezone')} required>
+              {(props) => (
+                <Controller
+                  control={form.control}
+                  name="timezone"
+                  render={({ field }) => (
+                    <TimezoneSelect {...props} value={field.value} name={field.name} onBlur={field.onBlur} disabled={field.disabled} onChange={(event) => field.onChange(event.target.value)} />
+                  )}
+                />
+              )}
+            </Field>
+            <Field label={dict.brands.fields.defaultLanguage} hint={dict.contentLanguage.hint} error={err('default_language')} required>
+              {(props) => (
+                <>
+                  <Input {...props} list="content-languages" spellCheck={false} autoCapitalize="none" {...form.register('default_language')} />
+                  <datalist id="content-languages">
+                    {CONTENT_LANGUAGES.map((tag) => (
+                      <option key={tag} value={tag}>
+                        {languageName(tag, locale)}
+                      </option>
+                    ))}
+                  </datalist>
+                </>
+              )}
+            </Field>
           </div>
-          {err('approval_policy.mode') ? <p className="text-sm text-destructive">{err('approval_policy.mode')}</p> : null}
-        </fieldset>
-        <Field label={dict.brands.fields.approvalLevels} hint={dict.brands.fields.approvalLevelsHint} error={err('approval_policy.levels')} required>
-          {(props) => <NumberInput {...props} control={form.control} name="approval_policy.levels" min={0} max={5} step={1} />}
-        </Field>
-        <div className="flex items-start justify-between gap-4 rounded-md border border-border bg-muted/50 px-4 py-3">
-          <div className="space-y-0.5">
-            <p id="ai-self-approval-label" className="flex items-center gap-2 text-sm font-medium">
-              <Lock className="size-3.5 text-muted-foreground" aria-hidden />
-              {dict.brands.fields.aiSelfApproval}
-            </p>
-            <p id="ai-self-approval-hint" className="text-xs text-muted-foreground">
-              {dict.brands.fields.aiSelfApprovalHint}
-            </p>
-          </div>
-          <Switch checked={false} disabled aria-labelledby="ai-self-approval-label" aria-describedby="ai-self-approval-hint" />
-        </div>
-        <SwitchRow
-          control={form.control}
-          name="approval_policy.require_different_approver"
-          label={dict.brands.fields.requireDifferentApprover}
-          hint={dict.brands.fields.requireDifferentApproverHint}
-          disabled={readOnly}
-        />
-      </FormSection>
+          {mode === 'edit' ? (
+            <Field label={dict.brands.fields.status} hint={archiving ? dict.brands.archiveWarning : undefined} error={err('status')}>
+              {(props) => (
+                <NativeSelect {...props} className="w-full sm:w-60" {...form.register('status')}>
+                  <NativeSelectOption value="active">{dict.common.active}</NativeSelectOption>
+                  <NativeSelectOption value="archived">{dict.common.archived}</NativeSelectOption>
+                </NativeSelect>
+              )}
+            </Field>
+          ) : null}
+        </FormSection>
 
-      {readOnly ? null : (
-        <div className="sticky bottom-0 z-10 -mx-4 flex items-center justify-end gap-3 border-t border-border bg-background/95 px-4 py-3 backdrop-blur sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8">
-          {mode === 'edit' && isDirty ? <p className="me-auto text-sm text-muted-foreground" role="status">{dict.brands.unsaved}</p> : null}
-          <Button type="button" variant="outline" onClick={() => (mode === 'create' ? beforeLeaving(() => router.push('/brands')) : form.reset())} disabled={mutation.isPending || (mode === 'edit' && !isDirty)}>
-            <X aria-hidden />
-            {dict.common.cancel}
-          </Button>
-          <Button type="submit" disabled={mutation.isPending || (mode === 'edit' && !isDirty)} aria-busy={mutation.isPending}>
-            {mutation.isPending ? <Loader2 className="animate-spin" aria-hidden /> : null}
-            {mutation.isPending ? dict.common.saving : mode === 'create' ? dict.brands.create : dict.common.saveChanges}
-          </Button>
-        </div>
-      )}
+        <FormSection id="brand-guidelines" title={dict.brands.sections.guidelines} hint={dict.brands.sections.guidelinesHint}>
+          <Field label={dict.brands.fields.guidelines} error={err('guidelines')} optional>
+            {(props) => <Textarea {...props} rows={6} {...form.register('guidelines')} />}
+          </Field>
+        </FormSection>
+
+        <FormSection id="brand-ai" title={dict.brands.sections.ai} hint={dict.brands.sections.aiHint}>
+          <Field label={dict.brands.fields.systemPrompt} hint={dict.brands.fields.systemPromptHint} error={err('ai_settings.system_prompt')} optional>
+            {(props) => <Textarea {...props} rows={4} {...form.register('ai_settings.system_prompt')} />}
+          </Field>
+          <div className="grid gap-5 sm:grid-cols-2">
+            <Field label={dict.brands.fields.toneOfVoice} error={err('ai_settings.tone_of_voice')} optional>
+              {(props) => <Textarea {...props} rows={3} {...form.register('ai_settings.tone_of_voice')} />}
+            </Field>
+            <Field label={dict.brands.fields.targetAudience} error={err('ai_settings.target_audience')} optional>
+              {(props) => <Textarea {...props} rows={3} {...form.register('ai_settings.target_audience')} />}
+            </Field>
+          </div>
+          <Field label={dict.brands.fields.forbiddenWords} hint={dict.brands.fields.forbiddenWordsHint} error={err('ai_settings.forbidden_words')} optional>
+            {(props) => <Textarea {...props} rows={3} {...form.register('ai_settings.forbidden_words')} />}
+          </Field>
+          <div className="grid gap-5 sm:grid-cols-2">
+            <Field label={dict.brands.fields.hashtagRules} error={err('ai_settings.hashtag_rules')} optional>
+              {(props) => <Textarea {...props} rows={3} {...form.register('ai_settings.hashtag_rules')} />}
+            </Field>
+            <Field label={dict.brands.fields.ctaRules} error={err('ai_settings.cta_rules')} optional>
+              {(props) => <Textarea {...props} rows={3} {...form.register('ai_settings.cta_rules')} />}
+            </Field>
+            <Field label={dict.brands.fields.logoRules} error={err('ai_settings.logo_rules')} optional>
+              {(props) => <Textarea {...props} rows={3} {...form.register('ai_settings.logo_rules')} />}
+            </Field>
+            <Field label={dict.brands.fields.contentGuidelines} error={err('ai_settings.content_guidelines')} optional>
+              {(props) => <Textarea {...props} rows={3} {...form.register('ai_settings.content_guidelines')} />}
+            </Field>
+          </div>
+          <div className="grid gap-5 sm:grid-cols-2">
+            <Field label={dict.brands.fields.model} hint={dict.brands.fields.modelHint} error={err('ai_settings.model')} optional>
+              {(props) => <Input {...props} className="font-mono" spellCheck={false} {...form.register('ai_settings.model')} />}
+            </Field>
+            <Field label={dict.brands.fields.monthlyBudget} hint={dict.brands.fields.monthlyBudgetHint} error={err('ai_settings.monthly_budget_usd')}>
+              {(props) => <NumberInput {...props} control={form.control} name="ai_settings.monthly_budget_usd" min={0} step="any" />}
+            </Field>
+          </div>
+        </FormSection>
+
+        <FormSection id="brand-publishing" title={dict.brands.sections.publishing} hint={dict.brands.sections.publishingHint}>
+          <div className="grid gap-5 sm:grid-cols-3">
+            <Field label={dict.brands.fields.minInterval} hint={dict.brands.fields.minIntervalHint} error={err('publishing_rules.min_interval_minutes')} required>
+              {(props) => <NumberInput {...props} control={form.control} name="publishing_rules.min_interval_minutes" min={0} max={10080} step={1} />}
+            </Field>
+            <Field label={dict.brands.fields.dailyLimit} hint={dict.brands.fields.dailyLimitHint} error={err('publishing_rules.daily_post_limit')} required>
+              {(props) => <NumberInput {...props} control={form.control} name="publishing_rules.daily_post_limit" min={0} max={1000} step={1} />}
+            </Field>
+            <Field label={dict.brands.fields.reelsLead} hint={dict.brands.fields.reelsLeadHint} error={err('publishing_rules.reels_min_lead_minutes')} required>
+              {(props) => <NumberInput {...props} control={form.control} name="publishing_rules.reels_min_lead_minutes" min={0} max={10080} step={1} />}
+            </Field>
+          </div>
+          <div className="grid gap-3">
+            <SwitchRow control={form.control} name="publishing_rules.duplicate_check" label={dict.brands.fields.duplicateCheck} disabled={readOnly} />
+            <SwitchRow control={form.control} name="publishing_rules.block_expired_content" label={dict.brands.fields.blockExpired} disabled={readOnly} />
+          </div>
+        </FormSection>
+
+        <FormSection id="brand-approval" title={dict.brands.sections.approval} hint={dict.brands.sections.approvalHint}>
+          <fieldset className="grid gap-2" disabled={readOnly}>
+            <legend className="mb-1.5 text-sm font-medium">{dict.brands.fields.approvalMode}</legend>
+            <div className="grid gap-2 sm:grid-cols-3">
+              {(['manual', 'risk_based', 'automatic'] as const).map((option) => (
+                <label
+                  key={option}
+                  className={cn(
+                    'flex cursor-pointer flex-col gap-1 rounded-md border p-3 text-sm transition-colors has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-ring has-[:disabled]:cursor-not-allowed',
+                    approvalMode === option ? 'border-primary bg-accent text-accent-foreground' : 'border-border hover:bg-muted',
+                  )}
+                >
+                  <span className="flex items-center gap-2 font-medium">
+                    <input type="radio" value={option} className="size-4 accent-[var(--primary)]" {...form.register('approval_policy.mode')} />
+                    {dict.brands.approvalModes[option]}
+                  </span>
+                  <span className={cn('text-xs', approvalMode === option ? 'text-accent-foreground/80' : 'text-muted-foreground')}>{dict.brands.approvalModeHints[option]}</span>
+                </label>
+              ))}
+            </div>
+            {err('approval_policy.mode') ? <p className="text-sm text-destructive">{err('approval_policy.mode')}</p> : null}
+          </fieldset>
+          <Field label={dict.brands.fields.approvalLevels} hint={dict.brands.fields.approvalLevelsHint} error={err('approval_policy.levels')} required>
+            {(props) => <NumberInput {...props} control={form.control} name="approval_policy.levels" min={0} max={5} step={1} />}
+          </Field>
+          <div className="flex items-start justify-between gap-4 rounded-md border border-border bg-muted/50 px-4 py-3">
+            <div className="space-y-0.5">
+              <p id="ai-self-approval-label" className="flex items-center gap-2 text-sm font-medium">
+                <Lock className="size-3.5 text-muted-foreground" aria-hidden />
+                {dict.brands.fields.aiSelfApproval}
+              </p>
+              <p id="ai-self-approval-hint" className="text-xs text-muted-foreground">
+                {dict.brands.fields.aiSelfApprovalHint}
+              </p>
+            </div>
+            <Switch checked={false} disabled aria-labelledby="ai-self-approval-label" aria-describedby="ai-self-approval-hint" />
+          </div>
+          <SwitchRow
+            control={form.control}
+            name="approval_policy.require_different_approver"
+            label={dict.brands.fields.requireDifferentApprover}
+            hint={dict.brands.fields.requireDifferentApproverHint}
+            disabled={readOnly}
+          />
+        </FormSection>
+
+        {readOnly ? null : (
+          <BottomBar className="gap-3">
+            {mode === 'edit' && isDirty ? <p className="me-auto text-sm text-muted-foreground" role="status">{dict.brands.unsaved}</p> : null}
+            <Button type="button" variant="outline" onClick={() => (mode === 'create' ? beforeLeaving(() => router.push('/brands')) : form.reset())} disabled={mutation.isPending || (mode === 'edit' && !isDirty)}>
+              <X aria-hidden />
+              {dict.common.cancel}
+            </Button>
+            <Button type="submit" disabled={mutation.isPending || (mode === 'edit' && !isDirty)} aria-busy={mutation.isPending}>
+              {mutation.isPending ? <Loader2 className="animate-spin" aria-hidden /> : null}
+              {mutation.isPending ? dict.common.saving : mode === 'create' ? dict.brands.create : dict.common.saveChanges}
+            </Button>
+          </BottomBar>
+        )}
+      </fieldset>
     </form>
   )
 }

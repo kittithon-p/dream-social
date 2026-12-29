@@ -81,16 +81,16 @@
 
 ## ความคืบหน้าทั้งโครงการ
 
-ดูสถานะรายข้อใน [TASKS.md](TASKS.md) โค้ดของ Phase 0–6 ใกล้ครบแล้ว แต่ส่วนที่ต่อกับบริการภายนอกทั้งหมด (แพลตฟอร์ม, AI, CMS, ผู้ช่วย MCP) ทดสอบกับของจำลองเท่านั้น ที่เหลือคือคำแปล 12 ภาษา, แปลงวิดีโอ และ Phase 7
+ดูสถานะรายข้อใน [TASKS.md](TASKS.md) โค้ดของ Phase 0–8 ครบแล้ว ส่วนที่ต่อกับบริการภายนอก (แพลตฟอร์มอื่นนอกจาก Bluesky, AI, CMS, Stripe, ผู้ช่วย MCP) ทดสอบกับของจำลองเท่านั้น ข้อที่ยังทำบางส่วนหรือยังไม่ทำอยู่ใน [docs/REQUIREMENTS_STATUS.md](docs/REQUIREMENTS_STATUS.md)
 
 ## แยกสถานะ: เสร็จจริง / จำลอง / รอ Credential
 
 | ประเภท | รายการ |
 |---|---|
 | ✅ เสร็จและทดสอบแล้ว | Phase 1 ทั้งหมดยกเว้น Google login จริง; โพสต์, อนุมัติ, คลังสื่อ, ตั้งเวลา, คิว, engine เผยแพร่ (กับ mock); หน้าเว็บ; OAuth server และ MCP server (ในเครื่อง) |
-| 🧪 จำลอง | Mailpit แทน SMTP จริง; mock provider; adapter ทั้ง 12 แพลตฟอร์ม, ผู้ให้บริการ AI, Ghost/WordPress และการเก็บสถิติทดสอบกับ stub server; S3 ทดสอบกับ SigV4 fake |
+| 🧪 จำลอง | Mailpit แทน SMTP จริง; mock provider; adapter ทุกแพลตฟอร์มยกเว้น Bluesky (ลองกับบัญชีจริงแล้ว), ผู้ให้บริการ AI, Ghost/WordPress และการเก็บสถิติทดสอบกับ stub server; S3 ทดสอบกับ SigV4 fake |
 | 🔑 รอ Credential/การอนุมัติ | Google OAuth client, SMTP production (Amazon SES), Meta App + App Review, X API credits, TikTok audit, YouTube OAuth verification, LINE OA plan, GBP/LinkedIn API access, AI API keys, S3 credentials |
-| ⏳ ยังไม่เริ่ม | คำแปล 12 ภาษา, Google Sheets, สร้างรูปด้วย AI, OTel/Sentry, ตรวจความปลอดภัยรอบสุดท้าย, ติดตั้งบนเซิร์ฟเวอร์จริง, Phase 8 |
+| ⏳ ยังไม่เริ่ม | สร้างรูปด้วย AI, เทียบและย้อนเวอร์ชันในหน้าเว็บ, OAuth ของ Bluesky, แก้โพสต์ที่เผยแพร่แล้ว และข้ออื่นใน [docs/REQUIREMENTS_STATUS.md](docs/REQUIREMENTS_STATUS.md) |
 
 ## Blockers / สิ่งที่ต้องให้เจ้าของตัดสินใจ
 

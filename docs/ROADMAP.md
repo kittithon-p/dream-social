@@ -20,7 +20,7 @@ Repository, Docker Compose, PostgreSQL, Redis, Authentication (password, Google,
 
 ## Phase 3 — Real Social Integration 🧪 🔑
 
-โค้ด adapter ครบ 12 แพลตฟอร์ม ทดสอบกับ stub server เท่านั้น ยังไม่เคยใช้บัญชีจริง
+โค้ด adapter ครบ 12 แพลตฟอร์ม Bluesky ลองกับบัญชีจริงแล้ว ที่เหลือทดสอบกับ stub server เท่านั้น
 สิ่งที่เจ้าของการติดตั้งต้องทำก่อนใช้จริง (รายละเอียดใน SOCIAL_API_MATRIX): สร้างแอปของแต่ละแพลตฟอร์ม, ผ่านการตรวจ/อนุมัติ (Meta, TikTok, YouTube ฯลฯ), ซื้อเครดิตของแพลตฟอร์มที่คิดเงิน แล้วจึงตั้ง `ALLOW_REAL_PUBLISHING=true`
 
 ## Phase 4 — MCP & CMS Integration 🧪

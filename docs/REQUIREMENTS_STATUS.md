@@ -17,7 +17,7 @@ States: **done** · **done with stubs** (works, but the outside service was only
 | left out | 1 |
 | all | 442 |
 
-**Done with stubs is not done for real.** No real social platform, AI provider, Stripe or Google service has been called; real publishing is off by default. Translations other than English and Thai are machine written and not reviewed by native speakers. The browser smoke scripts are not run in CI.
+**Done with stubs is not done for real.** Bluesky is the only outside service tried with a real account (docs/REAL_ACCOUNT_TRIAL.md); no other social platform, AI provider, Stripe or Google service has been called. Real publishing is off by default. Translations other than English and Thai are machine written and not reviewed by native speakers. The browser smoke scripts are not run in CI.
 
 ## Partly done or missing
 
