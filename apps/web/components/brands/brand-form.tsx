@@ -18,6 +18,7 @@ import { Input } from '@/components/ui/input'
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select'
 import { Switch } from '@/components/ui/switch'
 import { Textarea } from '@/components/ui/textarea'
+import { isApiError } from '@/lib/api/client'
 import { api } from '@/lib/api/endpoints'
 import { queryKeys } from '@/lib/api/query-keys'
 import { takeOver } from '@/lib/api/query-state'
@@ -35,6 +36,7 @@ import {
   type BrandFormValues,
 } from '@/lib/forms/schemas'
 import { useLeft } from '@/lib/hooks/use-left'
+import { useRevealProblem } from '@/lib/hooks/use-reveal-problem'
 import { beforeLeaving } from '@/lib/unsaved'
 import { useUnsaved } from '@/lib/hooks/use-unsaved'
 import { CONTENT_LANGUAGES, languageName } from '@/lib/i18n/language'
@@ -112,6 +114,7 @@ function SwitchRow({ control, name, label, hint, disabled }: { control: Control<
           </div>
           <Switch
             id={id}
+            ref={field.ref}
             checked={Boolean(field.value)}
             onCheckedChange={field.onChange}
             onBlur={field.onBlur}
@@ -189,6 +192,9 @@ export function BrandForm({ mode, brand, workspaceId, workspaceTimezone, readOnl
     },
   })
 
+  // The form is locked until the answer is there, so the field a refusal is about can take the focus only afterwards.
+  const formRef = useRevealProblem(null, isApiError(mutation.error) && mutation.error.status === 422 ? mutation.error : null)
+
   const nameField = form.register('name', {
     onChange: (event: React.ChangeEvent<HTMLInputElement>) => {
       if (!slugTouched) form.setValue('slug', slugify(event.target.value), { shouldValidate: form.formState.isSubmitted })
@@ -197,6 +203,7 @@ export function BrandForm({ mode, brand, workspaceId, workspaceTimezone, readOnl
 
   return (
     <form
+      ref={formRef}
       noValidate
       onSubmit={form.handleSubmit((values) => {
         setFormError(null)
@@ -269,7 +276,7 @@ export function BrandForm({ mode, brand, workspaceId, workspaceTimezone, readOnl
                   control={form.control}
                   name="timezone"
                   render={({ field }) => (
-                    <TimezoneSelect {...props} value={field.value} name={field.name} onBlur={field.onBlur} disabled={field.disabled} onChange={(event) => field.onChange(event.target.value)} />
+                    <TimezoneSelect {...props} ref={field.ref} value={field.value} name={field.name} onBlur={field.onBlur} disabled={field.disabled} onChange={(event) => field.onChange(event.target.value)} />
                   )}
                 />
               )}
