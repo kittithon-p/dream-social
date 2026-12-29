@@ -167,6 +167,9 @@ export function BrandForm({ mode, brand, workspaceId, workspaceTimezone, readOnl
         const values = brandToFormValues(saved)
         resetKeepingTyped(form, typed, values)
         known.current = { at: saved.updated_at, values }
+      } else {
+        // Saved: nothing asks about it any more, however long the page of the new brand takes.
+        resetKeepingTyped(form, typed, typed)
       }
       // The list refreshes on its own: waiting for it would leave a slow connection with no sign that the brand exists.
       void queryClient.invalidateQueries({ queryKey: queryKeys.brands(workspaceId) })
