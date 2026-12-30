@@ -42,7 +42,7 @@ services:
       # (without rslave, which Docker Desktop and rootless Docker refuse: a disk mounted later is seen after a restart)
     networks: [backend]
   grafana:
-    image: grafana/grafana:13.4.0
+    image: grafana/grafana:13.4.1
     restart: unless-stopped
     logging: *logging
     labels: {traefik.enable: "false"}
