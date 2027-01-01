@@ -2,8 +2,9 @@
 
 import { hydrate, MutationCache, QueryCache, QueryClient, QueryClientProvider, type DehydratedState } from '@tanstack/react-query'
 import { ThemeProvider } from 'next-themes'
-import { useEffect, useState } from 'react'
+import { Suspense, useEffect, useState } from 'react'
 
+import { NavigationProgress } from '@/components/app/navigation-progress'
 import { Toaster } from '@/components/ui/sonner'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { isApiError } from '@/lib/api/client'
@@ -75,6 +76,9 @@ export function Providers({ children, initialLocale, initialDict, nonce, brandin
             <TooltipProvider delayDuration={300}>
               {children}
               <Toaster />
+              <Suspense fallback={null}>
+                <NavigationProgress />
+              </Suspense>
             </TooltipProvider>
           </I18nProvider>
         </BrandingProvider>

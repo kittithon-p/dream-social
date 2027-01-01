@@ -47,7 +47,7 @@ E2E_APPROVER_EMAIL=reviewer@dreamsocial.test node <repo>/scripts/smoke/web-e2e.j
 
 ## การเปิดหน้า
 
-หน้าหลังเข้าสู่ระบบอ่านข้อมูลบนเซิร์ฟเวอร์ของเว็บแล้ววาดมาพร้อม HTML (`lib/server/pages.ts` + `components/app/prefetched.tsx`) ใช้ query ชุดเดียวกับเบราว์เซอร์จาก `lib/api/queries.ts` หน้าใหม่ที่อ่านข้อมูลตอนเปิดต้องเพิ่ม query ของหน้านั้นใน `lib/server/pages.ts` ไม่อย่างนั้นจะเห็นตัวโหลด ฝั่งเซิร์ฟเวอร์ส่งได้เฉพาะ `GET` พร้อม cookie `ds_session` ของผู้เปิดหน้า (`lib/api/server.ts`) จึงต้องตั้ง `API_ORIGIN` ให้ process ของเว็บตอนรันด้วย (docker-compose ตั้งไว้แล้ว) ถ้าติดต่อ API ไม่ได้ หน้าจะโหลดข้อมูลจากเบราว์เซอร์แบบเดิม workspace แบรนด์ที่เลือก และเมนูที่พับไว้จำใน cookie `ds_workspace` และ `ds_sidebar` (ค่าเดิมใน localStorage ถูกย้ายมาเองครั้งแรก)
+หน้าหลังเข้าสู่ระบบอ่านข้อมูลบนเซิร์ฟเวอร์ของเว็บแล้ววาดมาพร้อม HTML (`lib/server/pages.ts` + `components/app/prefetched.tsx`) ใช้ query ชุดเดียวกับเบราว์เซอร์จาก `lib/api/queries.ts` หน้าใหม่ที่อ่านข้อมูลตอนเปิดต้องเพิ่ม query ของหน้านั้นใน `lib/server/pages.ts` ไม่อย่างนั้นจะเห็นตัวโหลด ฝั่งเซิร์ฟเวอร์ส่งได้เฉพาะ `GET` พร้อม cookie `ds_session` ของผู้เปิดหน้า (`lib/api/server.ts`) จึงต้องตั้ง `API_ORIGIN` ให้ process ของเว็บตอนรันด้วย (docker-compose ตั้งไว้แล้ว) ถ้าติดต่อ API ไม่ได้ หน้าจะโหลดข้อมูลจากเบราว์เซอร์แบบเดิม workspace แบรนด์ที่เลือก และเมนูที่พับไว้จำใน cookie `ds_workspace` และ `ds_sidebar` (ค่าเดิมใน localStorage ถูกย้ายมาเองครั้งแรก) การย้ายหน้าที่เซิร์ฟเวอร์อ่านนานเกิน 0.4 วินาทีมีแถบบอกที่ขอบบน (`instrumentation-client.ts`, `components/app/navigation-progress.tsx`)
 
 ## Environment
 
