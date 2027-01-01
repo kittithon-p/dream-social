@@ -1726,6 +1726,7 @@
     "archiveWarning": "アーカイブしたブランドの予約投稿は保留され、公開されません。再度有効にすると新しい時間が設定され、1日以上遅れた投稿は判断待ちになります。"
   },
   "team": {
+    "invitationsCancelled": "送信者が今は付与できない権限を含む未承諾の招待は取り消されました。",
     "title": "チーム",
     "subtitle": "メンバー、招待、役割と権限を管理します。",
     "tabs": {
@@ -1752,7 +1753,8 @@
       "removeBody": "このワークスペースへのアクセスは直ちに失われます。後で再び招待できます。この人が送った未承諾の招待も取り消されます。",
       "removed": "{name} を削除しました",
       "updated": "メンバーを更新しました",
-      "suspendedToast": "{name} を利用停止にしました。この人が送った未承諾の招待も取り消されました。",
+      "suspendedToast": "{name} を利用停止にしました",
+      "suspendedInvitations": "この人が送った未承諾の招待も取り消されました。",
       "activatedToast": "{name} を再開しました",
       "twoFactorOn": "オン",
       "twoFactorOff": "オフ"

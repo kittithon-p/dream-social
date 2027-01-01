@@ -74,6 +74,18 @@ func (a *Access) Covers(perms []string) bool {
 	return true
 }
 
+// MayInvite reports whether a member with this access may send an invitation to a role with these permissions and to
+// these brands: the rules of creating one, asked again when the access of the sender changes.
+func (a *Access) MayInvite(rolePerms []string, allBrands bool, brandIDs []uuid.UUID) bool {
+	if !a.Has(PermMembersManage) || !a.Covers(rolePerms) {
+		return false
+	}
+	if a.AllBrands {
+		return true
+	}
+	return !allBrands && !slices.ContainsFunc(brandIDs, func(id uuid.UUID) bool { return !a.CanAccessBrand(id) })
+}
+
 // Intersect returns perms limited to those granted by a (used for API keys: scopes ∩ creator's live permissions).
 func (a *Access) Intersect(perms []string) []string {
 	out := []string{}

@@ -1726,6 +1726,7 @@
     "archiveWarning": "Geplante Beiträge einer archivierten Marke werden zurückgehalten und nicht veröffentlicht. Ist die Marke wieder aktiv, erhalten sie neue Zeiten; mehr als einen Tag überfällige warten auf Ihre Entscheidung."
   },
   "team": {
+    "invitationsCancelled": "Offene Einladungen, die mehr gewähren, als die einladende Person jetzt vergeben darf, wurden zurückgezogen.",
     "title": "Team",
     "subtitle": "Mitglieder, Einladungen und Rollen mit ihren Berechtigungen verwalten.",
     "tabs": {
@@ -1752,7 +1753,8 @@
       "removeBody": "Der Zugriff endet sofort. Sie können die Person später erneut einladen. Auch die noch offenen Einladungen dieser Person werden zurückgezogen.",
       "removed": "{name} entfernt",
       "updated": "Mitglied aktualisiert",
-      "suspendedToast": "{name} gesperrt. Auch die noch offenen Einladungen dieser Person werden zurückgezogen.",
+      "suspendedToast": "{name} gesperrt",
+      "suspendedInvitations": "Auch die noch offenen Einladungen dieser Person werden zurückgezogen.",
       "activatedToast": "{name} reaktiviert",
       "twoFactorOn": "Ein",
       "twoFactorOff": "Aus"

@@ -1726,6 +1726,7 @@
     "archiveWarning": "Les publications programmées d’une marque archivée sont retenues et ne sont pas publiées. À sa réactivation elles reçoivent de nouvelles heures ; celles en retard de plus d’un jour attendent votre décision."
   },
   "team": {
+    "invitationsCancelled": "Les invitations en attente qui accordaient plus que ce que leur expéditeur peut désormais accorder ont été annulées.",
     "title": "Équipe",
     "subtitle": "Gérez les membres, les invitations et les rôles avec leurs autorisations.",
     "tabs": {
@@ -1752,7 +1753,8 @@
       "removeBody": "L’accès est perdu immédiatement. Vous pourrez l’inviter à nouveau. Les invitations qu’il a envoyées et qui sont encore en attente sont aussi annulées.",
       "removed": "{name} a été retiré",
       "updated": "Membre mis à jour",
-      "suspendedToast": "{name} : accès suspendu. Les invitations qu’il a envoyées et qui sont encore en attente sont aussi annulées.",
+      "suspendedToast": "{name} : accès suspendu",
+      "suspendedInvitations": "Les invitations qu’il a envoyées et qui sont encore en attente sont aussi annulées.",
       "activatedToast": "{name} : accès réactivé",
       "twoFactorOn": "Activée",
       "twoFactorOff": "Désactivée"

@@ -43,14 +43,20 @@ INSERT INTO workspace_members (workspace_id, user_id, role_id, all_brands, invit
 UPDATE workspace_members SET role_id = @role_id, all_brands = @all_brands, status = @status WHERE workspace_id = @workspace_id AND id = @id RETURNING *;
 
 -- LockMemberChanges makes updates and removals of the members of a workspace one at a time until the transaction ends: each
--- of them must see what the one before it did. Take it first, before the plan lock and any row lock.
+-- of them must see what the one before it did. Changes of custom roles take it too. Take it first, before the plan lock and
+-- any row lock.
 -- name: LockMemberChanges :exec
 SELECT pg_advisory_xact_lock(hashtextextended('members:' || sqlc.arg(workspace_id)::uuid::text, 0));
 
 -- LockActiveMembership holds an active membership until the transaction ends: removing or suspending the member waits
 -- for it. No row means the person is not, or no longer, an active member.
 -- name: LockActiveMembership :one
-SELECT id FROM workspace_members WHERE workspace_id = @workspace_id AND user_id = @user_id AND status = 'active' FOR SHARE;
+SELECT role_id FROM workspace_members WHERE workspace_id = @workspace_id AND user_id = @user_id AND status = 'active' FOR SHARE;
+
+-- LockRolesShared keeps the permissions of these roles unchanged until the transaction ends: a change of one of them writes
+-- its row first, and waits.
+-- name: LockRolesShared :exec
+SELECT id FROM roles WHERE id = ANY(@role_ids::uuid[]) ORDER BY id FOR SHARE;
 
 -- name: RemoveMember :execrows
 DELETE FROM workspace_members WHERE workspace_id = $1 AND id = $2;
@@ -81,6 +87,14 @@ UPDATE invitations SET revoked_at = now() WHERE workspace_id = $1 AND id = $2 AN
 
 -- name: RevokeInvitationsBySender :many
 UPDATE invitations SET revoked_at = now() WHERE workspace_id = @workspace_id AND invited_by = @user_id::uuid AND accepted_at IS NULL AND revoked_at IS NULL RETURNING id;
+
+-- LockOpenInvitations returns the open invitations that a change of a member or of a role may have made too large: those
+-- of the sender, those giving the role and those sent by its holders. The lock keeps them from being accepted meanwhile.
+-- name: LockOpenInvitations :many
+SELECT * FROM invitations i WHERE i.workspace_id = @workspace_id AND i.accepted_at IS NULL AND i.revoked_at IS NULL
+  AND (i.invited_by = sqlc.narg(sender_id)::uuid OR i.role_id = sqlc.narg(role_id)::uuid
+    OR i.invited_by IN (SELECT m.user_id FROM workspace_members m WHERE m.workspace_id = @workspace_id AND m.role_id = sqlc.narg(role_id)::uuid))
+ORDER BY i.id FOR UPDATE;
 
 -- name: GetOpenInvitationByToken :one
 SELECT * FROM invitations WHERE token_hash = $1 AND accepted_at IS NULL AND revoked_at IS NULL AND expires_at > now() FOR UPDATE;

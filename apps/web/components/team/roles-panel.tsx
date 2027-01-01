@@ -21,8 +21,10 @@ import { Input } from '@/components/ui/input'
 import { Textarea } from '@/components/ui/textarea'
 import { usePermissionCatalog, useRoles } from '@/lib/api/hooks'
 import { roleDescription, roleName } from '@/lib/pages/roles'
+import { invitationNote } from '@/lib/pages/team'
 import { api, type RoleInput } from '@/lib/api/endpoints'
 import { queryKeys } from '@/lib/api/query-keys'
+import { invalidateRoles } from '@/lib/api/team-invalidate'
 import { unreadable } from '@/lib/api/query-state'
 import type { Role } from '@/lib/api/schemas'
 import { applyFieldErrors, errorMessage } from '@/lib/errors'
@@ -159,8 +161,8 @@ function RoleEditor({ state, onDone }: { state: NonNullable<DialogState>; onDone
     mutationFn: (values: RoleInput) =>
       role ? api.roles.update(workspaceId, role.id, { name: values.name, description: values.description, permissions: values.permissions }) : api.roles.create(workspaceId, values),
     onSuccess: async (saved) => {
-      await queryClient.invalidateQueries({ queryKey: queryKeys.roles(workspaceId) })
-      toast.success(t(role ? dict.team.roles.updated : dict.team.roles.created, { name: saved.name }))
+      await invalidateRoles(queryClient, workspaceId)
+      toast.success(t(role ? dict.team.roles.updated : dict.team.roles.created, { name: saved.name }), invitationNote(saved.cancelled_invitations, dict.team.invitationsCancelled))
       onDone()
     },
     onError: (error) => {

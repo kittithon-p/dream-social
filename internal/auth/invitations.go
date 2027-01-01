@@ -1,6 +1,7 @@
 package auth
 
 import (
+	"context"
 	"errors"
 	"net/http"
 	"strings"
@@ -13,6 +14,7 @@ import (
 	"github.com/kittithon-p/dream-social/internal/platform/db"
 	"github.com/kittithon-p/dream-social/internal/platform/httpx"
 	"github.com/kittithon-p/dream-social/internal/platform/security"
+	"github.com/kittithon-p/dream-social/internal/rbac"
 	"github.com/kittithon-p/dream-social/internal/store"
 )
 
@@ -20,6 +22,67 @@ import (
 const InvitationTTL = invitationTTL
 
 var errInvalidInvitation = httpx.NotFound("the invitation is invalid, expired or already used")
+
+// SenderMayStillGive reports whether the sender of an invitation could send it today: an active member, with an active
+// account, who may invite to its role and brands. Brands deleted since then are left out, as accepting leaves them out.
+func SenderMayStillGive(ctx context.Context, q *store.Queries, inv store.Invitation) (bool, error) {
+	if inv.InvitedBy == nil {
+		return false, nil
+	}
+	u, err := q.GetUserByID(ctx, *inv.InvitedBy)
+	if db.IsNotFound(err) || (err == nil && u.Status != "active") {
+		return false, nil
+	}
+	if err != nil {
+		return false, err
+	}
+	m, err := q.GetMembership(ctx, store.GetMembershipParams{WorkspaceID: inv.WorkspaceID, UserID: u.ID})
+	if db.IsNotFound(err) || (err == nil && m.Status != "active") {
+		return false, nil
+	}
+	if err != nil {
+		return false, err
+	}
+	perms, err := q.ListRolePermissionKeys(ctx, m.RoleID)
+	if err != nil {
+		return false, err
+	}
+	var own []uuid.UUID
+	if !m.AllBrands {
+		if own, err = q.ListMemberBrandIDs(ctx, m.ID); err != nil {
+			return false, err
+		}
+	}
+	given, err := q.ListRolePermissionKeys(ctx, inv.RoleID)
+	if err != nil {
+		return false, err
+	}
+	var brands []uuid.UUID
+	if !inv.AllBrands {
+		if brands, err = q.CountBrandsInWorkspace(ctx, store.CountBrandsInWorkspaceParams{WorkspaceID: inv.WorkspaceID, Ids: inv.BrandIds}); err != nil {
+			return false, err
+		}
+	}
+	access := rbac.NewAccess(inv.WorkspaceID, m.RoleKey, m.RoleName, perms, m.AllBrands, own)
+	return access.MayInvite(given, inv.AllBrands, brands), nil
+}
+
+// openInvitation returns the invitation of a token. One whose sender could not send it today is refused like a
+// cancelled one, however the sender lost that access.
+func openInvitation(ctx context.Context, q *store.Queries, token string) (store.Invitation, error) {
+	inv, err := q.GetOpenInvitationByToken(ctx, security.HashToken(token))
+	if db.IsNotFound(err) {
+		return inv, errInvalidInvitation
+	}
+	if err != nil {
+		return inv, err
+	}
+	ok, err := SenderMayStillGive(ctx, q, inv)
+	if err == nil && !ok {
+		err = errInvalidInvitation
+	}
+	return inv, err
+}
 
 func (s *Service) handleInvitationLookup(w http.ResponseWriter, r *http.Request) error {
 	ctx := r.Context()
@@ -32,10 +95,7 @@ func (s *Service) handleInvitationLookup(w http.ResponseWriter, r *http.Request)
 	}
 	var out map[string]any
 	err := db.InTx(ctx, s.Pool, func(q *store.Queries) error {
-		inv, err := q.GetOpenInvitationByToken(ctx, security.HashToken(token))
-		if db.IsNotFound(err) {
-			return errInvalidInvitation
-		}
+		inv, err := openInvitation(ctx, q, token)
 		if err != nil {
 			return err
 		}
@@ -93,10 +153,7 @@ func (s *Service) handleInvitationAccept(w http.ResponseWriter, r *http.Request)
 		exp        time.Time
 	)
 	err := db.InTx(ctx, s.Pool, func(q *store.Queries) error {
-		inv, err := q.GetOpenInvitationByToken(ctx, security.HashToken(req.Token))
-		if db.IsNotFound(err) {
-			return errInvalidInvitation
-		}
+		inv, err := openInvitation(ctx, q, req.Token)
 		if err != nil {
 			return err
 		}

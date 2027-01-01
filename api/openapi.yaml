@@ -185,6 +185,7 @@ paths:
     get:
       tags: [team]
       operationId: lookupInvitation
+      description: 'An invitation whose sender could not send it today (no longer an active member, or a role or brands that no longer allow it) answers 404 like a cancelled one.'
       security: []
       parameters: [{name: token, in: query, required: true, schema: {type: string}}]
       responses:
@@ -194,6 +195,7 @@ paths:
     post:
       tags: [team]
       operationId: acceptInvitation
+      description: 'The sender is checked again: an invitation they could not send today answers 404 like a cancelled one.'
       security: []
       requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/AcceptInvitationRequest'}}}}
       responses:
@@ -374,11 +376,11 @@ paths:
     patch:
       tags: [team]
       operationId: updateMember
-      description: Suspending a member also cancels the open invitations they sent in this workspace. Reactivating the member does not bring them back.
+      description: 'Suspending a member also cancels the open invitations they sent in this workspace; reactivating the member does not bring them back. A lower role or fewer brands cancels those they sent that they could no longer send. The answer is 200 with their number when any were cancelled, 204 otherwise.'
       x-permission: members.manage
       x-session-only: true
       requestBody: {required: true, content: {application/json: {schema: {type: object, additionalProperties: false, properties: {role_id: {type: string, format: uuid}, all_brands: {type: boolean}, brand_ids: {type: array, items: {type: string, format: uuid}}, status: {type: string, enum: [active, suspended]}}}}}}
-      responses: {'204': {description: Updated}, '403': {$ref: '#/components/responses/Forbidden'}, '409': {$ref: '#/components/responses/Conflict'}}
+      responses: {'200': {description: 'Updated; open invitations were cancelled', content: {application/json: {schema: {type: object, properties: {data: {type: object, required: [cancelled_invitations], properties: {cancelled_invitations: {type: integer, minimum: 1}}}}}}}}, '204': {description: 'Updated; no invitation was cancelled'}, '403': {$ref: '#/components/responses/Forbidden'}, '409': {$ref: '#/components/responses/Conflict'}}
     delete: {tags: [team], operationId: removeMember, description: Removing a member also cancels the open invitations they sent in this workspace., x-permission: members.manage, x-session-only: true, responses: {'204': {description: Removed}, '403': {$ref: '#/components/responses/Forbidden'}, '409': {$ref: '#/components/responses/Conflict'}}}
   /api/v1/workspaces/{workspaceID}/invitations:
     parameters: [{$ref: '#/components/parameters/WorkspaceID'}]
@@ -408,10 +410,11 @@ paths:
     patch:
       tags: [team]
       operationId: updateRole
+      description: 'Also cancels the open invitations that their sender could no longer send after the change: those sent by holders of the role and those giving it. cancelled_invitations says how many, and is left out when none were.'
       x-permission: roles.manage
       x-session-only: true
       requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/RoleInput'}}}}
-      responses: {'200': {description: Updated, content: {application/json: {schema: {type: object, properties: {data: {$ref: '#/components/schemas/Role'}}}}}}, '403': {$ref: '#/components/responses/Forbidden'}}
+      responses: {'200': {description: Updated, content: {application/json: {schema: {type: object, properties: {data: {allOf: [{$ref: '#/components/schemas/Role'}, {type: object, properties: {cancelled_invitations: {type: integer, minimum: 1}}}]}}}}}}, '403': {$ref: '#/components/responses/Forbidden'}}
     delete: {tags: [team], operationId: deleteRole, x-permission: roles.manage, x-session-only: true, responses: {'204': {description: Deleted}, '409': {$ref: '#/components/responses/Conflict'}}}
   /api/v1/workspaces/{workspaceID}/api-keys:
     parameters: [{$ref: '#/components/parameters/WorkspaceID'}]

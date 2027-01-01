@@ -1726,6 +1726,7 @@
     "archiveWarning": "Scheduled posts of an archived brand are held, not published. When the brand is active again they get new times; posts more than a day late wait for your decision."
   },
   "team": {
+    "invitationsCancelled": "Open invitations that gave more than their sender may now give were cancelled.",
     "title": "Team",
     "subtitle": "Manage members, invitations, and roles with their permissions.",
     "tabs": {
@@ -1752,7 +1753,8 @@
       "removeBody": "They lose access to this workspace immediately. You can invite them again later. The open invitations they sent are cancelled too.",
       "removed": "{name} removed",
       "updated": "Member updated",
-      "suspendedToast": "{name} suspended. The open invitations they sent are cancelled too.",
+      "suspendedToast": "{name} suspended",
+      "suspendedInvitations": "The open invitations they sent are cancelled too.",
       "activatedToast": "{name} reactivated",
       "twoFactorOn": "On",
       "twoFactorOff": "Off"

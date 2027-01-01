@@ -1726,6 +1726,7 @@
     "archiveWarning": "Las publicaciones programadas de una marca archivada se retienen y no se publican. Al reactivarla reciben nuevas horas; las que lleven más de un día de retraso esperan tu decisión."
   },
   "team": {
+    "invitationsCancelled": "Se cancelaron las invitaciones pendientes que daban más acceso del que ahora puede dar quien las envió.",
     "title": "Equipo",
     "subtitle": "Gestiona miembros, invitaciones y roles con sus permisos.",
     "tabs": {
@@ -1752,7 +1753,8 @@
       "removeBody": "Pierde el acceso de inmediato. Puedes volver a invitarle más tarde. Las invitaciones que envió y siguen pendientes también se cancelan.",
       "removed": "Se ha quitado a {name}",
       "updated": "Miembro actualizado",
-      "suspendedToast": "{name}: acceso suspendido. Las invitaciones que envió y siguen pendientes también se cancelan.",
+      "suspendedToast": "{name}: acceso suspendido",
+      "suspendedInvitations": "Las invitaciones que envió y siguen pendientes también se cancelan.",
       "activatedToast": "{name}: acceso reactivado",
       "twoFactorOn": "Activada",
       "twoFactorOff": "Desactivada"

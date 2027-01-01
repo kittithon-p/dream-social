@@ -1726,6 +1726,7 @@
     "archiveWarning": "Postingan terjadwal dari merek yang diarsipkan ditahan, tidak diterbitkan. Saat merek aktif lagi, postingan mendapat waktu baru; yang terlambat lebih dari sehari menunggu keputusan Anda."
   },
   "team": {
+    "invitationsCancelled": "Undangan yang belum diterima dan memberi akses melebihi yang kini boleh diberikan pengirimnya telah dibatalkan.",
     "title": "Tim",
     "subtitle": "Kelola anggota, undangan, serta peran dan izinnya.",
     "tabs": {
@@ -1752,7 +1753,8 @@
       "removeBody": "Aksesnya ke ruang kerja ini langsung hilang. Anda bisa mengundangnya lagi nanti. Undangan yang ia kirim dan belum diterima juga dibatalkan.",
       "removed": "{name} dikeluarkan",
       "updated": "Anggota diperbarui",
-      "suspendedToast": "{name} ditangguhkan. Undangan yang ia kirim dan belum diterima juga dibatalkan.",
+      "suspendedToast": "{name} ditangguhkan",
+      "suspendedInvitations": "Undangan yang ia kirim dan belum diterima juga dibatalkan.",
       "activatedToast": "{name} diaktifkan lagi",
       "twoFactorOn": "Aktif",
       "twoFactorOff": "Mati"

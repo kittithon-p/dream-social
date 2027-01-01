@@ -115,11 +115,13 @@ func TestSuspendingAMemberCancelsTheInvitationsTheySent(t *testing.T) {
 	sent := e.sendInvitation(admin, ws, "second@example.com")
 	member := memberPath(t, owner, ws, "admin@example.com")
 
-	// Another role is not a loss of access: nothing is cancelled.
-	owner.do("PATCH", member, map[string]any{"role_id": roleID(t, owner, ws, rbac.RoleEditor)}).expect(t, 204)
+	// A role that can still send the invitation is not a loss of access: nothing is cancelled.
+	owner.do("PATCH", member, map[string]any{"role_id": roleID(t, owner, ws, rbac.RoleOwner)}).expect(t, 204)
 	e.lookup(sent).expect(t, 200)
 
-	owner.do("PATCH", member, map[string]string{"status": "suspended"}).expect(t, 204)
+	if got := cancelledCount(t, owner.do("PATCH", member, map[string]string{"status": "suspended"})); got != 1 {
+		t.Fatalf("cancelled = %d, want 1", got)
+	}
 	e.lookup(sent).expectErr(t, 404, "not_found")
 	if got := e.cancelledForAReason(ws); !slices.Equal(got, []string{sent.ID.String() + " member_suspended"}) {
 		t.Fatalf("audit = %v", got)
@@ -187,7 +189,14 @@ func TestAnInvitationCreatedWhileItsSenderLosesAccessDoesNotSurvive(t *testing.T
 				if err := hold.Commit(ctx); err != nil {
 					t.Fatal(err)
 				}
-				(<-lost).expect(t, 204)
+				// A suspension says so when it cancelled the invitation that got stored first.
+				if how == "suspend" && first == "invitation stored" {
+					if got := cancelledCount(t, <-lost); got != 1 {
+						t.Fatalf("cancelled = %d, want 1", got)
+					}
+				} else {
+					(<-lost).expect(t, 204)
+				}
 				res := <-created
 				if first == "access lost" {
 					res.expectErr(t, 404, "not_found")

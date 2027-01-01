@@ -248,8 +248,12 @@ export const roleSchema = z.object({
   description: text,
   is_system: z.boolean(),
   permissions: list(z.string()),
+  // Sent only by a change of the role that cancelled open invitations.
+  cancelled_invitations: z.number().optional(),
 })
 export type Role = z.infer<typeof roleSchema>
+/** What a change of a member answers when it cancelled open invitations. */
+export const memberChangeSchema = z.object({ cancelled_invitations: z.number() })
 export const roleListSchema = list(roleSchema)
 
 /** API key. `brand_ids === null` means the key may act on every brand (it is NOT coerced to []). */

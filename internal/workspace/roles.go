@@ -25,6 +25,8 @@ type RoleDTO struct {
 	Description string    `json:"description"`
 	IsSystem    bool      `json:"is_system"`
 	Permissions []string  `json:"permissions"`
+	// CancelledInvitations counts the open invitations a change of the role cancelled; left out when there are none.
+	CancelledInvitations int `json:"cancelled_invitations,omitempty"`
 }
 
 var roleKeyRe = regexp.MustCompile(`^[a-z0-9_]{2,40}$`)
@@ -152,9 +154,21 @@ func (s *Service) handleUpdateRole(w http.ResponseWriter, r *http.Request) error
 		return err
 	}
 	ctx := r.Context()
-	a := identity.AccessFrom(ctx)
 	var out RoleDTO
 	err := db.InTx(ctx, s.Pool, func(q *store.Queries) error {
+		// One at a time with changes of members, which judge open invitations by the permissions of roles too. The change
+		// waited for may have taken the right from the caller.
+		wsID := identity.AccessFrom(ctx).WorkspaceID
+		if err := q.LockMemberChanges(ctx, wsID); err != nil {
+			return err
+		}
+		a, err := s.memberAccess(r, q, wsID, identity.PrincipalFrom(ctx).UserID)
+		if err != nil {
+			return err
+		}
+		if !a.Has(rbac.PermRolesManage) {
+			return forbidden(rbac.PermRolesManage)
+		}
 		role, err := s.loadCustomRole(r, q, a)
 		if err != nil {
 			return err
@@ -193,7 +207,12 @@ func (s *Service) handleUpdateRole(w http.ResponseWriter, r *http.Request) error
 				return err
 			}
 		}
-		out = RoleDTO{ID: role.ID, Key: role.Key, Name: role.Name, Description: role.Description, Permissions: perms}
+		// Its holders may be able to give less now, and an invitation giving it may be more than its sender may give.
+		cancelled, err := cancelInvitationsBeyondAccess(ctx, q, r.UserAgent(), store.LockOpenInvitationsParams{WorkspaceID: a.WorkspaceID, RoleID: &role.ID}, "role_changed")
+		if err != nil {
+			return err
+		}
+		out = RoleDTO{ID: role.ID, Key: role.Key, Name: role.Name, Description: role.Description, Permissions: perms, CancelledInvitations: cancelled}
 		return audit.Record(ctx, q, r.UserAgent(), audit.Entry{WorkspaceID: &a.WorkspaceID, Action: "role.update", TargetType: "role", TargetID: role.ID.String(), Metadata: map[string]any{"permissions": perms}})
 	})
 	if err != nil {

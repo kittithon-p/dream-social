@@ -1726,6 +1726,7 @@
     "archiveWarning": "As publicações agendadas de uma marca arquivada ficam retidas e não são publicadas. Quando a marca voltar, recebem novos horários; as com mais de um dia de atraso esperam sua decisão."
   },
   "team": {
+    "invitationsCancelled": "Os convites pendentes que davam mais acesso do que quem os enviou pode dar agora foram cancelados.",
     "title": "Equipe",
     "subtitle": "Gerencie membros, convites e papéis com suas permissões.",
     "tabs": {
@@ -1752,7 +1753,8 @@
       "removeBody": "O acesso é perdido imediatamente. Você pode convidar de novo depois. Os convites que essa pessoa enviou e ainda estão pendentes também são cancelados.",
       "removed": "{name} foi removido",
       "updated": "Membro atualizado",
-      "suspendedToast": "{name}: acesso suspenso. Os convites que essa pessoa enviou e ainda estão pendentes também são cancelados.",
+      "suspendedToast": "{name}: acesso suspenso",
+      "suspendedInvitations": "Os convites que essa pessoa enviou e ainda estão pendentes também são cancelados.",
       "activatedToast": "{name}: acesso reativado",
       "twoFactorOn": "Ativada",
       "twoFactorOff": "Desativada"
