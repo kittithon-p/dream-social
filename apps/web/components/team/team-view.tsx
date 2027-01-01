@@ -1,12 +1,13 @@
 'use client'
 
-import { useRouter, useSearchParams } from 'next/navigation'
+import { useSearchParams } from 'next/navigation'
 
 import { useApp } from '@/components/app/app-context'
 import { PageHeader } from '@/components/common/page-header'
 import { ForbiddenState } from '@/components/common/states'
 import { useI18n } from '@/components/providers/i18n-provider'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { showAddress } from '@/lib/address'
 
 import { InvitationsPanel } from './invitations-panel'
 import { MembersPanel } from './members-panel'
@@ -18,7 +19,6 @@ type TeamTab = (typeof TABS)[number]
 export function TeamView() {
   const { dict } = useI18n()
   const { can } = useApp()
-  const router = useRouter()
   const searchParams = useSearchParams()
   const requested = searchParams.get('tab')
   const canInvite = can('members.manage')
@@ -37,7 +37,7 @@ export function TeamView() {
   return (
     <div className="space-y-6">
       <PageHeader title={dict.team.title} description={dict.team.subtitle} />
-      <Tabs value={tab} onValueChange={(next) => router.replace(`/team?tab=${next}`, { scroll: false })}>
+      <Tabs value={tab} onValueChange={(next) => showAddress(`/team?tab=${next}`)}>
         <TabsList>
           {available.map((item) => (
             <TabsTrigger key={item} value={item} className="px-3">

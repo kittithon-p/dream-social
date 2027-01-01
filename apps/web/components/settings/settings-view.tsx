@@ -1,6 +1,6 @@
 'use client'
 
-import { useRouter, useSearchParams } from 'next/navigation'
+import { useSearchParams } from 'next/navigation'
 
 import { useApp } from '@/components/app/app-context'
 import { OperatorPlansTab, useOperatorPlans } from '@/components/billing/operator-plans-tab'
@@ -10,6 +10,7 @@ import { PageHeader } from '@/components/common/page-header'
 import { PasswordsOffScreen } from '@/components/common/password-input'
 import { useI18n } from '@/components/providers/i18n-provider'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { showAddress } from '@/lib/address'
 import { useKeptTabs } from '@/lib/hooks/use-kept-tabs'
 
 import { NotificationsTab } from './notifications-tab'
@@ -23,7 +24,6 @@ type SettingsTab = (typeof TABS)[number]
 
 export function SettingsView() {
   const { dict } = useI18n()
-  const router = useRouter()
   const requested = useSearchParams().get('tab')
   const { user, workspaceQuery } = useApp()
   // Plans show only where the server has them switched on (it answers 404 otherwise).
@@ -39,7 +39,7 @@ export function SettingsView() {
   return (
     <div className="space-y-6">
       <PageHeader title={dict.settings.title} description={dict.settings.subtitle} />
-      <Tabs value={tab} onValueChange={(next) => router.replace(`/settings?tab=${next}`, { scroll: false })}>
+      <Tabs value={tab} onValueChange={(next) => showAddress(`/settings?tab=${next}`)}>
         <TabsList className="max-w-full overflow-x-auto">
           {tabs.map((item) => (
             <TabsTrigger key={item} value={item} className="px-3">
