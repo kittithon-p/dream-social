@@ -3,7 +3,8 @@
 // Every read the browser's code asks the API for is held back (pictures are not), so what a page shows can only have
 // come with the page itself.
 // A page fails when a spinner, a grey block or a loading state is drawn, when its picture (text and places of
-// elements) changes after the document was read, or when the console reports an error.
+// elements) changes after the document was read, or when the console reports an error. Every page is opened on a
+// desktop and a phone, in the light and the dark theme. Of a closed select only the chosen entry counts.
 // One thing is left out: in the month view of /calendar the posts appear only when the calendar library has measured
 // its cells (it places them by those sizes). The grid around them may not move.
 // It only reads. OAUTH_API_URL (the API's own origin) additionally checks the consent page: it registers one client.
@@ -27,6 +28,8 @@ const VIEWS = [
   { name: 'desktop, all brands', viewport: { width: 1366, height: 900 } },
   { name: 'desktop, one brand, folded menu', viewport: { width: 1366, height: 900 }, brand: true, folded: true },
   { name: 'phone, one brand', viewport: { width: 390, height: 844 }, brand: true },
+  { name: 'desktop, dark theme', viewport: { width: 1366, height: 900 }, brand: true, dark: true },
+  { name: 'phone, dark theme, all brands', viewport: { width: 390, height: 844 }, dark: true },
 ];
 
 // Runs in the page before anything else: notes every picture that a frame shows once the document has been read.
@@ -51,7 +54,10 @@ function watch() {
           if (style.opacity === '0' || style.visibility === 'hidden' || (!r.width && !r.height)) continue;
           places.push([e.tagName, r.x, r.y, r.width, r.height]);
         }
-        const picture = { text: main.innerText, places };
+        // Of a closed list only the chosen entry can be seen; which others it offers may differ with the width.
+        let text = main.innerText;
+        for (const list of main.querySelectorAll('select')) text = text.replace(list.innerText, list.selectedOptions[0]?.text ?? '');
+        const picture = { text, places };
         if (!same(picture, window.__pictures.at(-1))) window.__pictures.push(picture);
       }
     }
@@ -124,7 +130,7 @@ async function open(context, path) {
   }
   let failed = 0;
   for (const view of VIEWS) {
-    const context = await browser.newContext({ viewport: view.viewport, storageState: state });
+    const context = await browser.newContext({ viewport: view.viewport, storageState: state, colorScheme: view.dark ? 'dark' : 'light' });
     await context.addInitScript(watch);
     const choice = (name, value) => ({ name, value, url: BASE });
     const cookies = [];

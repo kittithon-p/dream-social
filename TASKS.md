@@ -187,7 +187,7 @@ Requirement อ้างอิง FR ใน [docs/FUNCTIONAL_REQUIREMENTS.md](do
 
 | เรื่อง | สถานะ | หลักฐาน |
 |---|---|---|
-| ทุกหน้าวาดบนเซิร์ฟเวอร์พร้อมข้อมูล, workspace/แบรนด์/เมนูจำใน cookie, เปลี่ยน workspace โดยหน้าเดิมไม่หาย | ✅ | `scripts/smoke/web-open.js` ผ่าน (Chromium, คอมพิวเตอร์และโทรศัพท์); `apps/web/tests/server-open.test.ts`, `choices.test.ts` |
+| ทุกหน้าวาดบนเซิร์ฟเวอร์พร้อมข้อมูล, workspace/แบรนด์/เมนูจำใน cookie, เปลี่ยน workspace โดยหน้าเดิมไม่หาย | ✅ | `scripts/smoke/web-open.js` ผ่าน (Chromium, คอมพิวเตอร์และโทรศัพท์ ธีมสว่างและมืด); `apps/web/tests/server-open.test.ts`, `choices.test.ts` |
 | ตรวจ hydration ใน Firefox | ⏳ | Firefox ของ Playwright เปิดไม่ได้บนเครื่องที่ใช้ตรวจ |
 
 ## Phase 7 — Production ✅ โค้ดและเอกสาร · Phase 8 — ส่วนเสริมสำหรับเปิดให้คนอื่นใช้ ✅ โค้ด 🧪
