@@ -167,3 +167,25 @@ func TestOAuthPagesRefreshDelete(t *testing.T) {
 	}
 	pt.Equal(t, "method header", s.Last("DELETE", "/rest/posts/"+share).Header.Get("X-RestLi-Method"), "DELETE")
 }
+
+func TestPublishDoesNotRepeatWhenTheLookupIsIncomplete(t *testing.T) {
+	s, p := setup(t)
+	items := make([]any, 10)
+	for i := range items {
+		items[i] = map[string]any{"id": "o", "commentary": "another post", "createdAt": time.Now().UnixMilli()}
+	}
+	s.On("GET", "/rest/posts", pt.Reply(200, map[string]any{"elements": items}))
+	s.On("POST", "/rest/posts", created)
+	sent := time.Now().Add(-time.Minute).UTC().Format(time.RFC3339Nano)
+	r := req(social.FormatText, nil)
+	r.PriorState = map[string]any{"create_sent_at": sent}
+	_, err := p.Publish(context.Background(), cred(), r)
+	pt.Equal(t, "creates", s.Count("POST", "/rest/posts"), 0)
+	pt.Equal(t, "code", pt.KindError(t, err, social.Unknown).Code, social.CodeResendNeedsConfirmation)
+
+	r.PriorState = map[string]any{"create_sent_at": sent, "resend_for": sent}
+	if _, err := p.Publish(context.Background(), cred(), r); err != nil {
+		t.Fatal(err)
+	}
+	pt.Equal(t, "creates after a person chose to send", s.Count("POST", "/rest/posts"), 1)
+}

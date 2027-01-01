@@ -243,3 +243,27 @@ func TestReconcileFullPageIsInconclusive(t *testing.T) {
 		t.Fatalf("%+v %v", res, err)
 	}
 }
+
+// A create without a definite answer, and then a list that does not reach back far enough: the post may be online, so
+// only a person who chose to send again gets a second create.
+func TestPublishDoesNotRepeatWhenTheLookupIsIncomplete(t *testing.T) {
+	s, p := setup(t)
+	items := make([]map[string]any, 10)
+	for i := range items {
+		items[i] = map[string]any{"id": "o", "text": "another post", "created_at": time.Now().UTC().Format(time.RFC3339)}
+	}
+	s.On("GET", "/2/users/"+uid+"/tweets", tweets(items...))
+	s.On("POST", "/2/tweets", pt.Reply(201, map[string]any{"data": map[string]any{"id": "t2"}}))
+	sent := time.Now().Add(-time.Minute).UTC().Format(time.RFC3339Nano)
+	r := req(social.FormatText, "hello tcas", nil)
+	r.PriorState = map[string]any{"create_sent_at": sent}
+	_, err := p.Publish(context.Background(), cred(), r)
+	pt.Equal(t, "creates", s.Count("POST", "/2/tweets"), 0)
+	pt.Equal(t, "code", pt.KindError(t, err, social.Unknown).Code, social.CodeResendNeedsConfirmation)
+
+	r.PriorState = map[string]any{"create_sent_at": sent, "resend_for": sent}
+	if _, err := p.Publish(context.Background(), cred(), r); err != nil {
+		t.Fatal(err)
+	}
+	pt.Equal(t, "creates after a person chose to send", s.Count("POST", "/2/tweets"), 1)
+}

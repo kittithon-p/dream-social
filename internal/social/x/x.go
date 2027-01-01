@@ -258,9 +258,13 @@ func (p *Provider) Publish(ctx context.Context, cred social.Credential, req soci
 	id := ""
 	if sent, ok := c.st.CreateSent(); ok {
 		// An earlier create had no definite answer: look before posting again.
-		found, _, err := c.find(ctx, sent)
+		found, complete, err := c.find(ctx, sent)
 		if err != nil {
 			return social.PublishResult{}, adapterkit.LookupError(err)
+		}
+		if found == "" && !complete && !c.st.ResendRequested() {
+			// It may be online where the lookup did not reach: sending could post twice.
+			return social.PublishResult{}, adapterkit.Unknown(social.CodeResendNeedsConfirmation, "the post list does not reach back to the earlier attempt")
 		}
 		id = found
 	}
