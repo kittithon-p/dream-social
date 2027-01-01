@@ -1,4 +1,4 @@
-import type { QueueItem, SocialAccount } from '@/lib/api/content-schemas'
+import type { CalendarItem, QueueItem, SocialAccount } from '@/lib/api/content-schemas'
 import { zonedDateParts } from '@/lib/datetime'
 import { zonedLocalToUtc } from '@/lib/composer/schedule'
 
@@ -18,6 +18,11 @@ export function monthRange(now: Date, timeZone: string): { from: string; to: str
 /** Day of month (viewer zone) of an instant; only meaningful within one month. */
 export function dayOfMonth(instant: string, timeZone: string): number {
   return zonedDateParts(new Date(instant), timeZone).day
+}
+
+/** Calendar items that still count for their day: a cancelled destination is not going out. */
+export function liveItems(items: readonly CalendarItem[]): CalendarItem[] {
+  return items.filter((item) => item.status !== 'CANCELLED')
 }
 
 /** The earliest queue item still ahead of `now` that is actually going to run. */

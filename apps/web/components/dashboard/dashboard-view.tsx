@@ -15,7 +15,7 @@ import { useAuditLogs, useMembers } from '@/lib/api/hooks'
 import { unreadable } from '@/lib/api/query-state'
 import { formatDateTime, monthGrid, weekdayHeads } from '@/lib/datetime'
 import { firstDayOfWeek } from '@/lib/i18n'
-import { dayOfMonth, monthRange } from '@/lib/pages/dashboard'
+import { dayOfMonth, liveItems, monthRange } from '@/lib/pages/dashboard'
 import { cn } from '@/lib/utils'
 
 import { ActivityRow } from './activity-row'
@@ -267,7 +267,7 @@ function MiniCalendar() {
   const now = new Date()
   const month = useCalendar(workspaceId, can('posts.read') ? { ...monthRange(now, user.timezone), brand_id: selectedBrand?.id, timezone: user.timezone } : null)
   const postsPerDay = new Map<number, number>()
-  for (const item of month.data ?? []) {
+  for (const item of liveItems(month.data ?? [])) {
     const day = dayOfMonth(item.at, user.timezone)
     postsPerDay.set(day, (postsPerDay.get(day) ?? 0) + 1)
   }

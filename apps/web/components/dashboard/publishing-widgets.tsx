@@ -11,7 +11,7 @@ import { useI18n } from '@/components/providers/i18n-provider'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useCalendar, usePendingApprovals, usePosts, useQueue, useSocialAccounts } from '@/lib/api/content-hooks'
 import { unreadable } from '@/lib/api/query-state'
-import { byTokenExpiry, dayOfMonth, monthRange, nextScheduled, unhealthyAccounts } from '@/lib/pages/dashboard'
+import { byTokenExpiry, dayOfMonth, liveItems, monthRange, nextScheduled, unhealthyAccounts } from '@/lib/pages/dashboard'
 
 function Widget({ title, href, children }: { title: string; href: string; children: React.ReactNode }) {
   const { dict } = useI18n()
@@ -67,7 +67,7 @@ export function PublishingWidgets() {
         <Body allowed={readPosts} query={month}>
           {() => {
             const today = dayOfMonth(now.toISOString(), timeZone)
-            const items = (month.data ?? []).filter((item) => dayOfMonth(item.at, timeZone) === today)
+            const items = liveItems(month.data ?? []).filter((item) => dayOfMonth(item.at, timeZone) === today)
             return (
               <>
                 <Big>{t(copy.todayCount, { count: items.length })}</Big>
