@@ -113,7 +113,15 @@ func Middleware(pool *pgxpool.Pool) func(http.Handler) http.Handler {
 				return
 			}
 			rec := &recorder{ResponseWriter: w}
+			// A handler that panics never returns here: its key is released like that of any other 500, and the panic goes on.
+			returned := false
+			defer func() {
+				if !returned {
+					_ = q.DeleteIdempotencyKey(context.WithoutCancel(ctx), row.ID)
+				}
+			}()
 			next.ServeHTTP(rec, r)
+			returned = true
 			// A slow handler can outlive the request context; the key must still be completed or released.
 			ctx = context.WithoutCancel(ctx)
 			// Only definitive outcomes are cached; 5xx and 429 release the key so the client can retry.
