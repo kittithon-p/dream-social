@@ -4,9 +4,12 @@
 SELECT * FROM automations WHERE trigger_type = @trigger_type AND status = 'active' AND deleted_at IS NULL ORDER BY id;
 
 -- name: AutoListTargetsSince :many
--- Targets of a brand that reached one of the statuses after the given instant.
+-- Targets of a brand that reached one of the statuses after the given instant and that the rule has not run for. The
+-- ones it has are left out, so that they do not take the places of those behind them.
 SELECT t.id, t.post_id, t.status, t.updated_at, t.provider FROM post_targets t
 WHERE t.workspace_id = @workspace_id AND t.brand_id = @brand_id AND t.status = ANY(@statuses::text[]) AND t.updated_at > @since
+  AND NOT EXISTS (SELECT 1 FROM automation_runs r WHERE r.automation_id = @automation_id
+    AND r.dedupe_key = 'target:' || t.id::text || ':' || t.status AND r.status <> 'running')
 ORDER BY t.updated_at LIMIT 200;
 
 -- name: AutoListExpiringTokens :many

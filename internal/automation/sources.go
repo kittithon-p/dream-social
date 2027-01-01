@@ -115,7 +115,8 @@ func (s *Service) tickOne(ctx context.Context, a store.Automation) error {
 			since = a.CreatedAt
 		}
 		list, err := q.AutoListTargetsSince(ctx, store.AutoListTargetsSinceParams{WorkspaceID: a.WorkspaceID, BrandID: a.BrandID,
-			Statuses: targetStatuses[a.TriggerType], Since: since})
+			Statuses: targetStatuses[a.TriggerType], Since: since,
+			AutomationID: a.ID})
 		if err != nil {
 			return err
 		}

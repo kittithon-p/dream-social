@@ -342,14 +342,17 @@ func (q *Queries) AutoListPendingSchedules(ctx context.Context, since time.Time)
 const autoListTargetsSince = `-- name: AutoListTargetsSince :many
 SELECT t.id, t.post_id, t.status, t.updated_at, t.provider FROM post_targets t
 WHERE t.workspace_id = $1 AND t.brand_id = $2 AND t.status = ANY($3::text[]) AND t.updated_at > $4
+  AND NOT EXISTS (SELECT 1 FROM automation_runs r WHERE r.automation_id = $5
+    AND r.dedupe_key = 'target:' || t.id::text || ':' || t.status AND r.status <> 'running')
 ORDER BY t.updated_at LIMIT 200
 `
 
 type AutoListTargetsSinceParams struct {
-	WorkspaceID uuid.UUID `json:"workspace_id"`
-	BrandID     uuid.UUID `json:"brand_id"`
-	Statuses    []string  `json:"statuses"`
-	Since       time.Time `json:"since"`
+	WorkspaceID  uuid.UUID `json:"workspace_id"`
+	BrandID      uuid.UUID `json:"brand_id"`
+	Statuses     []string  `json:"statuses"`
+	Since        time.Time `json:"since"`
+	AutomationID uuid.UUID `json:"automation_id"`
 }
 
 type AutoListTargetsSinceRow struct {
@@ -360,13 +363,15 @@ type AutoListTargetsSinceRow struct {
 	Provider  string    `json:"provider"`
 }
 
-// Targets of a brand that reached one of the statuses after the given instant.
+// Targets of a brand that reached one of the statuses after the given instant and that the rule has not run for. The
+// ones it has are left out, so that they do not take the places of those behind them.
 func (q *Queries) AutoListTargetsSince(ctx context.Context, arg AutoListTargetsSinceParams) ([]AutoListTargetsSinceRow, error) {
 	rows, err := q.db.Query(ctx, autoListTargetsSince,
 		arg.WorkspaceID,
 		arg.BrandID,
 		arg.Statuses,
 		arg.Since,
+		arg.AutomationID,
 	)
 	if err != nil {
 		return nil, err
