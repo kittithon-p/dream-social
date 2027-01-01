@@ -288,7 +288,7 @@ export function BrandForm({ mode, brand, workspaceId, workspaceTimezone, readOnl
                   <Input {...props} list="content-languages" spellCheck={false} autoCapitalize="none" {...form.register('default_language')} />
                   <datalist id="content-languages">
                     {CONTENT_LANGUAGES.map((tag) => (
-                      <option key={tag} value={tag}>
+                      <option key={tag} value={tag} suppressHydrationWarning>
                         {languageName(tag, locale)}
                       </option>
                     ))}

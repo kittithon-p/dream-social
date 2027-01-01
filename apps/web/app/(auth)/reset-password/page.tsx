@@ -1,8 +1,6 @@
 import type { Metadata } from 'next'
-import { Suspense } from 'react'
 
 import { ResetPasswordForm } from '@/components/auth/reset-password-form'
-import { AuthFallback } from '@/components/auth/auth-fallback'
 import { pageTitle } from '@/lib/server-locale'
 
 export function generateMetadata(): Promise<Metadata> {
@@ -10,9 +8,5 @@ export function generateMetadata(): Promise<Metadata> {
 }
 
 export default function Page() {
-  return (
-    <Suspense fallback={<AuthFallback />}>
-      <ResetPasswordForm />
-    </Suspense>
-  )
+  return <ResetPasswordForm />
 }

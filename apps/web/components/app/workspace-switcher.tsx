@@ -1,6 +1,6 @@
 'use client'
 
-import { Check, ChevronsUpDown, Plus } from 'lucide-react'
+import { Check, ChevronsUpDown, Loader2, Plus } from 'lucide-react'
 import { useState } from 'react'
 
 import { roleName } from '@/lib/pages/roles'
@@ -26,7 +26,7 @@ function initials(name: string): string {
 
 export function WorkspaceSwitcher({ collapsed }: { collapsed: boolean }) {
   const { dict, t } = useI18n()
-  const { workspaces, workspaceSummary, setWorkspace } = useApp()
+  const { workspaces, workspaceSummary, setWorkspace, switchingWorkspace } = useApp()
   const [createOpen, setCreateOpen] = useState(false)
   const roleLine = t(dict.shell.roleLabel, { role: roleName({ key: workspaceSummary.role_key, name: workspaceSummary.role_name }, dict.roleNames) })
 
@@ -34,6 +34,7 @@ export function WorkspaceSwitcher({ collapsed }: { collapsed: boolean }) {
     <>
       <DropdownMenu>
         <DropdownMenuTrigger
+          aria-busy={switchingWorkspace || undefined}
           className={cn(
             'flex w-full items-center gap-2.5 rounded-md border border-sidebar-border bg-sidebar-accent/40 p-1.5 text-start transition-colors hover:bg-sidebar-accent focus-visible:outline-2 focus-visible:outline-sidebar-ring',
             collapsed && 'justify-center border-transparent bg-transparent',
@@ -48,7 +49,11 @@ export function WorkspaceSwitcher({ collapsed }: { collapsed: boolean }) {
                 <span dir="auto" className="block truncate text-sm font-medium text-sidebar-accent-foreground">{workspaceSummary.name}</span>
                 <span className="block truncate text-xs text-sidebar-muted">{roleLine}</span>
               </span>
-              <ChevronsUpDown className="size-4 shrink-0 text-sidebar-muted" aria-hidden />
+              {switchingWorkspace ? (
+                <Loader2 className="size-4 shrink-0 animate-spin text-sidebar-muted" aria-hidden />
+              ) : (
+                <ChevronsUpDown className="size-4 shrink-0 text-sidebar-muted" aria-hidden />
+              )}
             </>
           )}
         </DropdownMenuTrigger>

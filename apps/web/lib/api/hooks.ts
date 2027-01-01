@@ -2,7 +2,23 @@
 
 import { useInfiniteQuery, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query'
 
+import { keepInWorkspace } from './content-hooks'
 import { api } from './endpoints'
+import {
+  apiKeysQuery,
+  auditQuery,
+  authConfigQuery,
+  brandQuery,
+  brandsQuery,
+  invitationsQuery,
+  meQuery,
+  membersQuery,
+  permissionsQuery,
+  rolesQuery,
+  sessionsQuery,
+  websitesQuery,
+  workspaceQuery,
+} from './queries'
 import { queryKeys } from './query-keys'
 import { takeOver } from './query-state'
 import type { Me } from './schemas'
@@ -20,9 +36,8 @@ export async function fetchMe({ client }: { client: QueryClient }): Promise<Me> 
 
 export function useMe(options: { skipAuthRedirect?: boolean } = {}) {
   return useQuery({
-    queryKey: queryKeys.me,
+    ...meQuery(),
     queryFn: fetchMe,
-    staleTime: 60_000,
     meta: { skipAuthRedirect: options.skipAuthRedirect ?? true },
   })
 }
@@ -39,88 +54,53 @@ export function useSetUser() {
 }
 
 export function useAuthConfig() {
-  return useQuery({ queryKey: queryKeys.authConfig, queryFn: api.auth.config, staleTime: 5 * 60_000, meta: { skipAuthRedirect: true } })
+  return useQuery({ ...authConfigQuery(), meta: { skipAuthRedirect: true } })
 }
 
 export function useWorkspaceDetail(workspaceId: string | null) {
-  return useQuery({
-    queryKey: queryKeys.workspace(workspaceId ?? 'none'),
-    queryFn: () => api.workspaces.get(workspaceId as string),
-    enabled: workspaceId !== null,
-  })
+  return useQuery({ ...workspaceQuery(workspaceId ?? 'none'), enabled: workspaceId !== null })
 }
 
 export function usePermissionCatalog() {
-  return useQuery({ queryKey: queryKeys.permissions, queryFn: api.permissions, staleTime: 10 * 60_000 })
+  return useQuery(permissionsQuery())
 }
 
 export function useBrands(workspaceId: string | null, enabled = true) {
-  return useQuery({
-    queryKey: queryKeys.brands(workspaceId ?? 'none'),
-    queryFn: () => api.brands.list(workspaceId as string),
-    enabled: workspaceId !== null && enabled,
-  })
+  return useQuery({ ...brandsQuery(workspaceId ?? 'none'), enabled: workspaceId !== null && enabled })
 }
 
 export function useBrand(workspaceId: string | null, brandId: string) {
-  return useQuery({
-    queryKey: queryKeys.brand(workspaceId ?? 'none', brandId),
-    queryFn: () => api.brands.get(workspaceId as string, brandId),
-    enabled: workspaceId !== null,
-  })
+  return useQuery({ ...brandQuery(workspaceId ?? 'none', brandId), enabled: workspaceId !== null })
 }
 
 export function useWebsites(workspaceId: string | null, brandId: string | null) {
-  return useQuery({
-    queryKey: queryKeys.websites(workspaceId ?? 'none', brandId ?? 'none'),
-    queryFn: () => api.websites.list(workspaceId as string, brandId as string),
-    enabled: workspaceId !== null && brandId !== null,
-  })
+  return useQuery({ ...websitesQuery(workspaceId ?? 'none', brandId ?? 'none'), enabled: workspaceId !== null && brandId !== null })
 }
 
 export function useMembers(workspaceId: string | null, enabled = true) {
-  return useQuery({
-    queryKey: queryKeys.members(workspaceId ?? 'none'),
-    queryFn: () => api.members.list(workspaceId as string),
-    enabled: workspaceId !== null && enabled,
-  })
+  return useQuery({ ...membersQuery(workspaceId ?? 'none'), enabled: workspaceId !== null && enabled })
 }
 
 export function useInvitations(workspaceId: string | null, enabled = true) {
-  return useQuery({
-    queryKey: queryKeys.invitations(workspaceId ?? 'none'),
-    queryFn: () => api.invitations_admin.list(workspaceId as string),
-    enabled: workspaceId !== null && enabled,
-  })
+  return useQuery({ ...invitationsQuery(workspaceId ?? 'none'), enabled: workspaceId !== null && enabled })
 }
 
 export function useRoles(workspaceId: string | null, enabled = true) {
-  return useQuery({
-    queryKey: queryKeys.roles(workspaceId ?? 'none'),
-    queryFn: () => api.roles.list(workspaceId as string),
-    enabled: workspaceId !== null && enabled,
-  })
+  return useQuery({ ...rolesQuery(workspaceId ?? 'none'), enabled: workspaceId !== null && enabled })
 }
 
 export function useApiKeys(workspaceId: string | null, enabled = true) {
-  return useQuery({
-    queryKey: queryKeys.apiKeys(workspaceId ?? 'none'),
-    queryFn: () => api.apiKeys.list(workspaceId as string),
-    enabled: workspaceId !== null && enabled,
-  })
+  return useQuery({ ...apiKeysQuery(workspaceId ?? 'none'), enabled: workspaceId !== null && enabled })
 }
 
 export function useSessions() {
-  return useQuery({ queryKey: queryKeys.sessions, queryFn: api.me.sessions })
+  return useQuery(sessionsQuery())
 }
 
-export function useAuditLogs(workspaceId: string | null, action: string, options: { enabled?: boolean; limit?: number } = {}) {
+export function useAuditLogs(workspaceId: string | null, action: string, options: { enabled?: boolean; limit?: number; keep?: boolean } = {}) {
   return useInfiniteQuery({
-    queryKey: [...queryKeys.audit(workspaceId ?? 'none', action), options.limit ?? 50],
-    queryFn: ({ pageParam }) =>
-      api.audit.list(workspaceId as string, { action: action || undefined, cursor: pageParam, limit: options.limit ?? 50 }),
-    initialPageParam: null as string | null,
-    getNextPageParam: (lastPage) => lastPage.nextCursor,
+    ...auditQuery(workspaceId ?? 'none', action, options.limit ?? 50),
     enabled: workspaceId !== null && (options.enabled ?? true),
+    placeholderData: options.keep && workspaceId !== null ? keepInWorkspace(workspaceId) : undefined,
   })
 }

@@ -14,7 +14,7 @@ import { useCalendar } from '@/lib/api/content-hooks'
 import { useAuditLogs, useMembers } from '@/lib/api/hooks'
 import { unreadable } from '@/lib/api/query-state'
 import { formatDateTime, monthGrid, weekdayHeads } from '@/lib/datetime'
-import { firstDayOfWeek } from '@/lib/i18n'
+import { firstDayOfWeek, intlLocale } from '@/lib/i18n'
 import { dayOfMonth, liveItems, monthRange } from '@/lib/pages/dashboard'
 import { cn } from '@/lib/utils'
 
@@ -30,7 +30,8 @@ export function DashboardView() {
   return (
     <div className="space-y-10">
       <header className="flex flex-col gap-1 border-b border-border pb-6">
-        <p className="text-sm text-muted-foreground">{t(dict.dashboard.todayIs, { date: today })}</p>
+        {/* Browsers write the same date a little differently from the server; the text of a date may differ. */}
+        <p className="text-sm text-muted-foreground" suppressHydrationWarning>{t(dict.dashboard.todayIs, { date: today })}</p>
         <h1 className="text-2xl font-semibold tracking-tight">{t(dict.dashboard.greeting, { name: user.display_name || user.email })}</h1>
         <p className="text-sm text-muted-foreground">
           {workspaceSummary.name} · {t(dict.shell.roleLabel, { role: roleName({ key: workspaceSummary.role_key, name: workspaceSummary.role_name }, dict.roleNames) })}
@@ -79,7 +80,9 @@ function StatTile({ label, children, footer }: { label: string; children: React.
 }
 
 function BigNumber({ value }: { value: number }) {
-  return <p className="tabular text-3xl font-semibold tracking-tight">{value.toLocaleString()}</p>
+  // The language of the app, not of the machine: the server and the browser write the same digits.
+  const { locale } = useI18n()
+  return <p className="tabular text-3xl font-semibold tracking-tight">{value.toLocaleString(intlLocale(locale))}</p>
 }
 
 function OverviewStats() {
@@ -283,7 +286,7 @@ function MiniCalendar() {
           <CalendarDays className="size-4 text-muted-foreground" aria-hidden />
           {dict.dashboard.widgets.miniCalendar}
         </h3>
-        <Link href="/calendar" className={cn(buttonVariants({ variant: 'ghost', size: 'xs' }), 'text-muted-foreground')}>
+        <Link href="/calendar" className={cn(buttonVariants({ variant: 'ghost', size: 'xs' }), 'text-muted-foreground')} suppressHydrationWarning>
           {monthLabel}
         </Link>
       </div>
@@ -291,7 +294,7 @@ function MiniCalendar() {
         <thead>
           <tr>
             {weekdays.map((day) => (
-              <th key={day.long} scope="col" abbr={day.long} className="pb-2 text-xs font-medium text-muted-foreground">
+              <th key={day.long} scope="col" abbr={day.long} className="pb-2 text-xs font-medium text-muted-foreground" suppressHydrationWarning>
                 {day.head}
               </th>
             ))}

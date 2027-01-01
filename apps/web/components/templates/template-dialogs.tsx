@@ -16,13 +16,12 @@ import { Label } from '@/components/ui/label'
 import { contentApi, type TemplateInput } from '@/lib/api/content-endpoints'
 import type { Template } from '@/lib/api/content-schemas'
 import { unreadable } from '@/lib/api/query-state'
+import { templatesQuery } from '@/lib/api/queries'
 import { errorMessage } from '@/lib/errors'
-
-export const templatesKey = (workspaceId: string, brandId?: string) => ['workspaces', workspaceId, 'templates', brandId ?? 'all'] as const
 
 export function useTemplates(brandId?: string, enabled = true) {
   const { workspaceId } = useApp()
-  return useQuery({ queryKey: templatesKey(workspaceId, brandId), queryFn: () => contentApi.templates.list(workspaceId, brandId), enabled })
+  return useQuery({ ...templatesQuery(workspaceId, brandId), enabled })
 }
 
 export function useInvalidateTemplates() {

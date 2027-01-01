@@ -34,9 +34,9 @@ import type { ApiKey, ApiKeyCreated } from '@/lib/api/schemas'
 import { applyFieldErrors, errorMessage } from '@/lib/errors'
 import { createApiKeySchema, EXPIRY_OPTIONS } from '@/lib/forms/schemas'
 import { focusFirstInvalid } from '@/lib/forms/focus-invalid'
-import { mcpAddress } from '@/lib/pages/mcp'
 import { AI_AGENT_FORBIDDEN_SCOPES, selectableScopes } from '@/lib/permissions'
 import { cn } from '@/lib/utils'
+import { mcpAddressQuery } from '@/lib/api/queries'
 
 import { BrandAccessPicker, brandScopeLabel } from '../team/brand-picker'
 import { PermissionChecklist } from '../team/permission-checklist'
@@ -92,14 +92,7 @@ function McpCard() {
 /** How to connect an assistant, shown only where the MCP server answers at this address. */
 function McpConnect() {
   const { dict } = useI18n()
-  const address = useQuery({
-    queryKey: ['mcp-address'],
-    queryFn: async () => {
-      const response = await fetch('/.well-known/oauth-protected-resource/mcp', { headers: { accept: 'application/json' } })
-      return response.ok ? mcpAddress(await response.json().catch(() => null)) : null
-    },
-    retry: false,
-  })
+  const address = useQuery(mcpAddressQuery())
   if (!address.data) return null
   return (
     <div className="space-y-2 rounded-md border border-border p-3">

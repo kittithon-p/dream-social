@@ -18,7 +18,8 @@ export function Time({ value, style = 'datetime', relative = false, className }:
   if (!value) return <span className={className}>{dict.common.dash}</span>
   const absolute = formatDateTime(value, { locale, timeZone, style })
   return (
-    <time dateTime={isoOrUndefined(value)} title={relative ? absolute : undefined} className={className}>
+    // "47 seconds ago" on the server is "48 seconds ago" a moment later in the browser; the text of the time alone may differ.
+    <time dateTime={isoOrUndefined(value)} title={relative ? absolute : undefined} className={className} suppressHydrationWarning>
       {relative ? formatRelative(value, locale) : absolute}
     </time>
   )

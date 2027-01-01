@@ -1,7 +1,5 @@
 import type { Metadata } from 'next'
-import { Suspense } from 'react'
 
-import { AuthFallback } from '@/components/auth/auth-fallback'
 import { VerifyRegistration } from '@/components/auth/verify-registration'
 import { pageTitle } from '@/lib/server-locale'
 
@@ -11,9 +9,5 @@ export async function generateMetadata(): Promise<Metadata> {
 }
 
 export default function Page() {
-  return (
-    <Suspense fallback={<AuthFallback />}>
-      <VerifyRegistration />
-    </Suspense>
-  )
+  return <VerifyRegistration />
 }

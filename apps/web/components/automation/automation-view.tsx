@@ -22,6 +22,7 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { automationApi, type Automation } from '@/lib/api/automation'
 import { unreadable } from '@/lib/api/query-state'
+import { automationsQuery } from '@/lib/api/queries'
 import { errorMessage } from '@/lib/errors'
 import { useKeptTabs } from '@/lib/hooks/use-kept-tabs'
 
@@ -66,7 +67,7 @@ function Rules() {
   const copy = dict.automationPage
   const { workspaceId, brands, selectedBrand, can } = useApp()
   const canManage = can('automation.manage')
-  const query = useQuery({ queryKey: ['workspaces', workspaceId, 'automations'], queryFn: () => automationApi.list(workspaceId) })
+  const query = useQuery(automationsQuery(workspaceId))
   const [editing, setEditing] = useState<Automation | 'new' | null>(null)
   const [secret, setSecret] = useState<Automation | null>(null)
   const router = useRouter()

@@ -14,11 +14,11 @@ import { Textarea } from '@/components/ui/textarea'
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select'
 import { INTEGRATION_TYPES, integrationsApi, type Integration, type IntegrationType } from '@/lib/api/integrations'
 import { useSocialAccounts } from '@/lib/api/content-hooks'
+import { integrationsKey } from '@/lib/api/queries'
 import { errorHeadline, splitDetails } from '@/lib/errors'
 import { useRevealProblem } from '@/lib/hooks/use-reveal-problem'
 import { buildIntegration, fieldsFor, integrationDetailField, sheetConfig, type IntegrationField } from '@/lib/pages/integrations'
 
-export const integrationsKey = (workspaceId: string) => ['workspaces', workspaceId, 'integrations'] as const
 
 /** Create or edit a source. A new webhook secret is handed to `onSecret` and kept nowhere else. */
 export function IntegrationForm({ integration, onDone, onSecret }: { integration: Integration | null; onDone: () => void; onSecret: (created: Integration) => void }) {

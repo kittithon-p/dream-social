@@ -14,7 +14,7 @@ export function CapabilityTable({ matrix }: { matrix: CapabilityMatrix }) {
   return (
     <details className="rounded-lg border border-border bg-card p-4">
       <summary className="cursor-pointer font-semibold">{copy.capabilityTitle}</summary>
-      <p className="mt-2 text-xs text-muted-foreground">{t(copy.capabilityNote, { date: formatPlainDate(matrix.verified_at, locale) })}</p>
+      <p className="mt-2 text-xs text-muted-foreground" suppressHydrationWarning>{t(copy.capabilityNote, { date: formatPlainDate(matrix.verified_at, locale) })}</p>
       <div className="mt-3 overflow-x-auto">
         <table className="w-full min-w-[36rem] text-start text-xs">
           <thead>

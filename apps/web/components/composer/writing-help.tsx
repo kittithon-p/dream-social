@@ -15,6 +15,7 @@ import { Textarea } from '@/components/ui/textarea'
 import { aiApi, type AiResult, type AiTask } from '@/lib/api/ai'
 import { errorMessage } from '@/lib/errors'
 import { parseHashtagInput } from '@/lib/composer/render'
+import { aiStatusQuery } from '@/lib/api/queries'
 
 const TASKS: AiTask[] = ['caption', 'rewrite', 'shorten', 'expand', 'hashtags', 'cta', 'first_comment']
 
@@ -33,7 +34,7 @@ export function WritingHelp(props: Props) {
   const copy = dict.writingHelp
   const { workspaceId, can } = useApp()
   const [open, setOpen] = useState(false)
-  const status = useQuery({ queryKey: ['workspaces', workspaceId, 'ai', 'status'], queryFn: () => aiApi.status(workspaceId), enabled: can('ai.use'), refetchOnWindowFocus: 'always' })
+  const status = useQuery({ ...aiStatusQuery(workspaceId), enabled: can('ai.use'), refetchOnWindowFocus: 'always' })
   if (!can('ai.use') || !status.data) return null
   if (!status.data.configured) return <AiSetupHint />
   return (

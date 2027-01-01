@@ -33,6 +33,15 @@ function formatter(locale: AppLocale, timeZone: string, options: Intl.DateTimeFo
   return cached
 }
 
+/**
+ * The server and the browser draw the same date with their own copy of the language data, and the copies disagree
+ * about which kind of space stands before a year or around a dash. A page drawn on the server would then not match
+ * the browser that takes it over, so the spaces are written one way.
+ */
+function oneSpacing(text: string): string {
+  return text.replaceAll('\u2009', ' ').replaceAll('\u202f', '\u00a0')
+}
+
 function toDate(value: string | Date): Date | null {
   const date = value instanceof Date ? value : new Date(value)
   return Number.isNaN(date.getTime()) ? null : date
@@ -49,7 +58,7 @@ export function formatDateTime(
   if (value === null || value === undefined || value === '') return '—'
   const date = toDate(value)
   if (!date) return '—'
-  const text = formatter(options.locale, options.timeZone, DATE_TIME_STYLES[options.style ?? 'datetime']).format(date)
+  const text = oneSpacing(formatter(options.locale, options.timeZone, DATE_TIME_STYLES[options.style ?? 'datetime']).format(date))
   return options.style === 'month-year' ? asHeading(text, options.locale) : text
 }
 
@@ -71,11 +80,11 @@ export function formatPlainRange(from: string, to: string, locale: AppLocale): s
   if (from === to) return formatPlainDate(from, locale)
   const format = formatter(locale, 'UTC', DATE_TIME_STYLES.date)
   const parts = format.formatRangeToParts(start, end)
-  const text = parts.map((part) => part.value).join('')
+  const text = oneSpacing(parts.map((part) => part.value).join(''))
   // Chinese and Japanese ranges over a month's end come out as 2026/12/28, unlike every other date on the page.
   if (!/\d\/\d/.test(text)) return text
   const separator = parts.find((part) => part.source === 'shared' && part.type === 'literal')?.value ?? ' – '
-  return format.format(start) + separator + format.format(end)
+  return oneSpacing(format.format(start) + separator + format.format(end))
 }
 
 /** Machine-readable value for <time dateTime>. */

@@ -87,7 +87,7 @@ export function BrandsList() {
                         </div>
                       </TableCell>
                       <TableCell className="hidden text-muted-foreground md:table-cell">{brand.timezone}</TableCell>
-                      <TableCell className="hidden text-muted-foreground sm:table-cell">
+                      <TableCell className="hidden text-muted-foreground sm:table-cell" suppressHydrationWarning>
                         {languageName(brand.default_language, locale)}
                       </TableCell>
                       <TableCell className="hidden text-muted-foreground lg:table-cell">

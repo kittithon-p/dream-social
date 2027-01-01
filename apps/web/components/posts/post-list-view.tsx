@@ -32,7 +32,7 @@ import { BulkFailures, useBulkOutcome } from './bulk-results'
 import { PostDetailSheet } from './post-detail-sheet'
 import { useInvalidateContent } from './use-content-invalidate'
 import { EDITABLE_STATUSES, postLabel } from './post-labels'
-import { LIST_STATUSES, publishedLinks, RETRYABLE_POST_STATUSES, type PostListVariant, type PublishedLink } from '@/lib/pages/post-list'
+import { LIST_STATUSES, publishedLinks, publishedRange, RETRYABLE_POST_STATUSES, type PostListVariant, type PublishedLink } from '@/lib/pages/post-list'
 import { ReleaseDrafts } from './release-drafts'
 import { BrandDot, ProviderMark, StatusBadge } from './status-badge'
 
@@ -120,10 +120,7 @@ function PostList({ variant }: { variant: PostListVariant }) {
   const planning = prepare.isPending || schedule.isPending
 
   // One calendar request (last 100 days) supplies the public links of published rows.
-  const [range] = useState(() => {
-    const now = Date.now()
-    return { from: new Date(now - 99 * 86_400_000).toISOString(), to: new Date(now + 86_400_000).toISOString() }
-  })
+  const [range] = useState(() => publishedRange(new Date()))
   const calendar = useCalendar(workspaceId, variant === 'published' ? { ...range, brand_id: selectedBrand?.id } : null)
   const links = useMemo(() => publishedLinks(calendar.data ?? []), [calendar.data])
 

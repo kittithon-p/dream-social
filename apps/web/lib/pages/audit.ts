@@ -20,3 +20,8 @@ export function targetName(metadata: Record<string, unknown>): string | null {
   }
   return null
 }
+
+/** The action filter of the activity page as it is asked of the API. */
+export function sanitizePrefix(value: string): string {
+  return value.trim().slice(0, 64)
+}

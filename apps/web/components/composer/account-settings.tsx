@@ -58,7 +58,7 @@ function YouTube({ account, options, timeZone, onChange }: { account: SocialAcco
       </Field>
       {publicFrom && !gone ? (
         <div className="grid justify-items-start gap-2 text-sm">
-          <p>
+          <p suppressHydrationWarning>
             <span className="font-medium">{copy.visibility}</span>
             <br />
             {t(copy.publicFrom, { date: formatDateTime(publicFrom, { locale, timeZone }) })}

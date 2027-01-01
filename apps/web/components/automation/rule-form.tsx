@@ -17,6 +17,7 @@ import { Textarea } from '@/components/ui/textarea'
 import { ACTIONS, automationApi, OPERATORS, THRESHOLD_METRICS, TRIGGERS, type Action, type Automation, type Condition, type ConditionField, type Trigger } from '@/lib/api/automation'
 import { aiApi } from '@/lib/api/ai'
 import { useSocialAccounts } from '@/lib/api/content-hooks'
+import { automationWebhooksQuery } from '@/lib/api/queries'
 import { errorHeadline, splitDetails } from '@/lib/errors'
 import { useRevealProblem } from '@/lib/hooks/use-reveal-problem'
 import { newCondition, ruleDetailField, ruleProblem, toDraft, toRule, weekdayName, withOperator, type RuleDraft } from '@/lib/pages/automation'
@@ -30,7 +31,7 @@ export function RuleForm({ rule, onDone, onSecret }: { rule: Automation | null; 
   const [problem, setProblem] = useState<ReturnType<typeof ruleProblem>>(null)
   const patch = (value: Partial<RuleDraft>) => setDraft((current) => ({ ...current, ...value }))
   const accounts = useSocialAccounts(workspaceId, draft.brandId || undefined, can('social_accounts.read') && Boolean(draft.brandId))
-  const webhooks = useQuery({ queryKey: ['workspaces', workspaceId, 'automation-webhooks'], queryFn: () => automationApi.webhooks(workspaceId), refetchOnWindowFocus: 'always' })
+  const webhooks = useQuery({ ...automationWebhooksQuery(workspaceId), refetchOnWindowFocus: 'always' })
   const brandHooks = (webhooks.data ?? []).filter((hook) => hook.brand_id === draft.brandId)
   const brand = brands.find((entry) => entry.id === draft.brandId)
   const brandName = brand?.name ?? ''

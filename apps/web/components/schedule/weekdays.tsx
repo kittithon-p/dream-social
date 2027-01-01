@@ -17,7 +17,7 @@ export function WeekdayPicker({ value, onChange, label, error }: { value: number
       <legend className="mb-1.5 text-sm font-medium">{label}</legend>
       <div className="flex flex-wrap gap-x-3 gap-y-1">
         {names.map((name, day) => (
-          <label key={day} className="flex items-center gap-1.5 text-sm">
+          <label key={day} className="flex items-center gap-1.5 text-sm" suppressHydrationWarning>
             <input
               type="checkbox"
               className="size-4 accent-[var(--primary)]"

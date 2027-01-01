@@ -13,18 +13,18 @@ import { useI18n } from '@/components/providers/i18n-provider'
 import { Button } from '@/components/ui/button'
 import { oauthApi, type OAuthGrant } from '@/lib/api/oauth'
 import { unreadable } from '@/lib/api/query-state'
+import { GRANTS_KEY, grantsQuery } from '@/lib/api/queries'
 import { errorMessage } from '@/lib/errors'
 
 import { SettingsCard } from './settings-card'
 
-const GRANTS_KEY = ['oauth-grants']
 
 /** Apps (MCP clients) the signed-in user has authorised, with revocation. */
 export function ConnectedAppsCard() {
   const { dict, t } = useI18n()
   const copy = dict.connectedApps
   const queryClient = useQueryClient()
-  const grants = useQuery({ queryKey: GRANTS_KEY, queryFn: oauthApi.grants })
+  const grants = useQuery(grantsQuery())
   const [revoking, setRevoking] = useState<OAuthGrant | null>(null)
   const revoke = useMutation({
     mutationFn: (grantId: string) => oauthApi.revokeGrant(grantId),

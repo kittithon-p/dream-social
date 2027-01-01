@@ -15,16 +15,16 @@ import { Label } from '@/components/ui/label'
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select'
 import { EMAIL_CHOICES, noticesApi, type EmailChoice, type NotificationPreferences } from '@/lib/api/notifications'
 import { takeOver, unreadable } from '@/lib/api/query-state'
+import { preferencesKey, preferencesQuery } from '@/lib/api/queries'
 import { errorMessage } from '@/lib/errors'
 import { formatClock } from '@/lib/datetime'
 import { editedPreferences, NO_EDITS, preferencesToSave, remainingEdits, withoutPutBack, type PreferenceEdits } from '@/lib/pages/notification-preferences'
 import { useUnsaved } from '@/lib/hooks/use-unsaved'
 
-const preferencesKey = (workspaceId: string) => ['workspaces', workspaceId, 'notification-preferences'] as const
 
 export function NotificationsTab() {
   const { workspaceId } = useApp()
-  const query = useQuery({ queryKey: preferencesKey(workspaceId), queryFn: () => noticesApi.preferences(workspaceId) })
+  const query = useQuery(preferencesQuery(workspaceId))
   if (query.isPending) return <LoadingState rows={6} />
   if (unreadable(query)) return <ErrorState error={query.error} onRetry={() => void query.refetch()} />
   // Keyed by workspace, not by fetch time: a refetch must not throw away choices that are not saved yet.
@@ -127,7 +127,7 @@ function Preferences({ saved }: { saved: NotificationPreferences }) {
           <Label htmlFor={`${id}-hour`}>{copy.hour}</Label>
           <NativeSelect id={`${id}-hour`} value={digest.hour} disabled={!digest.enabled || !saved.email_enabled} onChange={(event) => setDigest({ hour: Number(event.target.value) })}>
             {Array.from({ length: 24 }, (_, hour) => (
-              <NativeSelectOption key={hour} value={hour}>
+              <NativeSelectOption key={hour} value={hour} suppressHydrationWarning>
                 {hourName(hour)}
               </NativeSelectOption>
             ))}

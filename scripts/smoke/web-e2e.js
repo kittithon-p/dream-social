@@ -3,6 +3,8 @@
 // It creates a brand, a mock account and a post (approved, scheduled, then cancelled). E2E_APPROVER_EMAIL approves
 // when the brand forbids self-approval. Everything it creates is deleted at the end, also when a step fails.
 // The API's APP_URL must equal BASE_URL's origin (Origin check), and the web build's API_ORIGIN must reach the API.
+// Leave CHROME_PATH unset: Playwright then runs its headless shell. A full Chrome takes the keyboard focus on macOS.
+// web-open.js, next to this file, takes the same variables and checks that every page opens with its data already drawn.
 
 const { chromium } = require('playwright');
 const BASE = process.env.BASE_URL || 'http://127.0.0.1:3000';
@@ -145,8 +147,14 @@ let cleanup = async () => {}; // set once signed in; removes what this run creat
   await page.getByRole('button', { name: /^ตั้งเวลา/ }).click();
   const dialog = page.getByRole('dialog');
   const tomorrow = new Date(Date.now() + 86400000).toLocaleDateString('en-CA', { timeZone: 'Asia/Bangkok' });
-  await dialog.locator('input[type=date]').fill(tomorrow);
-  await dialog.locator('input[type=time]').fill('09:00');
+  // The app's own date and time fields: a day is picked in the calendar that opens, the time in two lists.
+  await dialog.locator('[data-slot=date-field]').click();
+  const day = page.locator(`[data-day="${tomorrow}"]`);
+  if (!(await day.count())) await page.locator('table[role=grid]').locator('xpath=preceding-sibling::div').locator('button').last().click();
+  await day.click();
+  const time = dialog.locator('[data-slot=time-field] select');
+  await time.nth(0).selectOption('09');
+  await time.nth(1).selectOption('00');
   await dialog.locator('button[type=submit]').click();
   log('scheduled status', await waitStatus(['SCHEDULED']));
   await page.goto(BASE + '/queue');

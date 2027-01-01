@@ -105,7 +105,7 @@ function Campaigns() {
                   </p>
                   <p className="flex flex-wrap gap-x-3 text-xs text-muted-foreground">
                     <span dir="auto">{brand?.name}</span>
-                    <span className="tabular">{period}</span>
+                    <span className="tabular" suppressHydrationWarning>{period}</span>
                     {campaign.utm_campaign ? <span className="font-mono">{campaign.utm_campaign}</span> : null}
                   </p>
                 </div>

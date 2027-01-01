@@ -149,6 +149,21 @@ export function errorFromResponse(status: number, json: unknown, headers: Header
   return new ApiError({ code: `http_${status}`, status, message: `HTTP ${status}`, requestId, retryAfter })
 }
 
+/** Sends one request. The browser's is fetch; the server replaces it (lib/api/server.ts). */
+export type Transport = (url: string, init: RequestInit) => Promise<Response>
+
+let transport: Transport = (url, init) => fetch(url, init)
+
+export function setTransport(next: Transport): void {
+  transport = next
+}
+
+/** Reads a public document of the API outside /api/v1 (/.well-known); null when it is not there. */
+export async function readDocument(url: string): Promise<unknown> {
+  const response = await transport(url, { headers: { accept: 'application/json' } })
+  return response.ok ? response.json().catch(() => null) : null
+}
+
 async function send(path: string, options: RequestOptions): Promise<RawResponse> {
   const method = options.method ?? 'GET'
   const headers = new Headers({ Accept: 'application/json' })
@@ -167,7 +182,7 @@ async function send(path: string, options: RequestOptions): Promise<RawResponse>
 
   let response: Response
   try {
-    response = await fetch(buildUrl(path, options.query), {
+    response = await transport(buildUrl(path, options.query), {
       method,
       headers,
       body,

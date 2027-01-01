@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query'
+import { queryOptions, useQuery } from '@tanstack/react-query'
 import { z } from 'zod'
 
 import { apiData } from './client'
@@ -71,6 +71,9 @@ export const postingScheduleApi = {
 
 export const postingScheduleKey = (workspaceId: string, brandId: string) => ['posting-schedule', workspaceId, brandId] as const
 
+export const postingScheduleQuery = (workspaceId: string, brandId: string) =>
+  queryOptions({ queryKey: postingScheduleKey(workspaceId, brandId), queryFn: () => postingScheduleApi.get(workspaceId, brandId) })
+
 export function usePostingSchedule(workspaceId: string, brandId: string) {
-  return useQuery({ queryKey: postingScheduleKey(workspaceId, brandId), queryFn: () => postingScheduleApi.get(workspaceId, brandId) })
+  return useQuery(postingScheduleQuery(workspaceId, brandId))
 }

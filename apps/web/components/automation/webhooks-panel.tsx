@@ -17,6 +17,7 @@ import { Input } from '@/components/ui/input'
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select'
 import { automationApi, type OutgoingWebhook } from '@/lib/api/automation'
 import { unreadable } from '@/lib/api/query-state'
+import { automationWebhooksQuery } from '@/lib/api/queries'
 import { errorMessage } from '@/lib/errors'
 import { useUnsaved } from '@/lib/hooks/use-unsaved'
 import { isHttpsUrl } from '@/lib/pages/integrations'
@@ -28,8 +29,8 @@ export function WebhooksPanel() {
   const copy = dict.automationPage
   const { workspaceId, brands, selectedBrand } = useApp()
   const queryClient = useQueryClient()
-  const key = ['workspaces', workspaceId, 'automation-webhooks']
-  const query = useQuery({ queryKey: key, queryFn: () => automationApi.webhooks(workspaceId) })
+  const { queryKey: key } = automationWebhooksQuery(workspaceId)
+  const query = useQuery(automationWebhooksQuery(workspaceId))
   const asked = useSearchParams().get('brand')
   const [brandId, setBrandId] = useState(brands.find((brand) => brand.id === asked)?.id ?? selectedBrand?.id ?? brands[0]?.id ?? '')
   const [name, setName] = useState('')
