@@ -121,7 +121,7 @@ export function limitFor(provider: string, format: string): CharLimit {
     case 'linkedin':
       return { max: 3000, method: 'characters' }
     case 'pinterest':
-      return { max: 500, method: 'characters' }
+      return { max: 800, method: 'characters' }
     case 'line_oa':
       return { max: 5000, method: 'utf16' }
     case 'google_business':

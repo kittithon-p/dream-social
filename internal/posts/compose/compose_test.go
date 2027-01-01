@@ -438,3 +438,40 @@ func TestTikTokNeedsAnAudience(t *testing.T) {
 		}
 	}
 }
+
+// A LINE broadcast takes five messages, and the text is one of them (docs/SOCIAL_API_MATRIX.md).
+func TestALineBroadcastCountsItsTextAsAMessage(t *testing.T) {
+	img := func() Media { return Media{AssetID: uuid.New(), Kind: "image", Status: "ready"} }
+	for name, c := range map[string]struct {
+		content Content
+		max     int // 0: nothing is too many
+	}{
+		"five pictures and a text": {Content{Caption: "news", Media: []Media{img(), img(), img(), img(), img()}}, 4},
+		"five pictures and a link": {Content{LinkURL: "https://x.test/a", Media: []Media{img(), img(), img(), img(), img()}}, 4},
+		"five pictures alone":      {Content{Media: []Media{img(), img(), img(), img(), img()}}, 0},
+		"four pictures and a text": {Content{Caption: "news", Media: []Media{img(), img(), img(), img()}}, 0},
+	} {
+		c.content.ContentKind = "carousel"
+		c.content.Targets = []Target{{SocialAccountID: uuid.New(), Provider: social.LineOA, Format: "carousel"}}
+		_, issues := Check(c.content, "", false)
+		got := 0
+		for _, is := range issues {
+			if is.Code == "too_many_media" {
+				got, _ = is.Params["max"].(int)
+			}
+		}
+		if got != c.max {
+			t.Errorf("%s: at most %d, want %d", name, got, c.max)
+		}
+	}
+}
+
+func TestAPinterestDescriptionTakes800Characters(t *testing.T) {
+	for length, ok := range map[int]bool{501: true, 800: true, 801: false} {
+		content := Content{ContentKind: "feed", Caption: strings.Repeat("a", length), Targets: []Target{{SocialAccountID: uuid.New(), Provider: social.Pinterest, Format: "feed"}}}
+		_, issues := Check(content, "", false)
+		if got := !slices.ContainsFunc(issues, func(is Issue) bool { return is.Code == "caption_too_long" }); got != ok {
+			t.Errorf("%d characters: accepted %v, want %v", length, got, ok)
+		}
+	}
+}

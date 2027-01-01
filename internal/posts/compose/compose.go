@@ -643,7 +643,7 @@ func limitFor(provider, format string) charLimit {
 	case social.LinkedIn:
 		return charLimit{3000, "characters", runes}
 	case social.Pinterest:
-		return charLimit{500, "characters", runes}
+		return charLimit{800, "characters", runes}
 	case social.LineOA:
 		return charLimit{5000, "utf16", utf16Units}
 	case social.GoogleBusiness:
@@ -713,6 +713,10 @@ func Check(c Content, campaignUTM string, strict bool) ([]Rendered, []Issue) {
 			add(&r, SeverityError, "video_required", "reels_short", nil)
 		}
 		if lim, ok := mediaLimits[t.Provider]; ok {
+			// A LINE broadcast takes five messages, and the text with its link is one of them.
+			if t.Provider == social.LineOA && (r.Caption != "" || r.LinkURL != "") {
+				lim.max--
+			}
 			if len(media) > lim.max {
 				add(&r, SeverityError, "too_many_media", "carousel", map[string]any{"max": lim.max, "count": len(media)})
 			}
