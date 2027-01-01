@@ -6,7 +6,7 @@ import { useState } from 'react'
 import { useApp } from '@/components/app/app-context'
 import { RefreshFailed } from '@/components/common/refresh-failed'
 import { EmptyState, ErrorState, LoadingState } from '@/components/common/states'
-import { WaitingText } from '@/components/common/waiting'
+import { Kept, WaitingText } from '@/components/common/waiting'
 import { useI18n } from '@/components/providers/i18n-provider'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
@@ -54,7 +54,8 @@ function PickerBody({ brandId, excludeIds, onPick, onCancel }: { brandId: string
   const [q, setQ] = useState('')
   const [kind, setKind] = useState<MediaKind | ''>('')
   const query = useDebouncedValue(q.trim(), 300)
-  const media = useMedia(workspaceId, { brand_id: brandId, q: query || undefined, kind })
+  const media = useMedia(workspaceId, { brand_id: brandId, q: query || undefined, kind }, true, { keep: true })
+  const stale = media.isPlaceholderData
   const [selected, setSelected] = useState<MediaAsset[]>([])
   const assets = (media.data?.pages.flatMap((page) => page.data) ?? []).filter((asset) => !excludeIds.includes(asset.id) && asset.status !== 'quarantined')
   const toggle = (asset: MediaAsset) =>
@@ -70,7 +71,7 @@ function PickerBody({ brandId, excludeIds, onPick, onCancel }: { brandId: string
           <NativeSelectOption value="gif">{dict.mediaPage.kinds.gif}</NativeSelectOption>
         </NativeSelect>
       </div>
-      <div className="max-h-[50vh] overflow-y-auto">
+      <Kept busy={stale} className="max-h-[50vh] overflow-y-auto">
         {media.isPending ? (
           <LoadingState rows={3} />
         ) : unreadable(media) ? (
@@ -108,11 +109,11 @@ function PickerBody({ brandId, excludeIds, onPick, onCancel }: { brandId: string
         )}
         <RefreshFailed query={media} />
         {media.hasNextPage ? (
-          <Button type="button" variant="outline" size="sm" className="mt-3" onClick={() => void media.fetchNextPage()} disabled={media.isFetchingNextPage}>
+          <Button type="button" variant="outline" size="sm" className="mt-3" onClick={() => void media.fetchNextPage()} disabled={media.isFetchingNextPage || stale}>
             <WaitingText pending={media.isFetchingNextPage} label={dict.common.loadingMore}>{dict.common.loadMore}</WaitingText>
           </Button>
         ) : null}
-      </div>
+      </Kept>
       <DialogFooter className="items-center">
         <p className="me-auto text-sm text-muted-foreground" role="status">
           {t(dict.mediaPage.pickerSelected, { count: selected.length })}

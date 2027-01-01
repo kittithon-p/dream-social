@@ -7,6 +7,7 @@ import { useState } from 'react'
 import { useApp, useViewerTimeZone } from '@/components/app/app-context'
 import { ErrorState } from '@/components/common/states'
 import { Time } from '@/components/common/time'
+import { Kept } from '@/components/common/waiting'
 import { useI18n } from '@/components/providers/i18n-provider'
 import { Skeleton } from '@/components/ui/skeleton'
 import { useCalendar, usePendingApprovals, usePosts, useQueue, useSocialAccounts } from '@/lib/api/content-hooks'
@@ -39,7 +40,7 @@ function Body({ allowed = true, query, children }: { allowed?: boolean; query: U
       </div>
     )
   if (unreadable(query)) return <ErrorState compact error={query.error} onRetry={() => void query.refetch()} />
-  return <>{children()}</>
+  return <Kept busy={query.isPlaceholderData} className="space-y-1">{children()}</Kept>
 }
 
 const Big = ({ children }: { children: React.ReactNode }) => <p className="tabular text-2xl font-semibold">{children}</p>
@@ -55,9 +56,9 @@ export function PublishingWidgets() {
   const [now] = useState(() => new Date())
   const month = useCalendar(workspaceId, readPosts ? { ...monthRange(now, timeZone), brand_id: brandId, timezone: timeZone } : null)
   const approvals = usePendingApprovals(workspaceId, readPosts)
-  const queue = useQueue(workspaceId, brandId, readPosts)
-  const failed = usePosts(workspaceId, { brand_id: brandId, status: 'FAILED,UNKNOWN' }, readPosts)
-  const accounts = useSocialAccounts(workspaceId, brandId, readAccounts)
+  const queue = useQueue(workspaceId, brandId, readPosts, { keep: true })
+  const failed = usePosts(workspaceId, { brand_id: brandId, status: 'FAILED,UNKNOWN' }, readPosts, { keep: true })
+  const accounts = useSocialAccounts(workspaceId, brandId, readAccounts, { keep: true })
   const copy = dict.dashboardWidgets
   const titles = dict.dashboard.widgets
 

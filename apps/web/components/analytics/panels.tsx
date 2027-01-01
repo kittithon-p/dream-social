@@ -7,11 +7,14 @@ import { useState } from 'react'
 import { useApp } from '@/components/app/app-context'
 import { EmptyState, ErrorState, LoadingState } from '@/components/common/states'
 import { Time } from '@/components/common/time'
+import { Kept } from '@/components/common/waiting'
 import { ProviderMark } from '@/components/posts/status-badge'
 import { useI18n } from '@/components/providers/i18n-provider'
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select'
+import { keepInWorkspace } from '@/lib/api/content-hooks'
 import { analyticsApi, METRICS, type AnalyticsFilter, type Metric, type TimeSlot } from '@/lib/api/analytics'
 import { unreadable } from '@/lib/api/query-state'
+import { useAnswered } from '@/lib/hooks/use-answered'
 import { formatClock, formatPlainDate } from '@/lib/datetime'
 import { intlLocale } from '@/lib/i18n'
 import { isWebLink } from '@/lib/pages/integrations'
@@ -21,13 +24,13 @@ import { DataTable, Excluded, useNumbers } from './shared'
 
 function useReport<T>(name: string, params: unknown, queryFn: (workspaceId: string) => Promise<T>) {
   const { workspaceId } = useApp()
-  return useQuery({ queryKey: ['workspaces', workspaceId, 'analytics', name, params], queryFn: () => queryFn(workspaceId) })
+  return useQuery({ queryKey: ['workspaces', workspaceId, 'analytics', name, params], queryFn: () => queryFn(workspaceId), placeholderData: keepInWorkspace(workspaceId) })
 }
 
 function Pending({ query, children }: { query: UseQueryResult<unknown>; children: () => React.ReactNode }) {
   if (query.isPending) return <LoadingState rows={4} />
   if (unreadable(query)) return <ErrorState error={query.error} onRetry={() => void query.refetch()} />
-  return <>{children()}</>
+  return <Kept busy={query.isPlaceholderData}>{children()}</Kept>
 }
 
 export function OverviewPanel({ filter }: { filter: AnalyticsFilter }) {
@@ -68,6 +71,8 @@ export function TopPostsPanel({ filter }: { filter: AnalyticsFilter }) {
   const numbers = useNumbers()
   const [metric, setMetric] = useState<Metric>('engagements')
   const query = useReport('top', { ...filter, metric }, (ws) => analyticsApi.topPosts(ws, filter, metric))
+  // The rows on screen are still ranked by the metric they were asked with.
+  const shown = useAnswered(metric, query.isPlaceholderData)
   return (
     <div className="space-y-4">
       <NativeSelect aria-label={copy.metric} value={metric} onChange={(event) => setMetric(event.target.value as Metric)}>
@@ -84,7 +89,7 @@ export function TopPostsPanel({ filter }: { filter: AnalyticsFilter }) {
             {query.data!.posts.length === 0 ? (
               <EmptyState icon={ChartColumnIcon} title={copy.emptyTitle} description={copy.emptyBody} />
             ) : (
-              <DataTable label={copy.tabs.topPosts} head={[copy.post, copy.published, copy.metrics[metric]]}>
+              <DataTable label={copy.tabs.topPosts} head={[copy.post, copy.published, copy.metrics[shown]]}>
                 {query.data!.posts.map((post) => (
                   <tr key={post.target_id}>
                     <th scope="row">
@@ -104,7 +109,7 @@ export function TopPostsPanel({ filter }: { filter: AnalyticsFilter }) {
                     <td>
                       <Time value={post.published_at} style="date" />
                     </td>
-                    <td className="tabular">{numbers.count(post.metrics[metric])}</td>
+                    <td className="tabular">{numbers.count(post.metrics[shown])}</td>
                   </tr>
                 ))}
               </DataTable>
@@ -170,6 +175,7 @@ export function ComparePanel({ filter }: { filter: AnalyticsFilter }) {
   const numbers = useNumbers()
   const [by, setBy] = useState<(typeof GROUPS)[number]>('platform')
   const query = useReport('compare', { ...filter, by }, (ws) => analyticsApi.compare(ws, filter, by))
+  const shown = useAnswered(by, query.isPlaceholderData)
   return (
     <div className="space-y-4">
       <NativeSelect aria-label={copy.compareBy} value={by} onChange={(event) => setBy(event.target.value as typeof by)}>
@@ -186,10 +192,10 @@ export function ComparePanel({ filter }: { filter: AnalyticsFilter }) {
             {query.data!.groups.length === 0 ? (
               <EmptyState icon={ChartColumnIcon} title={copy.emptyTitle} description={copy.emptyBody} />
             ) : (
-              <DataTable label={copy.tabs.compare} head={[copy.groups[by], copy.postCount, ...COMPARED.map((metric) => copy.metrics[metric])]}>
+              <DataTable label={copy.tabs.compare} head={[copy.groups[shown], copy.postCount, ...COMPARED.map((metric) => copy.metrics[metric])]}>
                 {query.data!.groups.map((group) => (
                   <tr key={group.key || group.name}>
-                    <th scope="row">{by === 'platform' ? <ProviderMark provider={group.key || group.name} showLabel /> : group.name || copy.none}</th>
+                    <th scope="row">{shown === 'platform' ? <ProviderMark provider={group.key || group.name} showLabel /> : group.name || copy.none}</th>
                     <td className="tabular">{numbers.count(group.posts)}</td>
                     {COMPARED.map((metric) => (
                       <td key={metric} className="tabular">

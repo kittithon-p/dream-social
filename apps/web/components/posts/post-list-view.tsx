@@ -8,7 +8,7 @@ import { toast } from 'sonner'
 
 import { IconButton, IconLink } from '@/components/common/icon-button'
 import { PlatformIcon } from '@/components/common/platform-icon'
-import { WaitingText } from '@/components/common/waiting'
+import { Kept, WaitingText } from '@/components/common/waiting'
 import { statusReasonText } from '@/lib/i18n/server-text'
 import { useApp } from '@/components/app/app-context'
 import { PageHeader } from '@/components/common/page-header'
@@ -25,6 +25,7 @@ import type { PostDetail, PostListItem } from '@/lib/api/content-schemas'
 import { unreadable } from '@/lib/api/query-state'
 import { providerLabel } from '@/lib/composer/capabilities'
 import { errorMessage } from '@/lib/errors'
+import { useAnswered } from '@/lib/hooks/use-answered'
 import { useDebouncedValue } from '@/lib/hooks/use-debounced-value'
 import { rowReviewNote } from '@/lib/pages/post-review'
 
@@ -61,7 +62,10 @@ function PostList({ variant }: { variant: PostListVariant }) {
   const q = useDebouncedValue(search.trim(), 300)
   const [openPost, setOpenPost] = useState<string | null>(null)
   const status = filter === 'all' ? LIST_STATUSES[variant].join(',') : filter
-  const list = usePosts(workspaceId, { brand_id: selectedBrand?.id, status, q: q || undefined })
+  const list = usePosts(workspaceId, { brand_id: selectedBrand?.id, status, q: q || undefined }, true, { keep: true })
+  // The rows on screen are still those of the previous filter: nothing may be done with them as a group.
+  const stale = list.isPlaceholderData
+  const filtered = useAnswered(Boolean(q) || filter !== 'all', stale)
   const posts = useMemo(() => list.data?.pages.flatMap((page) => page.data) ?? [], [list.data])
   // Post → the version that was in the list when it was ticked: a text saved since then has not been seen.
   const [selected, setSelected] = useState<ReadonlyMap<string, string>>(new Map())
@@ -164,11 +168,11 @@ function PostList({ variant }: { variant: PostListVariant }) {
           <Button type="button" size="sm" variant="ghost" onClick={() => setSelected(new Map())}>
             {dict.bulk.clear}
           </Button>
-          <Button type="button" size="sm" variant="outline" disabled={planning} onClick={() => prepare.mutate('next_slot')}>
+          <Button type="button" size="sm" variant="outline" disabled={planning || stale} onClick={() => prepare.mutate('next_slot')}>
             <CalendarClock aria-hidden />
             {dict.bulk.nextSlot}
           </Button>
-          <Button type="button" size="sm" disabled={planning} onClick={() => prepare.mutate('queue')}>
+          <Button type="button" size="sm" disabled={planning || stale} onClick={() => prepare.mutate('queue')}>
             <ListPlus aria-hidden />
             {dict.bulk.addToQueue}
           </Button>
@@ -178,6 +182,7 @@ function PostList({ variant }: { variant: PostListVariant }) {
         </div>
       ) : null}
 
+      <Kept busy={stale} className="space-y-6">
       {list.isPending ? (
         <LoadingState rows={5} />
       ) : unreadable(list) ? (
@@ -185,7 +190,7 @@ function PostList({ variant }: { variant: PostListVariant }) {
       ) : posts.length === 0 ? (
         <EmptyState
           // A filtered or searched list that is empty is a small thing: the picture is for the list itself.
-          art={q || filter !== 'all' ? undefined : variant === 'drafts' ? 'drafts' : variant === 'failed' ? 'nothing-failed' : 'first-post'}
+          art={filtered ? undefined : variant === 'drafts' ? 'drafts' : variant === 'failed' ? 'nothing-failed' : 'first-post'}
           icon={FileTextIcon}
           title={copy.emptyTitle}
           description={copy.emptyBody}
@@ -202,16 +207,18 @@ function PostList({ variant }: { variant: PostListVariant }) {
                 onOpen={() => setOpenPost(post.id)}
                 checked={selected.has(post.id)}
                 onCheck={variant === 'drafts' && can('posts.schedule') && plannable(post) ? () => toggle(post) : undefined}
+                checkLocked={stale}
               />
             ))}
           </ul>
           {list.hasNextPage ? (
-            <Button type="button" variant="outline" disabled={list.isFetchingNextPage} onClick={() => void list.fetchNextPage()}>
+            <Button type="button" variant="outline" disabled={list.isFetchingNextPage || stale} onClick={() => void list.fetchNextPage()}>
               <WaitingText pending={list.isFetchingNextPage} label={dict.common.loading}>{dict.common.loadMore}</WaitingText>
             </Button>
           ) : null}
         </>
       )}
+      </Kept>
       <PostDetailSheet postId={openPost} onOpenChange={(open) => (open ? undefined : setOpenPost(null))} />
       <ReleaseDrafts drafts={plan?.workspaceId === workspaceId ? plan.drafts : []} withApproved={plan !== null && plan.versions.size > plan.drafts.length} confirmLabel={plan?.mode === 'next_slot' ? dict.bulk.nextSlot : dict.bulk.addToQueue} pending={schedule.isPending} onConfirm={() => plan && schedule.mutate(plan)} onClose={() => setPlan(null)} />
       <BulkFailures rows={failures} label={titleOf} onClose={() => setFailures([])} />
@@ -219,7 +226,7 @@ function PostList({ variant }: { variant: PostListVariant }) {
   )
 }
 
-function PostRow({ post, variant, links, onOpen, checked, onCheck }: { post: PostListItem; variant: PostListVariant; links: PublishedLink[]; onOpen: () => void; checked: boolean; onCheck?: () => void }) {
+function PostRow({ post, variant, links, onOpen, checked, onCheck, checkLocked }: { post: PostListItem; variant: PostListVariant; links: PublishedLink[]; onOpen: () => void; checked: boolean; onCheck?: () => void; checkLocked: boolean }) {
   const { dict, t } = useI18n()
   const { brands, can, workspaceId } = useApp()
   const invalidate = useInvalidateContent()
@@ -240,7 +247,7 @@ function PostRow({ post, variant, links, onOpen, checked, onCheck }: { post: Pos
   const note = variant === 'drafts' ? rowReviewNote(post) : null
   return (
     <li className="flex flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3 text-sm">
-      {onCheck ? <input type="checkbox" className="size-4 accent-[var(--primary)]" checked={checked} onChange={onCheck} aria-label={t(dict.bulk.select, { title: label })} /> : null}
+      {onCheck ? <input type="checkbox" className="size-4 accent-[var(--primary)]" checked={checked} disabled={checkLocked} onChange={onCheck} aria-label={t(dict.bulk.select, { title: label })} /> : null}
       <div className="min-w-0 flex-1 basis-64 space-y-1">
         <button type="button" onClick={onOpen} className="block max-w-full truncate text-start font-medium hover:underline">
           {label}

@@ -8,6 +8,7 @@ import { toast } from 'sonner'
 
 import { useApp } from '@/components/app/app-context'
 import { ConfirmDialog } from '@/components/common/confirm-dialog'
+import { Kept } from '@/components/common/waiting'
 import { PageHeader } from '@/components/common/page-header'
 import { RefreshFailed } from '@/components/common/refresh-failed'
 import { EmptyState, ErrorState, ForbiddenState, LoadingState } from '@/components/common/states'
@@ -60,7 +61,7 @@ function Campaigns() {
   const { workspaceId, brands, selectedBrand, can } = useApp()
   const canManage = can('campaigns.manage')
   const queryClient = useQueryClient()
-  const query = useCampaigns(workspaceId, selectedBrand?.id)
+  const query = useCampaigns(workspaceId, selectedBrand?.id, true, { keep: true })
   const [editing, setEditing] = useState<Campaign | 'new' | null>(null)
   const [deleting, setDeleting] = useState<Campaign | null>(null)
   const [viewing, setViewing] = useState<Campaign | null>(null)
@@ -85,6 +86,7 @@ function Campaigns() {
   return (
     <div className="space-y-6">
       <PageHeader title={dict.campaigns.title} description={dict.campaigns.subtitle} actions={createButton} />
+      <Kept busy={query.isPlaceholderData}>
       {query.isPending ? (
         <LoadingState rows={4} />
       ) : unreadable(query) ? (
@@ -128,6 +130,7 @@ function Campaigns() {
           })}
         </ul>
       )}
+      </Kept>
 
       <Dialog open={editing !== null} onOpenChange={(open) => (open ? undefined : setEditing(null))}>
         <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-lg">

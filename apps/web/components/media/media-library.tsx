@@ -6,7 +6,7 @@ import { useState } from 'react'
 import { toast } from 'sonner'
 
 import { Glyph } from '@/components/common/glyph'
-import { WaitingText } from '@/components/common/waiting'
+import { Kept, WaitingText } from '@/components/common/waiting'
 import { fileIcon, statusIcon } from '@/lib/icons/map'
 import { useApp } from '@/components/app/app-context'
 import { ConfirmDialog } from '@/components/common/confirm-dialog'
@@ -24,6 +24,7 @@ import { contentKeys } from '@/lib/api/content-keys'
 import type { MediaFolder, MediaKind } from '@/lib/api/content-schemas'
 import { unreadable } from '@/lib/api/query-state'
 import { errorMessage } from '@/lib/errors'
+import { useAnswered } from '@/lib/hooks/use-answered'
 import { useDebouncedValue } from '@/lib/hooks/use-debounced-value'
 import { flattenFolders } from '@/lib/pages/folders'
 import { cn } from '@/lib/utils'
@@ -57,7 +58,9 @@ function Library({ brandId }: { brandId: string }) {
   const q = useDebouncedValue(search.trim(), 300)
   const tagQuery = useDebouncedValue(tag.trim(), 300)
   const folders = useMediaFolders(workspaceId, brandId)
-  const media = useMedia(workspaceId, { brand_id: brandId, folder_id: folderId || undefined, kind, q: q || undefined, tag: tagQuery || undefined })
+  const media = useMedia(workspaceId, { brand_id: brandId, folder_id: folderId || undefined, kind, q: q || undefined, tag: tagQuery || undefined }, true, { keep: true })
+  const stale = media.isPlaceholderData
+  const filtered = useAnswered(Boolean(q || tagQuery || kind), stale)
   const uploader = useMediaUpload({ brandId, folderId: folderId || null })
   const assets = media.data?.pages.flatMap((page) => page.data) ?? []
 
@@ -76,12 +79,13 @@ function Library({ brandId }: { brandId: string }) {
           </NativeSelect>
           <Input className="max-w-40" value={tag} onChange={(event) => setTag(event.target.value)} placeholder={dict.mediaPage.tagPlaceholder} aria-label={dict.mediaPage.tag} />
         </div>
+        <Kept busy={stale} className="space-y-4">
         {media.isPending ? (
           <LoadingState rows={4} />
         ) : unreadable(media) ? (
           <ErrorState error={media.error} onRetry={() => void media.refetch()} />
         ) : assets.length === 0 ? (
-          q || tagQuery || kind ? (
+          filtered ? (
             <EmptyState
               icon={ImagesIcon}
               title={dict.mediaPage.noMatches}
@@ -109,10 +113,11 @@ function Library({ brandId }: { brandId: string }) {
           </ul>
         )}
         {media.hasNextPage ? (
-          <Button type="button" variant="outline" disabled={media.isFetchingNextPage} onClick={() => void media.fetchNextPage()}>
+          <Button type="button" variant="outline" disabled={media.isFetchingNextPage || stale} onClick={() => void media.fetchNextPage()}>
             <WaitingText pending={media.isFetchingNextPage} label={dict.common.loadingMore}>{dict.common.loadMore}</WaitingText>
           </Button>
         ) : null}
+        </Kept>
       </div>
       <MediaDetailDialog mediaId={openId} folders={folders.data ?? []} onClose={() => setOpenId(null)} />
     </div>

@@ -8,7 +8,7 @@ import { useApp } from '@/components/app/app-context'
 import { PageHeader } from '@/components/common/page-header'
 import { EmptyState, ErrorState, ForbiddenState, LoadingState } from '@/components/common/states'
 import { Time } from '@/components/common/time'
-import { Waiting } from '@/components/common/waiting'
+import { Kept, Waiting } from '@/components/common/waiting'
 import { actorLabel } from '@/components/dashboard/activity-row'
 import { useI18n } from '@/components/providers/i18n-provider'
 import { Badge } from '@/components/ui/badge'
@@ -35,7 +35,7 @@ export function ActivityView() {
   const action = sanitizePrefix(searchParams.get('action') ?? '')
   const [draft, setDraft] = useState(action)
   const allowed = can('audit.read')
-  const logs = useAuditLogs(workspaceId, action, { enabled: allowed })
+  const logs = useAuditLogs(workspaceId, action, { enabled: allowed, keep: true })
 
   function applyFilter(next: string) {
     const value = sanitizePrefix(next)
@@ -126,7 +126,7 @@ export function ActivityView() {
       ) : entries.length === 0 && !logs.hasNextPage ? (
         <EmptyState icon={HistoryIcon} title={dict.activity.emptyTitle} description={dict.activity.emptyBody} />
       ) : (
-        <div className="space-y-4">
+        <Kept busy={logs.isPlaceholderData} className="space-y-4">
           <div className="overflow-x-auto rounded-lg border border-border bg-card">
             <Table>
               <TableHeader>
@@ -150,7 +150,7 @@ export function ActivityView() {
           </div>
           <div className="flex flex-col items-center gap-2" aria-live="polite">
             {logs.hasNextPage ? (
-              <Button type="button" variant="outline" onClick={() => void logs.fetchNextPage()} disabled={logs.isFetchingNextPage} aria-busy={logs.isFetchingNextPage}>
+              <Button type="button" variant="outline" onClick={() => void logs.fetchNextPage()} disabled={logs.isFetchingNextPage || logs.isPlaceholderData} aria-busy={logs.isFetchingNextPage}>
                 <Waiting pending={logs.isFetchingNextPage} label={dict.common.loadingMore}>{dict.common.loadMore}</Waiting>
               </Button>
             ) : (
@@ -158,7 +158,7 @@ export function ActivityView() {
             )}
             {nextPageError ? <ErrorState error={nextPageError} onRetry={fetchNext} compact /> : null}
           </div>
-        </div>
+        </Kept>
       )}
     </div>
   )

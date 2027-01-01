@@ -10,13 +10,14 @@ import { useApp } from '@/components/app/app-context'
 import { Field, FormError } from '@/components/common/field'
 import { EmptyState, ErrorState, LoadingState } from '@/components/common/states'
 import { Time } from '@/components/common/time'
-import { Waiting, WaitingText } from '@/components/common/waiting'
+import { Kept, Waiting, WaitingText } from '@/components/common/waiting'
 import { ToneBadge } from '@/components/posts/status-badge'
 import { useI18n } from '@/components/providers/i18n-provider'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select'
+import { keepInWorkspace } from '@/lib/api/content-hooks'
 import { integrationsApi, type Article } from '@/lib/api/integrations'
 import { unreadable } from '@/lib/api/query-state'
 import { isHttpUrl } from '@/lib/composer/render'
@@ -41,6 +42,7 @@ export function ArticlesPanel() {
     queryFn: ({ pageParam }) => integrationsApi.articles(workspaceId, { ...params, cursor: pageParam }),
     initialPageParam: null as string | null,
     getNextPageParam: (page) => page.nextCursor,
+    placeholderData: keepInWorkspace(workspaceId),
   })
   const articles = query.data?.pages.flatMap((page) => page.data) ?? []
   const labels = copy.articleStatuses as Record<string, string>
@@ -70,6 +72,7 @@ export function ArticlesPanel() {
       ) : articles.length === 0 ? (
         <EmptyState icon={NewspaperIcon} title={copy.noArticlesTitle} description={copy.noArticlesBody} />
       ) : (
+        <Kept busy={query.isPlaceholderData}>
         <ul className="divide-y divide-border rounded-lg border border-border bg-card">
           {articles.map((article) => (
             <li key={article.id} className="flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-3 text-sm">
@@ -85,9 +88,10 @@ export function ArticlesPanel() {
             </li>
           ))}
         </ul>
+        </Kept>
       )}
       {query.hasNextPage ? (
-        <Button type="button" variant="outline" disabled={query.isFetchingNextPage} onClick={() => void query.fetchNextPage()}>
+        <Button type="button" variant="outline" disabled={query.isFetchingNextPage || query.isPlaceholderData} onClick={() => void query.fetchNextPage()}>
           <WaitingText pending={query.isFetchingNextPage} label={dict.common.loadingMore}>{dict.common.loadMore}</WaitingText>
         </Button>
       ) : null}

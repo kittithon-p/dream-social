@@ -14,14 +14,17 @@ import { PageHeader } from '@/components/common/page-header'
 import { EmptyState, ErrorState, ForbiddenState, LoadingState } from '@/components/common/states'
 import { DataTable, useNumbers } from '@/components/analytics/shared'
 import { ToneBadge } from '@/components/posts/status-badge'
+import { Kept } from '@/components/common/waiting'
 import { useI18n } from '@/components/providers/i18n-provider'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { MonthField } from '@/components/ui/date-field'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { aiApi, type AiProvider } from '@/lib/api/ai'
+import { keepInWorkspace } from '@/lib/api/content-hooks'
 import { unreadable } from '@/lib/api/query-state'
 import { errorMessage } from '@/lib/errors'
+import { useAnswered } from '@/lib/hooks/use-answered'
 import { spendByBrand } from '@/lib/pages/ai'
 import { lastDays } from '@/lib/pages/analytics'
 
@@ -150,9 +153,12 @@ function Budget() {
   const query = useQuery({
     queryKey: ['workspaces', workspaceId, 'ai', 'usage', month, selectedBrand?.id],
     queryFn: () => aiApi.usage(workspaceId, { month: month || undefined, brand_id: selectedBrand?.id }),
+    placeholderData: keepInWorkspace(workspaceId),
   })
+  // The brands listed are those of the figures on screen, or a new choice would read as nothing spent.
+  const answeredBrand = useAnswered(selectedBrand, query.isPlaceholderData)
   const spend = spendByBrand(query.data ?? [])
-  const shown = selectedBrand ? [selectedBrand] : brands.filter((brand) => brand.status === 'active')
+  const shown = answeredBrand ? [answeredBrand] : brands.filter((brand) => brand.status === 'active')
   const tasks = copy.tasks as Record<string, string>
   return (
     <div className="space-y-4">
@@ -165,7 +171,7 @@ function Budget() {
       ) : unreadable(query) ? (
         <ErrorState error={query.error} onRetry={() => void query.refetch()} />
       ) : (
-        <>
+        <Kept busy={query.isPlaceholderData} className="space-y-4">
           {shown.length > 0 ? (
             <DataTable label={copy.budgetPerBrand} head={[copy.brand, copy.budget, copy.spent]}>
               {shown.map((brand) => (
@@ -203,7 +209,7 @@ function Budget() {
               ))}
             </DataTable>
           )}
-        </>
+        </Kept>
       )}
     </div>
   )

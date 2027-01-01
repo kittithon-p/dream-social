@@ -11,6 +11,7 @@ import { useApp } from '@/components/app/app-context'
 import { PageHeader } from '@/components/common/page-header'
 import { EmptyState, ErrorState, ForbiddenState, LoadingState } from '@/components/common/states'
 import { Time } from '@/components/common/time'
+import { Kept } from '@/components/common/waiting'
 import { PostDetailSheet } from '@/components/posts/post-detail-sheet'
 import { postLabel } from '@/components/posts/post-labels'
 import { ProviderMark, StatusBadge } from '@/components/posts/status-badge'
@@ -43,7 +44,7 @@ function QueueBoard() {
   const { dict, t } = useI18n()
   const { workspaceId, selectedBrand, access, can } = useApp()
   const invalidate = useInvalidateContent()
-  const queue = useQueue(workspaceId, selectedBrand?.id)
+  const queue = useQueue(workspaceId, selectedBrand?.id, true, { keep: true })
   const accounts = useSocialAccounts(workspaceId, undefined, can('social_accounts.read'))
   const [openPost, setOpenPost] = useState<string | null>(null)
   const [dialog, setDialog] = useState<'pause' | 'emergency' | null>(null)
@@ -133,6 +134,7 @@ function QueueBoard() {
         </p>
       ) : null}
 
+      <Kept busy={queue.isPlaceholderData} className="space-y-6">
       {queue.isPending ? (
         <LoadingState rows={5} />
       ) : unreadable(queue) ? (
@@ -148,7 +150,7 @@ function QueueBoard() {
               <Button type="button" size="sm" variant="ghost" onClick={() => setSelected(new Set())}>
                 {dict.bulk.clear}
               </Button>
-              <Button type="button" size="sm" variant="destructive" disabled={cancelChosen.isPending} onClick={() => setCancelling(true)}>
+              <Button type="button" size="sm" variant="destructive" disabled={cancelChosen.isPending || queue.isPlaceholderData} onClick={() => setCancelling(true)}>
                 <XCircle aria-hidden />
                 {dict.bulk.cancelSchedule}
               </Button>
@@ -177,6 +179,7 @@ function QueueBoard() {
           )}
         </>
       )}
+      </Kept>
 
       <PauseDialog open={dialog === 'pause'} onOpenChange={(open) => (open ? undefined : setDialog(null))} accounts={accounts.data ?? []} pending={pause.isPending} onSubmit={(input) => pause.mutate(input)} />
       <EmergencyDialog open={dialog === 'emergency'} onOpenChange={(open) => (open ? undefined : setDialog(null))} pending={pause.isPending} onConfirm={(reason) => pause.mutate({ emergency: true, reason })} />
