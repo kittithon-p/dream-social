@@ -140,10 +140,14 @@ export async function postPageQueries({ client, can, workspaceId }: Scope, postI
 
 export async function calendarQueries(scope: Scope): Promise<PrefetchQuery[]> {
   const { can, workspaceId, brandId, timeZone, now } = scope
-  // The server cannot know how wide the screen is: the month of a wide one is asked for.
-  const range = calendarFirstRange(now, timeZone, firstDayOfWeek(await requestLocale()), 'dayGridMonth')
+  // The server cannot know how wide the screen is: both first views are asked for, the month of a wide screen and the
+  // week list of a narrow one.
+  const firstDay = firstDayOfWeek(await requestLocale())
+  const posts = (['dayGridMonth', 'listWeek'] as const).map((view) =>
+    calendarQuery(workspaceId, { ...calendarFirstRange(now, timeZone, firstDay, view), brand_id: brandId, timezone: timeZone }),
+  )
   return [
-    ...when(can('posts.read'), calendarQuery(workspaceId, { ...range, brand_id: brandId, timezone: timeZone }), campaignsQuery(workspaceId, brandId)),
+    ...when(can('posts.read'), ...posts, campaignsQuery(workspaceId, brandId)),
     ...gettingStarted(scope),
   ]
 }
