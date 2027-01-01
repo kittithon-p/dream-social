@@ -8,6 +8,13 @@ export type CalendarFirstView = 'dayGridMonth' | 'listWeek'
 /** The screen width from which the calendar opens as a month. */
 export const CALENDAR_WIDE = '(min-width: 768px)'
 
+/**
+ * Languages whose calendar the server can not draw for the browser. The library writes the full date of a
+ * day itself, from `formatToParts`, and here Node puts a narrow no-break space where Chromium puts a
+ * plain one: React would throw the server's drawing away. tests/calendar-range.test.ts keeps the list true.
+ */
+export const CALENDAR_NOT_DRAWN_ON_SERVER: ReadonlySet<string> = new Set(['ru'])
+
 /** A month is always drawn as six whole weeks. */
 const MONTH_DAYS = 42
 

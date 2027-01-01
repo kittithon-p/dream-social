@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
-import { calendarFirstRange } from '@/lib/pages/calendar-range'
+import registry from '@/i18n/registry.json'
+import { CALENDAR_NOT_DRAWN_ON_SERVER, calendarFirstRange } from '@/lib/pages/calendar-range'
 
 // 2027-01-01 18:30 UTC is already Saturday 2 January in Bangkok, still Friday 1 January in New York.
 const now = new Date('2027-01-01T18:30:00.000Z')
@@ -28,5 +29,16 @@ describe('calendarFirstRange', () => {
   it('keeps midnight across a change of the clocks', () => {
     const march = new Date('2027-03-15T12:00:00.000Z')
     expect(calendarFirstRange(march, 'America/New_York', 0, 'dayGridMonth')).toEqual({ from: '2027-02-28T05:00:00.000Z', to: '2027-04-11T04:00:00.000Z' })
+  })
+})
+
+describe('CALENDAR_NOT_DRAWN_ON_SERVER', () => {
+  // A narrow or thin space in a date is where the server's and a browser's language data differ.
+  it('names the languages whose full date this server writes with a narrow space', () => {
+    const narrow = registry.filter((language) => {
+      const parts = new Intl.DateTimeFormat(language.intl, { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC' }).formatToParts(new Date(Date.UTC(2026, 11, 28)))
+      return parts.some((part) => /[\u2009\u202f]/.test(part.value))
+    })
+    expect(narrow.map((language) => language.code)).toEqual([...CALENDAR_NOT_DRAWN_ON_SERVER])
   })
 })
