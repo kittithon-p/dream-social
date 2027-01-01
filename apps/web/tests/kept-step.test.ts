@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { QueryClient, QueryClientProvider, useMutation } from '@tanstack/react-query'
-import { act, createElement, useState } from 'react'
+import { act, createElement, useEffect, useState } from 'react'
 import { createRoot } from 'react-dom/client'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -9,13 +9,13 @@ import { useKeptStep } from '@/lib/hooks/use-kept-step'
 type Answer = { resolve: (version: string) => void; reject: (reason?: string) => void }
 
 /** The composer in small: an autosave that gives a new version, and a step that goes out with the version on the page. */
-let press: (step: string) => void
-let autosave: () => void
-let kept: string | null
+type Page = { kept: string | null; autosave: () => void; press: (step: string) => void }
+
+let page: Page
 let sent: string[]
 let answer: Answer
 
-function Composer() {
+function Composer({ show }: { show: (page: Page) => void }) {
   const [version, setVersion] = useState('v1')
   const [conflict, setConflict] = useState(false)
   const save = useMutation({
@@ -27,9 +27,9 @@ function Composer() {
     onError: (error) => setConflict(error.message === 'conflict'),
   })
   const [step, keep] = useKeptStep<string>(save.isPending, conflict, (name) => sent.push(`${name} ${version}`))
-  kept = step
-  autosave = () => save.mutate()
-  press = (name) => (save.isPending ? keep(name) : void sent.push(`${name} ${version}`))
+  useEffect(() => {
+    show({ kept: step, autosave: () => save.mutate(), press: (name) => (save.isPending ? keep(name) : void sent.push(`${name} ${version}`)) })
+  })
   return null
 }
 
@@ -46,8 +46,8 @@ describe('a step pressed while the page saves itself', () => {
     vi.useFakeTimers()
     sent = []
     root = createRoot(document.createElement('div'))
-    await act(async () => root.render(createElement(QueryClientProvider, { client: new QueryClient() }, createElement(Composer))))
-    await run(() => autosave())
+    await act(async () => root.render(createElement(QueryClientProvider, { client: new QueryClient() }, createElement(Composer, { show: (next: Page) => (page = next) }))))
+    await run(() => page.autosave())
   })
   afterEach(() => {
     act(() => root.unmount())
@@ -55,27 +55,27 @@ describe('a step pressed while the page saves itself', () => {
   })
 
   it('waits for the answer and is done once, with the version it gave', async () => {
-    await run(() => press('submit'))
-    await run(() => press('submit'))
+    await run(() => page.press('submit'))
+    await run(() => page.press('submit'))
     expect(sent).toEqual([])
-    expect(kept).toBe('submit')
+    expect(page.kept).toBe('submit')
     await run(() => answer.resolve('v2'))
     expect(sent).toEqual(['submit v2'])
-    expect(kept).toBeNull()
+    expect(page.kept).toBeNull()
     await tick()
     expect(sent).toHaveLength(1)
   })
 
   it('is done as well after a save that failed: it makes its own save then', async () => {
-    await run(() => press('schedule'))
+    await run(() => page.press('schedule'))
     await run(() => answer.reject())
     expect(sent).toEqual(['schedule v1'])
   })
 
   it('is dropped by a version conflict: the person is asked first', async () => {
-    await run(() => press('publish'))
+    await run(() => page.press('publish'))
     await run(() => answer.reject('conflict'))
     expect(sent).toEqual([])
-    expect(kept).toBeNull()
+    expect(page.kept).toBeNull()
   })
 })
