@@ -4,6 +4,8 @@
 // come with the page itself.
 // A page fails when a spinner, a grey block or a loading state is drawn, when its picture (text and places of
 // elements) changes after the document was read, or when the console reports an error.
+// One thing is left out: in the month view of /calendar the posts appear only when the calendar library has measured
+// its cells (it places them by those sizes). The grid around them may not move.
 // It only reads. OAUTH_API_URL (the API's own origin) additionally checks the consent page: it registers one client.
 // CHROME_PATH should stay unset: a full Chrome takes the keyboard focus on macOS.
 
@@ -29,22 +31,28 @@ const VIEWS = [
 
 // Runs in the page before anything else: notes every picture that a frame shows once the document has been read.
 function watch() {
+  // A fraction of a pixel of difference in how a size is worked out is not a picture anyone can tell apart.
+  const same = (a, b) => b && a.text === b.text && a.places.length === b.places.length &&
+    a.places.every((place, i) => place.every((value, k) => (k ? Math.abs(value - b.places[i][k]) < 1 : value === b.places[i][k])));
   window.__pictures = [];
   window.__busy = null;
+  const late = '@media (min-width: 768px) { main .ds-calendar [role="row"] [class*="ds-ev-"] { visibility: hidden !important } }';
   const read = () => {
+    if (document.head && !document.getElementById('web-open-late')) document.head.append(Object.assign(document.createElement('style'), { id: 'web-open-late', textContent: late, nonce: document.querySelector('script[nonce]')?.nonce ?? '' }));
     const main = document.querySelector('main');
     if (main) {
       const busy = main.parentElement.querySelector('[aria-busy="true"], .animate-spin, .animate-pulse');
       if (busy && !window.__busy) window.__busy = busy.outerHTML.slice(0, 200);
       if (document.readyState !== 'loading') {
         // Without what cannot be seen: the hidden form field behind a switch gets its size only in the browser.
-        const seen = [...main.querySelectorAll('h1,h2,h3,p,li,tr,button,a,input,select,textarea,img,svg')].filter((e) => getComputedStyle(e).opacity !== '0');
-        const places = seen.map((e) => {
-          const r = e.getBoundingClientRect();
-          return [e.tagName, Math.round(r.x), Math.round(r.y), Math.round(r.width), Math.round(r.height)].join(',');
-        });
-        const picture = main.innerText + '\n' + places.join('\n');
-        if (picture !== window.__pictures.at(-1)) window.__pictures.push(picture);
+        const places = [];
+        for (const e of main.querySelectorAll('h1,h2,h3,p,li,tr,button,a,input,select,textarea,img,svg')) {
+          const style = getComputedStyle(e), r = e.getBoundingClientRect();
+          if (style.opacity === '0' || style.visibility === 'hidden' || (!r.width && !r.height)) continue;
+          places.push([e.tagName, r.x, r.y, r.width, r.height]);
+        }
+        const picture = { text: main.innerText, places };
+        if (!same(picture, window.__pictures.at(-1))) window.__pictures.push(picture);
       }
     }
     requestAnimationFrame(read);
@@ -53,7 +61,8 @@ function watch() {
 }
 
 const difference = (a, b) => {
-  const [before, after] = [a.split('\n'), b.split('\n')];
+  const lines = (picture) => picture.text.split('\n').concat(picture.places.map((place) => place.map((value) => (typeof value === 'number' ? Math.round(value) : value)).join(',')));
+  const [before, after] = [lines(a), lines(b)];
   const gone = before.filter((line) => !after.includes(line)).slice(0, 4);
   const came = after.filter((line) => !before.includes(line)).slice(0, 4);
   return `gone ${JSON.stringify(gone)} came ${JSON.stringify(came)}`;
