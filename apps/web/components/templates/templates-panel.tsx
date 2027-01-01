@@ -62,7 +62,9 @@ export function TemplatesPanel() {
       ) : unreadable(query) ? (
         <ErrorState error={query.error} onRetry={() => void query.refetch()} />
       ) : query.data.length === 0 ? (
-        <EmptyState icon={LayoutTemplate} title={copy.emptyTitle} description={copy.emptyBody} />
+        <Kept busy={query.isPlaceholderData}>
+          <EmptyState icon={LayoutTemplate} title={copy.emptyTitle} description={copy.emptyBody} />
+        </Kept>
       ) : (
         <Kept busy={query.isPlaceholderData}>
         <ul className="divide-y divide-border rounded-lg border border-border bg-card">

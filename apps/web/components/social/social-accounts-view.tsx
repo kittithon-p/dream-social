@@ -66,7 +66,9 @@ function SocialAccounts() {
       ) : unreadable(accounts) ? (
         <ErrorState error={accounts.error} onRetry={() => void accounts.refetch()} />
       ) : accounts.data.length === 0 ? (
-        <EmptyState icon={Share2Icon} title={dict.socialAccounts.emptyTitle} description={dict.socialAccounts.emptyBody} />
+        <Kept busy={accounts.isPlaceholderData}>
+          <EmptyState icon={Share2Icon} title={dict.socialAccounts.emptyTitle} description={dict.socialAccounts.emptyBody} />
+        </Kept>
       ) : (
         <Kept busy={accounts.isPlaceholderData} className="space-y-2">
           {accounts.data.some((account) => account.provider === 'mock') ? <p className="text-sm text-muted-foreground">{dict.socialAccounts.testAccountNote}</p> : null}

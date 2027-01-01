@@ -67,7 +67,9 @@ export function ArticlesPanel() {
       ) : unreadable(query) ? (
         <ErrorState error={query.error} onRetry={() => void query.refetch()} />
       ) : articles.length === 0 ? (
-        <EmptyState icon={NewspaperIcon} title={copy.noArticlesTitle} description={copy.noArticlesBody} />
+        <Kept busy={query.isPlaceholderData}>
+          <EmptyState icon={NewspaperIcon} title={copy.noArticlesTitle} description={copy.noArticlesBody} />
+        </Kept>
       ) : (
         <Kept busy={query.isPlaceholderData}>
         <ul className="divide-y divide-border rounded-lg border border-border bg-card">

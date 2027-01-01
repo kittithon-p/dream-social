@@ -84,7 +84,9 @@ export function NoticesView() {
       ) : unreadable(query) ? (
         <ErrorState error={query.error} onRetry={() => void query.refetch()} />
       ) : items.length === 0 ? (
-        <EmptyState icon={BellOff} title={filtered ? copy.noneForFilter : dict.notifications.empty} />
+        <Kept busy={query.isPlaceholderData}>
+          <EmptyState icon={BellOff} title={filtered ? copy.noneForFilter : dict.notifications.empty} />
+        </Kept>
       ) : (
         <Kept busy={query.isPlaceholderData}>
           <ul className="divide-y divide-border rounded-lg border border-border bg-card">
