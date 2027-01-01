@@ -42,7 +42,8 @@ func (s *Service) handleListAuditLogs(w http.ResponseWriter, r *http.Request) er
 		}
 		limit = n
 	}
-	arg := store.ListAuditLogsParams{WorkspaceID: &a.WorkspaceID, RowLimit: int32(limit + 1)}
+	// Brand-restricted members do not see activity of other brands.
+	arg := store.ListAuditLogsParams{WorkspaceID: &a.WorkspaceID, BrandIds: a.BrandFilter(), RowLimit: int32(limit + 1)}
 	if v := q.Get("action"); v != "" {
 		if len(v) > 64 {
 			return httpx.Validation{"action": "max 64 characters"}.Err()
@@ -75,9 +76,6 @@ func (s *Service) handleListAuditLogs(w http.ResponseWriter, r *http.Request) er
 	}
 	out := make([]AuditLogDTO, 0, len(rows))
 	for _, row := range rows {
-		if !a.AllBrands && row.BrandID != nil && !a.CanAccessBrand(*row.BrandID) {
-			continue // brand-restricted members do not see activity of other brands
-		}
 		ip := ""
 		if row.Ip != nil {
 			ip = row.Ip.String()

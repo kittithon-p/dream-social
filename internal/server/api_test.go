@@ -347,6 +347,29 @@ func TestRBACAndBrandScopedMembers(t *testing.T) {
 	}
 }
 
+func TestAuditLogPagesHoldOnlyTheBrandsOfTheReader(t *testing.T) {
+	e := newEnv(t)
+	_, ws := e.createUser("owner@example.com", "Owner", "WS")
+	owner := e.login("owner@example.com", testPassword)
+	sunny := data[idResp](t, owner.do("POST", wsPath(ws, "/brands"), brandBody("SunnyBooks")).expect(t, 201)).ID
+	green := data[idResp](t, owner.do("POST", wsPath(ws, "/brands"), brandBody("Green4Living")).expect(t, 201)).ID
+	for _, color := range []string{"#111111", "#222222", "#333333"} {
+		owner.do("PATCH", wsPath(ws, "/brands/"+sunny.String()), map[string]any{"color": color}).expect(t, 200)
+	}
+	manager := e.invite(owner, ws, "manager@example.com", rbac.RoleManager, []uuid.UUID{green})
+
+	// The newest entries about a brand are all about the other brand: the first page still holds the reader's own.
+	res := manager.do("GET", wsPath(ws, "/audit-logs?action=brand.&limit=2"), nil).expect(t, 200)
+	logs := data[[]map[string]any](t, res)
+	if len(logs) != 1 || logs[0]["brand_id"] != green.String() {
+		t.Fatalf("restricted reader's first page = %v", logs)
+	}
+	// A reader of every brand still sees all of them.
+	if all := data[[]map[string]any](t, owner.do("GET", wsPath(ws, "/audit-logs?action=brand.&limit=50"), nil).expect(t, 200)); len(all) != 5 {
+		t.Fatalf("owner entries = %d", len(all))
+	}
+}
+
 func TestPrivilegeEscalationBlocked(t *testing.T) {
 	e := newEnv(t)
 	_, ws := e.createUser("owner@example.com", "Owner", "WS")

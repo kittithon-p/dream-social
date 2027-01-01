@@ -70,16 +70,19 @@ LEFT JOIN users u ON u.id = a.actor_user_id LEFT JOIN api_keys k ON k.id = a.act
 WHERE a.workspace_id = $1
   AND ($2::text IS NULL OR a.action LIKE $2::text || '%')
   AND ($3::uuid IS NULL OR a.actor_user_id = $3::uuid)
-  AND ($4::uuid IS NULL OR a.id < $4::uuid)
-ORDER BY a.id DESC LIMIT $5
+  -- A member restricted to some brands: filtered here so that a page is full and the next cursor leads on.
+  AND ($4::uuid[] IS NULL OR a.brand_id IS NULL OR a.brand_id = ANY($4::uuid[]))
+  AND ($5::uuid IS NULL OR a.id < $5::uuid)
+ORDER BY a.id DESC LIMIT $6
 `
 
 type ListAuditLogsParams struct {
-	WorkspaceID  *uuid.UUID `json:"workspace_id"`
-	ActionPrefix *string    `json:"action_prefix"`
-	ActorUserID  *uuid.UUID `json:"actor_user_id"`
-	CursorID     *uuid.UUID `json:"cursor_id"`
-	RowLimit     int32      `json:"row_limit"`
+	WorkspaceID  *uuid.UUID  `json:"workspace_id"`
+	ActionPrefix *string     `json:"action_prefix"`
+	ActorUserID  *uuid.UUID  `json:"actor_user_id"`
+	BrandIds     []uuid.UUID `json:"brand_ids"`
+	CursorID     *uuid.UUID  `json:"cursor_id"`
+	RowLimit     int32       `json:"row_limit"`
 }
 
 type ListAuditLogsRow struct {
@@ -107,6 +110,7 @@ func (q *Queries) ListAuditLogs(ctx context.Context, arg ListAuditLogsParams) ([
 		arg.WorkspaceID,
 		arg.ActionPrefix,
 		arg.ActorUserID,
+		arg.BrandIds,
 		arg.CursorID,
 		arg.RowLimit,
 	)

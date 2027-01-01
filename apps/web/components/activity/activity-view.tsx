@@ -122,7 +122,7 @@ export function ActivityView() {
         <LoadingState rows={6} />
       ) : unreadable(logs) ? (
         <ErrorState error={logs.error} onRetry={() => void logs.refetch()} />
-      ) : entries.length === 0 ? (
+      ) : entries.length === 0 && !logs.hasNextPage ? (
         <EmptyState icon={HistoryIcon} title={dict.activity.emptyTitle} description={dict.activity.emptyBody} />
       ) : (
         <div className="space-y-4">
