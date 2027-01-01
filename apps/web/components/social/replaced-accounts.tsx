@@ -3,6 +3,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { CircleAlert, Radio } from 'lucide-react'
 import Link from 'next/link'
+import { useRouter } from 'next/navigation'
 import { useState } from 'react'
 import { toast } from 'sonner'
 
@@ -22,7 +23,8 @@ import { GoLiveDialog } from './go-live-dialog'
  */
 export function ReplacedAccounts({ workspaceId, accounts }: { workspaceId: string; accounts: SocialAccount[] }) {
   const { dict } = useI18n()
-  const { setWorkspace } = useApp()
+  const { workspaceId: current, setWorkspace } = useApp()
+  const router = useRouter()
   return (
     <div className="space-y-4">
       <div role="alert" className="flex items-start gap-2 rounded-md border border-warning/40 bg-warning-subtle px-3 py-3 text-sm text-warning-subtle-foreground">
@@ -34,7 +36,16 @@ export function ReplacedAccounts({ workspaceId, accounts }: { workspaceId: strin
           <Row key={account.id} workspaceId={workspaceId} account={account} />
         ))}
       </ul>
-      <Link href="/social-accounts" onClick={() => setWorkspace(workspaceId)} className={buttonVariants({ size: 'sm' })}>
+      <Link
+        href="/social-accounts"
+        onClick={(event) => {
+          // Another workspace is chosen first, or its accounts page would open over the one still on screen.
+          if (workspaceId === current || event.metaKey || event.ctrlKey || event.shiftKey) return setWorkspace(workspaceId)
+          event.preventDefault()
+          setWorkspace(workspaceId, () => router.push('/social-accounts'))
+        }}
+        className={buttonVariants({ size: 'sm' })}
+      >
         {dict.oauthCallback.backToAccounts}
       </Link>
     </div>

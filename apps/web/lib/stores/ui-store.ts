@@ -1,26 +1,31 @@
 import { create } from 'zustand'
-import { createJSONStorage, persist } from 'zustand/middleware'
 
-interface UiState {
+import { readCookie, SIDEBAR_COOKIE, takeOverStored, writeCookie } from '@/lib/choices'
+
+export interface UiState {
   sidebarCollapsed: boolean
   mobileNavOpen: boolean
   toggleSidebar: () => void
   setMobileNavOpen: (open: boolean) => void
 }
 
-export const useUiStore = create<UiState>()(
-  persist(
-    (set) => ({
-      sidebarCollapsed: false,
-      mobileNavOpen: false,
-      toggleSidebar: () => set((state) => ({ sidebarCollapsed: !state.sidebarCollapsed })),
-      setMobileNavOpen: (mobileNavOpen) => set({ mobileNavOpen }),
-    }),
-    {
-      name: 'dream-social:ui',
-      version: 1,
-      storage: createJSONStorage(() => localStorage),
-      partialize: (state) => ({ sidebarCollapsed: state.sidebarCollapsed }),
-    },
-  ),
-)
+const keep = (collapsed: boolean) => writeCookie(SIDEBAR_COOKIE, collapsed ? '1' : '0')
+
+function initialCollapsed(): boolean {
+  if (typeof window === 'undefined') return false
+  const cookie = readCookie(SIDEBAR_COOKIE)
+  const old = takeOverStored<Pick<UiState, 'sidebarCollapsed'>>('dream-social:ui')
+  if (cookie !== undefined || !old) return cookie === '1'
+  keep(old.sidebarCollapsed === true)
+  return old.sidebarCollapsed === true
+}
+
+export const useUiStore = create<UiState>()((set, get) => ({
+  sidebarCollapsed: initialCollapsed(),
+  mobileNavOpen: false,
+  toggleSidebar: () => {
+    set((state) => ({ sidebarCollapsed: !state.sidebarCollapsed }))
+    keep(get().sidebarCollapsed)
+  },
+  setMobileNavOpen: (mobileNavOpen) => set({ mobileNavOpen }),
+}))

@@ -2,12 +2,13 @@
 
 import { useQueryClient } from '@tanstack/react-query'
 import { Loader2 } from 'lucide-react'
-import { useCallback, useEffect, useMemo, useSyncExternalStore } from 'react'
+import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react'
 
 import { ErrorState } from '@/components/common/states'
 import { BillingBanner } from '@/components/billing/billing-banner'
 import { useI18n } from '@/components/providers/i18n-provider'
 import { useBrands, useMe, useWorkspaceDetail } from '@/lib/api/hooks'
+import { loadFrame } from '@/lib/api/frame'
 import { isApiError } from '@/lib/api/client'
 import { redirectToLogin } from '@/lib/auth-redirect'
 import { queryKeys } from '@/lib/api/query-keys'
@@ -23,19 +24,21 @@ import {
 import { beforeLeaving, releaseUnsaved } from '@/lib/unsaved'
 
 import { AppContext, type AppContextValue } from './app-context'
+import { useChosenBrandId, useChosenWorkspaceId } from './choices'
 import { NoWorkspace } from './no-workspace'
 import { Sidebar } from './sidebar'
 import { StaleNotice } from './stale-notice'
 import { Topbar } from './topbar'
 import { UnsavedGuard } from './unsaved-guard'
 
-function useHydrated(): boolean {
-  return useSyncExternalStore(
-    (onChange) => useWorkspaceStore.persist.onFinishHydration(onChange),
-    () => useWorkspaceStore.persist.hasHydrated(),
-    () => false,
-  )
-}
+/** A switch that takes longer than this shows that it is under way. */
+const SLOW_SWITCH = 400
+/** The workspace asked for last: an earlier choice that answers late is dropped. */
+const wanted = { id: null as string | null }
+
+const NEVER = () => () => {}
+/** False on the page the server drew and until React has taken it over: before that, a click or a key would be lost. */
+const useTakenOver = () => useSyncExternalStore(NEVER, () => true, () => false)
 
 function FullPageStatus({ label }: { label: string }) {
   return (
@@ -68,8 +71,7 @@ function useSessionWatch(userId: string | undefined) {
 export function AppShell({ children }: { children: React.ReactNode }) {
   const { dict } = useI18n()
   const meQuery = useMe()
-  const hydrated = useHydrated()
-  const storedWorkspaceId = useWorkspaceStore((state) => state.workspaceId)
+  const storedWorkspaceId = useChosenWorkspaceId()
   useSessionWatch(meQuery.data?.user.id)
 
   if (meQuery.isPending) return <FullPageStatus label={dict.common.loading} />
@@ -83,11 +85,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       </main>
     )
   }
-  if (!hydrated) return <FullPageStatus label={dict.common.loading} />
-
   const me = meQuery.data
   const workspaceId = resolveWorkspaceId(storedWorkspaceId, me.workspaces)
-  if (!workspaceId) return <NoWorkspace me={me} />
+  if (!workspaceId) return <NoWorkspaceScreen me={me} />
   return (
     // The second line of defence when the signal of the other tab was missed.
     <WorkspaceScope key={me.user.id} me={me} workspaceId={workspaceId}>
@@ -96,12 +96,21 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   )
 }
 
+function NoWorkspaceScreen({ me }: { me: AppContextValue['me'] }) {
+  const takenOver = useTakenOver()
+  return (
+    <div inert={!takenOver}>
+      <NoWorkspace me={me} />
+    </div>
+  )
+}
+
 function WorkspaceScope({ me, workspaceId, children }: { me: AppContextValue['me']; workspaceId: string; children: React.ReactNode }) {
   const { dict } = useI18n()
   const queryClient = useQueryClient()
   const setWorkspaceInStore = useWorkspaceStore((state) => state.setWorkspace)
   const setBrandInStore = useWorkspaceStore((state) => state.setBrand)
-  const storedBrand = useWorkspaceStore((state) => state.brandId)
+  const storedBrand = useChosenBrandId()
 
   const workspaceQuery = useWorkspaceDetail(workspaceId)
   const access = workspaceQuery.data?.access ?? null
@@ -112,17 +121,34 @@ function WorkspaceScope({ me, workspaceId, children }: { me: AppContextValue['me
   const brandSelection = resolveBrandSelection(storedBrand, activeBrands)
   const workspaceSummary = me.workspaces.find((workspace) => workspace.id === workspaceId) ?? me.workspaces[0]
 
+  const [switchingSlowly, setSwitchingSlowly] = useState(false)
+  // The present screen stays until the other workspace and its brands are there, and then changes once.
   const setWorkspace = useCallback(
-    (nextId: string) => {
-      if (nextId === workspaceId) return
-      beforeLeaving(
-        () => {
-          setWorkspaceInStore(nextId)
-          void queryClient.invalidateQueries({ queryKey: ['workspaces', nextId] })
-        },
-        // While its data is still to come, nothing stays on the page.
-        { inPlace: true, keepsUser: queryClient.getQueryData(queryKeys.workspace(nextId)) !== undefined },
-      )
+    (nextId: string, then?: () => void) => {
+      wanted.id = nextId
+      if (nextId === workspaceId) {
+        setSwitchingSlowly(false)
+        then?.()
+        return
+      }
+      const slow = setTimeout(() => wanted.id === nextId && setSwitchingSlowly(true), SLOW_SWITCH)
+      void queryClient
+        .invalidateQueries({ queryKey: ['workspaces', nextId] })
+        .then(() => loadFrame(queryClient, nextId))
+        .catch(() => {})
+        .then(() => {
+          clearTimeout(slow)
+          if (wanted.id !== nextId) return
+          setSwitchingSlowly(false)
+          beforeLeaving(
+            () => {
+              setWorkspaceInStore(nextId)
+              then?.()
+            },
+            // A workspace that cannot be read takes the whole page with it, the forms of the person too.
+            { inPlace: true, keepsUser: queryClient.getQueryData(queryKeys.workspace(nextId)) !== undefined },
+          )
+        })
     },
     [queryClient, setWorkspaceInStore, workspaceId],
   )
@@ -144,10 +170,11 @@ function WorkspaceScope({ me, workspaceId, children }: { me: AppContextValue['me
       brandSelection,
       selectedBrand: brandSelection === 'all' ? null : (brands.find((brand) => brand.id === brandSelection) ?? null),
       setWorkspace,
+      switchingWorkspace: switchingSlowly,
       setBrand,
       can,
     }
-  }, [access, brandSelection, brands, brandsQuery, can, me, setBrand, setWorkspace, workspaceId, workspaceQuery, workspaceSummary])
+  }, [access, brandSelection, brands, brandsQuery, can, me, setBrand, setWorkspace, switchingSlowly, workspaceId, workspaceQuery, workspaceSummary])
 
   if (!value) return null
   // Pages and the menu decide from the permissions, so neither is drawn until the server has answered.
@@ -176,8 +203,9 @@ function WorkspaceScope({ me, workspaceId, children }: { me: AppContextValue['me
 
 function ShellChrome({ children }: { children: React.ReactNode }) {
   const { dict } = useI18n()
+  const takenOver = useTakenOver()
   return (
-    <div className="flex min-h-dvh bg-background">
+    <div className="flex min-h-dvh bg-background" inert={!takenOver}>
       <a
         href="#main-content"
         className="sr-only z-50 rounded-md bg-primary px-4 py-2 text-primary-foreground focus:not-sr-only focus:fixed focus:top-3 focus:left-1/2 focus:-translate-x-1/2"

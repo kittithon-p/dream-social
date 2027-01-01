@@ -23,7 +23,10 @@ export interface AppContextValue {
   brands: Brand[]
   brandSelection: BrandSelection
   selectedBrand: Brand | null
-  setWorkspace: (workspaceId: string) => void
+  /** Takes effect once the other workspace can be drawn; `then` runs right after. */
+  setWorkspace: (workspaceId: string, then?: () => void) => void
+  /** A chosen workspace is taking long to load. */
+  switchingWorkspace?: boolean
   setBrand: (brand: BrandSelection) => void
   can: (permission: string) => boolean
 }

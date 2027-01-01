@@ -148,11 +148,12 @@ export function Candidates({ result, onDone }: { result: ConnectCallback; onDone
   const showResult = (accounts: SocialAccount[]) => {
     const silent = backOnValidateOnly(accounts, entries)
     if (silent.length > 0) return setReplaced(silent)
-    setWorkspace(result.workspace_id)
-    const show = brandToShow(useWorkspaceStore.getState().brandId, accounts.map((account) => account.brand_id))
-    if (show) setBrand(show)
-    if (onDone) onDone()
-    else router.replace('/social-accounts')
+    setWorkspace(result.workspace_id, () => {
+      const show = brandToShow(useWorkspaceStore.getState().brandId, accounts.map((account) => account.brand_id))
+      if (show) setBrand(show)
+      if (onDone) onDone()
+      else router.replace('/social-accounts')
+    })
   }
 
   if (brandsQuery.isPending) return <LoadingState rows={3} />

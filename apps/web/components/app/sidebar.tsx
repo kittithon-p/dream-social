@@ -16,6 +16,7 @@ import { cn } from '@/lib/utils'
 
 import { useApp } from './app-context'
 import { BrandMark } from './brand-mark'
+import { useSidebarCollapsed } from './choices'
 import { WorkspaceSwitcher } from './workspace-switcher'
 
 /** Desktop: persistent navy rail (collapsible). Tablet/mobile: the same nav in a left drawer. */
@@ -23,7 +24,7 @@ export function Sidebar() {
   const { dict } = useI18n()
   const { name: appName } = useBranding()
   const isDesktop = useMediaQuery('(min-width: 1024px)', true)
-  const collapsedPreference = useUiStore((state) => state.sidebarCollapsed)
+  const collapsedPreference = useSidebarCollapsed()
   const toggleSidebar = useUiStore((state) => state.toggleSidebar)
   const mobileOpen = useUiStore((state) => state.mobileNavOpen)
   const setMobileOpen = useUiStore((state) => state.setMobileNavOpen)
