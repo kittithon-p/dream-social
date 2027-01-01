@@ -383,11 +383,15 @@ func (p *Provider) Reconcile(ctx context.Context, cred social.Credential, req so
 		if err != nil {
 			return social.ReconcileResult{}, err
 		}
-		if post.State == "LIVE" || post.State == "SCHEDULED" {
+		switch post.State {
+		case "LIVE", "SCHEDULED":
 			return found(post), nil
+		case "REJECTED":
+			// Retrying resumes this post by name, never creating another, and fails with the reason.
+			return adapterkit.NotFound(), nil
 		}
-		// Still in review or rejected: retrying resumes this post by name and never creates another.
-		return adapterkit.NotFound(), nil
+		// Still in review: it may go online later. Saying "not published" would use up the attempts and fail it.
+		return social.ReconcileResult{}, adapterkit.Unknown("processing_timeout", "Google is still reviewing the post")
 	}
 	sent, ok := c.st.CreateSent()
 	if !ok {
