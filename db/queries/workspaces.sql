@@ -42,6 +42,11 @@ INSERT INTO workspace_members (workspace_id, user_id, role_id, all_brands, invit
 -- name: UpdateMember :one
 UPDATE workspace_members SET role_id = @role_id, all_brands = @all_brands, status = @status WHERE workspace_id = @workspace_id AND id = @id RETURNING *;
 
+-- LockMemberChanges makes updates and removals of the members of a workspace one at a time until the transaction ends: each
+-- of them must see what the one before it did. Take it first, before the plan lock and any row lock.
+-- name: LockMemberChanges :exec
+SELECT pg_advisory_xact_lock(hashtextextended('members:' || sqlc.arg(workspace_id)::uuid::text, 0));
+
 -- LockActiveMembership holds an active membership until the transaction ends: removing or suspending the member waits
 -- for it. No row means the person is not, or no longer, an active member.
 -- name: LockActiveMembership :one

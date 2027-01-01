@@ -103,22 +103,45 @@ func validBrandIDs(r *http.Request, q *store.Queries, a *rbac.Access, ids []uuid
 	return nil
 }
 
+// lockMembers makes changes of the members of the workspace one at a time, until the transaction ends: a change of role
+// would otherwise write back a status that a suspension just replaced, and two owners acting on each other would both
+// pass the last-owner check. The change waited for may have removed, suspended or limited the caller, so it returns
+// their access as it is now. Only updating and removing a member take this lock, and they take it first.
+func (s *Service) lockMembers(r *http.Request, q *store.Queries) (*rbac.Access, error) {
+	ctx := r.Context()
+	workspaceID := identity.AccessFrom(ctx).WorkspaceID
+	if err := q.LockMemberChanges(ctx, workspaceID); err != nil {
+		return nil, err
+	}
+	a, err := s.memberAccess(r, q, workspaceID, identity.PrincipalFrom(ctx).UserID)
+	if err != nil {
+		return nil, err
+	}
+	if !a.Has(rbac.PermMembersManage) {
+		return nil, forbidden(rbac.PermMembersManage)
+	}
+	if !a.AllBrands {
+		return nil, httpx.Forbidden("brand_scope", "members limited to specific brands cannot manage the team")
+	}
+	return a, nil
+}
+
 func (s *Service) handleUpdateMember(w http.ResponseWriter, r *http.Request) error {
 	var req updateMemberRequest
 	if err := httpx.DecodeJSON(w, r, &req); err != nil {
 		return err
 	}
 	ctx := r.Context()
-	a := identity.AccessFrom(ctx)
 	p := identity.PrincipalFrom(ctx)
 	memberID, ok := urlUUID(r, "memberID")
 	if !ok {
 		return httpx.NotFound("member not found")
 	}
-	if !a.AllBrands {
-		return httpx.Forbidden("brand_scope", "members limited to specific brands cannot manage the team")
-	}
 	return db.InTx(ctx, s.Pool, func(q *store.Queries) error {
+		a, err := s.lockMembers(r, q)
+		if err != nil {
+			return err
+		}
 		m, err := q.GetMember(ctx, store.GetMemberParams{WorkspaceID: a.WorkspaceID, ID: memberID})
 		if db.IsNotFound(err) {
 			return httpx.NotFound("member not found")
@@ -204,16 +227,16 @@ func (s *Service) handleUpdateMember(w http.ResponseWriter, r *http.Request) err
 
 func (s *Service) handleRemoveMember(w http.ResponseWriter, r *http.Request) error {
 	ctx := r.Context()
-	a := identity.AccessFrom(ctx)
 	p := identity.PrincipalFrom(ctx)
 	memberID, ok := urlUUID(r, "memberID")
 	if !ok {
 		return httpx.NotFound("member not found")
 	}
-	if !a.AllBrands {
-		return httpx.Forbidden("brand_scope", "members limited to specific brands cannot manage the team")
-	}
 	return db.InTx(ctx, s.Pool, func(q *store.Queries) error {
+		a, err := s.lockMembers(r, q)
+		if err != nil {
+			return err
+		}
 		m, err := q.GetMember(ctx, store.GetMemberParams{WorkspaceID: a.WorkspaceID, ID: memberID})
 		if db.IsNotFound(err) {
 			return httpx.NotFound("member not found")

@@ -64,7 +64,7 @@ func (s *Service) Resolve(next http.Handler) http.Handler {
 			httpx.WriteError(w, r, errNoWorkspace)
 			return
 		}
-		access, err := s.memberAccess(r, wsID, p.UserID)
+		access, err := s.memberAccess(r, s.q(), wsID, p.UserID)
 		if err != nil {
 			httpx.WriteError(w, r, err)
 			return
@@ -86,9 +86,8 @@ func (s *Service) Resolve(next http.Handler) http.Handler {
 	})
 }
 
-func (s *Service) memberAccess(r *http.Request, wsID, userID uuid.UUID) (*rbac.Access, error) {
+func (s *Service) memberAccess(r *http.Request, q *store.Queries, wsID, userID uuid.UUID) (*rbac.Access, error) {
 	ctx := r.Context()
-	q := s.q()
 	if _, err := q.GetWorkspace(ctx, wsID); db.IsNotFound(err) {
 		return nil, errNoWorkspace
 	} else if err != nil {
@@ -115,7 +114,7 @@ func (s *Service) memberAccess(r *http.Request, wsID, userID uuid.UUID) (*rbac.A
 }
 
 func (s *Service) creatorBrandFilter(r *http.Request, wsID, userID uuid.UUID) []uuid.UUID {
-	a, err := s.memberAccess(r, wsID, userID)
+	a, err := s.memberAccess(r, s.q(), wsID, userID)
 	if err != nil {
 		return []uuid.UUID{}
 	}

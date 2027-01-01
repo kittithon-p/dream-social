@@ -570,6 +570,17 @@ func (q *Queries) LockActiveMembership(ctx context.Context, arg LockActiveMember
 	return id, err
 }
 
+const lockMemberChanges = `-- name: LockMemberChanges :exec
+SELECT pg_advisory_xact_lock(hashtextextended('members:' || $1::uuid::text, 0))
+`
+
+// LockMemberChanges makes updates and removals of the members of a workspace one at a time until the transaction ends: each
+// of them must see what the one before it did. Take it first, before the plan lock and any row lock.
+func (q *Queries) LockMemberChanges(ctx context.Context, workspaceID uuid.UUID) error {
+	_, err := q.db.Exec(ctx, lockMemberChanges, workspaceID)
+	return err
+}
+
 const markInvitationAccepted = `-- name: MarkInvitationAccepted :exec
 UPDATE invitations SET accepted_at = now() WHERE id = $1
 `
