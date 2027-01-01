@@ -2,6 +2,7 @@
 
 import { Loader2 } from 'lucide-react'
 
+import { useI18n } from '@/components/providers/i18n-provider'
 import { useSlow } from '@/lib/hooks/use-slow'
 import { cn } from '@/lib/utils'
 
@@ -31,12 +32,22 @@ export function WaitingText({ pending, label, children }: { pending: boolean; la
   return <>{slow ? label : children}</>
 }
 
-/** What is on the page while another answer is asked for: it stays, and fades a little if that takes long. */
+/**
+ * What is on the page while another answer is asked for: it stays, fades a little if that takes long, and a screen
+ * reader then hears that it is loading. The status is always there, so that its words are announced, and stands
+ * outside the busy element, whose changes a screen reader may hold back.
+ */
 export function Kept({ busy, className, children }: { busy: boolean; className?: string; children: React.ReactNode }) {
+  const { dict } = useI18n()
   const slow = useSlow(busy)
   return (
-    <div aria-busy={busy} className={cn('transition-opacity', slow && 'opacity-60', className)}>
-      {children}
-    </div>
+    <>
+      <span role="status" className="sr-only">
+        {slow ? dict.common.loading : ''}
+      </span>
+      <div aria-busy={busy} className={cn('transition-opacity', slow && 'opacity-60', className)}>
+        {children}
+      </div>
+    </>
   )
 }

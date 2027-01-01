@@ -123,7 +123,9 @@ export function ActivityView() {
       ) : unreadable(logs) ? (
         <ErrorState error={logs.error} onRetry={() => void logs.refetch()} />
       ) : entries.length === 0 && !more ? (
-        <EmptyState icon={HistoryIcon} title={dict.activity.emptyTitle} description={dict.activity.emptyBody} />
+        <Kept busy={logs.isPlaceholderData}>
+          <EmptyState icon={HistoryIcon} title={dict.activity.emptyTitle} description={dict.activity.emptyBody} />
+        </Kept>
       ) : (
         <Kept busy={logs.isPlaceholderData} className="space-y-4">
           <div className="overflow-x-auto rounded-lg border border-border bg-card">
