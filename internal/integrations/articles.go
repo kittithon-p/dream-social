@@ -37,6 +37,10 @@ type Incoming struct {
 	PublishedAt *time.Time
 	UpdatedAt   *time.Time
 	ExpiresAt   *time.Time
+
+	// asReadBefore holds title, excerpt and body of a source that reads HTML, as they were read while header, footer and
+	// aside were left out of an article.
+	asReadBefore *[3]string
 }
 
 // source is where an article comes from: an integration, or nil integration for a manual import.
@@ -80,6 +84,17 @@ func (in Incoming) hash() []byte {
 	raw, _ := json.Marshal([]any{in.URL, in.Title, in.Excerpt, in.Body, in.ImageURL, in.Tags, in.ExpiresAt})
 	sum := sha256.Sum256(raw)
 	return sum[:]
+}
+
+// readBefore tells whether stored is the hash of this same article as it was read before, so that the difference is in
+// the reading and not in the article.
+func (in Incoming) readBefore(stored []byte) bool {
+	if in.asReadBefore == nil {
+		return false
+	}
+	in.Title, in.Excerpt, in.Body = in.asReadBefore[0], in.asReadBefore[1], in.asReadBefore[2]
+	in.normalize()
+	return slices.Equal(stored, in.hash())
 }
 
 func removedStatus(s string) bool { return s == "unpublished" || s == "deleted" || s == "draft" }
@@ -159,7 +174,8 @@ func (s *Service) upsertArticle(ctx context.Context, q *store.Queries, src sourc
 			return *old, "", nil
 		}
 	}
-	changed := !slices.Equal(old.ContentHash, hash)
+	// The fuller text of an unedited article is stored, but it is not an edit: its posts stay as they are.
+	changed := !slices.Equal(old.ContentHash, hash) && !in.readBefore(old.ContentHash)
 	rev := old.Revision
 	if changed || old.Status != in.Status {
 		rev++

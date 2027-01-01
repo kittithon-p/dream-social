@@ -117,12 +117,13 @@ func parseFeed(body []byte) ([]Incoming, error) {
 		if id == "" {
 			id = strings.TrimSpace(it.Link)
 		}
-		out = append(out, Incoming{ExternalID: id, URL: it.Link, Title: htmlText(it.Title), Excerpt: htmlText(it.Desc), Body: htmlText(body),
-			Tags: it.Tags, Status: "published", PublishedAt: feedTime(it.PubDate)})
+		in := Incoming{ExternalID: id, URL: it.Link, Tags: it.Tags, Status: "published", PublishedAt: feedTime(it.PubDate)}
+		in.readHTML(it.Title, it.Desc, body)
+		out = append(out, in)
 	}
 	for _, e := range doc.Entries {
-		in := Incoming{ExternalID: strings.TrimSpace(e.ID), Title: htmlText(e.Title), Excerpt: htmlText(e.Summary), Body: htmlText(e.Content),
-			Status: "published", PublishedAt: feedTime(e.Published), UpdatedAt: feedTime(e.Updated)}
+		in := Incoming{ExternalID: strings.TrimSpace(e.ID), Status: "published", PublishedAt: feedTime(e.Published), UpdatedAt: feedTime(e.Updated)}
+		in.readHTML(e.Title, e.Summary, e.Content)
 		for _, l := range e.Links {
 			if l.Rel == "" || l.Rel == "alternate" {
 				in.URL = l.Href

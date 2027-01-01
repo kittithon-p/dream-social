@@ -178,6 +178,8 @@ func (s *Service) fetchGhost(ctx context.Context, intg store.Integration, id str
 	} else if p.Excerpt != nil {
 		in.Excerpt = *p.Excerpt
 	}
+	// Ghost gives title and excerpt as text; only the body is read from HTML.
+	in.asReadBefore = &[3]string{in.Title, in.Excerpt, plainText(p.HTML, true)}
 	if p.FeatureImage != nil {
 		in.ImageURL = *p.FeatureImage
 	}
@@ -232,8 +234,8 @@ func (s *Service) fetchWordPress(ctx context.Context, intg store.Integration, id
 	case status != http.StatusOK || jerr != nil || p.ID == 0:
 		return Incoming{}, fmt.Errorf("integrations: unexpected WordPress answer (HTTP %d)", status)
 	}
-	in := Incoming{ExternalID: id, URL: p.Link, Title: htmlText(p.Title.Rendered), Excerpt: htmlText(p.Excerpt.Rendered), Body: htmlText(p.Content.Rendered),
-		PublishedAt: wpTime(p.DateGMT), UpdatedAt: wpTime(p.ModifiedGMT)}
+	in := Incoming{ExternalID: id, URL: p.Link, PublishedAt: wpTime(p.DateGMT), UpdatedAt: wpTime(p.ModifiedGMT)}
+	in.readHTML(p.Title.Rendered, p.Excerpt.Rendered, p.Content.Rendered)
 	switch p.Status {
 	case "publish":
 		in.Status = "published"
@@ -251,6 +253,12 @@ func (s *Service) fetchWordPress(ctx context.Context, intg store.Integration, id
 		}
 	}
 	return in, nil
+}
+
+// readHTML takes title, excerpt and body from the HTML a source gave.
+func (in *Incoming) readHTML(title, excerpt, body string) {
+	in.Title, in.Excerpt, in.Body = htmlText(title), htmlText(excerpt), htmlText(body)
+	in.asReadBefore = &[3]string{plainText(title, true), plainText(excerpt, true), plainText(body, true)}
 }
 
 // htmlText reduces the HTML of an article body to plain text, one line per block element.
