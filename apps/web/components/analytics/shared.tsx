@@ -20,7 +20,8 @@ export function Excluded({ providers }: { providers: string[] }) {
   const { dict, t, locale } = useI18n()
   if (providers.length === 0) return null
   const names = new Intl.ListFormat(intlLocale(locale)).format(providers.map((p) => providerLabel(p, dict)))
-  return <p className="rounded-md border border-border bg-muted/50 px-3 py-2 text-sm text-muted-foreground">{t(dict.analyticsPage.excluded, { platforms: names })}</p>
+  // WebKit isolates the names of a list in a right-to-left language, Node does not; the server's text is kept.
+  return <p className="rounded-md border border-border bg-muted/50 px-3 py-2 text-sm text-muted-foreground" suppressHydrationWarning>{t(dict.analyticsPage.excluded, { platforms: names })}</p>
 }
 
 export function DataTable({ label, head, children }: { label: string; head: string[]; children: React.ReactNode }) {
