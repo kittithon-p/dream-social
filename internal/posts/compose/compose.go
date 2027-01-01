@@ -469,6 +469,16 @@ func (c Content) MediaFor(accountID uuid.UUID) []Media {
 
 var hashtagRe = regexp.MustCompile(`#[\p{L}\p{M}\p{N}_]+`)
 
+// plainTag is a tag hashtagRe reads as one word.
+var plainTag = regexp.MustCompile(`^[\p{L}\p{M}\p{N}_]+$`)
+
+// writtenWhole tells whether the text already carries a tag that hashtagRe cuts short, such as COVID-19 or v1.0: "#" and
+// the tag, not continued by another character of a word, with or without "-" or "." before it. Both are lower case.
+func writtenWhole(text, tag string) bool {
+	return !plainTag.MatchString(tag) &&
+		regexp.MustCompile(`#`+regexp.QuoteMeta(tag)+`(?:$|[^\p{L}\p{M}\p{N}_.-]|[.-](?:$|[^\p{L}\p{M}\p{N}_]))`).MatchString(text)
+}
+
 // linkInline lists providers whose API has no separate link field: the link is appended to the text.
 var linkInline = map[string]bool{social.X: true, social.Threads: true, social.Bluesky: true, social.Mastodon: true, social.LineOA: true, social.LinkedIn: true,
 	social.YouTube: true, social.Mock: true}
@@ -499,7 +509,7 @@ func RenderTarget(c Content, t Target, campaignUTM string) Rendered {
 	}
 	var add []string
 	for _, h := range NormalizeHashtags(c.Hashtags) {
-		if !present[strings.ToLower(h)] {
+		if !present[strings.ToLower(h)] && !writtenWhole(strings.ToLower(caption), strings.ToLower(h)) {
 			add = append(add, "#"+h)
 		}
 	}

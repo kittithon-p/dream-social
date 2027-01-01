@@ -18,6 +18,20 @@ describe('hashtags', () => {
   })
 })
 
+describe('hashtags already written', () => {
+  // The same cases are in internal/posts/compose/compose_test.go: the preview and the text that is sent agree.
+  it.each([
+    ['Big news #COVID-19 update', 'COVID-19', 'Big news #COVID-19 update'],
+    ['Version #V1.0 is out', 'v1.0', 'Version #V1.0 is out'],
+    ['Version #v1.0.', 'v1.0', 'Version #v1.0.'],
+    ['Big news #COVID-1984', 'COVID-19', 'Big news #COVID-1984\n\n#COVID-19'],
+    ['Version #v1.0.1', 'v1.0', 'Version #v1.0.1\n\n#v1.0'],
+    ['On #sale-now', 'sale', 'On #sale-now'],
+  ])('%s + %s', (caption, tag, want) => {
+    expect(renderForProvider({ ...base, caption, hashtags: [tag] }, 'facebook', 'feed').caption).toBe(want)
+  })
+})
+
 describe('UTM builder', () => {
   it('returns the link untouched without UTM or campaign value', () => {
     expect(buildLink('https://example.com/a?x=1', {}, 'facebook')).toBe('https://example.com/a?x=1')

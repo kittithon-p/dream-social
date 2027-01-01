@@ -65,6 +65,16 @@ export function extractHashtags(text: string): string[] {
   return Array.from(text.matchAll(HASHTAG_PATTERN), (match) => match[0])
 }
 
+/**
+ * Whether the text already carries a tag that HASHTAG_PATTERN cuts short, such as COVID-19 or v1.0 (writtenWhole in
+ * internal/posts/compose). Both are lower case.
+ */
+function writtenWhole(text: string, tag: string): boolean {
+  if (/^[\p{L}\p{M}\p{N}_]+$/u.test(tag)) return false
+  const escaped = tag.replace(/[$()*+.?[\\\]^{|}]/g, '\\$&')
+  return new RegExp(`#${escaped}(?![\\p{L}\\p{M}\\p{N}_]|[.-][\\p{L}\\p{M}\\p{N}_])`, 'u').test(text)
+}
+
 export function isHttpUrl(value: string): boolean {
   try {
     const url = new URL(value)
@@ -124,7 +134,7 @@ export function renderForProvider(input: RenderInput, provider: string, format: 
   const firstComment = normalizeText(ownOrMain(override?.first_comment, input.firstComment))
   const present = new Set(extractHashtags(caption).map((tag) => tag.slice(1).toLowerCase()))
   const add = normalizeHashtags(input.hashtags)
-    .filter((tag) => !present.has(tag.toLowerCase()))
+    .filter((tag) => !present.has(tag.toLowerCase()) && !writtenWhole(caption.toLowerCase(), tag.toLowerCase()))
     .map((tag) => `#${tag}`)
   if (add.length > 0) caption = caption ? `${caption}\n\n${add.join(' ')}` : add.join(' ')
   let linkUrl = buildLink(input.linkUrl.trim(), input.utm, provider, input.campaignUtm ?? '')

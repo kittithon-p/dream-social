@@ -96,6 +96,24 @@ func TestRenderTargetOverridesHashtagsAndLink(t *testing.T) {
 	}
 }
 
+// A tag the caption already carries is not added again, also when it holds "-" or "." (the same cases are in
+// apps/web/tests/composer-render.test.ts).
+func TestRenderTargetDoesNotRepeatAWrittenHashtag(t *testing.T) {
+	for _, c := range []struct{ caption, tag, want string }{
+		{"Big news #COVID-19 update", "COVID-19", "Big news #COVID-19 update"},
+		{"Version #V1.0 is out", "v1.0", "Version #V1.0 is out"},
+		{"Version #v1.0.", "v1.0", "Version #v1.0."},
+		{"Big news #COVID-1984", "COVID-19", "Big news #COVID-1984\n\n#COVID-19"},
+		{"Version #v1.0.1", "v1.0", "Version #v1.0.1\n\n#v1.0"},
+		{"On #sale-now", "sale", "On #sale-now"},
+	} {
+		r := RenderTarget(Content{Caption: c.caption, Hashtags: []string{c.tag}}, Target{Provider: social.Facebook, Format: "feed"}, "")
+		if r.Caption != c.want {
+			t.Errorf("%q + %q = %q, want %q", c.caption, c.tag, r.Caption, c.want)
+		}
+	}
+}
+
 func TestCharacterCounting(t *testing.T) {
 	// Thai combining vowels/tone marks are not separate graphemes.
 	if n := Graphemes("ที่นี่"); n != 2 { // ที่ + นี่ (6 code points)
