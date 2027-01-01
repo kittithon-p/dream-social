@@ -138,3 +138,44 @@ func TestExchangeListsLocationsRefreshAndDelete(t *testing.T) {
 		t.Fatal(err)
 	}
 }
+
+// A profile with more posts than are read: the lost post may be among those not seen, so only a person who chose to
+// send again gets a second create.
+func TestPublishDoesNotRepeatWhenTheLookupIsIncomplete(t *testing.T) {
+	s, p := setup(t)
+	s.On("GET", posts, pt.Reply(200, map[string]any{"nextPageToken": "more"}))
+	s.On("POST", posts, pt.Reply(200, post("LIVE")))
+	s.On("GET", "/v4/"+name, pt.Reply(200, post("LIVE")))
+	sent := time.Now().Add(-time.Minute).UTC().Format(time.RFC3339Nano)
+	r := req(nil)
+	r.PriorState = map[string]any{"create_sent_at": sent}
+	_, err := p.Publish(context.Background(), cred(), r)
+	pt.Equal(t, "creates", s.Count("POST", posts), 0)
+	pt.Equal(t, "code", pt.KindError(t, err, social.Unknown).Code, social.CodeResendNeedsConfirmation)
+
+	r.PriorState = map[string]any{"create_sent_at": sent, "resend_for": sent}
+	if _, err := p.Publish(context.Background(), cred(), r); err != nil {
+		t.Fatal(err)
+	}
+	pt.Equal(t, "creates after a person chose to send", s.Count("POST", posts), 1)
+}
+
+// A 429 proves that nothing was sent, so the permission a person gave to send again is still unused.
+func TestPermissionToResendSurvivesARateLimit(t *testing.T) {
+	s, p := setup(t)
+	s.On("GET", posts, pt.Reply(200, map[string]any{"nextPageToken": "more"}))
+	s.On("GET", "/v4/"+name, pt.Reply(200, post("LIVE")))
+	s.On("POST", posts, pt.Seq(pt.Reply(429, map[string]any{}), pt.Reply(200, post("LIVE"))))
+	sent := time.Now().Add(-time.Minute).UTC().Format(time.RFC3339Nano)
+	cp := &pt.Checkpoints{}
+	r := req(nil)
+	r.Checkpoint = cp.Func()
+	r.PriorState = map[string]any{"create_sent_at": sent, "resend_for": sent}
+	_, err := p.Publish(context.Background(), cred(), r)
+	pt.Kind(t, err, social.RateLimited)
+	r.PriorState = cp.Last() // what the engine's next attempt reads
+	if _, err := p.Publish(context.Background(), cred(), r); err != nil {
+		t.Fatal(err)
+	}
+	pt.Equal(t, "creates", s.Count("POST", posts), 2)
+}

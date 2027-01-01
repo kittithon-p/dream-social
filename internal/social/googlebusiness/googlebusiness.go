@@ -258,14 +258,25 @@ func (p *Provider) Publish(ctx context.Context, cred social.Credential, req soci
 	name := c.st.Str("post_name")
 	if sent, ok := c.st.CreateSent(); ok && name == "" {
 		post, found, err := c.find(ctx, sent)
-		if err != nil && social.AsError(err).Code != "list_truncated" {
+		truncated := err != nil && social.AsError(err).Code == "list_truncated"
+		if err != nil && !truncated {
 			return social.PublishResult{}, adapterkit.LookupError(err)
 		}
-		if found {
+		switch {
+		case found:
 			name = post.Name
 			if err := c.st.Save(ctx, map[string]any{"post_name": name}); err != nil {
 				return social.PublishResult{}, err
 			}
+		case c.st.ResendRequested():
+			// A person chose to send again: from here on this is a first request, so a refusal that proves nothing was
+			// sent (429) does not ask them a second time.
+			if err := c.st.ForgetCreate(ctx); err != nil {
+				return social.PublishResult{}, err
+			}
+		case truncated:
+			// It may be online among the posts that were not read: sending could post twice.
+			return social.PublishResult{}, adapterkit.Unknown(social.CodeResendNeedsConfirmation, "the profile has more posts than were searched for the earlier attempt")
 		}
 	}
 	if name == "" {
