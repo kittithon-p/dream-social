@@ -49,7 +49,7 @@ func (s *Service) fetchPage(ctx context.Context, rawURL string) (Incoming, error
 	final := *res.FinalURL
 	final.Fragment = ""
 	meta := safehttp.ParseOpenGraph(res.Body, &final)
-	return Incoming{URL: final.String(), Title: meta.Title, Excerpt: meta.Description, ImageURL: meta.ImageURL, Body: htmlText(string(res.Body)),
+	return Incoming{URL: final.String(), Title: meta.Title, Excerpt: meta.Description, ImageURL: meta.ImageURL, Body: plainText(string(res.Body), true),
 		Status: "published"}, nil
 }
 

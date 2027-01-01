@@ -253,8 +253,11 @@ func (s *Service) fetchWordPress(ctx context.Context, intg store.Integration, id
 	return in, nil
 }
 
-// htmlText reduces HTML to plain text, one line per block element.
-func htmlText(s string) string {
+// htmlText reduces the HTML of an article body to plain text, one line per block element.
+func htmlText(s string) string { return plainText(s, false) }
+
+// plainText also leaves out, for a whole web page, what stands around the article: its header, side column and footer.
+func plainText(s string, page bool) string {
 	z := html.NewTokenizer(strings.NewReader(s))
 	var b strings.Builder
 	skip := 0
@@ -270,14 +273,20 @@ func htmlText(s string) string {
 			}
 		case html.StartTagToken, html.EndTagToken, html.SelfClosingTagToken:
 			name, _ := z.TagName()
-			switch string(name) {
-			case "script", "style", "nav", "noscript", "title", "header", "footer", "aside":
+			tag := string(name)
+			if page && (tag == "header" || tag == "footer" || tag == "aside") {
+				tag = "nav"
+			}
+			switch tag {
+			case "script", "style", "nav", "noscript", "title":
 				if tt == html.StartTagToken {
 					skip++
 				} else if tt == html.EndTagToken && skip > 0 {
 					skip--
 				}
 			case "p", "br", "div", "li", "h1", "h2", "h3", "h4", "tr":
+				b.WriteByte('\n')
+			case "header", "footer", "aside":
 				b.WriteByte('\n')
 			}
 		}
