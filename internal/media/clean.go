@@ -203,19 +203,17 @@ func turn(src image.Image, o int) image.Image {
 	return out
 }
 
-// encodeJPEG picks the best quality whose result is not larger than the file it replaces.
+// encodeJPEG picks the best quality whose result is not larger than the file it replaces. A picture that no good quality
+// gets that small stays larger, but goes on down until it is within maxBytes: every later read stops there.
 func encodeJPEG(img image.Image, was int, maxBytes int64) ([]byte, error) {
-	limit := was
-	if maxBytes > 0 && int64(limit) > maxBytes {
-		limit = int(maxBytes)
-	}
 	var out []byte
-	for _, q := range []int{96, 94, 92, 90, 87} {
+	for _, q := range []int{96, 94, 92, 90, 87, 80, 70, 60, 50, 40} {
 		var buf bytes.Buffer
 		if err := jpeg.Encode(&buf, img, &jpeg.Options{Quality: q}); err != nil {
 			return nil, err
 		}
-		if out = buf.Bytes(); len(out) <= limit {
+		out = buf.Bytes()
+		if (maxBytes <= 0 || int64(len(out)) <= maxBytes) && (len(out) <= was || q <= 87) {
 			break
 		}
 	}
@@ -353,7 +351,7 @@ func cleanJPEG(data []byte, maxBytes int64, mayTurn bool) (cleanedImage, error) 
 		// Go would write it as RGB and lose the print colours.
 		return keepTag(false), nil
 	}
-	out, err := encodeJPEG(turn(img, o), len(data), maxBytes)
+	out, err := encodeJPEG(turn(img, o), len(data), maxBytes-int64(len(join(profile))))
 	if err != nil {
 		return cleanedImage{}, err
 	}
@@ -537,7 +535,7 @@ func cleanWebP(data []byte, maxBytes int64, mayTurn bool) (cleanedImage, error) 
 		}
 		return cleanedImage{data: out, mime: "image/png", turned: true}, nil
 	}
-	out, err := encodeJPEG(turned, int(maxBytes), maxBytes)
+	out, err := encodeJPEG(turned, int(maxBytes), maxBytes-int64(len(profile)))
 	if err != nil {
 		return cleanedImage{}, err
 	}

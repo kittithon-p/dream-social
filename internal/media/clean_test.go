@@ -378,3 +378,31 @@ func TestCleanStaysWithinMemory(t *testing.T) {
 		t.Fatal("markers", mb, "MB")
 	}
 }
+
+// A turned picture is encoded again. It may come out larger than the upload, but never larger than a picture may be:
+// every later read stops at that size.
+func TestATurnedPictureStaysWithinTheSizeLimit(t *testing.T) {
+	noise := image.NewRGBA(image.Rect(0, 0, 400, 300))
+	r := uint32(1)
+	for i := range noise.Pix {
+		r = r*1664525 + 1013904223
+		noise.Pix[i] = byte(r >> 24)
+	}
+	var buf bytes.Buffer
+	if err := jpeg.Encode(&buf, noise, &jpeg.Options{Quality: 60}); err != nil {
+		t.Fatal(err)
+	}
+	plain := buf.Bytes()
+	data := slices.Concat(plain[:2], jpegSegment(0xE1, append([]byte("Exif\x00\x00"), exifBlock(6)...)), jpegSegment(0xE2, profile), plain[2:])
+	limit := int64(len(data)) * 11 / 10
+	out, err := cleanImage(data, "image/jpeg", limit, true)
+	if err != nil {
+		t.Fatal(err)
+	}
+	if !out.turned || int64(len(out.data)) > limit {
+		t.Fatalf("turned %v, %d bytes, want at most %d", out.turned, len(out.data), limit)
+	}
+	if b := pixels(t, out.data).Bounds(); b.Dx() != 300 || b.Dy() != 400 {
+		t.Fatal("not turned", b)
+	}
+}
