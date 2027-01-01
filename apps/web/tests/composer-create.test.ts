@@ -46,4 +46,42 @@ describe('the first save of a new post', () => {
     await expect(createOnce(held, { body: 'b', snapshot: 'b' }, refuse)).rejects.toThrow()
     expect(keys[0]).not.toBe(keys[1])
   })
+
+  /** Answers every try with `error` and reports the keys that were used. */
+  async function tries(error: ApiError, times: number[]) {
+    const held: { current: Unanswered<string, string> | null } = { current: null }
+    const keys: string[] = []
+    for (const at of times) {
+      const refuse = async (_body: string, key: string): Promise<string> => {
+        keys.push(key)
+        throw keys.length === 1 ? lost : error
+      }
+      await expect(createOnce(held, { body: 'a', snapshot: 'a' }, refuse, () => at)).rejects.toThrow()
+    }
+    return keys
+  }
+
+  const answer = (status: number, code: string) => new ApiError({ status, code, message: code })
+
+  it('drops the key on a refusal the server keeps under it', async () => {
+    const keys = await tries(answer(403, 'forbidden'), [0, 1000, 2000])
+    expect(keys[1]).toBe(keys[0])
+    expect(keys[2]).not.toBe(keys[0])
+  })
+
+  it.each([
+    [403, 'csrf_failed'],
+    [403, 'origin_mismatch'],
+    [401, 'unauthenticated'],
+    [429, 'rate_limited'],
+  ])('keeps the key after %i %s, which is answered before the key is looked at', async (status, code) => {
+    const keys = await tries(answer(status, code), [0, 1000, 600_000])
+    expect(new Set(keys).size).toBe(1)
+  })
+
+  it('waits two minutes for a request that is still being processed, then gives its key up', async () => {
+    const keys = await tries(answer(409, 'idempotency_in_progress'), [0, 60_000, 121_000, 122_000])
+    expect(keys.slice(0, 3)).toEqual([keys[0], keys[0], keys[0]])
+    expect(keys[3]).not.toBe(keys[0])
+  })
 })

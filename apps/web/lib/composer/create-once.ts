@@ -5,12 +5,20 @@ export interface Unanswered<B, S> {
   key: string
   body: B
   snapshot: S
+  sentAt: number
 }
 
-/** Whether a failed create may still have made the draft. A refusal of the session or of the rate says nothing about an earlier try. */
-function mayHaveBeenMade(error: unknown): boolean {
+/** How long a request may take to finish. A key still taken after that belongs to one that was cut off, and stays taken for a day. */
+const IN_PROGRESS_LIMIT_MS = 2 * 60_000
+
+/**
+ * Whether the same key is worth another try after this failure. The server keeps a refusal under the key and repeats it,
+ * except one it answers before it looks at the key: of the session, of the request's origin or of the rate.
+ */
+function keepKey(error: unknown, age: number): boolean {
   if (!isApiError(error) || error.status < 400 || error.status >= 500) return true
-  return [401, 403, 429].includes(error.status) || error.code === 'idempotency_in_progress'
+  if (error.code === 'idempotency_in_progress') return age <= IN_PROGRESS_LIMIT_MS
+  return error.status === 401 || error.status === 429 || error.code === 'csrf_failed' || error.code === 'origin_mismatch'
 }
 
 /**
@@ -21,13 +29,14 @@ export async function createOnce<B, S, R>(
   held: { current: Unanswered<B, S> | null },
   next: { body: B; snapshot: S },
   create: (body: B, key: string) => Promise<R>,
+  now: () => number = Date.now,
 ): Promise<{ result: R; sent: S }> {
-  const first = held.current ?? { key: newIdempotencyKey(), ...next }
+  const first = held.current ?? { key: newIdempotencyKey(), sentAt: now(), ...next }
   held.current = first
   try {
     return { result: await create(first.body, first.key), sent: first.snapshot }
   } catch (error) {
-    if (!mayHaveBeenMade(error)) held.current = null
+    if (!keepKey(error, now() - first.sentAt)) held.current = null
     throw error
   }
 }
