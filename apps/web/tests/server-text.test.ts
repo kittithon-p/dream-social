@@ -16,6 +16,15 @@ describe('server codes', () => {
     expect(violationText({ code: 'min_interval' }, enDict)).toBe('min_interval')
   })
 
+  // The other copy may be planned for later, so the sentence must not claim it was posted in the past.
+  it('words a repeat as posted or planned on either side of the time', () => {
+    const text = violationText({ code: 'duplicate_content', params: { days: 30 } }, enDict)
+    expect(text).toContain('30 days')
+    expect(text).toContain('posted or planned')
+    expect(text).toContain('before or after')
+    expect(enDict.series.reasons.duplicate_content).toContain('posted or planned')
+  })
+
   it('explains capability issues per platform and falls back to the message', () => {
     const text = issueText({ code: 'capability_not_supported', params: { platform: 'instagram', capability: 'text' } }, enDict)
     expect(text).toBe(enDict.capabilityReasons['instagram.text'])
