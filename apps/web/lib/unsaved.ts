@@ -113,9 +113,10 @@ export function setAsker(next: typeof asker): () => void {
 /**
  * Runs a step that may lose something, after asking. A step `inPlace`, such as another workspace, loads no other page:
  * a form can still be there after it, so questions do not pause for it. With `keepsUser` the forms of the person stay.
+ * `ofUserOnly` asks about those alone, when the rest was agreed to before.
  */
-export function beforeLeaving(go: () => void, { inPlace = false, keepsUser = false } = {}): void {
-  const loss = lossOf((form) => !(keepsUser && form.ofUser))
+export function beforeLeaving(go: () => void, { inPlace = false, keepsUser = false, ofUserOnly = false } = {}): void {
+  const loss = lossOf((form) => (ofUserOnly ? form.ofUser === true : !(keepsUser && form.ofUser)))
   if (asker && loss) asker(inPlace ? go : () => leave(go), loss)
   else {
     if (!inPlace) depart()

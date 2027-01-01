@@ -8,7 +8,7 @@ import { loadBranding } from '@/lib/branding/server'
 import { localeInfo } from '@/lib/i18n'
 import { loadDictionary } from '@/lib/i18n/load'
 import { requestLocale } from '@/lib/server-locale'
-import { handOver, requestClient, signedIn } from '@/lib/server/scope'
+import { handOver, isDocumentRequest, requestClient, signedIn } from '@/lib/server/scope'
 
 import { plexMono, plexSans, plexThai } from './fonts'
 import './globals.css'
@@ -38,7 +38,8 @@ export default async function RootLayout({ children }: Readonly<{ children: Reac
   const dict = await loadDictionary(locale, branding.name)
   const colors = brandStyle(branding)
   // Who is signed in is known to every component from the first drawing on, as the language above already depends on it.
-  const session = (await signedIn()).me ? handOver(requestClient(), [queryKeys.me]) : undefined
+  // Only a page that is being loaded needs it: afterwards the browser has it.
+  const session = (await isDocumentRequest()) && (await signedIn()).me ? handOver(requestClient(), [queryKeys.me]) : undefined
   // Set by proxy.ts; inline scripts without it are refused by the Content-Security-Policy.
   const nonce = (await headers()).get('x-nonce') ?? undefined
   return (

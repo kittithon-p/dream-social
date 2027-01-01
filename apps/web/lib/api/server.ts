@@ -1,11 +1,17 @@
 import 'server-only'
 import { headers } from 'next/headers'
+import { cache } from 'react'
 
 import { setTransport, type Transport } from './client'
 
-/** Longer than this and the page is sent without the answer; the browser then asks for it as it always did. */
-export const SERVER_READ_TIMEOUT_MS = 3000
+/**
+ * All reads for one page together, counted from its first one. What has not answered by then is left out of the page,
+ * and the browser asks for it as it always did.
+ */
+export const SERVER_READ_LIMIT_MS = 3000
 export const SESSION_COOKIE = 'ds_session'
+
+const pageDeadline = cache(() => AbortSignal.timeout(SERVER_READ_LIMIT_MS))
 
 /** The visitor's session cookie as it arrived, and no other: the server only reads. */
 function sessionCookie(header: string | null): string | null {
@@ -37,7 +43,7 @@ export const serverTransport: Transport = async (url, init) => {
     headers: outgoing,
     cache: 'no-store',
     redirect: 'error',
-    signal: AbortSignal.timeout(SERVER_READ_TIMEOUT_MS),
+    signal: pageDeadline(),
   })
 }
 

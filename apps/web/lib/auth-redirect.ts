@@ -1,3 +1,4 @@
+import { clearPrefill } from '@/lib/pages/prefill'
 import { safePath } from '@/lib/safe-path'
 import { releaseUnsaved } from '@/lib/unsaved'
 
@@ -42,6 +43,40 @@ export function hardNavigate(path: string): void {
   if (typeof window === 'undefined') return
   releaseUnsaved()
   window.location.assign(path)
+}
+
+/**
+ * Another person has this tab now. Only a new document leaves nothing of the one before: not in the answers of the API,
+ * the pages the router has fetched, the stores, or a tab that is kept hidden.
+ */
+export function newDocument(): void {
+  if (typeof window === 'undefined') return
+  releaseUnsaved()
+  window.location.reload()
+}
+
+/**
+ * After a sign-in: the first screen of that person, as a new document in place of this one. It never resolves, so the
+ * button stays locked until the page is gone.
+ */
+export function enterSignedIn(path: string): Promise<never> {
+  releaseUnsaved()
+  clearPrefill()
+  window.location.replace(path)
+  return new Promise<never>(() => {})
+}
+
+let appShown = false
+export function markAppShown(): void {
+  appShown = true
+}
+
+/**
+ * For the sign-in pages. The server's redirect of a refresh, or of a click after the session cookie went, reaches them
+ * inside the document of the app, with everything that was loaded there.
+ */
+export function reloadAfterApp(): void {
+  if (appShown) newDocument()
 }
 
 /** 401 codes that mean the session is gone (as opposed to wrong credentials or codes). */

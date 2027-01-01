@@ -22,6 +22,7 @@ import {
 import { queryKeys } from './query-keys'
 import { takeOver } from './query-state'
 import type { Me } from './schemas'
+import { newDocument } from '@/lib/auth-redirect'
 import { announceSession } from '@/lib/session-signal'
 
 /** Every reader of the signed-in person uses this one, because a refetch runs the function of whichever came last. */
@@ -30,7 +31,10 @@ export async function fetchMe({ client }: { client: QueryClient }): Promise<Me> 
   const me = await api.me.get()
   announceSession(me.user.id)
   // Somebody else signed in from another tab: what was loaded for the first person goes.
-  if (before && before.user.id !== me.user.id) client.removeQueries({ predicate: (query) => query.queryKey.length !== 1 || query.queryKey[0] !== 'me' })
+  if (before && before.user.id !== me.user.id) {
+    client.removeQueries({ predicate: (query) => query.queryKey.length !== 1 || query.queryKey[0] !== 'me' })
+    newDocument()
+  }
   return me
 }
 

@@ -6,7 +6,7 @@ import { AppShell } from '@/components/app/app-shell'
 import { ChoicesProvider } from '@/components/app/choices'
 import { billingQuery, brandsQuery, notificationsQuery, planQuery, workspaceQuery } from '@/lib/api/queries'
 import { loginUrl, SESSION_LOST_CODES } from '@/lib/auth-redirect'
-import { handOver, requestChoices, requestScope, signedIn } from '@/lib/server/scope'
+import { handOver, loadFrame, requestChoices, requestScope, signedIn } from '@/lib/server/scope'
 
 export default async function AppLayout({ children }: Readonly<{ children: React.ReactNode }>) {
   const { error } = await signedIn()
@@ -14,7 +14,7 @@ export default async function AppLayout({ children }: Readonly<{ children: React
   if (error && error.status === 401 && SESSION_LOST_CODES.includes(error.code)) {
     redirect(loginUrl((await headers()).get('x-ds-path') ?? '/', error.code === 'session_expired' ? 'expired' : undefined))
   }
-  const [choices, scope] = await Promise.all([requestChoices(), requestScope()])
+  const [choices, scope] = await Promise.all([requestChoices(), requestScope(), loadFrame()])
   // Everything the frame asks for; a key left out here is drawn as loading on the server.
   const frame = scope
     ? handOver(scope.client, [workspaceQuery, brandsQuery, notificationsQuery, planQuery, billingQuery].map((query) => query(scope.workspaceId).queryKey))

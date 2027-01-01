@@ -1,7 +1,7 @@
 'use client'
 
 import { zodResolver } from '@hookform/resolvers/zod'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQuery } from '@tanstack/react-query'
 import { MailX } from 'lucide-react'
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
@@ -22,7 +22,7 @@ import { api } from '@/lib/api/endpoints'
 import { queryKeys } from '@/lib/api/query-keys'
 import { unreadable } from '@/lib/api/query-state'
 import type { InvitationLookup } from '@/lib/api/schemas'
-import { loginUrl, sameEmail } from '@/lib/auth-redirect'
+import { enterSignedIn, loginUrl, sameEmail } from '@/lib/auth-redirect'
 import { formatDateTime } from '@/lib/datetime'
 import { applyFieldErrors, errorMessage } from '@/lib/errors'
 import { createInviteExistingSchema, createInviteNewUserSchema } from '@/lib/forms/schemas'
@@ -79,7 +79,6 @@ function InviteProblem({ message }: { message: string }) {
 function useAccept(token: string, onFieldError: (error: unknown) => boolean) {
   const { dict, locale } = useI18n()
   const router = useRouter()
-  const queryClient = useQueryClient()
   const setWorkspace = useWorkspaceStore((state) => state.setWorkspace)
   const [formError, setFormError] = useState<string | null>(null)
   const mutation = useMutation({
@@ -96,8 +95,7 @@ function useAccept(token: string, onFieldError: (error: unknown) => boolean) {
       }
       // A new account (it sent a display name) keeps the language it was set up in.
       if ('display_name' in body && body.display_name) await api.me.update({ locale }).catch(() => undefined)
-      await queryClient.invalidateQueries({ queryKey: queryKeys.me })
-      router.replace('/dashboard')
+      await enterSignedIn('/dashboard')
     },
     onError: (error) => {
       if (isApiError(error) && error.code === 'sign_in_required') {
