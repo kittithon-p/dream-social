@@ -128,6 +128,64 @@ func TestValidateDuplicateAndPause(t *testing.T) {
 	}
 }
 
+// "Same content again after N days" is about the time between the two copies going out, in either direction. When the
+// other row was last written says nothing about that.
+func TestDuplicateWindowIsBetweenThePublishTimes(t *testing.T) {
+	pool := testdb.New(t)
+	ctx := context.Background()
+	f := pubtest.New(t, pool)
+	b := f.Brand(t, "SunnyBooks", "")
+	svc := scheduling.NewService() // the default window: 30 days
+	now := time.Now()
+	day := 24 * time.Hour
+	for name, c := range map[string]struct {
+		status      string
+		other, new  time.Duration // publish times, from now
+		lastWritten time.Duration // how long ago the other row was changed
+		wantRefused bool
+	}{
+		"one day apart, planned long ago": {status: "SCHEDULED", other: day, new: 2 * day, lastWritten: 33 * day, wantRefused: true},
+		"planned 58 days after this one":  {status: "SCHEDULED", other: 60 * day, new: 2 * day},
+		"published 35 days before":        {status: "PUBLISHED", other: -25 * day, new: 10 * day, lastWritten: 25 * day},
+		"published 5 days before":         {status: "PUBLISHED", other: -3 * day, new: 2 * day, lastWritten: 3 * day, wantRefused: true},
+		"planned 5 days after":            {status: "SCHEDULED", other: 7 * day, new: 2 * day, wantRefused: true},
+	} {
+		t.Run(name, func(t *testing.T) {
+			acct := f.Account(t, b, "mock", "")
+			otherAt := now.Add(c.other)
+			old := f.Post(t, pubtest.PostSpec{Brand: b, Accounts: []store.SocialAccount{acct}, Caption: name, TargetStatus: "SCHEDULED", ScheduledAt: &otherAt})
+			tx, err := pool.Begin(ctx)
+			if err != nil {
+				t.Fatal(err)
+			}
+			defer func() { _ = tx.Rollback(ctx) }()
+			// The trigger stamps updated_at on every write, so it is off while the row gets its history.
+			if _, err := tx.Exec(ctx, "ALTER TABLE post_targets DISABLE TRIGGER USER"); err != nil {
+				t.Fatal(err)
+			}
+			if _, err := tx.Exec(ctx, `UPDATE post_targets SET updated_at = $1, status = $2,
+					published_at = CASE WHEN $2 = 'PUBLISHED' THEN scheduled_at END, external_post_id = CASE WHEN $2 = 'PUBLISHED' THEN 'x1' END
+				WHERE id = $3`, now.Add(-c.lastWritten), c.status, old.Targets[0].ID); err != nil {
+				t.Fatal(err)
+			}
+			if _, err := tx.Exec(ctx, "ALTER TABLE post_targets ENABLE TRIGGER USER"); err != nil {
+				t.Fatal(err)
+			}
+			if err := tx.Commit(ctx); err != nil {
+				t.Fatal(err)
+			}
+			copyOf := f.Post(t, pubtest.PostSpec{Brand: b, Accounts: []store.SocialAccount{acct}, Caption: name})
+			vs, err := svc.Validate(ctx, f.Q, target(copyOf, 0), now.Add(c.new))
+			if err != nil {
+				t.Fatal(err)
+			}
+			if want := map[bool]string{true: scheduling.CodeDuplicateContent}[c.wantRefused]; scheduling.Codes(vs) != want {
+				t.Errorf("violations %q, want %q", scheduling.Codes(vs), want)
+			}
+		})
+	}
+}
+
 // Two transactions reserving the next slot for the same account at the same time must get different slots: the
 // per-account advisory lock serialises them and the second sees the first's committed target.
 func TestConcurrentReservationGetsDistinctSlots(t *testing.T) {

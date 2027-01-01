@@ -1329,7 +1329,10 @@ func (q *Queries) NextVersionNo(ctx context.Context, postID uuid.UUID) (int32, e
 const recentPublishedHashes = `-- name: RecentPublishedHashes :many
 SELECT v.content_hash, t.social_account_id, t.post_id FROM post_targets t JOIN post_versions v ON v.id = t.post_version_id
 WHERE t.social_account_id = ANY($1::uuid[]) AND t.post_id <> $2
-  AND t.status IN ('SCHEDULED', 'QUEUED', 'PROCESSING', 'PUBLISHED', 'UNKNOWN') AND t.updated_at > $3
+  AND t.status IN ('SCHEDULED', 'QUEUED', 'PROCESSING', 'PUBLISHED', 'UNKNOWN')
+  -- The window lies between the times the two copies go out, before or after; when a row was last written says nothing.
+  AND COALESCE(t.published_at, t.scheduled_at, t.updated_at) > $3::timestamptz
+  AND COALESCE(t.published_at, t.scheduled_at, t.updated_at) < $4::timestamptz
   -- The posts of one series, its source included, repeat on purpose.
   AND NOT EXISTS (SELECT 1 FROM post_occurrences me JOIN post_series s ON s.id = me.series_id
     WHERE me.post_id = $2
@@ -1339,7 +1342,8 @@ WHERE t.social_account_id = ANY($1::uuid[]) AND t.post_id <> $2
 type RecentPublishedHashesParams struct {
 	AccountIds    []uuid.UUID `json:"account_ids"`
 	ExcludePostID uuid.UUID   `json:"exclude_post_id"`
-	Since         time.Time   `json:"since"`
+	FromAt        time.Time   `json:"from_at"`
+	ToAt          time.Time   `json:"to_at"`
 }
 
 type RecentPublishedHashesRow struct {
@@ -1349,7 +1353,12 @@ type RecentPublishedHashesRow struct {
 }
 
 func (q *Queries) RecentPublishedHashes(ctx context.Context, arg RecentPublishedHashesParams) ([]RecentPublishedHashesRow, error) {
-	rows, err := q.db.Query(ctx, recentPublishedHashes, arg.AccountIds, arg.ExcludePostID, arg.Since)
+	rows, err := q.db.Query(ctx, recentPublishedHashes,
+		arg.AccountIds,
+		arg.ExcludePostID,
+		arg.FromAt,
+		arg.ToAt,
+	)
 	if err != nil {
 		return nil, err
 	}

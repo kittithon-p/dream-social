@@ -127,11 +127,13 @@ func (s *Service) existing(ctx context.Context, q *store.Queries, t Target, from
 	return out, nil
 }
 
-func (s *Service) duplicate(ctx context.Context, q *store.Queries, r Rules, t Target, now time.Time) (bool, error) {
+// duplicate tells whether the account has the same content within the window around at, the time t would go out.
+func (s *Service) duplicate(ctx context.Context, q *store.Queries, r Rules, t Target, at time.Time) (bool, error) {
 	if len(t.ContentHash) == 0 || r.DuplicateWindow <= 0 {
 		return false, nil
 	}
-	rows, err := q.RecentPublishedHashes(ctx, store.RecentPublishedHashesParams{AccountIds: []uuid.UUID{t.AccountID}, ExcludePostID: t.PostID, Since: now.Add(-r.DuplicateWindow)})
+	rows, err := q.RecentPublishedHashes(ctx, store.RecentPublishedHashesParams{AccountIds: []uuid.UUID{t.AccountID}, ExcludePostID: t.PostID,
+		FromAt: at.Add(-r.DuplicateWindow), ToAt: at.Add(r.DuplicateWindow)})
 	if err != nil {
 		return false, err
 	}
@@ -186,7 +188,7 @@ func (s *Service) validate(ctx context.Context, q *store.Queries, t Target, at t
 	if err != nil {
 		return nil, err
 	}
-	dup, err := s.duplicate(ctx, q, r, t, now)
+	dup, err := s.duplicate(ctx, q, r, t, at)
 	if err != nil {
 		return nil, err
 	}

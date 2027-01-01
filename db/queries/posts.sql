@@ -114,7 +114,10 @@ ORDER BY COALESCE(t.published_at, t.scheduled_at);
 -- name: RecentPublishedHashes :many
 SELECT v.content_hash, t.social_account_id, t.post_id FROM post_targets t JOIN post_versions v ON v.id = t.post_version_id
 WHERE t.social_account_id = ANY(@account_ids::uuid[]) AND t.post_id <> @exclude_post_id
-  AND t.status IN ('SCHEDULED', 'QUEUED', 'PROCESSING', 'PUBLISHED', 'UNKNOWN') AND t.updated_at > @since
+  AND t.status IN ('SCHEDULED', 'QUEUED', 'PROCESSING', 'PUBLISHED', 'UNKNOWN')
+  -- The window lies between the times the two copies go out, before or after; when a row was last written says nothing.
+  AND COALESCE(t.published_at, t.scheduled_at, t.updated_at) > @from_at::timestamptz
+  AND COALESCE(t.published_at, t.scheduled_at, t.updated_at) < @to_at::timestamptz
   -- The posts of one series, its source included, repeat on purpose.
   AND NOT EXISTS (SELECT 1 FROM post_occurrences me JOIN post_series s ON s.id = me.series_id
     WHERE me.post_id = @exclude_post_id

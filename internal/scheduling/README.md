@@ -16,7 +16,7 @@
 | `min_interval` | ห่างจากโพสต์อื่นของบัญชีอย่างน้อย `min_interval_minutes` (120) ทั้งก่อนและหลัง (ห่างเท่ากับพอดียอมได้) |
 | `daily_limit` | `daily_post_limit` ต่อวันตามปฏิทินของ timezone ของกฎ (0 = ไม่จำกัด) |
 | `reels_lead_time` | reel/short ต้องตั้งเวลาล่วงหน้าอย่างน้อย `reels_min_lead_minutes` (45) (ไม่ใช้กับ Publish now) |
-| `duplicate_content` | `content_hash` เดียวกันบนบัญชีเดียวกันภายใน `duplicate_window_days` |
+| `duplicate_content` | `content_hash` เดียวกันบนบัญชีเดียวกัน ที่เวลาเผยแพร่ (หรือเวลาที่ตั้งไว้) ห่างจากเวลาของโพสต์นี้ไม่ถึง `duplicate_window_days` ทั้งก่อนและหลัง |
 | `content_expired` | `posts.expires_at` < เวลาเผยแพร่ (เมื่อ `block_expired_content`) |
 | `blackout` | `[{"weekday":[0..6],"from":"HH:MM","to":"HH:MM"}]` (0 = อาทิตย์, ช่วงข้ามคืนได้ เช่น 22:00–07:00 ของวันศุกร์บล็อกถึง 07:00 วันเสาร์, `from == to` = ทั้งวัน, ไม่ระบุ weekday = ทุกวัน) |
 | `holiday` | วันที่ใน `holidays` ตาม timezone ของกฎ |
