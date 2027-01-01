@@ -415,7 +415,7 @@ paths:
       x-session-only: true
       requestBody: {required: true, content: {application/json: {schema: {$ref: '#/components/schemas/RoleInput'}}}}
       responses: {'200': {description: Updated, content: {application/json: {schema: {type: object, properties: {data: {allOf: [{$ref: '#/components/schemas/Role'}, {type: object, properties: {cancelled_invitations: {type: integer, minimum: 1}}}]}}}}}}, '403': {$ref: '#/components/responses/Forbidden'}}
-    delete: {tags: [team], operationId: deleteRole, x-permission: roles.manage, x-session-only: true, responses: {'204': {description: Deleted}, '409': {$ref: '#/components/responses/Conflict'}}}
+    delete: {tags: [team], operationId: deleteRole, description: 'Refused with role_in_use while a member has the role or an invitation that can still be accepted gives it.', x-permission: roles.manage, x-session-only: true, responses: {'204': {description: Deleted}, '409': {$ref: '#/components/responses/Conflict'}}}
   /api/v1/workspaces/{workspaceID}/api-keys:
     parameters: [{$ref: '#/components/parameters/WorkspaceID'}]
     get: {tags: [api-keys], operationId: listAPIKeys, x-permission: api_keys.manage, x-session-only: true, responses: {'200': {description: 'Keys (no secrets)', content: {application/json: {schema: {type: object, properties: {data: {type: array, items: {$ref: '#/components/schemas/APIKey'}}}}}}}}}

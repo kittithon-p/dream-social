@@ -58,6 +58,15 @@ SELECT role_id FROM workspace_members WHERE workspace_id = @workspace_id AND use
 -- name: LockRolesShared :exec
 SELECT id FROM roles WHERE id = ANY(@role_ids::uuid[]) ORDER BY id FOR SHARE;
 
+-- LockRole holds a role that is about to be deleted: an invitation that gives it at the same moment either commits first and
+-- is counted, or waits and does not find the role any more.
+-- name: LockRole :exec
+SELECT id FROM roles WHERE id = @id FOR UPDATE;
+
+-- CountRoleInvitations counts the invitations that somebody can still accept and that give the role.
+-- name: CountRoleInvitations :one
+SELECT count(*) FROM invitations WHERE role_id = @role_id AND accepted_at IS NULL AND revoked_at IS NULL AND expires_at > now();
+
 -- name: RemoveMember :execrows
 DELETE FROM workspace_members WHERE workspace_id = $1 AND id = $2;
 

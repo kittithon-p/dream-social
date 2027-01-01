@@ -187,6 +187,7 @@ Gap ที่พบระหว่างทำ traceability (ควรเพิ�
   1. **Given** Owner **When** สร้าง role `team_lead` ที่มี `members.manage` **Then** ได้ 201
   2. **Given** สมาชิก `team_lead` **When** เชิญผู้อื่นเป็น `admin` หรือพยายามลบ owner **Then** ได้ 403 `role_escalation`
   3. **Given** system role `viewer` **When** แก้ไขชื่อ **Then** ได้ 403 `system_role`
+  4. **Given** มีคำเชิญที่ยังรับได้ให้ custom role **When** ลบ role นั้น **Then** ได้ 409 `role_in_use` (คำเชิญที่รับแล้ว ถูกยกเลิก หรือหมดอายุไม่นับ และถูกลบไปพร้อม role) (`TestARoleAnOpenInvitationGivesCannotBeDeleted`)
 
 #### FR-AUTH-009 · API keys
 

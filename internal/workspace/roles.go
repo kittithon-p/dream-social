@@ -226,8 +226,15 @@ func (s *Service) handleDeleteRole(w http.ResponseWriter, r *http.Request) error
 	ctx := r.Context()
 	a := identity.AccessFrom(ctx)
 	return db.InTx(ctx, s.Pool, func(q *store.Queries) error {
+		// One at a time with changes of members, which give roles out.
+		if err := q.LockMemberChanges(ctx, a.WorkspaceID); err != nil {
+			return err
+		}
 		role, err := s.loadCustomRole(r, q, a)
 		if err != nil {
+			return err
+		}
+		if err := q.LockRole(ctx, role.ID); err != nil {
 			return err
 		}
 		if n, err := q.CountRoleMembers(ctx, role.ID); err != nil {
@@ -235,10 +242,13 @@ func (s *Service) handleDeleteRole(w http.ResponseWriter, r *http.Request) error
 		} else if n > 0 {
 			return httpx.Conflict("role_in_use", "reassign the members who use this role before deleting it")
 		}
+		// The database would delete the invitations with the role, and their links would stop working without a word.
+		if n, err := q.CountRoleInvitations(ctx, role.ID); err != nil {
+			return err
+		} else if n > 0 {
+			return httpx.Conflict("role_in_use", "revoke the open invitations that give this role before deleting it")
+		}
 		if _, err := q.DeleteRole(ctx, store.DeleteRoleParams{ID: role.ID, WorkspaceID: &a.WorkspaceID}); err != nil {
-			if db.IsForeignKeyViolation(err) {
-				return httpx.Conflict("role_in_use", "the role is still referenced by an open invitation")
-			}
 			return err
 		}
 		if err := audit.Record(ctx, q, r.UserAgent(), audit.Entry{WorkspaceID: &a.WorkspaceID, Action: "role.delete", TargetType: "role", TargetID: role.ID.String(), Metadata: map[string]any{"key": role.Key}}); err != nil {

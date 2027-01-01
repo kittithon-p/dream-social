@@ -84,6 +84,18 @@ func (q *Queries) CountOwners(ctx context.Context, workspaceID uuid.UUID) (int64
 	return count, err
 }
 
+const countRoleInvitations = `-- name: CountRoleInvitations :one
+SELECT count(*) FROM invitations WHERE role_id = $1 AND accepted_at IS NULL AND revoked_at IS NULL AND expires_at > now()
+`
+
+// CountRoleInvitations counts the invitations that somebody can still accept and that give the role.
+func (q *Queries) CountRoleInvitations(ctx context.Context, roleID uuid.UUID) (int64, error) {
+	row := q.db.QueryRow(ctx, countRoleInvitations, roleID)
+	var count int64
+	err := row.Scan(&count)
+	return count, err
+}
+
 const createInvitation = `-- name: CreateInvitation :one
 INSERT INTO invitations (workspace_id, email, role_id, all_brands, brand_ids, token_hash, invited_by, expires_at)
 VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING id, workspace_id, email, role_id, all_brands, brand_ids, token_hash, invited_by, expires_at, accepted_at, revoked_at, created_at
@@ -628,6 +640,17 @@ func (q *Queries) LockOpenInvitations(ctx context.Context, arg LockOpenInvitatio
 		return nil, err
 	}
 	return items, nil
+}
+
+const lockRole = `-- name: LockRole :exec
+SELECT id FROM roles WHERE id = $1 FOR UPDATE
+`
+
+// LockRole holds a role that is about to be deleted: an invitation that gives it at the same moment either commits first and
+// is counted, or waits and does not find the role any more.
+func (q *Queries) LockRole(ctx context.Context, id uuid.UUID) error {
+	_, err := q.db.Exec(ctx, lockRole, id)
+	return err
 }
 
 const lockRolesShared = `-- name: LockRolesShared :exec
