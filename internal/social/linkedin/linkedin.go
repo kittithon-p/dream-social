@@ -223,6 +223,13 @@ func (p *Provider) Publish(ctx context.Context, cred social.Credential, req soci
 			// It may be online where the lookup did not reach: sending could post twice.
 			return social.PublishResult{}, adapterkit.Unknown(social.CodeResendNeedsConfirmation, "the post list does not reach back to the earlier attempt")
 		}
+		if found == "" && c.st.ResendRequested() {
+			// A person chose to send again: from here on this is a first request, so a refusal that proves nothing was
+			// sent (429) does not ask them a second time.
+			if err := c.st.ForgetCreate(ctx); err != nil {
+				return social.PublishResult{}, err
+			}
+		}
 		id = found
 	}
 	if id == "" {

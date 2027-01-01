@@ -161,3 +161,23 @@ func TestPublishDoesNotRepeatWhenTheLookupIsIncomplete(t *testing.T) {
 	}
 	pt.Equal(t, "creates after a person chose to send", s.Count("POST", "/v5/pins"), 1)
 }
+
+// A 429 proves that nothing was sent, so the permission a person gave to send again is still unused.
+func TestPermissionToResendSurvivesARateLimit(t *testing.T) {
+	s, p := setup(t)
+	// A board with more pages than are read.
+	s.On("GET", "/v5/boards/b1/pins", pt.Reply(200, map[string]any{"items": []any{}, "bookmark": "more"}))
+	s.On("POST", "/v5/pins", pt.Seq(pt.Reply(429, map[string]any{}), pt.Reply(201, map[string]any{"id": "p1"})))
+	sent := time.Now().Add(-time.Minute).UTC().Format(time.RFC3339Nano)
+	cp := &pt.Checkpoints{}
+	r := req(nil, pt.Image("https://cdn.example/a.jpg"))
+	r.Checkpoint = cp.Func()
+	r.PriorState = map[string]any{"create_sent_at": sent, "resend_for": sent}
+	_, err := p.Publish(context.Background(), cred(), r)
+	pt.Kind(t, err, social.RateLimited)
+	r.PriorState = cp.Last() // what the engine's next attempt reads
+	if _, err := p.Publish(context.Background(), cred(), r); err != nil {
+		t.Fatal(err)
+	}
+	pt.Equal(t, "creates", s.Count("POST", "/v5/pins"), 2)
+}

@@ -267,3 +267,26 @@ func TestPublishDoesNotRepeatWhenTheLookupIsIncomplete(t *testing.T) {
 	}
 	pt.Equal(t, "creates after a person chose to send", s.Count("POST", "/2/tweets"), 1)
 }
+
+// A 429 proves that nothing was sent, so the permission a person gave to send again is still unused.
+func TestPermissionToResendSurvivesARateLimit(t *testing.T) {
+	s, p := setup(t)
+	items := make([]map[string]any, 10)
+	for i := range items {
+		items[i] = map[string]any{"id": "o", "text": "another post", "created_at": time.Now().UTC().Format(time.RFC3339)}
+	}
+	s.On("GET", "/2/users/"+uid+"/tweets", tweets(items...))
+	s.On("POST", "/2/tweets", pt.Seq(pt.Reply(429, map[string]any{}), pt.Reply(201, map[string]any{"data": map[string]any{"id": "t2"}})))
+	sent := time.Now().Add(-time.Minute).UTC().Format(time.RFC3339Nano)
+	cp := &pt.Checkpoints{}
+	r := req(social.FormatText, "hello tcas", nil)
+	r.Checkpoint = cp.Func()
+	r.PriorState = map[string]any{"create_sent_at": sent, "resend_for": sent}
+	_, err := p.Publish(context.Background(), cred(), r)
+	pt.Kind(t, err, social.RateLimited)
+	r.PriorState = cp.Last() // what the engine's next attempt reads
+	if _, err := p.Publish(context.Background(), cred(), r); err != nil {
+		t.Fatal(err)
+	}
+	pt.Equal(t, "creates", s.Count("POST", "/2/tweets"), 2)
+}
