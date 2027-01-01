@@ -176,3 +176,22 @@ func TestInvalidateLeavesANewerTokenAlone(t *testing.T) {
 		t.Fatalf("a newer token was expired: %v", err)
 	}
 }
+
+// Marking a rejected token as expired renews nothing, so the record of the renewals stays as it was.
+func TestInvalidateIsNotARenewal(t *testing.T) {
+	stub := &stubProvider{key: social.X}
+	e := newTokenEnv(t, refreshingStub{stub}, stub)
+	e.connect(social.Credential{AccessToken: "access-123456", RefreshToken: "refresh-123456", ExpiresAt: in(time.Hour)})
+	e.f.Exec(e.t, "UPDATE social_credentials SET refresh_failures = 2 WHERE social_account_id = $1", e.acct.ID)
+	if err := e.eng.Tokens().Invalidate(e.ctx, e.acct.ID, "access-123456"); err != nil {
+		t.Fatal(err)
+	}
+	c, err := e.creds.LoadCredential(e.ctx, e.q, e.acct.ID)
+	if err != nil || !c.NeedsRefresh(time.Now(), 0) || c.AccessToken != "access-123456" || c.RefreshToken != "refresh-123456" {
+		t.Fatalf("the rejected token was not only expired: %v", err)
+	}
+	row, err := e.q.GetSocialCredential(e.ctx, e.acct.ID)
+	if err != nil || row.RefreshFailures != 2 || row.LastRefreshedAt == nil || time.Since(*row.LastRefreshedAt) < 24*time.Hour {
+		t.Fatalf("failures = %d, last renewed %v, want 2 and two days ago: %v", row.RefreshFailures, row.LastRefreshedAt, err)
+	}
+}

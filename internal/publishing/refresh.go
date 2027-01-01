@@ -172,7 +172,7 @@ func (t *TokenRefresher) refreshLocked(ctx context.Context, q *store.Queries, ro
 func (t *TokenRefresher) Invalidate(ctx context.Context, accountID uuid.UUID, rejected string) error {
 	return pgx.BeginFunc(ctx, t.pool, func(tx pgx.Tx) error {
 		q := store.New(tx)
-		row, err := q.LockSocialCredential(ctx, accountID)
+		_, err := q.LockSocialCredential(ctx, accountID)
 		if errors.Is(err, pgx.ErrNoRows) {
 			return nil
 		}
@@ -183,8 +183,6 @@ func (t *TokenRefresher) Invalidate(ctx context.Context, accountID uuid.UUID, re
 		if err != nil || cred.AccessToken != rejected {
 			return err
 		}
-		now := t.now()
-		cred.ExpiresAt = &now
-		return t.creds.SaveCredential(ctx, q, row.WorkspaceID, accountID, row.AuthType, cred)
+		return q.ExpireSocialCredential(ctx, accountID)
 	})
 }

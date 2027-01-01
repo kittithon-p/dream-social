@@ -34,6 +34,10 @@ ON CONFLICT (social_account_id) DO UPDATE SET auth_type = EXCLUDED.auth_type, ac
   refresh_token_enc = EXCLUDED.refresh_token_enc, extra_enc = EXCLUDED.extra_enc, scopes = EXCLUDED.scopes, expires_at = EXCLUDED.expires_at,
   refresh_expires_at = EXCLUDED.refresh_expires_at, last_refreshed_at = now(), refresh_failures = 0, platform_app_id = EXCLUDED.platform_app_id;
 
+-- Marks a token the platform rejected as expired. Nothing was renewed, so the record of the renewals stays.
+-- name: ExpireSocialCredential :exec
+UPDATE social_credentials SET expires_at = now() WHERE social_account_id = @social_account_id;
+
 -- name: GetSocialCredential :one
 SELECT * FROM social_credentials WHERE social_account_id = $1;
 

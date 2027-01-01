@@ -112,6 +112,16 @@ func (q *Queries) CurrentFencingToken(ctx context.Context, socialAccountID uuid.
 	return fencing_token, err
 }
 
+const expireSocialCredential = `-- name: ExpireSocialCredential :exec
+UPDATE social_credentials SET expires_at = now() WHERE social_account_id = $1
+`
+
+// Marks a token the platform rejected as expired. Nothing was renewed, so the record of the renewals stays.
+func (q *Queries) ExpireSocialCredential(ctx context.Context, socialAccountID uuid.UUID) error {
+	_, err := q.db.Exec(ctx, expireSocialCredential, socialAccountID)
+	return err
+}
+
 const getSocialAccount = `-- name: GetSocialAccount :one
 SELECT id, workspace_id, brand_id, provider, external_account_id, instance_url, display_name, username, avatar_url, account_type, status, publish_mode, capability_flags, timezone, rate_limited_until, last_validated_at, last_error_code, connected_by, created_at, updated_at, deleted_at, next_health_check_at, health_failures, health_failed_at FROM social_accounts WHERE workspace_id = $1 AND id = $2 AND deleted_at IS NULL
 `
