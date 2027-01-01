@@ -42,7 +42,7 @@ import { ambiguousBrandNames } from '@/lib/pages/brands'
 import { useAnswered } from '@/lib/hooks/use-answered'
 import { useMediaQuery } from '@/lib/hooks/use-media-query'
 import { useSlow } from '@/lib/hooks/use-slow'
-import { CALENDAR_WIDE, calendarFirstRange } from '@/lib/pages/calendar-range'
+import { CALENDAR_NOT_DRAWN_ON_SERVER, CALENDAR_WIDE, calendarFirstRange } from '@/lib/pages/calendar-range'
 import { cn } from '@/lib/utils'
 
 const PLUGINS = [dayGridPlugin, timeGridPlugin, listPlugin, interactionPlugin, classicTheme]
@@ -308,8 +308,14 @@ function CalendarBoard() {
       {unreadable(query) ? <ErrorState error={query.error} onRetry={() => void query.refetch()} /> : null}
       <RuleViolationList violations={violations} message={violationMessage} accountNames={accountNames} />
 
-      {wide === false ? null : calendar(false, events, false)}
-      {wide === true ? null : calendar(true, wide === null ? drawn(weekItems) : events, wide === null ? week.isPending : query.isPending || stale)}
+      {wide === null && CALENDAR_NOT_DRAWN_ON_SERVER.has(locale) ? (
+        <div className="h-96 rounded-lg border border-border bg-card" aria-hidden />
+      ) : (
+        <>
+          {wide === false ? null : calendar(false, events, false)}
+          {wide === true ? null : calendar(true, wide === null ? drawn(weekItems) : events, wide === null ? week.isPending : query.isPending || stale)}
+        </>
+      )}
       <p className="text-xs text-muted-foreground">
         {canReschedule ? `${dict.calendarPage.notDraggable}. ` : ''}
         {dict.calendarPage.keyboardHint}
