@@ -11,6 +11,29 @@ import (
 	"github.com/kittithon-p/dream-social/internal/social/x"
 )
 
+func TestAPostTheCheckFindsSaysThatItsFirstCommentIsMissing(t *testing.T) {
+	s := pt.New(t)
+	cfg := x.Config{ClientID: "app1", ClientSecret: "s", BaseURL: s.URL, PollInterval: time.Millisecond, PollTimeout: 50 * time.Millisecond}
+	e := newEnv(t, Options{RealPublishingEnabled: true}, linkedin.New(cfg, s.Client))
+	a := e.account(social.LinkedIn, "live")
+	if err := (KeyringCredentials{Keys: e.keys}).SaveCredential(e.ctx, e.q, e.f.WorkspaceID, a.ID, "oauth2", social.Credential{AccessToken: "tok-123456"}); err != nil {
+		t.Fatal(err)
+	}
+	s.On("POST", "/rest/posts", pt.Reply(503, map[string]any{}))
+	s.On("GET", "/rest/posts", pt.Reply(200, map[string]any{"elements": []any{map[string]any{"id": "urn:li:share:1", "commentary": "open house", "createdAt": time.Now().UnixMilli()}}}))
+	spec := e.spec(a)
+	spec.Caption, spec.FirstComment = "open house", "the link"
+	post := e.f.Post(t, spec)
+	id := post.Targets[0].ID
+	e.publishNow(post)
+	e.process(id)
+	got := e.expectTarget(id, StatusPublished)
+	// The check sends nothing, so the comment is not there, and the person has to learn that.
+	if code := deref(got.LastErrorCode); code != CodeFirstCommentFailed {
+		t.Errorf("last error code = %q, want %q", code, CodeFirstCommentFailed)
+	}
+}
+
 // The platform takes the post and answers 503. The check in the same run has to see what the attempt had already saved:
 // with the state from before it, an adapter says that nothing was ever sent and the post goes out a second time.
 func TestALostAnswerIsNotSentAgainByTheSameRun(t *testing.T) {

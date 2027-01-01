@@ -20,6 +20,7 @@ import (
 	"github.com/kittithon-p/dream-social/internal/posts/compose"
 	"github.com/kittithon-p/dream-social/internal/scheduling"
 	"github.com/kittithon-p/dream-social/internal/social"
+	"github.com/kittithon-p/dream-social/internal/social/adapterkit"
 	"github.com/kittithon-p/dream-social/internal/store"
 )
 
@@ -961,8 +962,13 @@ func (e *Engine) reconcile(ctx context.Context, r *run) error {
 		if at.IsZero() || at.After(now) || at.Before(r.attempt.StartedAt.Add(-time.Hour)) {
 			at = r.attempt.StartedAt
 		}
-		return e.finishTx(ctx, r, finish{targetStatus: StatusPublished, jobStatus: JobSucceeded, attemptOutcome: "reconciled_published", externalID: res.ExternalID, publishedAt: &at,
-			externalURL: res.URL, level: "info", step: "reconcile", logMsg: "reconcile found the post", notify: true, data: map[string]any{"external_post_id": res.ExternalID}})
+		f := finish{targetStatus: StatusPublished, jobStatus: JobSucceeded, attemptOutcome: "reconciled_published", externalID: res.ExternalID, publishedAt: &at,
+			externalURL: res.URL, level: "info", step: "reconcile", logMsg: "reconcile found the post", notify: true, data: map[string]any{"external_post_id": res.ExternalID}}
+		// A check only reads. A first comment that the attempt never got to is missing, and the person has to learn that.
+		if id, _ := r.req.PriorState[adapterkit.KeyFirstCommentID].(string); id == "" && r.req.FirstComment != "" && r.req.Format != social.FormatStory {
+			f.code, f.message, f.reason = CodeFirstCommentFailed, msgFirstComment, msgFirstComment
+		}
+		return e.finishTx(ctx, r, f)
 	case res.Definitive && res.Listed && now.Before(e.settledAt(r)):
 		// The list of recent posts may not show the post yet; publishing again now could duplicate it.
 		runAt := now.Add(e.opt.ReconcileRecheck)
