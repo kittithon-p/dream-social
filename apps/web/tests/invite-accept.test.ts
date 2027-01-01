@@ -8,7 +8,7 @@ import { I18nProvider } from '@/components/providers/i18n-provider'
 import { queryKeys } from '@/lib/api/query-keys'
 import { formatDateTime } from '@/lib/datetime'
 
-import { enDict } from './dicts'
+import { enDict, thDict } from './dicts'
 
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ replace: () => undefined, push: () => undefined }),
@@ -27,5 +27,15 @@ describe('invitation page', () => {
     const i18n = createElement(I18nProvider, { initialLocale: 'en', initialDict: enDict } as ComponentProps<typeof I18nProvider>, createElement(InviteAccept))
     const html = renderToString(createElement(QueryClientProvider, { client } as ComponentProps<typeof QueryClientProvider>, i18n))
     expect(html).toContain(formatDateTime(expires, { locale: 'en', timeZone: 'America/New_York' }))
+  })
+
+  it('shows a custom role under its own name, also when a system role has the same name', () => {
+    const client = new QueryClient()
+    client.setQueryData(queryKeys.me, null)
+    client.setQueryData(queryKeys.invitationLookup('t'), { email: 'new@example.com', workspace_name: 'W', role_key: 'viewer_custom', role_name: 'Viewer', user_exists: false })
+    const i18n = createElement(I18nProvider, { initialLocale: 'th', initialDict: thDict } as ComponentProps<typeof I18nProvider>, createElement(InviteAccept))
+    const html = renderToString(createElement(QueryClientProvider, { client } as ComponentProps<typeof QueryClientProvider>, i18n))
+    expect(html).toContain('Viewer')
+    expect(html).not.toContain(thDict.roleNames.viewer)
   })
 })

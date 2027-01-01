@@ -117,7 +117,7 @@ function InviteBody({ token, invitation, signedInEmail }: { token: string; invit
     <div>
       <AuthHeading
         title={dict.auth.inviteTitle}
-        description={t(dict.auth.inviteSummary, { workspace: invitation.workspace_name, role: roleName({ name: invitation.role_name }, dict.roleNames) })}
+        description={t(dict.auth.inviteSummary, { workspace: invitation.workspace_name, role: roleName({ key: invitation.role_key, name: invitation.role_name }, dict.roleNames) })}
       />
       <dl className="mb-6 grid gap-1 rounded-md border border-border bg-card px-4 py-3 text-sm">
         <div className="flex justify-between gap-4">

@@ -26,7 +26,7 @@ const FORMS = [
 ]
 
 describe('links of notices', () => {
-  const links = [...new Set(goSources().flatMap((source) => FORMS.flatMap((form) => [...source.matchAll(form)].map((found) => (found[2] ? `${found[1]}an-id` : found[1])))))]
+  const links = [...new Set(goSources().flatMap((source) => FORMS.flatMap((form) => [...source.matchAll(form)].map((found) => `${found[1]}${found[2] ? 'an-id' : ''}`))))]
 
   it('finds the links the server sends', () => {
     for (const known of ['/posts/an-id', '/queue', '/automations/an-id', '/social-accounts/an-id', '/integrations', '/drafts']) expect(links).toContain(known)

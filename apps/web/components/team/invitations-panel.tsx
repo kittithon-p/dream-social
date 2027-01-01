@@ -35,7 +35,7 @@ export function InvitationsPanel() {
   const { workspaceId, brands } = useApp()
   const queryClient = useQueryClient()
   const invitations = useInvitations(workspaceId)
-  const roles = useRoles(workspaceId)
+  useRoles(workspaceId) // loaded before the dialog opens, so that the dialog can choose its default role
   const [inviteOpen, setInviteOpen] = useState(false)
   const [revoking, setRevoking] = useState<Invitation | null>(null)
 
@@ -48,8 +48,6 @@ export function InvitationsPanel() {
     },
     onError: (error) => toast.error(errorMessage(error, dict)),
   })
-
-  const invitationRole = (invitation: Invitation) => invitation.role_name || roles.data?.find((role) => role.id === invitation.role_id)?.name || '—'
 
   return (
     <div className="space-y-4">
@@ -83,7 +81,7 @@ export function InvitationsPanel() {
               {invitations.data.map((invitation) => (
                 <TableRow key={invitation.id}>
                   <TableCell dir="auto" className="ps-5 font-medium max-sm:ps-3 max-sm:break-all max-sm:whitespace-normal">{invitation.email}</TableCell>
-                  <TableCell>{roleName({ name: invitationRole(invitation) ?? '' }, dict.roleNames)}</TableCell>
+                  <TableCell>{roleName({ key: invitation.role_key, name: invitation.role_name || '—' }, dict.roleNames)}</TableCell>
                   <TableCell className="hidden max-w-56 truncate text-muted-foreground md:table-cell">
                     {brandScopeLabel(invitation.all_brands, invitation.brand_ids, brands, dict.common.allBrands)}
                   </TableCell>

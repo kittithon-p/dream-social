@@ -65,6 +65,7 @@ export type LoginResult = z.infer<typeof loginResultSchema>
 export const invitationLookupSchema = z.object({
   workspace_name: z.string(),
   email: z.string(),
+  role_key: z.string(),
   role_name: z.string(),
   user_exists: z.boolean(),
   expires_at: z.string().nullish(),
@@ -228,6 +229,7 @@ export const invitationSchema = z.object({
   id: z.string(),
   email: z.string(),
   role_id: z.string(),
+  role_key: z.string(),
   role_name: text,
   all_brands: z.boolean(),
   brand_ids: list(z.string()),

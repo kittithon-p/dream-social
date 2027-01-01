@@ -51,7 +51,7 @@ func (s *Service) handleInvitationLookup(w http.ResponseWriter, r *http.Request)
 		if err != nil && !db.IsNotFound(err) {
 			return err
 		}
-		out = map[string]any{"workspace_name": ws.Name, "email": inv.Email, "role_name": role.Name, "user_exists": err == nil, "expires_at": inv.ExpiresAt}
+		out = map[string]any{"workspace_name": ws.Name, "email": inv.Email, "role_key": role.Key, "role_name": role.Name, "user_exists": err == nil, "expires_at": inv.ExpiresAt}
 		return nil
 	})
 	if err != nil {

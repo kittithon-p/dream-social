@@ -258,11 +258,20 @@ func roleID(t *testing.T, c *client, ws uuid.UUID, key string) uuid.UUID {
 func (e *env) invite(owner *client, ws uuid.UUID, email, role string, brandIDs []uuid.UUID) *client {
 	e.t.Helper()
 	body := map[string]any{"email": email, "role_id": roleID(e.t, owner, ws, role), "all_brands": brandIDs == nil, "brand_ids": brandIDs}
-	owner.do("POST", "/api/v1/workspaces/"+ws.String()+"/invitations", body).expect(e.t, 201)
+	// The web app translates a system role by its key, so every answer with a role name carries the key.
+	created := data[map[string]any](e.t, owner.do("POST", wsPath(ws, "/invitations"), body).expect(e.t, 201))
+	if created["role_key"] != role {
+		e.t.Fatalf("invitation = %v, want role_key %s", created, role)
+	}
+	for _, open := range data[[]map[string]any](e.t, owner.do("GET", wsPath(ws, "/invitations"), nil).expect(e.t, 200)) {
+		if open["email"] == created["email"] && open["role_key"] != role {
+			e.t.Fatalf("open invitation = %v, want role_key %s", open, role)
+		}
+	}
 	tok := tokenFrom(e.t, e.lastEmail(email))
 	c := e.client()
 	lookup := data[map[string]any](e.t, c.do("GET", "/api/v1/invitations/lookup?token="+url.QueryEscape(tok), nil).expect(e.t, 200))
-	if lookup["user_exists"] != false {
+	if lookup["user_exists"] != false || lookup["role_key"] != role {
 		e.t.Fatalf("lookup = %v", lookup)
 	}
 	c.do("POST", "/api/v1/invitations/accept", map[string]string{"token": tok, "display_name": "สมาชิก " + role, "password": testPassword}).expect(e.t, 200)

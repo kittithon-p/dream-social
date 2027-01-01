@@ -23,6 +23,7 @@ export type ScopeOption = z.infer<typeof scopeOptionSchema>
 const consentWorkspaceSchema = z.object({
   id: z.string(),
   name: z.string(),
+  role_key: z.string(),
   role_name: text,
   all_brands: z.boolean(),
   brands: list(z.object({ id: z.string(), name: z.string(), color: text })),

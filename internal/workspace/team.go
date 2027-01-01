@@ -251,6 +251,7 @@ type InvitationDTO struct {
 	ID        uuid.UUID   `json:"id"`
 	Email     string      `json:"email"`
 	RoleID    uuid.UUID   `json:"role_id"`
+	RoleKey   string      `json:"role_key"`
 	RoleName  string      `json:"role_name"`
 	AllBrands bool        `json:"all_brands"`
 	BrandIDs  []uuid.UUID `json:"brand_ids"`
@@ -266,7 +267,7 @@ func (s *Service) handleListInvitations(w http.ResponseWriter, r *http.Request) 
 	}
 	out := make([]InvitationDTO, 0, len(rows))
 	for _, i := range rows {
-		out = append(out, InvitationDTO{ID: i.ID, Email: i.Email, RoleID: i.RoleID, RoleName: i.RoleName, AllBrands: i.AllBrands, BrandIDs: i.BrandIds, ExpiresAt: i.ExpiresAt, CreatedAt: i.CreatedAt})
+		out = append(out, InvitationDTO{ID: i.ID, Email: i.Email, RoleID: i.RoleID, RoleKey: i.RoleKey, RoleName: i.RoleName, AllBrands: i.AllBrands, BrandIDs: i.BrandIds, ExpiresAt: i.ExpiresAt, CreatedAt: i.CreatedAt})
 	}
 	httpx.Data(w, http.StatusOK, out)
 	return nil
@@ -302,13 +303,13 @@ func (s *Service) handleCreateInvitation(w http.ResponseWriter, r *http.Request)
 	}
 	token := security.RandomToken(32)
 	var inv store.Invitation
-	var roleName string
+	var roleKey, roleName string
 	err := db.InTx(ctx, s.Pool, func(q *store.Queries) error {
 		role, err := assignableRole(r, q, a, req.RoleID)
 		if err != nil {
 			return err
 		}
-		roleName = role.Name
+		roleKey, roleName = role.Key, role.Name
 		if err := validBrandIDs(r, q, a, req.BrandIDs); err != nil {
 			return err
 		}
@@ -345,7 +346,7 @@ func (s *Service) handleCreateInvitation(w http.ResponseWriter, r *http.Request)
 	if err != nil {
 		return err
 	}
-	httpx.Data(w, http.StatusCreated, InvitationDTO{ID: inv.ID, Email: inv.Email, RoleID: inv.RoleID, RoleName: roleName, AllBrands: inv.AllBrands, BrandIDs: inv.BrandIds, ExpiresAt: inv.ExpiresAt, CreatedAt: inv.CreatedAt})
+	httpx.Data(w, http.StatusCreated, InvitationDTO{ID: inv.ID, Email: inv.Email, RoleID: inv.RoleID, RoleKey: roleKey, RoleName: roleName, AllBrands: inv.AllBrands, BrandIDs: inv.BrandIds, ExpiresAt: inv.ExpiresAt, CreatedAt: inv.CreatedAt})
 	return nil
 }
 

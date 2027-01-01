@@ -28,7 +28,7 @@ export function WorkspaceSwitcher({ collapsed }: { collapsed: boolean }) {
   const { dict, t } = useI18n()
   const { workspaces, workspaceSummary, setWorkspace } = useApp()
   const [createOpen, setCreateOpen] = useState(false)
-  const roleLine = t(dict.shell.roleLabel, { role: roleName({ name: workspaceSummary.role_name }, dict.roleNames) })
+  const roleLine = t(dict.shell.roleLabel, { role: roleName({ key: workspaceSummary.role_key, name: workspaceSummary.role_name }, dict.roleNames) })
 
   return (
     <>
@@ -62,7 +62,7 @@ export function WorkspaceSwitcher({ collapsed }: { collapsed: boolean }) {
                 </span>
                 <span className="min-w-0 flex-1">
                   <span dir="auto" className="block truncate">{workspace.name}</span>
-                  <span className="block truncate text-xs text-muted-foreground">{roleName({ name: workspace.role_name }, dict.roleNames)}</span>
+                  <span className="block truncate text-xs text-muted-foreground">{roleName({ key: workspace.role_key, name: workspace.role_name }, dict.roleNames)}</span>
                 </span>
                 {workspace.id === workspaceSummary.id ? <Check className="size-4 text-primary" aria-label="✓" /> : null}
               </DropdownMenuItem>

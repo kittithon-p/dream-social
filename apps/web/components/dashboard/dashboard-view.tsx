@@ -33,7 +33,7 @@ export function DashboardView() {
         <p className="text-sm text-muted-foreground">{t(dict.dashboard.todayIs, { date: today })}</p>
         <h1 className="text-2xl font-semibold tracking-tight">{t(dict.dashboard.greeting, { name: user.display_name || user.email })}</h1>
         <p className="text-sm text-muted-foreground">
-          {workspaceSummary.name} · {t(dict.shell.roleLabel, { role: roleName({ name: workspaceSummary.role_name }, dict.roleNames) })}
+          {workspaceSummary.name} · {t(dict.shell.roleLabel, { role: roleName({ key: workspaceSummary.role_key, name: workspaceSummary.role_name }, dict.roleNames) })}
         </p>
       </header>
 
@@ -163,7 +163,7 @@ function OverviewStats() {
       </StatTile>
 
       <StatTile label={dict.dashboard.yourRole}>
-        <p className="text-lg font-semibold">{roleName({ name: workspaceSummary.role_name }, dict.roleNames)}</p>
+        <p className="text-lg font-semibold">{roleName({ key: workspaceSummary.role_key, name: workspaceSummary.role_name }, dict.roleNames)}</p>
       </StatTile>
     </div>
   )

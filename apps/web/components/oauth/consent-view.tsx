@@ -90,7 +90,7 @@ function ConsentForm({ data }: { data: ConsentData }) {
           <NativeSelect {...control} className="w-full" value={workspaceId} disabled={busy} onChange={(event) => setWorkspaceId(event.target.value)}>
             {data.workspaces.map((entry) => (
               <NativeSelectOption key={entry.id} value={entry.id}>
-                {entry.name} · {roleName({ name: entry.role_name }, dict.roleNames)}
+                {entry.name} · {roleName({ key: entry.role_key, name: entry.role_name }, dict.roleNames)}
               </NativeSelectOption>
             ))}
           </NativeSelect>
