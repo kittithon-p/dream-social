@@ -373,11 +373,12 @@ Gap ที่พบระหว่างทำ traceability (ควรเพิ�
 #### FR-WS-005 · Team management
 
 - **ที่มา:** "Team Management" · **Priority:** MVP · **Phase:** 1
-- **สถานะ:** ✅ Implemented (Phase 1) · `TestRBACAndBrandScopedMembers`, `TestPrivilegeEscalationBlocked`, `TestSuspendedMemberLosesAccess`
-- **รายละเอียด:** เชิญสมาชิกทางอีเมล (กำหนด role และ brand restriction) ยกเลิกคำเชิญ เปลี่ยน role, suspend, นำออก ทั้งหมดอยู่ภายใต้ `members.manage` และกฎ role escalation
+- **สถานะ:** ✅ Implemented (Phase 1) · `TestRBACAndBrandScopedMembers`, `TestPrivilegeEscalationBlocked`, `TestSuspendedMemberLosesAccess`, `TestRemovingAMemberCancelsTheInvitationsTheySent`, `TestSuspendingAMemberCancelsTheInvitationsTheySent`
+- **รายละเอียด:** เชิญสมาชิกทางอีเมล (กำหนด role และ brand restriction) ยกเลิกคำเชิญ เปลี่ยน role, suspend, นำออก ทั้งหมดอยู่ภายใต้ `members.manage` และกฎ role escalation การนำออกหรือ suspend สมาชิกจะยกเลิกคำเชิญที่สมาชิกคนนั้นส่งไว้ใน workspace นั้นและยังไม่มีคนรับด้วย (เปิดใช้สมาชิกอีกครั้งไม่คืนคำเชิญ)
 - **Acceptance criteria:**
   1. **Given** Owner เชิญ editor@example.com เป็น editor จำกัดแบรนด์ B **When** ผู้รับเปิดลิงก์และตั้งรหัสผ่าน **Then** เข้าระบบได้และเห็นเฉพาะ แบรนด์ B
   2. **Given** สมาชิกถูก suspend **When** สมาชิกเรียก API ของ workspace **Then** ได้ 404
+  3. **Given** สมาชิกส่งคำเชิญไว้และยังไม่มีคนรับ **When** สมาชิกถูกนำออกหรือ suspend **Then** ลิงก์ในคำเชิญนั้นใช้ไม่ได้เหมือนคำเชิญที่ถูกยกเลิก
 
 #### FR-WS-006 · Brand-specific settings
 

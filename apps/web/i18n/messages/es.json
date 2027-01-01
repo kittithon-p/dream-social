@@ -1749,7 +1749,7 @@
       "suspend": "Suspender",
       "activate": "Reactivar",
       "removeTitle": "¿Quitar a {name} del espacio de trabajo?",
-      "removeBody": "Pierde el acceso de inmediato. Puedes volver a invitarle más tarde.",
+      "removeBody": "Pierde el acceso de inmediato. Puedes volver a invitarle más tarde. Las invitaciones que envió y siguen pendientes también se cancelan.",
       "removed": "Se ha quitado a {name}",
       "updated": "Miembro actualizado",
       "suspendedToast": "{name}: acceso suspendido",

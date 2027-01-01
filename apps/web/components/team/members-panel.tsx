@@ -26,8 +26,8 @@ import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
 import { useMembers, useRoles } from '@/lib/api/hooks'
 import { api, type MemberPatch } from '@/lib/api/endpoints'
-import { queryKeys } from '@/lib/api/query-keys'
 import { unreadable } from '@/lib/api/query-state'
+import { invalidateTeam } from '@/lib/api/team-invalidate'
 import type { Member, Role } from '@/lib/api/schemas'
 import { errorMessage } from '@/lib/errors'
 import { hasAllPermissions } from '@/lib/permissions'
@@ -47,7 +47,7 @@ export function MembersPanel() {
   const update = useMutation({
     mutationFn: ({ member, patch }: { member: Member; patch: MemberPatch }) => api.members.update(workspaceId, member.id, patch),
     onSuccess: async (_data, { member, patch }) => {
-      await queryClient.invalidateQueries({ queryKey: queryKeys.members(workspaceId) })
+      await invalidateTeam(queryClient, workspaceId)
       const name = member.display_name || member.email
       if (patch.status === 'suspended') toast.success(t(dict.team.members.suspendedToast, { name }))
       else if (patch.status === 'active') toast.success(t(dict.team.members.activatedToast, { name }))
@@ -59,7 +59,7 @@ export function MembersPanel() {
   const remove = useMutation({
     mutationFn: (member: Member) => api.members.remove(workspaceId, member.id),
     onSuccess: async (_data, member) => {
-      await queryClient.invalidateQueries({ queryKey: queryKeys.members(workspaceId) })
+      await invalidateTeam(queryClient, workspaceId)
       toast.success(t(dict.team.members.removed, { name: member.display_name || member.email }))
       setRemoving(null)
     },

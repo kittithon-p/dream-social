@@ -1,6 +1,7 @@
 package workspace
 
 import (
+	"context"
 	"net/http"
 	"net/url"
 	"slices"
@@ -166,6 +167,9 @@ func (s *Service) handleUpdateMember(w http.ResponseWriter, r *http.Request) err
 			if _, err := oauthserver.RevokeForMembership(ctx, q, a.WorkspaceID, m.UserID, "member_suspended"); err != nil {
 				return err
 			}
+			if err := revokeSentInvitations(ctx, q, r.UserAgent(), a.WorkspaceID, m.UserID, "member_suspended"); err != nil {
+				return err
+			}
 		}
 		if owners, err := q.CountOwners(ctx, a.WorkspaceID); err != nil {
 			return err
@@ -233,6 +237,9 @@ func (s *Service) handleRemoveMember(w http.ResponseWriter, r *http.Request) err
 		if _, err := oauthserver.RevokeForMembership(ctx, q, a.WorkspaceID, m.UserID, "member_removed"); err != nil {
 			return err
 		}
+		if err := revokeSentInvitations(ctx, q, r.UserAgent(), a.WorkspaceID, m.UserID, "member_removed"); err != nil {
+			return err
+		}
 		if owners, err := q.CountOwners(ctx, a.WorkspaceID); err != nil {
 			return err
 		} else if owners == 0 {
@@ -244,6 +251,22 @@ func (s *Service) handleRemoveMember(w http.ResponseWriter, r *http.Request) err
 		w.WriteHeader(http.StatusNoContent)
 		return nil
 	})
+}
+
+// revokeSentInvitations cancels the open invitations of a member who loses access: one of them could otherwise let the
+// person back in through another address. Call it after the membership was changed, in the same transaction.
+func revokeSentInvitations(ctx context.Context, q *store.Queries, userAgent string, workspaceID, userID uuid.UUID, reason string) error {
+	ids, err := q.RevokeInvitationsBySender(ctx, store.RevokeInvitationsBySenderParams{WorkspaceID: workspaceID, UserID: userID})
+	if err != nil {
+		return err
+	}
+	for _, id := range ids {
+		if err := audit.Record(ctx, q, userAgent, audit.Entry{WorkspaceID: &workspaceID, Action: "invitation.revoke", TargetType: "invitation", TargetID: id.String(),
+			Metadata: map[string]any{"reason": reason}}); err != nil {
+			return err
+		}
+	}
+	return nil
 }
 
 // InvitationDTO is the API view of an open invitation (the token itself is only ever e-mailed).
@@ -326,6 +349,14 @@ func (s *Service) handleCreateInvitation(w http.ResponseWriter, r *http.Request)
 			return err
 		}
 		if err := s.Plans.Check(ctx, q, a.WorkspaceID, plans.Members, 1); err != nil {
+			return err
+		}
+		// Removing or suspending the sender cancels their open invitations. This lock, taken after the quota and plan
+		// locks (a reactivation takes the plan lock before it writes the row), makes that wait for this invitation, and
+		// refuses it when the sender lost access first.
+		if _, err := q.LockActiveMembership(ctx, store.LockActiveMembershipParams{WorkspaceID: a.WorkspaceID, UserID: p.UserID}); db.IsNotFound(err) {
+			return errNoWorkspace
+		} else if err != nil {
 			return err
 		}
 		inv, err = q.CreateInvitation(ctx, store.CreateInvitationParams{WorkspaceID: a.WorkspaceID, Email: email, RoleID: role.ID, AllBrands: req.AllBrands, BrandIds: req.BrandIDs,

@@ -229,6 +229,7 @@ S = Spoofing, T = Tampering, R = Repudiation, I = Information disclosure, D = De
 | Device management | `GET /me/sessions` แสดง auth method, user agent, IP, เวลา | ✅ `TestSessionsDeviceManagement` |
 | Account security endpoints | ต้องเป็น browser session เท่านั้น (API key ใช้ไม่ได้) และการเปลี่ยนรหัสผ่าน/ปิด 2FA ต้องยืนยันรหัสผ่านซ้ำ (rate limit `reauth` 5/15 นาที) | `RequireSessionUser` ✅ |
 | Security notification | e-mail แจ้งเตือนเมื่อเปลี่ยนรหัสผ่าน, reset, เปิด/ปิด 2FA (ผ่าน outbox ที่เข้ารหัส) | `securityNotice` ✅ |
+| คำเชิญของสมาชิกที่เสียสิทธิ์ | นำสมาชิกออกหรือ suspend แล้วคำเชิญที่สมาชิกคนนั้นส่งไว้ใน workspace นั้นและยังเปิดอยู่ถูกเพิกถอนใน transaction เดียวกัน (audit `invitation.revoke`, metadata `reason` = `member_removed` / `member_suspended`) และคำเชิญที่กำลังสร้างพร้อมกันก็ไม่รอด (ล็อกแถว membership ของผู้เชิญ) เปิดใช้สมาชิกอีกครั้งไม่คืนคำเชิญ ส่วน `users.status = disabled` ไม่เพิกถอนคำเชิญ | `internal/workspace/team.go` ✅ `TestRemovingAMemberCancelsTheInvitationsTheySent`, `TestAnInvitationCreatedWhileItsSenderLosesAccessDoesNotSurvive` |
 | บัญชีถูกปิด | `users.status = disabled` → session ใช้ไม่ได้ทันที, API key ของผู้ใช้นั้นใช้ไม่ได้ | ✅ |
 | Client IP | อ่าน `X-Forwarded-For` เฉพาะเมื่อ peer อยู่ใน `TRUSTED_PROXIES` (เดินจากขวา) ป้องกันการปลอม IP | `internal/platform/httpx/middleware.go:55` ✅ `TestClientIPFrom` |
 

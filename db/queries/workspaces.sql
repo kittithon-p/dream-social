@@ -42,6 +42,11 @@ INSERT INTO workspace_members (workspace_id, user_id, role_id, all_brands, invit
 -- name: UpdateMember :one
 UPDATE workspace_members SET role_id = @role_id, all_brands = @all_brands, status = @status WHERE workspace_id = @workspace_id AND id = @id RETURNING *;
 
+-- LockActiveMembership holds an active membership until the transaction ends: removing or suspending the member waits
+-- for it. No row means the person is not, or no longer, an active member.
+-- name: LockActiveMembership :one
+SELECT id FROM workspace_members WHERE workspace_id = @workspace_id AND user_id = @user_id AND status = 'active' FOR SHARE;
+
 -- name: RemoveMember :execrows
 DELETE FROM workspace_members WHERE workspace_id = $1 AND id = $2;
 
@@ -68,6 +73,9 @@ WHERE i.workspace_id = $1 AND i.accepted_at IS NULL AND i.revoked_at IS NULL ORD
 
 -- name: RevokeInvitation :execrows
 UPDATE invitations SET revoked_at = now() WHERE workspace_id = $1 AND id = $2 AND accepted_at IS NULL AND revoked_at IS NULL;
+
+-- name: RevokeInvitationsBySender :many
+UPDATE invitations SET revoked_at = now() WHERE workspace_id = @workspace_id AND invited_by = @user_id::uuid AND accepted_at IS NULL AND revoked_at IS NULL RETURNING id;
 
 -- name: GetOpenInvitationByToken :one
 SELECT * FROM invitations WHERE token_hash = $1 AND accepted_at IS NULL AND revoked_at IS NULL AND expires_at > now() FOR UPDATE;

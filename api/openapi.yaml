@@ -374,11 +374,12 @@ paths:
     patch:
       tags: [team]
       operationId: updateMember
+      description: Suspending a member also cancels the open invitations they sent in this workspace. Reactivating the member does not bring them back.
       x-permission: members.manage
       x-session-only: true
       requestBody: {required: true, content: {application/json: {schema: {type: object, additionalProperties: false, properties: {role_id: {type: string, format: uuid}, all_brands: {type: boolean}, brand_ids: {type: array, items: {type: string, format: uuid}}, status: {type: string, enum: [active, suspended]}}}}}}
       responses: {'204': {description: Updated}, '403': {$ref: '#/components/responses/Forbidden'}, '409': {$ref: '#/components/responses/Conflict'}}
-    delete: {tags: [team], operationId: removeMember, x-permission: members.manage, x-session-only: true, responses: {'204': {description: Removed}, '403': {$ref: '#/components/responses/Forbidden'}, '409': {$ref: '#/components/responses/Conflict'}}}
+    delete: {tags: [team], operationId: removeMember, description: Removing a member also cancels the open invitations they sent in this workspace., x-permission: members.manage, x-session-only: true, responses: {'204': {description: Removed}, '403': {$ref: '#/components/responses/Forbidden'}, '409': {$ref: '#/components/responses/Conflict'}}}
   /api/v1/workspaces/{workspaceID}/invitations:
     parameters: [{$ref: '#/components/parameters/WorkspaceID'}]
     get: {tags: [team], operationId: listInvitations, x-permission: members.manage, x-session-only: true, responses: {'200': {description: Open invitations, content: {application/json: {schema: {type: object, properties: {data: {type: array, items: {$ref: '#/components/schemas/Invitation'}}}}}}}}}

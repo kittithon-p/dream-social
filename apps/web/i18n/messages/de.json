@@ -1749,7 +1749,7 @@
       "suspend": "Sperren",
       "activate": "Reaktivieren",
       "removeTitle": "{name} aus dem Arbeitsbereich entfernen?",
-      "removeBody": "Der Zugriff endet sofort. Sie können die Person später erneut einladen.",
+      "removeBody": "Der Zugriff endet sofort. Sie können die Person später erneut einladen. Auch die noch offenen Einladungen dieser Person werden zurückgezogen.",
       "removed": "{name} entfernt",
       "updated": "Mitglied aktualisiert",
       "suspendedToast": "{name} gesperrt",

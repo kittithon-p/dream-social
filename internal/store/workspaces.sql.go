@@ -552,6 +552,24 @@ func (q *Queries) ListWorkspacesForUser(ctx context.Context, userID uuid.UUID) (
 	return items, nil
 }
 
+const lockActiveMembership = `-- name: LockActiveMembership :one
+SELECT id FROM workspace_members WHERE workspace_id = $1 AND user_id = $2 AND status = 'active' FOR SHARE
+`
+
+type LockActiveMembershipParams struct {
+	WorkspaceID uuid.UUID `json:"workspace_id"`
+	UserID      uuid.UUID `json:"user_id"`
+}
+
+// LockActiveMembership holds an active membership until the transaction ends: removing or suspending the member waits
+// for it. No row means the person is not, or no longer, an active member.
+func (q *Queries) LockActiveMembership(ctx context.Context, arg LockActiveMembershipParams) (uuid.UUID, error) {
+	row := q.db.QueryRow(ctx, lockActiveMembership, arg.WorkspaceID, arg.UserID)
+	var id uuid.UUID
+	err := row.Scan(&id)
+	return id, err
+}
+
 const markInvitationAccepted = `-- name: MarkInvitationAccepted :exec
 UPDATE invitations SET accepted_at = now() WHERE id = $1
 `
@@ -593,6 +611,35 @@ func (q *Queries) RevokeInvitation(ctx context.Context, arg RevokeInvitationPara
 		return 0, err
 	}
 	return result.RowsAffected(), nil
+}
+
+const revokeInvitationsBySender = `-- name: RevokeInvitationsBySender :many
+UPDATE invitations SET revoked_at = now() WHERE workspace_id = $1 AND invited_by = $2::uuid AND accepted_at IS NULL AND revoked_at IS NULL RETURNING id
+`
+
+type RevokeInvitationsBySenderParams struct {
+	WorkspaceID uuid.UUID `json:"workspace_id"`
+	UserID      uuid.UUID `json:"user_id"`
+}
+
+func (q *Queries) RevokeInvitationsBySender(ctx context.Context, arg RevokeInvitationsBySenderParams) ([]uuid.UUID, error) {
+	rows, err := q.db.Query(ctx, revokeInvitationsBySender, arg.WorkspaceID, arg.UserID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []uuid.UUID{}
+	for rows.Next() {
+		var id uuid.UUID
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		items = append(items, id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
 }
 
 const updateMember = `-- name: UpdateMember :one

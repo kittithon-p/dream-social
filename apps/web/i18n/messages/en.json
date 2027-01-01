@@ -1749,7 +1749,7 @@
       "suspend": "Suspend",
       "activate": "Reactivate",
       "removeTitle": "Remove {name} from the workspace?",
-      "removeBody": "They lose access to this workspace immediately. You can invite them again later.",
+      "removeBody": "They lose access to this workspace immediately. You can invite them again later. The open invitations they sent are cancelled too.",
       "removed": "{name} removed",
       "updated": "Member updated",
       "suspendedToast": "{name} suspended",

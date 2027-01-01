@@ -1749,7 +1749,7 @@
       "suspend": "Suspender",
       "activate": "Reativar",
       "removeTitle": "Remover {name} do espaço de trabalho?",
-      "removeBody": "O acesso é perdido imediatamente. Você pode convidar de novo depois.",
+      "removeBody": "O acesso é perdido imediatamente. Você pode convidar de novo depois. Os convites que essa pessoa enviou e ainda estão pendentes também são cancelados.",
       "removed": "{name} foi removido",
       "updated": "Membro atualizado",
       "suspendedToast": "{name}: acesso suspenso",

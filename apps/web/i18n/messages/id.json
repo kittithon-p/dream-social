@@ -1749,7 +1749,7 @@
       "suspend": "Tangguhkan",
       "activate": "Aktifkan lagi",
       "removeTitle": "Keluarkan {name} dari ruang kerja?",
-      "removeBody": "Aksesnya ke ruang kerja ini langsung hilang. Anda bisa mengundangnya lagi nanti.",
+      "removeBody": "Aksesnya ke ruang kerja ini langsung hilang. Anda bisa mengundangnya lagi nanti. Undangan yang ia kirim dan belum diterima juga dibatalkan.",
       "removed": "{name} dikeluarkan",
       "updated": "Anggota diperbarui",
       "suspendedToast": "{name} ditangguhkan",
