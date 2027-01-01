@@ -11,9 +11,10 @@ export const CALENDAR_WIDE = '(min-width: 768px)'
 /**
  * Languages whose calendar the server can not draw for the browser. The library writes the full date of a
  * day itself, from `formatToParts`, and here Node puts a narrow no-break space where Chromium puts a
- * plain one: React would throw the server's drawing away. tests/calendar-range.test.ts keeps the list true.
+ * plain one: React would throw the server's drawing away. tests/calendar-range.test.ts keeps that part of the
+ * list true. Arabic: WebKit writes the short weekday of a column header without the article, Node with it.
  */
-export const CALENDAR_NOT_DRAWN_ON_SERVER: ReadonlySet<string> = new Set(['ru'])
+export const CALENDAR_NOT_DRAWN_ON_SERVER: ReadonlySet<string> = new Set(['ar', 'ru'])
 
 /** A month is always drawn as six whole weeks. */
 const MONTH_DAYS = 42
