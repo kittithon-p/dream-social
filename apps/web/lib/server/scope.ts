@@ -5,7 +5,7 @@
 import 'server-only'
 
 import { dehydrate, hashKey, QueryClient, type DehydratedState, type FetchInfiniteQueryOptions, type FetchQueryOptions, type QueryKey } from '@tanstack/react-query'
-import { cookies } from 'next/headers'
+import { cookies, headers } from 'next/headers'
 import { cache } from 'react'
 
 import '@/lib/api/server'
@@ -24,6 +24,12 @@ export const requestChoices = cache(async (): Promise<Choices> => {
   const jar = await cookies()
   return parseChoices((name) => jar.get(name)?.value)
 })
+
+/**
+ * Whether a browser is loading this as a page. The router's own fetches, also the ones for links it may follow, are not:
+ * for them the app's layout outside the frame must ask the API nothing.
+ */
+export const isDocumentRequest = cache(async () => (await headers()).get('accept')?.includes('text/html') === true)
 
 /** Who is asking. `error` is the refusal of the API when there is a session cookie that it does not accept. */
 export const signedIn = cache(async (): Promise<{ me?: Me; error?: { status: number; code: string } }> => {
@@ -52,36 +58,27 @@ export interface Scope {
   now: Date
 }
 
-/**
- * What the menu, the top bar and the banners above a page show. Rejects when the workspace itself cannot be read;
- * anything else that fails is asked for again in the browser by what shows it.
- */
-async function loadFrame(client: QueryClient, workspaceId: string): Promise<void> {
-  const detail = await client.fetchQuery(workspaceQuery(workspaceId))
-  const can = (permission: string) => hasPermission(detail.access, permission)
-  const billing = async () => {
-    const plan = await client.fetchQuery(planQuery(workspaceId))
-    if (plan.enabled && detail.billing_enabled && can('billing.manage')) await client.fetchQuery(billingQuery(workspaceId))
-  }
-  await Promise.allSettled([
-    can('brands.read') ? client.fetchQuery(brandsQuery(workspaceId)) : null,
-    client.fetchQuery(notificationsQuery(workspaceId)),
-    detail.plans_enabled ? billing() : null,
-  ])
-}
-
-/** The frame of the page: null when it cannot be drawn here, and then the browser asks as it would on its own. */
-export const requestScope = cache(async (): Promise<Scope | null> => {
+/** Which workspace is asked about, and what the person may see there. Null when a page cannot be drawn for it here. */
+const requestWorkspace = cache(async () => {
   const { me } = await signedIn()
   if (!me) return null
   const choices = await requestChoices()
   const workspaceId = resolveWorkspaceId(choices.workspaceId, me.workspaces)
   if (!workspaceId) return null
-  const client = requestClient()
-  await loadFrame(client, workspaceId).catch(() => {})
-  const detail = client.getQueryData(workspaceQuery(workspaceId).queryKey)
+  const detail = await requestClient()
+    .fetchQuery(workspaceQuery(workspaceId))
+    .catch(() => undefined)
   if (!detail) return null
-  const can = (permission: string) => hasPermission(detail.access, permission)
+  return { me, choices, workspaceId, detail, can: (permission: string) => hasPermission(detail.access, permission) }
+})
+
+/** What a page needs to know before it asks for its own: null when it cannot be drawn here, and then the browser asks. */
+export const requestScope = cache(async (): Promise<Scope | null> => {
+  const here = await requestWorkspace()
+  if (!here) return null
+  const { me, choices, workspaceId, detail, can } = here
+  const client = requestClient()
+  if (can('brands.read')) await client.prefetchQuery(brandsQuery(workspaceId))
   const brands = can('brands.read') ? (client.getQueryData(brandsQuery(workspaceId).queryKey) ?? []) : []
   const active = brands.filter((brand) => brand.status === 'active')
   const selection = resolveBrandSelection(choices.brandId, active)
@@ -99,6 +96,22 @@ export const requestScope = cache(async (): Promise<Scope | null> => {
     now: new Date(),
   }
 })
+
+/**
+ * What the menu, the top bar and the banners show besides. Only the app's layout asks: it stays while pages change, and
+ * the browser keeps these up to date itself.
+ */
+export async function loadFrame(): Promise<void> {
+  const here = await requestWorkspace()
+  if (!here) return
+  const { workspaceId, detail, can } = here
+  const client = requestClient()
+  const billing = async () => {
+    const plan = await client.fetchQuery(planQuery(workspaceId))
+    if (plan.enabled && detail.billing_enabled && can('billing.manage')) await client.fetchQuery(billingQuery(workspaceId))
+  }
+  await Promise.allSettled([client.fetchQuery(notificationsQuery(workspaceId)), detail.plans_enabled ? billing() : null])
+}
 
 // eslint-disable-next-line @typescript-eslint/no-explicit-any -- the two option shapes of TanStack Query, whatever their data
 export type PrefetchQuery = FetchQueryOptions<any, Error, any, any> | FetchInfiniteQueryOptions<any, Error, any, any, any>

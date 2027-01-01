@@ -18,9 +18,9 @@ vi.mock('react', () => ({
 }))
 
 import { setTransport } from '@/lib/api/client'
-import { serverTransport } from '@/lib/api/server'
+import { SERVER_READ_LIMIT_MS, serverTransport } from '@/lib/api/server'
 import { requestLocale } from '@/lib/server-locale'
-import { requestScope } from '@/lib/server/scope'
+import { loadFrame, requestScope } from '@/lib/server/scope'
 
 type Sent = { url: string; method: string; headers: Headers }
 const sent: Sent[] = []
@@ -66,6 +66,7 @@ function visit(session: string, extra: Record<string, string> = {}) {
     cookie: Object.entries(request.cookies).map(([name, value]) => `${name}=${value}`).join('; '),
     'x-forwarded-for': '203.0.113.9',
     'user-agent': 'browser',
+    accept: 'text/html,application/xhtml+xml',
     'x-timezone': 'Asia/Tokyo',
     authorization: 'Bearer nothing-of-this',
   }
@@ -135,4 +136,42 @@ describe('the language of a page', () => {
     request.cookies = {}
     expect(await requestLocale()).toBe('ja')
   })
+})
+
+describe('what the server asks for a page', () => {
+  const paths = () => sent.map((request) => new URL(request.url).pathname.replace('/api/v1/', ''))
+
+  it('asks the API nothing for the language of a link the router may follow', async () => {
+    visit('ann', { ds_locale: 'th' })
+    request.headers.accept = '*/*'
+    expect(await requestLocale()).toBe('th')
+    expect(sent).toHaveLength(0)
+  })
+
+  it('leaves the notices to the layout of the app, so that a move between pages does not ask for them', async () => {
+    visit('ann')
+    await requestScope()
+    expect(paths()).toEqual(['me', 'workspaces/w-ann', 'workspaces/w-ann/brands'])
+    await loadFrame()
+    expect(paths().slice(3)).toEqual(['workspaces/w-ann/notifications'])
+  })
+
+  it('has one time limit for all its reads together: an API that never answers delays the page once', async () => {
+    const signals: AbortSignal[] = []
+    vi.stubGlobal('fetch', vi.fn((_url: string, init: RequestInit) => {
+      signals.push(init.signal!)
+      return new Promise<Response>((_resolve, reject) => {
+        const give = () => reject(init.signal!.reason as Error)
+        if (init.signal!.aborted) give()
+        else init.signal!.addEventListener('abort', give)
+      })
+    }))
+    visit('ann')
+    const started = performance.now()
+    expect(await requestScope()).toBeNull()
+    await loadFrame()
+    await serverTransport('/api/v1/auth/config', { method: 'GET' }).catch(() => {})
+    expect(performance.now() - started).toBeLessThan(SERVER_READ_LIMIT_MS + 500)
+    expect(new Set(signals).size).toBe(1)
+  }, 15_000)
 })

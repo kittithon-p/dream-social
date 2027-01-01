@@ -2,41 +2,33 @@
 
 import { useQueryClient } from '@tanstack/react-query'
 import { Loader2 } from 'lucide-react'
-import { useRouter } from 'next/navigation'
-import { startTransition, useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react'
+import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react'
 
 import { ErrorState } from '@/components/common/states'
 import { BillingBanner } from '@/components/billing/billing-banner'
 import { useI18n } from '@/components/providers/i18n-provider'
 import { useBrands, useMe, useWorkspaceDetail } from '@/lib/api/hooks'
 import { isApiError } from '@/lib/api/client'
-import { redirectToLogin } from '@/lib/auth-redirect'
+import { markAppShown, newDocument, redirectToLogin } from '@/lib/auth-redirect'
 import { queryKeys } from '@/lib/api/query-keys'
 import { unreadable } from '@/lib/api/query-state'
 import { accessState, hasPermission } from '@/lib/permissions'
 import { watchSession } from '@/lib/session-signal'
 import {
-  askAsFor,
-  askAsShown,
   resolveBrandSelection,
   resolveWorkspaceId,
   useWorkspaceStore,
   type BrandSelection,
 } from '@/lib/stores/workspace-store'
-import { beforeLeaving, releaseUnsaved } from '@/lib/unsaved'
 
 import { AppContext, type AppContextValue } from './app-context'
-import { drawnFor, useChosenBrandId, useChosenWorkspaceId } from './choices'
+import { useChosenBrandId, useChosenWorkspaceId } from './choices'
 import { NoWorkspace } from './no-workspace'
 import { Sidebar } from './sidebar'
 import { StaleNotice } from './stale-notice'
 import { Topbar } from './topbar'
 import { UnsavedGuard } from './unsaved-guard'
-
-/** A switch that takes longer than this shows that it is under way. */
-const SLOW_SWITCH = 400
-/** The workspace asked for last: an earlier choice that answers late is dropped. */
-const wanted = { id: null as string | null }
+import { useWorkspaceSwitch } from './use-workspace-switch'
 
 const NEVER = () => () => {}
 /** False on the page the server drew and until React has taken it over: before that, a click or a key would be lost. */
@@ -58,15 +50,21 @@ function RedirectToLogin({ expired, label }: { expired: boolean; label: string }
   return <FullPageStatus label={label} />
 }
 
-/** What one person has open, such as recovery codes, goes at once when another tab signs out or signs in as somebody else. */
-function useSessionWatch(userId: string | undefined) {
+/**
+ * A tab belongs to the person it was opened for. Somebody else, or a sign-out, gets a new document at once: when another
+ * tab says so, and also when only an answer of the server does.
+ */
+function useOnePerson(userId: string | undefined): boolean {
+  const [owner, setOwner] = useState(userId)
+  if (!owner && userId) setOwner(userId)
+  const changed = Boolean(owner && userId && owner !== userId)
+  useEffect(() => markAppShown(), [])
   useEffect(() => {
-    if (!userId) return
-    return watchSession(userId, () => {
-      releaseUnsaved()
-      window.location.reload()
-    })
-  }, [userId])
+    if (changed) newDocument()
+  }, [changed])
+  // What one person has open, such as recovery codes, goes at once when another tab signs out or signs in as somebody else.
+  useEffect(() => (owner ? watchSession(owner, newDocument) : undefined), [owner])
+  return !changed
 }
 
 /** Auth guard + workspace resolution + app chrome. Every page under app/(app) renders inside it. */
@@ -74,9 +72,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const { dict } = useI18n()
   const meQuery = useMe()
   const storedWorkspaceId = useChosenWorkspaceId()
-  useSessionWatch(meQuery.data?.user.id)
+  const samePerson = useOnePerson(meQuery.data?.user.id)
 
-  if (meQuery.isPending) return <FullPageStatus label={dict.common.loading} />
+  if (meQuery.isPending || !samePerson) return <FullPageStatus label={dict.common.loading} />
   if (unreadable(meQuery)) {
     if (isApiError(meQuery.error) && meQuery.error.status === 401) {
       return <RedirectToLogin expired={meQuery.error.code === 'session_expired'} label={dict.states.redirecting} />
@@ -91,8 +89,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const workspaceId = resolveWorkspaceId(storedWorkspaceId, me.workspaces)
   if (!workspaceId) return <NoWorkspaceScreen me={me} />
   return (
-    // The second line of defence when the signal of the other tab was missed.
-    <WorkspaceScope key={me.user.id} me={me} workspaceId={workspaceId}>
+    <WorkspaceScope me={me} workspaceId={workspaceId}>
       {children}
     </WorkspaceScope>
   )
@@ -110,8 +107,6 @@ function NoWorkspaceScreen({ me }: { me: AppContextValue['me'] }) {
 function WorkspaceScope({ me, workspaceId, children }: { me: AppContextValue['me']; workspaceId: string; children: React.ReactNode }) {
   const { dict } = useI18n()
   const queryClient = useQueryClient()
-  const router = useRouter()
-  const setWorkspaceInStore = useWorkspaceStore((state) => state.setWorkspace)
   const setBrandInStore = useWorkspaceStore((state) => state.setBrand)
   const storedBrand = useChosenBrandId()
 
@@ -124,45 +119,7 @@ function WorkspaceScope({ me, workspaceId, children }: { me: AppContextValue['me
   const brandSelection = resolveBrandSelection(storedBrand, activeBrands)
   const workspaceSummary = me.workspaces.find((workspace) => workspace.id === workspaceId) ?? me.workspaces[0]
 
-  const [switchingSlowly, setSwitchingSlowly] = useState(false)
-  // The present screen stays until the server has sent this page as the other workspace shows it, and then changes once.
-  const setWorkspace = useCallback(
-    (nextId: string, then?: () => void) => {
-      wanted.id = nextId
-      if (nextId === workspaceId) {
-        askAsShown()
-        setSwitchingSlowly(false)
-        then?.()
-        return
-      }
-      const slow = setTimeout(() => wanted.id === nextId && setSwitchingSlowly(true), SLOW_SWITCH)
-      const arrived = drawnFor(nextId)
-      void queryClient
-        .invalidateQueries({ queryKey: ['workspaces', nextId] })
-        .catch(() => {})
-        .then(() => {
-          askAsFor(nextId)
-          startTransition(() => router.refresh())
-          return arrived
-        })
-        .then(() => {
-          clearTimeout(slow)
-          if (wanted.id !== nextId) return
-          setSwitchingSlowly(false)
-          // Whoever stays after the question must not have the next page drawn for the other workspace.
-          askAsShown()
-          beforeLeaving(
-            () => {
-              setWorkspaceInStore(nextId)
-              then?.()
-            },
-            // A workspace that cannot be read takes the whole page with it, the forms of the person too.
-            { inPlace: true, keepsUser: queryClient.getQueryData(queryKeys.workspace(nextId)) !== undefined },
-          )
-        })
-    },
-    [queryClient, router, setWorkspaceInStore, workspaceId],
-  )
+  const { setWorkspace, switchingSlowly } = useWorkspaceSwitch(workspaceId)
   const setBrand = useCallback((next: BrandSelection) => setBrandInStore(next), [setBrandInStore])
   const can = useCallback((permission: string) => hasPermission(access, permission), [access])
 

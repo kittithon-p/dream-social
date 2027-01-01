@@ -1,7 +1,7 @@
 'use client'
 
 import { zodResolver } from '@hookform/resolvers/zod'
-import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { useMutation } from '@tanstack/react-query'
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { useState } from 'react'
@@ -15,8 +15,7 @@ import { buttonVariants } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { useAuthConfig } from '@/lib/api/hooks'
 import { api } from '@/lib/api/endpoints'
-import { queryKeys } from '@/lib/api/query-keys'
-import { safeNextPath } from '@/lib/auth-redirect'
+import { enterSignedIn, safeNextPath } from '@/lib/auth-redirect'
 import { applyFieldErrors, errorMessage } from '@/lib/errors'
 import { createLoginSchema } from '@/lib/forms/schemas'
 import type { Dictionary } from '@/lib/i18n'
@@ -35,7 +34,6 @@ export function LoginForm() {
   const { dict } = useI18n()
   const router = useRouter()
   const searchParams = useSearchParams()
-  const queryClient = useQueryClient()
   const next = safeNextPath(searchParams.get('next'))
   const reason = searchParams.get('reason')
   const unverified = searchParams.get('error') === 'account_unverified'
@@ -55,8 +53,7 @@ export function LoginForm() {
         router.push(`/login/mfa?next=${encodeURIComponent(next)}`)
         return
       }
-      await queryClient.invalidateQueries({ queryKey: queryKeys.me })
-      router.replace(next)
+      await enterSignedIn(next)
     },
     onError: (error) => {
       const { applied } = applyFieldErrors(error, form.setError, ['email', 'password'], dict)

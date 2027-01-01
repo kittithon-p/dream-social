@@ -1,7 +1,7 @@
 'use client'
 
 import { zodResolver } from '@hookform/resolvers/zod'
-import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { useMutation } from '@tanstack/react-query'
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { useState } from 'react'
@@ -13,8 +13,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { api } from '@/lib/api/endpoints'
 import { isApiError } from '@/lib/api/client'
-import { queryKeys } from '@/lib/api/query-keys'
-import { safeNextPath } from '@/lib/auth-redirect'
+import { enterSignedIn, safeNextPath } from '@/lib/auth-redirect'
 import { errorMessage } from '@/lib/errors'
 import { createMfaCodeSchema, createRecoveryCodeSchema } from '@/lib/forms/schemas'
 
@@ -46,15 +45,13 @@ export function MfaForm() {
 function useVerify(next: string, onFailure: (message: string) => void) {
   const { dict } = useI18n()
   const router = useRouter()
-  const queryClient = useQueryClient()
   const mutation = useMutation({
     mutationFn: api.auth.verifyMfa,
     gcTime: 0,
     onSettled: (): void => mutation.reset(), // the code is not kept with a finished request
     meta: { skipAuthRedirect: true },
     onSuccess: async () => {
-      await queryClient.invalidateQueries({ queryKey: queryKeys.me })
-      router.replace(next)
+      await enterSignedIn(next)
     },
     onError: (error) => {
       if (isApiError(error) && (error.code === 'mfa_session_missing' || error.code === 'unauthenticated')) {

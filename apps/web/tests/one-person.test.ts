@@ -1,0 +1,78 @@
+// @vitest-environment jsdom
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { act, createElement, type ComponentProps } from 'react'
+import { createRoot } from 'react-dom/client'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+
+import type * as Redirect from '@/lib/auth-redirect'
+import { LoginForm } from '@/components/auth/login-form'
+import { I18nProvider } from '@/components/providers/i18n-provider'
+import { api } from '@/lib/api/endpoints'
+import { fetchMe } from '@/lib/api/hooks'
+import { queryKeys } from '@/lib/api/query-keys'
+import { enterSignedIn, newDocument } from '@/lib/auth-redirect'
+import { readPrefill, storePrefill } from '@/lib/pages/prefill'
+
+import { enDict } from './dicts'
+
+const router = vi.hoisted(() => ({ push: vi.fn(), replace: vi.fn(), refresh: vi.fn() }))
+vi.mock('next/navigation', () => ({ useRouter: () => router, useSearchParams: () => new URLSearchParams('next=/drafts') }))
+// The browser's own loading of a document cannot be watched here, so what asks for one is.
+vi.mock('@/lib/auth-redirect', async (original) => ({
+  ...(await original<typeof Redirect>()),
+  newDocument: vi.fn(),
+  enterSignedIn: vi.fn(() => new Promise<never>(() => {})),
+}))
+
+const person = (id: string) => ({ user: { id, locale: 'en', timezone: 'UTC' }, workspaces: [] }) as never
+
+beforeEach(() => {
+  vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
+  vi.mocked(newDocument).mockClear()
+})
+
+describe('a change of the person in a tab', () => {
+  it('is a new document when an answer names somebody else, and what was read for the first one goes', async () => {
+    const client = new QueryClient()
+    client.setQueryData(queryKeys.me, person('ann'))
+    client.setQueryData(['workspaces', 'w-ann', 'posts'], ['draft of ann'])
+    const me = vi.spyOn(api.me, 'get').mockResolvedValue(person('ann'))
+    await fetchMe({ client })
+    expect(newDocument).not.toHaveBeenCalled()
+    me.mockResolvedValue(person('bob'))
+    await fetchMe({ client })
+    expect(newDocument).toHaveBeenCalled()
+    expect(client.getQueryData(['workspaces', 'w-ann', 'posts'])).toBeUndefined()
+  })
+
+  it('is a new document at a sign-in, and nothing waiting for the composer goes with it', async () => {
+    const real = await vi.importActual<typeof Redirect>('@/lib/auth-redirect')
+    storePrefill({ caption: 'of the one before', linkUrl: '', brandId: 'b1' })
+    // jsdom does not load documents, and says so in the output.
+    void real.enterSignedIn('/drafts')
+    expect(readPrefill()).toBeNull()
+  })
+
+  it('signs in with a new document, not with a move inside the one that is there', async () => {
+    vi.spyOn(api.auth, 'config').mockResolvedValue({ google_enabled: false } as never)
+    vi.spyOn(api.auth, 'login').mockResolvedValue({ mfa_required: false } as never)
+    const host = document.body.appendChild(document.createElement('div'))
+    const root = createRoot(host)
+    const i18n = createElement(I18nProvider, { initialLocale: 'en', initialDict: enDict } as ComponentProps<typeof I18nProvider>, createElement(LoginForm))
+    await act(async () => root.render(createElement(QueryClientProvider, { client: new QueryClient() } as ComponentProps<typeof QueryClientProvider>, i18n)))
+    const type = (name: string, value: string) => {
+      const input = host.querySelector<HTMLInputElement>(`input[name="${name}"]`)!
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(input, value)
+      input.dispatchEvent(new Event('input', { bubbles: true }))
+    }
+    await act(async () => {
+      type('email', 'manager@example.com')
+      type('password', 'a long enough password')
+    })
+    await act(async () => host.querySelector('form')!.requestSubmit())
+    await vi.waitFor(() => expect(enterSignedIn).toHaveBeenCalledWith('/drafts'))
+    expect(router.replace).not.toHaveBeenCalled()
+    expect(router.push).not.toHaveBeenCalled()
+    act(() => root.unmount())
+  })
+})

@@ -1,9 +1,9 @@
 'use client'
 
 import { zodResolver } from '@hookform/resolvers/zod'
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQuery } from '@tanstack/react-query'
 import Link from 'next/link'
-import { useRouter, useSearchParams } from 'next/navigation'
+import { useSearchParams } from 'next/navigation'
 import { useState } from 'react'
 import { useForm } from 'react-hook-form'
 
@@ -14,8 +14,8 @@ import { buttonVariants } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { isApiError } from '@/lib/api/client'
 import { api } from '@/lib/api/endpoints'
-import { queryKeys } from '@/lib/api/query-keys'
 import { unreadable } from '@/lib/api/query-state'
+import { enterSignedIn } from '@/lib/auth-redirect'
 import { applyFieldErrors, errorMessage } from '@/lib/errors'
 import { createVerifyRegistrationSchema } from '@/lib/forms/schemas'
 
@@ -27,8 +27,6 @@ import { SubmitButton } from './submit-button'
 export function VerifyRegistration() {
   const { dict, locale } = useI18n()
   const token = useSearchParams().get('token') ?? ''
-  const router = useRouter()
-  const queryClient = useQueryClient()
   const [failure, setFailure] = useState<{ message: string; code: string } | null>(null)
   const form = useForm({ resolver: zodResolver(createVerifyRegistrationSchema(dict)), defaultValues: { display_name: '', workspace_name: '', password: '', confirm: '' } })
   // Shown before anything is chosen, so a link meant for someone else is recognised.
@@ -41,8 +39,7 @@ export function VerifyRegistration() {
     onSuccess: async () => {
       // Keep the language the person signed up in.
       await api.me.update({ locale }).catch(() => undefined)
-      await queryClient.invalidateQueries({ queryKey: queryKeys.me })
-      router.replace('/dashboard')
+      await enterSignedIn('/dashboard')
     },
     onError: (error) => {
       const { applied } = applyFieldErrors(error, form.setError, ['display_name', 'workspace_name', 'password'], dict)
