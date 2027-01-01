@@ -426,17 +426,23 @@ func (p *Provider) Reconcile(ctx context.Context, cred social.Credential, req so
 	if r, ok := c.st.Found(); ok {
 		return r, nil
 	}
-	// The video exists, but an upload YouTube turned down is not published: Publish, which keeps the id and uploads
-	// nothing again, then fails with YouTube's reason.
+	// Having an id is not enough: only a processed video is published. An upload YouTube turned down is not, and Publish,
+	// which keeps the id and uploads nothing again, then fails with YouTube's reason. Anything else may still end either
+	// way, so the check cannot tell yet.
 	found := func(id string) (social.ReconcileResult, error) {
 		v, err := c.video(ctx, id)
 		if err != nil {
 			return social.ReconcileResult{}, err
 		}
-		if len(v.Items) > 0 && turnedDown(v.Items[0].Status.UploadStatus) {
-			return adapterkit.NotFound(), nil
+		if len(v.Items) > 0 {
+			switch status := v.Items[0].Status.UploadStatus; {
+			case status == "processed":
+				return social.ReconcileResult{Found: true, ExternalID: id, URL: watchURL(id), Definitive: true}, nil
+			case turnedDown(status):
+				return adapterkit.NotFound(), nil
+			}
 		}
-		return social.ReconcileResult{Found: true, ExternalID: id, URL: watchURL(id), Definitive: true}, nil
+		return social.ReconcileResult{}, adapterkit.Unknown("processing_timeout", "YouTube has not finished processing the video")
 	}
 	if id := c.st.Str("video_id"); id != "" {
 		return found(id)

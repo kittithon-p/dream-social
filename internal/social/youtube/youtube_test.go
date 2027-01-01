@@ -125,6 +125,26 @@ func TestReconcileDoesNotReportARejectedUploadAsPublished(t *testing.T) {
 	}
 }
 
+// Only "processed" shows that the video is there. While YouTube still works on it, or when the list does not hold it,
+// the check cannot tell, and the engine asks again later: a rejection can still come.
+func TestReconcileWaitsForAVideoThatIsNotProcessed(t *testing.T) {
+	for name, items := range map[string][]any{
+		"still processing":        {map[string]any{"status": map[string]any{"uploadStatus": "uploaded"}}},
+		"missing from the answer": {},
+	} {
+		t.Run(name, func(t *testing.T) {
+			s, p := setup(t)
+			s.On("GET", "/youtube/v3/videos", pt.Reply(200, map[string]any{"items": items}))
+			r := video(nil)
+			r.PriorState = map[string]any{"video_id": "vid1"}
+			res, err := p.Reconcile(context.Background(), cred(), r)
+			if err == nil || social.AsError(err).Kind != social.Unknown {
+				t.Fatalf("reconcile: %+v %v", res, err)
+			}
+		})
+	}
+}
+
 func TestResumeFromReceivedRange(t *testing.T) {
 	s, p := setup(t)
 	s.On("PUT", "/session", pt.Seq(func(w http.ResponseWriter, _ pt.Request, _ int) {
