@@ -81,7 +81,12 @@ func (in *Incoming) normalize() {
 }
 
 func (in Incoming) hash() []byte {
-	raw, _ := json.Marshal([]any{in.URL, in.Title, in.Excerpt, in.Body, in.ImageURL, in.Tags, in.ExpiresAt})
+	fields := []any{in.URL, in.Title, in.Excerpt, in.Body, in.ImageURL, in.Tags, in.ExpiresAt}
+	if in.asReadBefore != nil {
+		// A text read with its header, footer and aside says so, even where it has none: one it gets later is an edit.
+		fields = append(fields, "whole")
+	}
+	raw, _ := json.Marshal(fields)
 	sum := sha256.Sum256(raw)
 	return sum[:]
 }
@@ -93,6 +98,7 @@ func (in Incoming) readBefore(stored []byte) bool {
 		return false
 	}
 	in.Title, in.Excerpt, in.Body = in.asReadBefore[0], in.asReadBefore[1], in.asReadBefore[2]
+	in.asReadBefore = nil // the earlier reading carried no mark
 	in.normalize()
 	return slices.Equal(stored, in.hash())
 }

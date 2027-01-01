@@ -5,6 +5,7 @@ import (
 	"crypto/hmac"
 	"crypto/sha256"
 	"encoding/hex"
+	"encoding/json"
 	"io"
 	"net/http"
 	"net/http/httptest"
@@ -18,8 +19,25 @@ import (
 	"github.com/kittithon-p/dream-social/internal/posts/apitest"
 )
 
+// storedByTheEarlierReader gives the stored article, and what its posts have seen of it, the hash written while header,
+// footer and aside were left out of an article.
+func storedByTheEarlierReader(f *fixture) {
+	f.t.Helper()
+	var url, title, excerpt, body, image string
+	var tags []string
+	err := f.env.Pool.QueryRow(context.Background(), "SELECT url, title, excerpt, body_text, COALESCE(feature_image_url, ''), tags FROM articles").
+		Scan(&url, &title, &excerpt, &body, &image, &tags)
+	if err != nil {
+		f.t.Fatal(err)
+	}
+	raw, _ := json.Marshal([]any{url, title, excerpt, body, image, tags, nil}) // the last is the expiry
+	sum := sha256.Sum256(raw)
+	f.exec("UPDATE articles SET content_hash = $1", sum[:])
+	f.exec("UPDATE article_post_syncs SET handled_hash = $1", sum[:])
+}
+
 // An article imported while header, footer and aside were left out of its text reads differently now although nobody
-// edited it. The stored text of round one stands for such an article: it is what the earlier reader made of round two.
+// edited it. The text of the first poll stands for such an article: it is what the earlier reader made of the later ones.
 func rereadFeed(t *testing.T) (f *fixture, post string, poll func(description string)) {
 	var desc atomic.Value
 	desc.Store("<p>Apply by the 10th.</p>")
@@ -42,6 +60,7 @@ func rereadFeed(t *testing.T) (f *fixture, post string, poll func(description st
 	poll("<p>Apply by the 10th.</p>")
 	post = f.scheduledPost(f.account("Page"))
 	f.expect(post, "SCHEDULED", "SCHEDULED", "1")
+	storedByTheEarlierReader(f)
 	return f, post, poll
 }
 
@@ -66,6 +85,21 @@ func TestAnArticleReadMoreFullyIsNotAnEdit(t *testing.T) {
 func TestAnEditIsStillSeenOnTheFirstReadingAfterTheUpdate(t *testing.T) {
 	f, post, poll := rereadFeed(t)
 	poll("<header>Admissions</header><p>Apply by the 15th.</p>")
+	f.expect(post, "PENDING_REVIEW", "PENDING_REVIEW", "0")
+	if len(f.events) != 1 || f.events[0].Event != integrations.EventUpdated {
+		t.Fatalf("events = %+v", f.events)
+	}
+}
+
+// An article with neither reads the same both ways, and what it gets later is an edit like any other.
+func TestAnAsideAddedLaterIsAnEdit(t *testing.T) {
+	f, post, poll := rereadFeed(t)
+	poll("<p>Apply by the 10th.</p>")
+	f.expect(post, "SCHEDULED", "SCHEDULED", "1")
+	if len(f.events) != 0 {
+		t.Fatalf("events = %+v", f.events)
+	}
+	poll("<aside>Correction: the date is the 5th.</aside><p>Apply by the 10th.</p>")
 	f.expect(post, "PENDING_REVIEW", "PENDING_REVIEW", "0")
 	if len(f.events) != 1 || f.events[0].Event != integrations.EventUpdated {
 		t.Fatalf("events = %+v", f.events)
@@ -111,6 +145,7 @@ func TestACMSArticleReadMoreFullyIsNotAnEdit(t *testing.T) {
 				f.drain()
 			}
 			send("2026-01-01T00:00:00Z")
+			storedByTheEarlierReader(f)
 			html.Store("<header>Section</header><p>Text</p>")
 			send("2026-01-01T00:00:01Z")
 			got := f.scalar("SELECT revision || '|' || body_text FROM articles")
