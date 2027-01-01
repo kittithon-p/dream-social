@@ -12,6 +12,7 @@ export const contentKeys = {
   approvals: (workspaceId: string) => ['workspaces', workspaceId, 'approvals'] as const,
   calendarRoot: (workspaceId: string) => ['workspaces', workspaceId, 'calendar'] as const,
   calendar: (workspaceId: string, params: object | null) => ['workspaces', workspaceId, 'calendar', params] as const,
+  seriesRoot: (workspaceId: string) => ['workspaces', workspaceId, 'series'] as const,
   queueRoot: (workspaceId: string) => ['workspaces', workspaceId, 'queue'] as const,
   queue: (workspaceId: string, brandId: string) => ['workspaces', workspaceId, 'queue', brandId] as const,
   campaignsRoot: (workspaceId: string) => ['workspaces', workspaceId, 'campaigns'] as const,
