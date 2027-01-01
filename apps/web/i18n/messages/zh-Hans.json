@@ -1726,6 +1726,7 @@
     "archiveWarning": "已归档品牌的定时帖子会被暂缓，不会发布。重新启用后将分配新时间；迟于一天的帖子等待你决定。"
   },
   "team": {
+    "invitationsCancelled": "超出发送者目前可授予范围的未接受邀请已取消。",
     "title": "团队",
     "subtitle": "管理成员、邀请，以及角色和权限。",
     "tabs": {
@@ -1752,7 +1753,8 @@
       "removeBody": "对方会立即失去此工作区的访问权限。以后可以再次邀请。对方发出且尚未被接受的邀请也会一并取消。",
       "removed": "已移除 {name}",
       "updated": "成员已更新",
-      "suspendedToast": "已停权 {name}。对方发出且尚未被接受的邀请也已一并取消。",
+      "suspendedToast": "已停权 {name}",
+      "suspendedInvitations": "对方发出且尚未被接受的邀请也已一并取消。",
       "activatedToast": "已恢复启用 {name}",
       "twoFactorOn": "开",
       "twoFactorOff": "关"

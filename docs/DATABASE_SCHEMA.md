@@ -897,7 +897,7 @@ CREATE TABLE workspace_member_brands (
 
 ### 4.14 `invitations` ✅
 
-คำเชิญทาง e-mail อายุ 7 วัน `token_hash` เป็น SHA-256 ของ token ในลิงก์ เปิดได้ครั้งละหนึ่งคำเชิญต่อ e-mail ต่อ workspace `brand_ids` เป็น array (ไม่มี FK) เพราะแบรนด์อาจถูกลบก่อนรับคำเชิญ ตอนรับระบบกรองเฉพาะแบรนด์ที่ยังอยู่
+คำเชิญทาง e-mail อายุ 7 วัน `token_hash` เป็น SHA-256 ของ token ในลิงก์ เปิดได้ครั้งละหนึ่งคำเชิญต่อ e-mail ต่อ workspace `brand_ids` เป็น array (ไม่มี FK) เพราะแบรนด์อาจถูกลบก่อนรับคำเชิญ ตอนรับระบบกรองเฉพาะแบรนด์ที่ยังอยู่ `role_id ON DELETE CASCADE` จึงต้องให้ระบบปฏิเสธการลบ role ที่คำเชิญซึ่งยังรับได้อ้างถึง (`role_in_use`)
 
 ที่มา: `db/migrations/00001_foundation.sql:192`
 

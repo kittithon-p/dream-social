@@ -30,6 +30,7 @@ import { unreadable } from '@/lib/api/query-state'
 import { invalidateTeam } from '@/lib/api/team-invalidate'
 import type { Member, Role } from '@/lib/api/schemas'
 import { errorMessage } from '@/lib/errors'
+import { invitationNote } from '@/lib/pages/team'
 import { hasAllPermissions } from '@/lib/permissions'
 
 import { BrandAccessPicker, brandScopeLabel } from './brand-picker'
@@ -46,12 +47,13 @@ export function MembersPanel() {
 
   const update = useMutation({
     mutationFn: ({ member, patch }: { member: Member; patch: MemberPatch }) => api.members.update(workspaceId, member.id, patch),
-    onSuccess: async (_data, { member, patch }) => {
+    onSuccess: async (changed, { member, patch }) => {
       await invalidateTeam(queryClient, workspaceId)
       const name = member.display_name || member.email
-      if (patch.status === 'suspended') toast.success(t(dict.team.members.suspendedToast, { name }))
-      else if (patch.status === 'active') toast.success(t(dict.team.members.activatedToast, { name }))
-      else toast.success(dict.team.members.updated)
+      const note = (sentence: string) => invitationNote(changed?.cancelled_invitations, sentence)
+      if (patch.status === 'suspended') toast.success(t(dict.team.members.suspendedToast, { name }), note(dict.team.members.suspendedInvitations))
+      else if (patch.status === 'active') toast.success(t(dict.team.members.activatedToast, { name }), note(dict.team.invitationsCancelled))
+      else toast.success(dict.team.members.updated, note(dict.team.invitationsCancelled))
       setEditingBrands(null)
     },
     onError: (error) => toast.error(errorMessage(error, dict)),

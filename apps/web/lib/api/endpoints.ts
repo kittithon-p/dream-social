@@ -13,6 +13,7 @@ import {
   invitationLookupSchema,
   invitationSchema,
   loginResultSchema,
+  memberChangeSchema,
   memberListSchema,
   meSchema,
   permissionListSchema,
@@ -182,7 +183,7 @@ export const api = {
   members: {
     list: (workspaceId: string) => apiData(`${ws(workspaceId)}/members`, memberListSchema),
     update: (workspaceId: string, memberId: string, body: MemberPatch) =>
-      apiVoid(`${ws(workspaceId)}/members/${enc(memberId)}`, { method: 'PATCH', body }),
+      apiDataOrNothing(`${ws(workspaceId)}/members/${enc(memberId)}`, memberChangeSchema, { method: 'PATCH', body }),
     remove: (workspaceId: string, memberId: string) => apiVoid(`${ws(workspaceId)}/members/${enc(memberId)}`, { method: 'DELETE' }),
   },
   invitations_admin: {

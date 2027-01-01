@@ -211,7 +211,8 @@ func TestManyMembershipChangesAtOnceDoNotDeadlock(t *testing.T) {
 		wg.Wait()
 		// Every other one starts the next round suspended, so that some reactivations are real ones.
 		for i := range people {
-			owner.do("PATCH", members[i], map[string]string{"status": []string{"suspended", "active"}[(round+i)%2]}).expect(t, 204)
+			// 204, or 200 when the suspension cancelled an invitation that got in first.
+			cancelledCount(t, owner.do("PATCH", members[i], map[string]string{"status": []string{"suspended", "active"}[(round+i)%2]}))
 		}
 	}
 	for i := range people {

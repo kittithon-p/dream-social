@@ -186,11 +186,13 @@ func (s *Service) handleUpdateMember(w http.ResponseWriter, r *http.Request) err
 		if err != nil {
 			return err
 		}
-		if arg.Status == "suspended" && m.Status != "suspended" {
+		cancelled := 0
+		suspended := arg.Status == "suspended" && m.Status != "suspended"
+		if suspended {
 			if _, err := oauthserver.RevokeForMembership(ctx, q, a.WorkspaceID, m.UserID, "member_suspended"); err != nil {
 				return err
 			}
-			if err := revokeSentInvitations(ctx, q, r.UserAgent(), a.WorkspaceID, m.UserID, "member_suspended"); err != nil {
+			if cancelled, err = revokeSentInvitations(ctx, q, r.UserAgent(), a.WorkspaceID, m.UserID, "member_suspended"); err != nil {
 				return err
 			}
 		}
@@ -216,11 +218,22 @@ func (s *Service) handleUpdateMember(w http.ResponseWriter, r *http.Request) err
 				}
 			}
 		}
+		// A lower role or fewer brands may leave some of their open invitations beyond what they may give now.
+		if !suspended {
+			if cancelled, err = cancelInvitationsBeyondAccess(ctx, q, r.UserAgent(), store.LockOpenInvitationsParams{WorkspaceID: a.WorkspaceID, SenderID: &m.UserID}, "member_changed"); err != nil {
+				return err
+			}
+		}
 		if err := audit.Record(ctx, q, r.UserAgent(), audit.Entry{WorkspaceID: &a.WorkspaceID, Action: "member.update", TargetType: "member", TargetID: m.ID.String(),
 			Metadata: map[string]any{"email": m.Email, "role_id": updated.RoleID, "status": updated.Status, "all_brands": updated.AllBrands}}); err != nil {
 			return err
 		}
-		w.WriteHeader(http.StatusNoContent)
+		// Nothing to tell when no invitation was cancelled.
+		if cancelled == 0 {
+			w.WriteHeader(http.StatusNoContent)
+			return nil
+		}
+		httpx.Data(w, http.StatusOK, map[string]int{"cancelled_invitations": cancelled})
 		return nil
 	})
 }
@@ -260,7 +273,7 @@ func (s *Service) handleRemoveMember(w http.ResponseWriter, r *http.Request) err
 		if _, err := oauthserver.RevokeForMembership(ctx, q, a.WorkspaceID, m.UserID, "member_removed"); err != nil {
 			return err
 		}
-		if err := revokeSentInvitations(ctx, q, r.UserAgent(), a.WorkspaceID, m.UserID, "member_removed"); err != nil {
+		if _, err := revokeSentInvitations(ctx, q, r.UserAgent(), a.WorkspaceID, m.UserID, "member_removed"); err != nil {
 			return err
 		}
 		if owners, err := q.CountOwners(ctx, a.WorkspaceID); err != nil {
@@ -277,19 +290,53 @@ func (s *Service) handleRemoveMember(w http.ResponseWriter, r *http.Request) err
 }
 
 // revokeSentInvitations cancels the open invitations of a member who loses access: one of them could otherwise let the
-// person back in through another address. Call it after the membership was changed, in the same transaction.
-func revokeSentInvitations(ctx context.Context, q *store.Queries, userAgent string, workspaceID, userID uuid.UUID, reason string) error {
+// person back in through another address. Call it after the membership was changed, in the same transaction. It returns
+// how many were cancelled.
+func revokeSentInvitations(ctx context.Context, q *store.Queries, userAgent string, workspaceID, userID uuid.UUID, reason string) (int, error) {
 	ids, err := q.RevokeInvitationsBySender(ctx, store.RevokeInvitationsBySenderParams{WorkspaceID: workspaceID, UserID: userID})
 	if err != nil {
-		return err
+		return 0, err
 	}
 	for _, id := range ids {
-		if err := audit.Record(ctx, q, userAgent, audit.Entry{WorkspaceID: &workspaceID, Action: "invitation.revoke", TargetType: "invitation", TargetID: id.String(),
-			Metadata: map[string]any{"reason": reason}}); err != nil {
-			return err
+		if err := recordCancelled(ctx, q, userAgent, workspaceID, id, reason); err != nil {
+			return 0, err
 		}
 	}
-	return nil
+	return len(ids), nil
+}
+
+// cancelInvitationsBeyondAccess cancels, among the open invitations picked by which, those whose sender could not send
+// them any more. Call it after a member or a role was changed, in the same transaction. It returns how many were
+// cancelled.
+func cancelInvitationsBeyondAccess(ctx context.Context, q *store.Queries, userAgent string, which store.LockOpenInvitationsParams, reason string) (int, error) {
+	open, err := q.LockOpenInvitations(ctx, which)
+	if err != nil {
+		return 0, err
+	}
+	cancelled := 0
+	for _, inv := range open {
+		ok, err := auth.SenderMayStillGive(ctx, q, inv)
+		if err != nil {
+			return 0, err
+		}
+		if ok {
+			continue
+		}
+		if _, err := q.RevokeInvitation(ctx, store.RevokeInvitationParams{WorkspaceID: inv.WorkspaceID, ID: inv.ID}); err != nil {
+			return 0, err
+		}
+		if err := recordCancelled(ctx, q, userAgent, inv.WorkspaceID, inv.ID, reason); err != nil {
+			return 0, err
+		}
+		cancelled++
+	}
+	return cancelled, nil
+}
+
+// recordCancelled logs an invitation that a change of its sender cancelled.
+func recordCancelled(ctx context.Context, q *store.Queries, userAgent string, workspaceID, id uuid.UUID, reason string) error {
+	return audit.Record(ctx, q, userAgent, audit.Entry{WorkspaceID: &workspaceID, Action: "invitation.revoke", TargetType: "invitation", TargetID: id.String(),
+		Metadata: map[string]any{"reason": reason}})
 }
 
 // InvitationDTO is the API view of an open invitation (the token itself is only ever e-mailed).
@@ -374,12 +421,33 @@ func (s *Service) handleCreateInvitation(w http.ResponseWriter, r *http.Request)
 		if err := s.Plans.Check(ctx, q, a.WorkspaceID, plans.Members, 1); err != nil {
 			return err
 		}
-		// Removing or suspending the sender cancels their open invitations. This lock, taken after the quota and plan
-		// locks (a reactivation takes the plan lock before it writes the row), makes that wait for this invitation, and
-		// refuses it when the sender lost access first.
-		if _, err := q.LockActiveMembership(ctx, store.LockActiveMembershipParams{WorkspaceID: a.WorkspaceID, UserID: p.UserID}); db.IsNotFound(err) {
+		// A change of the sender cancels the open invitations they may no longer send. These locks, taken after the quota
+		// and plan locks (a reactivation takes the plan lock before it writes the row), make a change of their membership,
+		// of their role or of the role being given wait for this invitation.
+		senderRole, err := q.LockActiveMembership(ctx, store.LockActiveMembershipParams{WorkspaceID: a.WorkspaceID, UserID: p.UserID})
+		if db.IsNotFound(err) {
 			return errNoWorkspace
 		} else if err != nil {
+			return err
+		}
+		if err := q.LockRolesShared(ctx, []uuid.UUID{senderRole, role.ID}); err != nil {
+			return err
+		}
+		// A change made while this request waited for the locks counts, so the sender is read and judged again.
+		now, err := s.memberAccess(r, q, a.WorkspaceID, p.UserID)
+		if err != nil {
+			return err
+		}
+		if !now.Has(rbac.PermMembersManage) {
+			return forbidden(rbac.PermMembersManage)
+		}
+		if !now.AllBrands && req.AllBrands {
+			return httpx.Forbidden("brand_scope", "you can only invite members to brands you can access")
+		}
+		if _, err := assignableRole(r, q, now, role.ID); err != nil {
+			return err
+		}
+		if err := validBrandIDs(r, q, now, req.BrandIDs); err != nil {
 			return err
 		}
 		inv, err = q.CreateInvitation(ctx, store.CreateInvitationParams{WorkspaceID: a.WorkspaceID, Email: email, RoleID: role.ID, AllBrands: req.AllBrands, BrandIds: req.BrandIDs,

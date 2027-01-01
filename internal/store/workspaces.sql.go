@@ -84,6 +84,18 @@ func (q *Queries) CountOwners(ctx context.Context, workspaceID uuid.UUID) (int64
 	return count, err
 }
 
+const countRoleInvitations = `-- name: CountRoleInvitations :one
+SELECT count(*) FROM invitations WHERE role_id = $1 AND accepted_at IS NULL AND revoked_at IS NULL AND expires_at > now()
+`
+
+// CountRoleInvitations counts the invitations that somebody can still accept and that give the role.
+func (q *Queries) CountRoleInvitations(ctx context.Context, roleID uuid.UUID) (int64, error) {
+	row := q.db.QueryRow(ctx, countRoleInvitations, roleID)
+	var count int64
+	err := row.Scan(&count)
+	return count, err
+}
+
 const createInvitation = `-- name: CreateInvitation :one
 INSERT INTO invitations (workspace_id, email, role_id, all_brands, brand_ids, token_hash, invited_by, expires_at)
 VALUES ($1, $2, $3, $4, $5, $6, $7, $8) RETURNING id, workspace_id, email, role_id, all_brands, brand_ids, token_hash, invited_by, expires_at, accepted_at, revoked_at, created_at
@@ -553,7 +565,7 @@ func (q *Queries) ListWorkspacesForUser(ctx context.Context, userID uuid.UUID) (
 }
 
 const lockActiveMembership = `-- name: LockActiveMembership :one
-SELECT id FROM workspace_members WHERE workspace_id = $1 AND user_id = $2 AND status = 'active' FOR SHARE
+SELECT role_id FROM workspace_members WHERE workspace_id = $1 AND user_id = $2 AND status = 'active' FOR SHARE
 `
 
 type LockActiveMembershipParams struct {
@@ -565,9 +577,9 @@ type LockActiveMembershipParams struct {
 // for it. No row means the person is not, or no longer, an active member.
 func (q *Queries) LockActiveMembership(ctx context.Context, arg LockActiveMembershipParams) (uuid.UUID, error) {
 	row := q.db.QueryRow(ctx, lockActiveMembership, arg.WorkspaceID, arg.UserID)
-	var id uuid.UUID
-	err := row.Scan(&id)
-	return id, err
+	var role_id uuid.UUID
+	err := row.Scan(&role_id)
+	return role_id, err
 }
 
 const lockMemberChanges = `-- name: LockMemberChanges :exec
@@ -575,9 +587,80 @@ SELECT pg_advisory_xact_lock(hashtextextended('members:' || $1::uuid::text, 0))
 `
 
 // LockMemberChanges makes updates and removals of the members of a workspace one at a time until the transaction ends: each
-// of them must see what the one before it did. Take it first, before the plan lock and any row lock.
+// of them must see what the one before it did. Changes of custom roles take it too. Take it first, before the plan lock and
+// any row lock.
 func (q *Queries) LockMemberChanges(ctx context.Context, workspaceID uuid.UUID) error {
 	_, err := q.db.Exec(ctx, lockMemberChanges, workspaceID)
+	return err
+}
+
+const lockOpenInvitations = `-- name: LockOpenInvitations :many
+SELECT id, workspace_id, email, role_id, all_brands, brand_ids, token_hash, invited_by, expires_at, accepted_at, revoked_at, created_at FROM invitations i WHERE i.workspace_id = $1 AND i.accepted_at IS NULL AND i.revoked_at IS NULL
+  AND (i.invited_by = $2::uuid OR i.role_id = $3::uuid
+    OR i.invited_by IN (SELECT m.user_id FROM workspace_members m WHERE m.workspace_id = $1 AND m.role_id = $3::uuid))
+ORDER BY i.id FOR UPDATE
+`
+
+type LockOpenInvitationsParams struct {
+	WorkspaceID uuid.UUID  `json:"workspace_id"`
+	SenderID    *uuid.UUID `json:"sender_id"`
+	RoleID      *uuid.UUID `json:"role_id"`
+}
+
+// LockOpenInvitations returns the open invitations that a change of a member or of a role may have made too large: those
+// of the sender, those giving the role and those sent by its holders. The lock keeps them from being accepted meanwhile.
+func (q *Queries) LockOpenInvitations(ctx context.Context, arg LockOpenInvitationsParams) ([]Invitation, error) {
+	rows, err := q.db.Query(ctx, lockOpenInvitations, arg.WorkspaceID, arg.SenderID, arg.RoleID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []Invitation{}
+	for rows.Next() {
+		var i Invitation
+		if err := rows.Scan(
+			&i.ID,
+			&i.WorkspaceID,
+			&i.Email,
+			&i.RoleID,
+			&i.AllBrands,
+			&i.BrandIds,
+			&i.TokenHash,
+			&i.InvitedBy,
+			&i.ExpiresAt,
+			&i.AcceptedAt,
+			&i.RevokedAt,
+			&i.CreatedAt,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
+const lockRole = `-- name: LockRole :exec
+SELECT id FROM roles WHERE id = $1 FOR UPDATE
+`
+
+// LockRole holds a role that is about to be deleted: an invitation that gives it at the same moment either commits first and
+// is counted, or waits and does not find the role any more.
+func (q *Queries) LockRole(ctx context.Context, id uuid.UUID) error {
+	_, err := q.db.Exec(ctx, lockRole, id)
+	return err
+}
+
+const lockRolesShared = `-- name: LockRolesShared :exec
+SELECT id FROM roles WHERE id = ANY($1::uuid[]) ORDER BY id FOR SHARE
+`
+
+// LockRolesShared keeps the permissions of these roles unchanged until the transaction ends: a change of one of them writes
+// its row first, and waits.
+func (q *Queries) LockRolesShared(ctx context.Context, roleIds []uuid.UUID) error {
+	_, err := q.db.Exec(ctx, lockRolesShared, roleIds)
 	return err
 }
 

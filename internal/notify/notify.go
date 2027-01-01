@@ -80,7 +80,9 @@ type Message struct {
 	Params map[string]any
 }
 
-// Send creates one row per distinct recipient (skipping exclude) and queues e-mails for critical messages.
+// Send creates one row per distinct recipient (skipping exclude) and queues e-mails for critical messages. A recipient
+// who is no longer an active member with access to the brand is skipped: what is being decided or reported must not fail
+// because somebody has left, and nobody outside may read about it.
 func (n *Notifier) Send(ctx context.Context, q *store.Queries, m Message, recipients []uuid.UUID, exclude ...uuid.UUID) (int, error) {
 	if m.Severity == "" {
 		m.Severity = SeverityInfo
@@ -105,10 +107,16 @@ func (n *Notifier) Send(ctx context.Context, q *store.Queries, m Message, recipi
 	if strings.HasPrefix(m.LinkPath, "/") && !strings.HasPrefix(m.LinkPath, "//") {
 		link = &m.LinkPath
 	}
+	var here []uuid.UUID
+	if len(recipients) > 0 {
+		if here, err = q.NotifiableMembers(ctx, store.NotifiableMembersParams{WorkspaceID: m.WorkspaceID, UserIds: recipients, BrandID: m.BrandID}); err != nil {
+			return 0, fmt.Errorf("notify: recipients: %w", err)
+		}
+	}
 	seen := map[uuid.UUID]bool{}
 	sent := 0
 	for _, u := range recipients {
-		if u == uuid.Nil || seen[u] || slices.Contains(exclude, u) {
+		if seen[u] || slices.Contains(exclude, u) || !slices.Contains(here, u) {
 			continue
 		}
 		seen[u] = true

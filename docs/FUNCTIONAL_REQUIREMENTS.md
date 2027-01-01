@@ -187,6 +187,7 @@ Gap ที่พบระหว่างทำ traceability (ควรเพิ�
   1. **Given** Owner **When** สร้าง role `team_lead` ที่มี `members.manage` **Then** ได้ 201
   2. **Given** สมาชิก `team_lead` **When** เชิญผู้อื่นเป็น `admin` หรือพยายามลบ owner **Then** ได้ 403 `role_escalation`
   3. **Given** system role `viewer` **When** แก้ไขชื่อ **Then** ได้ 403 `system_role`
+  4. **Given** มีคำเชิญที่ยังรับได้ให้ custom role **When** ลบ role นั้น **Then** ได้ 409 `role_in_use` (คำเชิญที่รับแล้ว ถูกยกเลิก หรือหมดอายุไม่นับ และถูกลบไปพร้อม role) (`TestARoleAnOpenInvitationGivesCannotBeDeleted`)
 
 #### FR-AUTH-009 · API keys
 
@@ -373,12 +374,13 @@ Gap ที่พบระหว่างทำ traceability (ควรเพิ�
 #### FR-WS-005 · Team management
 
 - **ที่มา:** "Team Management" · **Priority:** MVP · **Phase:** 1
-- **สถานะ:** ✅ Implemented (Phase 1) · `TestRBACAndBrandScopedMembers`, `TestPrivilegeEscalationBlocked`, `TestSuspendedMemberLosesAccess`, `TestRemovingAMemberCancelsTheInvitationsTheySent`, `TestSuspendingAMemberCancelsTheInvitationsTheySent`
-- **รายละเอียด:** เชิญสมาชิกทางอีเมล (กำหนด role และ brand restriction) ยกเลิกคำเชิญ เปลี่ยน role, suspend, นำออก ทั้งหมดอยู่ภายใต้ `members.manage` และกฎ role escalation การนำออกหรือ suspend สมาชิกจะยกเลิกคำเชิญที่สมาชิกคนนั้นส่งไว้ใน workspace นั้นและยังไม่มีคนรับด้วย (เปิดใช้สมาชิกอีกครั้งไม่คืนคำเชิญ)
+- **สถานะ:** ✅ Implemented (Phase 1) · `TestRBACAndBrandScopedMembers`, `TestPrivilegeEscalationBlocked`, `TestSuspendedMemberLosesAccess`, `TestRemovingAMemberCancelsTheInvitationsTheySent`, `TestSuspendingAMemberCancelsTheInvitationsTheySent`, `TestALoweredRoleCancelsTheInvitationsItNoLongerAllows`, `TestBrandsTakenAwayCancelTheInvitationsForThem`, `TestAChangedCustomRoleCancelsTheInvitationsItNoLongerAllows`, `TestAnInvitationIsCheckedAgainWhenItIsAccepted`
+- **รายละเอียด:** เชิญสมาชิกทางอีเมล (กำหนด role และ brand restriction) ยกเลิกคำเชิญ เปลี่ยน role, suspend, นำออก ทั้งหมดอยู่ภายใต้ `members.manage` และกฎ role escalation การนำออกหรือ suspend สมาชิกจะยกเลิกคำเชิญที่สมาชิกคนนั้นส่งไว้ใน workspace นั้นและยังไม่มีคนรับด้วย (เปิดใช้สมาชิกอีกครั้งไม่คืนคำเชิญ) คำเชิญที่ยังเปิดอยู่ต้องไม่ให้สิทธิ์เกินที่ผู้ส่งให้ได้ในปัจจุบัน: การลด role หรือแบรนด์ของผู้ส่ง และการแก้ custom role ยกเลิกคำเชิญที่ผู้ส่งส่งเองไม่ได้อีกแล้ว และตอนรับคำเชิญตรวจซ้ำอีกครั้ง
 - **Acceptance criteria:**
   1. **Given** Owner เชิญ editor@example.com เป็น editor จำกัดแบรนด์ B **When** ผู้รับเปิดลิงก์และตั้งรหัสผ่าน **Then** เข้าระบบได้และเห็นเฉพาะ แบรนด์ B
   2. **Given** สมาชิกถูก suspend **When** สมาชิกเรียก API ของ workspace **Then** ได้ 404
   3. **Given** สมาชิกส่งคำเชิญไว้และยังไม่มีคนรับ **When** สมาชิกถูกนำออกหรือ suspend **Then** ลิงก์ในคำเชิญนั้นใช้ไม่ได้เหมือนคำเชิญที่ถูกยกเลิก
+  4. **Given** admin ส่งคำเชิญตำแหน่ง admin และ viewer ไว้ **When** admin ถูกลดเป็น role ที่ยังเชิญ viewer ได้แต่เชิญ admin ไม่ได้ **Then** เฉพาะคำเชิญตำแหน่ง admin ถูกยกเลิก
 
 #### FR-WS-006 · Brand-specific settings
 

@@ -172,3 +172,39 @@ func (q *Queries) MembersWithPermission(ctx context.Context, arg MembersWithPerm
 	}
 	return items, nil
 }
+
+const notifiableMembers = `-- name: NotifiableMembers :many
+SELECT m.user_id FROM workspace_members m
+  JOIN users u ON u.id = m.user_id AND u.status = 'active' AND u.deleted_at IS NULL
+WHERE m.workspace_id = $1 AND m.status = 'active' AND m.user_id = ANY($2::uuid[])
+  AND ($3::uuid IS NULL OR m.all_brands
+    OR EXISTS (SELECT 1 FROM workspace_member_brands b WHERE b.member_id = m.id AND b.brand_id = $3))
+`
+
+type NotifiableMembersParams struct {
+	WorkspaceID uuid.UUID   `json:"workspace_id"`
+	UserIds     []uuid.UUID `json:"user_ids"`
+	BrandID     *uuid.UUID  `json:"brand_id"`
+}
+
+// Of the people given, those who may be written to: active members of the workspace with an active account and, when the
+// notice is about a brand, access to it.
+func (q *Queries) NotifiableMembers(ctx context.Context, arg NotifiableMembersParams) ([]uuid.UUID, error) {
+	rows, err := q.db.Query(ctx, notifiableMembers, arg.WorkspaceID, arg.UserIds, arg.BrandID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []uuid.UUID{}
+	for rows.Next() {
+		var user_id uuid.UUID
+		if err := rows.Scan(&user_id); err != nil {
+			return nil, err
+		}
+		items = append(items, user_id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}

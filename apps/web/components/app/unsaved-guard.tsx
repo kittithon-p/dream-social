@@ -5,7 +5,7 @@ import { useEffect, useState } from 'react'
 
 import { ConfirmDialog } from '@/components/common/confirm-dialog'
 import { useI18n } from '@/components/providers/i18n-provider'
-import { leave, lossOnLeaving, setAsker, type Loss } from '@/lib/unsaved'
+import { depart, leave, lossOnLeaving, setAsker, type Loss } from '@/lib/unsaved'
 
 /** The parts of the Navigation API used here; browsers without it go back without a question. */
 interface NavigateEvent extends Event {
@@ -21,8 +21,12 @@ function linkTarget(event: MouseEvent): { url: URL; link: HTMLAnchorElement } | 
   if (event.defaultPrevented || event.button !== 0 || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return null
   const link = event.target instanceof Element ? event.target.closest<HTMLAnchorElement>('a[href]') : null
   if (!link || (link.target && link.target !== '_self') || link.hasAttribute('download')) return null
-  const url = new URL(link.href)
-  return url.origin === window.location.origin ? { url, link } : null
+  return { url: new URL(link.href), link }
+}
+
+/** Whether opening the address takes the present page away: not for another tab of a page or a place on it, and not for a mail program. */
+function opensAnotherPage(url: URL): boolean {
+  return (url.protocol === 'http:' || url.protocol === 'https:') && (url.origin !== window.location.origin || url.pathname !== window.location.pathname)
 }
 
 /** Asks before typed text or recovery codes are lost by a link, the back button, another workspace, signing out or closing the tab. */
@@ -40,21 +44,31 @@ export function UnsavedGuard() {
     }
     const onClick = (event: MouseEvent) => {
       const target = linkTarget(event)
-      const loss = target && lossOnLeaving(target.url, window.location)
-      if (!loss) return
+      if (!target) return
+      const { url, link } = target
+      // Of another site the browser asks by itself, when the page goes.
+      const loss = url.origin === window.location.origin ? lossOnLeaving(url, window.location) : null
+      if (!loss) {
+        if (opensAnotherPage(url)) depart()
+        return
+      }
       // The link does nothing yet, and neither does what its page does on the click, such as choosing a brand.
       event.preventDefault()
       event.stopPropagation()
       // A menu closes by itself only when its link was followed.
-      if (target.link.closest('[role="menu"]')) document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
-      const { url, link } = target
+      if (link.closest('[role="menu"]')) document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
       setStep({ loss, go: () => leave(() => (link.isConnected ? link.click() : router.push(`${url.pathname}${url.search}${url.hash}`))) })
     }
     const navigation = (window as unknown as { navigation?: NavigationApi }).navigation
     const onNavigate = (event: Event) => {
       const { navigationType, destination, cancelable } = event as NavigateEvent
-      const loss = navigationType === 'traverse' && cancelable ? lossOnLeaving(new URL(destination.url), window.location) : null
-      if (!loss) return
+      if (navigationType !== 'traverse') return
+      const url = new URL(destination.url)
+      const loss = cancelable ? lossOnLeaving(url, window.location) : null
+      if (!loss) {
+        if (opensAnotherPage(url)) depart()
+        return
+      }
       event.preventDefault()
       setStep({ loss, go: () => leave(() => void navigation?.traverseTo(destination.key).finished.catch(() => undefined)) })
     }
