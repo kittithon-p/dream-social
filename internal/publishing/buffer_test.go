@@ -334,6 +334,30 @@ func TestBufferEqualAssetIDs(t *testing.T) {
 		}
 		b.creates(3)
 	})
+
+	t.Run("sent again straight away", func(t *testing.T) {
+		b, ids := setup(t, "the same words", "the same words")
+		b.s.Override = lostFirstOnly
+		b.process(ids[0])
+		b.process(ids[1])
+		b.resend(ids[0]) // before any other look: the search of this very run finds the other one's post
+		waits(b, ids[0])
+		b.creates(2)
+	})
+}
+
+// A post id that another target holds is left alone, also when it is this target's saved one: it can still be sent.
+func TestBufferOwnPostIDHeldByAnotherTarget(t *testing.T) {
+	b := newBufferEnv(t)
+	other, id := b.one(), b.one()
+	b.f.Exec(t, "UPDATE post_targets SET external_post_id = 'post1' WHERE id = $1", other)
+	b.process(id)
+	b.expectTarget(id, StatusUnknown)
+	b.resend(id)
+	if got := b.expectTarget(id, StatusPublished); deref(got.ExternalPostID) != "post2" {
+		t.Fatal(deref(got.ExternalPostID))
+	}
+	b.creates(2)
 }
 
 // The other target records the post between our check and our save: the unique key refuses the save, and that ends with
@@ -369,6 +393,10 @@ func TestBufferPostRecordedByAnotherTargetMeanwhile(t *testing.T) {
 	}
 	b.expectJob(id, JobFailed)
 	b.creates(1)
+	attempts, err := b.q.ListAttemptsForTarget(b.ctx, id)
+	if err != nil || len(attempts) != 1 || attempts[0].Outcome != "unknown" {
+		t.Fatal(attempts, err)
+	}
 	if got := b.notes.statuses(); !slices.Equal(got, []string{StatusUnknown}) {
 		t.Fatal("notices:", got)
 	}
