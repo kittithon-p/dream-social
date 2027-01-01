@@ -10,8 +10,7 @@ import { cache } from 'react'
 
 import '@/lib/api/server'
 import { isApiError } from '@/lib/api/client'
-import { loadFrame } from '@/lib/api/frame'
-import { brandsQuery, meQuery, workspaceQuery } from '@/lib/api/queries'
+import { billingQuery, brandsQuery, meQuery, notificationsQuery, planQuery, workspaceQuery } from '@/lib/api/queries'
 import type { Brand, Me, WorkspaceAccess, WorkspaceDetail } from '@/lib/api/schemas'
 import { parseChoices, resolveBrandSelection, resolveWorkspaceId, ALL_BRANDS, type Choices } from '@/lib/choices'
 import { safeTimeZone } from '@/lib/datetime'
@@ -51,6 +50,24 @@ export interface Scope {
   hasActiveBrand: boolean
   timeZone: string
   now: Date
+}
+
+/**
+ * What the menu, the top bar and the banners above a page show. Rejects when the workspace itself cannot be read;
+ * anything else that fails is asked for again in the browser by what shows it.
+ */
+async function loadFrame(client: QueryClient, workspaceId: string): Promise<void> {
+  const detail = await client.fetchQuery(workspaceQuery(workspaceId))
+  const can = (permission: string) => hasPermission(detail.access, permission)
+  const billing = async () => {
+    const plan = await client.fetchQuery(planQuery(workspaceId))
+    if (plan.enabled && detail.billing_enabled && can('billing.manage')) await client.fetchQuery(billingQuery(workspaceId))
+  }
+  await Promise.allSettled([
+    can('brands.read') ? client.fetchQuery(brandsQuery(workspaceId)) : null,
+    client.fetchQuery(notificationsQuery(workspaceId)),
+    detail.plans_enabled ? billing() : null,
+  ])
 }
 
 /** The frame of the page: null when it cannot be drawn here, and then the browser asks as it would on its own. */

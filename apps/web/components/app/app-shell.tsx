@@ -2,13 +2,13 @@
 
 import { useQueryClient } from '@tanstack/react-query'
 import { Loader2 } from 'lucide-react'
-import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react'
+import { useRouter } from 'next/navigation'
+import { startTransition, useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react'
 
 import { ErrorState } from '@/components/common/states'
 import { BillingBanner } from '@/components/billing/billing-banner'
 import { useI18n } from '@/components/providers/i18n-provider'
 import { useBrands, useMe, useWorkspaceDetail } from '@/lib/api/hooks'
-import { loadFrame } from '@/lib/api/frame'
 import { isApiError } from '@/lib/api/client'
 import { redirectToLogin } from '@/lib/auth-redirect'
 import { queryKeys } from '@/lib/api/query-keys'
@@ -16,6 +16,8 @@ import { unreadable } from '@/lib/api/query-state'
 import { accessState, hasPermission } from '@/lib/permissions'
 import { watchSession } from '@/lib/session-signal'
 import {
+  askAsFor,
+  askAsShown,
   resolveBrandSelection,
   resolveWorkspaceId,
   useWorkspaceStore,
@@ -24,7 +26,7 @@ import {
 import { beforeLeaving, releaseUnsaved } from '@/lib/unsaved'
 
 import { AppContext, type AppContextValue } from './app-context'
-import { useChosenBrandId, useChosenWorkspaceId } from './choices'
+import { drawnFor, useChosenBrandId, useChosenWorkspaceId } from './choices'
 import { NoWorkspace } from './no-workspace'
 import { Sidebar } from './sidebar'
 import { StaleNotice } from './stale-notice'
@@ -108,6 +110,7 @@ function NoWorkspaceScreen({ me }: { me: AppContextValue['me'] }) {
 function WorkspaceScope({ me, workspaceId, children }: { me: AppContextValue['me']; workspaceId: string; children: React.ReactNode }) {
   const { dict } = useI18n()
   const queryClient = useQueryClient()
+  const router = useRouter()
   const setWorkspaceInStore = useWorkspaceStore((state) => state.setWorkspace)
   const setBrandInStore = useWorkspaceStore((state) => state.setBrand)
   const storedBrand = useChosenBrandId()
@@ -122,24 +125,32 @@ function WorkspaceScope({ me, workspaceId, children }: { me: AppContextValue['me
   const workspaceSummary = me.workspaces.find((workspace) => workspace.id === workspaceId) ?? me.workspaces[0]
 
   const [switchingSlowly, setSwitchingSlowly] = useState(false)
-  // The present screen stays until the other workspace and its brands are there, and then changes once.
+  // The present screen stays until the server has sent this page as the other workspace shows it, and then changes once.
   const setWorkspace = useCallback(
     (nextId: string, then?: () => void) => {
       wanted.id = nextId
       if (nextId === workspaceId) {
+        askAsShown()
         setSwitchingSlowly(false)
         then?.()
         return
       }
       const slow = setTimeout(() => wanted.id === nextId && setSwitchingSlowly(true), SLOW_SWITCH)
+      const arrived = drawnFor(nextId)
       void queryClient
         .invalidateQueries({ queryKey: ['workspaces', nextId] })
-        .then(() => loadFrame(queryClient, nextId))
         .catch(() => {})
+        .then(() => {
+          askAsFor(nextId)
+          startTransition(() => router.refresh())
+          return arrived
+        })
         .then(() => {
           clearTimeout(slow)
           if (wanted.id !== nextId) return
           setSwitchingSlowly(false)
+          // Whoever stays after the question must not have the next page drawn for the other workspace.
+          askAsShown()
           beforeLeaving(
             () => {
               setWorkspaceInStore(nextId)
@@ -150,7 +161,7 @@ function WorkspaceScope({ me, workspaceId, children }: { me: AppContextValue['me
           )
         })
     },
-    [queryClient, setWorkspaceInStore, workspaceId],
+    [queryClient, router, setWorkspaceInStore, workspaceId],
   )
   const setBrand = useCallback((next: BrandSelection) => setBrandInStore(next), [setBrandInStore])
   const can = useCallback((permission: string) => hasPermission(access, permission), [access])

@@ -56,5 +56,15 @@ export const useWorkspaceStore = create<WorkspaceState>()((set, get) => ({
   },
 }))
 
+/** Has the server draw the next answer for another workspace, while this tab still shows the one it has. */
+export function askAsFor(workspaceId: string): void {
+  keep({ workspaceId, brandId: ALL_BRANDS })
+}
+
+/** Back to what this tab shows. */
+export function askAsShown(): void {
+  keep(useWorkspaceStore.getState())
+}
+
 // The tab in front decides what the server draws next; each tab keeps its own choice while it is open.
 if (typeof window !== 'undefined') window.addEventListener('focus', () => useWorkspaceStore.getState().workspaceId && keep(useWorkspaceStore.getState()))
