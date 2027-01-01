@@ -438,6 +438,16 @@ func (c *call) upload(ctx context.Context) error {
 	return nil
 }
 
+// uploadUnfinished reports a video upload with chunks still to send. Photos are fetched by TikTok and have no upload.
+func (c *call) uploadUnfinished() bool {
+	if c.st.Str("upload_url") == "" || len(c.req.Media) == 0 {
+		return false
+	}
+	_, count := chunking(c.req.Media[0].SizeBytes)
+	done, _ := strconv.Atoi(c.st.Str("uploaded_chunks"))
+	return done < count
+}
+
 // nextByte reads "bytes 0-N/total" and returns N+1 (0 when unreadable).
 func nextByte(contentRange string) int64 {
 	_, rest, _ := strings.Cut(contentRange, "-")
@@ -491,8 +501,8 @@ func (c *call) wait(ctx context.Context) (publishStatus, error) {
 	return out, err
 }
 
-// Reconcile implements social.Provider. With a publish_id the status is authoritative; an unfinished one is safe to
-// retry because Publish resumes it. Without one nothing can be looked up.
+// Reconcile implements social.Provider. With a publish_id the status is authoritative: a failed post or a half uploaded
+// video is safe to retry, because Publish resumes it; anything else may still go online. Without one nothing can be looked up.
 func (p *Provider) Reconcile(ctx context.Context, cred social.Credential, req social.PublishRequest) (social.ReconcileResult, error) {
 	c := p.newCall(cred, req)
 	if r, ok := c.st.Found(); ok {
@@ -509,7 +519,11 @@ func (p *Provider) Reconcile(ctx context.Context, cred social.Credential, req so
 		return social.ReconcileResult{}, err
 	}
 	if s.Status != "PUBLISH_COMPLETE" {
-		return adapterkit.NotFound(), nil
+		if s.Status == "FAILED" || c.uploadUnfinished() {
+			return adapterkit.NotFound(), nil
+		}
+		// Saying "not published" would use up the attempts and report a failure for a post that may still go online.
+		return social.ReconcileResult{}, adapterkit.Unknown("processing_timeout", "TikTok is still processing the post")
 	}
 	id := s.postID(c.st.Str("publish_id"))
 	_, _ = c.st.Published(ctx, p.cfg.Clock(), id, "")

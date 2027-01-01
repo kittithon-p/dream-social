@@ -161,6 +161,7 @@ func TestReconcileByStatusAndFailures(t *testing.T) {
 	if err != nil || !res.Found || res.ExternalID != "pub1" {
 		t.Fatalf("complete: %+v %v", res, err)
 	}
+	r.PriorState = map[string]any{"publish_id": "pub1", "upload_url": "https://upload.example/v", "uploaded_chunks": 0}
 	res, err = p.Reconcile(context.Background(), cred(), r)
 	if err != nil || res.Found || !res.Definitive {
 		t.Fatalf("unfinished: %+v %v", res, err)
@@ -173,6 +174,39 @@ func TestReconcileByStatusAndFailures(t *testing.T) {
 	pt.Kind(t, err, social.Permanent)
 	if _, kept := cp.Last()["publish_id"]; kept {
 		t.Fatal("failed publish_id kept")
+	}
+}
+
+// A video that is fully with TikTok may still go online, so only FAILED or a half uploaded file is "not published".
+func TestAVideoStillProcessingIsNotReportedAsUnpublished(t *testing.T) {
+	uploaded := map[string]any{"publish_id": "pub1", "upload_url": "https://upload.example/v", "uploaded_chunks": 1}
+	for name, c := range map[string]struct {
+		status string
+		state  map[string]any
+		want   string
+	}{
+		"processing an uploaded video": {"PROCESSING_UPLOAD", uploaded, "processing_timeout"},
+		"fetching photos":              {"PROCESSING_DOWNLOAD", map[string]any{"publish_id": "pub1", "uploaded_chunks": 0}, "processing_timeout"},
+		"upload not finished":          {"PROCESSING_UPLOAD", map[string]any{"publish_id": "pub1", "upload_url": "https://upload.example/v", "uploaded_chunks": 0}, "not published"},
+		"failed":                       {"FAILED", uploaded, "not published"},
+	} {
+		t.Run(name, func(t *testing.T) {
+			s, p := setup(t)
+			s.On("POST", statusPath, states(c.status))
+			r := video(nil)
+			r.PriorState = c.state
+			res, err := p.Reconcile(context.Background(), cred(), r)
+			got := "not published"
+			switch {
+			case err != nil:
+				got = social.AsError(err).Code
+			case res.Found:
+				got = "found"
+			case !res.Definitive:
+				got = "inconclusive"
+			}
+			pt.Equal(t, "answer", got, c.want)
+		})
 	}
 }
 
