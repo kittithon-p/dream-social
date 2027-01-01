@@ -2,7 +2,7 @@
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { History, KeyRound, Pause, Pencil, Play, Plus, ScanEye, Trash2, Workflow as WorkflowIcon } from 'lucide-react'
-import { useRouter, useSearchParams } from 'next/navigation'
+import { useSearchParams } from 'next/navigation'
 import { useState } from 'react'
 import { toast } from 'sonner'
 
@@ -20,6 +20,7 @@ import { useI18n } from '@/components/providers/i18n-provider'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { showAddress } from '@/lib/address'
 import { automationApi, type Automation } from '@/lib/api/automation'
 import { unreadable } from '@/lib/api/query-state'
 import { automationsQuery, automationWebhooksQuery } from '@/lib/api/queries'
@@ -76,7 +77,6 @@ function Rules() {
   const query = useQuery(automationsQuery(workspaceId))
   const [editing, setEditing] = useState<Automation | 'new' | null>(null)
   const [secret, setSecret] = useState<Automation | null>(null)
-  const router = useRouter()
   const historyId = useSearchParams().get('history')
   const rules = (query.data ?? []).filter((rule) => !selectedBrand || rule.brand_id === selectedBrand.id)
   return (
@@ -110,7 +110,7 @@ function Rules() {
         </DialogContent>
       </Dialog>
       {/* Opened from a notification about one rule, whatever brand is chosen above. */}
-      <RunsDialog rule={query.data?.find((rule) => rule.id === historyId) ?? null} onClose={() => router.replace('/automation')} />
+      <RunsDialog rule={query.data?.find((rule) => rule.id === historyId) ?? null} onClose={() => showAddress('/automation')} />
       <SecretDialog value={secret ? { url: secret.webhook_path, secret: secret.webhook_secret } : null} onClose={() => setSecret(null)} />
     </div>
   )

@@ -54,6 +54,7 @@ import { useUnsaved } from '@/lib/hooks/use-unsaved'
 import { reviewNote } from '@/lib/pages/post-review'
 import { clearPrefill, readPrefill } from '@/lib/pages/prefill'
 import { adoptPost, composerTarget, followUrl, INITIAL_COMPOSER_SESSION } from '@/lib/pages/composer-session'
+import { showCreatedPost } from '@/lib/pages/show-created'
 import { cn } from '@/lib/utils'
 
 import { AUTOSAVE_STATUSES, EDITABLE_STATUSES, isApprovedCurrent, releaseNotice, RESET_ON_EDIT_STATUSES, scheduleWaitsFor, sentBySaving, SUBMITTABLE_STATUSES, TIMED_STATUSES } from '../posts/post-labels'
@@ -130,7 +131,6 @@ function ComposerForm({ initialDetail, onCreated }: { initialDetail: PostDetail 
   const { dict, t, locale } = useI18n()
   const { workspaceId, brands, brandsQuery, selectedBrand, can } = useApp()
   const timeZone = useViewerTimeZone()
-  const router = useRouter()
   const left = useLeft()
   const invalidate = useInvalidateContent()
   const activeBrands = brands.filter((brand) => brand.status === 'active')
@@ -315,9 +315,8 @@ function ComposerForm({ initialDetail, onCreated }: { initialDetail: PostDetail 
       setFieldErrors((current) => (vars.silent ? unansweredProblems(current, vars.snapshot, dict, nothingToSend(vars.snapshot)) : {}))
       setConflict(null)
       if (result.created) {
-        onCreated(result.post.id)
         // Whoever left while the draft was being saved stays where they are.
-        if (!left.current) router.replace(`/posts/new?post=${result.post.id}`, { scroll: false })
+        showCreatedPost(result.post.id, { adopt: onCreated, gone: left.current })
         if (!vars.silent) toast.success(dict.composer.created)
       } else if (mayPublish && vars.base && vars.base.post.status !== 'PENDING_REVIEW' && RESET_ON_EDIT_STATUSES.has(vars.base.post.status) && (result.approval_reset || result.requires_reschedule || result.post.status === 'DRAFT')) {
         toast.warning(dict.composer.publisherReset)
