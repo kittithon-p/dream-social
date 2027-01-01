@@ -134,6 +134,30 @@ func TestAFailedSaveOfThePostNameDoesNotCreateThePostAgain(t *testing.T) {
 	pt.Equal(t, "the name is saved by a later write", cp.Last()["post_name"], any(name))
 }
 
+// A post found in the list after a lost answer is judged by its state, as one found by its name is.
+func TestAListedPostIsPublishedOnlyWhenItIsOnline(t *testing.T) {
+	for state, want := range map[string]string{"LIVE": "found", "SCHEDULED": "found", "REJECTED": "not published",
+		"PROCESSING": "processing_timeout", "": "processing_timeout"} {
+		t.Run(state, func(t *testing.T) {
+			s, p := setup(t)
+			s.On("GET", posts, pt.Reply(200, map[string]any{"localPosts": []any{post(state)}}))
+			r := req(nil)
+			r.PriorState = map[string]any{"create_sent_at": time.Now().UTC().Format(time.RFC3339Nano)}
+			res, err := p.Reconcile(context.Background(), cred(), r)
+			got := "not published"
+			switch {
+			case err != nil:
+				got = social.AsError(err).Code
+			case res.Found:
+				got = "found"
+			case !res.Definitive:
+				got = "inconclusive"
+			}
+			pt.Equal(t, "answer", got, want)
+		})
+	}
+}
+
 func TestErrorMapping(t *testing.T) {
 	// On a read step; TestLostCreateIsLookedUp covers a 5xx on create.
 	pt.ErrorMapping(t, "GET", "/v4/"+name, nil, func(s *pt.Server) error {

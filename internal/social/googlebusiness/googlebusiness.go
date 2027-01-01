@@ -379,24 +379,25 @@ func (p *Provider) Reconcile(ctx context.Context, cred social.Credential, req so
 	if r, ok := c.st.Found(); ok {
 		return r, nil
 	}
-	found := func(post localPost) social.ReconcileResult {
-		_, _ = c.st.Published(ctx, p.cfg.Clock(), post.Name, post.SearchURL)
-		return social.ReconcileResult{Found: true, ExternalID: post.Name, URL: post.SearchURL, Definitive: true}
+	// A post that exists is judged by its state, however it was found.
+	answer := func(post localPost) (social.ReconcileResult, error) {
+		switch post.State {
+		case "LIVE", "SCHEDULED":
+			_, _ = c.st.Published(ctx, p.cfg.Clock(), post.Name, post.SearchURL)
+			return social.ReconcileResult{Found: true, ExternalID: post.Name, URL: post.SearchURL, Definitive: true}, nil
+		case "REJECTED":
+			// Retrying resumes this post (by its name or through the list), never creating another, and fails with the reason.
+			return adapterkit.NotFound(), nil
+		}
+		// Still in review: it may go online later. Saying "not published" would use up the attempts and fail it.
+		return social.ReconcileResult{}, adapterkit.Unknown("processing_timeout", "Google is still reviewing the post")
 	}
 	if name := c.st.Str("post_name"); name != "" {
 		post, err := c.get(ctx, name)
 		if err != nil {
 			return social.ReconcileResult{}, err
 		}
-		switch post.State {
-		case "LIVE", "SCHEDULED":
-			return found(post), nil
-		case "REJECTED":
-			// Retrying resumes this post by name, never creating another, and fails with the reason.
-			return adapterkit.NotFound(), nil
-		}
-		// Still in review: it may go online later. Saying "not published" would use up the attempts and fail it.
-		return social.ReconcileResult{}, adapterkit.Unknown("processing_timeout", "Google is still reviewing the post")
+		return answer(post)
 	}
 	sent, ok := c.st.CreateSent()
 	if !ok {
@@ -412,5 +413,5 @@ func (p *Provider) Reconcile(ctx context.Context, cred social.Credential, req so
 	if !ok {
 		return adapterkit.NotListed(), nil
 	}
-	return found(post), nil
+	return answer(post)
 }
