@@ -33,12 +33,13 @@ describe('calendarFirstRange', () => {
 })
 
 describe('CALENDAR_NOT_DRAWN_ON_SERVER', () => {
-  // A narrow or thin space in a date is where the server's and a browser's language data differ.
-  it('names the languages whose full date this server writes with a narrow space', () => {
+  // A narrow or thin space in a date is where the server's and a browser's language data differ. Arabic is
+  // there for WebKit's short weekdays, which no test on this server can see.
+  it('names the languages whose full date this server writes with a narrow space, and Arabic', () => {
     const narrow = registry.filter((language) => {
       const parts = new Intl.DateTimeFormat(language.intl, { year: 'numeric', month: 'long', day: 'numeric', timeZone: 'UTC' }).formatToParts(new Date(Date.UTC(2026, 11, 28)))
       return parts.some((part) => /[\u2009\u202f]/.test(part.value))
     })
-    expect(narrow.map((language) => language.code)).toEqual([...CALENDAR_NOT_DRAWN_ON_SERVER])
+    expect([...narrow.map((language) => language.code), 'ar'].sort()).toEqual([...CALENDAR_NOT_DRAWN_ON_SERVER].sort())
   })
 })
