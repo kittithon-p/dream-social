@@ -275,13 +275,18 @@ func facets(text string) []any {
 	return out
 }
 
-// graphemes approximates the grapheme count: combining marks (Thai vowels and tones) join the preceding character.
+// graphemes approximates the grapheme count: combining marks (Thai vowels and tones), skin tones and whatever a zero
+// width joiner attaches join the preceding character. It must not count more than compose.Graphemes, which accepted
+// the post.
 func graphemes(s string) int {
 	n := 0
+	joined := false
 	for _, r := range s {
-		if !unicode.In(r, unicode.Mn, unicode.Me) && r != '\u0e33' && r != '\u200d' {
+		skinTone := r >= 0x1F3FB && r <= 0x1F3FF
+		if !joined && !skinTone && !unicode.In(r, unicode.Mn, unicode.Me) && r != '\u0e33' && r != '\u200d' {
 			n++
 		}
+		joined = r == '\u200d'
 	}
 	return n
 }

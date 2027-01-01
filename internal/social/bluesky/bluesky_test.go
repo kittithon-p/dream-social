@@ -74,6 +74,22 @@ func TestTextFacetsAndReply(t *testing.T) {
 	pt.Kind(t, err, social.Permanent)
 }
 
+// The limit is 300 graphemes: an emoji with a skin tone or joined by ZWJ is one, as the composer counts it.
+func TestEmojiSequencesCountAsOneCharacter(t *testing.T) {
+	for _, text := range []string{strings.Repeat("👍🏽", 200), strings.Repeat("👨‍👩‍👧", 150), strings.Repeat("🧑🏽‍💻", 150), strings.Repeat("น้ำ", 150)} {
+		s, p := setup(t)
+		s.On("POST", create, record("1"))
+		s.On("GET", get, notFound())
+		if _, err := p.Publish(context.Background(), cred(), req(social.FormatText, text, nil)); err != nil {
+			t.Errorf("%q: %v", []rune(text)[:5], err)
+		}
+	}
+	s, p := setup(t)
+	_, err := p.Publish(context.Background(), cred(), req(social.FormatText, strings.Repeat("👍🏽", 301), nil))
+	pt.Equal(t, "code", pt.KindError(t, err, social.Permanent).Code, "text_too_long")
+	pt.Equal(t, "nothing sent", s.Count("POST", create), 0)
+}
+
 func TestImagesAndVideo(t *testing.T) {
 	s, p := setup(t)
 	s.On("POST", "/xrpc/com.atproto.repo.uploadBlob", pt.Reply(200, map[string]any{"blob": map[string]any{"ref": "b1"}}))
