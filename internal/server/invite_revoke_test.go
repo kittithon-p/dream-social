@@ -85,6 +85,8 @@ func TestRemovingAMemberCancelsTheInvitationsTheySent(t *testing.T) {
 	other.do("POST", wsPath(otherWS, "/invitations"), body).expect(t, 201)
 	admin.do("POST", "/api/v1/invitations/accept", map[string]string{"token": tokenFrom(t, e.lastEmail("admin@example.com"))}).expect(t, 200)
 
+	// One that was accepted already is not open any more: it is neither cancelled nor logged as cancelled.
+	e.invite(admin, ws, "joined@example.com", rbac.RoleViewer, nil)
 	sent := e.sendInvitation(admin, ws, "second@example.com")
 	withdrawn := e.sendInvitation(admin, ws, "withdrawn@example.com")
 	admin.do("DELETE", wsPath(ws, "/invitations/"+withdrawn.ID.String()), nil).expect(t, 204)
