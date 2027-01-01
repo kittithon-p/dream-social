@@ -1,7 +1,7 @@
 'use client'
 
 import { ChevronDown, Filter, History as HistoryIcon, X } from 'lucide-react'
-import { useRouter, useSearchParams } from 'next/navigation'
+import { useSearchParams } from 'next/navigation'
 import { useState } from 'react'
 
 import { useApp } from '@/components/app/app-context'
@@ -15,6 +15,7 @@ import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/table'
+import { showAddress } from '@/lib/address'
 import { useAuditLogs } from '@/lib/api/hooks'
 import { unreadable } from '@/lib/api/query-state'
 import type { AuditLog } from '@/lib/api/schemas'
@@ -31,7 +32,6 @@ function sanitizePrefix(value: string): string {
 export function ActivityView() {
   const { dict, t } = useI18n()
   const { can, user, workspaceId } = useApp()
-  const router = useRouter()
   const searchParams = useSearchParams()
   const action = sanitizePrefix(searchParams.get('action') ?? '')
   const [draft, setDraft] = useState(action)
@@ -43,7 +43,7 @@ export function ActivityView() {
   function applyFilter(next: string) {
     const value = sanitizePrefix(next)
     setDraft(value)
-    router.replace(value ? `/activity?action=${encodeURIComponent(value)}` : '/activity', { scroll: false })
+    showAddress(value ? `/activity?action=${encodeURIComponent(value)}` : '/activity')
   }
 
   if (!allowed) {
