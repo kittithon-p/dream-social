@@ -1,5 +1,6 @@
 'use client'
 
+import { useAnswered } from '@/lib/hooks/use-answered'
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { ExternalLink, Newspaper as NewspaperIcon, Plus } from 'lucide-react'
 import { useRouter } from 'next/navigation'
@@ -39,6 +40,7 @@ export function ArticlesPanel() {
   const [openId, setOpenId] = useState<string | null>(null)
   const params = { brand_id: selectedBrand?.id, status }
   const query = useInfiniteQuery({ ...articlesQuery(workspaceId, params), placeholderData: keepInWorkspace(workspaceId) })
+  const more = useAnswered(query.hasNextPage, query.isPlaceholderData)
   const articles = query.data?.pages.flatMap((page) => page.data) ?? []
   const labels = copy.articleStatuses as Record<string, string>
 
@@ -85,7 +87,7 @@ export function ArticlesPanel() {
         </ul>
         </Kept>
       )}
-      {query.hasNextPage ? (
+      {more ? (
         <Button type="button" variant="outline" disabled={query.isFetchingNextPage || query.isPlaceholderData} onClick={() => void query.fetchNextPage()}>
           <WaitingText pending={query.isFetchingNextPage} label={dict.common.loadingMore}>{dict.common.loadMore}</WaitingText>
         </Button>

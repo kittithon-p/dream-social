@@ -15,6 +15,7 @@ import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select'
 import { useMedia } from '@/lib/api/content-hooks'
 import type { MediaAsset, MediaKind } from '@/lib/api/content-schemas'
 import { unreadable } from '@/lib/api/query-state'
+import { useAnswered } from '@/lib/hooks/use-answered'
 import { useDebouncedValue } from '@/lib/hooks/use-debounced-value'
 import { cn } from '@/lib/utils'
 
@@ -56,6 +57,7 @@ function PickerBody({ brandId, excludeIds, onPick, onCancel }: { brandId: string
   const query = useDebouncedValue(q.trim(), 300)
   const media = useMedia(workspaceId, { brand_id: brandId, q: query || undefined, kind }, true, { keep: true })
   const stale = media.isPlaceholderData
+  const more = useAnswered(media.hasNextPage, stale)
   const [selected, setSelected] = useState<MediaAsset[]>([])
   const assets = (media.data?.pages.flatMap((page) => page.data) ?? []).filter((asset) => !excludeIds.includes(asset.id) && asset.status !== 'quarantined')
   const toggle = (asset: MediaAsset) =>
@@ -108,7 +110,7 @@ function PickerBody({ brandId, excludeIds, onPick, onCancel }: { brandId: string
           </ul>
         )}
         <RefreshFailed query={media} />
-        {media.hasNextPage ? (
+        {more ? (
           <Button type="button" variant="outline" size="sm" className="mt-3" onClick={() => void media.fetchNextPage()} disabled={media.isFetchingNextPage || stale}>
             <WaitingText pending={media.isFetchingNextPage} label={dict.common.loadingMore}>{dict.common.loadMore}</WaitingText>
           </Button>

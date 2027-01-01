@@ -18,6 +18,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { useAuditLogs } from '@/lib/api/hooks'
 import { unreadable } from '@/lib/api/query-state'
 import type { AuditLog } from '@/lib/api/schemas'
+import { useAnswered } from '@/lib/hooks/use-answered'
 import { actionLabel, targetName } from '@/lib/pages/audit'
 import { cn } from '@/lib/utils'
 
@@ -36,6 +37,8 @@ export function ActivityView() {
   const [draft, setDraft] = useState(action)
   const allowed = can('audit.read')
   const logs = useAuditLogs(workspaceId, action, { enabled: allowed, keep: true })
+  // A kept list says nothing about further pages of its own.
+  const more = useAnswered(logs.hasNextPage, logs.isPlaceholderData)
 
   function applyFilter(next: string) {
     const value = sanitizePrefix(next)
@@ -123,7 +126,7 @@ export function ActivityView() {
         <LoadingState rows={6} />
       ) : unreadable(logs) ? (
         <ErrorState error={logs.error} onRetry={() => void logs.refetch()} />
-      ) : entries.length === 0 && !logs.hasNextPage ? (
+      ) : entries.length === 0 && !more ? (
         <EmptyState icon={HistoryIcon} title={dict.activity.emptyTitle} description={dict.activity.emptyBody} />
       ) : (
         <Kept busy={logs.isPlaceholderData} className="space-y-4">
@@ -149,7 +152,7 @@ export function ActivityView() {
             </Table>
           </div>
           <div className="flex flex-col items-center gap-2" aria-live="polite">
-            {logs.hasNextPage ? (
+            {more ? (
               <Button type="button" variant="outline" onClick={() => void logs.fetchNextPage()} disabled={logs.isFetchingNextPage || logs.isPlaceholderData} aria-busy={logs.isFetchingNextPage}>
                 <Waiting pending={logs.isFetchingNextPage} label={dict.common.loadingMore}>{dict.common.loadMore}</Waiting>
               </Button>

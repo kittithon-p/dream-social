@@ -2,6 +2,7 @@
 
 import type { UseQueryResult } from '@tanstack/react-query'
 import Link from 'next/link'
+import { useAnswered } from '@/lib/hooks/use-answered'
 import { useState } from 'react'
 
 import { useApp, useViewerTimeZone } from '@/components/app/app-context'
@@ -58,6 +59,7 @@ export function PublishingWidgets() {
   const approvals = usePendingApprovals(workspaceId, readPosts)
   const queue = useQueue(workspaceId, brandId, readPosts, { keep: true })
   const failed = usePosts(workspaceId, { brand_id: brandId, status: 'FAILED,UNKNOWN' }, readPosts, { keep: true })
+  const failedMore = useAnswered(failed.hasNextPage, failed.isPlaceholderData)
   const accounts = useSocialAccounts(workspaceId, brandId, readAccounts, { keep: true })
   const copy = dict.dashboardWidgets
   const titles = dict.dashboard.widgets
@@ -92,7 +94,7 @@ export function PublishingWidgets() {
         <Body allowed={readPosts} query={failed}>
           {() => {
             const count = failed.data?.pages.reduce((sum, page) => sum + page.data.length, 0) ?? 0
-            return <Big>{t(failed.hasNextPage ? copy.failedCountMore : copy.failedCount, { count })}</Big>
+            return <Big>{t(failedMore ? copy.failedCountMore : copy.failedCount, { count })}</Big>
           }}
         </Body>
       </Widget>

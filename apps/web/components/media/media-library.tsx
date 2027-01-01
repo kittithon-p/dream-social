@@ -61,6 +61,7 @@ function Library({ brandId }: { brandId: string }) {
   const media = useMedia(workspaceId, { brand_id: brandId, folder_id: folderId || undefined, kind, q: q || undefined, tag: tagQuery || undefined }, true, { keep: true })
   const stale = media.isPlaceholderData
   const filtered = useAnswered(Boolean(q || tagQuery || kind), stale)
+  const more = useAnswered(media.hasNextPage, stale)
   const uploader = useMediaUpload({ brandId, folderId: folderId || null })
   const assets = media.data?.pages.flatMap((page) => page.data) ?? []
 
@@ -112,7 +113,7 @@ function Library({ brandId }: { brandId: string }) {
             ))}
           </ul>
         )}
-        {media.hasNextPage ? (
+        {more ? (
           <Button type="button" variant="outline" disabled={media.isFetchingNextPage || stale} onClick={() => void media.fetchNextPage()}>
             <WaitingText pending={media.isFetchingNextPage} label={dict.common.loadingMore}>{dict.common.loadMore}</WaitingText>
           </Button>

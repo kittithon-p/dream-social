@@ -66,6 +66,8 @@ function PostList({ variant }: { variant: PostListVariant }) {
   // The rows on screen are still those of the previous filter: nothing may be done with them as a group.
   const stale = list.isPlaceholderData
   const filtered = useAnswered(Boolean(q) || filter !== 'all', stale)
+  // A kept list says nothing about further pages of its own.
+  const more = useAnswered(list.hasNextPage, stale)
   const posts = useMemo(() => list.data?.pages.flatMap((page) => page.data) ?? [], [list.data])
   // Post → the version that was in the list when it was ticked: a text saved since then has not been seen.
   const [selected, setSelected] = useState<ReadonlyMap<string, string>>(new Map())
@@ -211,7 +213,7 @@ function PostList({ variant }: { variant: PostListVariant }) {
               />
             ))}
           </ul>
-          {list.hasNextPage ? (
+          {more ? (
             <Button type="button" variant="outline" disabled={list.isFetchingNextPage || stale} onClick={() => void list.fetchNextPage()}>
               <WaitingText pending={list.isFetchingNextPage} label={dict.common.loading}>{dict.common.loadMore}</WaitingText>
             </Button>
