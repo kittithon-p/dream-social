@@ -743,6 +743,19 @@ func Check(c Content, campaignUTM string, strict bool) ([]Rendered, []Issue) {
 				add(&r, later, "video_title_invalid", "", map[string]any{"account": t.AccountName})
 			}
 		}
+		// Pinterest and TikTok photo posts have a title of their own, which their adapters refuse when it is too long.
+		if title, _ := r.Options["title"].(string); title != "" {
+			length, limit := 0, 0
+			switch t.Provider {
+			case social.Pinterest:
+				length, limit = utf8.RuneCountInString(title), 100
+			case social.TikTok:
+				length, limit = utf16Units(title), 90
+			}
+			if length > limit {
+				add(&r, later, "caption_too_long", "text", map[string]any{"count": length, "limit": limit, "part": "title"})
+			}
+		}
 		if t.Provider == social.TikTok {
 			// TikTok wants a person to choose; there is no value to fall back on.
 			if r.Options["privacy_level"] == nil {
