@@ -214,8 +214,9 @@ export const contentApi = {
     list: (workspaceId: string, params: PostListParams): Promise<CursorPage<PostListItem>> =>
       apiPage(`${ws(workspaceId)}/posts`, postListSchema, { query: { ...params, cursor: params.cursor ?? undefined, limit: params.limit ?? 50 } }),
     get: (workspaceId: string, postId: string) => apiData(post(workspaceId, postId), postDetailSchema),
-    create: (workspaceId: string, body: PostContentInput) =>
-      apiData(`${ws(workspaceId)}/posts`, postWriteSchema, { method: 'POST', body, idempotencyKey: newIdempotencyKey() }),
+    /** The key says which first save this is: a retry after a lost answer passes the one of the first try. */
+    create: (workspaceId: string, body: PostContentInput, idempotencyKey = newIdempotencyKey()) =>
+      apiData(`${ws(workspaceId)}/posts`, postWriteSchema, { method: 'POST', body, idempotencyKey }),
     update: (workspaceId: string, postId: string, body: PostContentInput) => apiData(post(workspaceId, postId), postUpdateSchema, { method: 'PATCH', body }),
     remove: (workspaceId: string, postId: string) => apiVoid(post(workspaceId, postId), { method: 'DELETE' }),
     duplicate: (workspaceId: string, postId: string) =>

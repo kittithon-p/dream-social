@@ -31,10 +31,11 @@ import { DateTimeField } from '@/components/ui/date-field'
 import { Input } from '@/components/ui/input'
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select'
 import { isApiError } from '@/lib/api/client'
-import { contentApi } from '@/lib/api/content-endpoints'
+import { contentApi, type PostContentInput } from '@/lib/api/content-endpoints'
 import { postPreviewQuery, tiktokCreatorQuery, useCampaigns, useCapabilities, usePost, usePostApprovals, useSocialAccounts, whileBlocked } from '@/lib/api/content-hooks'
 import { CONTENT_KINDS, type ContentKind, type MediaAsset, type Post, type PostDetail, type PostVersion, type SocialAccount } from '@/lib/api/content-schemas'
 import { unreadable } from '@/lib/api/query-state'
+import { createOnce, type Unanswered } from '@/lib/composer/create-once'
 import { contentIssues, isEngineUnavailable, isVersionConflict, ruleViolations, validationDetails } from '@/lib/composer/errors'
 import { buildContentInput, sendsNothing, commentStopsChoice, composerSignature, contentChanged, emptyComposerState, hasContent, stateFromDetail, targetProviders, withBrand, dropUnusableBrand, campaignIsGone, type ComposerMedia, type ComposerState } from '@/lib/composer/payload'
 import { normalizeHashtags } from '@/lib/composer/render'
@@ -253,29 +254,43 @@ function ComposerForm({ initialDetail, onCreated }: { initialDetail: PostDetail 
   }
 
   const nothingToSend = (state: ComposerState) => sendsNothing(state, { accounts: [...accounts, ...(saved ? targetProviders(saved.version) : [])], timeZone, base: saved })
+  const unanswered = useRef<Unanswered<PostContentInput, ComposerState> | null>(null)
   const save = useMutation({
     // The first save fixes the brand, also one that only followed the top of the page.
     onMutate: ({ snapshot, base }: SaveVars) => {
       if (!base) patch({ brandId: snapshot.brandId })
     },
     mutationFn: async ({ snapshot, base, lockOverride }: SaveVars) => {
-      if (!base) {
-        const created = await contentApi.posts.create(workspaceId, buildContentInput(snapshot, { accounts, timeZone, mode: 'create' }))
-        return { ...created, created: true, new_version: true, approval_reset: false, requires_reschedule: false }
+      const update = async (base: Saved, lockOverride?: number) => {
+        const lockVersion = lockOverride ?? base.post.lock_version
+        // A new name alone is sent alone: anything else in the request could count as an edit and cancel the schedule.
+        const renamed = lockOverride === undefined && !contentChanged(base.signature, composerSignature(snapshot))
+        const updated = await contentApi.posts.update(
+          workspaceId,
+          base.post.id,
+          renamed ? { title: snapshot.title.trim(), lock_version: lockVersion } : buildContentInput(snapshot, { accounts: [...accounts, ...targetProviders(base.version)], timeZone, mode: 'update', lockVersion, base, overwrite: lockOverride !== undefined }),
+        )
+        return { ...updated, created: false, sent: snapshot }
       }
-      const lockVersion = lockOverride ?? base.post.lock_version
-      // A new name alone is sent alone: anything else in the request could count as an edit and cancel the schedule.
-      const renamed = lockOverride === undefined && !contentChanged(base.signature, composerSignature(snapshot))
-      const updated = await contentApi.posts.update(
-        workspaceId,
-        base.post.id,
-        renamed ? { title: snapshot.title.trim(), lock_version: lockVersion } : buildContentInput(snapshot, { accounts: [...accounts, ...targetProviders(base.version)], timeZone, mode: 'update', lockVersion, base, overwrite: lockOverride !== undefined }),
-      )
-      return { ...updated, created: false }
+      if (base) return update(base, lockOverride)
+      // Another brand is another draft: the one of an unanswered try stays where it is.
+      if (unanswered.current?.snapshot.brandId !== snapshot.brandId) unanswered.current = null
+      const { result, sent } = await createOnce(unanswered, { body: buildContentInput(snapshot, { accounts, timeZone, mode: 'create' }), snapshot }, (body, key) => contentApi.posts.create(workspaceId, body, key))
+      const made = { ...result, created: true, new_version: true, approval_reset: false, requires_reschedule: false, sent }
+      if (composerSignature(sent) === composerSignature(snapshot)) return made
+      // The draft is the one of the try that got no answer: what was typed since is saved to it.
+      const draft: Saved = { post: result.post, version: result.version, signature: composerSignature(sent), savedAt: new Date().toISOString(), note: sent.changeNote.trim() }
+      try {
+        return { ...(await update(draft)), created: true }
+      } catch (error) {
+        // Saved by someone else in between: the page holds the post from here on, so that the question about it can be answered.
+        if (isVersionConflict(error)) setSaved(draft)
+        throw error
+      }
     },
     onSuccess: async (result, vars) => {
       // A new name alone makes no version, and the note belongs to one: it is still to be sent.
-      setSaved((previous) => ({ post: result.post, version: result.version, signature: composerSignature(vars.snapshot), savedAt: new Date().toISOString(), note: result.new_version ? vars.snapshot.changeNote.trim() : previous?.note }))
+      setSaved((previous) => ({ post: result.post, version: result.version, signature: composerSignature(result.sent), savedAt: new Date().toISOString(), note: result.new_version ? result.sent.changeNote.trim() : previous?.note }))
       // Autosave runs a moment after a refused submit: what it did not answer stays on the page.
       setFieldErrors((current) => (vars.silent ? unansweredProblems(current, vars.snapshot, dict, nothingToSend(vars.snapshot)) : {}))
       setConflict(null)
