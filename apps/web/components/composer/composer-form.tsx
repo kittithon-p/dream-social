@@ -1,7 +1,7 @@
 'use client'
 
 import { useIsMutating, useMutation, useQueries, useQuery } from '@tanstack/react-query'
-import { CalendarClock, Copy, Loader2, Plus, Save, Send, Zap } from 'lucide-react'
+import { CalendarClock, Copy, Plus, Save, Send, Zap } from 'lucide-react'
 import Link from 'next/link'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { useCallback, useEffect, useId, useMemo, useRef, useState } from 'react'
@@ -16,6 +16,7 @@ import { ConfirmDialog } from '@/components/common/confirm-dialog'
 import { Field, FormError } from '@/components/common/field'
 import { PageHeader } from '@/components/common/page-header'
 import { ErrorState, ForbiddenState, LoadingState } from '@/components/common/states'
+import { Waiting } from '@/components/common/waiting'
 import { GettingStarted } from '@/components/onboarding/getting-started'
 import { useI18n } from '@/components/providers/i18n-provider'
 import {
@@ -38,7 +39,7 @@ import { unreadable } from '@/lib/api/query-state'
 import { createOnce, type Unanswered } from '@/lib/composer/create-once'
 import { contentIssues, isEngineUnavailable, isVersionConflict, ruleViolations, validationDetails } from '@/lib/composer/errors'
 import { buildContentInput, sendsNothing, commentStopsChoice, composerSignature, contentChanged, emptyComposerState, hasContent, stateFromDetail, targetProviders, withBrand, dropUnusableBrand, campaignIsGone, type ComposerMedia, type ComposerState } from '@/lib/composer/payload'
-import { normalizeHashtags } from '@/lib/composer/render'
+import { isHttpUrl, normalizeHashtags } from '@/lib/composer/render'
 import { YOUTUBE_LEVELS, audienceGone, tiktokAudiences } from '@/lib/composer/target-options'
 import { formatDateTime, isBuddhistEraInput } from '@/lib/datetime'
 import { errorHeadline, errorMessage } from '@/lib/errors'
@@ -46,11 +47,14 @@ import { fieldText } from '@/lib/i18n/field-text'
 import { withoutFirstComment } from '@/lib/composer/capabilities'
 import { composerProblems, unansweredProblems } from '@/lib/forms/content-schemas'
 import { useDebouncedValue } from '@/lib/hooks/use-debounced-value'
+import { useKeptStep } from '@/lib/hooks/use-kept-step'
+import { useSlow } from '@/lib/hooks/use-slow'
 import { useLeft } from '@/lib/hooks/use-left'
 import { useUnsaved } from '@/lib/hooks/use-unsaved'
 import { reviewNote } from '@/lib/pages/post-review'
 import { clearPrefill, readPrefill } from '@/lib/pages/prefill'
 import { adoptPost, composerTarget, followUrl, INITIAL_COMPOSER_SESSION } from '@/lib/pages/composer-session'
+import { showCreatedPost } from '@/lib/pages/show-created'
 import { cn } from '@/lib/utils'
 
 import { AUTOSAVE_STATUSES, EDITABLE_STATUSES, isApprovedCurrent, releaseNotice, RESET_ON_EDIT_STATUSES, scheduleWaitsFor, sentBySaving, SUBMITTABLE_STATUSES, TIMED_STATUSES } from '../posts/post-labels'
@@ -117,13 +121,16 @@ interface SaveVars {
   base: Saved | null
   lockOverride?: number
   silent?: boolean
+  /** The page saving itself while somebody writes: nothing on it shows or locks for that. */
+  auto?: boolean
 }
+
+type Step = 'save' | 'submit' | 'schedule' | 'publish'
 
 function ComposerForm({ initialDetail, onCreated }: { initialDetail: PostDetail | null; onCreated: (id: string) => void }) {
   const { dict, t, locale } = useI18n()
   const { workspaceId, brands, brandsQuery, selectedBrand, can } = useApp()
   const timeZone = useViewerTimeZone()
-  const router = useRouter()
   const left = useLeft()
   const invalidate = useInvalidateContent()
   const activeBrands = brands.filter((brand) => brand.status === 'active')
@@ -180,6 +187,7 @@ function ComposerForm({ initialDetail, onCreated }: { initialDetail: PostDetail 
   const accountsQuery = useSocialAccounts(workspaceId, view.brandId || undefined, canReadAccounts && Boolean(view.brandId))
   const capabilities = useCapabilities(workspaceId, canReadAccounts)
   const campaigns = useCampaigns(workspaceId, view.brandId || undefined, Boolean(view.brandId))
+  const campaignsLong = useSlow(campaigns.isPending && Boolean(view.campaignId))
   const accounts = useMemo(() => accountsQuery.data ?? [], [accountsQuery.data])
   const selectedAccounts = accounts.filter((account) => view.accountIds.includes(account.id))
   const savedText = (now: string) => (AUTOSAVE_STATUSES.has(now) ? dict.composer.saved : dict.composer.changesSaved)
@@ -228,6 +236,18 @@ function ComposerForm({ initialDetail, onCreated }: { initialDetail: PostDetail 
     retry: false,
   })
   const checked = asSaved ? (savedPreview.data ?? serverPreview.data) : serverPreview.data
+  const draftExact = serverPreview.isSuccess && !serverPreview.isPlaceholderData && debouncedPreviewBody === JSON.stringify(previewBody)
+  const previewExact = asSaved ? savedPreview.data !== undefined || draftExact : draftExact
+  const previewFailed = asSaved ? savedPreview.isError && !draftExact : serverPreview.isError && debouncedPreviewBody === JSON.stringify(previewBody)
+  const previewExpected = view.accountIds.length > 0 && (asSaved || (can('posts.draft') && Boolean(view.brandId)))
+  const unchecked = previewExpected && !previewExact && !previewFailed
+  // "Checked" stays on the line up to 1.3s after the text changed: the 900ms before it is sent, during which the line
+  // said so already, and the time of a quick answer. Nothing is released by that line: sending, planning and publishing
+  // ask the server about the saved version. A first check says "checking" at once, there is nothing it could keep.
+  // Once "checking" is said it stays until the text on the page has been checked.
+  const checkingLong = useSlow(unchecked, checked === undefined ? 0 : 1300)
+  const checking = checkingLong || (unchecked && checked === undefined)
+  const checkLine = view.accountIds.length === 0 ? null : checking ? 'checking' : checked && !previewFailed ? 'checked' : null
   const linkPreview = useLinkPreview(view.linkUrl)
   // What TikTok offers each account now; the settings below the accounts show the same answers.
   const tiktokAccounts = readOnly ? [] : selectedAccounts.filter((account) => account.provider === 'tiktok')
@@ -295,9 +315,8 @@ function ComposerForm({ initialDetail, onCreated }: { initialDetail: PostDetail 
       setFieldErrors((current) => (vars.silent ? unansweredProblems(current, vars.snapshot, dict, nothingToSend(vars.snapshot)) : {}))
       setConflict(null)
       if (result.created) {
-        onCreated(result.post.id)
         // Whoever left while the draft was being saved stays where they are.
-        if (!left.current) router.replace(`/posts/new?post=${result.post.id}`, { scroll: false })
+        showCreatedPost(result.post.id, { adopt: onCreated, gone: left.current })
         if (!vars.silent) toast.success(dict.composer.created)
       } else if (mayPublish && vars.base && vars.base.post.status !== 'PENDING_REVIEW' && RESET_ON_EDIT_STATUSES.has(vars.base.post.status) && (result.approval_reset || result.requires_reschedule || result.post.status === 'DRAFT')) {
         toast.warning(dict.composer.publisherReset)
@@ -311,7 +330,9 @@ function ComposerForm({ initialDetail, onCreated }: { initialDetail: PostDetail 
       } else if (!vars.silent) {
         toast.success(savedText(result.post.status))
       }
-      await invalidate()
+      // After an autosave a step may be waiting: it goes on as soon as the server has answered, not after the refresh.
+      if (vars.auto) void invalidate()
+      else await invalidate()
     },
     onError: (error, vars) => {
       if (askAboutConflict(error)) return
@@ -473,7 +494,9 @@ function ComposerForm({ initialDetail, onCreated }: { initialDetail: PostDetail 
 
   const doSave = () => {
     if (!validate(false)) return
-    if (givesUpApproval) setConfirm('save-reset')
+    // Pressed while the autosave was already saving the last of it: there is nothing left to send.
+    if (!dirty) toast.success(savedText(status))
+    else if (givesUpApproval) setConfirm('save-reset')
     else save.mutate({ snapshot: view, base: saved })
   }
   const doSubmit = () => {
@@ -496,9 +519,30 @@ function ComposerForm({ initialDetail, onCreated }: { initialDetail: PostDetail 
     else goOn.mutate('schedule')
   }
 
+  const autosaving = save.isPending && Boolean(save.variables?.auto)
+  const [kept, keep] = useKeptStep<Step>(autosaving, conflict !== null, (step) => {
+    if (step === 'save') doSave()
+    else if (step === 'submit') doSubmit()
+    else if (step === 'publish') doPublish()
+    else doSchedule()
+  })
+  const press = (step: Step, run: () => void) => {
+    if (!autosaving) run()
+    // What is wrong is said at once, not after the save.
+    else if (validate(step !== 'save')) keep(step)
+  }
+
   // The time picker can be closed before the answer is there.
   const scheduling = useIsMutating({ mutationKey: scheduleMutation(saved?.post.id ?? '') }) > 0
-  const busy = save.isPending || submit.isPending || publishNow.isPending || goOn.isPending || scheduling
+  // What locks the buttons. An autosave alone does not: what is pressed meanwhile is kept.
+  const locked = (save.isPending && !autosaving) || submit.isPending || publishNow.isPending || goOn.isPending || scheduling || kept !== null
+  const busy = locked || save.isPending
+  const saveWaits = kept === 'save' || (save.isPending && !autosaving)
+  const submitWaits = kept === 'submit' || submit.isPending
+  const scheduleWaits = kept === 'schedule' || (goOn.isPending && goOn.variables === 'schedule')
+  const publishWaits = kept === 'publish' || (goOn.isPending && goOn.variables === 'publish')
+  // The autosave saved the last change: the button it would grey out stays as it was, and says so when pressed.
+  const autosaved = AUTOSAVE_STATUSES.has(status) && save.isSuccess && Boolean(save.variables?.auto)
 
   const debouncedSignature = useDebouncedValue(signature, 2500)
   const lastFailed = save.isError && save.variables ? composerSignature(save.variables.snapshot) : null
@@ -516,7 +560,7 @@ function ComposerForm({ initialDetail, onCreated }: { initialDetail: PostDetail 
     (saved ? saved.signature !== signature : hasContent(view))
   const mutateSave = save.mutate
   useEffect(() => {
-    if (shouldAutosave) mutateSave({ snapshot: view, base: saved, silent: true })
+    if (shouldAutosave) mutateSave({ snapshot: view, base: saved, silent: true, auto: true })
   }, [shouldAutosave, mutateSave, view, saved])
 
   // A post that goes on without its picture would lose its time or approval as soon as the picture arrives.
@@ -538,7 +582,8 @@ function ComposerForm({ initialDetail, onCreated }: { initialDetail: PostDetail 
   const notice = mayPublish ? releaseNotice(saved?.post, dict.composer) : null
   // Why the buttons are grey, or that no approval is needed although the brand asks others for one.
   const barText = (brandClosed ? dict.errors.codes.brand_inactive : null) || (waitsForFile ? dict.mediaPage.statuses.uploading : null) || (unseen !== undefined ? t(dict.composer.accountSettings.unread, { account: unseen }) : null) || waitingFor || (mayPublish && !cleared ? (notice ?? dict.composer.mayPublish) : null)
-  const autosaveText = save.isPending
+  const savingLong = useSlow(save.isPending)
+  const autosaveText = savingLong
     ? dict.composer.autosave.saving
     : conflict
       ? dict.composer.autosave.error
@@ -561,7 +606,8 @@ function ComposerForm({ initialDetail, onCreated }: { initialDetail: PostDetail 
         title={saved ? dict.composer.editTitle : dict.composer.title}
         description={dict.composer.subtitle}
         eyebrow={
-          <span className="flex flex-wrap items-center gap-2">
+          // As tall as the badge from the start, which only a saved post has.
+          <span className="flex min-h-[1.375rem] flex-wrap items-center gap-2">
             {saved ? <StatusBadge status={status} /> : null}
             <span role="status" aria-live="polite">
               {autosaveText}
@@ -574,11 +620,18 @@ function ComposerForm({ initialDetail, onCreated }: { initialDetail: PostDetail 
               <Plus aria-hidden />
               {dict.composer.actions.newPost}
             </Link>
-          ) : null
+          ) : (
+            // Room for the button the first save brings, so that the page does not move then.
+            <span aria-hidden className={cn(buttonVariants({ variant: 'outline', size: 'sm' }), 'invisible')}>
+              <Plus aria-hidden />
+              {dict.composer.actions.newPost}
+            </span>
+          )
         }
       />
 
-      {!saved ? <GettingStarted current="post" /> : null}
+      {/* Stays for a post started on this page: taking it away at the first autosave would move everything under the hand. */}
+      {!initialDetail ? <GettingStarted current="post" /> : null}
 
       {note ? (
         <p className="rounded-md border border-warning/30 bg-warning-subtle px-3 py-2 text-sm whitespace-pre-wrap break-words text-warning-subtle-foreground">
@@ -593,10 +646,12 @@ function ComposerForm({ initialDetail, onCreated }: { initialDetail: PostDetail 
       ) : null}
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,24rem)]">
-        <fieldset ref={formRef} disabled={readOnly || held} className="min-w-0 space-y-6">
+        {/* While a step is on its way nothing here can be changed: what goes on is what the person saw. Inert, not
+            disabled: a step that takes a moment must not turn the whole form grey and back. */}
+        <fieldset ref={formRef} disabled={readOnly} inert={held || (kept !== null && kept !== 'save')} className="min-w-0 space-y-6">
           <legend className="sr-only">{dict.composer.title}</legend>
           <Section title={dict.composer.sections.setup}>
-            <Field label={dict.composer.brand} error={fieldError('brandId') ?? fieldError('brand_id')} hint={saved || save.isPending ? dict.composer.brandLocked : uploads.uploading ? dict.mediaPage.statuses.uploading : undefined} required>
+            <Field label={dict.composer.brand} error={fieldError('brandId') ?? fieldError('brand_id')} hint={saved || save.isPending ? dict.composer.brandLocked : uploads.uploading ? dict.mediaPage.statuses.uploading : <span aria-hidden className="invisible">{dict.composer.brandLocked}</span>} required>
               {(props) => (
                 <NativeSelect
                   {...props}
@@ -647,7 +702,7 @@ function ComposerForm({ initialDetail, onCreated }: { initialDetail: PostDetail 
                 chosenFor({})
                 setMedia(updater)
               }}
-              disabled={readOnly || held}
+              disabled={readOnly}
               canUpload={can('media.manage')}
               canBrowse={can('media.read')}
             />
@@ -660,7 +715,9 @@ function ComposerForm({ initialDetail, onCreated }: { initialDetail: PostDetail 
                 {accountsError}
               </p>
             ) : null}
-            {!view.brandId ? (
+            {!view.brandId && brandsQuery.isPending ? (
+              <LoadingState rows={2} />
+            ) : !view.brandId ? (
               <p className="text-sm text-muted-foreground">{activeBrands.length === 0 ? dict.composer.noBrands : dict.composer.validation.brandRequired}</p>
             ) : !canReadAccounts ? (
               <ForbiddenState permission="social_accounts.read" />
@@ -733,7 +790,7 @@ function ComposerForm({ initialDetail, onCreated }: { initialDetail: PostDetail 
                   <NativeSelectOption value="">{dict.composer.noCampaign}</NativeSelectOption>
                   {/* Shown as chosen, so that another choice, also the empty one, is a change. */}
                   {view.campaignId && !campaigns.data?.some((campaign) => campaign.id === view.campaignId) ? (
-                    <NativeSelectOption value={view.campaignId}>{campaignGone ? dict.composer.deletedCampaign : campaigns.isError ? dict.states.errorTitle : dict.common.loading}</NativeSelectOption>
+                    <NativeSelectOption value={view.campaignId}>{campaignGone ? dict.composer.deletedCampaign : campaigns.isError ? dict.states.errorTitle : campaignsLong ? dict.common.loading : '\u00a0'}</NativeSelectOption>
                   ) : null}
                   {(campaigns.data ?? [])
                     .filter((campaign) => campaign.status !== 'archived' || campaign.id === view.campaignId)
@@ -774,9 +831,10 @@ function ComposerForm({ initialDetail, onCreated }: { initialDetail: PostDetail 
             campaignUtm={campaignUtm}
             savedMedia={saved?.version.media ?? []}
             serverPreview={view.accountIds.length > 0 ? checked : undefined}
-            exact={asSaved ? savedPreview.data !== undefined : serverPreview.isSuccess && !serverPreview.isPlaceholderData && debouncedPreviewBody === JSON.stringify(previewBody)}
-            checking={asSaved ? savedPreview.isFetching : serverPreview.isFetching}
-            linkPreview={linkPreview.data ?? null}
+            exact={previewExact}
+            line={checkLine}
+            waiting={accountsQuery.isPending && view.accountIds.length > 0}
+            linkPreview={isHttpUrl(view.linkUrl.trim()) ? (linkPreview.data ?? null) : null}
           />
         </aside>
       </div>
@@ -802,26 +860,30 @@ function ComposerForm({ initialDetail, onCreated }: { initialDetail: PostDetail 
               {barText}
             </p>
           ) : null}
-          <Button type="button" variant="outline" onClick={doSave} disabled={busy || !dirty} aria-busy={save.isPending}>
-            {save.isPending ? <Loader2 className="animate-spin" aria-hidden /> : <Save aria-hidden />}
-            {save.isPending ? dict.composer.actions.saving : AUTOSAVE_STATUSES.has(status) ? dict.composer.actions.saveDraft : dict.common.saveChanges}
+          <Button type="button" variant="outline" onClick={() => press('save', doSave)} disabled={locked || (!dirty && !autosaved)} aria-busy={saveWaits}>
+            <Waiting pending={saveWaits} icon={<Save aria-hidden />} label={dict.composer.actions.saving}>
+              {AUTOSAVE_STATUSES.has(status) ? dict.composer.actions.saveDraft : dict.common.saveChanges}
+            </Waiting>
           </Button>
           {submittable ? (
-            <Button type="button" variant={schedulable ? 'outline' : 'default'} onClick={doSubmit} disabled={busy || waits || brandClosed} aria-busy={submit.isPending} aria-describedby={waits || brandClosed ? reasonId : undefined}>
-              {submit.isPending ? <Loader2 className="animate-spin" aria-hidden /> : <Send aria-hidden />}
-              {submit.isPending ? dict.composer.actions.submitting : dict.composer.actions.submit}
+            <Button type="button" variant={schedulable ? 'outline' : 'default'} onClick={() => press('submit', doSubmit)} disabled={locked || waits || brandClosed} aria-busy={submitWaits} aria-describedby={waits || brandClosed ? reasonId : undefined}>
+              <Waiting pending={submitWaits} icon={<Send aria-hidden />} label={dict.composer.actions.submitting}>
+                {dict.composer.actions.submit}
+              </Waiting>
             </Button>
           ) : null}
           {can('posts.schedule') ? (
-            <Button type="button" onClick={doSchedule} disabled={busy || waits || !schedulable} aria-busy={goOn.isPending && goOn.variables === 'schedule'} aria-describedby={barText ? reasonId : undefined}>
-              {goOn.isPending && goOn.variables === 'schedule' ? <Loader2 className="animate-spin" aria-hidden /> : <CalendarClock aria-hidden />}
-              {dict.composer.actions.schedule}
+            <Button type="button" onClick={() => press('schedule', doSchedule)} disabled={locked || waits || !schedulable} aria-busy={scheduleWaits} aria-describedby={barText ? reasonId : undefined}>
+              <Waiting pending={scheduleWaits} icon={<CalendarClock aria-hidden />}>
+                {dict.composer.actions.schedule}
+              </Waiting>
             </Button>
           ) : null}
           {mayPublish ? (
-            <Button type="button" variant="destructive" onClick={doPublish} disabled={busy || waits || !schedulable} aria-busy={goOn.isPending && goOn.variables === 'publish'} aria-describedby={barText ? reasonId : undefined}>
-              {goOn.isPending && goOn.variables === 'publish' ? <Loader2 className="animate-spin" aria-hidden /> : <Zap aria-hidden />}
-              {dict.composer.actions.publishNow}
+            <Button type="button" variant="destructive" onClick={() => press('publish', doPublish)} disabled={locked || waits || !schedulable} aria-busy={publishWaits} aria-describedby={barText ? reasonId : undefined}>
+              <Waiting pending={publishWaits} icon={<Zap aria-hidden />}>
+                {dict.composer.actions.publishNow}
+              </Waiting>
             </Button>
           ) : null}
         </BottomBar>

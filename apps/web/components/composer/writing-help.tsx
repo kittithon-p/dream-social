@@ -1,12 +1,13 @@
 'use client'
 
 import { useMutation, useQuery } from '@tanstack/react-query'
-import { Check, Loader2, Sparkles, TriangleAlert } from 'lucide-react'
+import { Check, Sparkles, TriangleAlert } from 'lucide-react'
 import { useState } from 'react'
 
 import { AiSetupHint } from '@/components/ai/ai-setup-hint'
 import { useApp } from '@/components/app/app-context'
 import { Field, FormError } from '@/components/common/field'
+import { Waiting } from '@/components/common/waiting'
 import { useI18n } from '@/components/providers/i18n-provider'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
@@ -93,8 +94,7 @@ function HelpForm({ brandId, caption, platform, onCaption, onFirstComment, onHas
       {empty ? <p className="text-sm text-muted-foreground">{copy.needInput}</p> : null}
       <FormError message={generate.isError ? errorMessage(generate.error, dict) : null} />
       <Button type="button" className="justify-self-start" disabled={generate.isPending || empty} aria-busy={generate.isPending} onClick={() => generate.mutate()}>
-        {generate.isPending ? <Loader2 className="animate-spin" aria-hidden /> : <Sparkles aria-hidden />}
-        {generate.data ? copy.again : copy.suggest}
+        <Waiting pending={generate.isPending} icon={<Sparkles aria-hidden />}>{generate.data ? copy.again : copy.suggest}</Waiting>
       </Button>
       {generate.data ? <Suggestion result={generate.data} onUse={() => use(generate.data)} /> : null}
     </div>

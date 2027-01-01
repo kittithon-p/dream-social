@@ -2,7 +2,7 @@
 
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { Check, Download, Laptop, Loader2, LogOut, Monitor as MonitorIcon, ShieldCheck, ShieldOff, Smartphone } from 'lucide-react'
+import { Check, Download, Laptop, LogOut, Monitor as MonitorIcon, ShieldCheck, ShieldOff, Smartphone } from 'lucide-react'
 import { useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { toast } from 'sonner'
@@ -14,6 +14,7 @@ import { Field, FormError } from '@/components/common/field'
 import { PasswordInput } from '@/components/common/password-input'
 import { EmptyState, ErrorState, LoadingState } from '@/components/common/states'
 import { TimeIn } from '@/components/common/time'
+import { Waiting } from '@/components/common/waiting'
 import { useI18n } from '@/components/providers/i18n-provider'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -108,8 +109,7 @@ function PasswordCard() {
           </Field>
           <div>
             <Button type="submit" disabled={mutation.isPending} aria-busy={mutation.isPending}>
-              {mutation.isPending ? <Loader2 className="animate-spin" aria-hidden /> : null}
-              {mutation.isPending ? dict.common.saving : dict.settings.password.submit}
+              <Waiting pending={mutation.isPending} label={dict.common.saving}>{dict.settings.password.submit}</Waiting>
             </Button>
           </div>
         </form>
@@ -209,8 +209,7 @@ function TwoFactorCard() {
         />
       ) : (
         <Button type="button" onClick={() => start.mutate()} disabled={start.isPending} aria-busy={start.isPending}>
-          {start.isPending ? <Loader2 className="animate-spin" aria-hidden /> : <ShieldCheck aria-hidden />}
-          {start.isPending ? dict.settings.twoFactor.starting : dict.settings.twoFactor.start}
+          <Waiting pending={start.isPending} icon={<ShieldCheck aria-hidden />} label={dict.settings.twoFactor.starting}>{dict.settings.twoFactor.start}</Waiting>
         </Button>
       )}
 
@@ -294,8 +293,7 @@ function EnableTotp({ setup, onCancel, onEnabled }: { setup: TotpSetup; onCancel
           </Field>
           <div className="flex flex-wrap gap-2">
             <Button type="submit" disabled={mutation.isPending} aria-busy={mutation.isPending}>
-              {mutation.isPending ? <Loader2 className="animate-spin" aria-hidden /> : null}
-              {mutation.isPending ? dict.settings.twoFactor.enabling : dict.settings.twoFactor.enable}
+              <Waiting pending={mutation.isPending} label={dict.settings.twoFactor.enabling}>{dict.settings.twoFactor.enable}</Waiting>
             </Button>
             <Button type="button" variant="ghost" onClick={onCancel} disabled={mutation.isPending}>
               {dict.settings.twoFactor.cancelSetup}
@@ -363,8 +361,7 @@ function RecoveryCodes({ codes, madeAt, onDone }: { codes: string[]; madeAt?: st
         {/* Browsers allow copying only right at the click, so the question to the server comes after it. */}
         <CopyButton value={text} label={dict.settings.twoFactor.copyAll} onCopied={() => void stillCount()} />
         <Button type="button" variant="outline" size="sm" onClick={() => void download()} disabled={checking} aria-busy={checking}>
-          {checking ? <Loader2 className="animate-spin" aria-hidden /> : <Download aria-hidden />}
-          {dict.settings.twoFactor.downloadTxt}
+          <Waiting pending={checking} icon={<Download aria-hidden />}>{dict.settings.twoFactor.downloadTxt}</Waiting>
         </Button>
       </div>
       <div className="flex items-center gap-2">
@@ -419,8 +416,7 @@ function RegenerateForm({ onDone }: { onDone: (made: RecoveryCodeSet) => void })
       </Field>
       <DialogFooter>
         <Button type="submit" disabled={mutation.isPending} aria-busy={mutation.isPending}>
-          {mutation.isPending ? <Loader2 className="animate-spin" aria-hidden /> : null}
-          {dict.common.confirm}
+          <Waiting pending={mutation.isPending}>{dict.common.confirm}</Waiting>
         </Button>
       </DialogFooter>
     </form>
@@ -471,8 +467,7 @@ function DisableForm({ onDone }: { onDone: () => void }) {
       </Field>
       <DialogFooter>
         <Button type="submit" variant="destructive" disabled={mutation.isPending} aria-busy={mutation.isPending}>
-          {mutation.isPending ? <Loader2 className="animate-spin" aria-hidden /> : null}
-          {dict.settings.twoFactor.disable}
+          <Waiting pending={mutation.isPending}>{dict.settings.twoFactor.disable}</Waiting>
         </Button>
       </DialogFooter>
     </form>
@@ -552,8 +547,7 @@ function SessionsCard() {
                 </div>
                 {session.current ? null : (
                   <Button type="button" variant="ghost" size="sm" onClick={() => revokeOne.mutate(session)} disabled={pending} aria-busy={pending}>
-                    {pending ? <Loader2 className="animate-spin" aria-hidden /> : <LogOut aria-hidden />}
-                    {dict.settings.sessions.revoke}
+                    <Waiting pending={pending} icon={<LogOut aria-hidden />}>{dict.settings.sessions.revoke}</Waiting>
                     <span className="sr-only">: {device.label}</span>
                   </Button>
                 )}

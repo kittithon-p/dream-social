@@ -8,6 +8,7 @@ import { toast } from 'sonner'
 import { useApp } from '@/components/app/app-context'
 import { CopyButton } from '@/components/common/copy-button'
 import { ErrorState, LoadingState } from '@/components/common/states'
+import { WaitingText } from '@/components/common/waiting'
 import { useI18n } from '@/components/providers/i18n-provider'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
@@ -273,7 +274,7 @@ function KeysForm({ app, scope, name, connectName, onClose, onConnect }: { app: 
           </Button>
         ) : null}
         <Button type="submit" variant={result && onConnect ? 'outline' : 'default'} disabled={save.isPending}>
-          {save.isPending ? copy.checking : copy.save}
+          <WaitingText pending={save.isPending} label={copy.checking}>{copy.save}</WaitingText>
         </Button>
         {result && onConnect ? (
           <Button type="button" onClick={onConnect}>

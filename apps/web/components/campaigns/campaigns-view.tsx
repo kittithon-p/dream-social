@@ -8,6 +8,7 @@ import { toast } from 'sonner'
 
 import { useApp } from '@/components/app/app-context'
 import { ConfirmDialog } from '@/components/common/confirm-dialog'
+import { Kept } from '@/components/common/waiting'
 import { PageHeader } from '@/components/common/page-header'
 import { RefreshFailed } from '@/components/common/refresh-failed'
 import { EmptyState, ErrorState, ForbiddenState, LoadingState } from '@/components/common/states'
@@ -28,6 +29,8 @@ import { storePrefill } from '@/lib/pages/prefill'
 
 import { TemplatesPanel } from '@/components/templates/templates-panel'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { campaignsQuery, templatesQuery } from '@/lib/api/queries'
+import { onReach } from '@/lib/reach'
 
 import { CampaignForm } from './campaign-form'
 
@@ -39,11 +42,17 @@ export function CampaignsView() {
 
 function CampaignsAndTemplates() {
   const { dict } = useI18n()
+  const { workspaceId, selectedBrand } = useApp()
+  const queryClient = useQueryClient()
   return (
     <Tabs defaultValue="campaigns">
       <TabsList>
-        <TabsTrigger value="campaigns">{dict.campaigns.title}</TabsTrigger>
-        <TabsTrigger value="templates">{dict.templates.title}</TabsTrigger>
+        <TabsTrigger value="campaigns" {...onReach(() => queryClient.prefetchQuery(campaignsQuery(workspaceId, selectedBrand?.id)))}>
+          {dict.campaigns.title}
+        </TabsTrigger>
+        <TabsTrigger value="templates" {...onReach(() => queryClient.prefetchQuery(templatesQuery(workspaceId, selectedBrand?.id)))}>
+          {dict.templates.title}
+        </TabsTrigger>
       </TabsList>
       <TabsContent value="campaigns" className="pt-4">
         <Campaigns />
@@ -60,7 +69,7 @@ function Campaigns() {
   const { workspaceId, brands, selectedBrand, can } = useApp()
   const canManage = can('campaigns.manage')
   const queryClient = useQueryClient()
-  const query = useCampaigns(workspaceId, selectedBrand?.id)
+  const query = useCampaigns(workspaceId, selectedBrand?.id, true, { keep: true })
   const [editing, setEditing] = useState<Campaign | 'new' | null>(null)
   const [deleting, setDeleting] = useState<Campaign | null>(null)
   const [viewing, setViewing] = useState<Campaign | null>(null)
@@ -85,6 +94,7 @@ function Campaigns() {
   return (
     <div className="space-y-6">
       <PageHeader title={dict.campaigns.title} description={dict.campaigns.subtitle} actions={createButton} />
+      <Kept busy={query.isPlaceholderData}>
       {query.isPending ? (
         <LoadingState rows={4} />
       ) : unreadable(query) ? (
@@ -128,6 +138,7 @@ function Campaigns() {
           })}
         </ul>
       )}
+      </Kept>
 
       <Dialog open={editing !== null} onOpenChange={(open) => (open ? undefined : setEditing(null))}>
         <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-lg">

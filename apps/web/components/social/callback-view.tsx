@@ -1,12 +1,12 @@
 'use client'
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Loader2 } from 'lucide-react'
 import Link from 'next/link'
 import { useParams, useRouter, useSearchParams } from 'next/navigation'
 import { useState } from 'react'
 import { toast } from 'sonner'
 
+import { Waiting } from '@/components/common/waiting'
 import { Rich } from '@/lib/i18n/rich'
 import { useApp } from '@/components/app/app-context'
 import { PageHeader } from '@/components/common/page-header'
@@ -240,8 +240,7 @@ export function Candidates({ result, onDone }: { result: ConnectCallback; onDone
         </p>
       ) : null}
       <Button type="submit" disabled={!sendable || finish.isPending}>
-        {finish.isPending ? <Loader2 className="animate-spin" aria-hidden /> : null}
-        {finish.isPending ? copy.finishing : t(copy.finish, { count: chosen.length })}
+        <Waiting pending={finish.isPending} label={copy.finishing}>{t(copy.finish, { count: chosen.length })}</Waiting>
       </Button>
     </form>
   )

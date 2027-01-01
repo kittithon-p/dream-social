@@ -5,15 +5,18 @@ import { ExternalLink, Link2 } from 'lucide-react'
 
 import { useApp } from '@/components/app/app-context'
 import { Field } from '@/components/common/field'
+import { Kept } from '@/components/common/waiting'
 import { useI18n } from '@/components/providers/i18n-provider'
 import { Input } from '@/components/ui/input'
 import { contentApi } from '@/lib/api/content-endpoints'
+import { keepInWorkspace } from '@/lib/api/content-hooks'
 import type { LinkPreview } from '@/lib/api/content-schemas'
 import { providerLabel } from '@/lib/composer/capabilities'
 import type { ComposerState } from '@/lib/composer/payload'
 import { buildLink, isHttpUrl, UTM_KEYS } from '@/lib/composer/render'
 import { errorMessage } from '@/lib/errors'
 import { useDebouncedValue } from '@/lib/hooks/use-debounced-value'
+import { useSlow } from '@/lib/hooks/use-slow'
 
 export function useLinkPreview(url: string) {
   const { workspaceId, can } = useApp()
@@ -24,6 +27,7 @@ export function useLinkPreview(url: string) {
     enabled: can('posts.draft') && isHttpUrl(debounced),
     staleTime: 10 * 60_000,
     retry: false,
+    placeholderData: keepInWorkspace(workspaceId),
   })
 }
 
@@ -62,7 +66,10 @@ export function LinkSection({
       </Field>
       {valid ? (
         <>
-          <LinkPreviewCard preview={preview.data ?? null} loading={preview.isFetching} error={preview.isError ? errorMessage(preview.error, dict) : null} />
+          {/* The card of the link before stays until the one of the new link is there. */}
+          <Kept busy={preview.isPlaceholderData}>
+            <LinkPreviewCard preview={preview.data ?? null} loading={preview.isFetching} error={preview.isError ? errorMessage(preview.error, dict) : null} />
+          </Kept>
           <details className="rounded-md border border-border px-3 py-2">
             <summary className="cursor-pointer text-sm font-medium">{dict.composer.utm}</summary>
             <p className="mt-2 text-xs text-muted-foreground">{dict.composer.utmHint}</p>
@@ -100,7 +107,8 @@ export function LinkSection({
 
 export function LinkPreviewCard({ preview, loading, error, compact = false }: { preview: LinkPreview | null; loading: boolean; error: string | null; compact?: boolean }) {
   const { dict } = useI18n()
-  if (loading && !preview) {
+  const loadingLong = useSlow(loading && !preview)
+  if (loadingLong && !preview) {
     return (
       <p role="status" className="text-xs text-muted-foreground">
         {dict.composer.linkPreviewLoading}

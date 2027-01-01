@@ -2,6 +2,7 @@
 
 import { useQueries } from '@tanstack/react-query'
 
+import { WaitingText } from '@/components/common/waiting'
 import { useI18n } from '@/components/providers/i18n-provider'
 import { usePost } from '@/lib/api/content-hooks'
 import { postingScheduleApi } from '@/lib/api/posting-schedule'
@@ -34,7 +35,7 @@ export function NextSlotPreview({ workspaceId, postId, timeZone, accountNames }:
             </dt>
             <dd className="text-muted-foreground" aria-live="polite" suppressHydrationWarning>
               {/* A failed request (a disconnected account, say) is not the same as a full schedule. */}
-              {at ? formatDateTime(at, { locale, timeZone }) : query?.isPending ? dict.common.loading : query?.isError ? errorMessage(query.error, dict) : dict.postingSchedule.noFreeTime}
+              {at ? formatDateTime(at, { locale, timeZone }) : query?.isPending ? <WaitingText pending label={dict.common.loading}>{'\u00a0'}</WaitingText> : query?.isError ? errorMessage(query.error, dict) : dict.postingSchedule.noFreeTime}
             </dd>
           </div>
         )

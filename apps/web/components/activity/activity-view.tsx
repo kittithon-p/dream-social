@@ -1,6 +1,6 @@
 'use client'
 
-import { ChevronDown, Filter, History as HistoryIcon, Loader2, X } from 'lucide-react'
+import { ChevronDown, Filter, History as HistoryIcon, X } from 'lucide-react'
 import { useSearchParams } from 'next/navigation'
 import { useState } from 'react'
 
@@ -8,6 +8,7 @@ import { useApp } from '@/components/app/app-context'
 import { PageHeader } from '@/components/common/page-header'
 import { EmptyState, ErrorState, ForbiddenState, LoadingState } from '@/components/common/states'
 import { Time } from '@/components/common/time'
+import { Kept, Waiting } from '@/components/common/waiting'
 import { actorLabel } from '@/components/dashboard/activity-row'
 import { useI18n } from '@/components/providers/i18n-provider'
 import { Badge } from '@/components/ui/badge'
@@ -18,6 +19,7 @@ import { showAddress } from '@/lib/address'
 import { useAuditLogs } from '@/lib/api/hooks'
 import { unreadable } from '@/lib/api/query-state'
 import type { AuditLog } from '@/lib/api/schemas'
+import { useAnswered } from '@/lib/hooks/use-answered'
 import { actionLabel, targetName, sanitizePrefix } from '@/lib/pages/audit'
 import { cn } from '@/lib/utils'
 
@@ -30,7 +32,9 @@ export function ActivityView() {
   const action = sanitizePrefix(searchParams.get('action') ?? '')
   const [draft, setDraft] = useState(action)
   const allowed = can('audit.read')
-  const logs = useAuditLogs(workspaceId, action, { enabled: allowed })
+  const logs = useAuditLogs(workspaceId, action, { enabled: allowed, keep: true })
+  // A kept list says nothing about further pages of its own.
+  const more = useAnswered(logs.hasNextPage, logs.isPlaceholderData)
 
   function applyFilter(next: string) {
     const value = sanitizePrefix(next)
@@ -118,10 +122,10 @@ export function ActivityView() {
         <LoadingState rows={6} />
       ) : unreadable(logs) ? (
         <ErrorState error={logs.error} onRetry={() => void logs.refetch()} />
-      ) : entries.length === 0 && !logs.hasNextPage ? (
+      ) : entries.length === 0 && !more ? (
         <EmptyState icon={HistoryIcon} title={dict.activity.emptyTitle} description={dict.activity.emptyBody} />
       ) : (
-        <div className="space-y-4">
+        <Kept busy={logs.isPlaceholderData} className="space-y-4">
           <div className="overflow-x-auto rounded-lg border border-border bg-card">
             <Table>
               <TableHeader>
@@ -144,17 +148,16 @@ export function ActivityView() {
             </Table>
           </div>
           <div className="flex flex-col items-center gap-2" aria-live="polite">
-            {logs.hasNextPage ? (
-              <Button type="button" variant="outline" onClick={() => void logs.fetchNextPage()} disabled={logs.isFetchingNextPage} aria-busy={logs.isFetchingNextPage}>
-                {logs.isFetchingNextPage ? <Loader2 className="animate-spin" aria-hidden /> : null}
-                {logs.isFetchingNextPage ? dict.common.loadingMore : dict.common.loadMore}
+            {more ? (
+              <Button type="button" variant="outline" onClick={() => void logs.fetchNextPage()} disabled={logs.isFetchingNextPage || logs.isPlaceholderData} aria-busy={logs.isFetchingNextPage}>
+                <Waiting pending={logs.isFetchingNextPage} label={dict.common.loadingMore}>{dict.common.loadMore}</Waiting>
               </Button>
             ) : (
               <p className="text-xs text-muted-foreground">{dict.common.endOfList}</p>
             )}
             {nextPageError ? <ErrorState error={nextPageError} onRetry={fetchNext} compact /> : null}
           </div>
-        </div>
+        </Kept>
       )}
     </div>
   )

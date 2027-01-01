@@ -1,10 +1,10 @@
 'use client'
 
-import { Loader2 } from 'lucide-react'
 import { useState } from 'react'
 
 import { useApp } from '@/components/app/app-context'
 import { Field } from '@/components/common/field'
+import { Waiting } from '@/components/common/waiting'
 import { useI18n } from '@/components/providers/i18n-provider'
 import { AlertDialog, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog'
 import { Button } from '@/components/ui/button'
@@ -126,8 +126,7 @@ function PauseForm({ accounts, pending, onSubmit }: PauseDialogProps) {
       </Field>
       <DialogFooter>
         <Button type="submit" disabled={pending} aria-busy={pending}>
-          {pending ? <Loader2 className="animate-spin" aria-hidden /> : null}
-          {dict.queuePage.pauseConfirm}
+          <Waiting pending={pending}>{dict.queuePage.pauseConfirm}</Waiting>
         </Button>
       </DialogFooter>
     </form>
@@ -157,8 +156,7 @@ function EmergencyBody({ pending, onConfirm }: { pending: boolean; onConfirm: (r
       <AlertDialogFooter>
         <AlertDialogCancel disabled={pending}>{dict.common.cancel}</AlertDialogCancel>
         <Button type="button" variant="destructive" disabled={pending || reason.trim() === ''} onClick={() => onConfirm(reason.trim())}>
-          {pending ? <Loader2 className="animate-spin" aria-hidden /> : null}
-          {dict.queuePage.emergencyConfirm}
+          <Waiting pending={pending}>{dict.queuePage.emergencyConfirm}</Waiting>
         </Button>
       </AlertDialogFooter>
     </>

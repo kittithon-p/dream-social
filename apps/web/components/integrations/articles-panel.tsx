@@ -1,7 +1,8 @@
 'use client'
 
+import { useAnswered } from '@/lib/hooks/use-answered'
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { ExternalLink, Loader2, Newspaper as NewspaperIcon, Plus } from 'lucide-react'
+import { ExternalLink, Newspaper as NewspaperIcon, Plus } from 'lucide-react'
 import { useRouter } from 'next/navigation'
 import { useState } from 'react'
 import { toast } from 'sonner'
@@ -10,12 +11,14 @@ import { useApp } from '@/components/app/app-context'
 import { Field, FormError } from '@/components/common/field'
 import { EmptyState, ErrorState, LoadingState } from '@/components/common/states'
 import { Time } from '@/components/common/time'
+import { Kept, Waiting, WaitingText } from '@/components/common/waiting'
 import { ToneBadge } from '@/components/posts/status-badge'
 import { useI18n } from '@/components/providers/i18n-provider'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select'
+import { keepInWorkspace } from '@/lib/api/content-hooks'
 import { integrationsApi, type Article } from '@/lib/api/integrations'
 import { unreadable } from '@/lib/api/query-state'
 import { articlesQuery } from '@/lib/api/queries'
@@ -36,7 +39,8 @@ export function ArticlesPanel() {
   const [importing, setImporting] = useState(false)
   const [openId, setOpenId] = useState<string | null>(null)
   const params = { brand_id: selectedBrand?.id, status }
-  const query = useInfiniteQuery(articlesQuery(workspaceId, params))
+  const query = useInfiniteQuery({ ...articlesQuery(workspaceId, params), placeholderData: keepInWorkspace(workspaceId) })
+  const more = useAnswered(query.hasNextPage, query.isPlaceholderData)
   const articles = query.data?.pages.flatMap((page) => page.data) ?? []
   const labels = copy.articleStatuses as Record<string, string>
 
@@ -65,6 +69,7 @@ export function ArticlesPanel() {
       ) : articles.length === 0 ? (
         <EmptyState icon={NewspaperIcon} title={copy.noArticlesTitle} description={copy.noArticlesBody} />
       ) : (
+        <Kept busy={query.isPlaceholderData}>
         <ul className="divide-y divide-border rounded-lg border border-border bg-card">
           {articles.map((article) => (
             <li key={article.id} className="flex flex-wrap items-center gap-x-4 gap-y-1 px-4 py-3 text-sm">
@@ -80,10 +85,11 @@ export function ArticlesPanel() {
             </li>
           ))}
         </ul>
+        </Kept>
       )}
-      {query.hasNextPage ? (
-        <Button type="button" variant="outline" disabled={query.isFetchingNextPage} onClick={() => void query.fetchNextPage()}>
-          {query.isFetchingNextPage ? dict.common.loadingMore : dict.common.loadMore}
+      {more ? (
+        <Button type="button" variant="outline" disabled={query.isFetchingNextPage || query.isPlaceholderData} onClick={() => void query.fetchNextPage()}>
+          <WaitingText pending={query.isFetchingNextPage} label={dict.common.loadingMore}>{dict.common.loadMore}</WaitingText>
         </Button>
       ) : null}
       <Dialog open={importing} onOpenChange={setImporting}>
@@ -146,8 +152,7 @@ function ImportForm({ onDone }: { onDone: () => void }) {
         {(control) => <Input {...control} type="url" placeholder="https://example.com/news/article" value={url} onChange={(event) => setUrl(event.target.value)} />}
       </Field>
       <Button type="submit" disabled={run.isPending} aria-busy={run.isPending} className="justify-self-end">
-        {run.isPending ? <Loader2 className="animate-spin" aria-hidden /> : null}
-        {copy.importAction}
+        <Waiting pending={run.isPending}>{copy.importAction}</Waiting>
       </Button>
     </form>
   )

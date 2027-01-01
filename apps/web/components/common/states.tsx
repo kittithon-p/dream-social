@@ -14,7 +14,7 @@ import { cn } from '@/lib/utils'
 export function LoadingState({ label, rows = 4, className }: { label?: string; rows?: number; className?: string }) {
   const { dict } = useI18n()
   return (
-    <div role="status" aria-live="polite" aria-busy="true" className={cn('space-y-3', className)}>
+    <div role="status" aria-live="polite" aria-busy="true" data-slot="loading-state" className={cn('space-y-3', className)}>
       <span className="sr-only">{label ?? dict.common.loading}</span>
       {Array.from({ length: rows }, (_, index) => (
         <Skeleton key={index} className="h-10 w-full" />

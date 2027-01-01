@@ -1,7 +1,7 @@
 'use client'
 
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { Loader2, Plus, Save, Trash2 } from 'lucide-react'
+import { Plus, Save, Trash2 } from 'lucide-react'
 import Link from 'next/link'
 import { useId, useRef, useState, type Ref } from 'react'
 import { toast } from 'sonner'
@@ -10,6 +10,7 @@ import { useViewerTimeZone } from '@/components/app/app-context'
 import { FormSection } from '@/components/brands/brand-form'
 import { IconButton } from '@/components/common/icon-button'
 import { ErrorState, LoadingState } from '@/components/common/states'
+import { Waiting } from '@/components/common/waiting'
 import { useI18n } from '@/components/providers/i18n-provider'
 import { Alert, AlertDescription, AlertTitle } from '@/components/ui/alert'
 import { Button } from '@/components/ui/button'
@@ -136,8 +137,7 @@ function Periods({ workspaceId, brandId, data, canManage, saveArea, onSaved }: P
       {canManage ? (
         <div ref={saveArea} tabIndex={-1} className="outline-none">
           <Button type="button" disabled={!changed || save.isPending} aria-busy={save.isPending} onClick={() => save.mutate()}>
-            {save.isPending ? <Loader2 className="animate-spin" aria-hidden /> : <Save aria-hidden />}
-            {dict.postingSchedule.savePeriods}
+            <Waiting pending={save.isPending} icon={<Save aria-hidden />}>{dict.postingSchedule.savePeriods}</Waiting>
           </Button>
         </div>
       ) : null}
@@ -242,8 +242,7 @@ function Slots({ workspaceId, brandId, data, canManage }: PartProps) {
               </NativeSelect>
             </div>
             <Button type="submit" variant="outline" size="sm" disabled={add.isPending}>
-              {add.isPending ? <Loader2 className="animate-spin" aria-hidden /> : <Plus aria-hidden />}
-              {copy.addSlot}
+              <Waiting pending={add.isPending} icon={<Plus aria-hidden />}>{copy.addSlot}</Waiting>
             </Button>
           </div>
         </form>

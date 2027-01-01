@@ -14,6 +14,7 @@ import { GettingStarted } from '@/components/onboarding/getting-started'
 import { PageHeader } from '@/components/common/page-header'
 import { EmptyState, ErrorState, ForbiddenState, LoadingState } from '@/components/common/states'
 import { Time } from '@/components/common/time'
+import { Kept } from '@/components/common/waiting'
 import { PlatformIcon } from '@/components/common/platform-icon'
 import { BrandDot, ProviderMark, ToneBadge } from '@/components/posts/status-badge'
 import { AccountRulesDialog } from '@/components/schedule/account-rules-dialog'
@@ -46,7 +47,7 @@ function SocialAccounts() {
   const { workspaceId, selectedBrand, brands, brandsQuery, can } = useApp()
   const noBrand = brandsQuery.isSuccess && !brands.some((brand) => brand.status === 'active')
   const canManage = can('social_accounts.manage')
-  const accounts = useSocialAccounts(workspaceId, selectedBrand?.id)
+  const accounts = useSocialAccounts(workspaceId, selectedBrand?.id, true, { keep: true })
   const capabilities = useCapabilities(workspaceId)
   // New accounts go to the chosen brand; with "all brands" chosen, to the one picked beside the platforms.
   const [picked, setPicked] = useState('')
@@ -67,7 +68,7 @@ function SocialAccounts() {
       ) : accounts.data.length === 0 ? (
         <EmptyState icon={Share2Icon} title={dict.socialAccounts.emptyTitle} description={dict.socialAccounts.emptyBody} />
       ) : (
-        <div className="space-y-2">
+        <Kept busy={accounts.isPlaceholderData} className="space-y-2">
           {accounts.data.some((account) => account.provider === 'mock') ? <p className="text-sm text-muted-foreground">{dict.socialAccounts.testAccountNote}</p> : null}
           {groups.map((group) => (
             <section key={group.provider} aria-labelledby={`accounts-${group.provider}`} className="space-y-2 pt-2">
@@ -92,7 +93,7 @@ function SocialAccounts() {
               </ul>
             </section>
           ))}
-        </div>
+        </Kept>
       )}
       {canManage && !noBrand ? (
         unreadable(capabilities) ? (
@@ -222,7 +223,7 @@ function AccountRow({ account, canManage, connecting, onReconnect }: { account: 
       )}
       {canManage ? (
         <div className="flex flex-wrap gap-2">
-          <IconButton label={validate.isPending ? copy.validating : copy.validate} icon={validate.isPending ? Loader2 : ShieldCheck} pending={validate.isPending} onClick={() => validate.mutate()} />
+          <IconButton label={copy.validate} pendingLabel={copy.validating} icon={ShieldCheck} pendingIcon={Loader2} pending={validate.isPending} onClick={() => validate.mutate()} />
           {account.provider === 'mock' ? null : account.publish_mode === 'live' ? (
             <Button type="button" variant="outline" size="sm" disabled={setMode.isPending} onClick={() => setMode.mutate('validate_only')}>
               <ShieldCheck aria-hidden />

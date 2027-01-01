@@ -5,6 +5,7 @@ import { useState } from 'react'
 
 import { issueText } from '@/lib/i18n/server-text'
 import { useI18n } from '@/components/providers/i18n-provider'
+import { LoadingState } from '@/components/common/states'
 import type { ComposerIssue, LinkPreview, PostPreview, SocialAccount, VersionMedia } from '@/lib/api/content-schemas'
 import { formatFor, networkOf, providerLabel } from '@/lib/composer/capabilities'
 import { countCaption } from '@/lib/composer/counting'
@@ -26,7 +27,8 @@ export function PreviewPanel({
   savedMedia,
   serverPreview,
   exact,
-  checking,
+  line,
+  waiting,
   linkPreview,
 }: {
   state: ComposerState
@@ -37,7 +39,10 @@ export function PreviewPanel({
   serverPreview: PostPreview | undefined
   /** The server's answer is about what is on the page now. It also knows the texts of a single account, which only the API can set. */
   exact: boolean
-  checking: boolean
+  /** What the line about the server's check says; nothing when there is no answer to speak of. */
+  line: 'checking' | 'checked' | null
+  /** The chosen accounts are still being read: not the time to ask for a choice. */
+  waiting: boolean
   linkPreview: LinkPreview | null
 }) {
   const { dict } = useI18n()
@@ -66,12 +71,15 @@ export function PreviewPanel({
           ))}
         </div>
       </div>
-      <p role="status" className="flex items-center gap-1.5 text-xs text-muted-foreground">
-        {checking ? <Loader2 className="size-3.5 animate-spin" aria-hidden /> : serverPreview ? <CircleCheck className="size-3.5" aria-hidden /> : null}
-        {checking ? dict.composer.previewChecking : serverPreview ? dict.composer.previewServer : null}
+      {/* Keeps its height, so that nothing below it moves when the words come. */}
+      <p role="status" className="flex min-h-4 items-center gap-1.5 text-xs text-muted-foreground">
+        {line === 'checking' ? <Loader2 className="size-3.5 animate-spin" aria-hidden /> : line === 'checked' ? <CircleCheck className="size-3.5" aria-hidden /> : null}
+        {line === 'checking' ? dict.composer.previewChecking : line === 'checked' ? dict.composer.previewServer : null}
       </p>
       <IssueList issues={general} />
-      {accounts.length === 0 ? (
+      {waiting && accounts.length === 0 ? (
+        <LoadingState rows={2} />
+      ) : accounts.length === 0 ? (
         <p className="rounded-md border border-dashed border-border px-4 py-8 text-center text-sm text-muted-foreground">{dict.composer.previewEmpty}</p>
       ) : (
         <ul className="space-y-4">
@@ -128,7 +136,7 @@ export function PreviewPanel({
                         </p>
                       </div>
                     ) : null}
-                    {server && server.char_count !== rendered.chars.count ? (
+                    {server && server.char_count !== countCaption(account.provider, server.content_format, server.caption).count ? (
                       <p className="tabular text-xs text-muted-foreground">
                         {dict.composer.previewServer}: {server.char_count}/{server.char_limit} ({server.count_method})
                       </p>

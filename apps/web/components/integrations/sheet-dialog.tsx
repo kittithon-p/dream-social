@@ -1,13 +1,13 @@
 'use client'
 
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { Loader2 } from 'lucide-react'
 import { useEffect, useState } from 'react'
 import { toast } from 'sonner'
 
 import { useApp } from '@/components/app/app-context'
 import { FormError } from '@/components/common/field'
 import { LoadingState } from '@/components/common/states'
+import { Waiting } from '@/components/common/waiting'
 import { useI18n } from '@/components/providers/i18n-provider'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
@@ -117,8 +117,7 @@ function Body({ integration, onClose }: { integration: Integration; onClose: () 
             if (!missing) preview.mutate(mapping)
           }}
         >
-          {preview.isPending ? <Loader2 className="animate-spin" aria-hidden /> : null}
-          {copy.check}
+          <Waiting pending={preview.isPending}>{copy.check}</Waiting>
         </Button>
       ) : null}
       {ready ? (
@@ -169,8 +168,7 @@ function Body({ integration, onClose }: { integration: Integration; onClose: () 
                 </fieldset>
               ) : null}
               <Button type="button" className="justify-self-end" disabled={activate.isPending} onClick={() => activate.mutate()}>
-                {activate.isPending ? <Loader2 className="animate-spin" aria-hidden /> : null}
-                {copy.activate}
+                <Waiting pending={activate.isPending}>{copy.activate}</Waiting>
               </Button>
             </>
           )}

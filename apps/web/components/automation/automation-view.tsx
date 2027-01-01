@@ -2,7 +2,7 @@
 
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { History, KeyRound, Pause, Pencil, Play, Plus, ScanEye, Trash2, Workflow as WorkflowIcon } from 'lucide-react'
-import { useRouter, useSearchParams } from 'next/navigation'
+import { useSearchParams } from 'next/navigation'
 import { useState } from 'react'
 import { toast } from 'sonner'
 
@@ -20,11 +20,13 @@ import { useI18n } from '@/components/providers/i18n-provider'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { showAddress } from '@/lib/address'
 import { automationApi, type Automation } from '@/lib/api/automation'
 import { unreadable } from '@/lib/api/query-state'
-import { automationsQuery } from '@/lib/api/queries'
+import { automationsQuery, automationWebhooksQuery } from '@/lib/api/queries'
 import { errorMessage } from '@/lib/errors'
 import { useKeptTabs } from '@/lib/hooks/use-kept-tabs'
+import { onReach } from '@/lib/reach'
 
 import { RuleForm } from './rule-form'
 import { DryRunDialog, RunsDialog } from './run-dialogs'
@@ -34,7 +36,8 @@ import { WebhooksPanel } from './webhooks-panel'
 export function AutomationView() {
   const { dict } = useI18n()
   const copy = dict.automationPage
-  const { can } = useApp()
+  const { workspaceId, can } = useApp()
+  const queryClient = useQueryClient()
   const [tab, setTab] = useState<'rules' | 'webhooks'>(useSearchParams().get('tab') === 'webhooks' ? 'webhooks' : 'rules')
   const kept = useKeptTabs(tab)
   if (!can('automation.read')) return <ForbiddenState permission="automation.read" />
@@ -45,8 +48,12 @@ export function AutomationView() {
       {can('automation.manage') ? (
         <Tabs value={tab} onValueChange={(next) => setTab(next === 'webhooks' ? 'webhooks' : 'rules')}>
           <TabsList>
-            <TabsTrigger value="rules">{copy.tabs.rules}</TabsTrigger>
-            <TabsTrigger value="webhooks">{copy.tabs.webhooks}</TabsTrigger>
+            <TabsTrigger value="rules" {...onReach(() => queryClient.prefetchQuery(automationsQuery(workspaceId)))}>
+              {copy.tabs.rules}
+            </TabsTrigger>
+            <TabsTrigger value="webhooks" {...onReach(() => queryClient.prefetchQuery(automationWebhooksQuery(workspaceId)))}>
+              {copy.tabs.webhooks}
+            </TabsTrigger>
           </TabsList>
           <TabsContent value="rules" className="pt-4">
             <Rules />
@@ -70,7 +77,6 @@ function Rules() {
   const query = useQuery(automationsQuery(workspaceId))
   const [editing, setEditing] = useState<Automation | 'new' | null>(null)
   const [secret, setSecret] = useState<Automation | null>(null)
-  const router = useRouter()
   const historyId = useSearchParams().get('history')
   const rules = (query.data ?? []).filter((rule) => !selectedBrand || rule.brand_id === selectedBrand.id)
   return (
@@ -104,7 +110,7 @@ function Rules() {
         </DialogContent>
       </Dialog>
       {/* Opened from a notification about one rule, whatever brand is chosen above. */}
-      <RunsDialog rule={query.data?.find((rule) => rule.id === historyId) ?? null} onClose={() => router.replace('/automation')} />
+      <RunsDialog rule={query.data?.find((rule) => rule.id === historyId) ?? null} onClose={() => showAddress('/automation')} />
       <SecretDialog value={secret ? { url: secret.webhook_path, secret: secret.webhook_secret } : null} onClose={() => setSecret(null)} />
     </div>
   )

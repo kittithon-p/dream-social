@@ -14,24 +14,33 @@ import { PageHeader } from '@/components/common/page-header'
 import { EmptyState, ErrorState, ForbiddenState, LoadingState } from '@/components/common/states'
 import { DataTable, useNumbers } from '@/components/analytics/shared'
 import { ToneBadge } from '@/components/posts/status-badge'
+import { Kept } from '@/components/common/waiting'
 import { useI18n } from '@/components/providers/i18n-provider'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { MonthField } from '@/components/ui/date-field'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { aiApi, type AiProvider } from '@/lib/api/ai'
+import { keepInWorkspace } from '@/lib/api/content-hooks'
 import { unreadable } from '@/lib/api/query-state'
 import { aiProvidersQuery, aiUsageQuery } from '@/lib/api/queries'
 import { errorMessage } from '@/lib/errors'
+import { useAnswered } from '@/lib/hooks/use-answered'
 import { spendByBrand } from '@/lib/pages/ai'
 import { lastDays } from '@/lib/pages/analytics'
+import { onReach } from '@/lib/reach'
 
 import { ProviderForm } from './provider-form'
+
+/** The month the budget tab opens with. */
+const currentMonth = (timeZone: string) => lastDays(new Date(), timeZone).to.slice(0, 7)
 
 export function AiView() {
   const { dict } = useI18n()
   const copy = dict.aiPage
-  const { can } = useApp()
+  const { workspaceId, selectedBrand, can } = useApp()
+  const queryClient = useQueryClient()
+  const timeZone = useViewerTimeZone()
   const canManage = can('settings.manage')
   const canUsage = can('analytics.read')
   if (!canManage && !canUsage) return <ForbiddenState permission="settings.manage" />
@@ -41,8 +50,8 @@ export function AiView() {
       <PlanNotice feature="ai" />
       <Tabs defaultValue={canManage ? 'providers' : 'budget'}>
         <TabsList>
-          {canManage ? <TabsTrigger value="providers">{copy.tabs.providers}</TabsTrigger> : null}
-          {canUsage ? <TabsTrigger value="budget">{copy.tabs.budget}</TabsTrigger> : null}
+          {canManage ? <TabsTrigger value="providers" {...onReach(() => queryClient.prefetchQuery(aiProvidersQuery(workspaceId)))}>{copy.tabs.providers}</TabsTrigger> : null}
+          {canUsage ? <TabsTrigger value="budget" {...onReach(() => queryClient.prefetchQuery(aiUsageQuery(workspaceId, currentMonth(timeZone), selectedBrand?.id)))}>{copy.tabs.budget}</TabsTrigger> : null}
         </TabsList>
         {canManage ? (
           <TabsContent value="providers" className="pt-4">
@@ -147,10 +156,12 @@ function Budget() {
   const { workspaceId, brands, selectedBrand } = useApp()
   const timeZone = useViewerTimeZone()
   const numbers = useNumbers()
-  const [month, setMonth] = useState(() => lastDays(new Date(), timeZone).to.slice(0, 7))
-  const query = useQuery(aiUsageQuery(workspaceId, month, selectedBrand?.id))
+  const [month, setMonth] = useState(() => currentMonth(timeZone))
+  const query = useQuery({ ...aiUsageQuery(workspaceId, month, selectedBrand?.id), placeholderData: keepInWorkspace(workspaceId) })
+  // The brands listed are those of the figures on screen, or a new choice would read as nothing spent.
+  const answeredBrand = useAnswered(selectedBrand, query.isPlaceholderData)
   const spend = spendByBrand(query.data ?? [])
-  const shown = selectedBrand ? [selectedBrand] : brands.filter((brand) => brand.status === 'active')
+  const shown = answeredBrand ? [answeredBrand] : brands.filter((brand) => brand.status === 'active')
   const tasks = copy.tasks as Record<string, string>
   return (
     <div className="space-y-4">
@@ -163,7 +174,7 @@ function Budget() {
       ) : unreadable(query) ? (
         <ErrorState error={query.error} onRetry={() => void query.refetch()} />
       ) : (
-        <>
+        <Kept busy={query.isPlaceholderData} className="space-y-4">
           {shown.length > 0 ? (
             <DataTable label={copy.budgetPerBrand} head={[copy.brand, copy.budget, copy.spent]}>
               {shown.map((brand) => (
@@ -201,7 +212,7 @@ function Budget() {
               ))}
             </DataTable>
           )}
-        </>
+        </Kept>
       )}
     </div>
   )

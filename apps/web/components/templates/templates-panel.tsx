@@ -12,6 +12,7 @@ import { Field } from '@/components/common/field'
 import { IconButton } from '@/components/common/icon-button'
 import { PageHeader } from '@/components/common/page-header'
 import { EmptyState, ErrorState, LoadingState } from '@/components/common/states'
+import { Kept } from '@/components/common/waiting'
 import { useI18n } from '@/components/providers/i18n-provider'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
@@ -31,7 +32,7 @@ export function TemplatesPanel() {
   const { dict, t } = useI18n()
   const { workspaceId, brands, selectedBrand, can, access } = useApp()
   const copy = dict.templates
-  const query = useTemplates(selectedBrand?.id)
+  const query = useTemplates(selectedBrand?.id, true, { keep: true })
   const invalidate = useInvalidateTemplates()
   const [editing, setEditing] = useState<Template | 'new' | null>(null)
   const [deleting, setDeleting] = useState<Template | null>(null)
@@ -63,6 +64,7 @@ export function TemplatesPanel() {
       ) : query.data.length === 0 ? (
         <EmptyState icon={LayoutTemplate} title={copy.emptyTitle} description={copy.emptyBody} />
       ) : (
+        <Kept busy={query.isPlaceholderData}>
         <ul className="divide-y divide-border rounded-lg border border-border bg-card">
           {query.data.map((template) => {
             const brand = brands.find((entry) => entry.id === template.brand_id)
@@ -83,6 +85,7 @@ export function TemplatesPanel() {
             )
           })}
         </ul>
+        </Kept>
       )}
       <Dialog open={editing !== null} onOpenChange={(open) => (open ? undefined : setEditing(null))}>
         <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-lg">

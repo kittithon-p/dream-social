@@ -1,6 +1,6 @@
 'use client'
 
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { keepPreviousData, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Archive, Pencil, Plus } from 'lucide-react'
 import { useId, useState } from 'react'
 import { toast } from 'sonner'
@@ -8,6 +8,7 @@ import { toast } from 'sonner'
 import { ConfirmDialog } from '@/components/common/confirm-dialog'
 import { IconButton } from '@/components/common/icon-button'
 import { ErrorState, LoadingState } from '@/components/common/states'
+import { Kept } from '@/components/common/waiting'
 import { useI18n } from '@/components/providers/i18n-provider'
 import { Button } from '@/components/ui/button'
 import { Checkbox } from '@/components/ui/checkbox'
@@ -173,7 +174,7 @@ function Workspaces({ plans }: { plans: Plan[] }) {
   const copy = dict.planPage.operator
   const [search, setSearch] = useState('')
   const q = useDebouncedValue(search.trim(), 300)
-  const query = useQuery(operatorWorkspacesQuery(q))
+  const query = useQuery({ ...operatorWorkspacesQuery(q), placeholderData: keepPreviousData })
   return (
     <section aria-labelledby="operator-workspaces" className="space-y-3">
       <h2 id="operator-workspaces" className="text-lg font-semibold">
@@ -185,11 +186,13 @@ function Workspaces({ plans }: { plans: Plan[] }) {
       ) : unreadable(query) ? (
         <ErrorState error={query.error} onRetry={() => void query.refetch()} />
       ) : (
-        <ul className="divide-y divide-border rounded-lg border border-border bg-card">
-          {query.data.map((workspace) => (
-            <WorkspaceRow key={workspace.id} workspace={workspace} plans={plans} />
-          ))}
-        </ul>
+        <Kept busy={query.isPlaceholderData}>
+          <ul className="divide-y divide-border rounded-lg border border-border bg-card">
+            {query.data.map((workspace) => (
+              <WorkspaceRow key={workspace.id} workspace={workspace} plans={plans} />
+            ))}
+          </ul>
+        </Kept>
       )}
     </section>
   )

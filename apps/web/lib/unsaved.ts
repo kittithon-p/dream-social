@@ -77,6 +77,14 @@ export function watchLeaving(): { readonly current: boolean; stand(): () => void
   }
 }
 
+/**
+ * True from the moment a step that loses the typed values was agreed to (or the session ended) until the forms are
+ * gone. A page must not touch the address then: the router would drop the step that is still on its way.
+ */
+export function leavingNow(): boolean {
+  return released
+}
+
 /** For a session that has ended: the page goes at once and without a question. */
 export function releaseUnsaved(): void {
   depart()

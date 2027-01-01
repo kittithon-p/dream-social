@@ -9,15 +9,18 @@ import { toast } from 'sonner'
 import { useApp } from '@/components/app/app-context'
 import { PageHeader } from '@/components/common/page-header'
 import { EmptyState, ErrorState, LoadingState } from '@/components/common/states'
+import { Kept, WaitingText } from '@/components/common/waiting'
 import { useI18n } from '@/components/providers/i18n-provider'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select'
 import { contentApi } from '@/lib/api/content-endpoints'
+import { keepInWorkspace } from '@/lib/api/content-hooks'
 import { contentKeys } from '@/lib/api/content-keys'
 import { NOTIFICATION_KINDS } from '@/lib/api/notifications'
 import { unreadable } from '@/lib/api/query-state'
 import { noticesPageQuery } from '@/lib/api/queries'
 import { errorMessage } from '@/lib/errors'
+import { useAnswered } from '@/lib/hooks/use-answered'
 
 import { Notice } from './notice'
 
@@ -29,7 +32,7 @@ export function NoticesView() {
   const [unread, setUnread] = useState(false)
   const [kind, setKind] = useState('')
   const filter = { unread, kind, brand_id: selectedBrand?.id }
-  const query = useInfiniteQuery(noticesPageQuery(workspaceId, filter))
+  const query = useInfiniteQuery({ ...noticesPageQuery(workspaceId, filter), placeholderData: keepInWorkspace(workspaceId) })
   const mark = useMutation({
     mutationFn: (ids?: string[]) => contentApi.notifications.markRead(workspaceId, ids),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: contentKeys.notifications(workspaceId) }),
@@ -37,7 +40,8 @@ export function NoticesView() {
   })
   const items = query.data?.pages.flatMap((page) => page.data) ?? []
   const unreadCount = query.data?.pages[0]?.unread_count ?? 0
-  const filtered = unread || kind !== '' || Boolean(selectedBrand)
+  // What is said about an empty list is said about the filter whose answer is on screen.
+  const filtered = useAnswered(unread || kind !== '' || Boolean(selectedBrand), query.isPlaceholderData)
   const kinds = dict.noticeKinds as Record<string, { title: string }>
 
   return (
@@ -82,17 +86,19 @@ export function NoticesView() {
       ) : items.length === 0 ? (
         <EmptyState icon={BellOff} title={filtered ? copy.noneForFilter : dict.notifications.empty} />
       ) : (
-        <ul className="divide-y divide-border rounded-lg border border-border bg-card">
-          {items.map((item) => (
-            <li key={item.id}>
-              <Notice item={item} onRead={() => mark.mutate([item.id])} />
-            </li>
-          ))}
-        </ul>
+        <Kept busy={query.isPlaceholderData}>
+          <ul className="divide-y divide-border rounded-lg border border-border bg-card">
+            {items.map((item) => (
+              <li key={item.id}>
+                <Notice item={item} onRead={() => mark.mutate([item.id])} />
+              </li>
+            ))}
+          </ul>
+        </Kept>
       )}
       {query.hasNextPage ? (
-        <Button type="button" variant="outline" disabled={query.isFetchingNextPage} onClick={() => void query.fetchNextPage()}>
-          {query.isFetchingNextPage ? dict.common.loading : dict.common.loadMore}
+        <Button type="button" variant="outline" disabled={query.isFetchingNextPage || query.isPlaceholderData} onClick={() => void query.fetchNextPage()}>
+          <WaitingText pending={query.isFetchingNextPage} label={dict.common.loading}>{dict.common.loadMore}</WaitingText>
         </Button>
       ) : null}
     </div>

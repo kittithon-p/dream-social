@@ -197,3 +197,9 @@ Requirement อ้างอิง FR ใน [docs/FUNCTIONAL_REQUIREMENTS.md](do
 - คีย์ของแอปแพลตฟอร์มกรอกในเว็บได้ ต่อ Workspace หรือทั้งการติดตั้ง และเชื่อมหลายบัญชีต่อแพลตฟอร์มได้ ([docs/CONNECT_PLATFORMS.th.md](docs/CONNECT_PLATFORMS.th.md))
 
 ดู [docs/ROADMAP.md](docs/ROADMAP.md)
+
+## หน้าจอไม่กะพริบ (2027-01-02)
+
+| ID | งาน | สถานะ | หลักฐาน |
+|---|---|---|---|
+| UX-F1 | ไม่กะพริบระหว่างทำงานบนหน้า: บันทึกอัตโนมัติ ป้ายรอ รายการตอนกรอง แท็บ ปฏิทิน | ✅ | `apps/web/tests/{use-slow,kept-step,keep-in-workspace,calendar-range,show-created}.test.ts` + ตรวจในเบราว์เซอร์ headless |

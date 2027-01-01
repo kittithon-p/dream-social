@@ -30,7 +30,7 @@ interface ControlProps {
 }
 
 const BOX =
-  'h-9 rounded-md border border-input bg-transparent text-base transition-[color,box-shadow] outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50 aria-invalid:border-destructive aria-invalid:ring-destructive/20 md:text-sm dark:bg-input/30 dark:aria-invalid:ring-destructive/40'
+  'h-9 rounded-md border border-input bg-transparent text-base transition-[color,box-shadow] outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50 disabled:cursor-not-allowed disabled:opacity-50 disabled:transition-opacity disabled:delay-400 aria-invalid:border-destructive aria-invalid:ring-destructive/20 md:text-sm dark:bg-input/30 dark:aria-invalid:ring-destructive/40'
 
 interface DateFieldProps extends ControlProps {
   /** Checked by the form like the browser's own `required`. */
@@ -305,7 +305,7 @@ export function TimeField({ id, value, onChange, className, disabled, 'aria-labe
       data-disabled={disabled || undefined}
       className={cn(
         BOX,
-        'tabular flex w-fit items-center px-1.5 focus-within:border-ring focus-within:ring-[3px] focus-within:ring-ring/50 has-[[aria-invalid=true]]:border-destructive data-[disabled]:opacity-50',
+        'tabular flex w-fit items-center px-1.5 focus-within:border-ring focus-within:ring-[3px] focus-within:ring-ring/50 has-[[aria-invalid=true]]:border-destructive data-[disabled]:opacity-50 data-[disabled]:transition-opacity data-[disabled]:delay-400',
         className,
       )}
     >

@@ -1,7 +1,7 @@
 'use client'
 
 import { useMutation, useQuery } from '@tanstack/react-query'
-import { Loader2, MessageSquare, X } from 'lucide-react'
+import { MessageSquare, X } from 'lucide-react'
 import { useRouter } from 'next/navigation'
 import { useId, useState } from 'react'
 import { toast } from 'sonner'
@@ -10,6 +10,7 @@ import { useApp } from '@/components/app/app-context'
 import { Field, FormError } from '@/components/common/field'
 import { RefreshFailed } from '@/components/common/refresh-failed'
 import { ErrorState, LoadingState } from '@/components/common/states'
+import { Waiting } from '@/components/common/waiting'
 import { useInvalidateContent } from '@/components/posts/use-content-invalidate'
 import { postLabel } from '@/components/posts/post-labels'
 import { VersionText } from '@/components/posts/version-text'
@@ -177,8 +178,7 @@ function ReviewContent({ request, detail, onClose }: { request: ApprovalRequest;
           ) : null}
           <div className="flex flex-wrap gap-2">
             <Button type="button" disabled={decide.isPending || !version || !history || !preview.data || refusal !== null} aria-describedby={refusal ? refusalId : undefined} onClick={() => submit('approve')}>
-              {decide.isPending ? <Loader2 className="animate-spin" aria-hidden /> : null}
-              {dict.approvalsPage.approve}
+              <Waiting pending={decide.isPending}>{dict.approvalsPage.approve}</Waiting>
             </Button>
             <Button type="button" variant="outline" disabled={decide.isPending} onClick={() => submit('changes')}>
               <MessageSquare aria-hidden />

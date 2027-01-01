@@ -2,7 +2,6 @@
 
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { Loader2 } from 'lucide-react'
 import { useEffect, useMemo } from 'react'
 import { useForm } from 'react-hook-form'
 import { toast } from 'sonner'
@@ -10,6 +9,7 @@ import { toast } from 'sonner'
 import { PlatformIcon } from '@/components/common/platform-icon'
 import { useApp } from '@/components/app/app-context'
 import { Field } from '@/components/common/field'
+import { Waiting } from '@/components/common/waiting'
 import { useI18n } from '@/components/providers/i18n-provider'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -157,8 +157,7 @@ function MockForm() {
         {(control) => <Input {...control} {...register('external_account_id')} />}
       </Field>
       <Button type="submit" size="sm" disabled={create.isPending} className="justify-self-start">
-        {create.isPending ? <Loader2 className="animate-spin" aria-hidden /> : null}
-        {copy.create}
+        <Waiting pending={create.isPending}>{copy.create}</Waiting>
       </Button>
     </form>
   )

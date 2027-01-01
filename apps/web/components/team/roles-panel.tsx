@@ -2,7 +2,7 @@
 
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { Eye, Loader2, MoreHorizontal, Pencil, Plus, Shield as ShieldIcon, Trash2 } from 'lucide-react'
+import { Eye, MoreHorizontal, Pencil, Plus, Shield as ShieldIcon, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { Controller, useForm } from 'react-hook-form'
 import { toast } from 'sonner'
@@ -12,6 +12,7 @@ import { useApp } from '@/components/app/app-context'
 import { ConfirmDialog } from '@/components/common/confirm-dialog'
 import { Field, FormError } from '@/components/common/field'
 import { EmptyState, ErrorState, LoadingState } from '@/components/common/states'
+import { Waiting } from '@/components/common/waiting'
 import { useI18n } from '@/components/providers/i18n-provider'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -233,8 +234,7 @@ function RoleEditor({ state, onDone }: { state: NonNullable<DialogState>; onDone
       {readOnly ? null : (
         <DialogFooter className="sticky bottom-0 -mx-6 -mb-6 border-t border-border bg-background px-6 py-4">
           <Button type="submit" disabled={mutation.isPending} aria-busy={mutation.isPending}>
-            {mutation.isPending ? <Loader2 className="animate-spin" aria-hidden /> : null}
-            {mutation.isPending ? dict.common.saving : dict.common.save}
+            <Waiting pending={mutation.isPending} label={dict.common.saving}>{dict.common.save}</Waiting>
           </Button>
         </DialogFooter>
       )}

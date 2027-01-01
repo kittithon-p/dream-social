@@ -1,12 +1,12 @@
 'use client'
 
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { Loader2 } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from 'sonner'
 
 import { useApp } from '@/components/app/app-context'
 import { Field, FormError } from '@/components/common/field'
+import { Waiting } from '@/components/common/waiting'
 import { useI18n } from '@/components/providers/i18n-provider'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
@@ -146,8 +146,7 @@ function ConnectForm({ provider, initialBrandId, reconnect, onDone }: { provider
         </Field>
       ))}
       <Button type="submit" disabled={connect.isPending || !brandOpen} aria-busy={connect.isPending} className="justify-self-end">
-        {connect.isPending ? <Loader2 className="animate-spin" aria-hidden /> : null}
-        {copy.submit}
+        <Waiting pending={connect.isPending}>{copy.submit}</Waiting>
       </Button>
     </form>
   )
