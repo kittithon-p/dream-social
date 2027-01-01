@@ -17,13 +17,13 @@ import { useI18n } from '@/components/providers/i18n-provider'
 import { buttonVariants } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { useMe } from '@/lib/api/hooks'
-import { isApiError } from '@/lib/api/client'
+import { browserTimeZone, isApiError } from '@/lib/api/client'
 import { api } from '@/lib/api/endpoints'
 import { queryKeys } from '@/lib/api/query-keys'
 import { unreadable } from '@/lib/api/query-state'
 import type { InvitationLookup } from '@/lib/api/schemas'
 import { loginUrl, sameEmail } from '@/lib/auth-redirect'
-import { formatDateTime, DEFAULT_TIMEZONE } from '@/lib/datetime'
+import { formatDateTime } from '@/lib/datetime'
 import { applyFieldErrors, errorMessage } from '@/lib/errors'
 import { createInviteExistingSchema, createInviteNewUserSchema } from '@/lib/forms/schemas'
 import { useWorkspaceStore } from '@/lib/stores/workspace-store'
@@ -127,7 +127,7 @@ function InviteBody({ token, invitation, signedInEmail }: { token: string; invit
         {invitation.expires_at ? (
           <div className="flex justify-between gap-4">
             <dt className="text-muted-foreground">{dict.auth.inviteExpiresLabel}</dt>
-            <dd>{formatDateTime(invitation.expires_at, { locale, timeZone: DEFAULT_TIMEZONE })}</dd>
+            <dd>{formatDateTime(invitation.expires_at, { locale, timeZone: browserTimeZone() })}</dd>
           </div>
         ) : null}
       </dl>
