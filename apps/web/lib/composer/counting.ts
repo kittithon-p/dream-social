@@ -3,7 +3,7 @@
  * MastodonCount) so the composer shows the same numbers the API enforces. The server preview stays authoritative.
  */
 
-export type CountMethod = 'characters' | 'utf16' | 'x_weighted' | 'threads' | 'graphemes' | 'mastodon'
+export type CountMethod = 'characters' | 'utf16' | 'utf16 (line break = 2)' | 'x_weighted' | 'threads' | 'graphemes' | 'mastodon'
 
 export interface CharLimit {
   max: number
@@ -94,9 +94,15 @@ export function countMastodon(value: string): number {
   return count + countCodePoints(rest)
 }
 
+/** How Buffer counts an Instagram caption: UTF-16 code units, and every line break as 2. */
+function countBufferInstagram(value: string): number {
+  return value.length + value.split('\n').length - 1
+}
+
 const COUNTERS: Record<CountMethod, (value: string) => number> = {
   characters: countCodePoints,
   utf16: countUtf16,
+  'utf16 (line break = 2)': countBufferInstagram,
   x_weighted: countXWeighted,
   threads: countThreads,
   graphemes: countGraphemes,
@@ -110,6 +116,8 @@ export function limitFor(provider: string, format: string): CharLimit {
       return { max: 63206, method: 'characters' }
     case 'instagram':
       return { max: 2200, method: 'characters' }
+    case 'buffer_ig':
+      return { max: 2200, method: 'utf16 (line break = 2)' }
     case 'threads':
       return { max: 500, method: 'threads' }
     case 'x':

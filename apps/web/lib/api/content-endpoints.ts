@@ -178,6 +178,9 @@ export const contentApi = {
       apiData(`${ws(workspaceId)}/social-accounts/connect/line_oa`, socialAccountSchema, { method: 'POST', body }),
     connectBluesky: (workspaceId: string, body: { brand_id: string; server?: string; handle: string; app_password: string }) =>
       apiData(`${ws(workspaceId)}/social-accounts/connect/bluesky`, socialAccountSchema, { method: 'POST', body }),
+    /** The key names no channel: the answer lists those to choose from, and connectFinish connects them. */
+    connectBuffer: (workspaceId: string, body: { brand_id: string; api_key: string }) =>
+      apiData(`${ws(workspaceId)}/social-accounts/connect/buffer_ig`, connectCallbackSchema, { method: 'POST', body }),
     connectMastodon: (workspaceId: string, body: { brand_id: string; instance: string }) =>
       apiData(`${ws(workspaceId)}/social-accounts/connect/mastodon/start`, connectStartSchema, { method: 'POST', body }),
     pinterestBoards: (workspaceId: string, accountId: string) =>

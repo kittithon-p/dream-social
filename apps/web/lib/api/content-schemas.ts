@@ -95,6 +95,8 @@ export const socialAccountSchema = z.object({
   brand_id: z.string(),
   provider: z.string(),
   external_account_id: text,
+  /** The id at the network itself, where external_account_id belongs to another service such as Buffer. */
+  network_account_id: nullableString,
   instance_url: nullableString,
   display_name: z.string(),
   username: nullableString,
@@ -156,6 +158,8 @@ export const connectCandidateSchema = z.object({
   account_type: text,
   instance_url: text,
   already_connected: z.boolean().default(false),
+  /** The error code saying why this one cannot be chosen; empty when it can. */
+  unavailable_reason: text,
   connected_brand_id: nullableString,
   /** An account connected earlier that may be this same one; the person has to say. */
   possibly_same_as: z.object({ account_id: z.string(), display_name: text, brand_id: nullableString }).nullish().transform((value) => value ?? null),

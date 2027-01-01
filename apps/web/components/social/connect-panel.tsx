@@ -21,7 +21,7 @@ import { providerLabel } from '@/lib/composer/capabilities'
 import { errorMessage } from '@/lib/errors'
 import { createMockAccountSchema, type MockAccountFormValues } from '@/lib/forms/content-schemas'
 import { Plug, Wrench } from 'lucide-react'
-import { orderForConnecting } from '@/lib/pages/platform-apps'
+import { orderForConnecting, splitRelayed } from '@/lib/pages/platform-apps'
 
 import type { useConnectFlow } from './use-connect-flow'
 
@@ -31,7 +31,37 @@ export function ConnectPanel({ capabilities, flow, brandId, onBrand }: { capabil
   const { brands, selectedBrand } = useApp()
   const copy = dict.socialAccounts
   const active = brands.filter((brand) => brand.status === 'active')
-  const providers = orderForConnecting(Object.keys(capabilities.matrix.platforms))
+  // The channels reached through another service stand apart, so that nobody takes one for a direct connection.
+  const { direct, relayed } = splitRelayed(orderForConnecting(Object.keys(capabilities.matrix.platforms)))
+  const row = (provider: string) => {
+    const ready = flow.ready(provider)
+    const platform = providerLabel(provider, dict)
+    const app = flow.appOf(provider)
+    return (
+      <li key={provider} className="flex flex-wrap items-center gap-x-3 gap-y-1.5 py-2">
+        <PlatformIcon provider={provider} />
+        <div className="min-w-0 flex-1 basis-32">
+          <p className="text-sm font-medium">{platform}</p>
+          <p className="text-xs text-muted-foreground">
+            {flow.needsNoApp(provider) ? dict.platformApps.readyNoApp : ready ? dict.platformApps.ready : flow.canEdit ? dict.platformApps.notSetUp : dict.platformApps.askWho}
+          </p>
+        </div>
+        {ready ? (
+          <Button type="button" size="sm" variant="outline" disabled={!brandId || flow.pending} aria-label={t(copy.connect.button, { platform })} onClick={() => flow.start(provider)}>
+            <Plug aria-hidden />
+            {dict.platformApps.connect}
+          </Button>
+        ) : null}
+        {flow.canEdit && !flow.needsNoApp(provider) ? (
+          <Button type="button" size="sm" variant={ready ? 'ghost' : 'default'} aria-label={t(app?.own ? dict.platformApps.keysFor : dict.platformApps.setUpFor, { platform })} onClick={() => flow.setUp(provider)}>
+            <Wrench aria-hidden />
+            {app?.own ? dict.platformApps.keys : dict.platformApps.setUp}
+          </Button>
+        ) : null}
+        {!flow.known && !ready ? <span className="text-xs text-muted-foreground">{copy.connect.notConfigured}</span> : null}
+      </li>
+    )
+  }
 
   return (
     <div className="grid gap-6 lg:grid-cols-2">
@@ -53,37 +83,18 @@ export function ConnectPanel({ capabilities, flow, brandId, onBrand }: { capabil
             )}
           </Field>
         ) : null}
-        <ul className="divide-y divide-border">
-          {providers.map((provider) => {
-            const ready = flow.ready(provider)
-            const platform = providerLabel(provider)
-            const app = flow.appOf(provider)
-            return (
-              <li key={provider} className="flex flex-wrap items-center gap-x-3 gap-y-1.5 py-2">
-                <PlatformIcon provider={provider} />
-                <div className="min-w-0 flex-1 basis-32">
-                  <p className="text-sm font-medium">{platform}</p>
-                  <p className="text-xs text-muted-foreground">
-                    {flow.needsNoApp(provider) ? dict.platformApps.readyNoApp : ready ? dict.platformApps.ready : flow.canEdit ? dict.platformApps.notSetUp : dict.platformApps.askWho}
-                  </p>
-                </div>
-                {ready ? (
-                  <Button type="button" size="sm" variant="outline" disabled={!brandId || flow.pending} aria-label={t(copy.connect.button, { platform })} onClick={() => flow.start(provider)}>
-                    <Plug aria-hidden />
-                    {dict.platformApps.connect}
-                  </Button>
-                ) : null}
-                {flow.canEdit && !flow.needsNoApp(provider) ? (
-                  <Button type="button" size="sm" variant={ready ? 'ghost' : 'default'} aria-label={t(app?.own ? dict.platformApps.keysFor : dict.platformApps.setUpFor, { platform })} onClick={() => flow.setUp(provider)}>
-                    <Wrench aria-hidden />
-                    {app?.own ? dict.platformApps.keys : dict.platformApps.setUp}
-                  </Button>
-                ) : null}
-                {!flow.known && !ready ? <span className="text-xs text-muted-foreground">{copy.connect.notConfigured}</span> : null}
-              </li>
-            )
-          })}
-        </ul>
+        <ul className="divide-y divide-border">{direct.map(row)}</ul>
+        {relayed.length > 0 ? (
+          <div className="space-y-1 border-t border-border pt-3">
+            <h3 id="connect-relayed" className="text-sm font-semibold">
+              {copy.connect.relayTitle}
+            </h3>
+            <p className="text-sm text-muted-foreground">{copy.connect.relayBody}</p>
+            <ul aria-labelledby="connect-relayed" className="divide-y divide-border">
+              {relayed.map(row)}
+            </ul>
+          </div>
+        ) : null}
       </section>
       <section aria-labelledby="connect-mock" className="space-y-3 rounded-lg border border-border bg-card p-5">
         <h2 id="connect-mock" className="font-semibold">

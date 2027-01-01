@@ -59,7 +59,7 @@ export function SetupTab() {
           {query.data.platforms.map((platform) => (
             <li key={platform.provider} className="flex items-center gap-2 rounded-lg border border-border bg-card px-3 py-2 text-sm">
               <PlatformIcon provider={platform.provider} />
-              <span className="min-w-0 flex-1 truncate">{providerLabel(platform.provider)}</span>
+              <span className="min-w-0 flex-1 truncate">{providerLabel(platform.provider, dict)}</span>
               <span className={platform.configured ? 'text-xs' : 'text-xs text-muted-foreground'}>{platform.configured ? copy.configured : copy.notConfigured}</span>
             </li>
           ))}

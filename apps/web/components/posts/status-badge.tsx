@@ -61,13 +61,14 @@ export function ToneBadge({ tone, status, children, className }: { tone: Tone; s
 
 /** The platform's logo with its name for screen readers, or written next to it. */
 export function ProviderMark({ provider, showLabel = false, className }: { provider: string; showLabel?: boolean; className?: string }) {
+  const { dict } = useI18n()
   return (
     <span className={cn('inline-flex items-center gap-1.5', className)}>
       {/* The padding is the clear space around the mark. */}
-      <span className="inline-flex size-6 shrink-0 items-center justify-center rounded border border-border bg-background" title={showLabel ? undefined : providerLabel(provider)}>
+      <span className="inline-flex size-6 shrink-0 items-center justify-center rounded border border-border bg-background" title={showLabel ? undefined : providerLabel(provider, dict)}>
         <PlatformIcon provider={provider} className="size-3.5" />
       </span>
-      {showLabel ? <span>{providerLabel(provider)}</span> : <span className="sr-only">{providerLabel(provider)}</span>}
+      {showLabel ? <span>{providerLabel(provider, dict)}</span> : <span className="sr-only">{providerLabel(provider, dict)}</span>}
     </span>
   )
 }

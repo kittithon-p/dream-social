@@ -74,7 +74,7 @@ function Setup({ family, onClose, onConnect, connectName }: { family: string; on
   const [scope, setScope] = useState<AppScope>('workspace')
   const query = useQuery({ queryKey: platformAppsKey(workspaceId, scope), queryFn: () => platformAppsApi.list(workspaceId, scope) })
   const app = query.data?.apps.find((entry) => entry.family === family) ?? null
-  const name = app ? app.providers.map(providerLabel).join(' + ') : providerLabel(family)
+  const name = app ? app.providers.map((p) => providerLabel(p, dict)).join(' + ') : providerLabel(family, dict)
   return (
     <>
       <DialogHeader>

@@ -68,7 +68,7 @@ export function CaptionEditor({
           return (
             <TabsTrigger key={provider} value={provider}>
               <PlatformIcon provider={provider} className="size-3.5" />
-              {providerLabel(provider)}
+              {providerLabel(provider, dict)}
               {customized ? <span className="size-1.5 rounded-full bg-primary" aria-label={dict.composer.customized} /> : null}
             </TabsTrigger>
           )
@@ -115,7 +115,7 @@ export function CaptionEditor({
                 // A platform with a comment of its own does not get this one.
                 urgent={state.firstComment.trim() !== '' && noComment.some((provider) => ownOrMain(state.overrides[provider]?.first_comment, state.firstComment) === state.firstComment)}
               >
-                {t(dict.composer.firstCommentUnsupported, { platforms: noComment.map(providerLabel).join(', ') })}
+                {t(dict.composer.firstCommentUnsupported, { platforms: noComment.map((p) => providerLabel(p, dict)).join(', ') })}
                 {noComment.length < providers.length ? ` ${dict.composer.firstCommentElsewhere}` : null}
               </NoFirstComment>
             ) : null
@@ -139,7 +139,7 @@ export function CaptionEditor({
               ) : null}
             </div>
             <TextWithEmoji
-              label={t(dict.composer.overrideCaption, { platform: providerLabel(provider) })}
+              label={t(dict.composer.overrideCaption, { platform: providerLabel(provider, dict) })}
               hint={dict.composer.overrideHint}
               value={override.caption ?? ''}
               placeholder={override.caption === null ? undefined : state.caption.slice(0, 300)}
@@ -150,7 +150,7 @@ export function CaptionEditor({
               notice={override.caption === null ? <LeftOut /> : null}
             />
             <TextWithEmoji
-              label={t(dict.composer.overrideFirstComment, { platform: providerLabel(provider) })}
+              label={t(dict.composer.overrideFirstComment, { platform: providerLabel(provider, dict) })}
               hint={dict.composer.overrideHint}
               value={override.first_comment ?? ''}
               placeholder={override.first_comment === null ? undefined : state.firstComment.slice(0, 200)}
@@ -163,7 +163,7 @@ export function CaptionEditor({
                 ) : noComment.includes(provider) ? (
                   <NoFirstComment urgent={Boolean(override.first_comment?.trim() || state.firstComment.trim())}>
                     {capabilityReason(capabilityKey(provider, formatFor(provider, state.contentKind)), 'first_comment', dict) ??
-                      t(dict.composer.firstCommentUnsupported, { platforms: providerLabel(provider) })}
+                      t(dict.composer.firstCommentUnsupported, { platforms: providerLabel(provider, dict) })}
                   </NoFirstComment>
                 ) : null
               }

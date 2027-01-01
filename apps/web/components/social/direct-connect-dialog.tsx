@@ -14,6 +14,7 @@ import { Input } from '@/components/ui/input'
 import { contentApi } from '@/lib/api/content-endpoints'
 import { contentKeys } from '@/lib/api/content-keys'
 import { focusFirstInvalid } from '@/lib/forms/focus-invalid'
+import type { ConnectCallback } from '@/lib/api/content-schemas'
 import { providerLabel } from '@/lib/composer/capabilities'
 import { validationDetails } from '@/lib/composer/errors'
 import { fieldText } from '@/lib/i18n/field-text'
@@ -22,18 +23,19 @@ import { useLeft } from '@/lib/hooks/use-left'
 import { brandToShow, CONNECT_MUTATION, DIRECT_CONNECT_FIELDS, isSafeAuthorizeUrl, missingFields, type DirectProvider, type Reconnect } from '@/lib/pages/social'
 import { useWorkspaceStore } from '@/lib/stores/workspace-store'
 
+import { Candidates } from './callback-view'
 import { ConnectBrand, useBrandOpen } from './connect-brand'
 
-/** LINE, Bluesky and Mastodon do not start from a plain OAuth redirect: they need a few values first. */
+/** LINE, Bluesky, Mastodon and Buffer do not start from a plain OAuth redirect: they need a few values first. */
 export function DirectConnectDialog({ provider, brandId, reconnect, onClose }: { provider: DirectProvider | null; brandId: string; reconnect?: Reconnect; onClose: () => void }) {
   const { dict, t } = useI18n()
   return (
     <Dialog open={provider !== null} onOpenChange={(open) => (open ? undefined : onClose())}>
-      <DialogContent className="sm:max-w-md">
+      <DialogContent className="max-h-[90vh] overflow-y-auto sm:max-w-md">
         {provider ? (
           <>
             <DialogHeader>
-              <DialogTitle>{t(dict.socialAccounts.connect.button, { platform: providerLabel(provider) })}</DialogTitle>
+              <DialogTitle>{t(dict.socialAccounts.connect.button, { platform: providerLabel(provider, dict) })}</DialogTitle>
               <DialogDescription>{dict.directConnect.help[provider]}</DialogDescription>
             </DialogHeader>
             <ConnectForm key={provider} provider={provider} initialBrandId={brandId} reconnect={reconnect} onDone={onClose} />
@@ -56,6 +58,8 @@ function ConnectForm({ provider, initialBrandId, reconnect, onDone }: { provider
   const [values, setValues] = useState<Record<string, string>>({})
   const [errors, setErrors] = useState<Record<string, string>>({})
   const [failure, setFailure] = useState<string | null>(null)
+  // What a Buffer key offers: the channels to choose from, in the same list the sign-in of other platforms ends at.
+  const [offered, setOffered] = useState<ConnectCallback | null>(null)
   const value = (name: string) => (values[name] ?? '').trim()
 
   const closed = useLeft()
@@ -66,11 +70,16 @@ function ConnectForm({ provider, initialBrandId, reconnect, onDone }: { provider
     mutationFn: async () => {
       const api = contentApi.socialAccounts
       if (provider === 'mastodon') return { redirect: await api.connectMastodon(workspaceId, { brand_id: brandId, instance: value('instance') }) }
+      if (provider === 'buffer_ig') return { redirect: null, offered: await api.connectBuffer(workspaceId, { brand_id: brandId, api_key: value('api_key') }) }
       if (provider === 'line_oa') await api.connectLine(workspaceId, { brand_id: brandId, channel_id: value('channel_id'), channel_secret: value('channel_secret') })
       else await api.connectBluesky(workspaceId, { brand_id: brandId, handle: value('handle'), app_password: value('app_password'), ...(value('server') ? { server: value('server') } : {}) })
       return { redirect: null }
     },
-    onSuccess: async ({ redirect }) => {
+    onSuccess: async ({ redirect, offered: channels }) => {
+      if (channels) {
+        setOffered(channels)
+        return
+      }
       if (redirect) {
         // Closed meanwhile: leaving the page now would come out of nowhere.
         if (closed.current) return
@@ -78,7 +87,7 @@ function ConnectForm({ provider, initialBrandId, reconnect, onDone }: { provider
           setFailure(dict.states.errorTitle)
           return
         }
-        toast.info(t(dict.socialAccounts.connect.redirecting, { platform: providerLabel(provider) }))
+        toast.info(t(dict.socialAccounts.connect.redirecting, { platform: providerLabel(provider, dict) }))
         window.location.assign(redirect.authorize_url)
         return
       }
@@ -99,6 +108,8 @@ function ConnectForm({ provider, initialBrandId, reconnect, onDone }: { provider
       setFailure(errorHeadline(error, dict))
     },
   })
+
+  if (offered) return <Candidates result={offered} onDone={onDone} />
 
   return (
     <form

@@ -8,7 +8,7 @@ import { useI18n } from '@/components/providers/i18n-provider'
 import { Checkbox } from '@/components/ui/checkbox'
 import { Tooltip, TooltipContent, TooltipTrigger } from '@/components/ui/tooltip'
 import type { CapabilityMatrix, SocialAccount } from '@/lib/api/content-schemas'
-import { accountGate, groupByProvider, providerLabel, type Gate } from '@/lib/composer/capabilities'
+import { accountGate, groupByProvider, providerLabel, sameAccountTwice, type Gate } from '@/lib/composer/capabilities'
 import { cn } from '@/lib/utils'
 import { atHandle } from '@/lib/pages/social'
 
@@ -52,14 +52,22 @@ export function AccountPicker({
     )
   }
   const toggle = (id: string, checked: boolean) => onChange(checked ? [...selected, id] : selected.filter((item) => item !== id))
+  // A warning only: posting twice to one account can be meant.
+  const twice = sameAccountTwice(accounts, selected)
   return (
     <fieldset aria-labelledby={labelledBy} aria-describedby={errorId} className="space-y-3" disabled={disabled}>
       <p className="tabular text-xs text-muted-foreground" role="status">
         {t(dict.composer.accountsSelected, { count: selected.length })}
       </p>
+      {twice.length > 0 ? (
+        <p role="alert" className="flex items-start gap-1.5 text-xs text-warning-subtle-foreground">
+          <TriangleAlert className="size-4 shrink-0" aria-hidden />
+          {t(dict.composer.sameAccountTwice, { accounts: twice.join(', ') })}
+        </p>
+      ) : null}
       {accounts.some((account) => account.provider === 'mock') ? <p className="text-xs text-muted-foreground">{dict.socialAccounts.testAccountNote}</p> : null}
       {groupByProvider(accounts).map((group) => (
-        <div key={group.provider} role="group" aria-label={providerLabel(group.provider)} className="space-y-1">
+        <div key={group.provider} role="group" aria-label={providerLabel(group.provider, dict)} className="space-y-1">
           <p className="flex items-center gap-2 text-xs font-medium text-muted-foreground">
             <ProviderMark provider={group.provider} showLabel />
           </p>

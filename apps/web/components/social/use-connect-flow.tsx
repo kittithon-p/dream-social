@@ -63,7 +63,7 @@ export function useConnectFlow({ registered, brandId, accountCounts }: { registe
       // A platform signs in whoever the browser is signed in as: say how to switch before leaving, when it matters.
       if (result.login_choice === 'log_out_first' || (accountCounts.get(provider) ?? 0) > 0) setLeaving({ ...target, url: result.authorize_url })
       else {
-        toast.info(t(dict.socialAccounts.connect.redirecting, { platform: providerLabel(provider) }))
+        toast.info(t(dict.socialAccounts.connect.redirecting, { platform: providerLabel(provider, dict) }))
         window.location.assign(result.authorize_url)
       }
     },
@@ -96,7 +96,7 @@ export function useConnectFlow({ registered, brandId, accountCounts }: { registe
       {brandId ? <DirectConnectDialog provider={direct?.provider ?? null} brandId={direct?.reconnect?.brandId ?? brandId} reconnect={direct?.reconnect} onClose={() => setDirect(null)} /> : null}
       <SetupAppDialog
         family={setup ? familyOf(setup) : null}
-        connectName={setup ? providerLabel(setup) : undefined}
+        connectName={setup ? providerLabel(setup, dict) : undefined}
         onClose={() => setSetup(null)}
         onConnect={
           setup && brandId
@@ -140,7 +140,7 @@ export function useConnectFlow({ registered, brandId, accountCounts }: { registe
 function Leaving({ provider, url, brandId, account, pending, onBrand, onClose }: { provider: string; url: string; brandId: string; account?: string; pending: boolean; onBrand?: (brandId: string) => void; onClose: () => void }) {
   const { dict, t } = useI18n()
   const guide = useGuide(familyOf(provider))
-  const platform = providerLabel(provider)
+  const platform = providerLabel(provider, dict)
   const brandOpen = useBrandOpen(brandId)
   // Reconnecting needs the same login again; the advice for adding another account would lead away from it.
   const advice = account ? t(dict.platformApps.reconnectLogin, { account }) : (guide.switchLogin ?? t(dict.platformApps.switchLogin, { platform }))

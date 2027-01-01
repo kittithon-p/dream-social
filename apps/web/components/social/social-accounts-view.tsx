@@ -26,6 +26,7 @@ import type { AccountStatus, SocialAccount } from '@/lib/api/content-schemas'
 import { unreadable } from '@/lib/api/query-state'
 import { errorMessage } from '@/lib/errors'
 import { providerLabel } from '@/lib/composer/capabilities'
+import type { Dictionary } from '@/lib/i18n'
 import { groupAccounts } from '@/lib/pages/platform-apps'
 import { reconnectOf } from '@/lib/pages/social'
 
@@ -72,13 +73,13 @@ function SocialAccounts() {
               <div className="flex flex-wrap items-center gap-2">
                 <h2 id={`accounts-${group.provider}`} className="me-auto flex items-center gap-2 text-sm font-semibold">
                   <PlatformIcon provider={group.provider} />
-                  {providerLabel(group.provider)}
+                  {providerLabel(group.provider, dict)}
                   <span className="tabular font-normal text-muted-foreground">({group.accounts.length})</span>
                 </h2>
                 {canManage && group.provider !== 'mock' && flow.ready(group.provider) ? (
                   <Button type="button" size="sm" variant="ghost" disabled={!brandId || flow.pending} onClick={() => flow.start(group.provider)}>
                     <Plus aria-hidden />
-                    {t(dict.platformApps.addAnother, { platform: providerLabel(group.provider) })}
+                    {t(dict.platformApps.addAnother, { platform: providerLabel(group.provider, dict) })}
                   </Button>
                 ) : null}
               </div>
@@ -113,6 +114,12 @@ const HEALTH_TONE: Record<AccountStatus, 'success' | 'warning' | 'danger' | 'mut
   rate_limited: 'warning',
   disabled: 'muted',
   error: 'danger',
+}
+
+/** A code of Buffer's is said in words: it names what to do at Buffer, which the code alone does not. */
+function accountErrorText(account: SocialAccount, dict: Dictionary): string {
+  const code = account.last_error_code ?? ''
+  return code.startsWith('buffer_') ? (codeText(dict.statusReasons, code, {}, dict) ?? code) : code
 }
 
 function AccountRow({ account, canManage, connecting, onReconnect }: { account: SocialAccount; canManage: boolean; connecting: boolean; onReconnect?: () => void }) {
@@ -190,7 +197,7 @@ function AccountRow({ account, canManage, connecting, onReconnect }: { account: 
             </span>
           ) : null}
         </p>
-        {account.last_error_code ? <p className="text-xs text-destructive">{t(copy.lastError, { code: account.last_error_code })}</p> : null}
+        {account.last_error_code ? <p className="text-xs text-destructive">{t(copy.lastError, { code: accountErrorText(account, dict) })}</p> : null}
         {broken ? (
           <p className="flex flex-wrap items-center gap-2 text-xs text-warning-subtle-foreground">
             {copy.broken}

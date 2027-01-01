@@ -1,5 +1,7 @@
+import { networkOf } from '@/lib/composer/capabilities'
+
 /** Platforms that need no app registered by anybody: the person's own account details are enough. */
-export const NO_APP_PROVIDERS = ['bluesky', 'mastodon', 'line_oa'] as const
+export const NO_APP_PROVIDERS = ['bluesky', 'mastodon', 'line_oa', 'buffer_ig'] as const
 
 /** The app a platform connects through: Facebook and Instagram share one from Meta. */
 export function familyOf(provider: string): string {
@@ -14,6 +16,11 @@ export function orderForConnecting(providers: readonly string[]): string[] {
   // Shorts are a format of the same YouTube account, not a second thing to connect.
   const unique = providers.filter((provider) => provider !== 'mock' && provider !== 'youtube_shorts')
   return [...unique.filter(direct).sort(), ...unique.filter((provider) => !direct(provider)).sort()]
+}
+
+/** The channels the app reaches itself, apart from those it reaches through another service. */
+export function splitRelayed(providers: readonly string[]): { direct: string[]; relayed: string[] } {
+  return { direct: providers.filter((provider) => networkOf(provider) === provider), relayed: providers.filter((provider) => networkOf(provider) !== provider) }
 }
 
 /** Accounts gathered by platform, in the order the platforms first appear. */

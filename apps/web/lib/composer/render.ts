@@ -1,3 +1,4 @@
+import { networkOf } from './capabilities'
 import { countCaption, type CharCount } from './counting'
 
 /** Composer rendering rules, mirroring internal/posts/compose (RenderTarget, BuildLink, NormalizeHashtags). */
@@ -91,13 +92,14 @@ export function isHttpUrl(value: string): boolean {
  */
 export function buildLink(rawUrl: string, utm: Utm, provider: string, campaignUtm = ''): string {
   if (!rawUrl || !isHttpUrl(rawUrl)) return ''
+  const network = networkOf(provider)
   const values: Partial<Record<UtmKey, string>> = {}
   for (const key of UTM_KEYS) {
     const value = (utm[key] ?? '').trim()
-    if (value) values[key] = value.replaceAll('{provider}', provider)
+    if (value) values[key] = value.replaceAll('{provider}', network)
   }
   if (Object.keys(values).length === 0 && !campaignUtm) return rawUrl
-  values.utm_source ||= provider
+  values.utm_source ||= network
   values.utm_medium ||= 'social'
   if (!values.utm_campaign && campaignUtm) values.utm_campaign = campaignUtm
   const url = new URL(rawUrl)

@@ -10,7 +10,7 @@ import { cn } from '@/lib/utils'
 export function CharCounter({ provider, chars, className }: { provider: string; chars: CharCount; className?: string }) {
   const { dict, t } = useI18n()
   const ratio = chars.count / chars.max
-  const label = t(dict.composer.charCountLabel, { platform: providerLabel(provider), count: chars.count, max: chars.max })
+  const label = t(dict.composer.charCountLabel, { platform: providerLabel(provider, dict), count: chars.count, max: chars.max })
   return (
     <span
       title={`${label} · ${dict.composer.countMethods[chars.method]}`}
@@ -22,7 +22,7 @@ export function CharCounter({ provider, chars, className }: { provider: string; 
     >
       <span className="inline-flex items-center gap-1 font-medium" aria-hidden>
         <PlatformIcon provider={provider} className="size-3" />
-        {providerLabel(provider)}
+        {providerLabel(provider, dict)}
       </span>
       <span aria-hidden>{t(dict.composer.charCount, { count: chars.count, max: chars.max })}</span>
       {chars.over ? <span aria-hidden>· {t(dict.composer.charOver, { count: chars.count - chars.max })}</span> : null}

@@ -6,7 +6,7 @@ import { useState } from 'react'
 import { issueText } from '@/lib/i18n/server-text'
 import { useI18n } from '@/components/providers/i18n-provider'
 import type { ComposerIssue, LinkPreview, PostPreview, SocialAccount, VersionMedia } from '@/lib/api/content-schemas'
-import { formatFor, providerLabel } from '@/lib/composer/capabilities'
+import { formatFor, networkOf, providerLabel } from '@/lib/composer/capabilities'
 import { countCaption } from '@/lib/composer/counting'
 import type { ComposerState } from '@/lib/composer/payload'
 import { LINK_INLINE_PROVIDERS, leavesLinkOut, renderForProvider } from '@/lib/composer/render'
@@ -84,10 +84,10 @@ export function PreviewPanel({
             const own = savedMedia.filter((item) => item.target_social_account_id === account.id)
             const pictures = own.length > 0 ? own.map((item) => ({ id: item.media_asset_id, kind: item.kind, thumbnailUrl: null, url: item.url, altText: item.alt_text, name: '' })) : state.media.map((item) => ({ ...item, id: item.assetId }))
             const leftOut = leavesLinkOut(account.provider, { caption, link: rendered.linkUrl }, pictures.length > 0)
-            const showLinkCard = rendered.linkUrl && !leftOut && !LINK_INLINE_PROVIDERS.has(account.provider)
+            const showLinkCard = rendered.linkUrl && !leftOut && !LINK_INLINE_PROVIDERS.has(networkOf(account.provider))
             return (
               <li key={account.id} className={cn('mx-auto w-full', device === 'mobile' ? 'max-w-[22.5rem]' : 'max-w-none')}>
-                <article aria-label={`${providerLabel(account.provider)} · ${account.display_name}`} className="overflow-hidden rounded-xl border border-border bg-card shadow-none">
+                <article aria-label={`${providerLabel(account.provider, dict)} · ${account.display_name}`} className="overflow-hidden rounded-xl border border-border bg-card shadow-none">
                   <header className="flex items-center gap-2.5 border-b border-border px-3 py-2">
                     <span className="flex size-8 items-center justify-center rounded-full bg-primary/10 text-xs font-semibold text-primary" aria-hidden>
                       {account.display_name.slice(0, 1).toUpperCase()}

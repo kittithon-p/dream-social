@@ -35,7 +35,7 @@ export function CapabilityTable({ matrix }: { matrix: CapabilityMatrix }) {
                 <th scope="row" className="py-2 pe-3 font-medium">
                   <span className="inline-flex items-center gap-1.5">
                     <PlatformIcon provider={provider} />
-                    {platform.display_name || providerLabel(provider)}
+                    {(dict.providerNames as Record<string, string>)[provider] || platform.display_name || providerLabel(provider, dict)}
                   </span>
                 </th>
                 {keys.map((key) => {

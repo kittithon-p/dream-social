@@ -231,12 +231,12 @@ export function PostDetailContent({ detail, onClose, page = false }: { detail: P
   const hasRetryable = version.targets.some((target) => target.status === 'FAILED' || target.status === 'UNKNOWN')
   const toReview = can('posts.approve') ? openApprovalRequest(detail) : null
   const published = stillPublished(version.targets, canPublish && can('posts.delete'))
-  const platforms = (providers: string[]) => providers.map(providerLabel).join(', ')
+  const platforms = (providers: string[]) => providers.map((p) => providerLabel(p, dict)).join(', ')
   const deleteBody = [
     dict.postDetail.deleteConfirmBody,
     published.deletable.length + published.manual.length > 0 ? dict.postDetail.deleteKeepsPublished : '',
     published.deletable.length > 0
-      ? t(dict.postDetail.deleteRemoveFirst, { actions: published.deletable.map((provider) => `“${t(dict.deletePublished.action, { platform: providerLabel(provider) })}”`).join(', ') })
+      ? t(dict.postDetail.deleteRemoveFirst, { actions: published.deletable.map((provider) => `“${t(dict.deletePublished.action, { platform: providerLabel(provider, dict) })}”`).join(', ') })
       : '',
     published.manual.length > 0 ? t(dict.postDetail.deleteByHand, { platforms: platforms(published.manual) }) : '',
   ].filter(Boolean).join(' ')
@@ -379,13 +379,13 @@ export function PostDetailContent({ detail, onClose, page = false }: { detail: P
                   {target.external_url && !target.removed_at ? (
                     <a href={target.external_url} target="_blank" rel="noopener noreferrer" className={buttonVariants({ size: 'xs', variant: 'outline' })}>
                       <ExternalLink aria-hidden />
-                      {t(dict.postDetail.openExternal, { platform: providerLabel(target.provider) })}
+                      {t(dict.postDetail.openExternal, { platform: providerLabel(target.provider, dict) })}
                     </a>
                   ) : null}
                   {canPublish && can('posts.delete') && target.can_delete && !target.removed_at ? (
                     <Button type="button" size="xs" variant="outline" className="text-destructive hover:text-destructive" onClick={() => setDeleting(target)} disabled={deletePublished.isPending}>
                       <Trash2 aria-hidden />
-                      {t(dict.deletePublished.action, { platform: providerLabel(target.provider) })}
+                      {t(dict.deletePublished.action, { platform: providerLabel(target.provider, dict) })}
                     </Button>
                   ) : null}
                   {canPublish && can('posts.delete') && target.status === 'PUBLISHED' && !target.removed_at ? (
@@ -477,20 +477,20 @@ export function PostDetailContent({ detail, onClose, page = false }: { detail: P
       <ConfirmDialog
         open={deleting !== null}
         onOpenChange={(open) => (open ? undefined : setDeleting(null))}
-        title={t(dict.deletePublished.title, { platform: providerLabel(deleting?.provider ?? ''), account: deleting?.account_name ?? '' })}
+        title={t(dict.deletePublished.title, { platform: providerLabel(deleting?.provider ?? '', dict), account: deleting?.account_name ?? '' })}
         description={[
-          t(dict.deletePublished.body, { platform: providerLabel(deleting?.provider ?? '') }),
+          t(dict.deletePublished.body, { platform: providerLabel(deleting?.provider ?? '', dict) }),
           deleting?.delete_first_comment ? dict.deletePublished.comment[deleting.delete_first_comment] : '',
         ].filter(Boolean).join(' ')}
-        confirmLabel={t(dict.deletePublished.action, { platform: providerLabel(deleting?.provider ?? '') })}
+        confirmLabel={t(dict.deletePublished.action, { platform: providerLabel(deleting?.provider ?? '', dict) })}
         onConfirm={() => deleting && deletePublished.mutate(deleting.id)}
         pending={deletePublished.isPending}
       />
       <ConfirmDialog
         open={marking !== null}
         onOpenChange={(open) => (open ? undefined : setMarking(null))}
-        title={t(dict.deletePublished.markTitle, { platform: providerLabel(marking?.provider ?? ''), account: marking?.account_name ?? '' })}
-        description={t(dict.deletePublished.markBody, { platform: providerLabel(marking?.provider ?? '') })}
+        title={t(dict.deletePublished.markTitle, { platform: providerLabel(marking?.provider ?? '', dict), account: marking?.account_name ?? '' })}
+        description={t(dict.deletePublished.markBody, { platform: providerLabel(marking?.provider ?? '', dict) })}
         confirmLabel={dict.deletePublished.mark}
         onConfirm={() => marking && markRemoved.mutate(marking.id)}
         pending={markRemoved.isPending}

@@ -254,9 +254,9 @@ function PostRow({ post, variant, links, onOpen, checked, onCheck }: { post: Pos
           <span>{kinds[post.content_kind] ?? post.content_kind}</span>
           {post.series_id ? <SeriesMark seriesId={post.series_id} /> : null}
           {post.providers.length > 0 ? (
-            <span role="group" aria-label={post.providers.map(providerLabel).join(', ')} className="flex items-center gap-1.5">
+            <span role="group" aria-label={post.providers.map((p) => providerLabel(p, dict)).join(', ')} className="flex items-center gap-1.5">
               {post.providers.map((provider) => (
-                <span key={provider} title={providerLabel(provider)} className="flex">
+                <span key={provider} title={providerLabel(provider, dict)} className="flex">
                   <PlatformIcon provider={provider} className="size-3.5" />
                 </span>
               ))}

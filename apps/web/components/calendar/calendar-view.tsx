@@ -157,7 +157,7 @@ function CalendarBoard() {
           <NativeSelectOption value="">{dict.calendarPage.allPlatforms}</NativeSelectOption>
           {facets.providers.map((provider) => (
             <NativeSelectOption key={provider} value={provider}>
-              {providerLabel(provider)}
+              {providerLabel(provider, dict)}
             </NativeSelectOption>
           ))}
         </NativeSelect>

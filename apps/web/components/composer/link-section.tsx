@@ -85,7 +85,7 @@ export function LinkSection({
               <ul className="mt-3 space-y-1.5">
                 {providers.map((provider) => (
                   <li key={provider} className="text-xs">
-                    <span className="text-muted-foreground">{t(dict.composer.utmResult, { platform: providerLabel(provider) })}: </span>
+                    <span className="text-muted-foreground">{t(dict.composer.utmResult, { platform: providerLabel(provider, dict) })}: </span>
                     <code className="font-mono break-all">{buildLink(state.linkUrl.trim(), state.utm, provider, campaignUtm)}</code>
                   </li>
                 ))}

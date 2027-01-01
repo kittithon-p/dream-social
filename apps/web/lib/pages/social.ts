@@ -1,3 +1,4 @@
+import type { Dictionary } from '@/lib/i18n'
 import { ALL_BRANDS, type BrandSelection } from '@/lib/stores/workspace-store'
 
 /** The API builds platform authorize URLs; only absolute https destinations are followed. */
@@ -9,8 +10,8 @@ export function isSafeAuthorizeUrl(value: string): boolean {
   }
 }
 
-export type DirectProvider = 'line_oa' | 'bluesky' | 'mastodon'
-export type DirectField = 'channel_id' | 'channel_secret' | 'server' | 'handle' | 'app_password' | 'instance'
+export type DirectProvider = 'line_oa' | 'bluesky' | 'mastodon' | 'buffer_ig'
+export type DirectField = 'channel_id' | 'channel_secret' | 'server' | 'handle' | 'app_password' | 'instance' | 'api_key'
 
 export const DIRECT_CONNECT_FIELDS: Record<DirectProvider, readonly { name: DirectField; required: boolean; secret?: boolean; placeholder?: string }[]> = {
   line_oa: [
@@ -23,6 +24,7 @@ export const DIRECT_CONNECT_FIELDS: Record<DirectProvider, readonly { name: Dire
     { name: 'server', required: false, placeholder: 'https://bsky.social' },
   ],
   mastodon: [{ name: 'instance', required: true, placeholder: 'mastodon.social' }],
+  buffer_ig: [{ name: 'api_key', required: true, secret: true }],
 }
 
 export function isDirectProvider(provider: string): provider is DirectProvider {
@@ -31,6 +33,12 @@ export function isDirectProvider(provider: string): provider is DirectProvider {
 
 export function missingFields(provider: DirectProvider, values: Record<string, string>): DirectField[] {
   return DIRECT_CONNECT_FIELDS[provider].filter((field) => field.required && !values[field.name]?.trim()).map((field) => field.name)
+}
+
+/** Why a channel that is listed cannot be chosen, or null when it can. */
+export function unavailableText(candidate: { unavailable_reason: string }, dict: Dictionary): string | null {
+  const reason = candidate.unavailable_reason
+  return reason ? ((dict.errors.codes as Record<string, string>)[reason] ?? reason) : null
 }
 
 /** What the person said about a page that may be one connected earlier. */

@@ -63,7 +63,7 @@ function Reports() {
             <NativeSelectOption value="">{copy.allPlatforms}</NativeSelectOption>
             {registered.map((value) => (
               <NativeSelectOption key={value} value={value}>
-                {providerLabel(value)}
+                {providerLabel(value, dict)}
               </NativeSelectOption>
             ))}
           </NativeSelect>

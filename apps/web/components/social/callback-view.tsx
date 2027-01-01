@@ -23,7 +23,7 @@ import { providerLabel } from '@/lib/composer/capabilities'
 import { useBrands } from '@/lib/api/hooks'
 import { unreadable } from '@/lib/api/query-state'
 import { errorMessage } from '@/lib/errors'
-import { backOnValidateOnly, brandToShow, finishEntry, MAX_CONNECT, type SameAnswer } from '@/lib/pages/social'
+import { backOnValidateOnly, brandToShow, finishEntry, MAX_CONNECT, unavailableText, type SameAnswer } from '@/lib/pages/social'
 import { useWorkspaceStore } from '@/lib/stores/workspace-store'
 
 import { ReplacedAccounts } from './replaced-accounts'
@@ -38,7 +38,7 @@ export function CallbackView() {
   const platformError = search.get('error') ?? undefined
   const complete = Boolean(state) && Boolean(code || platformError)
   const copy = dict.oauthCallback
-  const platform = providerLabel(provider)
+  const platform = providerLabel(provider, dict)
   const { workspaceId, workspaces } = useApp()
 
   // The state is single use: never retry or refetch this request.
@@ -83,7 +83,8 @@ export function CallbackView() {
   )
 }
 
-function Candidates({ result }: { result: ConnectCallback }) {
+/** The channels a sign-in or a typed key offers. `onDone` is for a dialog, which closes where the landing page moves on. */
+export function Candidates({ result, onDone }: { result: ConnectCallback; onDone?: () => void }) {
   const { dict, t } = useI18n()
   const router = useRouter()
   const queryClient = useQueryClient()
@@ -101,6 +102,8 @@ function Candidates({ result }: { result: ConnectCallback }) {
   const connectedTo = (candidate: Candidate) => brands.find((brand) => brand.id === candidate.connected_brand_id)
   // A connected one stays with its brand. The server refuses it when this person may not see that brand, or when it is archived.
   const refusedFor = (candidate: Candidate) => {
+    const unavailable = unavailableText(candidate, dict)
+    if (unavailable) return unavailable
     if (!candidate.already_connected) return null
     const brand = connectedTo(candidate)
     if (!brand) return dict.errors.codes.account_in_other_brand
@@ -148,7 +151,8 @@ function Candidates({ result }: { result: ConnectCallback }) {
     setWorkspace(result.workspace_id)
     const show = brandToShow(useWorkspaceStore.getState().brandId, accounts.map((account) => account.brand_id))
     if (show) setBrand(show)
-    router.replace('/social-accounts')
+    if (onDone) onDone()
+    else router.replace('/social-accounts')
   }
 
   if (brandsQuery.isPending) return <LoadingState rows={3} />
@@ -189,7 +193,7 @@ function Candidates({ result }: { result: ConnectCallback }) {
                   <span className="min-w-0 flex-1">
                     <span dir="auto" className="block truncate font-medium">{name}</span>
                     <span className="block text-xs text-muted-foreground">{[candidate.username, candidate.account_type].filter(Boolean).join(' · ')}</span>
-                    {candidate.already_connected ? (
+                    {refused || candidate.already_connected ? (
                       <span className="block text-xs text-warning-subtle-foreground">{refused ?? (home ? t(copy.alreadyConnectedTo, { brand: home.name }) : copy.alreadyConnected)}</span>
                     ) : null}
                   </span>

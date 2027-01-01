@@ -7,6 +7,7 @@ import type { CapabilityMatrix, ContentKind, SocialAccount } from '@/lib/api/con
 export const PROVIDERS = [
   'facebook',
   'instagram',
+  'buffer_ig',
   'threads',
   'x',
   'tiktok',
@@ -36,8 +37,39 @@ export const PROVIDER_LABELS: Record<string, string> = {
   mock: 'Mock',
 }
 
-export function providerLabel(provider: string): string {
-  return PROVIDER_LABELS[provider] ?? provider
+/** The platform's name. The ones that are more than a brand name are written in the dictionary. */
+export function providerLabel(provider: string, dict: Dictionary): string {
+  return (dict.providerNames as Record<string, string>)[provider] ?? PROVIDER_LABELS[provider] ?? provider
+}
+
+/** The network whose rules a post follows (mirrors social.Network): an Instagram channel reached through Buffer is Instagram. */
+export function networkOf(provider: string): string {
+  return provider === 'buffer_ig' ? 'instagram' : provider
+}
+
+type NetworkAccount = { id: string; provider: string; display_name: string; username: string | null; external_account_id: string; network_account_id: string | null }
+
+const bare = (username: string | null) => (username ?? '').replace(/^@/, '').toLowerCase()
+
+/**
+ * The channels among the chosen accounts whose Instagram account is also chosen directly, so that the post would
+ * appear twice: the same id at Instagram, or the same username.
+ */
+export function sameAccountTwice(accounts: readonly NetworkAccount[], selected: readonly string[]): string[] {
+  const chosen = accounts.filter((account) => selected.includes(account.id))
+  const direct = chosen.filter((account) => account.provider === networkOf(account.provider))
+  return chosen
+    .filter(
+      (relayed) =>
+        relayed.provider !== networkOf(relayed.provider) &&
+        direct.some(
+          (own) =>
+            own.provider === networkOf(relayed.provider) &&
+            ((relayed.network_account_id !== null && relayed.network_account_id === own.external_account_id) ||
+              (bare(relayed.username) !== '' && bare(relayed.username) === bare(own.username))),
+        ),
+    )
+    .map((account) => account.display_name)
 }
 
 /** Target format the API derives from a content kind (posts.defaultFormat), with YouTube reels sent as Shorts. */
@@ -143,7 +175,7 @@ export function accountGate(account: Pick<SocialAccount, 'provider' | 'status' |
 }
 
 /** LINE messages have no comments at all, so this one is known even when the matrix could not be read. */
-const NEVER_COMMENTS = ['line_oa']
+const NEVER_COMMENTS = ['line_oa', 'buffer_ig']
 
 /** The chosen platforms that cannot take a first comment. */
 export function withoutFirstComment(matrix: CapabilityMatrix | null | undefined, providers: readonly string[], kind: ContentKind | string, dict: Dictionary): string[] {
