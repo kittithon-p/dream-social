@@ -39,12 +39,11 @@ export function utcToZonedLocal(value: string | Date, timeZone: string): { date:
   }
 }
 
-/** Default slot for the schedule form: the next full hour at least 30 minutes from now, in `timeZone`. */
+/** Default slot for the schedule form: the next full hour at least 30 minutes from now, on the clock of `timeZone`. */
 export function defaultScheduleSlot(now: Date, timeZone: string): { date: string; time: string } {
-  const target = new Date(now.getTime() + 30 * 60_000)
-  target.setUTCMinutes(0, 0, 0)
-  target.setUTCHours(target.getUTCHours() + 1)
-  return utcToZonedLocal(target, timeZone) ?? { date: '', time: '' }
+  const earliest = Temporal.Instant.fromEpochMilliseconds(now.getTime() + 30 * 60_000).toZonedDateTimeISO(safeTimeZone(timeZone))
+  const target = earliest.round({ smallestUnit: 'hour', roundingMode: 'trunc' }).add({ hours: 1 })
+  return utcToZonedLocal(target.toInstant().toString(), timeZone) ?? { date: '', time: '' }
 }
 
 export type ScheduleInputError = 'date_required' | 'time_required' | 'invalid' | 'in_past' | 'buddhist_year'

@@ -45,6 +45,12 @@ describe('time zone conversion', () => {
     expect(defaultScheduleSlot(new Date('2026-12-21T05:10:00Z'), 'Asia/Bangkok')).toEqual({ date: '2026-12-21', time: '13:00' })
     expect(defaultScheduleSlot(new Date('2026-12-21T05:40:00Z'), 'Asia/Bangkok')).toEqual({ date: '2026-12-21', time: '14:00' })
   })
+
+  it('suggests a full hour of the clock people read, also where the zone is off by 30 or 45 minutes', () => {
+    // 08:40 in Kolkata and 08:55 in Kathmandu.
+    expect(defaultScheduleSlot(new Date('2026-12-21T03:10:00Z'), 'Asia/Kolkata')).toEqual({ date: '2026-12-21', time: '10:00' })
+    expect(defaultScheduleSlot(new Date('2026-12-21T03:10:00Z'), 'Asia/Kathmandu')).toEqual({ date: '2026-12-21', time: '10:00' })
+  })
 })
 
 describe('buildSchedulePayload', () => {
