@@ -25,6 +25,10 @@ function route(request: NextRequest, nonce: string, policy: string): NextRespons
   const headers = new Headers(request.headers)
   headers.set('x-nonce', nonce)
   headers.set('Content-Security-Policy', policy)
+  // The address as the person asked for it, for the layout that sends an ended session to /login.
+  const asked = new URLSearchParams(request.nextUrl.search)
+  asked.delete('_rsc')
+  headers.set('x-ds-path', asked.size > 0 ? `${request.nextUrl.pathname}?${asked}` : request.nextUrl.pathname)
   const pass = () => NextResponse.next({ request: { headers } })
 
   const { pathname, search } = request.nextUrl

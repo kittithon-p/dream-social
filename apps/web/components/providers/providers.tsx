@@ -1,15 +1,18 @@
 'use client'
 
-import { MutationCache, QueryCache, QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { hydrate, MutationCache, QueryCache, QueryClient, QueryClientProvider, type DehydratedState } from '@tanstack/react-query'
 import { ThemeProvider } from 'next-themes'
-import { useState } from 'react'
+import { useEffect, useState } from 'react'
 
 import { Toaster } from '@/components/ui/sonner'
 import { TooltipProvider } from '@/components/ui/tooltip'
 import { isApiError } from '@/lib/api/client'
+import { queryKeys } from '@/lib/api/query-keys'
+import type { Me } from '@/lib/api/schemas'
 import { redirectToLogin, SESSION_LOST_CODES } from '@/lib/auth-redirect'
 import { type Branding, DEFAULT_BRANDING } from '@/lib/branding'
 import type { AppLocale, Dictionary } from '@/lib/i18n'
+import { announceSession } from '@/lib/session-signal'
 
 import { BrandingProvider } from './branding-provider'
 import { I18nProvider } from './i18n-provider'
@@ -52,8 +55,18 @@ function makeQueryClient(): QueryClient {
   })
 }
 
-export function Providers({ children, initialLocale, initialDict, nonce, branding }: { children: React.ReactNode; initialLocale: AppLocale; initialDict: Dictionary; nonce?: string; branding?: Branding }) {
-  const [queryClient] = useState(makeQueryClient)
+export function Providers({ children, initialLocale, initialDict, nonce, branding, session }: { children: React.ReactNode; initialLocale: AppLocale; initialDict: Dictionary; nonce?: string; branding?: Branding; session?: DehydratedState }) {
+  // `session` holds who is signed in, read by the server for this page.
+  const [queryClient] = useState(() => {
+    const client = makeQueryClient()
+    if (session) hydrate(client, session)
+    return client
+  })
+  const [signedInAs] = useState(() => queryClient.getQueryData<Me>(queryKeys.me)?.user.id)
+  // The browser does not ask for it again, so the other tabs are told here (lib/session-signal.ts).
+  useEffect(() => {
+    if (signedInAs) announceSession(signedInAs)
+  }, [signedInAs])
   return (
     <ThemeProvider nonce={nonce} attribute="class" defaultTheme="system" enableSystem disableTransitionOnChange>
       <QueryClientProvider client={queryClient}>
