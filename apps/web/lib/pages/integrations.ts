@@ -42,12 +42,15 @@ export function buildIntegration(type: IntegrationType, values: Partial<Record<I
   if (value('base_url')) body.base_url = value('base_url')
   if (type === 'ghost' && value('admin_api_key')) body.credentials = { admin_api_key: value('admin_api_key') }
   if (type === 'wordpress' && value('username') && value('app_password')) body.credentials = { username: value('username'), app_password: value('app_password') }
+  // An emptied interval goes back to the default, which the server takes from a config without one.
   if (type === 'rss' && value('poll_minutes')) body.config = { poll_minutes: Number(value('poll_minutes')) }
+  else if (type === 'rss' && editing && sheet.poll_minutes !== undefined) body.config = {}
   if (type === 'google_sheets') {
     if (value('service_account')) body.credentials = { service_account: value('service_account') }
     // The server replaces the whole config, so what this form does not edit (the column mapping) is sent back.
+    const { poll_minutes: _, ...rest } = sheet
     body.config = {
-      ...sheet,
+      ...rest,
       spreadsheet_id: value('spreadsheet_id'),
       range: value('range'),
       ...(value('poll_minutes') ? { poll_minutes: Number(value('poll_minutes')) } : {}),

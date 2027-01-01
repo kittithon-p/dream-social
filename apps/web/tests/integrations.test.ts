@@ -23,6 +23,14 @@ describe('buildIntegration', () => {
   it('sends the poll interval for feeds', () => {
     expect(buildIntegration('rss', { name: 'Feed', base_url: 'https://example.com/f.xml', poll_minutes: '30' }, false).body.config).toEqual({ poll_minutes: 30 })
   })
+
+  it('drops a poll interval whose field was emptied', () => {
+    const feed = { name: 'Feed', base_url: 'https://example.com/f.xml', poll_minutes: '' }
+    expect(buildIntegration('rss', feed, true, { poll_minutes: 30 }).body.config).toEqual({})
+    expect(buildIntegration('rss', feed, true).body.config).toBeUndefined()
+    const sheet = { name: 'Sheet', spreadsheet_id: 's', range: '', poll_minutes: '' }
+    expect(buildIntegration('google_sheets', sheet, true, { poll_minutes: 30, account_ids: ['a'] }).body.config).toEqual({ spreadsheet_id: 's', range: '', account_ids: ['a'] })
+  })
 })
 
 describe('integration display', () => {
