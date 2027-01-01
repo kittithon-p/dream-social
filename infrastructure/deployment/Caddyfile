@@ -35,7 +35,9 @@
 	}
 	# OAuth for MCP clients is served by the API; only the consent screen is a web page. Caddy tries the longest path first.
 	handle /oauth/consent {
-		reverse_proxy {$DS_WEB_UPSTREAM:web:3000}
+		reverse_proxy {$DS_WEB_UPSTREAM:web:3000} {
+			header_up X-Forwarded-For {client_ip}
+		}
 	}
 	handle /oauth/* {
 		reverse_proxy {$DS_API_UPSTREAM:api:8080} {
@@ -61,6 +63,8 @@
 		}
 	}
 	handle {
-		reverse_proxy {$DS_WEB_UPSTREAM:web:3000}
+		reverse_proxy {$DS_WEB_UPSTREAM:web:3000} {
+			header_up X-Forwarded-For {client_ip}
+		}
 	}
 }
