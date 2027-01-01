@@ -2270,7 +2270,8 @@
     "buffer_not_automatic": "Buffer 无法自动发布到该频道（Instagram 个人账号），因此未发送任何内容。",
     "buffer_approval_needed": "帖子在 Buffer 中为草稿或等待审批。请在 Buffer 批准或删除，然后在此确认结果。",
     "buffer_reminder_only": "Buffer 没有自行发布该帖子：它只发送了提醒，或帖子被手动标记为已发布。请检查 Instagram，然后在此确认结果。",
-    "buffer_post_missing": "该帖子已不在 Buffer 中。请检查 Instagram，然后在此确认结果。"
+    "buffer_post_missing": "该帖子已不在 Buffer 中。请检查 Instagram，然后在此确认结果。",
+    "buffer_post_failed": "{detail}（如需重新发送，请在帖子页面上对该目标点击“重试”。重试所有失败的目标不会发送它。）"
   },
   "capabilityReasons": {
     "facebook.token_refresh": "Facebook 没有刷新令牌，而是换取长期令牌；如果令牌被撤销（修改密码、主页权限被移除），请重新连接账号。",

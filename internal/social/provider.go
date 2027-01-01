@@ -134,6 +134,10 @@ type PublishRequest struct {
 const (
 	StateCreateSent = "create_sent_at"
 	StateResendFor  = "resend_for"
+	// StateSearchKey identifies the request (channel, files, text) of an adapter that may have to look for its post,
+	// and StateTakenPosts lists the posts the engine found to belong to another target.
+	StateSearchKey  = "search_key"
+	StateTakenPosts = "taken_posts"
 )
 
 // CodeResendNeedsConfirmation is the error code of an adapter that will not repeat a request with an unknown outcome:
@@ -147,6 +151,8 @@ type PublishResult struct {
 	PublishedAt     time.Time
 	FirstCommentID  string
 	FirstCommentErr *Error // first comment failure does not fail the post
+	// Searched marks a post recognised by its content, not by an id the platform gave for this request.
+	Searched bool
 }
 
 // ReconcileResult answers "was this actually published?" after an UNKNOWN outcome.
@@ -169,6 +175,8 @@ type ReconcileResult struct {
 	// Reason is a status code for a person when the platform answered but nothing is settled, so the target stays
 	// UNKNOWN (e.g. the post waits for an approval there). Empty keeps the engine's own wording.
 	Reason string
+	// Searched has the same meaning as in PublishResult.
+	Searched bool
 }
 
 // AccountInfo is returned when connecting or validating an account.

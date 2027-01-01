@@ -27,7 +27,7 @@
 - ค้นจากรายการโพสต์ล่าสุด (engine รอ settling window ก่อน retry): Facebook, X, LinkedIn, Pinterest, Google Business, Mastodon (หลัง Idempotency-Key หมดอายุ)
 - LINE: ส่งซ้ำด้วย `X-Line-Retry-Key` เดิมได้ภายใน 24 ชั่วโมง หลังจากนั้นต้องให้คนตรวจ
 - TikTok ที่ไม่ได้ `publish_id`: ไม่มีทางตรวจ ต้องให้คนตัดสิน
-- Buffer: `Publish` ค้นก่อนส่งเสมอ (`post_id` ที่เก็บไว้ หรือรายการโพสต์ที่มี asset id ชุดเดียวกัน) `createPost` ถูกส่งซ้ำเมื่อคนสั่งเท่านั้น; คำตอบที่บอกว่า "ไม่ได้สร้างอะไร" เป็นรายการปิดใน `createPost` ที่เหลือเป็น `unknown`; หลังได้ post id แล้วไม่มี error ใดทำให้เป็น `failed` ยกเว้นสถานะ `error` ของโพสต์เอง
+- Buffer: `Publish` ค้นก่อนส่งเสมอ (`post_id` ที่เก็บไว้ หรือรายการโพสต์ที่ channel, asset id, ข้อความ และเวลาสร้างตรงกันโพสต์เดียว) `createPost` ถูกส่งซ้ำเมื่อคนสั่งเท่านั้น; คำตอบที่บอกว่า "ไม่ได้สร้างอะไร" เป็นรายการปิดใน `createPost` ที่เหลือเป็น `unknown`; หลังได้ post id แล้วไม่มี error ใดทำให้เป็น `failed` ยกเว้นสถานะ `error` ของโพสต์เอง
 
 ## ข้อจำกัดที่ทราบ
 

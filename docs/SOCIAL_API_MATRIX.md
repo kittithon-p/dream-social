@@ -792,7 +792,7 @@
 
 - **API:** Buffer GraphQL API `https://api.buffer.com` (ไม่มีเลขรุ่น) · อัปโหลดไฟล์ที่ `https://uploads.buffer.com/uploads` (tus)
 - **การส่งสื่อ:** `upload_bytes` (ไม่ต้องมี public URL) ≤100MB ต่อ request ไฟล์ใหญ่กว่านั้นส่งเป็นส่วน
-- **Idempotency / ตัวระบุสำหรับ reconcile:** ไม่มี idempotency key · เก็บ `post_id` ที่ Buffer ตอบ ถ้าคำตอบหาย ค้นจาก asset id ของไฟล์ที่อัปโหลด (หนึ่งชุดไฟล์ใช้กับ `createPost` ครั้งเดียว)
+- **Idempotency / ตัวระบุสำหรับ reconcile:** ไม่มี idempotency key · เก็บ `post_id` ที่ Buffer ตอบ ถ้าคำตอบหาย ค้นจาก channel + asset id + ข้อความที่ส่ง + เวลาสร้าง (±5 นาที) และต้องพบโพสต์เดียว ไม่ครบให้คนตัดสิน
 
 **ที่มาของข้อมูล:** เอกสารนักพัฒนาของ Buffer (อ่านเมื่อ 2027-01-01) ไม่ได้อยู่ในงานวิจัยชุด 2026-12-21 และ **ยังไม่เคยลองกับ key จริง** หัวข้อนี้ไม่อยู่ในตาราง §2 และบล็อก §4 ให้ดู capability จริงที่ `internal/social/capabilities.yaml`
 

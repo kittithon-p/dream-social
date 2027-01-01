@@ -2,9 +2,12 @@ package buffer
 
 import (
 	"context"
+	"crypto/sha256"
+	"encoding/hex"
 	"encoding/json"
 	"net/http"
 	"slices"
+	"strings"
 	"time"
 
 	"github.com/kittithon-p/dream-social/internal/social"
@@ -34,7 +37,7 @@ func (p *Provider) Publish(ctx context.Context, cred social.Credential, req soci
 	var none social.PublishResult
 	key := cred.AccessToken
 	st := adapterkit.NewState(req)
-	if id := st.Str(keyPostID); id != "" {
+	if id := ownPost(st); id != "" {
 		post, found, err := p.post(ctx, key, id)
 		if err != nil {
 			return none, unknown(err)
@@ -51,17 +54,20 @@ func (p *Provider) Publish(ctx context.Context, cred social.Credential, req soci
 			return none, err
 		}
 	} else if sent, ok := st.CreateSent(); ok {
-		matches, err := p.findByAssets(ctx, key, req, st, sent)
+		matches, err := p.findSent(ctx, key, req, st, sent)
+		again := st.ResendRequested()
 		switch {
 		case err != nil:
 			return none, needsPerson("could not look for the post at Buffer: check there before sending it again", err)
-		case len(matches) == 1:
-			_ = st.Save(ctx, map[string]any{keyPostID: matches[0].ID}) // the next attempt finds it again if this is lost
-			return p.outcome(matches[0])
-		case len(matches) > 1 || !st.ResendRequested():
+		// The id of a searched post is not saved: every later look searches again, and the engine decides each time.
+		case len(matches) == 1 && (!again || matches[0].Status != "error"):
+			res, err := p.outcome(matches[0])
+			res.Searched = true
+			return res, err
+		case len(matches) > 1 || !again:
 			return none, needsPerson("an earlier request may have created the post: check Buffer before sending it again", nil)
 		}
-		if err := st.ForgetCreate(ctx, keyAssetIDs); err != nil {
+		if err := st.ForgetCreate(ctx, keyPostID, keyAssetIDs); err != nil {
 			return none, err
 		}
 	}
@@ -87,7 +93,9 @@ func (p *Provider) create(ctx context.Context, key string, st *adapterkit.State,
 	if deadline, ok := ctx.Deadline(); ok && time.Until(deadline) < minCreateTime {
 		return none, adapterkit.Retryable("deadline_near", "not enough time left to publish in this attempt")
 	}
-	if err := st.Save(ctx, map[string]any{keyOrganization: org}); err != nil {
+	text, _ := createInput(req, capability, assets)["text"].(string)
+	search := searchKey(req.Account.ExternalAccountID, assets, text)
+	if err := st.Save(ctx, map[string]any{keyOrganization: org, social.StateSearchKey: search}); err != nil {
 		return none, err
 	}
 	if err := st.Creating(ctx, p.cfg.Clock()); err != nil {
@@ -282,6 +290,8 @@ type post struct {
 	SchedulingType     string     `json:"schedulingType"`
 	NotificationStatus string     `json:"notificationStatus"`
 	ExternalLink       string     `json:"externalLink"`
+	Text               string     `json:"text"`
+	CreatedAt          time.Time  `json:"createdAt"`
 	SentAt             *time.Time `json:"sentAt"`
 	Error              *struct {
 		Message string `json:"message"`
@@ -291,7 +301,7 @@ type post struct {
 	} `json:"assets"`
 }
 
-const postFields = `id status channelId schedulingType notificationStatus externalLink sentAt error { message } assets { id }`
+const postFields = `id status channelId schedulingType notificationStatus externalLink sentAt text createdAt error { message } assets { id }`
 
 // published reports that Buffer itself published the post: a reminder, or a person's "marked as published", is not
 // proof that the post is online.
@@ -365,13 +375,33 @@ func needsPerson(msg string, err error) *social.Error {
 	return &social.Error{Kind: social.Unknown, Code: social.CodeResendNeedsConfirmation, Message: msg, Err: err}
 }
 
-// findByAssets lists the posts of the channel made since the request and returns those with our files: a file Buffer
-// stored for us is used by one createPost only, so the same text twice cannot be mistaken.
-func (p *Provider) findByAssets(ctx context.Context, key string, req social.PublishRequest, st *adapterkit.State, sent time.Time) ([]post, error) {
-	want := st.List(keyAssetIDs)
-	if len(want) == 0 {
-		return nil, adapterkit.Unknown("bad_state", "no uploaded file to recognise the post by")
+// ownPost is the id Buffer gave for our request, unless the engine found that post to belong to another target.
+func ownPost(st *adapterkit.State) string {
+	id := st.Str(keyPostID)
+	if slices.Contains(st.List(social.StateTakenPosts), id) {
+		return ""
 	}
+	return id
+}
+
+// searchKey identifies a request by what Buffer keeps of it. Text that Buffer or a person changed gives another key.
+func searchKey(channelID string, assets []string, text string) string {
+	raw, _ := json.Marshal([]any{channelID, assets, strings.TrimSpace(text)})
+	sum := sha256.Sum256(raw)
+	return hex.EncodeToString(sum[:])
+}
+
+// clockSkew is how far the creation time of our post at Buffer may be from the time we sent the request.
+const clockSkew = 5 * time.Minute
+
+// findSent lists the posts of the channel made around the time of the request and returns those with our channel, our
+// files and our text. The files alone do not do: nobody has proved that two uploads never get one asset id.
+func (p *Provider) findSent(ctx context.Context, key string, req social.PublishRequest, st *adapterkit.State, sent time.Time) ([]post, error) {
+	want := st.Str(social.StateSearchKey)
+	if want == "" {
+		return nil, adapterkit.Unknown("bad_state", "nothing saved to recognise the post by")
+	}
+	taken := st.List(social.StateTakenPosts)
 	channelID, org := req.Account.ExternalAccountID, st.Str(keyOrganization)
 	if org == "" {
 		c, err := p.channel(ctx, key, channelID)
@@ -396,7 +426,7 @@ func (p *Provider) findByAssets(ctx context.Context, key string, req social.Publ
 		}
 		vars := map[string]any{"first": 50, "input": map[string]any{"organizationId": org, "filter": map[string]any{
 			"channelIds": []string{channelID},
-			"createdAt":  map[string]any{"start": sent.Add(-5 * time.Minute).UTC().Format(time.RFC3339)},
+			"createdAt":  map[string]any{"start": sent.Add(-clockSkew).UTC().Format(time.RFC3339)},
 			"status":     []string{"draft", "needs_approval", "scheduled", "sending", "sent", "error"},
 		}}}
 		if cursor != "" {
@@ -412,7 +442,8 @@ func (p *Provider) findByAssets(ctx context.Context, key string, req social.Publ
 			for i, a := range e.Node.Assets {
 				got[i] = a.ID
 			}
-			if e.Node.ChannelID == channelID && slices.Equal(got, want) {
+			if e.Node.ChannelID == channelID && searchKey(channelID, got, e.Node.Text) == want &&
+				e.Node.CreatedAt.Sub(sent).Abs() <= clockSkew && !slices.Contains(taken, e.Node.ID) {
 				matches = append(matches, e.Node)
 			}
 		}

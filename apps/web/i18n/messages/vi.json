@@ -2270,7 +2270,8 @@
     "buffer_not_automatic": "Buffer không thể tự đăng lên kênh này (trang cá nhân Instagram) nên chưa gửi gì.",
     "buffer_approval_needed": "Bài đang chờ tại Buffer dưới dạng bản nháp hoặc chờ duyệt. Hãy duyệt hoặc xóa tại Buffer rồi xác nhận kết quả ở đây.",
     "buffer_reminder_only": "Buffer không tự đăng bài: chỉ gửi lời nhắc, hoặc bài được đánh dấu thủ công. Hãy kiểm tra Instagram rồi xác nhận kết quả ở đây.",
-    "buffer_post_missing": "Bài không còn trên Buffer. Hãy kiểm tra Instagram rồi xác nhận kết quả ở đây."
+    "buffer_post_missing": "Bài không còn trên Buffer. Hãy kiểm tra Instagram rồi xác nhận kết quả ở đây.",
+    "buffer_post_failed": "{detail} (Để gửi lại, hãy bấm “Thử lại” ở nơi đăng này trên trang của bài viết. Thử lại tất cả nơi đăng bị lỗi sẽ không gửi bài này.)"
   },
   "capabilityReasons": {
     "facebook.token_refresh": "Facebook không có refresh token. Token dài hạn được đổi lấy; nếu bị thu hồi (đổi mật khẩu, gỡ quyền Trang), hãy kết nối lại tài khoản.",

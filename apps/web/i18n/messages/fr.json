@@ -2270,7 +2270,8 @@
     "buffer_not_automatic": "Buffer ne peut pas publier lui-même sur cette chaîne (profil Instagram personnel) : rien n’a été envoyé.",
     "buffer_approval_needed": "La publication attend chez Buffer comme brouillon ou en validation. Approuvez-la ou supprimez-la chez Buffer, puis confirmez le résultat ici.",
     "buffer_reminder_only": "Buffer n’a pas publié lui-même : il a envoyé un rappel, ou la publication a été marquée à la main. Vérifiez Instagram, puis confirmez le résultat ici.",
-    "buffer_post_missing": "La publication n’est plus chez Buffer. Vérifiez Instagram, puis confirmez le résultat ici."
+    "buffer_post_missing": "La publication n’est plus chez Buffer. Vérifiez Instagram, puis confirmez le résultat ici.",
+    "buffer_post_failed": "{detail} (Pour l’envoyer à nouveau, appuyez sur « Réessayer » pour cette destination sur la page de la publication. Réessayer toutes les destinations en échec ne l’envoie pas.)"
   },
   "capabilityReasons": {
     "facebook.token_refresh": "Facebook n’a pas de jeton d’actualisation. Un jeton longue durée est obtenu par échange ; s’il est révoqué (mot de passe changé, autorisation de la Page retirée), reconnectez le compte.",

@@ -91,6 +91,7 @@ type Server struct {
 	NewStatus     string // status of a created post, "sent" by default
 	HideLists     int    // this many list requests do not show any post yet
 	Processing    bool   // uploaded files stay "processing" for one read
+	SameAssetID   bool   // every upload is answered with the same asset id (nobody has proved Buffer never does)
 	// Override answers one operation (createPost, post, posts, channel, precheck, channels, account, assets, upload)
 	// instead of the fake; n counts the calls of that operation from 1. A createPost override with Stored creates the
 	// post first.
@@ -243,7 +244,9 @@ func (s *Server) create(vars map[string]any) *Post {
 }
 
 func view(p *Post) map[string]any {
-	v := map[string]any{"id": p.ID, "status": p.Status, "channelId": p.ChannelID, "schedulingType": p.SchedulingType}
+	text, _ := p.Input["text"].(string)
+	v := map[string]any{"id": p.ID, "status": p.Status, "channelId": p.ChannelID, "schedulingType": p.SchedulingType,
+		"text": text, "createdAt": p.CreatedAt.UTC().Format(time.RFC3339Nano)}
 	if p.NotificationStatus != "" {
 		v["notificationStatus"] = p.NotificationStatus
 	}
@@ -360,6 +363,9 @@ func (s *Server) upload(w http.ResponseWriter, r *http.Request, body []byte) {
 		}
 		size, _ := strconv.ParseInt(r.Header.Get("Upload-Length"), 10, 64)
 		u = &Upload{ID: fmt.Sprintf("asset%d", len(s.Uploads)+1), Filename: meta["filename"], Org: meta["organizationId"], Size: size, Status: "ready"}
+		if s.SameAssetID {
+			u.ID = "asset1"
+		}
 		if s.Processing {
 			u.Status = "processing"
 		}

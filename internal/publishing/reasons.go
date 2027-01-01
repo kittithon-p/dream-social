@@ -15,6 +15,9 @@ const reasonNamespace = "statusReasons"
 var adapterReasons = map[string]bool{"preview_image_required": true,
 	buffer.CodeQueuePaused: true, buffer.CodeDailyLimit: true, buffer.CodeNotAutomatic: true}
 
+// detailReasons are the adapter codes whose own status reason also shows the platform's words.
+var detailReasons = map[string]bool{buffer.CodePostFailed: true}
+
 // accountReasons are the adapter codes that say why an account must be connected again. The account and the post then
 // carry that code instead of the general "access expired", which would not tell what to do.
 var accountReasons = map[string]bool{buffer.CodeKeyRefused: true, buffer.CodeKeyScope: true, buffer.CodeChannelLost: true}

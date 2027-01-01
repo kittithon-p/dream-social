@@ -17,7 +17,7 @@ func (p *Provider) Reconcile(ctx context.Context, cred social.Credential, req so
 	var none social.ReconcileResult
 	key := cred.AccessToken
 	st := adapterkit.NewState(req)
-	if id := st.Str(keyPostID); id != "" {
+	if id := ownPost(st); id != "" {
 		post, found, err := p.post(ctx, key, id)
 		if err != nil {
 			return none, unknown(err)
@@ -32,17 +32,19 @@ func (p *Provider) Reconcile(ctx context.Context, cred social.Credential, req so
 		// The marker is saved before createPost is sent, so nothing was sent.
 		return adapterkit.NotFound(), nil
 	}
-	matches, err := p.findByAssets(ctx, key, req, st, sent)
+	matches, err := p.findSent(ctx, key, req, st, sent)
 	switch {
 	case err != nil:
 		return none, needsPerson("could not look for the post at Buffer", err)
 	case len(matches) == 1:
-		_ = st.Save(ctx, map[string]any{keyPostID: matches[0].ID})
-		return p.settled(matches[0])
+		res, err := p.settled(matches[0])
+		res.Searched = true
+		return res, err
 	case len(matches) == 0 && p.cfg.Clock().Sub(sent) < settle:
 		return none, needsPerson("the post is not listed at Buffer yet", nil)
 	}
-	return none, nil
+	// A person decides, with "send again" on offer.
+	return social.ReconcileResult{Reason: social.CodeResendNeedsConfirmation}, nil
 }
 
 // settled answers for a post that was found.

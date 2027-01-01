@@ -2270,7 +2270,8 @@
     "buffer_not_automatic": "Buffer kann auf diesem Kanal (privates Instagram-Profil) nicht selbst veröffentlichen, daher wurde nichts gesendet.",
     "buffer_approval_needed": "Der Beitrag wartet bei Buffer als Entwurf oder auf Freigabe. Geben Sie ihn bei Buffer frei oder löschen Sie ihn, und bestätigen Sie dann hier das Ergebnis.",
     "buffer_reminder_only": "Buffer hat den Beitrag nicht selbst veröffentlicht: Es wurde nur eine Erinnerung gesendet oder der Beitrag von Hand markiert. Prüfen Sie Instagram und bestätigen Sie dann hier das Ergebnis.",
-    "buffer_post_missing": "Der Beitrag ist nicht mehr bei Buffer. Prüfen Sie Instagram und bestätigen Sie dann hier das Ergebnis."
+    "buffer_post_missing": "Der Beitrag ist nicht mehr bei Buffer. Prüfen Sie Instagram und bestätigen Sie dann hier das Ergebnis.",
+    "buffer_post_failed": "{detail} (Zum erneuten Senden klicken Sie auf der Seite des Beitrags bei diesem Ziel auf „Erneut versuchen“. „Nur fehlgeschlagene Ziele erneut versuchen“ sendet ihn nicht.)"
   },
   "capabilityReasons": {
     "facebook.token_refresh": "Facebook hat kein Refresh-Token. Es wird ein langlebiges Token eingetauscht; wird es widerrufen (Passwort geändert, Seitenberechtigung entfernt), verbinden Sie das Konto neu.",

@@ -2270,7 +2270,8 @@
     "buffer_not_automatic": "Buffer tidak dapat menerbitkan sendiri ke kanal ini (profil pribadi Instagram), jadi tidak ada yang dikirim.",
     "buffer_approval_needed": "Postingan menunggu di Buffer sebagai draf atau menunggu persetujuan. Setujui atau hapus di Buffer, lalu konfirmasi hasilnya di sini.",
     "buffer_reminder_only": "Buffer tidak menerbitkan postingan sendiri: hanya mengirim pengingat, atau ditandai secara manual. Periksa Instagram, lalu konfirmasi hasilnya di sini.",
-    "buffer_post_missing": "Postingan sudah tidak ada di Buffer. Periksa Instagram, lalu konfirmasi hasilnya di sini."
+    "buffer_post_missing": "Postingan sudah tidak ada di Buffer. Periksa Instagram, lalu konfirmasi hasilnya di sini.",
+    "buffer_post_failed": "{detail} (Untuk mengirimnya lagi, tekan “Coba lagi” pada tujuan ini di halaman postingan. Mencoba lagi semua tujuan yang gagal tidak akan mengirimnya.)"
   },
   "capabilityReasons": {
     "facebook.token_refresh": "Facebook tidak punya refresh token. Token berumur panjang ditukar; jika dicabut (ganti kata sandi, izin Halaman dihapus), hubungkan ulang akun.",

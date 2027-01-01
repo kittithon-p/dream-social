@@ -258,6 +258,167 @@ func TestBufferSameTextTwiceFindsItsOwnPost(t *testing.T) {
 	b.creates(2)
 }
 
+// lostFirstOnly loses the answer of the first createPost without storing it, and of the second after storing it.
+func lostFirstOnly(op string, n int) (*buffertest.Reply, bool) {
+	if op == "createPost" && n <= 2 {
+		return &buffertest.Reply{Drop: true}, n == 2
+	}
+	return nil, false
+}
+
+// Two targets with the same picture, on a Buffer that gives both uploads one asset id: the post of the one that was
+// created must never make the other one PUBLISHED.
+func TestBufferEqualAssetIDs(t *testing.T) {
+	setup := func(t *testing.T, captions ...string) (*bufferEnv, []uuid.UUID) {
+		b := newBufferEnv(t)
+		b.s.SameAssetID = true
+		b.f.Exec(t, "UPDATE posting_rules SET duplicate_window_days = 0")
+		var ids []uuid.UUID
+		for _, c := range captions {
+			spec := b.spec(b.account)
+			spec.Caption = c
+			ids = append(ids, b.picturePost(spec).Targets[0].ID)
+		}
+		return b, ids
+	}
+	waits := func(b *bufferEnv, id uuid.UUID) {
+		b.t.Helper()
+		got := b.expectTarget(id, StatusUnknown)
+		if code := deref(got.LastErrorCode); code != social.CodeResendNeedsConfirmation || got.ExternalPostID != nil {
+			b.t.Fatal(code, deref(got.ExternalPostID))
+		}
+	}
+
+	t.Run("same text, neither answer arrived", func(t *testing.T) {
+		b, ids := setup(t, "the same words", "the same words")
+		b.s.Override = lostFirstOnly
+		b.process(ids[0])
+		b.process(ids[1])
+		waits(b, ids[1]) // the first one could have made this post
+		b.ahead = 20 * time.Minute
+		b.next(ids[0])
+		waits(b, ids[0])
+		b.expectJob(ids[0], JobFailed)
+		b.creates(2)
+	})
+
+	t.Run("another text", func(t *testing.T) {
+		b, ids := setup(t, "first words", "second words")
+		b.s.Override = lostFirstOnly
+		b.process(ids[0])
+		b.process(ids[1])
+		if got := b.expectTarget(ids[1], StatusPublished); deref(got.ExternalPostID) != "post1" {
+			t.Fatal(deref(got.ExternalPostID))
+		}
+		b.next(ids[0])
+		waits(b, ids[0])
+		b.creates(2)
+	})
+
+	t.Run("the other post is already recorded", func(t *testing.T) {
+		b, ids := setup(t, "the same words", "the same words")
+		b.process(ids[0])
+		b.expectTarget(ids[0], StatusPublished)
+		b.s.Override = func(op string, n int) (*buffertest.Reply, bool) {
+			if op == "createPost" && n == 2 {
+				return &buffertest.Reply{Drop: true}, false
+			}
+			return nil, false
+		}
+		b.process(ids[1])
+		waits(b, ids[1])
+		b.expectJob(ids[1], JobFailed)
+		b.resend(ids[1]) // and the person can still send it
+		if got := b.expectTarget(ids[1], StatusPublished); deref(got.ExternalPostID) != "post2" {
+			t.Fatal(deref(got.ExternalPostID))
+		}
+		b.creates(3)
+	})
+}
+
+// The other target records the post between our check and our save: the unique key refuses the save, and that ends with
+// a person, not with a job that fails each time.
+func TestBufferPostRecordedByAnotherTargetMeanwhile(t *testing.T) {
+	b := newBufferEnv(t)
+	other, id := b.one(), b.one()
+	tx, err := b.f.Pool.Begin(b.ctx)
+	if err != nil {
+		t.Fatal(err)
+	}
+	defer func() { _ = tx.Rollback(b.ctx) }()
+	if _, err := tx.Exec(b.ctx, "UPDATE post_targets SET external_post_id = 'post1' WHERE id = $1", other); err != nil {
+		t.Fatal(err)
+	}
+	job, done := b.job(id).ID, make(chan error, 1)
+	go func() { done <- b.eng.ProcessJob(b.ctx, job) }()
+	for waiting, n := 0, 0; waiting == 0; n++ {
+		if err := b.f.Pool.QueryRow(b.ctx, "SELECT count(*) FROM pg_stat_activity WHERE datname = current_database() AND wait_event_type = 'Lock'").Scan(&waiting); err != nil || n > 2000 {
+			t.Fatal("the save never waited", err)
+		}
+		time.Sleep(5 * time.Millisecond)
+	}
+	if err := tx.Commit(b.ctx); err != nil {
+		t.Fatal(err)
+	}
+	if err := <-done; err != nil {
+		t.Fatal(err)
+	}
+	got := b.expectTarget(id, StatusUnknown)
+	if code := deref(got.LastErrorCode); code != social.CodeResendNeedsConfirmation || got.ExternalPostID != nil {
+		t.Fatal(code, deref(got.ExternalPostID))
+	}
+	b.expectJob(id, JobFailed)
+	b.creates(1)
+	if got := b.notes.statuses(); !slices.Equal(got, []string{StatusUnknown}) {
+		t.Fatal("notices:", got)
+	}
+}
+
+// A twin that was sent again by a person has one post more at Buffer than it has recorded.
+func TestBufferPostOfAResentTwinIsNotClaimed(t *testing.T) {
+	b := newBufferEnv(t)
+	b.s.SameAssetID, b.s.HideLists = true, 4
+	b.f.Exec(t, "UPDATE posting_rules SET duplicate_window_days = 0")
+	b.s.Override = func(op string, n int) (*buffertest.Reply, bool) {
+		if op == "createPost" && n <= 2 {
+			return &buffertest.Reply{Drop: true}, n == 2 // the first target's is lost for good, the second's is stored
+		}
+		return nil, false
+	}
+	spec := b.spec(b.account)
+	spec.Caption = "the same words"
+	first, second := b.picturePost(spec).Targets[0].ID, b.picturePost(spec).Targets[0].ID
+	b.process(first)
+	b.process(second)
+	b.ahead = 20 * time.Minute
+	b.next(second)
+	b.resend(second) // the person did not see it at Buffer yet
+	b.expectTarget(second, StatusPublished)
+	b.s.Lock(func() { b.s.Posts[1].CreatedAt = b.s.Posts[1].CreatedAt.Add(20 * time.Minute) })
+	b.next(first)
+	if got := b.expectTarget(first, StatusUnknown); got.ExternalPostID != nil {
+		t.Fatal(deref(got.ExternalPostID))
+	}
+}
+
+func TestBufferFailedPostSaysHowToSendItAgain(t *testing.T) {
+	b := newBufferEnv(t)
+	b.s.NewStatus = "error"
+	b.s.Override = func(op string, _ int) (*buffertest.Reply, bool) {
+		if op == "post" {
+			b.s.Posts[0].Error = "Instagram refused the picture"
+		}
+		return nil, false
+	}
+	id := b.one()
+	b.process(id)
+	got := b.expectTarget(id, StatusFailed)
+	reason := deref(got.StatusReason)
+	if deref(got.StatusReasonCode) != buffer.CodePostFailed || !strings.Contains(reason, "Instagram refused the picture") || !strings.Contains(reason, "Retry") {
+		t.Fatal(deref(got.StatusReasonCode), reason)
+	}
+}
+
 func TestBufferChannelAndKeyProblems(t *testing.T) {
 	cases := []struct {
 		name    string

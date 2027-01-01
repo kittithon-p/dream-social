@@ -2270,7 +2270,8 @@
     "buffer_not_automatic": "Buffer no puede publicar por sí mismo en este canal (perfil personal de Instagram), así que no se envió nada.",
     "buffer_approval_needed": "La publicación espera en Buffer como borrador o pendiente de aprobación. Apruébela o elimínela en Buffer y confirme el resultado aquí.",
     "buffer_reminder_only": "Buffer no publicó por sí mismo: envió un recordatorio o la publicación se marcó a mano. Revise Instagram y confirme el resultado aquí.",
-    "buffer_post_missing": "La publicación ya no está en Buffer. Revise Instagram y confirme el resultado aquí."
+    "buffer_post_missing": "La publicación ya no está en Buffer. Revise Instagram y confirme el resultado aquí.",
+    "buffer_post_failed": "{detail} (Para enviarlo de nuevo, pulsa «Reintentar» en este destino en la página de la publicación. Reintentar todos los destinos fallidos no lo envía.)"
   },
   "capabilityReasons": {
     "facebook.token_refresh": "Facebook no tiene token de actualización. Se canjea un token de larga duración; si se revoca (cambio de contraseña, permiso de la página retirado), vuelve a conectar la cuenta.",

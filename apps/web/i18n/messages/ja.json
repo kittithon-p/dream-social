@@ -2270,7 +2270,8 @@
     "buffer_not_automatic": "Buffer はこのチャンネル（Instagram の個人アカウント）に自動で公開できないため、何も送信していません。",
     "buffer_approval_needed": "投稿は Buffer で下書きか承認待ちになっています。Buffer で承認するか削除してから、ここで結果を確定してください。",
     "buffer_reminder_only": "Buffer は投稿を自分では公開していません（リマインダーを送ったか、手動で公開済みにされました）。Instagram を確認してから、ここで結果を確定してください。",
-    "buffer_post_missing": "投稿は Buffer にもうありません。Instagram を確認してから、ここで結果を確定してください。"
+    "buffer_post_missing": "投稿は Buffer にもうありません。Instagram を確認してから、ここで結果を確定してください。",
+    "buffer_post_failed": "{detail}（もう一度送るには、投稿のページでこの投稿先の「再試行」を押してください。失敗した投稿先をまとめて再試行しても送信されません。）"
   },
   "capabilityReasons": {
     "facebook.token_refresh": "Facebook にはリフレッシュトークンがありません。長期トークンに交換します。取り消された場合（パスワード変更、ページ権限の削除）はアカウントを再接続してください。",

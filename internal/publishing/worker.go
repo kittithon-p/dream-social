@@ -14,6 +14,7 @@ import (
 	"github.com/hibiken/asynq"
 	"github.com/jackc/pgx/v5"
 
+	"github.com/kittithon-p/dream-social/internal/platform/db"
 	"github.com/kittithon-p/dream-social/internal/platform/httpx"
 	"github.com/kittithon-p/dream-social/internal/platform/tracing"
 	"github.com/kittithon-p/dream-social/internal/platformapps"
@@ -89,6 +90,7 @@ type finish struct {
 	logMsg         string
 	data           map[string]any
 	notify         bool
+	searched       bool // the adapter recognised the post by its content
 
 	// answerLost: a request may have been acted on and nothing was learned. answerSettled: the platform said the post
 	// does not exist.
@@ -556,7 +558,17 @@ func (e *Engine) owns(job store.PublishingJob, r *run) bool {
 func (e *Engine) finishTx(ctx context.Context, r *run, f finish) error {
 	dbCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), 30*time.Second)
 	defer cancel()
-	return pgx.BeginFunc(dbCtx, e.pool, func(tx pgx.Tx) error { return e.applyLocked(dbCtx, tx, r, f) })
+	write := func() error {
+		return pgx.BeginFunc(dbCtx, e.pool, func(tx pgx.Tx) error { return e.applyLocked(dbCtx, tx, r, f) })
+	}
+	attempt, job := r.attempt, r.job // what a rolled back write may have changed
+	err := write()
+	if f.targetStatus == StatusPublished && db.IsUniqueViolation(err, "post_targets_external_key") {
+		// Another target recorded the post after we looked: this time the check sees it.
+		r.attempt, r.job = attempt, job
+		err = write()
+	}
+	return err
 }
 
 func (e *Engine) releaseLease(ctx context.Context, r *run) {
@@ -822,7 +834,7 @@ func (e *Engine) handleOutcome(ctx context.Context, r *run, res social.PublishRe
 	now := e.now()
 	if perr == nil {
 		f := finish{targetStatus: StatusPublished, jobStatus: JobSucceeded, attemptOutcome: "succeeded", externalID: res.ExternalID, externalURL: res.URL,
-			level: "info", step: "publish", logMsg: "published", notify: true, data: map[string]any{"external_post_id": res.ExternalID}}
+			level: "info", step: "publish", logMsg: "published", notify: true, data: map[string]any{"external_post_id": res.ExternalID}, searched: res.Searched}
 		if !res.PublishedAt.IsZero() {
 			f.publishedAt = &res.PublishedAt
 		}
@@ -875,6 +887,9 @@ func (e *Engine) handleOutcome(ctx context.Context, r *run, res social.PublishRe
 		f.reasonParams = map[string]any{"detail": se.Message}
 		if adapterReasons[se.Code] {
 			f.reason, f.reasonParams = se.Code, nil
+		}
+		if detailReasons[se.Code] {
+			f.reason = se.Code
 		}
 		return e.finishTx(ctx, r, f)
 	case social.AuthExpired:
@@ -985,7 +1000,8 @@ func (e *Engine) reconcile(ctx context.Context, r *run) error {
 			at = r.attempt.StartedAt
 		}
 		f := finish{targetStatus: StatusPublished, jobStatus: JobSucceeded, attemptOutcome: "reconciled_published", externalID: res.ExternalID, publishedAt: &at,
-			externalURL: res.URL, level: "info", step: "reconcile", logMsg: "reconcile found the post", notify: true, data: map[string]any{"external_post_id": res.ExternalID}}
+			externalURL: res.URL, level: "info", step: "reconcile", logMsg: "reconcile found the post", notify: true, data: map[string]any{"external_post_id": res.ExternalID},
+			searched: res.Searched}
 		// A check only reads. A first comment that the attempt never got to is missing, and the person has to learn that.
 		if id, _ := r.req.PriorState[adapterkit.KeyFirstCommentID].(string); id == "" && r.req.FirstComment != "" && r.req.Format != social.FormatStory {
 			f.code, f.message, f.reason = CodeFirstCommentFailed, msgFirstComment, msgFirstComment
@@ -1078,6 +1094,9 @@ func (e *Engine) applyFinish(ctx context.Context, tx pgx.Tx, r *run, f finish) e
 	// target must not look FAILED, which invites a person to send again without checking the platform.
 	if r.reconcile && f.step != "reconcile" && f.targetStatus == StatusFailed && (r.attempt.Outcome == "in_flight" || r.attempt.Outcome == "unknown") {
 		f.targetStatus, f.reason, f.reasonParams = StatusUnknown, "reconcile_blocked", map[string]any{"cause": f.code}
+	}
+	if err := e.refuseClaimed(ctx, q, r, &f); err != nil {
+		return err
 	}
 	if err := e.holdUnknown(ctx, q, r, &f); err != nil {
 		return err

@@ -2270,7 +2270,8 @@
     "buffer_not_automatic": "Buffer cannot publish to this channel by itself (a personal Instagram profile), so nothing was sent.",
     "buffer_approval_needed": "The post waits at Buffer as a draft or for approval. Approve it or delete it at Buffer, then confirm the result here.",
     "buffer_reminder_only": "Buffer did not publish the post by itself: it sent a reminder, or the post was marked by hand. Check Instagram, then confirm the result here.",
-    "buffer_post_missing": "The post is no longer at Buffer. Check Instagram, then confirm the result here."
+    "buffer_post_missing": "The post is no longer at Buffer. Check Instagram, then confirm the result here.",
+    "buffer_post_failed": "{detail} (To send it again, press “Retry” on this destination on the page of the post. Retrying all failed destinations does not send it.)"
   },
   "capabilityReasons": {
     "facebook.token_refresh": "Facebook has no refresh token. A long-lived token is exchanged; if it is revoked (password change, Page permission removed) reconnect the account.",

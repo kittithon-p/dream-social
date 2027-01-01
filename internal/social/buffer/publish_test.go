@@ -325,11 +325,82 @@ func TestLostAnswerIsFoundByItsFiles(t *testing.T) {
 	_, err := r.publish()
 	wantErr(t, err, social.Unknown, social.CodeResendNeedsConfirmation)
 	got, err := r.publish()
-	if err != nil || got.ExternalID != "post4" {
+	if err != nil || got.ExternalID != "post4" || !got.Searched {
 		t.Fatal(got, err, r.s.Requests())
 	}
-	if r.s.Count("createPost") != 1 || r.s.Count("upload") != 1 || r.s.Count("posts") != 2 || r.state["post_id"] != "post4" {
+	// A searched post is not kept as ours: the engine has the last word on whether it is.
+	if r.s.Count("createPost") != 1 || r.s.Count("upload") != 1 || r.s.Count("posts") != 2 || r.state["post_id"] != nil {
 		t.Fatalf("requests %v", r.s.Requests())
+	}
+}
+
+// Buffer has not promised that two uploads get two ids, so the files alone do not say that a post is ours.
+func TestSearchedPostMustAlsoMatchTextAndTime(t *testing.T) {
+	cases := map[string]func(p *buffertest.Post){
+		"another text":                   func(p *buffertest.Post) { p.Input["text"] = "another caption" },
+		"a link Buffer shortened":        func(p *buffertest.Post) { p.Input["text"] = p.Input["text"].(string) + " https://buff.ly/x" },
+		"made well before our request":   func(p *buffertest.Post) { p.CreatedAt = p.CreatedAt.Add(-6 * time.Minute) },
+		"made well after our request":    func(p *buffertest.Post) { p.CreatedAt = p.CreatedAt.Add(6 * time.Minute) },
+		"on another channel of the list": func(p *buffertest.Post) { p.ChannelID = "ch2" },
+	}
+	for name, change := range cases {
+		t.Run(name, func(t *testing.T) {
+			r := newRun(t)
+			r.lost(true)
+			_, err := r.publish()
+			wantErr(t, err, social.Unknown, social.CodeResendNeedsConfirmation)
+			change(r.s.Posts[0])
+			_, err = r.publish()
+			wantErr(t, err, social.Unknown, social.CodeResendNeedsConfirmation)
+			res, err := r.reconcile()
+			if err != nil && social.AsError(err).Code != social.CodeResendNeedsConfirmation {
+				t.Fatal(err)
+			}
+			if res.Found || res.Definitive || r.s.Count("createPost") != 1 {
+				t.Fatal(res, r.s.Requests())
+			}
+		})
+	}
+}
+
+func TestSearchedPostThatFailedIsSentAgainByAPerson(t *testing.T) {
+	r := newRun(t)
+	r.s.NewStatus = "error"
+	r.lost(true)
+	_, err := r.publish()
+	wantErr(t, err, social.Unknown, social.CodeResendNeedsConfirmation)
+	_, err = r.publish()
+	wantErr(t, err, social.Permanent, CodePostFailed)
+	r.s.NewStatus = "sent"
+	if got, err := r.again(); err != nil || got.ExternalID != "post2" || got.Searched || r.s.Count("createPost") != 2 {
+		t.Fatal(got, err, r.s.Requests())
+	}
+}
+
+func TestNotListedForGoodOffersSendAgain(t *testing.T) {
+	r := newRun(t)
+	r.lost(false)
+	_, err := r.publish()
+	wantErr(t, err, social.Unknown, social.CodeResendNeedsConfirmation)
+	r.state[social.StateCreateSent] = time.Now().Add(-time.Hour).UTC().Format(time.RFC3339Nano)
+	res, err := r.reconcile()
+	if err != nil || res.Found || res.Definitive || res.Reason != social.CodeResendNeedsConfirmation {
+		t.Fatal(res, err)
+	}
+}
+
+// A post the engine found to belong to another target is never ours again.
+func TestPostTakenByAnotherTargetIsLeftAlone(t *testing.T) {
+	r := newRun(t)
+	r.lost(true)
+	_, err := r.publish()
+	wantErr(t, err, social.Unknown, social.CodeResendNeedsConfirmation)
+	r.state[social.StateTakenPosts] = []any{"post1"}
+	_, err = r.publish()
+	wantErr(t, err, social.Unknown, social.CodeResendNeedsConfirmation)
+	got, err := r.again()
+	if err != nil || got.ExternalID != "post2" || r.s.Count("createPost") != 2 {
+		t.Fatal(got, err, r.s.Requests())
 	}
 }
 

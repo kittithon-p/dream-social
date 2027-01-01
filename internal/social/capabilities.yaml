@@ -186,7 +186,7 @@ platforms:
     display_name: "Instagram through Buffer"
     api_version: "Buffer GraphQL API"
     media_delivery: ["upload_bytes"]
-    idempotency: "none (reconcile by the uploaded asset ids)"
+    idempotency: "none (reconcile by channel, uploaded asset ids, text and creation time)"
     capabilities:
       oauth:
         status: partial

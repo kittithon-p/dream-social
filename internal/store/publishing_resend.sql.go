@@ -11,6 +11,22 @@ import (
 	"github.com/google/uuid"
 )
 
+const attemptAddTakenPost = `-- name: AttemptAddTakenPost :exec
+UPDATE publishing_attempts SET provider_state = jsonb_set(provider_state, '{taken_posts}',
+  COALESCE(provider_state -> 'taken_posts', '[]'::jsonb) || to_jsonb($1::text))
+WHERE id = $2
+`
+
+type AttemptAddTakenPostParams struct {
+	PostID string    `json:"post_id"`
+	ID     uuid.UUID `json:"id"`
+}
+
+func (q *Queries) AttemptAddTakenPost(ctx context.Context, arg AttemptAddTakenPostParams) error {
+	_, err := q.db.Exec(ctx, attemptAddTakenPost, arg.PostID, arg.ID)
+	return err
+}
+
 const markHumanResend = `-- name: MarkHumanResend :exec
 UPDATE publishing_attempts SET provider_state = jsonb_set(provider_state, '{resend_for}', provider_state -> 'create_sent_at')
 WHERE id = (SELECT a.id FROM publishing_attempts a JOIN publishing_jobs j ON j.id = a.publishing_job_id
@@ -25,4 +41,42 @@ WHERE id = (SELECT a.id FROM publishing_attempts a JOIN publishing_jobs j ON j.i
 func (q *Queries) MarkHumanResend(ctx context.Context, postTargetID uuid.UUID) error {
 	_, err := q.db.Exec(ctx, markHumanResend, postTargetID)
 	return err
+}
+
+const postClaimedByAnotherTarget = `-- name: PostClaimedByAnotherTarget :one
+SELECT (EXISTS (
+  SELECT 1 FROM post_targets t
+  WHERE t.workspace_id = $1 AND t.id <> $2 AND t.external_post_id = $3::text
+    AND (t.social_account_id = $4 OR $5::boolean)
+) OR ($5::boolean AND EXISTS (
+  SELECT 1 FROM publishing_attempts a
+  JOIN publishing_jobs j ON j.id = a.publishing_job_id
+  WHERE a.workspace_id = $1 AND j.post_target_id <> $2
+    AND a.provider_state ->> 'search_key' = $6::text AND a.provider_state ? 'create_sent_at'
+)))::boolean
+`
+
+type PostClaimedByAnotherTargetParams struct {
+	WorkspaceID     uuid.UUID `json:"workspace_id"`
+	TargetID        uuid.UUID `json:"target_id"`
+	ExternalPostID  string    `json:"external_post_id"`
+	SocialAccountID uuid.UUID `json:"social_account_id"`
+	Searched        bool      `json:"searched"`
+	SearchKey       string    `json:"search_key"`
+}
+
+// Another target holds this post id. For a post recognised only by its content (searched): any target of the workspace
+// holds it, or another one ever sent the very same request (it may have made this post, also after a resend).
+func (q *Queries) PostClaimedByAnotherTarget(ctx context.Context, arg PostClaimedByAnotherTargetParams) (bool, error) {
+	row := q.db.QueryRow(ctx, postClaimedByAnotherTarget,
+		arg.WorkspaceID,
+		arg.TargetID,
+		arg.ExternalPostID,
+		arg.SocialAccountID,
+		arg.Searched,
+		arg.SearchKey,
+	)
+	var column_1 bool
+	err := row.Scan(&column_1)
+	return column_1, err
 }
