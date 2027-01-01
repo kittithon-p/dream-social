@@ -84,3 +84,27 @@ func TestALostAnswerIsNotSentAgainByTheSameRun(t *testing.T) {
 		})
 	}
 }
+
+// Reading posts on X is paid for. A lookup that fails is not tried again seconds later.
+func TestAFailedLookupOnXWaitsBeforeTheNextOne(t *testing.T) {
+	s := pt.New(t)
+	cfg := x.Config{ClientID: "app1", ClientSecret: "s", BaseURL: s.URL, PollInterval: time.Millisecond, PollTimeout: 50 * time.Millisecond}
+	e := newEnv(t, Options{RealPublishingEnabled: true}, x.New(cfg, s.Client))
+	a := e.account(social.X, "live")
+	if err := (KeyringCredentials{Keys: e.keys}).SaveCredential(e.ctx, e.q, e.f.WorkspaceID, a.ID, "oauth2", social.Credential{AccessToken: "tok-123456"}); err != nil {
+		t.Fatal(err)
+	}
+	s.On("POST", "/2/tweets", pt.Reply(503, map[string]any{}))
+	s.On("GET", "/2/users/"+a.ExternalAccountID+"/tweets", pt.Reply(503, map[string]any{}))
+	spec := e.spec(a)
+	spec.Caption = "open house"
+	post := e.f.Post(t, spec)
+	id := post.Targets[0].ID
+	e.publishNow(post)
+	before := time.Now()
+	e.process(id)
+	e.expectTarget(id, StatusUnknown)
+	if d := e.job(id).RunAt.Sub(before); d < 5*time.Minute || d > 10*time.Minute+5*time.Second {
+		t.Errorf("next lookup in %s, want 5 to 10 minutes", d)
+	}
+}

@@ -912,6 +912,19 @@ func (e *Engine) handleOutcome(ctx context.Context, r *run, res social.PublishRe
 	}
 }
 
+// checkPause is the shortest time between two checks that cost something: a platform still processing a post takes
+// part of its quota for every look, and reading posts on X is paid for.
+const checkPause = 5 * time.Minute
+
+// checkDelay is when to try a failed check again. A check does not raise the attempt count, so the usual backoff stays
+// within the first minute for as long as the checks go on.
+func (e *Engine) checkDelay(provider, code string, attempt int) time.Duration {
+	if code == "processing_timeout" || provider == social.X {
+		return checkPause + Backoff(1, checkPause, checkPause) // 5 to 10 minutes
+	}
+	return e.backoff(attempt)
+}
+
 // settledAt is when a list-based "not found" may be trusted: ReconcileSettle after the attempt ended (or started, when the
 // worker died before recording the end).
 func (e *Engine) settledAt(r *run) time.Time {
@@ -956,7 +969,7 @@ func (e *Engine) reconcile(ctx context.Context, r *run) error {
 			return e.finishTx(ctx, r, finish{targetStatus: StatusUnknown, reason: msgInconclusive, code: CodeReconcileInconclusive, message: msgInconclusive,
 				jobStatus: JobFailed, errKind: "unknown", attemptOutcome: "unknown", level: "error", step: "reconcile", logMsg: "reconcile window exhausted", notify: true})
 		}
-		runAt := now.Add(e.backoff(attempts + 1))
+		runAt := now.Add(e.checkDelay(r.provider.Key(), se.Code, attempts+1))
 		return e.finishTx(ctx, r, finish{targetStatus: StatusUnknown, reason: "check_failed_retry", code: se.Code, message: se.Message,
 			jobStatus: JobRetryWait, runAt: &runAt, errKind: "unknown", attemptOutcome: "unknown", level: "warn", step: "reconcile", logMsg: "reconcile failed, will retry",
 			data: map[string]any{"error_code": se.Code}})

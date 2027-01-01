@@ -29,6 +29,12 @@ func TestAPostGoogleStillReviewsIsNotReportedAsFailed(t *testing.T) {
 	post := e.f.Post(t, spec)
 	id := post.Targets[0].ID
 	e.publishNow(post)
+	before := time.Now()
+	e.process(id)
+	// Every look costs part of the platform's quota, so a post that is waited for is not looked at again at once.
+	if d := e.job(id).RunAt.Sub(before); d < 5*time.Minute || d > 10*time.Minute+5*time.Second {
+		t.Errorf("next look in %s, want 5 to 10 minutes", d)
+	}
 	for range 10 { // more runs than the job has attempts
 		if job := e.job(id); job.Status != JobQueued && job.Status != JobRetryWait {
 			break
