@@ -265,9 +265,7 @@ func (p *Provider) Publish(ctx context.Context, cred social.Credential, req soci
 		switch {
 		case found:
 			name = post.Name
-			if err := c.st.Save(ctx, map[string]any{"post_name": name}); err != nil {
-				return social.PublishResult{}, err
-			}
+			c.saveName(ctx, name)
 		case c.st.ResendRequested():
 			// A person chose to send again: from here on this is a first request, so a refusal that proves nothing was
 			// sent (429) does not ask them a second time.
@@ -311,7 +309,14 @@ func (c *call) create(ctx context.Context) (string, error) {
 	if out.Name == "" {
 		return "", adapterkit.Unknown("no_post_name", "Google did not return the post name")
 	}
-	return out.Name, c.st.Save(ctx, map[string]any{"post_name": out.Name})
+	c.saveName(ctx, out.Name)
+	return out.Name, nil
+}
+
+// saveName keeps the name of a post that exists. A failed write must not end the attempt, since the next one would have
+// to find the post in a list that may lag: the name stays in memory and goes with the next write.
+func (c *call) saveName(ctx context.Context, name string) {
+	_ = c.st.Save(ctx, map[string]any{"post_name": name})
 }
 
 func (c *call) get(ctx context.Context, name string) (localPost, error) {

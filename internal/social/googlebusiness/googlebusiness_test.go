@@ -2,6 +2,7 @@ package googlebusiness
 
 import (
 	"context"
+	"errors"
 	"net/http"
 	"strings"
 	"testing"
@@ -104,6 +105,33 @@ func TestLostCreateIsLookedUp(t *testing.T) {
 		t.Fatal(err)
 	}
 	pt.Equal(t, "one create", s.Count("POST", posts), 1)
+}
+
+// The post exists as soon as Google answers. Failing to save its name must not end the attempt: the next one looks in
+// the list once, at once, and creates the post again when it is not listed yet.
+func TestAFailedSaveOfThePostNameDoesNotCreateThePostAgain(t *testing.T) {
+	s, p := setup(t)
+	s.On("POST", posts, pt.Reply(200, post("LIVE")))
+	s.On("GET", "/v4/"+name, pt.Reply(200, post("LIVE")))
+	s.On("GET", posts, pt.Reply(200, map[string]any{}))
+	cp := &pt.Checkpoints{}
+	save, failed := cp.Func(), false
+	r := req(nil)
+	r.Checkpoint = func(ctx context.Context, st map[string]any) error {
+		if _, ok := st["post_name"]; ok && !failed {
+			failed = true
+			return errors.New("database is away")
+		}
+		return save(ctx, st)
+	}
+	if _, err := p.Publish(context.Background(), cred(), r); err != nil {
+		r.PriorState = cp.Last()
+		if _, err := p.Publish(context.Background(), cred(), r); err != nil {
+			t.Fatal(err)
+		}
+	}
+	pt.Equal(t, "one create", s.Count("POST", posts), 1)
+	pt.Equal(t, "the name is saved by a later write", cp.Last()["post_name"], any(name))
 }
 
 func TestErrorMapping(t *testing.T) {
