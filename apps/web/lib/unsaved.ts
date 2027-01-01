@@ -20,6 +20,10 @@ const forms = new Set<UnsavedForm>()
 let released = false
 let timer: ReturnType<typeof setTimeout> | undefined
 let asker: ((go: () => void, loss: Loss) => void) | null = null
+/** How often the page was set out to be left, and the number of the departure that may still happen (0: none). */
+let departures = 0
+let underway = 0
+let arriving: ReturnType<typeof setTimeout> | undefined
 
 export function registerUnsaved(form: UnsavedForm): () => void {
   forms.add(form)
@@ -45,8 +49,37 @@ export function lossOnLeaving(to: URL | null, from: { pathname: string; search: 
   return lossOf((form) => !to || to.pathname !== from.pathname || (to.search !== from.search && form.keptOn !== to.pathname))
 }
 
+/** The page is being left, and the next one is not there yet. If the page is still here after a while, it stays. */
+export function depart(): void {
+  clearTimeout(arriving)
+  underway = ++departures
+  arriving = setTimeout(() => (underway = 0), STAYED_AFTER_ALL)
+}
+
+/**
+ * Says whether a component was left: it is gone, or its page set out to another one after it stood there. What mounts
+ * while that happens belongs to the next page.
+ */
+export function watchLeaving(): { readonly current: boolean; stand(): () => void } {
+  let gone = false
+  let since = departures
+  return {
+    get current() {
+      return gone || underway > since
+    },
+    stand() {
+      gone = false
+      since = departures
+      return () => {
+        gone = true
+      }
+    },
+  }
+}
+
 /** For a session that has ended: the page goes at once and without a question. */
 export function releaseUnsaved(): void {
+  depart()
   released = true
 }
 
@@ -55,6 +88,7 @@ export function releaseUnsaved(): void {
  * fetched, the router loads it in full, and the browser would ask again. If the page stays after all, questions return.
  */
 export function leave(step: () => void): void {
+  depart()
   hold()
   released = true
   timer = setTimeout(hold, STAYED_AFTER_ALL)
@@ -75,5 +109,8 @@ export function setAsker(next: typeof asker): () => void {
 export function beforeLeaving(go: () => void, { inPlace = false, keepsUser = false } = {}): void {
   const loss = lossOf((form) => !(keepsUser && form.ofUser))
   if (asker && loss) asker(inPlace ? go : () => leave(go), loss)
-  else go()
+  else {
+    if (!inPlace) depart()
+    go()
+  }
 }
