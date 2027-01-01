@@ -398,6 +398,11 @@ func (c *call) video(ctx context.Context, id string) (videoList, error) {
 	return out, err
 }
 
+// turnedDown tells whether an upload status means the video will never be public.
+func turnedDown(uploadStatus string) bool {
+	return uploadStatus == "failed" || uploadStatus == "rejected" || uploadStatus == "deleted"
+}
+
 func (c *call) waitProcessed(ctx context.Context, id string) error {
 	return c.p.cfg.Poll(ctx, 10*time.Second, 10*time.Minute, func(ctx context.Context) (bool, error) {
 		v, err := c.video(ctx, id)
@@ -408,13 +413,10 @@ func (c *call) waitProcessed(ctx context.Context, id string) error {
 			return false, nil
 		}
 		s := v.Items[0].Status
-		switch s.UploadStatus {
-		case "processed":
-			return true, nil
-		case "failed", "rejected", "deleted":
+		if turnedDown(s.UploadStatus) {
 			return false, adapterkit.Permanent("video_"+s.UploadStatus, "YouTube did not accept the video: "+s.FailureReason+s.RejectionReason, nil)
 		}
-		return false, nil
+		return s.UploadStatus == "processed", nil
 	})
 }
 
@@ -424,11 +426,20 @@ func (p *Provider) Reconcile(ctx context.Context, cred social.Credential, req so
 	if r, ok := c.st.Found(); ok {
 		return r, nil
 	}
-	found := func(id string) social.ReconcileResult {
-		return social.ReconcileResult{Found: true, ExternalID: id, URL: watchURL(id), Definitive: true}
+	// The video exists, but an upload YouTube turned down is not published: Publish, which keeps the id and uploads
+	// nothing again, then fails with YouTube's reason.
+	found := func(id string) (social.ReconcileResult, error) {
+		v, err := c.video(ctx, id)
+		if err != nil {
+			return social.ReconcileResult{}, err
+		}
+		if len(v.Items) > 0 && turnedDown(v.Items[0].Status.UploadStatus) {
+			return adapterkit.NotFound(), nil
+		}
+		return social.ReconcileResult{Found: true, ExternalID: id, URL: watchURL(id), Definitive: true}, nil
 	}
 	if id := c.st.Str("video_id"); id != "" {
-		return found(id), nil
+		return found(id)
 	}
 	uri := c.st.Str("session_uri")
 	if uri == "" || len(req.Media) != 1 {
@@ -438,7 +449,7 @@ func (p *Provider) Reconcile(ctx context.Context, cred social.Credential, req so
 	switch {
 	case err == nil && id != "":
 		_, _ = c.saveID(ctx, id)
-		return found(id), nil
+		return found(id)
 	case err == nil:
 		return adapterkit.NotFound(), nil // incomplete upload: Publish resumes it
 	case social.AsError(err).HTTPStatus != http.StatusNotFound:

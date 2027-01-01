@@ -102,6 +102,29 @@ func TestLostAnswerIsResolvedByTheSession(t *testing.T) {
 	pt.Equal(t, "one session", s.Count("POST", initURL), 1)
 }
 
+// An upload YouTube turned down is not a published video: the answer sends the engine back to Publish, which fails with
+// YouTube's reason and uploads nothing again.
+func TestReconcileDoesNotReportARejectedUploadAsPublished(t *testing.T) {
+	for name, prior := range map[string]func(s *pt.Server) map[string]any{
+		"video id saved": func(*pt.Server) map[string]any { return map[string]any{"video_id": "vid1"} },
+		"id from the upload session": func(s *pt.Server) map[string]any {
+			s.On("PUT", "/session", pt.Reply(200, map[string]any{"id": "vid1"}))
+			return map[string]any{"session_uri": s.URL + "/session"}
+		},
+	} {
+		t.Run(name, func(t *testing.T) {
+			s, p := setup(t)
+			s.On("GET", "/youtube/v3/videos", pt.Reply(200, map[string]any{"items": []any{map[string]any{"status": map[string]any{"uploadStatus": "rejected", "rejectionReason": "copyright"}}}}))
+			r := video(nil)
+			r.PriorState = prior(s)
+			res, err := p.Reconcile(context.Background(), cred(), r)
+			if err != nil || res.Found || !res.Definitive {
+				t.Fatalf("reconcile: %+v %v", res, err)
+			}
+		})
+	}
+}
+
 func TestResumeFromReceivedRange(t *testing.T) {
 	s, p := setup(t)
 	s.On("PUT", "/session", pt.Seq(func(w http.ResponseWriter, _ pt.Request, _ int) {
