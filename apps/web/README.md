@@ -41,13 +41,19 @@ BASE_URL=http://localhost:3000 E2E_EMAIL=admin@dreamsocial.test E2E_PASSWORD=...
 E2E_APPROVER_EMAIL=reviewer@dreamsocial.test node <repo>/scripts/smoke/web-e2e.js
 ```
 
-`BASE_URL` ต้องตรง origin กับ `APP_URL` ของ API, ใส่ `CHROME_PATH` ได้ถ้าไม่มีเบราว์เซอร์ของ Playwright
+`BASE_URL` ต้องตรง origin กับ `APP_URL` ของ API ปล่อย `CHROME_PATH` ว่างไว้ (Playwright จะใช้ headless shell ส่วน Chrome ตัวเต็มบน macOS จะแย่งโฟกัสแป้นพิมพ์) ใส่เฉพาะเมื่อไม่มีเบราว์เซอร์ของ Playwright และให้ชี้ไปที่ headless shell
+
+`scripts/smoke/web-open.js` รับตัวแปรชุดเดียวกัน (ไม่ใช้ `E2E_APPROVER_EMAIL`) อ่านอย่างเดียว (ยกเว้นเมื่อตั้ง `OAUTH_API_URL` เป็น origin ของ API จะลงทะเบียน OAuth client หนึ่งตัวเพื่อตรวจหน้า consent) และตรวจว่าทุกหน้าเปิดมาครบตั้งแต่ภาพแรก: พักคำขอ `GET /api/` ทุกคำขอจากเบราว์เซอร์ไว้ แล้วต้องไม่มีตัวหมุน กล่องเทา ข้อความ "กำลังโหลด" ภาพที่เปลี่ยน หรือ error ใน console (`ONLY=<regex>` ตรวจบางหน้า)
+
+## การเปิดหน้า
+
+หน้าหลังเข้าสู่ระบบอ่านข้อมูลบนเซิร์ฟเวอร์ของเว็บแล้ววาดมาพร้อม HTML (`lib/server/pages.ts` + `components/app/prefetched.tsx`) ใช้ query ชุดเดียวกับเบราว์เซอร์จาก `lib/api/queries.ts` หน้าใหม่ที่อ่านข้อมูลตอนเปิดต้องเพิ่ม query ของหน้านั้นใน `lib/server/pages.ts` ไม่อย่างนั้นจะเห็นตัวโหลด ฝั่งเซิร์ฟเวอร์ส่งได้เฉพาะ `GET` พร้อม cookie `ds_session` ของผู้เปิดหน้า (`lib/api/server.ts`) จึงต้องตั้ง `API_ORIGIN` ให้ process ของเว็บตอนรันด้วย (docker-compose ตั้งไว้แล้ว) ถ้าติดต่อ API ไม่ได้ หน้าจะโหลดข้อมูลจากเบราว์เซอร์แบบเดิม workspace แบรนด์ที่เลือก และเมนูที่พับไว้จำใน cookie `ds_workspace` และ `ds_sidebar` (ค่าเดิมใน localStorage ถูกย้ายมาเองครั้งแรก)
 
 ## Environment
 
 | Name | Used at | Default | Notes |
 |---|---|---|---|
-| `API_ORIGIN` | build + `next dev` | `http://localhost:8080` | ปลายทางของ rewrite `/api/:path*` (ถูก serialize ตอน build) |
+| `API_ORIGIN` | build + runtime + `next dev` | `http://localhost:8080` | ปลายทางของ rewrite `/api/:path*` (ถูก serialize ตอน build) และที่ที่เซิร์ฟเวอร์ของเว็บอ่านข้อมูลตอนเปิดหน้า (อ่านตอนรัน) |
 
 Cookie `ds_session` (HttpOnly) + `ds_csrf` ต้องเป็น `Path=/`; local dev ต้องตั้ง `COOKIE_SECURE=false` ที่ API
 

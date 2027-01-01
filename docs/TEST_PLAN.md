@@ -34,7 +34,7 @@
 
 ```mermaid
 flowchart TB
-    e2e["E2E (Playwright) - few, critical user journeys<br/>scripts/smoke/web-e2e.js (manual)"]
+    e2e["E2E (Playwright) - few, critical user journeys<br/>scripts/smoke/web-e2e.js, web-open.js (manual)"]
     smoke["Real-process smoke / recovery scripts<br/>scripts/smoke/recovery.sh (done)"]
     api["API integration - httptest + real PostgreSQL per test<br/>internal/server (done)"]
     integ["Component integration - outbox, scheduler, migrations, catalog<br/>real PostgreSQL + miniredis (done)"]
@@ -135,7 +135,7 @@ Go มี test function ประมาณ 490 ตัวใน 145 ไฟล์ 
 | MCP และ OAuth | `internal/mcpserver`, `internal/oauthserver` | scope, confirmation token, token rotation |
 | Unit | security, safehttp, rbac, config, scheduling, media, branding ฯลฯ | |
 | Web | `apps/web/tests` | API client, schema, i18n (key และ placeholder ครบ), สิทธิ์, เวลา, composer |
-| Smoke / ops | `scripts/smoke/recovery.sh`, `scripts/smoke/web-e2e.js` (Playwright), `scripts/smoke/mcp.mjs`, `scripts/ops/restore-drill.sh`, `scripts/perf` | รันด้วยมือ ยังไม่อยู่ใน CI |
+| Smoke / ops | `scripts/smoke/recovery.sh`, `scripts/smoke/web-e2e.js`, `scripts/smoke/web-open.js` (Playwright), `scripts/smoke/mcp.mjs`, `scripts/ops/restore-drill.sh`, `scripts/perf` | รันด้วยมือ ยังไม่อยู่ใน CI |
 
 ---
 
@@ -242,7 +242,7 @@ mock และ adapter จริงใช้สัญญาร่วมใน `i
 | G11 | npm audit | `npm audit --audit-level=high --omit=dev` | ✅ |
 | G12 | Docker image build + Trivy scan | `docker build` ✅ / `trivy image` ⏳ | ✅ / ⏳ |
 | G13 | Recovery smoke | `scripts/smoke/recovery.sh` PASS | ⏳ manual (ควรเข้า CI แบบ nightly) |
-| G14 | E2E (Playwright) critical journeys | `scripts/smoke/web-e2e.js` | ⏳ manual |
+| G14 | E2E (Playwright) critical journeys และทุกหน้าเปิดมาพร้อมข้อมูล | `scripts/smoke/web-e2e.js`, `scripts/smoke/web-open.js` | ⏳ manual |
 | G15 | ไม่มีโพสต์จริงใน test | ตรวจว่า CI ไม่มี `ALLOW_REAL_PUBLISHING=true` และไม่มี secret ของแพลตฟอร์ม | manual |
 | G16 | เอกสารอัปเดต | TASKS.md, PROGRESS.md, CHANGELOG.md, เอกสารที่เกี่ยวข้อง (สถานะ ✅/⏳ ตรงกับโค้ด) | manual |
 | G17 | Backup ก่อน deploy production + อนุญาตจากเจ้าของ | ตาม DEPLOYMENT.md (กฎข้อ 17) | manual |

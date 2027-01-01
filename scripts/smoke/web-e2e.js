@@ -3,6 +3,8 @@
 // It creates a brand, a mock account and a post (approved, scheduled, then cancelled). E2E_APPROVER_EMAIL approves
 // when the brand forbids self-approval. Everything it creates is deleted at the end, also when a step fails.
 // The API's APP_URL must equal BASE_URL's origin (Origin check), and the web build's API_ORIGIN must reach the API.
+// Leave CHROME_PATH unset: Playwright then runs its headless shell. A full Chrome takes the keyboard focus on macOS.
+// web-open.js, next to this file, takes the same variables and checks that every page opens with its data already drawn.
 
 const { chromium } = require('playwright');
 const BASE = process.env.BASE_URL || 'http://127.0.0.1:3000';
