@@ -1,13 +1,16 @@
 package httpapi_test
 
 import (
+	"bytes"
 	"context"
+	"strconv"
 	"testing"
 	"time"
 
 	"github.com/google/uuid"
 
 	"github.com/kittithon-p/dream-social/internal/posts/apitest"
+	"github.com/kittithon-p/dream-social/internal/rbac"
 	"github.com/kittithon-p/dream-social/internal/scheduling"
 	"github.com/kittithon-p/dream-social/internal/scheduling/httpapi"
 	"github.com/kittithon-p/dream-social/internal/store"
@@ -26,6 +29,27 @@ func account(t *testing.T, e *apitest.Env, ws, brand uuid.UUID) uuid.UUID {
 		t.Fatal(err)
 	}
 	return a.ID
+}
+
+// scheduled inserts a post that waits to go out on the account at the given time.
+func scheduled(t *testing.T, e *apitest.Env, ws, brand, acct uuid.UUID, title string, at time.Time) (postID uuid.UUID) {
+	t.Helper()
+	ctx := context.Background()
+	var versionID uuid.UUID
+	err := e.Pool.QueryRow(ctx, "INSERT INTO posts (workspace_id, brand_id, title, status, content_kind, created_by_type) VALUES ($1, $2, $3, 'SCHEDULED', 'feed', 'user') RETURNING id", ws, brand, title).Scan(&postID)
+	if err == nil {
+		err = e.Pool.QueryRow(ctx, "INSERT INTO post_versions (workspace_id, brand_id, post_id, version_no, content_hash, created_by_type) VALUES ($1, $2, $3, 1, '\\x00', 'user') RETURNING id", ws, brand, postID).Scan(&versionID)
+	}
+	if err == nil {
+		_, err = e.Pool.Exec(ctx, "UPDATE posts SET current_version_id = $1 WHERE id = $2", versionID, postID)
+	}
+	if err == nil {
+		_, err = e.Pool.Exec(ctx, "INSERT INTO post_targets (workspace_id, brand_id, post_id, post_version_id, social_account_id, provider, content_format, status, scheduled_at) VALUES ($1, $2, $3, $4, $5, 'mock', 'feed', 'SCHEDULED', $6)", ws, brand, postID, versionID, acct, at)
+	}
+	if err != nil {
+		t.Fatal(err)
+	}
+	return postID
 }
 
 func TestSlotsDriveTheNextFreeTime(t *testing.T) {
@@ -95,20 +119,7 @@ func TestNewPeriodsLeaveScheduledPostsAloneAndSayWhich(t *testing.T) {
 	acct := account(t, e, o.WS, o.BrandA)
 	ctx := context.Background()
 	at := time.Now().Add(72 * time.Hour).UTC().Truncate(time.Hour)
-	var postID, versionID uuid.UUID
-	err := e.Pool.QueryRow(ctx, "INSERT INTO posts (workspace_id, brand_id, title, status, content_kind, created_by_type) VALUES ($1, $2, 'Sale', 'SCHEDULED', 'feed', 'user') RETURNING id", o.WS, o.BrandA).Scan(&postID)
-	if err == nil {
-		err = e.Pool.QueryRow(ctx, "INSERT INTO post_versions (workspace_id, brand_id, post_id, version_no, content_hash, created_by_type) VALUES ($1, $2, $3, 1, '\\x00', 'user') RETURNING id", o.WS, o.BrandA, postID).Scan(&versionID)
-	}
-	if err == nil {
-		_, err = e.Pool.Exec(ctx, "UPDATE posts SET current_version_id = $1 WHERE id = $2", versionID, postID)
-	}
-	if err == nil {
-		_, err = e.Pool.Exec(ctx, "INSERT INTO post_targets (workspace_id, brand_id, post_id, post_version_id, social_account_id, provider, content_format, status, scheduled_at) VALUES ($1, $2, $3, $4, $5, 'mock', 'feed', 'SCHEDULED', $6)", o.WS, o.BrandA, postID, versionID, acct, at)
-	}
-	if err != nil {
-		t.Fatal(err)
-	}
+	postID := scheduled(t, e, o.WS, o.BrandA, acct, "Sale", at)
 	url := apitest.WS(o.WS, "/brands/"+o.BrandA.String()+"/posting-schedule")
 	zone := apitest.Data[httpapi.Schedule](o.C.Do("GET", url, nil).Expect(200)).Timezone
 	loc, err := time.LoadLocation(zone)
@@ -155,4 +166,125 @@ func TestScheduleValidationAndAccess(t *testing.T) {
 	c.Do("POST", base+"/posting-slots", map[string]any{"weekdays": []int{1}, "time": "10:00"}).Expect(403)
 	c.Do("GET", apitest.WS(o.WS, "/brands/"+o.BrandB.String()+"/posting-schedule"), nil).Expect(404)
 	c.Do("GET", apitest.WS(o.WS, "/social-accounts/"+acctB.String()+"/next-slots"), nil).Expect(404)
+}
+
+// newlyOf saves periods or account rules and returns what the answer says they newly cover.
+func newlyOf(t *testing.T, c *apitest.Client, url string, body map[string]any) httpapi.NewlyAffected {
+	t.Helper()
+	got := apitest.Data[struct {
+		NewlyAffected *httpapi.NewlyAffected `json:"newly_affected"`
+	}](c.Do("PUT", url, body).Expect(200))
+	if got.NewlyAffected == nil {
+		t.Fatal("the answer does not say what is newly covered")
+	}
+	return *got.NewlyAffected
+}
+
+func TestSavingPeriodsSaysWhatTheyNewlyCover(t *testing.T) {
+	e, o := newEnv(t)
+	other := e.NewOwner("other@example.com", nil)
+	acct, second := account(t, e, o.WS, o.BrandA), account(t, e, o.WS, o.BrandA)
+	url := apitest.WS(o.WS, "/brands/"+o.BrandA.String()+"/posting-schedule")
+	zone := apitest.Data[httpapi.Schedule](o.C.Do("GET", url, nil).Expect(200)).Timezone
+	loc, err := time.LoadLocation(zone)
+	if err != nil {
+		t.Fatal(err)
+	}
+	y, m, d := time.Now().In(loc).Date()
+	noon := func(days int) time.Time { return time.Date(y, m, d+days, 12, 0, 0, 0, loc) }
+	day := func(days int) string { return noon(days).Format(time.DateOnly) }
+
+	before := scheduled(t, e, o.WS, o.BrandA, acct, "Covered before", noon(2))
+	late := scheduled(t, e, o.WS, o.BrandA, acct, "Late", noon(5))
+	early := scheduled(t, e, o.WS, o.BrandA, second, "Early", noon(3))
+	if _, err := e.Pool.Exec(context.Background(), "UPDATE post_targets SET status = 'PAUSED' WHERE post_id = $1", late); err != nil {
+		t.Fatal(err)
+	}
+	scheduled(t, e, o.WS, o.BrandA, acct, "Not covered", noon(9))
+	scheduled(t, e, o.WS, o.BrandB, account(t, e, o.WS, o.BrandB), "Another brand", noon(3))
+	scheduled(t, e, other.WS, other.BrandA, account(t, e, other.WS, other.BrandA), "Another workspace", noon(3))
+
+	first := newlyOf(t, o.C, url, map[string]any{"holidays": []string{day(2)}})
+	if first.Count != 1 || len(first.Posts) != 1 || first.Posts[0].PostID != before {
+		t.Fatalf("%+v", first)
+	}
+	all := map[string]any{"holidays": []string{day(2), day(3), day(5)}}
+	got := apitest.Data[httpapi.Schedule](o.C.Do("PUT", url, all).Expect(200))
+	newly := got.NewlyAffected
+	if newly == nil || newly.Count != 2 || newly.PostCount != 2 || len(newly.Posts) != 2 {
+		t.Fatalf("%+v", newly)
+	}
+	if p := newly.Posts[0]; p.PostID != early || p.SocialAccountID != second || p.Title != "Early" || !p.ScheduledAt.Equal(noon(3)) || newly.Posts[1].PostID != late {
+		t.Fatalf("%+v", newly.Posts)
+	}
+	// A held post says so: it does not go out before it is resumed.
+	if newly.Posts[0].State != "" || newly.Posts[1].State != "paused" || newly.Posts[0].SeriesID != nil || newly.Posts[1].SeriesID != nil {
+		t.Fatalf("marks %+v", newly.Posts)
+	}
+	// The list of everything the periods cover stays as it was.
+	if got.Affected.Count != 3 {
+		t.Fatalf("%+v", got.Affected)
+	}
+	// Nothing new: saved again, and removed.
+	for _, body := range []map[string]any{all, {"holidays": []string{}}} {
+		if again := newlyOf(t, o.C, url, body); again.Count != 0 || len(again.Posts) != 0 {
+			t.Fatalf("%+v", again)
+		}
+	}
+	// Reading, and changes that are not periods, say nothing about it.
+	for _, res := range []apitest.Resp{o.C.Do("GET", url, nil), o.C.Do("POST", apitest.WS(o.WS, "/brands/"+o.BrandA.String()+"/posting-slots"), map[string]any{"weekdays": []int{1}, "time": "10:30"})} {
+		if bytes.Contains(res.Expect(200).Body, []byte("newly_affected")) {
+			t.Fatalf("%s", res.Body)
+		}
+	}
+	// A period of one account covers only what goes to that account.
+	own := newlyOf(t, o.C, url+"/accounts/"+second.String(), map[string]any{"min_interval_minutes": 0, "daily_post_limit": 0, "reels_min_lead_minutes": 0,
+		"duplicate_window_days": 0, "block_expired_content": true, "holidays": []string{day(3), day(5)}, "blackouts": []any{}})
+	if own.Count != 1 || own.Posts[0].PostID != early {
+		t.Fatalf("%+v", own)
+	}
+}
+
+func TestNewlyCoveredListIsCutAndNeedsThePermissionToReadPosts(t *testing.T) {
+	e, o := newEnv(t)
+	ctx := context.Background()
+	acct := account(t, e, o.WS, o.BrandA)
+	url := apitest.WS(o.WS, "/brands/"+o.BrandA.String()+"/posting-schedule")
+	start := time.Now().Add(72 * time.Hour).UTC().Truncate(time.Hour)
+	// Inserted latest first: the list is in the order of the times.
+	var first uuid.UUID
+	for i := 24; i >= 0; i-- {
+		first = scheduled(t, e, o.WS, o.BrandA, acct, "Post "+strconv.Itoa(i), start.Add(time.Duration(i)*time.Minute))
+	}
+	// The first also goes to two other accounts: one post, three entries.
+	for range 2 {
+		if _, err := e.Pool.Exec(context.Background(), `INSERT INTO post_targets (workspace_id, brand_id, post_id, post_version_id, social_account_id, provider, content_format, status, scheduled_at)
+			SELECT workspace_id, brand_id, post_id, post_version_id, $1, provider, content_format, status, scheduled_at FROM post_targets WHERE post_id = $2 LIMIT 1`,
+			account(t, e, o.WS, o.BrandA), first); err != nil {
+			t.Fatal(err)
+		}
+	}
+	whole := map[string]any{"blackouts": []map[string]any{{"weekday": []int{}, "from": "00:00", "to": "00:00"}}}
+	newly := newlyOf(t, o.C, url, whole)
+	// The list is cut between posts: the first 20 of them with all their accounts, so that the rest is 5 whole posts.
+	if newly.Count != 27 || newly.PostCount != 25 || len(newly.Posts) != 22 || newly.Posts[2].Title != "Post 0" || newly.Posts[3].Title != "Post 1" || newly.Posts[21].Title != "Post 19" {
+		t.Fatalf("%d %d %+v", newly.Count, newly.PostCount, newly.Posts)
+	}
+
+	user := e.User("keeper@example.com", "keeper")
+	var role uuid.UUID
+	if err := e.Pool.QueryRow(ctx, "INSERT INTO roles (workspace_id, key, name) VALUES ($1, 'keeper', 'keeper') RETURNING id", o.WS).Scan(&role); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := e.Pool.Exec(ctx, "INSERT INTO role_permissions SELECT $1, unnest($2::text[])", role, []string{rbac.PermBrandsRead, rbac.PermBrandsManage}); err != nil {
+		t.Fatal(err)
+	}
+	if _, err := e.Q().AddMember(ctx, store.AddMemberParams{WorkspaceID: o.WS, UserID: user, RoleID: role, AllBrands: true}); err != nil {
+		t.Fatal(err)
+	}
+	keeper := e.As(user)
+	newlyOf(t, keeper, url, map[string]any{})
+	if got := newlyOf(t, keeper, url, whole); got.Count != 27 || got.PostCount != 25 || len(got.Posts) != 0 {
+		t.Fatalf("%+v", got)
+	}
 }

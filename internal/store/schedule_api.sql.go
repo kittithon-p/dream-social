@@ -95,16 +95,17 @@ func (q *Queries) InsertPostingSlot(ctx context.Context, arg InsertPostingSlotPa
 }
 
 const listBrandScheduledTargets = `-- name: ListBrandScheduledTargets :many
-SELECT t.id, t.post_id, t.social_account_id, t.scheduled_at, p.title
+SELECT t.id, t.post_id, t.social_account_id, t.scheduled_at, t.status, p.title
 FROM post_targets t JOIN posts p ON p.id = t.post_id
 WHERE p.workspace_id = $1 AND p.brand_id = $2 AND p.deleted_at IS NULL AND p.current_version_id = t.post_version_id
   AND t.status IN ('SCHEDULED', 'QUEUED', 'PAUSED') AND t.scheduled_at > now()
-ORDER BY t.scheduled_at, t.id LIMIT 2000
+ORDER BY t.scheduled_at, t.id LIMIT $3
 `
 
 type ListBrandScheduledTargetsParams struct {
 	WorkspaceID uuid.UUID `json:"workspace_id"`
 	BrandID     uuid.UUID `json:"brand_id"`
+	RowLimit    *int32    `json:"row_limit"`
 }
 
 type ListBrandScheduledTargetsRow struct {
@@ -112,12 +113,13 @@ type ListBrandScheduledTargetsRow struct {
 	PostID          uuid.UUID  `json:"post_id"`
 	SocialAccountID uuid.UUID  `json:"social_account_id"`
 	ScheduledAt     *time.Time `json:"scheduled_at"`
+	Status          string     `json:"status"`
 	Title           string     `json:"title"`
 }
 
 // Posts waiting to go out, to show which of them a new blackout period or holiday covers.
 func (q *Queries) ListBrandScheduledTargets(ctx context.Context, arg ListBrandScheduledTargetsParams) ([]ListBrandScheduledTargetsRow, error) {
-	rows, err := q.db.Query(ctx, listBrandScheduledTargets, arg.WorkspaceID, arg.BrandID)
+	rows, err := q.db.Query(ctx, listBrandScheduledTargets, arg.WorkspaceID, arg.BrandID, arg.RowLimit)
 	if err != nil {
 		return nil, err
 	}
@@ -130,6 +132,7 @@ func (q *Queries) ListBrandScheduledTargets(ctx context.Context, arg ListBrandSc
 			&i.PostID,
 			&i.SocialAccountID,
 			&i.ScheduledAt,
+			&i.Status,
 			&i.Title,
 		); err != nil {
 			return nil, err

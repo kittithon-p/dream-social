@@ -10,6 +10,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"slices"
 	"strconv"
 	"strings"
 	"time"
@@ -196,6 +197,11 @@ func RulesFromRow(row store.PostingRule) (Rules, error) {
 		}
 	}
 	return r, nil
+}
+
+// SparePeriods drops what blackout periods and holidays say, for a time that was planned before they were set.
+func SparePeriods(vs []Violation) []Violation {
+	return slices.DeleteFunc(vs, func(v Violation) bool { return v.Code == CodeBlackout || v.Code == CodeHoliday })
 }
 
 // Closed reports whether nothing may be published at this instant: inside a blackout period or on a holiday.

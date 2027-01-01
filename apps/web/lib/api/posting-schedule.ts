@@ -13,11 +13,26 @@ const rulesSchema = z.object({
   blackouts: z.array(blackoutSchema),
   holidays: z.array(z.string()),
 })
+const affectedSchema = z.object({
+  count: z.number(),
+  posts: z.array(
+    z.object({
+      post_id: z.string(),
+      social_account_id: z.string(),
+      title: z.string(),
+      scheduled_at: z.string(),
+      // Only in newly_affected: a time that a repeating post has planned (post_id is then the source), and "paused" or
+      // "awaiting_approval" for what does not simply go out at its time.
+      series_id: z.string().optional(),
+      state: z.string().optional(),
+    }),
+  ),
+})
 const scheduleSchema = z.object({
-  affected: z.object({
-    count: z.number(),
-    posts: z.array(z.object({ post_id: z.string(), social_account_id: z.string(), title: z.string(), scheduled_at: z.string() })),
-  }),
+  affected: affectedSchema,
+  // Only in the answer of saving blackouts and holidays: what that change has newly covered. count is per post and
+  // account, post_count counts each post and each planned time once.
+  newly_affected: affectedSchema.extend({ post_count: z.number() }).optional(),
   timezone: z.string(),
   brand: rulesSchema,
   accounts: z.array(rulesSchema.extend({ social_account_id: z.string() })),
@@ -28,6 +43,7 @@ const nextSlotsSchema = z.object({ timezone: z.string(), times: z.array(z.string
 export type Blackout = z.infer<typeof blackoutSchema>
 export type PostingRules = z.infer<typeof rulesSchema>
 export type PostingSchedule = z.infer<typeof scheduleSchema>
+export type NewlyCovered = NonNullable<PostingSchedule['newly_affected']>
 export type PostingPeriods = Pick<PostingRules, 'blackouts' | 'holidays'>
 
 export interface SlotInput {

@@ -92,6 +92,9 @@ type Schedule struct {
 	Accounts []AccountRules `json:"accounts"`
 	Slots    []Slot         `json:"slots"`
 	Affected Affected       `json:"affected"`
+	// NewlyAffected, answered when periods or account rules are saved, is what that change has covered: it includes
+	// times of repeating posts that have no copy yet. All of it still goes out at its time.
+	NewlyAffected *NewlyAffected `json:"newly_affected,omitempty"`
 }
 
 // Affected are the scheduled posts inside a blackout period or on a holiday. Changing the periods neither moves nor
@@ -101,12 +104,25 @@ type Affected struct {
 	Posts []AffectedPost `json:"posts"` // the first few; empty without permission to read posts
 }
 
+// NewlyAffected is what a change of the periods has newly covered. Count is per post and account, PostCount counts each
+// post and each planned time of a repeating post once. Posts has every account of the first maxAffected of these, so that
+// what is left out is PostCount less what is listed.
+type NewlyAffected struct {
+	Affected
+	PostCount int `json:"post_count"`
+}
+
 // AffectedPost is one post on one account.
 type AffectedPost struct {
 	PostID          uuid.UUID `json:"post_id"`
 	SocialAccountID uuid.UUID `json:"social_account_id"`
 	Title           string    `json:"title"`
 	ScheduledAt     time.Time `json:"scheduled_at"`
+	// The two below are only said in NewlyAffected. SeriesID marks a time that a repeating post has planned and not yet
+	// made a post of: PostID is then the source it repeats, which cannot move that one time. State is "paused" when it
+	// does not go out as long as it is held, "awaiting_approval" when it goes out only if approved before its time.
+	SeriesID *uuid.UUID `json:"series_id,omitempty"`
+	State    string     `json:"state,omitempty"`
 }
 
 func brandFor(r *http.Request, q *store.Queries) (store.Brand, error) {
@@ -230,7 +246,8 @@ func (a *API) load(ctx context.Context, q *store.Queries, access *rbac.Access, b
 // affected finds the scheduled posts that the blackouts and holidays in force now cover.
 func (a *API) affected(ctx context.Context, q *store.Queries, access *rbac.Access, b store.Brand) (Affected, error) {
 	out := Affected{Posts: []AffectedPost{}}
-	rows, err := q.ListBrandScheduledTargets(ctx, store.ListBrandScheduledTargetsParams{WorkspaceID: access.WorkspaceID, BrandID: b.ID})
+	limit := int32(2000)
+	rows, err := q.ListBrandScheduledTargets(ctx, store.ListBrandScheduledTargetsParams{WorkspaceID: access.WorkspaceID, BrandID: b.ID, RowLimit: &limit})
 	if err != nil {
 		return out, err
 	}
@@ -268,8 +285,9 @@ func (a *API) handleGet(w http.ResponseWriter, r *http.Request) error {
 	return nil
 }
 
-// change runs fn in a transaction on the brand of the request, records it and answers with the schedule.
-func (a *API) change(w http.ResponseWriter, r *http.Request, action string, meta map[string]any, fn func(q *store.Queries, b store.Brand) error) error {
+// change runs fn in a transaction on the brand of the request, records it and answers with the schedule. periods says
+// that fn saves blackouts and holidays, so the answer also names what they newly cover.
+func (a *API) change(w http.ResponseWriter, r *http.Request, action string, meta map[string]any, periods bool, fn func(q *store.Queries, b store.Brand) error) error {
 	ctx := r.Context()
 	access := identity.AccessFrom(ctx)
 	var out Schedule
@@ -278,14 +296,28 @@ func (a *API) change(w http.ResponseWriter, r *http.Request, action string, meta
 		if err != nil {
 			return err
 		}
+		var items []comingPost
+		var closed []bool
+		if periods {
+			if items, closed, err = a.beforePeriods(ctx, q, b); err != nil {
+				return err
+			}
+		}
 		if err := fn(q, b); err != nil {
 			return err
+		}
+		var newly *NewlyAffected
+		if periods {
+			if newly, err = a.newlyCovered(ctx, q, access, b, items, closed); err != nil {
+				return err
+			}
 		}
 		if err := audit.Record(ctx, q, r.UserAgent(), audit.Entry{WorkspaceID: &access.WorkspaceID, BrandID: &b.ID, Action: action,
 			TargetType: "brand", TargetID: b.ID.String(), Metadata: meta}); err != nil {
 			return err
 		}
 		out, err = a.load(ctx, q, access, b)
+		out.NewlyAffected = newly
 		return err
 	})
 	if err != nil {
@@ -343,7 +375,7 @@ func (a *API) handlePutBrand(w http.ResponseWriter, r *http.Request) error {
 		return err
 	}
 	meta := map[string]any{"blackouts": len(req.Blackouts), "holidays": len(holidays)}
-	return a.change(w, r, "brand.posting_schedule_update", meta, func(q *store.Queries, b store.Brand) error {
+	return a.change(w, r, "brand.posting_schedule_update", meta, true, func(q *store.Queries, b store.Brand) error {
 		row, err := brandRow(r.Context(), q, b)
 		if err != nil {
 			return err
@@ -368,7 +400,7 @@ func (a *API) handlePutAccount(w http.ResponseWriter, r *http.Request) error {
 		return err
 	}
 	raw := chi.URLParam(r, "accountID")
-	return a.change(w, r, "brand.posting_schedule_update", map[string]any{"social_account_id": raw}, func(q *store.Queries, b store.Brand) error {
+	return a.change(w, r, "brand.posting_schedule_update", map[string]any{"social_account_id": raw}, true, func(q *store.Queries, b store.Brand) error {
 		acct, err := accountOf(r, q, raw, &b.ID)
 		if err != nil {
 			return err
@@ -386,7 +418,7 @@ func (a *API) handlePutAccount(w http.ResponseWriter, r *http.Request) error {
 
 func (a *API) handleDeleteAccount(w http.ResponseWriter, r *http.Request) error {
 	raw := chi.URLParam(r, "accountID")
-	return a.change(w, r, "brand.posting_schedule_update", map[string]any{"social_account_id": raw, "removed": true}, func(q *store.Queries, b store.Brand) error {
+	return a.change(w, r, "brand.posting_schedule_update", map[string]any{"social_account_id": raw, "removed": true}, false, func(q *store.Queries, b store.Brand) error {
 		acct, err := accountOf(r, q, raw, &b.ID)
 		if err != nil {
 			return err
@@ -420,7 +452,7 @@ func (a *API) handleAddSlots(w http.ResponseWriter, r *http.Request) error {
 		return err
 	}
 	meta := map[string]any{"time": req.Time, "weekdays": req.Weekdays}
-	return a.change(w, r, "brand.posting_slot_create", meta, func(q *store.Queries, b store.Brand) error {
+	return a.change(w, r, "brand.posting_slot_create", meta, false, func(q *store.Queries, b store.Brand) error {
 		ctx := r.Context()
 		if req.SocialAccountID != nil {
 			if _, err := accountOf(r, q, req.SocialAccountID.String(), &b.ID); err != nil {
@@ -454,7 +486,7 @@ func (a *API) handleDeleteSlot(w http.ResponseWriter, r *http.Request) error {
 	if err != nil {
 		return httpx.NotFound("posting time not found")
 	}
-	return a.change(w, r, "brand.posting_slot_delete", map[string]any{"slot_id": id.String()}, func(q *store.Queries, b store.Brand) error {
+	return a.change(w, r, "brand.posting_slot_delete", map[string]any{"slot_id": id.String()}, false, func(q *store.Queries, b store.Brand) error {
 		n, err := q.DeleteBrandPostingSlot(r.Context(), store.DeleteBrandPostingSlotParams{WorkspaceID: b.WorkspaceID, BrandID: b.ID, ID: id})
 		if err == nil && n == 0 {
 			return httpx.NotFound("posting time not found")

@@ -11,10 +11,11 @@ import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { postingScheduleApi, postingScheduleKey, usePostingSchedule, type PostingRules, type PostingSchedule } from '@/lib/api/posting-schedule'
+import { postingScheduleApi, postingScheduleKey, usePostingSchedule, type NewlyCovered, type PostingRules, type PostingSchedule } from '@/lib/api/posting-schedule'
 import { takeOver, unreadable } from '@/lib/api/query-state'
 import { errorMessage } from '@/lib/errors'
 
+import { NewlyCoveredNotice } from './newly-covered-notice'
 import { PeriodsEditor } from './periods-editor'
 
 export interface AccountRulesDialogProps {
@@ -67,10 +68,13 @@ function RulesForm({ workspaceId, brandId, accountId, onOpenChange, schedule }: 
     const { social_account_id: _, ...rules } = own ?? { ...schedule.brand, blackouts: [], holidays: [], social_account_id: accountId }
     return rules
   })
+  const [covered, setCovered] = useState<NewlyCovered | null>(null)
   const done = async (next: PostingSchedule) => {
     await takeOver(queryClient, postingScheduleKey(workspaceId, brandId), next)
     toast.success(copy.saved)
-    onOpenChange(false)
+    // The dialog stays to say what the saved periods have newly covered.
+    if (next.newly_affected?.count) setCovered(next.newly_affected)
+    else onOpenChange(false)
   }
   const onError = (error: unknown) => {
     toast.error(errorMessage(error, dict))
@@ -78,6 +82,8 @@ function RulesForm({ workspaceId, brandId, accountId, onOpenChange, schedule }: 
   const save = useMutation({ mutationFn: () => postingScheduleApi.saveAccount(workspaceId, brandId, accountId, value), onSuccess: done, onError })
   const follow = useMutation({ mutationFn: () => postingScheduleApi.followBrand(workspaceId, brandId, accountId), onSuccess: done, onError })
   const busy = save.isPending || follow.isPending
+
+  if (covered) return <NewlyCoveredNotice workspaceId={workspaceId} brandId={brandId} covered={covered} onClose={() => onOpenChange(false)} />
 
   return (
     <form

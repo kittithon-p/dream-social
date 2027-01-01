@@ -16,7 +16,8 @@ type publishingAdapter struct{ e *publishing.Engine }
 
 func toPub(in ScheduleInput) publishing.ScheduleInput {
 	return publishing.ScheduleInput{WorkspaceID: in.WorkspaceID, BrandID: in.BrandID, PostID: in.PostID, VersionID: in.VersionID, Mode: in.Mode, At: in.At,
-		LocalDate: in.LocalDate, LocalTime: in.LocalTime, Timezone: in.Timezone, ActorType: in.ActorType, ActorUserID: in.ActorUserID}
+		LocalDate: in.LocalDate, LocalTime: in.LocalTime, Timezone: in.Timezone, ActorType: in.ActorType, ActorUserID: in.ActorUserID,
+		IgnorePeriods: in.IgnorePeriods}
 }
 
 func fromPub(ts []publishing.TargetSchedule) []TargetSchedule {

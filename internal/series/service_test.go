@@ -13,6 +13,7 @@ import (
 	"github.com/kittithon-p/dream-social/internal/posts/apitest"
 	"github.com/kittithon-p/dream-social/internal/publishing"
 	"github.com/kittithon-p/dream-social/internal/rbac"
+	"github.com/kittithon-p/dream-social/internal/scheduling/httpapi"
 	"github.com/kittithon-p/dream-social/internal/series"
 	"github.com/kittithon-p/dream-social/internal/social"
 	"github.com/kittithon-p/dream-social/internal/social/mock"
@@ -39,6 +40,7 @@ func newEnv(t *testing.T) *env {
 		ps.Routes(m.WS)
 		ap.Routes(m.WS)
 		e.svc.Routes(m.WS)
+		httpapi.New(a.Pool).Routes(m.WS)
 	})
 	return e
 }

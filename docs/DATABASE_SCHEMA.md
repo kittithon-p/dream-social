@@ -2127,5 +2127,6 @@ Retention ทั้งหมดต้องปรับได้ผ่าน env
 | `workspace_subscriptions` | การสมัครจ่ายเงิน | workspace_id, customer_id, subscription_id, plan_code, status, grace_until, updated_at, checkout_session_id |
 | `billing_events` | กันประมวลผล webhook การเงินซ้ำ | event_id, received_at |
 | `plan_api_calls`, `plan_notices` | นับโควตาและกันแจ้งซ้ำ | workspace_id, month, calls / workspace_id, limit_key, month |
+| `post_occurrences` | แต่ละครั้งของชุดโพสต์ซ้ำ (`post_series`) | id, series_id, workspace_id, local_at, due_at, state, reason_code, post_id, notified_at, ignore_periods (00049: ช่วงงดหรือวันหยุดที่ตั้งทับทีหลังไม่ทำให้ครั้งนี้ถูกข้าม) |
 
 ตารางที่เพิ่มโดย migration ใหม่กว่านี้ให้ดูใน `db/migrations`

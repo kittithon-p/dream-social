@@ -34,6 +34,7 @@ type ScheduleInput struct {
 	LocalDate, LocalTime, Timezone          string
 	ActorType                               string
 	ActorUserID                             *uuid.UUID
+	IgnorePeriods                           bool
 }
 
 // TargetSchedule mirrors publishing.TargetSchedule.

@@ -3,7 +3,7 @@
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { Loader2, Plus, Save, Trash2 } from 'lucide-react'
 import Link from 'next/link'
-import { useId, useState } from 'react'
+import { useId, useRef, useState, type Ref } from 'react'
 import { toast } from 'sonner'
 
 import { useViewerTimeZone } from '@/components/app/app-context'
@@ -17,13 +17,14 @@ import { TimeField } from '@/components/ui/date-field'
 import { Label } from '@/components/ui/label'
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select'
 import { useSocialAccounts } from '@/lib/api/content-hooks'
-import { postingScheduleApi, postingScheduleKey, usePostingSchedule, type PostingPeriods, type PostingSchedule, type SlotInput } from '@/lib/api/posting-schedule'
+import { postingScheduleApi, postingScheduleKey, usePostingSchedule, type NewlyCovered, type PostingPeriods, type PostingSchedule, type SlotInput } from '@/lib/api/posting-schedule'
 import { takeOver, unreadable } from '@/lib/api/query-state'
 import { formatClock, formatDateTime } from '@/lib/datetime'
 import { errorMessage } from '@/lib/errors'
 import { focusFirstInvalid } from '@/lib/forms/focus-invalid'
 import { useUnsaved } from '@/lib/hooks/use-unsaved'
 
+import { NewlyCoveredNotice } from './newly-covered-notice'
 import { PeriodsEditor } from './periods-editor'
 import { useWeekdayNames, WeekdayPicker } from './weekdays'
 
@@ -34,6 +35,9 @@ export function PostingScheduleSection({ workspaceId, brandId, canManage }: { wo
   const { dict, t } = useI18n()
   const copy = dict.postingSchedule
   const schedule = usePostingSchedule(workspaceId, brandId)
+  const [covered, setCovered] = useState<NewlyCovered | null>(null)
+  // Where the keyboard goes when the notice is closed; the save button itself is disabled by then.
+  const saveArea = useRef<HTMLDivElement>(null)
   return (
     <FormSection id="brand-schedule" title={copy.title} hint={copy.hint}>
       {schedule.isPending ? (
@@ -45,7 +49,26 @@ export function PostingScheduleSection({ workspaceId, brandId, canManage }: { wo
           <p className="text-xs text-muted-foreground">{t(copy.zone, { timezone: schedule.data.timezone })}</p>
           <AffectedPosts data={schedule.data} />
           <Slots workspaceId={workspaceId} brandId={brandId} data={schedule.data} canManage={canManage} />
-          <Periods key={JSON.stringify(schedule.data.brand)} workspaceId={workspaceId} brandId={brandId} data={schedule.data} canManage={canManage} />
+          <Periods
+            key={JSON.stringify(schedule.data.brand)}
+            workspaceId={workspaceId}
+            brandId={brandId}
+            data={schedule.data}
+            canManage={canManage}
+            saveArea={saveArea}
+            onSaved={(next) => setCovered(next.newly_affected?.count ? next.newly_affected : null)}
+          />
+          {covered ? (
+            <NewlyCoveredNotice
+              workspaceId={workspaceId}
+              brandId={brandId}
+              covered={covered}
+              onClose={() => {
+                setCovered(null)
+                saveArea.current?.focus()
+              }}
+            />
+          ) : null}
         </>
       )}
     </FormSection>
@@ -93,18 +116,25 @@ function useSaved(workspaceId: string, brandId: string) {
 
 type PartProps = { workspaceId: string; brandId: string; data: PostingSchedule; canManage: boolean }
 
-function Periods({ workspaceId, brandId, data, canManage }: PartProps) {
+function Periods({ workspaceId, brandId, data, canManage, saveArea, onSaved }: PartProps & { saveArea: Ref<HTMLDivElement>; onSaved: (next: PostingSchedule) => void }) {
   const { dict } = useI18n()
   const saved = useSaved(workspaceId, brandId)
   const [value, setValue] = useState<PostingPeriods>({ blackouts: data.brand.blackouts, holidays: data.brand.holidays })
   const changed = JSON.stringify(value) !== JSON.stringify({ blackouts: data.brand.blackouts, holidays: data.brand.holidays })
   useUnsaved(changed && canManage)
-  const save = useMutation({ mutationFn: () => postingScheduleApi.savePeriods(workspaceId, brandId, value), ...saved })
+  const save = useMutation({
+    mutationFn: () => postingScheduleApi.savePeriods(workspaceId, brandId, value),
+    ...saved,
+    onSuccess: async (next) => {
+      await saved.onSuccess(next)
+      onSaved(next)
+    },
+  })
   return (
     <>
       <PeriodsEditor value={value} onChange={setValue} timeZone={data.timezone} readOnly={!canManage} />
       {canManage ? (
-        <div>
+        <div ref={saveArea} tabIndex={-1} className="outline-none">
           <Button type="button" disabled={!changed || save.isPending} aria-busy={save.isPending} onClick={() => save.mutate()}>
             {save.isPending ? <Loader2 className="animate-spin" aria-hidden /> : <Save aria-hidden />}
             {dict.postingSchedule.savePeriods}

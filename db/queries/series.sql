@@ -14,6 +14,35 @@ SELECT * FROM post_series WHERE workspace_id = @workspace_id AND id = @id;
 -- name: LockSeries :one
 SELECT * FROM post_series WHERE id = @id FOR UPDATE;
 
+-- Saving blackout periods or holidays holds the series of the brand that still have times to schedule, so that none is
+-- made or scheduled between the old periods and the mark that spares it the new ones.
+-- name: LockBrandSeries :many
+SELECT s.id FROM post_series s WHERE s.workspace_id = @workspace_id AND s.brand_id = @brand_id
+  AND EXISTS (SELECT 1 FROM post_occurrences o WHERE o.series_id = s.id AND o.state IN ('planned', 'waiting'))
+ORDER BY s.id FOR UPDATE;
+
+-- Times of repeating posts that still have to be scheduled, once per account: a planned one goes to the accounts of the
+-- source that are still connected and repeats the source, a waiting one is its copy that is not scheduled yet.
+-- name: ListBrandComingOccurrences :many
+SELECT o.id, o.due_at, o.ignore_periods, o.state, s.id AS series_id, s.state AS series_state, p.status AS post_status,
+  p.id AS post_id, p.title, t.social_account_id
+FROM post_series s JOIN post_occurrences o ON o.series_id = s.id AND o.state = 'planned'
+JOIN posts p ON p.id = s.source_post_id JOIN post_targets t ON t.post_version_id = s.source_version_id
+JOIN social_accounts a ON a.id = t.social_account_id AND a.status <> 'disabled'
+WHERE s.workspace_id = @workspace_id AND s.brand_id = @brand_id AND o.due_at > now()
+  AND p.deleted_at IS NULL AND (p.expires_at IS NULL OR p.expires_at >= o.due_at)
+UNION ALL
+SELECT o.id, o.due_at, o.ignore_periods, o.state, s.id AS series_id, s.state AS series_state, p.status AS post_status,
+  p.id AS post_id, p.title, t.social_account_id
+FROM post_series s JOIN post_occurrences o ON o.series_id = s.id AND o.state = 'waiting'
+JOIN posts p ON p.id = o.post_id JOIN post_targets t ON t.post_version_id = p.current_version_id
+JOIN social_accounts a ON a.id = t.social_account_id AND a.status <> 'disabled'
+WHERE s.workspace_id = @workspace_id AND s.brand_id = @brand_id AND o.due_at > now()
+  AND p.deleted_at IS NULL AND p.status IN ('DRAFT', 'PENDING_REVIEW', 'APPROVED') AND (p.expires_at IS NULL OR p.expires_at >= o.due_at);
+
+-- name: KeepThroughPeriods :exec
+UPDATE post_occurrences SET ignore_periods = true WHERE workspace_id = @workspace_id AND id = ANY(@ids::uuid[]);
+
 -- name: ListSeries :many
 SELECT s.* FROM post_series s WHERE s.workspace_id = @workspace_id
   AND (sqlc.narg(brand_ids)::uuid[] IS NULL OR s.brand_id = ANY(sqlc.narg(brand_ids)::uuid[]))

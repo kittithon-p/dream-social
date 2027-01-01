@@ -45,6 +45,9 @@ type ScheduleInput struct {
 	Priority    int16
 	ActorType   string // user | api_key | mcp_oauth | automation | system (default user)
 	ActorUserID *uuid.UUID
+	// IgnorePeriods keeps a time that was planned before a blackout period or a holiday was set over it. Only a series
+	// sets it, for such a time of its own; every other rule still counts.
+	IgnorePeriods bool
 }
 
 // TargetSchedule is the resolved publish time of one target.
@@ -214,6 +217,9 @@ func (e *Engine) schedule(ctx context.Context, q *store.Queries, in ScheduleInpu
 			if err != nil {
 				return nil, err
 			}
+		}
+		if in.IgnorePeriods {
+			vs = scheduling.SparePeriods(vs)
 		}
 		plan := plannedTarget{row: t, at: at, status: StatusScheduled}
 		if now {

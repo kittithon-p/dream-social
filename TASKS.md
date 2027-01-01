@@ -131,7 +131,7 @@ Requirement อ้างอิง FR ใน [docs/FUNCTIONAL_REQUIREMENTS.md](do
 |---|---|---|---|
 | R-01 | ลบพิกัดและข้อมูลส่วนบุคคลออกจากรูปและวิดีโอก่อนออกจากเซิร์ฟเวอร์ (FR-MED-016) | ✅ | `TestUploadedPhotoLosesItsLocation`, `TestCleanMP4DropsDataTracks` |
 | R-02 | เตือนหยุดฉุกเฉิน คิวค้างนาน งบ AI 80% (FR-NOTI-005) และกฎเตือนดิสก์ใกล้เต็มใน monitoring stack | ✅ | `TestQueueAlerts`, `TestBudgetWarningAt80Percent` |
-| R-03 | ตารางเวลาโพสต์ วันงด วันหยุด กฎรายบัญชี (FR-SCH-001/006/007/016) | ✅ | `TestSlotsDriveTheNextFreeTime` |
+| R-03 | ตารางเวลาโพสต์ วันงด วันหยุด กฎรายบัญชี (FR-SCH-001/006/007/016) | ✅ | `TestSlotsDriveTheNextFreeTime`; ช่วงงดที่ตั้งทีหลังไม่หยุดโพสต์ที่วางแผนไว้ก่อน (2027-01-01): `TestAPeriodSetAfterSchedulingDoesNotStopThePost` |
 | R-04 | เทมเพลต ชุดแฮชแท็ก ตรวจสุขภาพบัญชีรายวัน หน้าแพ็กเกจและหน้าตั้งค่าเซิร์ฟเวอร์ | ✅ 🧪 | `TestAccountHealthCheck` (กับแพลตฟอร์มจำลอง) |
 | R-05 | แนบรูปบทความเข้าร่าง (เลือกเปิดต่อกฎ; FR-CMS-014) | ✅ | `TestArticlePictureIsAttachedToTheDraft` |
 | R-06 | โพสต์ที่สายเกิน 24 ชั่วโมงรอคนตัดสิน | ✅ | `TestAPostMoreThanADayLateWaitsForAPerson` |

@@ -212,6 +212,9 @@ func (s *Service) create(ctx context.Context, tx pgx.Tx, seriesID, occurrenceID 
 			vs = slices.DeleteFunc(vs, func(v scheduling.Violation) bool {
 				return v.Code == scheduling.CodeAccountPaused || v.Code == scheduling.CodeQueuePaused || v.Code == scheduling.CodeEmergencyStop
 			})
+			if occ.IgnorePeriods {
+				vs = scheduling.SparePeriods(vs)
+			}
 			if len(vs) > 0 {
 				return refusal(vs[0].Code)
 			}
@@ -229,7 +232,7 @@ func (s *Service) create(ctx context.Context, tx pgx.Tx, seriesID, occurrenceID 
 				return err
 			}
 			state = stateScheduled
-			return s.scheduleAt(ctx, q, ser, post.ID, v.ID, occ.DueAt, true)
+			return s.scheduleAt(ctx, q, ser, occ, post.ID, v.ID, true)
 		}
 		if actor.IsAI {
 			actor.Type = "automation" // kept with the request: an ordinary API key does not release what an AI set up
@@ -243,7 +246,7 @@ func (s *Service) create(ctx context.Context, tx pgx.Tx, seriesID, occurrenceID 
 			return nil
 		}
 		state = stateScheduled
-		return s.scheduleAt(ctx, q, ser, post.ID, v.ID, occ.DueAt, false)
+		return s.scheduleAt(ctx, q, ser, occ, post.ID, v.ID, false)
 	})
 	var no refusal
 	switch {
@@ -271,14 +274,15 @@ func refusedBy(err error) string {
 	return ""
 }
 
-// scheduleAt schedules a copy in the name of whoever set the series up; released says that nobody approved it.
-func (s *Service) scheduleAt(ctx context.Context, q *store.Queries, ser store.PostSeries, postID, versionID uuid.UUID, at time.Time, released bool) error {
+// scheduleAt schedules the copy of a time in the name of whoever set the series up; released says that nobody
+// approved it.
+func (s *Service) scheduleAt(ctx context.Context, q *store.Queries, ser store.PostSeries, occ store.PostOccurrence, postID, versionID uuid.UUID, released bool) error {
 	post, err := q.GetPostByIDForUpdate(ctx, postID)
 	if err != nil {
 		return err
 	}
 	targets, err := s.Engine.Schedule(ctx, q, posts.ScheduleInput{WorkspaceID: post.WorkspaceID, BrandID: post.BrandID, PostID: post.ID, VersionID: versionID,
-		Mode: "at", At: &at, ActorType: "user", ActorUserID: &ser.CreatedBy})
+		Mode: "at", At: &occ.DueAt, ActorType: "user", ActorUserID: &ser.CreatedBy, IgnorePeriods: occ.IgnorePeriods})
 	if err != nil {
 		return err
 	}
@@ -335,7 +339,7 @@ func (s *Service) settle(ctx context.Context, w store.WaitingOccurrencesRow) err
 			return nil
 		}
 		err = pgx.BeginFunc(ctx, tx, func(sp pgx.Tx) error {
-			return s.scheduleAt(ctx, store.New(sp), ser, post.ID, *post.ApprovedVersionID, occ.DueAt, false)
+			return s.scheduleAt(ctx, store.New(sp), ser, occ, post.ID, *post.ApprovedVersionID, false)
 		})
 		if refused := refusedBy(err); refused == "brand_inactive" {
 			return nil // waits for the brand; missed if its time passes first

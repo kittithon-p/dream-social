@@ -249,7 +249,7 @@ Known limits of what is done: a picture too large to turn in memory keeps an ori
 | FR-SCH-003 | Auto scheduling | partly | next free slot with rules (scheduling TestNextAvailableSlotWithExistingTargets) |
 | FR-SCH-004 | Minimum post interval | done | scheduling TestEvaluateRules |
 | FR-SCH-005 | Daily post limit | done | scheduling TestEvaluateRules |
-| FR-SCH-006 | Blackout periods | done | blackout periods on the brand page; scheduling/httpapi, TestBlackoutJSON |
+| FR-SCH-006 | Blackout periods | done | blackout periods on the brand page; scheduling/httpapi, TestBlackoutJSON; a period set over scheduled posts leaves their times and says which they are: publishing TestAPeriodSetAfterSchedulingDoesNotStopThePost, series TestAPeriodSetAfterASeriesWasPlannedKeepsItsTimes, scheduling/httpapi TestSavingPeriodsSaysWhatTheyNewlyCover |
 | FR-SCH-007 | Holiday settings | done | holidays on the brand page; scheduling/httpapi |
 | FR-SCH-008 | Priority queue | partly | publishing_jobs.priority |
 | FR-SCH-009 | Recurring schedule | done | recurring series: copies are created a few weeks ahead and ask for approval like any post; internal/series |

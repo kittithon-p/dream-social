@@ -224,8 +224,91 @@ func (q *Queries) GetSeries(ctx context.Context, arg GetSeriesParams) (PostSerie
 	return i, err
 }
 
+const keepThroughPeriods = `-- name: KeepThroughPeriods :exec
+UPDATE post_occurrences SET ignore_periods = true WHERE workspace_id = $1 AND id = ANY($2::uuid[])
+`
+
+type KeepThroughPeriodsParams struct {
+	WorkspaceID uuid.UUID   `json:"workspace_id"`
+	Ids         []uuid.UUID `json:"ids"`
+}
+
+func (q *Queries) KeepThroughPeriods(ctx context.Context, arg KeepThroughPeriodsParams) error {
+	_, err := q.db.Exec(ctx, keepThroughPeriods, arg.WorkspaceID, arg.Ids)
+	return err
+}
+
+const listBrandComingOccurrences = `-- name: ListBrandComingOccurrences :many
+SELECT o.id, o.due_at, o.ignore_periods, o.state, s.id AS series_id, s.state AS series_state, p.status AS post_status,
+  p.id AS post_id, p.title, t.social_account_id
+FROM post_series s JOIN post_occurrences o ON o.series_id = s.id AND o.state = 'planned'
+JOIN posts p ON p.id = s.source_post_id JOIN post_targets t ON t.post_version_id = s.source_version_id
+JOIN social_accounts a ON a.id = t.social_account_id AND a.status <> 'disabled'
+WHERE s.workspace_id = $1 AND s.brand_id = $2 AND o.due_at > now()
+  AND p.deleted_at IS NULL AND (p.expires_at IS NULL OR p.expires_at >= o.due_at)
+UNION ALL
+SELECT o.id, o.due_at, o.ignore_periods, o.state, s.id AS series_id, s.state AS series_state, p.status AS post_status,
+  p.id AS post_id, p.title, t.social_account_id
+FROM post_series s JOIN post_occurrences o ON o.series_id = s.id AND o.state = 'waiting'
+JOIN posts p ON p.id = o.post_id JOIN post_targets t ON t.post_version_id = p.current_version_id
+JOIN social_accounts a ON a.id = t.social_account_id AND a.status <> 'disabled'
+WHERE s.workspace_id = $1 AND s.brand_id = $2 AND o.due_at > now()
+  AND p.deleted_at IS NULL AND p.status IN ('DRAFT', 'PENDING_REVIEW', 'APPROVED') AND (p.expires_at IS NULL OR p.expires_at >= o.due_at)
+`
+
+type ListBrandComingOccurrencesParams struct {
+	WorkspaceID uuid.UUID `json:"workspace_id"`
+	BrandID     uuid.UUID `json:"brand_id"`
+}
+
+type ListBrandComingOccurrencesRow struct {
+	ID              uuid.UUID `json:"id"`
+	DueAt           time.Time `json:"due_at"`
+	IgnorePeriods   bool      `json:"ignore_periods"`
+	State           string    `json:"state"`
+	SeriesID        uuid.UUID `json:"series_id"`
+	SeriesState     string    `json:"series_state"`
+	PostStatus      string    `json:"post_status"`
+	PostID          uuid.UUID `json:"post_id"`
+	Title           string    `json:"title"`
+	SocialAccountID uuid.UUID `json:"social_account_id"`
+}
+
+// Times of repeating posts that still have to be scheduled, once per account: a planned one goes to the accounts of the
+// source that are still connected and repeats the source, a waiting one is its copy that is not scheduled yet.
+func (q *Queries) ListBrandComingOccurrences(ctx context.Context, arg ListBrandComingOccurrencesParams) ([]ListBrandComingOccurrencesRow, error) {
+	rows, err := q.db.Query(ctx, listBrandComingOccurrences, arg.WorkspaceID, arg.BrandID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []ListBrandComingOccurrencesRow{}
+	for rows.Next() {
+		var i ListBrandComingOccurrencesRow
+		if err := rows.Scan(
+			&i.ID,
+			&i.DueAt,
+			&i.IgnorePeriods,
+			&i.State,
+			&i.SeriesID,
+			&i.SeriesState,
+			&i.PostStatus,
+			&i.PostID,
+			&i.Title,
+			&i.SocialAccountID,
+		); err != nil {
+			return nil, err
+		}
+		items = append(items, i)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const listOccurrences = `-- name: ListOccurrences :many
-SELECT id, series_id, workspace_id, local_at, due_at, state, reason_code, post_id, notified_at FROM post_occurrences WHERE series_id = $1 ORDER BY due_at
+SELECT id, series_id, workspace_id, local_at, due_at, state, reason_code, post_id, notified_at, ignore_periods FROM post_occurrences WHERE series_id = $1 ORDER BY due_at
 `
 
 func (q *Queries) ListOccurrences(ctx context.Context, seriesID uuid.UUID) ([]PostOccurrence, error) {
@@ -247,6 +330,7 @@ func (q *Queries) ListOccurrences(ctx context.Context, seriesID uuid.UUID) ([]Po
 			&i.ReasonCode,
 			&i.PostID,
 			&i.NotifiedAt,
+			&i.IgnorePeriods,
 		); err != nil {
 			return nil, err
 		}
@@ -307,8 +391,41 @@ func (q *Queries) ListSeries(ctx context.Context, arg ListSeriesParams) ([]PostS
 	return items, nil
 }
 
+const lockBrandSeries = `-- name: LockBrandSeries :many
+SELECT s.id FROM post_series s WHERE s.workspace_id = $1 AND s.brand_id = $2
+  AND EXISTS (SELECT 1 FROM post_occurrences o WHERE o.series_id = s.id AND o.state IN ('planned', 'waiting'))
+ORDER BY s.id FOR UPDATE
+`
+
+type LockBrandSeriesParams struct {
+	WorkspaceID uuid.UUID `json:"workspace_id"`
+	BrandID     uuid.UUID `json:"brand_id"`
+}
+
+// Saving blackout periods or holidays holds the series of the brand that still have times to schedule, so that none is
+// made or scheduled between the old periods and the mark that spares it the new ones.
+func (q *Queries) LockBrandSeries(ctx context.Context, arg LockBrandSeriesParams) ([]uuid.UUID, error) {
+	rows, err := q.db.Query(ctx, lockBrandSeries, arg.WorkspaceID, arg.BrandID)
+	if err != nil {
+		return nil, err
+	}
+	defer rows.Close()
+	items := []uuid.UUID{}
+	for rows.Next() {
+		var id uuid.UUID
+		if err := rows.Scan(&id); err != nil {
+			return nil, err
+		}
+		items = append(items, id)
+	}
+	if err := rows.Err(); err != nil {
+		return nil, err
+	}
+	return items, nil
+}
+
 const lockOccurrence = `-- name: LockOccurrence :one
-SELECT id, series_id, workspace_id, local_at, due_at, state, reason_code, post_id, notified_at FROM post_occurrences WHERE id = $1 FOR UPDATE
+SELECT id, series_id, workspace_id, local_at, due_at, state, reason_code, post_id, notified_at, ignore_periods FROM post_occurrences WHERE id = $1 FOR UPDATE
 `
 
 func (q *Queries) LockOccurrence(ctx context.Context, id uuid.UUID) (PostOccurrence, error) {
@@ -324,6 +441,7 @@ func (q *Queries) LockOccurrence(ctx context.Context, id uuid.UUID) (PostOccurre
 		&i.ReasonCode,
 		&i.PostID,
 		&i.NotifiedAt,
+		&i.IgnorePeriods,
 	)
 	return i, err
 }
@@ -398,7 +516,7 @@ func (q *Queries) OpenOccurrencePosts(ctx context.Context, seriesID uuid.UUID) (
 }
 
 const plannedOccurrences = `-- name: PlannedOccurrences :many
-SELECT id, series_id, workspace_id, local_at, due_at, state, reason_code, post_id, notified_at FROM post_occurrences WHERE series_id = $1 AND state = 'planned' AND due_at <= $2::timestamptz
+SELECT id, series_id, workspace_id, local_at, due_at, state, reason_code, post_id, notified_at, ignore_periods FROM post_occurrences WHERE series_id = $1 AND state = 'planned' AND due_at <= $2::timestamptz
 ORDER BY due_at LIMIT $3
 `
 
@@ -427,6 +545,7 @@ func (q *Queries) PlannedOccurrences(ctx context.Context, arg PlannedOccurrences
 			&i.ReasonCode,
 			&i.PostID,
 			&i.NotifiedAt,
+			&i.IgnorePeriods,
 		); err != nil {
 			return nil, err
 		}

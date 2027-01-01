@@ -682,15 +682,16 @@ type PostMedium struct {
 }
 
 type PostOccurrence struct {
-	ID          uuid.UUID  `json:"id"`
-	SeriesID    uuid.UUID  `json:"series_id"`
-	WorkspaceID uuid.UUID  `json:"workspace_id"`
-	LocalAt     string     `json:"local_at"`
-	DueAt       time.Time  `json:"due_at"`
-	State       string     `json:"state"`
-	ReasonCode  string     `json:"reason_code"`
-	PostID      *uuid.UUID `json:"post_id"`
-	NotifiedAt  *time.Time `json:"notified_at"`
+	ID            uuid.UUID  `json:"id"`
+	SeriesID      uuid.UUID  `json:"series_id"`
+	WorkspaceID   uuid.UUID  `json:"workspace_id"`
+	LocalAt       string     `json:"local_at"`
+	DueAt         time.Time  `json:"due_at"`
+	State         string     `json:"state"`
+	ReasonCode    string     `json:"reason_code"`
+	PostID        *uuid.UUID `json:"post_id"`
+	NotifiedAt    *time.Time `json:"notified_at"`
+	IgnorePeriods bool       `json:"ignore_periods"`
 }
 
 type PostSchedule struct {
