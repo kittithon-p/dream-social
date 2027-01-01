@@ -2,6 +2,7 @@
 
 import { useInfiniteQuery, useQuery, useQueryClient, type QueryClient } from '@tanstack/react-query'
 
+import { keepInWorkspace } from './content-hooks'
 import { api } from './endpoints'
 import { queryKeys } from './query-keys'
 import { takeOver } from './query-state'
@@ -114,7 +115,7 @@ export function useSessions() {
   return useQuery({ queryKey: queryKeys.sessions, queryFn: api.me.sessions })
 }
 
-export function useAuditLogs(workspaceId: string | null, action: string, options: { enabled?: boolean; limit?: number } = {}) {
+export function useAuditLogs(workspaceId: string | null, action: string, options: { enabled?: boolean; limit?: number; keep?: boolean } = {}) {
   return useInfiniteQuery({
     queryKey: [...queryKeys.audit(workspaceId ?? 'none', action), options.limit ?? 50],
     queryFn: ({ pageParam }) =>
@@ -122,5 +123,6 @@ export function useAuditLogs(workspaceId: string | null, action: string, options
     initialPageParam: null as string | null,
     getNextPageParam: (lastPage) => lastPage.nextCursor,
     enabled: workspaceId !== null && (options.enabled ?? true),
+    placeholderData: options.keep && workspaceId !== null ? keepInWorkspace(workspaceId) : undefined,
   })
 }

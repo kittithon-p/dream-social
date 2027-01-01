@@ -6,6 +6,17 @@ import { contentApi, type MediaListParams, type PostListParams } from './content
 import { contentKeys } from './content-keys'
 import type { PostPreview } from './content-schemas'
 
+/**
+ * While another filter of a list is asked for, the list goes on showing what it showed. Only the
+ * caller knows whether that is harmless: a view is, a picker in a form is not, because what it shows
+ * could be chosen. An answer of another workspace is never kept.
+ */
+export function keepInWorkspace(workspaceId: string) {
+  return <T>(previous: T | undefined, query?: { queryKey: readonly unknown[] }): T | undefined => (query?.queryKey[1] === workspaceId ? previous : undefined)
+}
+
+export type ListOptions = { keep?: boolean }
+
 export function useCapabilities(workspaceId: string, enabled = true) {
   return useQuery({
     queryKey: contentKeys.capabilities(workspaceId),
@@ -15,21 +26,23 @@ export function useCapabilities(workspaceId: string, enabled = true) {
   })
 }
 
-export function useSocialAccounts(workspaceId: string, brandId: string | undefined, enabled = true) {
+export function useSocialAccounts(workspaceId: string, brandId: string | undefined, enabled = true, { keep = false }: ListOptions = {}) {
   return useQuery({
     queryKey: contentKeys.socialAccounts(workspaceId, brandId ?? 'all'),
     queryFn: () => contentApi.socialAccounts.list(workspaceId, brandId),
     enabled,
+    placeholderData: keep ? keepInWorkspace(workspaceId) : undefined,
   })
 }
 
-export function usePosts(workspaceId: string, params: PostListParams, enabled = true) {
+export function usePosts(workspaceId: string, params: PostListParams, enabled = true, { keep = false }: ListOptions = {}) {
   return useInfiniteQuery({
     queryKey: contentKeys.posts(workspaceId, params),
     queryFn: ({ pageParam }) => contentApi.posts.list(workspaceId, { ...params, cursor: pageParam }),
     initialPageParam: null as string | null,
     getNextPageParam: (lastPage) => lastPage.nextCursor,
     enabled,
+    placeholderData: keep ? keepInWorkspace(workspaceId) : undefined,
   })
 }
 
@@ -87,34 +100,37 @@ export function useCalendar(workspaceId: string, params: { from: string; to: str
     queryKey: contentKeys.calendar(workspaceId, params),
     queryFn: () => contentApi.calendar(workspaceId, params as NonNullable<typeof params>),
     enabled: params !== null,
-    placeholderData: (previous) => previous,
+    placeholderData: keepInWorkspace(workspaceId),
   })
 }
 
-export function useQueue(workspaceId: string, brandId: string | undefined, enabled = true) {
+export function useQueue(workspaceId: string, brandId: string | undefined, enabled = true, { keep = false }: ListOptions = {}) {
   return useQuery({
     queryKey: contentKeys.queue(workspaceId, brandId ?? 'all'),
     queryFn: () => contentApi.queue.get(workspaceId, { brand_id: brandId }),
     enabled,
     refetchInterval: 60_000,
+    placeholderData: keep ? keepInWorkspace(workspaceId) : undefined,
   })
 }
 
-export function useCampaigns(workspaceId: string, brandId: string | undefined, enabled = true) {
+export function useCampaigns(workspaceId: string, brandId: string | undefined, enabled = true, { keep = false }: ListOptions = {}) {
   return useQuery({
     queryKey: contentKeys.campaigns(workspaceId, brandId ?? 'all'),
     queryFn: () => contentApi.campaigns.list(workspaceId, brandId),
     enabled,
+    placeholderData: keep ? keepInWorkspace(workspaceId) : undefined,
   })
 }
 
-export function useMedia(workspaceId: string, params: MediaListParams, enabled = true) {
+export function useMedia(workspaceId: string, params: MediaListParams, enabled = true, { keep = false }: ListOptions = {}) {
   return useInfiniteQuery({
     queryKey: contentKeys.media(workspaceId, params),
     queryFn: ({ pageParam }) => contentApi.media.list(workspaceId, { ...params, cursor: pageParam }),
     initialPageParam: null as string | null,
     getNextPageParam: (lastPage) => lastPage.nextCursor,
     enabled,
+    placeholderData: keep ? keepInWorkspace(workspaceId) : undefined,
     // Poll while the worker is still processing anything on screen.
     refetchInterval: (query) =>
       query.state.data?.pages.some((page) => page.data.some((asset) => asset.status === 'processing')) ? 5_000 : false,
