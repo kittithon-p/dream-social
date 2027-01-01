@@ -31,3 +31,10 @@ export function publishedLinks(items: readonly CalendarItem[]): Map<string, Publ
   }
   return links
 }
+
+/** The range the published list reads its public links from: whole days, so that server and browser ask for the same. */
+export function publishedRange(now: Date): { from: string; to: string } {
+  const day = 86_400_000
+  const today = Math.floor(now.getTime() / day) * day
+  return { from: new Date(today - 99 * day).toISOString(), to: new Date(today + 2 * day).toISOString() }
+}

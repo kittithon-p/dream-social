@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query'
+import { queryOptions, useQuery } from '@tanstack/react-query'
 import { z } from 'zod'
 
 import { apiData } from './client'
@@ -53,6 +53,8 @@ export function useSeries(w: string, id: string | null) {
   return useQuery({ queryKey: seriesKey(w, id ?? 'none'), queryFn: () => seriesApi.get(w, id as string), enabled: id !== null })
 }
 
+export const postSeriesQuery = (w: string, postId: string) => queryOptions({ queryKey: ['workspaces', w, 'series', 'post', postId], queryFn: () => seriesApi.forPost(w, postId) })
+
 export function usePostSeries(w: string, postId: string) {
-  return useQuery({ queryKey: ['workspaces', w, 'series', 'post', postId], queryFn: () => seriesApi.forPost(w, postId) })
+  return useQuery(postSeriesQuery(w, postId))
 }

@@ -12,7 +12,7 @@ import '@/lib/api/server'
 import { isApiError } from '@/lib/api/client'
 import { loadFrame } from '@/lib/api/frame'
 import { brandsQuery, meQuery, workspaceQuery } from '@/lib/api/queries'
-import type { Me, WorkspaceAccess, WorkspaceDetail } from '@/lib/api/schemas'
+import type { Brand, Me, WorkspaceAccess, WorkspaceDetail } from '@/lib/api/schemas'
 import { parseChoices, resolveBrandSelection, resolveWorkspaceId, ALL_BRANDS, type Choices } from '@/lib/choices'
 import { safeTimeZone } from '@/lib/datetime'
 import { hasPermission } from '@/lib/permissions'
@@ -43,6 +43,8 @@ export interface Scope {
   detail: WorkspaceDetail
   access: WorkspaceAccess
   can: (permission: string) => boolean
+  /** Every brand of the workspace this person may see; empty without brands.read. */
+  brands: Brand[]
   /** The chosen brand; undefined while all brands are shown. */
   brandId: string | undefined
   /** Whether the workspace has a brand that a post can be written for. */
@@ -73,6 +75,7 @@ export const requestScope = cache(async (): Promise<Scope | null> => {
     detail,
     access: detail.access,
     can,
+    brands,
     brandId: selection === ALL_BRANDS ? undefined : selection,
     hasActiveBrand: active.length > 0,
     timeZone: safeTimeZone(me.user.timezone),

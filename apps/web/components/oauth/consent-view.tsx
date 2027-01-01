@@ -19,6 +19,7 @@ import { unreadable } from '@/lib/api/query-state'
 import { redirectToLogin } from '@/lib/auth-redirect'
 import { errorMessage } from '@/lib/errors'
 import { authorizeParams, initialScopes, isSafeRedirect, redirectDestination } from '@/lib/pages/consent'
+import { consentQuery } from '@/lib/api/queries'
 
 export function ConsentView() {
   const { dict } = useI18n()
@@ -26,7 +27,7 @@ export function ConsentView() {
   const params = useMemo(() => authorizeParams(search), [search])
   // Signing in can lead straight here: the other tabs learn who it is now.
   useMe()
-  const query = useQuery({ queryKey: ['oauth-consent', params], queryFn: () => oauthApi.consent(params), retry: false, refetchOnWindowFocus: false })
+  const query = useQuery({ ...consentQuery(params), refetchOnWindowFocus: false })
   const expired = isApiError(query.error) && query.error.status === 401
   useEffect(() => {
     if (expired) redirectToLogin()

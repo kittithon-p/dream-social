@@ -17,14 +17,10 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@
 import { useAuditLogs } from '@/lib/api/hooks'
 import { unreadable } from '@/lib/api/query-state'
 import type { AuditLog } from '@/lib/api/schemas'
-import { actionLabel, targetName } from '@/lib/pages/audit'
+import { actionLabel, targetName, sanitizePrefix } from '@/lib/pages/audit'
 import { cn } from '@/lib/utils'
 
 const QUICK_FILTERS = ['auth.', 'user.', 'workspace.', 'brand.', 'website.', 'member.', 'invitation.', 'role.', 'api_key.'] as const
-
-function sanitizePrefix(value: string): string {
-  return value.trim().slice(0, 64)
-}
 
 export function ActivityView() {
   const { dict, t } = useI18n()

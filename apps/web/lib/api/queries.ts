@@ -7,17 +7,19 @@ import { infiniteQueryOptions, queryOptions } from '@tanstack/react-query'
 import { aiApi } from './ai'
 import { analyticsApi, type AnalyticsFilter } from './analytics'
 import { automationApi } from './automation'
+import { readDocument } from './client'
 import { contentApi, type MediaListParams, type PostListParams } from './content-endpoints'
 import { contentKeys } from './content-keys'
 import { api } from './endpoints'
 import { eventWebhooksApi } from './event-webhooks'
 import { integrationsApi } from './integrations'
 import { noticesApi, type NoticeFilter } from './notifications'
-import { oauthApi } from './oauth'
+import { oauthApi, type AuthorizeParams } from './oauth'
 import { plansApi } from './plans'
 import { platformAppsApi, platformAppsKey, type AppScope } from './platform-apps'
 import { queryKeys } from './query-keys'
 import { setupApi } from './setup'
+import { mcpAddress } from '../pages/mcp'
 
 export const meQuery = () => queryOptions({ queryKey: queryKeys.me, queryFn: () => api.me.get(), staleTime: 60_000 })
 
@@ -163,3 +165,28 @@ export const analyticsOverviewQuery = (workspaceId: string, filter: AnalyticsFil
 
 export const analyticsUsageQuery = (workspaceId: string, filter: AnalyticsFilter) =>
   queryOptions({ queryKey: reportKey(workspaceId, 'usage', filter), queryFn: () => analyticsApi.usage(workspaceId, filter) })
+
+/** What one version sends to each account: its texts per platform, hashtags and link put together by the server. */
+export const postPreviewQuery = (workspaceId: string, postId: string, versionId: string) =>
+  queryOptions({ queryKey: contentKeys.postPreview(workspaceId, postId, versionId), queryFn: () => contentApi.posts.preview(workspaceId, postId, versionId) })
+
+export const postApprovalsQuery = (workspaceId: string, postId: string) =>
+  queryOptions({ queryKey: contentKeys.postApprovals(workspaceId, postId), queryFn: () => contentApi.approvals.forPost(workspaceId, postId) })
+
+/** The choices a TikTok account offers at the moment; its owner can change them in the TikTok app. */
+export const tiktokCreatorQuery = (workspaceId: string, accountId: string) =>
+  queryOptions({
+    queryKey: [...contentKeys.socialAccountsRoot(workspaceId), accountId, 'tiktok-creator'],
+    queryFn: () => contentApi.socialAccounts.tiktokCreator(workspaceId, accountId),
+    staleTime: 60_000,
+  })
+
+export const aiStatusQuery = (workspaceId: string) => queryOptions({ queryKey: ['workspaces', workspaceId, 'ai', 'status'], queryFn: () => aiApi.status(workspaceId) })
+
+export const operatorWorkspacesQuery = (search: string) => queryOptions({ queryKey: ['operator', 'workspaces', search], queryFn: () => plansApi.workspaces(search) })
+
+export const consentQuery = (params: AuthorizeParams) => queryOptions({ queryKey: ['oauth-consent', params], queryFn: () => oauthApi.consent(params), retry: false })
+
+/** Where an assistant connects: a fact of the installation, which does not change while the page is open. */
+export const mcpAddressQuery = () =>
+  queryOptions({ queryKey: ['mcp-address'], queryFn: async () => mcpAddress(await readDocument('/.well-known/oauth-protected-resource/mcp')), retry: false, staleTime: Infinity })

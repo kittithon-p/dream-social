@@ -158,6 +158,12 @@ export function setTransport(next: Transport): void {
   transport = next
 }
 
+/** Reads a public document of the API outside /api/v1 (/.well-known); null when it is not there. */
+export async function readDocument(url: string): Promise<unknown> {
+  const response = await transport(url, { headers: { accept: 'application/json' } })
+  return response.ok ? response.json().catch(() => null) : null
+}
+
 async function send(path: string, options: RequestOptions): Promise<RawResponse> {
   const method = options.method ?? 'GET'
   const headers = new Headers({ Accept: 'application/json' })

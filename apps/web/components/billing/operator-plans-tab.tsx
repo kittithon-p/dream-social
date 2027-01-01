@@ -17,7 +17,7 @@ import { Label } from '@/components/ui/label'
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select'
 import { FEATURE_KEYS, LIMIT_KEYS, plansApi, type Plan, type PlanWorkspace } from '@/lib/api/plans'
 import { unreadable } from '@/lib/api/query-state'
-import { operatorPlansQuery, plansKey } from '@/lib/api/queries'
+import { operatorPlansQuery, plansKey, operatorWorkspacesQuery } from '@/lib/api/queries'
 import { errorMessage } from '@/lib/errors'
 import { useDebouncedValue } from '@/lib/hooks/use-debounced-value'
 
@@ -173,7 +173,7 @@ function Workspaces({ plans }: { plans: Plan[] }) {
   const copy = dict.planPage.operator
   const [search, setSearch] = useState('')
   const q = useDebouncedValue(search.trim(), 300)
-  const query = useQuery({ queryKey: ['operator', 'workspaces', q], queryFn: () => plansApi.workspaces(q) })
+  const query = useQuery(operatorWorkspacesQuery(q))
   return (
     <section aria-labelledby="operator-workspaces" className="space-y-3">
       <h2 id="operator-workspaces" className="text-lg font-semibold">

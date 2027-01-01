@@ -1,4 +1,4 @@
-import { useQuery } from '@tanstack/react-query'
+import { queryOptions, useQuery } from '@tanstack/react-query'
 import { z } from 'zod'
 
 import { apiData, apiVoid } from './client'
@@ -18,6 +18,9 @@ export const hashtagSetsApi = {
 
 export const hashtagSetsKey = (workspaceId: string, brandId: string) => ['hashtag-sets', workspaceId, brandId] as const
 
+export const hashtagSetsQuery = (workspaceId: string, brandId: string) =>
+  queryOptions({ queryKey: hashtagSetsKey(workspaceId, brandId), queryFn: () => hashtagSetsApi.list(workspaceId, brandId) })
+
 export function useHashtagSets(workspaceId: string, brandId: string, enabled = true) {
-  return useQuery({ queryKey: hashtagSetsKey(workspaceId, brandId), queryFn: () => hashtagSetsApi.list(workspaceId, brandId), enabled: enabled && brandId !== '' })
+  return useQuery({ ...hashtagSetsQuery(workspaceId, brandId), enabled: enabled && brandId !== '' })
 }
