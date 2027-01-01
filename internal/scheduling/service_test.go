@@ -7,6 +7,7 @@ import (
 	"testing"
 	"time"
 
+	"github.com/google/uuid"
 	"github.com/jackc/pgx/v5"
 	"github.com/jackc/pgx/v5/pgtype"
 
@@ -183,6 +184,38 @@ func TestDuplicateWindowIsBetweenThePublishTimes(t *testing.T) {
 				t.Errorf("violations %q, want %q", scheduling.Codes(vs), want)
 			}
 		})
+	}
+}
+
+// The source of a series and the copies made from it repeat on purpose, whichever of them is the one being checked.
+func TestTheSourceOfASeriesIsNotARepeatOfItsCopies(t *testing.T) {
+	pool := testdb.New(t)
+	ctx := context.Background()
+	f := pubtest.New(t, pool)
+	b := f.Brand(t, "SunnyBooks", "")
+	acct := f.Account(t, b, "mock", "")
+	svc := scheduling.NewService()
+	sourceAt, copyAt := time.Now().Add(24*time.Hour), time.Now().Add(8*24*time.Hour)
+	source := f.Post(t, pubtest.PostSpec{Brand: b, Accounts: []store.SocialAccount{acct}, Caption: "weekly", TargetStatus: "SCHEDULED", ScheduledAt: &sourceAt})
+	occurrence := f.Post(t, pubtest.PostSpec{Brand: b, Accounts: []store.SocialAccount{acct}, Caption: "weekly", TargetStatus: "SCHEDULED", ScheduledAt: &copyAt})
+	var series uuid.UUID
+	if err := pool.QueryRow(ctx, `INSERT INTO post_series (workspace_id, brand_id, source_post_id, source_version_id, timezone, rule, created_by)
+		SELECT workspace_id, brand_id, id, current_version_id, 'UTC', '{}', $2 FROM posts WHERE id = $1 RETURNING id`, source.Post.ID, f.UserID).Scan(&series); err != nil {
+		t.Fatal(err)
+	}
+	f.Exec(t, "INSERT INTO post_occurrences (series_id, workspace_id, local_at, due_at, state, post_id) VALUES ($1, $2, '2027-01-08 10:00', $3, 'scheduled', $4)",
+		series, f.WorkspaceID, copyAt, occurrence.Post.ID)
+	for name, c := range map[string]struct {
+		post pubtest.Post
+		at   time.Time
+	}{"the source": {source, sourceAt}, "the copy": {occurrence, copyAt}} {
+		vs, err := svc.Validate(ctx, f.Q, target(c.post, 0), c.at)
+		if err != nil {
+			t.Fatal(err)
+		}
+		if codes := scheduling.Codes(vs); codes != "" {
+			t.Errorf("%s: violations %q, want none", name, codes)
+		}
 	}
 }
 

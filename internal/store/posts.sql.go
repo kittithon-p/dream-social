@@ -1337,6 +1337,8 @@ WHERE t.social_account_id = ANY($1::uuid[]) AND t.post_id <> $2
   AND NOT EXISTS (SELECT 1 FROM post_occurrences me JOIN post_series s ON s.id = me.series_id
     WHERE me.post_id = $2
       AND (s.source_post_id = t.post_id OR EXISTS (SELECT 1 FROM post_occurrences o WHERE o.series_id = s.id AND o.post_id = t.post_id)))
+  AND NOT EXISTS (SELECT 1 FROM post_series s JOIN post_occurrences o ON o.series_id = s.id
+    WHERE s.source_post_id = $2 AND o.post_id = t.post_id)
 `
 
 type RecentPublishedHashesParams struct {
