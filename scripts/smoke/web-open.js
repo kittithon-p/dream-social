@@ -7,6 +7,8 @@
 // desktop and a phone, in the light and the dark theme. Of a closed select only the chosen entry counts.
 // One thing is left out: in the month view of /calendar the posts appear only when the calendar library has measured
 // its cells (it places them by those sizes). The grid around them may not move.
+// A web font that arrives after the first frame changes widths by a pixel or two (the fonts use `swap`, and a routed
+// page has no cache): places are compared only while no font is being loaded, the text in every frame.
 // It only reads. OAUTH_API_URL (the API's own origin) additionally checks the consent page: it registers one client.
 // CHROME_PATH should stay unset: a full Chrome takes the keyboard focus on macOS.
 
@@ -35,8 +37,8 @@ const VIEWS = [
 // Runs in the page before anything else: notes every picture that a frame shows once the document has been read.
 function watch() {
   // A fraction of a pixel of difference in how a size is worked out is not a picture anyone can tell apart.
-  const same = (a, b) => b && a.text === b.text && a.places.length === b.places.length &&
-    a.places.every((place, i) => place.every((value, k) => (k ? Math.abs(value - b.places[i][k]) < 1 : value === b.places[i][k])));
+  const same = (a, b) => b && a.text === b.text && (!a.places || !b.places || (a.places.length === b.places.length &&
+    a.places.every((place, i) => place.every((value, k) => (k ? Math.abs(value - b.places[i][k]) < 1 : value === b.places[i][k])))));
   window.__pictures = [];
   window.__busy = null;
   const late = '@media (min-width: 768px) { main .ds-calendar [role="row"] [class*="ds-ev-"] { visibility: hidden !important } }';
@@ -57,8 +59,11 @@ function watch() {
         // Of a closed list only the chosen entry can be seen; which others it offers may differ with the width.
         let text = main.innerText;
         for (const list of main.querySelectorAll('select')) text = text.replace(list.innerText, list.selectedOptions[0]?.text ?? '');
-        const picture = { text, places };
-        if (!same(picture, window.__pictures.at(-1))) window.__pictures.push(picture);
+        // Asked for after the places were measured: measuring is what makes the browser start on a font.
+        const picture = { text, places: document.fonts.status === 'loading' ? null : places };
+        const last = window.__pictures.at(-1);
+        if (!same(picture, last)) window.__pictures.push(picture);
+        else if (!last.places) last.places = picture.places;
       }
     }
     requestAnimationFrame(read);
@@ -67,7 +72,7 @@ function watch() {
 }
 
 const difference = (a, b) => {
-  const lines = (picture) => picture.text.split('\n').concat(picture.places.map((place) => place.map((value) => (typeof value === 'number' ? Math.round(value) : value)).join(',')));
+  const lines = (picture) => picture.text.split('\n').concat((picture.places ?? []).map((place) => place.map((value) => (typeof value === 'number' ? Math.round(value) : value)).join(',')));
   const [before, after] = [lines(a), lines(b)];
   const gone = before.filter((line) => !after.includes(line)).slice(0, 4);
   const came = after.filter((line) => !before.includes(line)).slice(0, 4);
