@@ -18,7 +18,7 @@ func TestRunHistoryCanBeReadToItsEnd(t *testing.T) {
 	}
 	type page struct {
 		Data       []automation.RunDTO `json:"data"`
-		NextCursor *string `json:"next_cursor"`
+		NextCursor *string             `json:"next_cursor"`
 	}
 	get := func(query string) (p page) {
 		r := f.o.C.Do("GET", apitest.WS(f.o.WS, "/automations/"+a.ID.String()+"/runs")+query, nil).Expect(200)
