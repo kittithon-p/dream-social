@@ -28,6 +28,9 @@ export function format(template: string, values: MessageValues = {}, locale: App
 
 /** First day of the week for a language (0 = Sunday … 6 = Saturday). */
 export function firstDayOfWeek(locale: AppLocale): number {
+  // The engines disagree here, and the server draws the calendars the browser takes over: Node and Chromium start
+  // a week in China on Monday, WebKit on Sunday.
+  if (intlLocale(locale) === 'zh-Hans-CN') return 1
   const value = new Intl.Locale(intlLocale(locale)) as Intl.Locale & { getWeekInfo?: () => { firstDay: number }; weekInfo?: { firstDay: number } }
   const day = (value.getWeekInfo?.() ?? value.weekInfo)?.firstDay ?? 1
   return day % 7

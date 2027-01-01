@@ -43,7 +43,7 @@ export function PeriodsEditor({ value, onChange, timeZone, readOnly = false }: {
         <ul className="grid gap-1">
           {value.blackouts.map((b, index) => (
             <li key={index} className="flex items-center gap-2 text-sm">
-              <span className="flex-1">{describe(b)}</span>
+              <span className="flex-1" suppressHydrationWarning>{describe(b)}</span>
               {readOnly ? null : (
                 <IconButton label={t(copy.removeItem, { item: describe(b) })} icon={Trash2} destructive onClick={() => onChange({ ...value, blackouts: value.blackouts.filter((_, i) => i !== index) })} />
               )}
@@ -82,7 +82,7 @@ export function PeriodsEditor({ value, onChange, timeZone, readOnly = false }: {
         {value.holidays.length === 0 ? <p className="text-sm text-muted-foreground">{copy.noHolidays}</p> : null}
         <ul className="flex flex-wrap gap-2">
           {value.holidays.map((d) => (
-            <li key={d} className="flex items-center gap-1 rounded-md border border-border ps-3 text-sm">
+            <li key={d} className="flex items-center gap-1 rounded-md border border-border ps-3 text-sm" suppressHydrationWarning>
               {date(d)}
               {readOnly ? null : <IconButton label={t(copy.removeItem, { item: date(d) })} icon={Trash2} destructive onClick={() => onChange({ ...value, holidays: value.holidays.filter((x) => x !== d) })} />}
             </li>

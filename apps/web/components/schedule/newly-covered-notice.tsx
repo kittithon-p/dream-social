@@ -57,7 +57,7 @@ export function NewlyCoveredNotice({ workspaceId, brandId, covered, onClose }: {
                 {posts.map((post) => {
                   const account = accounts.data?.find((a) => a.id === post.social_account_id)?.display_name
                   return (
-                    <li key={`${post.post_id}-${post.social_account_id}-${post.scheduled_at}`}>
+                    <li key={`${post.post_id}-${post.social_account_id}-${post.scheduled_at}`} suppressHydrationWarning>
                       <Link href={`/posts/new?post=${encodeURIComponent(post.post_id)}`} className="underline underline-offset-4">
                         <bdi>{post.title || copy.untitled}</bdi>
                       </Link>

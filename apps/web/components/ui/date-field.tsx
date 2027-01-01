@@ -82,7 +82,7 @@ function DateBox({ id, value, onChange, required, timeZone, ref, ...aria }: Omit
             aria-invalid={problem ? true : aria['aria-invalid']}
             aria-describedby={problem ? field.attributes['aria-describedby'] : aria['aria-describedby']}
           >
-            <bdi className={cn('truncate', !value && 'text-muted-foreground')}>{value ? formatPlainDate(value, locale) : dict.dates.placeholder}</bdi>
+            <bdi className={cn('truncate', !value && 'text-muted-foreground')} suppressHydrationWarning>{value ? formatPlainDate(value, locale) : dict.dates.placeholder}</bdi>
             <CalendarDays className="size-4 shrink-0 text-muted-foreground" aria-hidden />
           </button>
         </PopoverTrigger>

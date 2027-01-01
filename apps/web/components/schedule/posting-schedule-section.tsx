@@ -87,7 +87,7 @@ function AffectedPosts({ data }: { data: PostingSchedule }) {
         <p>{dict.postingSchedule.affectedHint}</p>
         <ul className="mt-2 grid gap-1">
           {data.affected.posts.map((post) => (
-            <li key={`${post.post_id}-${post.social_account_id}`}>
+            <li key={`${post.post_id}-${post.social_account_id}`} suppressHydrationWarning>
               <Link href={`/posts/new?post=${encodeURIComponent(post.post_id)}`} className="underline underline-offset-4">
                 <bdi>{post.title || dict.postingSchedule.untitled}</bdi>
               </Link>{' '}
@@ -184,7 +184,7 @@ function Slots({ workspaceId, brandId, data, canManage }: PartProps) {
             return (
               <li key={slot.id} className="flex items-center gap-3 px-3 py-1.5 text-sm">
                 <span className="flex-1">
-                  <span className="font-medium">{label}</span>
+                  <span className="font-medium" suppressHydrationWarning>{label}</span>
                   <span className="text-muted-foreground">
                     {' · '}
                     <bdi>{slot.social_account_id ? accountName(slot.social_account_id) : copy.allAccounts}</bdi>

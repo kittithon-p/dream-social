@@ -32,7 +32,7 @@ export function NextSlotPreview({ workspaceId, postId, timeZone, accountNames }:
             <dt>
               <bdi>{accountNames.get(target.id) ?? dict.postingSchedule.oneAccount}</bdi>
             </dt>
-            <dd className="text-muted-foreground" aria-live="polite">
+            <dd className="text-muted-foreground" aria-live="polite" suppressHydrationWarning>
               {/* A failed request (a disconnected account, say) is not the same as a full schedule. */}
               {at ? formatDateTime(at, { locale, timeZone }) : query?.isPending ? dict.common.loading : query?.isError ? errorMessage(query.error, dict) : dict.postingSchedule.noFreeTime}
             </dd>

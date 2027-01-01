@@ -98,7 +98,7 @@ function Settings({ target }: { target: RenderedTarget }) {
       {settings.map(([name, value]) => (
         <div key={name} className="flex flex-wrap gap-x-1.5">
           <dt className="text-muted-foreground">{names.get(name) ?? <code dir="ltr">{name}</code>}:</dt>
-          <dd className="min-w-0 break-words" dir="auto">
+          <dd className="min-w-0 break-words" dir="auto" suppressHydrationWarning={name === 'scheduled_publish_time'}>
             {name === 'privacy_level' || name === 'visibility' ? (levels.get(value) ?? value) : name === 'scheduled_publish_time' ? formatDateTime(value, { locale, timeZone }) : switches.has(name) ? (value === 'true' ? dict.common.yes : dict.common.no) : value}
           </dd>
         </div>

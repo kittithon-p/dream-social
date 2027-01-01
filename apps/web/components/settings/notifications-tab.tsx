@@ -127,7 +127,7 @@ function Preferences({ saved }: { saved: NotificationPreferences }) {
           <Label htmlFor={`${id}-hour`}>{copy.hour}</Label>
           <NativeSelect id={`${id}-hour`} value={digest.hour} disabled={!digest.enabled || !saved.email_enabled} onChange={(event) => setDigest({ hour: Number(event.target.value) })}>
             {Array.from({ length: 24 }, (_, hour) => (
-              <NativeSelectOption key={hour} value={hour}>
+              <NativeSelectOption key={hour} value={hour} suppressHydrationWarning>
                 {hourName(hour)}
               </NativeSelectOption>
             ))}
