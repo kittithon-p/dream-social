@@ -32,6 +32,10 @@ func TestCheckFacts(t *testing.T) {
 		"unusual domain":              {"visit fake.app", []Issue{{IssueURL, "fake.app"}}},
 		"abbreviation":                {"bring documents, e.g. a card", nil},
 		"numbered list":               {"1. อ่านประกาศ\n2) สมัคร", nil},
+		"fullwidth digits, same":      {"รับ １２００ คน", nil},
+		"fullwidth digits, wrong":     {"รับ ３００ คน", []Issue{{IssueNumber, "300"}}},
+		"arabic digits, wrong":        {"رسوم ٣٠٠", []Issue{{IssueNumber, "300"}}},
+		"devanagari digits, wrong":    {"शुल्क ३००", []Issue{{IssueNumber, "300"}}},
 	} {
 		if got := CheckFacts(c.out, source); !reflect.DeepEqual(got, c.want) {
 			t.Errorf("%s: %+v, want %+v", name, got, c.want)

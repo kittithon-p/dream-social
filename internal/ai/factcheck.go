@@ -6,6 +6,7 @@ import (
 	"regexp"
 	"strconv"
 	"strings"
+	"unicode"
 )
 
 // Kinds of unsupported claims.
@@ -23,7 +24,24 @@ type Issue struct {
 	Text string `json:"text"`
 }
 
-var thaiDigits = strings.NewReplacer("๐", "0", "๑", "1", "๒", "2", "๓", "3", "๔", "4", "๕", "5", "๖", "6", "๗", "7", "๘", "8", "๙", "9")
+// asciiDigit writes a digit of any script (Thai, Arabic, Devanagari, fullwidth ...) as 0-9. The digits of a script are
+// ten code points in a row from its zero.
+func asciiDigit(r rune) rune {
+	if r < 0x80 || !unicode.IsDigit(r) {
+		return r
+	}
+	for _, t := range unicode.Nd.R16 {
+		if r >= rune(t.Lo) && r <= rune(t.Hi) {
+			return '0' + (r-rune(t.Lo))%10
+		}
+	}
+	for _, t := range unicode.Nd.R32 {
+		if r >= rune(t.Lo) && r <= rune(t.Hi) {
+			return '0' + (r-rune(t.Lo))%10
+		}
+	}
+	return r
+}
 
 // months maps every spelling to its number. Longer spellings come first in monthPattern.
 var months = map[string]int{}
@@ -124,7 +142,7 @@ func cut(s string, re *regexp.Regexp, found func(m []string) bool) string {
 
 func extract(text string) facts {
 	var f facts
-	s := thaiDigits.Replace(text)
+	s := strings.Map(asciiDigit, text)
 	s = cut(s, urlRe, func(m []string) bool {
 		f.urls = append(f.urls, claim[string]{normalizeURL(m[0]), m[0]})
 		return true
