@@ -126,7 +126,7 @@ describe('content response schemas', () => {
       targets: [],
     })
     expect(preview.issues[0]?.social_account_id).toBeNull()
-    expect(queueResponseSchema.parse({ items: null, pauses: null })).toEqual({ items: [], pauses: [] })
+    expect(queueResponseSchema.parse({ items: null, pauses: null })).toEqual({ items: [], pauses: [], has_more: false })
     const media = mediaAssetSchema.parse({ id: 'm', brand_id: 'b', kind: 'image', status: 'ready', created_at: ts, updated_at: ts, variants: { thumbnail: { key: 'k', width: 400, height: 300, url: '/x' } } })
     expect(media.variants.thumbnail?.width).toBe(400)
     expect(notificationsEnvelopeSchema.parse({ data: null, unread_count: 2 })).toEqual({ data: [], unread_count: 2 })

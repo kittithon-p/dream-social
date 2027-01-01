@@ -169,7 +169,7 @@ function QueueBoard() {
             />
           ) : (
             <div className="space-y-6">
-              <p className="text-sm text-muted-foreground">{t(dict.queuePage.upcoming, { count: queue.data.items.length })}</p>
+              <p className="text-sm text-muted-foreground">{t(queue.data.has_more ? dict.queuePage.upcomingMore : dict.queuePage.upcoming, { count: queue.data.items.length })}</p>
               {groups.map((group) => (
                 <AccountQueue key={group.accountId} items={group.items} onOpen={setOpenPost} selected={selected} onToggle={canCancel ? toggle : undefined} />
               ))}

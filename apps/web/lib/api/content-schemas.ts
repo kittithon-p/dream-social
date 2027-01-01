@@ -577,7 +577,7 @@ export const queuePauseSchema = z.object({
 })
 export type QueuePause = z.infer<typeof queuePauseSchema>
 
-export const queueResponseSchema = z.object({ items: list(queueItemSchema), pauses: list(queuePauseSchema) })
+export const queueResponseSchema = z.object({ items: list(queueItemSchema), pauses: list(queuePauseSchema), has_more: z.boolean().default(false) })
 export type QueueResponse = z.infer<typeof queueResponseSchema>
 
 const count = z.number().int().default(0)

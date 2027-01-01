@@ -84,7 +84,7 @@ export function PublishingWidgets() {
       </Widget>
       <Widget title={titles.scheduled} href="/queue">
         <Body allowed={readPosts} query={queue}>
-          {() => <Big>{t(copy.scheduledCount, { count: queue.data?.items.length ?? 0 })}</Big>}
+          {() => <Big>{t(queue.data?.has_more ? copy.scheduledCountMore : copy.scheduledCount, { count: queue.data?.items.length ?? 0 })}</Big>}
         </Body>
       </Widget>
       <Widget title={titles.failed} href="/failed">

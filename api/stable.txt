@@ -1119,6 +1119,7 @@ response GET /api/v1/workspaces/{workspaceID}/posts/{postID} 404 error.params ob
 response GET /api/v1/workspaces/{workspaceID}/posts/{postID} 404 request_id string
 response GET /api/v1/workspaces/{workspaceID}/queue 200
 response GET /api/v1/workspaces/{workspaceID}/queue 200 data object
+response GET /api/v1/workspaces/{workspaceID}/queue 200 data.has_more boolean
 response GET /api/v1/workspaces/{workspaceID}/queue 200 data.items array
 response GET /api/v1/workspaces/{workspaceID}/queue 200 data.items[] object
 response GET /api/v1/workspaces/{workspaceID}/queue 200 data.items[].account_name string

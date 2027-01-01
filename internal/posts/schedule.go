@@ -626,10 +626,13 @@ func (s *Service) handleQueue(w http.ResponseWriter, r *http.Request) error {
 		return err
 	}
 	q := s.q()
-	rows, err := q.ListQueueTargets(ctx, store.ListQueueTargetsParams{WorkspaceID: a.WorkspaceID, BrandIds: brands, RowLimit: int32(limit)}) //nolint:gosec // G115: ≤ 500
+	rows, err := q.ListQueueTargets(ctx, store.ListQueueTargetsParams{WorkspaceID: a.WorkspaceID, BrandIds: brands, RowLimit: int32(limit + 1)}) //nolint:gosec // G115: ≤ 501
 	if err != nil {
 		return err
 	}
+	// One row more than asked for tells whether the list was cut.
+	more := len(rows) > limit
+	rows = rows[:min(len(rows), limit)]
 	items := make([]QueueItem, 0, len(rows))
 	for _, x := range rows {
 		items = append(items, QueueItem{TargetID: x.ID, PostID: x.PostID, BrandID: x.BrandID, SocialAccountID: x.SocialAccountID, AccountName: x.AccountName, Provider: x.Provider,
@@ -649,7 +652,7 @@ func (s *Service) handleQueue(w http.ResponseWriter, r *http.Request) error {
 		}
 		pd = append(pd, toPauseDTO(p))
 	}
-	httpx.Data(w, http.StatusOK, map[string]any{"items": items, "pauses": pd})
+	httpx.Data(w, http.StatusOK, map[string]any{"items": items, "pauses": pd, "has_more": more})
 	return nil
 }
 
