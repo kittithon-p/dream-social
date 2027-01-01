@@ -2,7 +2,7 @@
 paths:
   /api/v1/workspaces/{workspaceID}/tcas/programs:
     parameters: [{$ref: '#/components/parameters/WorkspaceID'}]
-    get: {tags: [tcas], operationId: listTcasPrograms, x-permission: posts.read, parameters: [{name: brand_id, in: query, required: false, schema: {type: string}}, {name: status, in: query, required: false, schema: {type: string}}, {name: cursor, in: query, required: false, schema: {type: string}}], responses: {'200': {description: OK, content: {application/json: {schema: {type: object, properties: {data: {type: array, items: {$ref: '#/components/schemas/TcasProgram'}}}}}}}, '422': {$ref: '#/components/responses/ValidationFailed'}}}
+    get: {tags: [tcas], operationId: listTcasPrograms, x-permission: posts.read, parameters: [{name: brand_id, in: query, required: false, schema: {type: string}}, {name: status, in: query, required: false, schema: {type: string}}, {name: cursor, in: query, required: false, schema: {type: string}}], responses: {'200': {description: OK, content: {application/json: {schema: {type: object, properties: {data: {type: array, items: {$ref: '#/components/schemas/TcasProgram'}}, next_cursor: {type: [string, 'null'], format: uuid}}}}}}, '422': {$ref: '#/components/responses/ValidationFailed'}}}
   /api/v1/workspaces/{workspaceID}/tcas/programs/{programID}:
     parameters: [{$ref: '#/components/parameters/WorkspaceID'}, {name: programID, in: path, required: true, schema: {type: string, format: uuid}}]
     get: {tags: [tcas], operationId: getTcasProgram, x-permission: posts.read, responses: {'200': {description: OK, content: {application/json: {schema: {type: object, properties: {data: {$ref: '#/components/schemas/TcasProgram'}}}}}}, '404': {$ref: '#/components/responses/NotFound'}}}

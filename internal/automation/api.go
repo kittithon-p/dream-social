@@ -489,16 +489,23 @@ func (s *Service) handleRuns(w http.ResponseWriter, r *http.Request) error {
 		}
 		arg.CursorID = &id
 	}
+	limit := int(arg.RowLimit)
+	arg.RowLimit++ // one more tells whether there is a next page
 	rows, err := s.q().AutoListRuns(ctx, arg)
 	if err != nil {
 		return err
+	}
+	var next *uuid.UUID
+	if len(rows) > limit {
+		rows = rows[:limit]
+		next = &rows[limit-1].ID
 	}
 	out := []RunDTO{}
 	for _, x := range rows {
 		out = append(out, RunDTO{ID: x.ID, Trigger: x.TriggerEvent, Status: x.Status, Version: x.AutomationVersion, Output: x.Output, Error: x.Error,
 			StartedAt: x.StartedAt, FinishedAt: x.FinishedAt})
 	}
-	httpx.Data(w, http.StatusOK, out)
+	httpx.WriteJSON(w, http.StatusOK, map[string]any{"data": out, "next_cursor": next})
 	return nil
 }
 

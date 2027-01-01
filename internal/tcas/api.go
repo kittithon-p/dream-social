@@ -136,15 +136,22 @@ func (s *Service) handleList(w http.ResponseWriter, r *http.Request) error {
 	if err := v.Err(); err != nil {
 		return err
 	}
+	limit := int(arg.RowLimit)
+	arg.RowLimit++ // one more tells whether there is a next page
 	rows, err := s.q().TcasListPrograms(ctx, arg)
 	if err != nil {
 		return err
+	}
+	var next *uuid.UUID
+	if len(rows) > limit {
+		rows = rows[:limit]
+		next = &rows[limit-1].ID
 	}
 	out := []ProgramDTO{}
 	for _, p := range rows {
 		out = append(out, toDTO(p))
 	}
-	httpx.Data(w, http.StatusOK, out)
+	httpx.WriteJSON(w, http.StatusOK, map[string]any{"data": out, "next_cursor": next})
 	return nil
 }
 
