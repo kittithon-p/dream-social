@@ -1,5 +1,6 @@
 import type { Metadata } from 'next'
 
+import { PerWorkspace } from '@/components/app/per-workspace'
 import { navTitle } from '@/lib/server-locale'
 import { IntegrationsView } from '@/components/integrations/integrations-view'
 import { Prefetched } from '@/components/app/prefetched'
@@ -12,7 +13,9 @@ export function generateMetadata(): Promise<Metadata> {
 export default function Page() {
   return (
     <Prefetched queries={integrationsQueries}>
-      <IntegrationsView />
+      <PerWorkspace>
+        <IntegrationsView />
+      </PerWorkspace>
     </Prefetched>
   )
 }

@@ -1,5 +1,6 @@
 import type { Metadata } from 'next'
 
+import { PerWorkspace } from '@/components/app/per-workspace'
 import { navTitle } from '@/lib/server-locale'
 import { TeamView } from '@/components/team/team-view'
 import { Prefetched } from '@/components/app/prefetched'
@@ -13,7 +14,9 @@ export default async function Page({ searchParams }: { searchParams: Promise<Sea
   const search = await searchParams
   return (
     <Prefetched queries={(scope) => teamQueries(scope, search)}>
-      <TeamView />
+      <PerWorkspace>
+        <TeamView />
+      </PerWorkspace>
     </Prefetched>
   )
 }

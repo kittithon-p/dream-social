@@ -1,5 +1,6 @@
 import type { Metadata } from 'next'
 
+import { PerWorkspace } from '@/components/app/per-workspace'
 import { AiView } from '@/components/ai/ai-view'
 import { navTitle } from '@/lib/server-locale'
 import { Prefetched } from '@/components/app/prefetched'
@@ -12,7 +13,9 @@ export function generateMetadata(): Promise<Metadata> {
 export default function Page() {
   return (
     <Prefetched queries={aiQueries}>
-      <AiView />
+      <PerWorkspace>
+        <AiView />
+      </PerWorkspace>
     </Prefetched>
   )
 }

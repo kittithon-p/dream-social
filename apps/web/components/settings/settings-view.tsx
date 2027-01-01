@@ -25,7 +25,7 @@ export function SettingsView() {
   const { dict } = useI18n()
   const router = useRouter()
   const requested = useSearchParams().get('tab')
-  const { user, workspaceQuery } = useApp()
+  const { user, workspaceId, workspaceQuery } = useApp()
   // Plans show only where the server has them switched on (it answers 404 otherwise).
   const plans = usePlan().data?.enabled === true
   const operator = useOperatorPlans(user.is_super_admin && workspaceQuery.data?.plans_enabled === true).data !== undefined
@@ -56,10 +56,11 @@ export function SettingsView() {
           </PasswordsOffScreen>
         </TabsContent>
         <TabsContent {...kept('notifications')}>
-          <NotificationsTab />
+          {/* What is typed about a workspace goes with it; what is about the person stays. */}
+          <NotificationsTab key={workspaceId} />
         </TabsContent>
         <TabsContent {...kept('workspace')}>
-          <WorkspaceTab />
+          <WorkspaceTab key={workspaceId} />
         </TabsContent>
         {user.is_super_admin ? (
           <TabsContent value="setup" className="mt-6">
