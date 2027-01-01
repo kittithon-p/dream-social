@@ -1,8 +1,6 @@
 import type { Metadata } from 'next'
-import { Suspense } from 'react'
 
 import { navTitle } from '@/lib/server-locale'
-import { LoadingState } from '@/components/common/states'
 import { TeamView } from '@/components/team/team-view'
 import { Prefetched } from '@/components/app/prefetched'
 import { teamQueries, type Search } from '@/lib/server/pages'
@@ -15,9 +13,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Sea
   const search = await searchParams
   return (
     <Prefetched queries={(scope) => teamQueries(scope, search)}>
-      <Suspense fallback={<LoadingState />}>
-        <TeamView />
-      </Suspense>
+      <TeamView />
     </Prefetched>
   )
 }

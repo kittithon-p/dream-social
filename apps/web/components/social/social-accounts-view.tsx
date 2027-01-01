@@ -59,7 +59,8 @@ function SocialAccounts() {
     <div className="space-y-8">
       <PageHeader title={dict.socialAccounts.title} description={dict.socialAccounts.subtitle} />
       <GettingStarted current="account" />
-      {accounts.isPending ? (
+      {/* The capabilities too: they say what each account can do. */}
+      {accounts.isPending || capabilities.isPending ? (
         <LoadingState rows={3} />
       ) : unreadable(accounts) ? (
         <ErrorState error={accounts.error} onRetry={() => void accounts.refetch()} />

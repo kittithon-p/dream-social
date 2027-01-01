@@ -18,3 +18,8 @@ export async function SignedInPrefetched({ queries, children }: { queries: Prefe
   const state = me ? await prefetch(requestClient(), queries) : undefined
   return <HydrationBoundary state={state}>{children}</HydrationBoundary>
 }
+
+/** For a page without a session: only what anyone may read. */
+export async function PublicPrefetched({ queries, children }: { queries: PrefetchQuery[]; children: React.ReactNode }) {
+  return <HydrationBoundary state={await prefetch(requestClient(), queries)}>{children}</HydrationBoundary>
+}

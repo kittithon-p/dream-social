@@ -14,7 +14,7 @@ import { useCalendar } from '@/lib/api/content-hooks'
 import { useAuditLogs, useMembers } from '@/lib/api/hooks'
 import { unreadable } from '@/lib/api/query-state'
 import { formatDateTime, monthGrid, weekdayHeads } from '@/lib/datetime'
-import { firstDayOfWeek } from '@/lib/i18n'
+import { firstDayOfWeek, intlLocale } from '@/lib/i18n'
 import { dayOfMonth, liveItems, monthRange } from '@/lib/pages/dashboard'
 import { cn } from '@/lib/utils'
 
@@ -79,7 +79,9 @@ function StatTile({ label, children, footer }: { label: string; children: React.
 }
 
 function BigNumber({ value }: { value: number }) {
-  return <p className="tabular text-3xl font-semibold tracking-tight">{value.toLocaleString()}</p>
+  // The language of the app, not of the machine: the server and the browser write the same digits.
+  const { locale } = useI18n()
+  return <p className="tabular text-3xl font-semibold tracking-tight">{value.toLocaleString(intlLocale(locale))}</p>
 }
 
 function OverviewStats() {

@@ -1,5 +1,4 @@
 import type { Metadata } from 'next'
-import { Suspense } from 'react'
 
 import { LanguageSwitch } from '@/components/common/language-switch'
 import { ConsentView } from '@/components/oauth/consent-view'
@@ -23,9 +22,7 @@ export default async function Page({ searchParams }: { searchParams: Promise<Sea
       </div>
       <div className="rounded-lg border border-border bg-card p-6">
         <SignedInPrefetched queries={[consentQuery(params)]}>
-          <Suspense>
-            <ConsentView />
-          </Suspense>
+          <ConsentView />
         </SignedInPrefetched>
       </div>
     </main>

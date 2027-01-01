@@ -1,0 +1,138 @@
+// Browser check that every page opens complete, against a RUNNING stack (web + api). Never point it at production.
+// Usage: cd <dir with playwright installed> && BASE_URL=http://127.0.0.1:3000 E2E_PASSWORD=... node scripts/smoke/web-open.js
+// Every read the browser's code asks the API for is held back (pictures are not), so what a page shows can only have
+// come with the page itself.
+// A page fails when a spinner, a grey block or a loading state is drawn, when its picture (text and places of
+// elements) changes after the document was read, or when the console reports an error.
+// It only reads. OAUTH_API_URL (the API's own origin) additionally checks the consent page: it registers one client.
+// CHROME_PATH should stay unset: a full Chrome takes the keyboard focus on macOS.
+
+const { chromium } = require('playwright');
+const BASE = process.env.BASE_URL || 'http://127.0.0.1:3000';
+const EMAIL = process.env.E2E_EMAIL || 'owner@example.com';
+const PASSWORD = process.env.E2E_PASSWORD;
+const ONLY = process.env.ONLY ? new RegExp(process.env.ONLY) : null;
+if (!PASSWORD) { console.error('E2E_PASSWORD is required'); process.exit(2); }
+
+const PAGES = [
+  '/dashboard', '/calendar', '/posts/new', '/posts/:post', '/drafts', '/approvals', '/queue', '/published', '/failed',
+  '/campaigns', '/media', '/automation', '/automation?tab=webhooks', '/analytics', '/ai', '/activity', '/brands',
+  '/brands/new', '/brands/:brand', '/social-accounts', '/team', '/team?tab=invitations', '/team?tab=roles', '/api-mcp',
+  '/integrations', '/notifications', '/settings', '/settings?tab=security', '/settings?tab=notifications',
+  '/settings?tab=workspace', '/settings?tab=plan', '/settings?tab=setup', '/settings?tab=operator',
+];
+const VIEWS = [
+  { name: 'desktop, all brands', viewport: { width: 1366, height: 900 } },
+  { name: 'desktop, one brand, folded menu', viewport: { width: 1366, height: 900 }, brand: true, folded: true },
+  { name: 'phone, one brand', viewport: { width: 390, height: 844 }, brand: true },
+];
+
+// Runs in the page before anything else: notes every picture that a frame shows once the document has been read.
+function watch() {
+  window.__pictures = [];
+  window.__busy = null;
+  const read = () => {
+    const main = document.querySelector('main');
+    if (main) {
+      const busy = main.parentElement.querySelector('[aria-busy="true"], .animate-spin, .animate-pulse');
+      if (busy && !window.__busy) window.__busy = busy.outerHTML.slice(0, 200);
+      if (document.readyState !== 'loading') {
+        // Without what cannot be seen: the hidden form field behind a switch gets its size only in the browser.
+        const seen = [...main.querySelectorAll('h1,h2,h3,p,li,tr,button,a,input,select,textarea,img,svg')].filter((e) => getComputedStyle(e).opacity !== '0');
+        const places = seen.map((e) => {
+          const r = e.getBoundingClientRect();
+          return [e.tagName, Math.round(r.x), Math.round(r.y), Math.round(r.width), Math.round(r.height)].join(',');
+        });
+        const picture = main.innerText + '\n' + places.join('\n');
+        if (picture !== window.__pictures.at(-1)) window.__pictures.push(picture);
+      }
+    }
+    requestAnimationFrame(read);
+  };
+  requestAnimationFrame(read);
+}
+
+const difference = (a, b) => {
+  const [before, after] = [a.split('\n'), b.split('\n')];
+  const gone = before.filter((line) => !after.includes(line)).slice(0, 4);
+  const came = after.filter((line) => !before.includes(line)).slice(0, 4);
+  return `gone ${JSON.stringify(gone)} came ${JSON.stringify(came)}`;
+};
+
+async function open(context, path) {
+  const page = await context.newPage();
+  const errors = [], held = [];
+  page.on('pageerror', (e) => errors.push('pageerror ' + e.message));
+  page.on('console', (m) => { if (m.type() === 'error') errors.push('console ' + m.text()); });
+  await page.route(/\/(api|\.well-known)\//, (route) => {
+    const request = route.request();
+    if (request.method() !== 'GET' || !['fetch', 'xhr', 'eventsource'].includes(request.resourceType())) return route.continue();
+    held.push(new URL(route.request().url()).pathname);
+  });
+  await page.goto(BASE + path, { waitUntil: 'load' });
+  // The frame is inert until it has been taken over by the browser.
+  await page.waitForFunction(() => !document.querySelector('[inert]'), null, { timeout: 15000 }).catch(() => errors.push('never became usable'));
+  await page.waitForTimeout(1200);
+  const seen = await page.evaluate(() => ({ pictures: window.__pictures, busy: window.__busy, url: location.pathname + location.search }));
+  await page.unrouteAll({ behavior: 'ignoreErrors' });
+  await page.close();
+  const problems = [...errors];
+  if (seen.busy) problems.push('loading state drawn: ' + seen.busy);
+  if (!seen.pictures.length) problems.push('nothing drawn');
+  if (seen.pictures.length > 1) problems.push(`${seen.pictures.length} pictures: ${difference(seen.pictures[0], seen.pictures.at(-1))}`);
+  if (seen.url.startsWith('/login')) problems.push('sent to sign-in');
+  return { problems, held };
+}
+
+(async () => {
+  const browser = await chromium.launch(process.env.CHROME_PATH ? { executablePath: process.env.CHROME_PATH } : {});
+  const signIn = await browser.newContext();
+  const page = await signIn.newPage();
+  await page.goto(BASE + '/login');
+  await page.locator('input[type=email]').fill(EMAIL);
+  await page.locator('input[type=password]').fill(PASSWORD);
+  await Promise.all([page.waitForURL((url) => !url.pathname.startsWith('/login'), { timeout: 15000 }), page.locator('button[type=submit]').click()]);
+  const ids = await page.evaluate(async () => {
+    const get = async (path) => (await (await fetch('/api/v1' + path)).json()).data || [];
+    const ws = (await get('/me')).workspaces[0].id;
+    const brand = (await get(`/workspaces/${ws}/brands`)).find((b) => b.status === 'active');
+    const post = (await get(`/workspaces/${ws}/posts?limit=1${brand ? '&brand_id=' + brand.id : ''}`))[0];
+    return { ws, brand: brand && brand.id, post: post && post.id };
+  });
+  const state = await signIn.storageState();
+  await signIn.close();
+  const paths = PAGES.filter((path) => (ids.brand || !path.includes(':brand')) && (ids.post || !path.includes(':post')))
+    .map((path) => path.replace(':brand', ids.brand).replace(':post', ids.post));
+  if (process.env.OAUTH_API_URL) {
+    const redirect = 'http://127.0.0.1:9/callback';
+    const client = await (await fetch(process.env.OAUTH_API_URL + '/oauth/register', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ client_name: 'web-open check', redirect_uris: [redirect], token_endpoint_auth_method: 'none' }),
+    })).json();
+    if (client.client_id) paths.push('/oauth/consent?' + new URLSearchParams({ client_id: client.client_id, redirect_uri: redirect, response_type: 'code', code_challenge: 'a'.repeat(43), code_challenge_method: 'S256', scope: 'social:read social:draft', state: 'x' }));
+    else console.log('consent page skipped: ' + JSON.stringify(client));
+  }
+  let failed = 0;
+  for (const view of VIEWS) {
+    const context = await browser.newContext({ viewport: view.viewport, storageState: state });
+    await context.addInitScript(watch);
+    const choice = (name, value) => ({ name, value, url: BASE });
+    const cookies = [];
+    if (view.brand && ids.brand) cookies.push(choice('ds_workspace', `${ids.ws}:${ids.brand}`));
+    if (view.folded) cookies.push(choice('ds_sidebar', '1'));
+    if (cookies.length) await context.addCookies(cookies);
+    console.log(`\n== ${view.name}`);
+    for (const path of paths) {
+      if (ONLY && !ONLY.test(path)) continue;
+      const { problems, held } = await open(context, path);
+      if (problems.length) failed += 1;
+      console.log(`${problems.length ? 'FAIL' : 'ok  '} ${path.split('?client_id')[0]}${held.length ? '  (held back: ' + [...new Set(held)].join(' ').replaceAll(ids.ws, ':ws') + ')' : ''}`);
+      for (const problem of problems) console.log('       ' + problem.slice(0, 600));
+    }
+    await context.close();
+  }
+  await browser.close();
+  console.log(failed ? `\n${failed} page opens failed` : '\nevery page opened complete');
+  process.exit(failed ? 1 : 0);
+})().catch((error) => { console.error(error); process.exit(1); });

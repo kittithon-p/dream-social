@@ -1,8 +1,8 @@
 import type { Metadata } from 'next'
-import { Suspense } from 'react'
+import { PublicPrefetched } from '@/components/app/prefetched'
+import { authConfigQuery } from '@/lib/api/queries'
 
 import { LoginForm } from '@/components/auth/login-form'
-import { AuthFallback } from '@/components/auth/auth-fallback'
 import { pageTitle } from '@/lib/server-locale'
 
 export function generateMetadata(): Promise<Metadata> {
@@ -11,8 +11,8 @@ export function generateMetadata(): Promise<Metadata> {
 
 export default function Page() {
   return (
-    <Suspense fallback={<AuthFallback />}>
+    <PublicPrefetched queries={[authConfigQuery()]}>
       <LoginForm />
-    </Suspense>
+    </PublicPrefetched>
   )
 }

@@ -63,7 +63,7 @@ export const param = (search: Search, name: string): string | undefined => [sear
 
 const when = (allowed: boolean, ...queries: PrefetchQuery[]): PrefetchQuery[] => (allowed ? queries : [])
 
-/** The "getting started" steps, shown on the dashboard and on an empty composer. */
+/** The "getting started" steps, shown above several pages while the workspace is being set up. */
 function gettingStarted({ can, workspaceId, hasActiveBrand }: Scope): PrefetchQuery[] {
   if (!(can('brands.read') && can('social_accounts.read') && can('posts.read'))) return []
   return [
@@ -138,10 +138,14 @@ export async function postPageQueries({ client, can, workspaceId }: Scope, postI
   return [post, postPreviewQuery(workspaceId, detail.post.id, detail.version.id), postApprovalsQuery(workspaceId, postId), postSeriesQuery(workspaceId, postId)]
 }
 
-export async function calendarQueries({ can, workspaceId, brandId, timeZone, now }: Scope): Promise<PrefetchQuery[]> {
+export async function calendarQueries(scope: Scope): Promise<PrefetchQuery[]> {
+  const { can, workspaceId, brandId, timeZone, now } = scope
   // The server cannot know how wide the screen is: the month of a wide one is asked for.
   const range = calendarFirstRange(now, timeZone, firstDayOfWeek(await requestLocale()), 'dayGridMonth')
-  return when(can('posts.read'), calendarQuery(workspaceId, { ...range, brand_id: brandId, timezone: timeZone }), campaignsQuery(workspaceId, brandId))
+  return [
+    ...when(can('posts.read'), calendarQuery(workspaceId, { ...range, brand_id: brandId, timezone: timeZone }), campaignsQuery(workspaceId, brandId)),
+    ...gettingStarted(scope),
+  ]
 }
 
 export function queueQueries({ can, workspaceId, brandId }: Scope): PrefetchQuery[] {
@@ -183,12 +187,14 @@ export function notificationsPageQueries({ workspaceId, brandId }: Scope): Prefe
   return [noticesPageQuery(workspaceId, { unread: false, kind: '', brand_id: brandId })]
 }
 
-export function socialAccountsQueries({ can, workspaceId, brandId }: Scope): PrefetchQuery[] {
+export function socialAccountsQueries(scope: Scope): PrefetchQuery[] {
+  const { can, workspaceId, brandId } = scope
   return when(
     can('social_accounts.read'),
     socialAccountsQuery(workspaceId, brandId),
     capabilitiesQuery(workspaceId),
     ...when(can('social_accounts.manage'), platformAppsQuery(workspaceId, 'workspace')),
+    ...gettingStarted(scope),
   )
 }
 

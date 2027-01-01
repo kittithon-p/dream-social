@@ -69,7 +69,8 @@ export function MembersPanel() {
   // A caller may only assign roles whose permissions they hold themselves (backend: role_escalation).
   const assignableRoles: Role[] = (roles.data ?? []).filter((role) => hasAllPermissions(access, role.permissions))
 
-  if (members.isPending) return <LoadingState rows={4} />
+  // The roles too: a row says which one its member has, and offers the others.
+  if (members.isPending || (canManage && roles.isPending)) return <LoadingState rows={4} />
   if (unreadable(members)) return <ErrorState error={members.error} onRetry={() => void members.refetch()} />
   if (members.data.length === 0) return <EmptyState icon={UsersIcon} title={dict.team.members.empty} />
 

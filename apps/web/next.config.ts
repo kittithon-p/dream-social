@@ -23,7 +23,11 @@ const nextConfig: NextConfig = {
     return [{ source: '/automations', destination: '/automation', permanent: false }]
   },
   async rewrites() {
-    return [{ source: '/api/:path*', destination: `${apiOrigin}/api/:path*` }]
+    // The discovery document of the MCP server too, which the proxy in front sends to the API as well.
+    return [
+      { source: '/api/:path*', destination: `${apiOrigin}/api/:path*` },
+      { source: '/.well-known/oauth-protected-resource/:path*', destination: `${apiOrigin}/.well-known/oauth-protected-resource/:path*` },
+    ]
   },
   async headers() {
     return [{ source: '/:path*', headers: securityHeaders }]
