@@ -6,6 +6,7 @@ import { useState } from 'react'
 import { toast } from 'sonner'
 
 import { Glyph } from '@/components/common/glyph'
+import { WaitingText } from '@/components/common/waiting'
 import { fileIcon, statusIcon } from '@/lib/icons/map'
 import { useApp } from '@/components/app/app-context'
 import { ConfirmDialog } from '@/components/common/confirm-dialog'
@@ -109,7 +110,7 @@ function Library({ brandId }: { brandId: string }) {
         )}
         {media.hasNextPage ? (
           <Button type="button" variant="outline" disabled={media.isFetchingNextPage} onClick={() => void media.fetchNextPage()}>
-            {media.isFetchingNextPage ? dict.common.loadingMore : dict.common.loadMore}
+            <WaitingText pending={media.isFetchingNextPage} label={dict.common.loadingMore}>{dict.common.loadMore}</WaitingText>
           </Button>
         ) : null}
       </div>

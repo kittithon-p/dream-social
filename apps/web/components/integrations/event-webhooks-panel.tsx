@@ -13,6 +13,7 @@ import { IconButton } from '@/components/common/icon-button'
 import { RefreshFailed } from '@/components/common/refresh-failed'
 import { EmptyState, ErrorState, LoadingState } from '@/components/common/states'
 import { Time } from '@/components/common/time'
+import { WaitingText } from '@/components/common/waiting'
 import { ToneBadge } from '@/components/posts/status-badge'
 import { useI18n } from '@/components/providers/i18n-provider'
 import { AlertDialog, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog'
@@ -313,7 +314,7 @@ function Deliveries({ hook }: { hook: EventWebhook }) {
       )}
       {query.hasNextPage ? (
         <Button type="button" variant="outline" size="sm" disabled={query.isFetchingNextPage} onClick={() => void query.fetchNextPage()}>
-          {query.isFetchingNextPage ? dict.common.loading : dict.common.loadMore}
+          <WaitingText pending={query.isFetchingNextPage} label={dict.common.loading}>{dict.common.loadMore}</WaitingText>
         </Button>
       ) : null}
     </div>

@@ -1,7 +1,7 @@
 'use client'
 
 import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { ExternalLink, Loader2, Newspaper as NewspaperIcon, Plus } from 'lucide-react'
+import { ExternalLink, Newspaper as NewspaperIcon, Plus } from 'lucide-react'
 import { useRouter } from 'next/navigation'
 import { useState } from 'react'
 import { toast } from 'sonner'
@@ -10,6 +10,7 @@ import { useApp } from '@/components/app/app-context'
 import { Field, FormError } from '@/components/common/field'
 import { EmptyState, ErrorState, LoadingState } from '@/components/common/states'
 import { Time } from '@/components/common/time'
+import { Waiting, WaitingText } from '@/components/common/waiting'
 import { ToneBadge } from '@/components/posts/status-badge'
 import { useI18n } from '@/components/providers/i18n-provider'
 import { Button, buttonVariants } from '@/components/ui/button'
@@ -87,7 +88,7 @@ export function ArticlesPanel() {
       )}
       {query.hasNextPage ? (
         <Button type="button" variant="outline" disabled={query.isFetchingNextPage} onClick={() => void query.fetchNextPage()}>
-          {query.isFetchingNextPage ? dict.common.loadingMore : dict.common.loadMore}
+          <WaitingText pending={query.isFetchingNextPage} label={dict.common.loadingMore}>{dict.common.loadMore}</WaitingText>
         </Button>
       ) : null}
       <Dialog open={importing} onOpenChange={setImporting}>
@@ -150,8 +151,7 @@ function ImportForm({ onDone }: { onDone: () => void }) {
         {(control) => <Input {...control} type="url" placeholder="https://example.com/news/article" value={url} onChange={(event) => setUrl(event.target.value)} />}
       </Field>
       <Button type="submit" disabled={run.isPending} aria-busy={run.isPending} className="justify-self-end">
-        {run.isPending ? <Loader2 className="animate-spin" aria-hidden /> : null}
-        {copy.importAction}
+        <Waiting pending={run.isPending}>{copy.importAction}</Waiting>
       </Button>
     </form>
   )

@@ -2,13 +2,13 @@
 
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { Loader2 } from 'lucide-react'
 import { useState } from 'react'
 import { Controller, useForm } from 'react-hook-form'
 import { toast } from 'sonner'
 
 import { Field, FormError } from '@/components/common/field'
 import { TimezoneSelect } from '@/components/common/timezone-select'
+import { Waiting } from '@/components/common/waiting'
 import { useI18n } from '@/components/providers/i18n-provider'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
@@ -97,8 +97,7 @@ export function CreateWorkspaceForm({ onCreated, inDialog = true }: { onCreated:
       </Field>
       <DialogFooter>
         <Button type="submit" disabled={mutation.isPending} aria-busy={mutation.isPending}>
-          {mutation.isPending ? <Loader2 className="animate-spin" aria-hidden /> : null}
-          {mutation.isPending ? dict.common.creating : dict.common.create}
+          <Waiting pending={mutation.isPending} label={dict.common.creating}>{dict.common.create}</Waiting>
         </Button>
       </DialogFooter>
     </form>

@@ -1,6 +1,6 @@
 'use client'
 
-import { ChevronDown, Filter, History as HistoryIcon, Loader2, X } from 'lucide-react'
+import { ChevronDown, Filter, History as HistoryIcon, X } from 'lucide-react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { useState } from 'react'
 
@@ -8,6 +8,7 @@ import { useApp } from '@/components/app/app-context'
 import { PageHeader } from '@/components/common/page-header'
 import { EmptyState, ErrorState, ForbiddenState, LoadingState } from '@/components/common/states'
 import { Time } from '@/components/common/time'
+import { Waiting } from '@/components/common/waiting'
 import { actorLabel } from '@/components/dashboard/activity-row'
 import { useI18n } from '@/components/providers/i18n-provider'
 import { Badge } from '@/components/ui/badge'
@@ -150,8 +151,7 @@ export function ActivityView() {
           <div className="flex flex-col items-center gap-2" aria-live="polite">
             {logs.hasNextPage ? (
               <Button type="button" variant="outline" onClick={() => void logs.fetchNextPage()} disabled={logs.isFetchingNextPage} aria-busy={logs.isFetchingNextPage}>
-                {logs.isFetchingNextPage ? <Loader2 className="animate-spin" aria-hidden /> : null}
-                {logs.isFetchingNextPage ? dict.common.loadingMore : dict.common.loadMore}
+                <Waiting pending={logs.isFetchingNextPage} label={dict.common.loadingMore}>{dict.common.loadMore}</Waiting>
               </Button>
             ) : (
               <p className="text-xs text-muted-foreground">{dict.common.endOfList}</p>

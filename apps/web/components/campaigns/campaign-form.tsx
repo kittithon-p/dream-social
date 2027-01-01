@@ -2,13 +2,13 @@
 
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { Loader2 } from 'lucide-react'
 import { useMemo, useState } from 'react'
 import { Controller, useForm, useWatch } from 'react-hook-form'
 import { toast } from 'sonner'
 
 import { useApp } from '@/components/app/app-context'
 import { Field, FormError } from '@/components/common/field'
+import { Waiting } from '@/components/common/waiting'
 import { useI18n } from '@/components/providers/i18n-provider'
 import { Button } from '@/components/ui/button'
 import { DateField } from '@/components/ui/date-field'
@@ -125,8 +125,7 @@ export function CampaignForm({ campaign, onDone }: { campaign: Campaign | null; 
         {(control) => <Input className="font-mono" {...control} {...register('utm_campaign')} />}
       </Field>
       <Button type="submit" disabled={save.isPending} aria-busy={save.isPending} className="justify-self-end">
-        {save.isPending ? <Loader2 className="animate-spin" aria-hidden /> : null}
-        {dict.common.save}
+        <Waiting pending={save.isPending}>{dict.common.save}</Waiting>
       </Button>
     </form>
   )

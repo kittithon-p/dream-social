@@ -1,11 +1,12 @@
 'use client'
 
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { Loader2, MoreHorizontal, ShieldCheck, ShieldOff, Tags, UserMinus, UserRoundCheck, UserRoundX, Users as UsersIcon } from 'lucide-react'
+import { MoreHorizontal, ShieldCheck, ShieldOff, Tags, UserMinus, UserRoundCheck, UserRoundX, Users as UsersIcon } from 'lucide-react'
 import { useState } from 'react'
 import { toast } from 'sonner'
 
 import { RoleLabel } from './role-label'
+import { SlowSpinner, Waiting } from '@/components/common/waiting'
 import { roleName } from '@/lib/pages/roles'
 import { useApp } from '@/components/app/app-context'
 import { ConfirmDialog } from '@/components/common/confirm-dialog'
@@ -130,7 +131,7 @@ export function MembersPanel() {
                             </NativeSelectOption>
                           ))}
                         </NativeSelect>
-                        {rowPending ? <Loader2 className="size-4 animate-spin text-muted-foreground" aria-label={dict.common.saving} /> : null}
+                        <SlowSpinner pending={rowPending} label={dict.common.saving} className="size-4 text-muted-foreground" />
                       </div>
                     ) : (
                       <span><RoleLabel roleKey={member.role_key} name={roleName({ key: member.role_key, name: member.role_name }, dict.roleNames)} /></span>
@@ -261,8 +262,7 @@ function MemberBrandsForm({ member, pending, onSubmit }: { member: Member; pendi
       />
       <DialogFooter>
         <Button type="submit" disabled={pending} aria-busy={pending}>
-          {pending ? <Loader2 className="animate-spin" aria-hidden /> : null}
-          {pending ? dict.common.saving : dict.common.save}
+          <Waiting pending={pending} label={dict.common.saving}>{dict.common.save}</Waiting>
         </Button>
       </DialogFooter>
     </form>

@@ -1,13 +1,14 @@
 'use client'
 
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { Loader2, Pencil, Plus, Save, Trash2, X } from 'lucide-react'
+import { Pencil, Plus, Save, Trash2, X } from 'lucide-react'
 import { useId, useState } from 'react'
 import { toast } from 'sonner'
 
 import { ConfirmDialog } from '@/components/common/confirm-dialog'
 import { IconButton } from '@/components/common/icon-button'
 import { ErrorState, LoadingState } from '@/components/common/states'
+import { Waiting } from '@/components/common/waiting'
 import { useI18n } from '@/components/providers/i18n-provider'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -136,8 +137,7 @@ function SetForm({ workspaceId, brandId, set, onDone, onCancel }: { workspaceId:
       </div>
       <div className="flex gap-2">
         <Button type="submit" size="sm" disabled={save.isPending || !name.trim() || tags.length === 0}>
-          {save.isPending ? <Loader2 className="animate-spin" aria-hidden /> : <Save aria-hidden />}
-          {dict.common.save}
+          <Waiting pending={save.isPending} icon={<Save aria-hidden />}>{dict.common.save}</Waiting>
         </Button>
         <Button type="button" variant="outline" size="sm" onClick={onCancel}>
           <X aria-hidden />

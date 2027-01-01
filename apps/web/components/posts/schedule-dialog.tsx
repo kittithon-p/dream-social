@@ -1,12 +1,13 @@
 'use client'
 
 import { useMutation, useQuery } from '@tanstack/react-query'
-import { Loader2, X } from 'lucide-react'
+import { X } from 'lucide-react'
 import { useId, useState } from 'react'
 import { toast } from 'sonner'
 
 import { useApp, useViewerTimeZone } from '@/components/app/app-context'
 import { FormError } from '@/components/common/field'
+import { Waiting } from '@/components/common/waiting'
 import { useI18n } from '@/components/providers/i18n-provider'
 import { NextSlotPreview } from '@/components/schedule/next-slot-preview'
 import { Button } from '@/components/ui/button'
@@ -196,8 +197,7 @@ function ScheduleForm({ postId, versionId, notice, read, targets, accountNames, 
           {dict.common.cancel}
         </Button>
         <Button type="submit" disabled={mutation.isPending || notReady} aria-busy={mutation.isPending}>
-          {mutation.isPending ? <Loader2 className="animate-spin" aria-hidden /> : null}
-          {mutation.isPending ? dict.scheduleDialog.confirming : dict.scheduleDialog.confirm}
+          <Waiting pending={mutation.isPending} label={dict.scheduleDialog.confirming}>{dict.scheduleDialog.confirm}</Waiting>
         </Button>
       </DialogFooter>
     </form>

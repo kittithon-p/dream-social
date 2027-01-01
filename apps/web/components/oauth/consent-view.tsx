@@ -1,10 +1,11 @@
 'use client'
 
 import { useMutation, useQuery } from '@tanstack/react-query'
-import { Loader2, ShieldAlert } from 'lucide-react'
+import { ShieldAlert } from 'lucide-react'
 import { useSearchParams } from 'next/navigation'
 import { useEffect, useMemo, useState } from 'react'
 
+import { Waiting } from '@/components/common/waiting'
 import { roleName } from '@/lib/pages/roles'
 import { Field, FormError } from '@/components/common/field'
 import { ErrorState, LoadingState } from '@/components/common/states'
@@ -171,8 +172,7 @@ function Grant({ workspace, busy, onDecide }: { workspace: ConsentWorkspace; bus
           {copy.deny}
         </Button>
         <Button type="submit" disabled={busy || needBrand || needScope}>
-          {busy ? <Loader2 className="animate-spin" aria-hidden /> : null}
-          {copy.allow}
+          <Waiting pending={busy}>{copy.allow}</Waiting>
         </Button>
       </div>
     </form>

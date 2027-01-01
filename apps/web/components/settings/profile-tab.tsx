@@ -2,7 +2,7 @@
 
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { BadgeCheck, CircleAlert, Loader2 } from 'lucide-react'
+import { BadgeCheck, CircleAlert } from 'lucide-react'
 import { useState } from 'react'
 import { Controller, useForm } from 'react-hook-form'
 import { toast } from 'sonner'
@@ -13,6 +13,7 @@ import { LanguagePicker } from '@/components/common/language-picker'
 import { Field, FormError } from '@/components/common/field'
 import { TimeIn } from '@/components/common/time'
 import { TimezoneSelect } from '@/components/common/timezone-select'
+import { Waiting } from '@/components/common/waiting'
 import { useI18n } from '@/components/providers/i18n-provider'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -114,8 +115,7 @@ export function ProfileTab() {
             <TimeIn text={dict.settings.profile.memberSince} value={user.created_at} style="date" />
           </p>
           <Button type="submit" disabled={!isDirty || mutation.isPending} aria-busy={mutation.isPending}>
-            {mutation.isPending ? <Loader2 className="animate-spin" aria-hidden /> : null}
-            {mutation.isPending ? dict.common.saving : dict.common.saveChanges}
+            <Waiting pending={mutation.isPending} label={dict.common.saving}>{dict.common.saveChanges}</Waiting>
           </Button>
         </div>
       </form>

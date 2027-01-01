@@ -8,6 +8,7 @@ import { toast } from 'sonner'
 
 import { IconButton, IconLink } from '@/components/common/icon-button'
 import { PlatformIcon } from '@/components/common/platform-icon'
+import { WaitingText } from '@/components/common/waiting'
 import { statusReasonText } from '@/lib/i18n/server-text'
 import { useApp } from '@/components/app/app-context'
 import { PageHeader } from '@/components/common/page-header'
@@ -206,7 +207,7 @@ function PostList({ variant }: { variant: PostListVariant }) {
           </ul>
           {list.hasNextPage ? (
             <Button type="button" variant="outline" disabled={list.isFetchingNextPage} onClick={() => void list.fetchNextPage()}>
-              {list.isFetchingNextPage ? dict.common.loading : dict.common.loadMore}
+              <WaitingText pending={list.isFetchingNextPage} label={dict.common.loading}>{dict.common.loadMore}</WaitingText>
             </Button>
           ) : null}
         </>

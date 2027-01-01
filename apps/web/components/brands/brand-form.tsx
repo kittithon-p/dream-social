@@ -2,7 +2,7 @@
 
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { Loader2, Lock, X } from 'lucide-react'
+import { Lock, X } from 'lucide-react'
 import { useRouter } from 'next/navigation'
 import { useEffect, useRef, useState } from 'react'
 import { Controller, useForm, useWatch, type Control, type FieldPath } from 'react-hook-form'
@@ -12,6 +12,7 @@ import { BottomBar } from '@/components/common/bottom-bar'
 import { Field, FormError } from '@/components/common/field'
 import { TimezoneSelect } from '@/components/common/timezone-select'
 import { useApp } from '@/components/app/app-context'
+import { Waiting } from '@/components/common/waiting'
 import { useI18n } from '@/components/providers/i18n-provider'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
@@ -447,8 +448,7 @@ export function BrandForm({ mode, brand, workspaceId, workspaceTimezone, readOnl
               {dict.common.cancel}
             </Button>
             <Button type="submit" disabled={mutation.isPending || (mode === 'edit' && !isDirty)} aria-busy={mutation.isPending}>
-              {mutation.isPending ? <Loader2 className="animate-spin" aria-hidden /> : null}
-              {mutation.isPending ? dict.common.saving : mode === 'create' ? dict.brands.create : dict.common.saveChanges}
+              <Waiting pending={mutation.isPending} label={dict.common.saving}>{mode === 'create' ? dict.brands.create : dict.common.saveChanges}</Waiting>
             </Button>
           </BottomBar>
         )}

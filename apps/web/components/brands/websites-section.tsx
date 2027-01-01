@@ -2,7 +2,7 @@
 
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { ExternalLink, Globe, Loader2, MoreHorizontal, Pencil, Plus, Trash2 } from 'lucide-react'
+import { ExternalLink, Globe, MoreHorizontal, Pencil, Plus, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { toast } from 'sonner'
@@ -10,6 +10,7 @@ import { toast } from 'sonner'
 import { ConfirmDialog } from '@/components/common/confirm-dialog'
 import { Field, FormError } from '@/components/common/field'
 import { ErrorState, LoadingState } from '@/components/common/states'
+import { Waiting } from '@/components/common/waiting'
 import { useI18n } from '@/components/providers/i18n-provider'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -189,8 +190,7 @@ function WebsiteForm({ workspaceId, brandId, website, onDone }: { workspaceId: s
       </Field>
       <DialogFooter>
         <Button type="submit" disabled={mutation.isPending} aria-busy={mutation.isPending}>
-          {mutation.isPending ? <Loader2 className="animate-spin" aria-hidden /> : null}
-          {mutation.isPending ? dict.common.saving : dict.common.save}
+          <Waiting pending={mutation.isPending} label={dict.common.saving}>{dict.common.save}</Waiting>
         </Button>
       </DialogFooter>
     </form>

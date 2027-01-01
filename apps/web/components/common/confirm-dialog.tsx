@@ -1,7 +1,7 @@
 'use client'
 
-import { Loader2 } from 'lucide-react'
 
+import { Waiting } from '@/components/common/waiting'
 import { useI18n } from '@/components/providers/i18n-provider'
 import {
   AlertDialog,
@@ -58,8 +58,7 @@ export function ConfirmDialog({
         <AlertDialogFooter>
           <AlertDialogCancel disabled={pending}>{dict.common.cancel}</AlertDialogCancel>
           <Button type="button" variant={destructive ? 'destructive' : 'default'} onClick={onConfirm} disabled={pending || !ready} aria-busy={pending}>
-            {pending ? <Loader2 className="animate-spin" aria-hidden /> : null}
-            {confirmLabel}
+            <Waiting pending={pending}>{confirmLabel}</Waiting>
           </Button>
         </AlertDialogFooter>
       </AlertDialogContent>

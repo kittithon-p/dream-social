@@ -221,7 +221,7 @@ function AccountRow({ account, canManage, connecting, onReconnect }: { account: 
       )}
       {canManage ? (
         <div className="flex flex-wrap gap-2">
-          <IconButton label={validate.isPending ? copy.validating : copy.validate} icon={validate.isPending ? Loader2 : ShieldCheck} pending={validate.isPending} onClick={() => validate.mutate()} />
+          <IconButton label={copy.validate} pendingLabel={copy.validating} icon={ShieldCheck} pendingIcon={Loader2} pending={validate.isPending} onClick={() => validate.mutate()} />
           {account.provider === 'mock' ? null : account.publish_mode === 'live' ? (
             <Button type="button" variant="outline" size="sm" disabled={setMode.isPending} onClick={() => setMode.mutate('validate_only')}>
               <ShieldCheck aria-hidden />

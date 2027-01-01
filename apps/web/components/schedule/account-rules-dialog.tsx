@@ -1,11 +1,12 @@
 'use client'
 
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { Loader2, Save, Undo2 } from 'lucide-react'
+import { Save, Undo2 } from 'lucide-react'
 import { useId, useState } from 'react'
 import { toast } from 'sonner'
 
 import { ErrorState, LoadingState } from '@/components/common/states'
+import { Waiting } from '@/components/common/waiting'
 import { useI18n } from '@/components/providers/i18n-provider'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
@@ -115,8 +116,7 @@ function RulesForm({ workspaceId, brandId, accountId, onOpenChange, schedule }: 
           </Button>
         ) : null}
         <Button type="submit" disabled={busy} aria-busy={busy}>
-          {save.isPending ? <Loader2 className="animate-spin" aria-hidden /> : <Save aria-hidden />}
-          {copy.saveAccount}
+          <Waiting pending={save.isPending} icon={<Save aria-hidden />}>{copy.saveAccount}</Waiting>
         </Button>
       </DialogFooter>
     </form>

@@ -5,6 +5,7 @@ import { Eye, KeyRound, Loader2, Pause, Pencil, Play, PlugZap, Plus, RefreshCw, 
 import { useId, useState } from 'react'
 import { toast } from 'sonner'
 
+import { Waiting } from '@/components/common/waiting'
 import type { LucideIcon } from '@/lib/icons/map'
 import { IconButton } from '@/components/common/icon-button'
 import { useApp } from '@/components/app/app-context'
@@ -142,7 +143,7 @@ function ConnectionRow({ item, onEdit, onSecret }: { item: Integration; onEdit: 
   })
 
   const action = (label: string, icon: LucideIcon, onClick: () => void, pending = false, destructive = false) => (
-    <IconButton variant="outline" label={label} icon={pending ? Loader2 : icon} pending={pending} destructive={destructive} onClick={onClick} />
+    <IconButton variant="outline" label={label} icon={icon} pendingIcon={Loader2} pending={pending} destructive={destructive} onClick={onClick} />
   )
 
   return (
@@ -197,8 +198,7 @@ function ConnectionRow({ item, onEdit, onSecret }: { item: Integration; onEdit: 
           </div>
           <DialogFooter>
             <Button type="button" disabled={rotate.isPending} onClick={() => rotate.mutate()}>
-              {rotate.isPending ? <Loader2 className="animate-spin" aria-hidden /> : null}
-              {copy.rotate}
+              <Waiting pending={rotate.isPending}>{copy.rotate}</Waiting>
             </Button>
           </DialogFooter>
         </DialogContent>

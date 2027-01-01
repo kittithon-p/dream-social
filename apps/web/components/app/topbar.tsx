@@ -7,6 +7,7 @@ import { useTheme } from 'next-themes'
 import { toast } from 'sonner'
 
 import { LanguageList } from '@/components/common/language-picker'
+import { WaitingText } from '@/components/common/waiting'
 import { useBranding } from '@/components/providers/branding-provider'
 import { useI18n } from '@/components/providers/i18n-provider'
 import { Button } from '@/components/ui/button'
@@ -164,7 +165,7 @@ function AccountMenu() {
           className="gap-2"
         >
           <LogOut className="size-4" aria-hidden />
-          {signOut.isPending ? dict.shell.signingOut : dict.shell.signOut}
+          <WaitingText pending={signOut.isPending} label={dict.shell.signingOut}>{dict.shell.signOut}</WaitingText>
         </DropdownMenuItem>
       </DropdownMenuContent>
     </DropdownMenu>

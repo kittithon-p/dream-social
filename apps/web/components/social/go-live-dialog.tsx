@@ -1,9 +1,9 @@
 'use client'
 
-import { Loader2 } from 'lucide-react'
 import { useId, useState } from 'react'
 
 import { Field } from '@/components/common/field'
+import { Waiting } from '@/components/common/waiting'
 import { useI18n } from '@/components/providers/i18n-provider'
 import { AlertDialog, AlertDialogCancel, AlertDialogContent, AlertDialogDescription, AlertDialogFooter, AlertDialogHeader, AlertDialogTitle } from '@/components/ui/alert-dialog'
 import { Button } from '@/components/ui/button'
@@ -51,8 +51,7 @@ function Body({ name, pending, onConfirm }: Pick<Props, 'name' | 'pending' | 'on
       <AlertDialogFooter>
         <AlertDialogCancel disabled={pending}>{dict.common.cancel}</AlertDialogCancel>
         <Button type="button" variant="destructive" disabled={!ready || pending} aria-busy={pending} onClick={onConfirm}>
-          {pending ? <Loader2 className="animate-spin" aria-hidden /> : null}
-          {copy.liveConfirm}
+          <Waiting pending={pending}>{copy.liveConfirm}</Waiting>
         </Button>
       </AlertDialogFooter>
     </>

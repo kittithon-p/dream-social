@@ -1,13 +1,14 @@
 'use client'
 
 import { useMutation } from '@tanstack/react-query'
-import { Loader2, Plus, Repeat, Trash2, X } from 'lucide-react'
+import { Plus, Repeat, Trash2, X } from 'lucide-react'
 import { useId, useState } from 'react'
 import { toast } from 'sonner'
 
 import { useApp } from '@/components/app/app-context'
 import { FormError } from '@/components/common/field'
 import { IconButton } from '@/components/common/icon-button'
+import { Waiting } from '@/components/common/waiting'
 import { useI18n } from '@/components/providers/i18n-provider'
 import { TermsFor } from '@/components/composer/account-settings'
 import { useInvalidateContent } from '@/components/posts/use-content-invalidate'
@@ -206,8 +207,7 @@ function RepeatForm({ postId, versionId, onClose, onCreated, onSending }: Props 
           {dict.common.cancel}
         </Button>
         <Button type="submit" disabled={check.isPending || create.isPending}>
-          {check.isPending || create.isPending ? <Loader2 className="animate-spin" aria-hidden /> : <Repeat aria-hidden />}
-          {fresh ? copy.create : copy.showTimes}
+          <Waiting pending={check.isPending || create.isPending} icon={<Repeat aria-hidden />}>{fresh ? copy.create : copy.showTimes}</Waiting>
         </Button>
       </DialogFooter>
     </form>

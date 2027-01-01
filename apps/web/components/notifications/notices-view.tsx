@@ -9,6 +9,7 @@ import { toast } from 'sonner'
 import { useApp } from '@/components/app/app-context'
 import { PageHeader } from '@/components/common/page-header'
 import { EmptyState, ErrorState, LoadingState } from '@/components/common/states'
+import { WaitingText } from '@/components/common/waiting'
 import { useI18n } from '@/components/providers/i18n-provider'
 import { Button, buttonVariants } from '@/components/ui/button'
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select'
@@ -96,7 +97,7 @@ export function NoticesView() {
       )}
       {query.hasNextPage ? (
         <Button type="button" variant="outline" disabled={query.isFetchingNextPage} onClick={() => void query.fetchNextPage()}>
-          {query.isFetchingNextPage ? dict.common.loading : dict.common.loadMore}
+          <WaitingText pending={query.isFetchingNextPage} label={dict.common.loading}>{dict.common.loadMore}</WaitingText>
         </Button>
       ) : null}
     </div>

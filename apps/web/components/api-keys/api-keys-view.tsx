@@ -2,7 +2,7 @@
 
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { Bot, Check, KeyRound, Loader2, Plus, ServerCog, TriangleAlert, X } from 'lucide-react'
+import { Bot, Check, KeyRound, Plus, ServerCog, TriangleAlert, X } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { Controller, useForm, useWatch } from 'react-hook-form'
 import { toast } from 'sonner'
@@ -15,6 +15,7 @@ import { PlanNotice } from '@/components/billing/plan-notice'
 import { PageHeader } from '@/components/common/page-header'
 import { EmptyState, ErrorState, ForbiddenState, LoadingState } from '@/components/common/states'
 import { Time } from '@/components/common/time'
+import { Waiting } from '@/components/common/waiting'
 import { useI18n } from '@/components/providers/i18n-provider'
 import { Badge } from '@/components/ui/badge'
 import { Button } from '@/components/ui/button'
@@ -435,8 +436,7 @@ function CreateKeyForm({ onCreated, onClose }: { onCreated: (result: ApiKeyCreat
           {dict.common.cancel}
         </Button>
         <Button type="submit" disabled={mutation.isPending} aria-busy={mutation.isPending}>
-          {mutation.isPending ? <Loader2 className="animate-spin" aria-hidden /> : null}
-          {mutation.isPending ? dict.common.creating : dict.apiKeys.create}
+          <Waiting pending={mutation.isPending} label={dict.common.creating}>{dict.apiKeys.create}</Waiting>
         </Button>
       </DialogFooter>
     </form>

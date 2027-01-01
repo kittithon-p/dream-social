@@ -2,11 +2,12 @@
 
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
-import { Loader2, MailPlus, Trash2 } from 'lucide-react'
+import { MailPlus, Trash2 } from 'lucide-react'
 import { useState } from 'react'
 import { Controller, useForm, useWatch } from 'react-hook-form'
 import { toast } from 'sonner'
 
+import { Waiting } from '@/components/common/waiting'
 import { roleName } from '@/lib/pages/roles'
 import { useApp } from '@/components/app/app-context'
 import { ConfirmDialog } from '@/components/common/confirm-dialog'
@@ -207,8 +208,7 @@ function InviteForm({ onDone }: { onDone: () => void }) {
       />
       <DialogFooter>
         <Button type="submit" disabled={mutation.isPending || assignable.length === 0} aria-busy={mutation.isPending}>
-          {mutation.isPending ? <Loader2 className="animate-spin" aria-hidden /> : null}
-          {mutation.isPending ? dict.auth.sending : dict.team.invitations.send}
+          <Waiting pending={mutation.isPending} label={dict.auth.sending}>{dict.team.invitations.send}</Waiting>
         </Button>
       </DialogFooter>
     </form>
