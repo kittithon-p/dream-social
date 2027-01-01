@@ -21,6 +21,7 @@ import { MonthField } from '@/components/ui/date-field'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { aiApi, type AiProvider } from '@/lib/api/ai'
 import { unreadable } from '@/lib/api/query-state'
+import { aiProvidersQuery, aiUsageQuery } from '@/lib/api/queries'
 import { errorMessage } from '@/lib/errors'
 import { spendByBrand } from '@/lib/pages/ai'
 import { lastDays } from '@/lib/pages/analytics'
@@ -64,7 +65,7 @@ function Providers() {
   const { workspaceId } = useApp()
   const queryClient = useQueryClient()
   const numbers = useNumbers()
-  const query = useQuery({ queryKey: ['workspaces', workspaceId, 'ai', 'providers'], queryFn: () => aiApi.providers(workspaceId) })
+  const query = useQuery(aiProvidersQuery(workspaceId))
   const [editing, setEditing] = useState<AiProvider | 'new' | null>(null)
   const [deleting, setDeleting] = useState<AiProvider | null>(null)
   const remove = useMutation({
@@ -147,10 +148,7 @@ function Budget() {
   const timeZone = useViewerTimeZone()
   const numbers = useNumbers()
   const [month, setMonth] = useState(() => lastDays(new Date(), timeZone).to.slice(0, 7))
-  const query = useQuery({
-    queryKey: ['workspaces', workspaceId, 'ai', 'usage', month, selectedBrand?.id],
-    queryFn: () => aiApi.usage(workspaceId, { month: month || undefined, brand_id: selectedBrand?.id }),
-  })
+  const query = useQuery(aiUsageQuery(workspaceId, month, selectedBrand?.id))
   const spend = spendByBrand(query.data ?? [])
   const shown = selectedBrand ? [selectedBrand] : brands.filter((brand) => brand.status === 'active')
   const tasks = copy.tasks as Record<string, string>

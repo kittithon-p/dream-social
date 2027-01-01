@@ -18,6 +18,7 @@ import { Input } from '@/components/ui/input'
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select'
 import { integrationsApi, type Article } from '@/lib/api/integrations'
 import { unreadable } from '@/lib/api/query-state'
+import { articlesQuery } from '@/lib/api/queries'
 import { isHttpUrl } from '@/lib/composer/render'
 import { errorMessage } from '@/lib/errors'
 import { isWebLink } from '@/lib/pages/integrations'
@@ -35,12 +36,7 @@ export function ArticlesPanel() {
   const [importing, setImporting] = useState(false)
   const [openId, setOpenId] = useState<string | null>(null)
   const params = { brand_id: selectedBrand?.id, status }
-  const query = useInfiniteQuery({
-    queryKey: ['workspaces', workspaceId, 'articles', params],
-    queryFn: ({ pageParam }) => integrationsApi.articles(workspaceId, { ...params, cursor: pageParam }),
-    initialPageParam: null as string | null,
-    getNextPageParam: (page) => page.nextCursor,
-  })
+  const query = useInfiniteQuery(articlesQuery(workspaceId, params))
   const articles = query.data?.pages.flatMap((page) => page.data) ?? []
   const labels = copy.articleStatuses as Record<string, string>
 

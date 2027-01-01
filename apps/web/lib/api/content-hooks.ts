@@ -5,6 +5,20 @@ import { queryOptions, useInfiniteQuery, useQuery } from '@tanstack/react-query'
 import { contentApi, type MediaListParams, type PostListParams } from './content-endpoints'
 import { contentKeys } from './content-keys'
 import type { PostPreview } from './content-schemas'
+import {
+  calendarQuery,
+  campaignsQuery,
+  capabilitiesQuery,
+  mediaFoldersQuery,
+  mediaQuery,
+  notificationsQuery,
+  pendingApprovalsQuery,
+  postQuery,
+  postsQuery,
+  queueQuery,
+  socialAccountsQuery,
+  type CalendarParams,
+} from './queries'
 
 /**
  * While another filter of a list is asked for, the list goes on showing what it showed. Only the
@@ -18,42 +32,23 @@ export function keepInWorkspace(workspaceId: string) {
 export type ListOptions = { keep?: boolean }
 
 export function useCapabilities(workspaceId: string, enabled = true) {
-  return useQuery({
-    queryKey: contentKeys.capabilities(workspaceId),
-    queryFn: () => contentApi.capabilities(workspaceId),
-    staleTime: 10 * 60_000,
-    enabled,
-  })
+  return useQuery({ ...capabilitiesQuery(workspaceId), enabled })
 }
 
 export function useSocialAccounts(workspaceId: string, brandId: string | undefined, enabled = true, { keep = false }: ListOptions = {}) {
-  return useQuery({
-    queryKey: contentKeys.socialAccounts(workspaceId, brandId ?? 'all'),
-    queryFn: () => contentApi.socialAccounts.list(workspaceId, brandId),
-    enabled,
-    placeholderData: keep ? keepInWorkspace(workspaceId) : undefined,
-  })
+  return useQuery({ ...socialAccountsQuery(workspaceId, brandId), enabled, placeholderData: keep ? keepInWorkspace(workspaceId) : undefined })
 }
 
 export function usePosts(workspaceId: string, params: PostListParams, enabled = true, { keep = false }: ListOptions = {}) {
-  return useInfiniteQuery({
-    queryKey: contentKeys.posts(workspaceId, params),
-    queryFn: ({ pageParam }) => contentApi.posts.list(workspaceId, { ...params, cursor: pageParam }),
-    initialPageParam: null as string | null,
-    getNextPageParam: (lastPage) => lastPage.nextCursor,
-    enabled,
-    placeholderData: keep ? keepInWorkspace(workspaceId) : undefined,
-  })
+  return useInfiniteQuery({ ...postsQuery(workspaceId, params), enabled, placeholderData: keep ? keepInWorkspace(workspaceId) : undefined })
 }
 
 const IN_FLIGHT = new Set(['QUEUED', 'PROCESSING'])
 
 export function usePost(workspaceId: string, postId: string | null) {
   return useQuery({
-    queryKey: contentKeys.post(workspaceId, postId ?? 'none'),
-    queryFn: () => contentApi.posts.get(workspaceId, postId as string),
+    ...postQuery(workspaceId, postId ?? 'none'),
     enabled: postId !== null,
-    staleTime: 0,
     // While a post is on its way out, look again: nobody should have to reload to learn how it went.
     refetchInterval: (query) => (query.state.data && IN_FLIGHT.has(query.state.data.post.status) ? 4000 : false),
   })
@@ -88,47 +83,24 @@ export function usePostApprovals(workspaceId: string, postId: string | null) {
 }
 
 export function usePendingApprovals(workspaceId: string, enabled = true) {
-  return useQuery({
-    queryKey: contentKeys.approvals(workspaceId),
-    queryFn: () => contentApi.approvals.pending(workspaceId),
-    enabled,
-  })
+  return useQuery({ ...pendingApprovalsQuery(workspaceId), enabled })
 }
 
-export function useCalendar(workspaceId: string, params: { from: string; to: string; brand_id?: string; timezone?: string } | null) {
-  return useQuery({
-    queryKey: contentKeys.calendar(workspaceId, params),
-    queryFn: () => contentApi.calendar(workspaceId, params as NonNullable<typeof params>),
-    enabled: params !== null,
-    placeholderData: keepInWorkspace(workspaceId),
-  })
+export function useCalendar(workspaceId: string, params: CalendarParams | null) {
+  return useQuery({ ...calendarQuery(workspaceId, params), enabled: params !== null, placeholderData: keepInWorkspace(workspaceId) })
 }
 
 export function useQueue(workspaceId: string, brandId: string | undefined, enabled = true, { keep = false }: ListOptions = {}) {
-  return useQuery({
-    queryKey: contentKeys.queue(workspaceId, brandId ?? 'all'),
-    queryFn: () => contentApi.queue.get(workspaceId, { brand_id: brandId }),
-    enabled,
-    refetchInterval: 60_000,
-    placeholderData: keep ? keepInWorkspace(workspaceId) : undefined,
-  })
+  return useQuery({ ...queueQuery(workspaceId, brandId), enabled, refetchInterval: 60_000, placeholderData: keep ? keepInWorkspace(workspaceId) : undefined })
 }
 
 export function useCampaigns(workspaceId: string, brandId: string | undefined, enabled = true, { keep = false }: ListOptions = {}) {
-  return useQuery({
-    queryKey: contentKeys.campaigns(workspaceId, brandId ?? 'all'),
-    queryFn: () => contentApi.campaigns.list(workspaceId, brandId),
-    enabled,
-    placeholderData: keep ? keepInWorkspace(workspaceId) : undefined,
-  })
+  return useQuery({ ...campaignsQuery(workspaceId, brandId), enabled, placeholderData: keep ? keepInWorkspace(workspaceId) : undefined })
 }
 
 export function useMedia(workspaceId: string, params: MediaListParams, enabled = true, { keep = false }: ListOptions = {}) {
   return useInfiniteQuery({
-    queryKey: contentKeys.media(workspaceId, params),
-    queryFn: ({ pageParam }) => contentApi.media.list(workspaceId, { ...params, cursor: pageParam }),
-    initialPageParam: null as string | null,
-    getNextPageParam: (lastPage) => lastPage.nextCursor,
+    ...mediaQuery(workspaceId, params),
     enabled,
     placeholderData: keep ? keepInWorkspace(workspaceId) : undefined,
     // Poll while the worker is still processing anything on screen.
@@ -138,11 +110,7 @@ export function useMedia(workspaceId: string, params: MediaListParams, enabled =
 }
 
 export function useMediaFolders(workspaceId: string, brandId: string | null) {
-  return useQuery({
-    queryKey: contentKeys.mediaFolders(workspaceId, brandId ?? 'none'),
-    queryFn: () => contentApi.media.folders(workspaceId, brandId as string),
-    enabled: brandId !== null,
-  })
+  return useQuery({ ...mediaFoldersQuery(workspaceId, brandId ?? 'none'), enabled: brandId !== null })
 }
 
 export function useMediaUsage(workspaceId: string, mediaId: string | null) {
@@ -155,8 +123,7 @@ export function useMediaUsage(workspaceId: string, mediaId: string | null) {
 
 export function useNotifications(workspaceId: string) {
   return useQuery({
-    queryKey: contentKeys.notifications(workspaceId),
-    queryFn: () => contentApi.notifications.list(workspaceId),
+    ...notificationsQuery(workspaceId),
     refetchInterval: 60_000,
     meta: { skipAuthRedirect: false },
   })

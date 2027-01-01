@@ -24,17 +24,18 @@ import { Label } from '@/components/ui/label'
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select'
 import { EVENT_NAMES, eventWebhooksApi, type EventDelivery, type EventWebhook } from '@/lib/api/event-webhooks'
 import { unreadable } from '@/lib/api/query-state'
+import { eventWebhooksKey, eventWebhooksQuery } from '@/lib/api/queries'
 import { errorMessage } from '@/lib/errors'
 import { focusFirstInvalid } from '@/lib/forms/focus-invalid'
 import { isHttpsUrl } from '@/lib/pages/integrations'
 
-const hooksKey = (workspaceId: string) => ['workspaces', workspaceId, 'event-webhooks'] as const
+const hooksKey = eventWebhooksKey
 
 export function EventWebhooksPanel() {
   const { dict } = useI18n()
   const { workspaceId, selectedBrand } = useApp()
   const copy = dict.eventWebhooks
-  const query = useQuery({ queryKey: hooksKey(workspaceId), queryFn: () => eventWebhooksApi.list(workspaceId) })
+  const query = useQuery(eventWebhooksQuery(workspaceId))
   const [adding, setAdding] = useState(false)
   const [secret, setSecret] = useState<EventWebhook | null>(null)
   const items = (query.data ?? []).filter((item) => !selectedBrand || item.brand_id === null || item.brand_id === selectedBrand.id)

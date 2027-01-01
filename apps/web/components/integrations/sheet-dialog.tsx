@@ -13,11 +13,11 @@ import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select'
 import { integrationsApi, SHEET_FIELDS, type Integration, type SheetField, type SheetPreview } from '@/lib/api/integrations'
+import { integrationsKey } from '@/lib/api/queries'
 import { errorMessage } from '@/lib/errors'
 import { codeText } from '@/lib/i18n/server-text'
 import { guessColumns, sheetConfig } from '@/lib/pages/integrations'
 
-import { integrationsKey } from './integration-form'
 
 export function SheetDialog({ integration, open, onClose }: { integration: Integration; open: boolean; onClose: () => void }) {
   const { dict } = useI18n()
