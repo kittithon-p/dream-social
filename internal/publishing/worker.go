@@ -786,7 +786,17 @@ func (e *Engine) callPublish(ctx context.Context, r *run) (social.PublishResult,
 			// The attempt was closed by someone else: nothing is saved, so the adapter must not send the next request.
 			err = errAttemptClosed
 		}
-		return err
+		if err != nil {
+			return err
+		}
+		// A check in this same run has to see what was just saved, as a later run reads it from the database: with the
+		// state from before the attempt an adapter answers that nothing was ever sent, and the post goes out again.
+		saved := map[string]any{}
+		if err := json.Unmarshal(raw, &saved); err != nil {
+			return err
+		}
+		r.req.PriorState = saved
+		return nil
 	}
 	stop := e.heartbeat(ctx, r)
 	defer stop()
