@@ -138,6 +138,8 @@ func (a *API) handleWorkspaces(w http.ResponseWriter, r *http.Request) error {
 	ctx := r.Context()
 	var search *string
 	if s := strings.TrimSpace(r.URL.Query().Get("q")); s != "" {
+		// The query matches with ILIKE: what is typed is text, not a pattern.
+		s = strings.NewReplacer(`\`, `\\`, `%`, `\%`, `_`, `\_`).Replace(s)
 		search = &s
 	}
 	rows, err := a.q().PlanWorkspaces(ctx, store.PlanWorkspacesParams{Search: search, RowLimit: 50})

@@ -102,6 +102,15 @@ func TestPlanLimits(t *testing.T) {
 		t.Fatal(err)
 	}
 	c.do("GET", "/api/v1/operator/plans", nil).expect(t, 200)
+	// The search takes what is typed as it is written: a wildcard is not "every workspace".
+	for _, q := range []string{"%25", "_", "%5C"} {
+		if found := data[[]plans.WorkspaceRow](t, c.do("GET", "/api/v1/operator/workspaces?q="+q, nil).expect(t, 200)); len(found) != 0 {
+			t.Errorf("search %s = %v", q, found)
+		}
+	}
+	if found := data[[]plans.WorkspaceRow](t, c.do("GET", "/api/v1/operator/workspaces?q=one", nil).expect(t, 200)); len(found) != 1 {
+		t.Errorf("search one = %v", found)
+	}
 	c.do("PUT", "/api/v1/operator/plans/bad", map[string]any{"name": "Bad", "limits": map[string]any{"nope": 1}}).expect(t, 422)
 	c.do("PUT", "/api/v1/operator/workspaces/"+ws.String()+"/plan", map[string]any{"plan_code": "big"}).expect(t, 204)
 	c.do("POST", base+"/brands", map[string]any{"name": "Third"}).expect(t, 201)
