@@ -13,6 +13,7 @@ import { contentApi } from '@/lib/api/content-endpoints'
 import { platformAppsApi, platformAppsKey } from '@/lib/api/platform-apps'
 import { canConnectProvider, providerLabel } from '@/lib/composer/capabilities'
 import { errorMessage } from '@/lib/errors'
+import { useLeft } from '@/lib/hooks/use-left'
 import { familyOf, NO_APP_PROVIDERS } from '@/lib/pages/platform-apps'
 import { CONNECT_MUTATION, isDirectProvider, isSafeAuthorizeUrl, type DirectProvider, type Reconnect } from '@/lib/pages/social'
 
@@ -44,6 +45,7 @@ export function useConnectFlow({ registered, brandId, accountCounts }: { registe
   // Only the newest question counts: an answer that comes after the dialog was closed must not open it again, and one
   // that comes after the person went to another page or workspace must not take them away from there.
   const asked = useRef(0)
+  const left = useLeft()
   useEffect(
     () => () => {
       asked.current += 1
@@ -54,7 +56,8 @@ export function useConnectFlow({ registered, brandId, accountCounts }: { registe
     mutationKey: CONNECT_MUTATION,
     mutationFn: (target: { provider: string; brandId: string; reconnect?: Reconnect; ask: number }) => contentApi.socialAccounts.connectStart(workspaceId, target.provider, target.brandId),
     onSuccess: (result, target) => {
-      if (target.ask !== asked.current) return
+      // A sign-in that was begun and not followed simply expires.
+      if (target.ask !== asked.current || left.current) return
       const { provider } = target
       if (!isSafeAuthorizeUrl(result.authorize_url)) {
         toast.error(dict.states.errorTitle)
