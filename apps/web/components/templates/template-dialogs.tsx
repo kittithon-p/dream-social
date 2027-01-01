@@ -17,13 +17,12 @@ import { contentApi, type TemplateInput } from '@/lib/api/content-endpoints'
 import { keepInWorkspace } from '@/lib/api/content-hooks'
 import type { Template } from '@/lib/api/content-schemas'
 import { unreadable } from '@/lib/api/query-state'
+import { templatesQuery } from '@/lib/api/queries'
 import { errorMessage } from '@/lib/errors'
-
-export const templatesKey = (workspaceId: string, brandId?: string) => ['workspaces', workspaceId, 'templates', brandId ?? 'all'] as const
 
 export function useTemplates(brandId?: string, enabled = true, { keep = false }: { keep?: boolean } = {}) {
   const { workspaceId } = useApp()
-  return useQuery({ queryKey: templatesKey(workspaceId, brandId), queryFn: () => contentApi.templates.list(workspaceId, brandId), enabled, placeholderData: keep ? keepInWorkspace(workspaceId) : undefined })
+  return useQuery({ ...templatesQuery(workspaceId, brandId), enabled, placeholderData: keep ? keepInWorkspace(workspaceId) : undefined })
 }
 
 export function useInvalidateTemplates() {

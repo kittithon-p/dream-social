@@ -10,7 +10,7 @@ import { useI18n } from '@/components/providers/i18n-provider'
 import { Button } from '@/components/ui/button'
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { contentApi } from '@/lib/api/content-endpoints'
-import { platformAppsApi, platformAppsKey } from '@/lib/api/platform-apps'
+import { platformAppsQuery } from '@/lib/api/queries'
 import { canConnectProvider, providerLabel } from '@/lib/composer/capabilities'
 import { errorMessage } from '@/lib/errors'
 import { familyOf, NO_APP_PROVIDERS } from '@/lib/pages/platform-apps'
@@ -27,7 +27,7 @@ import { SetupAppDialog, useGuide } from './setup-app-dialog'
 export function useConnectFlow({ registered, brandId, accountCounts }: { registered: readonly string[]; brandId: string; accountCounts: ReadonlyMap<string, number> }) {
   const { dict, t } = useI18n()
   const { workspaceId, can } = useApp()
-  const apps = useQuery({ queryKey: platformAppsKey(workspaceId, 'workspace'), queryFn: () => platformAppsApi.list(workspaceId), enabled: can('social_accounts.manage'), retry: false })
+  const apps = useQuery({ ...platformAppsQuery(workspaceId, 'workspace'), enabled: can('social_accounts.manage'), retry: false })
   // `reconnect` is the account being connected again; a new account has none.
   const [direct, setDirect] = useState<{ provider: DirectProvider; reconnect?: Reconnect } | null>(null)
   const [setup, setSetup] = useState<string | null>(null)

@@ -20,10 +20,11 @@ import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, D
 import { Label } from '@/components/ui/label'
 import { integrationsApi, type Integration } from '@/lib/api/integrations'
 import { unreadable } from '@/lib/api/query-state'
+import { integrationsKey, integrationsQuery } from '@/lib/api/queries'
 import { errorMessage } from '@/lib/errors'
 import { codeText } from '@/lib/i18n/server-text'
 
-import { IntegrationForm, integrationsKey } from './integration-form'
+import { IntegrationForm } from './integration-form'
 import { SheetDialog } from './sheet-dialog'
 import { SecretDialog } from './secret-dialog'
 
@@ -31,7 +32,7 @@ export function ConnectionsPanel() {
   const { dict } = useI18n()
   const { workspaceId, brands, selectedBrand } = useApp()
   const copy = dict.integrationsPage
-  const query = useQuery({ queryKey: integrationsKey(workspaceId), queryFn: () => integrationsApi.list(workspaceId) })
+  const query = useQuery(integrationsQuery(workspaceId))
   const [editing, setEditing] = useState<Integration | 'new' | null>(null)
   const [secret, setSecret] = useState<Integration | null>(null)
   const items = (query.data ?? []).filter((item) => !selectedBrand || item.brand_id === selectedBrand.id)

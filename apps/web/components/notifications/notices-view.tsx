@@ -16,8 +16,9 @@ import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select'
 import { contentApi } from '@/lib/api/content-endpoints'
 import { keepInWorkspace } from '@/lib/api/content-hooks'
 import { contentKeys } from '@/lib/api/content-keys'
-import { noticesApi, NOTIFICATION_KINDS } from '@/lib/api/notifications'
+import { NOTIFICATION_KINDS } from '@/lib/api/notifications'
 import { unreadable } from '@/lib/api/query-state'
+import { noticesPageQuery } from '@/lib/api/queries'
 import { errorMessage } from '@/lib/errors'
 import { useAnswered } from '@/lib/hooks/use-answered'
 
@@ -31,13 +32,7 @@ export function NoticesView() {
   const [unread, setUnread] = useState(false)
   const [kind, setKind] = useState('')
   const filter = { unread, kind, brand_id: selectedBrand?.id }
-  const query = useInfiniteQuery({
-    queryKey: [...contentKeys.notifications(workspaceId), 'page', filter],
-    queryFn: ({ pageParam }) => noticesApi.page(workspaceId, filter, pageParam),
-    initialPageParam: null as string | null,
-    getNextPageParam: (last) => last.next_cursor,
-    placeholderData: keepInWorkspace(workspaceId),
-  })
+  const query = useInfiniteQuery({ ...noticesPageQuery(workspaceId, filter), placeholderData: keepInWorkspace(workspaceId) })
   const mark = useMutation({
     mutationFn: (ids?: string[]) => contentApi.notifications.markRead(workspaceId, ids),
     onSuccess: () => queryClient.invalidateQueries({ queryKey: contentKeys.notifications(workspaceId) }),

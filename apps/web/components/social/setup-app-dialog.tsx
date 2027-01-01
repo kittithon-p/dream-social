@@ -15,8 +15,9 @@ import { Checkbox } from '@/components/ui/checkbox'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
-import { platformAppsApi, platformAppsKey, type AppScope, type PlatformApp } from '@/lib/api/platform-apps'
+import { platformAppsApi, type AppScope, type PlatformApp } from '@/lib/api/platform-apps'
 import { unreadable } from '@/lib/api/query-state'
+import { platformAppsQuery } from '@/lib/api/queries'
 import { providerLabel } from '@/lib/composer/capabilities'
 import { formatDateTime } from '@/lib/datetime'
 import { errorMessage } from '@/lib/errors'
@@ -73,7 +74,7 @@ function Setup({ family, onClose, onConnect, connectName }: { family: string; on
   const guide = useGuide(family)
   const id = useId()
   const [scope, setScope] = useState<AppScope>('workspace')
-  const query = useQuery({ queryKey: platformAppsKey(workspaceId, scope), queryFn: () => platformAppsApi.list(workspaceId, scope) })
+  const query = useQuery(platformAppsQuery(workspaceId, scope))
   const app = query.data?.apps.find((entry) => entry.family === family) ?? null
   const name = app ? app.providers.map((p) => providerLabel(p, dict)).join(' + ') : providerLabel(family, dict)
   return (

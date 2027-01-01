@@ -8,7 +8,7 @@ import { Time } from '@/components/common/time'
 import { ToneBadge } from '@/components/posts/status-badge'
 import { useI18n } from '@/components/providers/i18n-provider'
 import { unreadable } from '@/lib/api/query-state'
-import { setupApi } from '@/lib/api/setup'
+import { setupStatusQuery } from '@/lib/api/queries'
 import { providerLabel } from '@/lib/composer/capabilities'
 
 const TONE: Record<string, 'success' | 'warning' | 'danger' | 'muted'> = { ok: 'success', warning: 'warning', missing: 'danger', off: 'muted' }
@@ -17,7 +17,7 @@ const ICON: Record<string, string> = { ok: 'ready', warning: 'error', missing: '
 export function SetupTab() {
   const { dict } = useI18n()
   const copy = dict.setupPage
-  const query = useQuery({ queryKey: ['operator', 'setup'], queryFn: setupApi.status })
+  const query = useQuery(setupStatusQuery())
   if (query.isPending) return <LoadingState rows={5} />
   if (unreadable(query)) return <ErrorState error={query.error} onRetry={() => void query.refetch()} />
   const items = copy.items as Record<string, string>

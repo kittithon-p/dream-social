@@ -18,13 +18,13 @@ import { Label } from '@/components/ui/label'
 import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select'
 import { FEATURE_KEYS, LIMIT_KEYS, plansApi, type Plan, type PlanWorkspace } from '@/lib/api/plans'
 import { unreadable } from '@/lib/api/query-state'
+import { operatorPlansQuery, plansKey } from '@/lib/api/queries'
 import { errorMessage } from '@/lib/errors'
 import { useDebouncedValue } from '@/lib/hooks/use-debounced-value'
 
-const plansKey = ['operator', 'plans'] as const
 
 export function useOperatorPlans(enabled: boolean) {
-  return useQuery({ queryKey: plansKey, queryFn: plansApi.list, enabled, retry: false })
+  return useQuery({ ...operatorPlansQuery(), enabled })
 }
 
 export function OperatorPlansTab() {

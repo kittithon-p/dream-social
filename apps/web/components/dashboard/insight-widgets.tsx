@@ -8,8 +8,8 @@ import { useNumbers } from '@/components/analytics/shared'
 import { Kept } from '@/components/common/waiting'
 import { useI18n } from '@/components/providers/i18n-provider'
 import { Skeleton } from '@/components/ui/skeleton'
-import { analyticsApi } from '@/lib/api/analytics'
 import { keepInWorkspace } from '@/lib/api/content-hooks'
+import { analyticsOverviewQuery, analyticsUsageQuery } from '@/lib/api/queries'
 import { lastDays } from '@/lib/pages/analytics'
 
 /** Engagement and platform API cost of the last 30 days; unknown stays unknown rather than becoming 0. */
@@ -20,8 +20,8 @@ export function InsightWidgets() {
   const { user, workspaceId, selectedBrand, can } = useApp()
   const enabled = can('analytics.read')
   const filter = { ...lastDays(new Date(), user.timezone), brand_id: selectedBrand?.id }
-  const overview = useQuery({ queryKey: ['workspaces', workspaceId, 'analytics', 'overview', filter], queryFn: () => analyticsApi.overview(workspaceId, filter), enabled, placeholderData: keepInWorkspace(workspaceId) })
-  const usage = useQuery({ queryKey: ['workspaces', workspaceId, 'analytics', 'usage', filter], queryFn: () => analyticsApi.usage(workspaceId, filter), enabled, placeholderData: keepInWorkspace(workspaceId) })
+  const overview = useQuery({ ...analyticsOverviewQuery(workspaceId, filter), enabled, placeholderData: keepInWorkspace(workspaceId) })
+  const usage = useQuery({ ...analyticsUsageQuery(workspaceId, filter), enabled, placeholderData: keepInWorkspace(workspaceId) })
   if (!enabled) return null
   const engagements = overview.data?.current.metrics.engagements ?? null
   const costs = (usage.data?.lines ?? []).map((line) => line.cost_usd).filter((cost) => cost !== null)
