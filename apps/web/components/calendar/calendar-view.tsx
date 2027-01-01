@@ -21,7 +21,7 @@ import { EventContent } from '@/components/calendar/event-content'
 import { useApp, useViewerTimeZone } from '@/components/app/app-context'
 import { GettingStarted } from '@/components/onboarding/getting-started'
 import { PageHeader } from '@/components/common/page-header'
-import { ErrorState, ForbiddenState, LoadingState } from '@/components/common/states'
+import { ErrorState, ForbiddenState } from '@/components/common/states'
 import { PostDetailSheet } from '@/components/posts/post-detail-sheet'
 import { RuleViolationList } from '@/components/posts/rule-violations'
 import { BrandDot } from '@/components/posts/status-badge'
@@ -39,7 +39,11 @@ import { ruleViolations, type RuleViolation } from '@/lib/composer/errors'
 import { formatClock, formatPlainDate, formatPlainRange } from '@/lib/datetime'
 import { errorMessage } from '@/lib/errors'
 import { ambiguousBrandNames } from '@/lib/pages/brands'
+import { useAnswered } from '@/lib/hooks/use-answered'
 import { useMediaQuery } from '@/lib/hooks/use-media-query'
+import { useSlow } from '@/lib/hooks/use-slow'
+import { CALENDAR_WIDE, calendarFirstRange } from '@/lib/pages/calendar-range'
+import { cn } from '@/lib/utils'
 
 const PLUGINS = [dayGridPlugin, timeGridPlugin, listPlugin, interactionPlugin, classicTheme]
 
@@ -87,15 +91,18 @@ function CalendarBoard() {
   const { workspaceId, brands, selectedBrand, can } = useApp()
   const timeZone = useViewerTimeZone()
   const invalidate = useInvalidateContent()
-  const wide = useMediaQuery('(min-width: 768px)')
-  const [range, setRange] = useState<Range | null>(null)
+  // Null while the server draws and while its drawing is taken over: the width is not known there.
+  const wide = useMediaQuery(CALENDAR_WIDE, null)
+  const narrow = wide === false
+  // Asked for with the first drawing, not after it; the calendar names the same days once it is there.
+  const [range, setRange] = useState<Range>(() => calendarFirstRange(new Date(), timeZone, firstDayOfWeek(locale), narrow ? 'listWeek' : 'dayGridMonth'))
   const [timeGrid, setTimeGrid] = useState(false)
   const [filters, setFilters] = useState<CalendarFilters>(EMPTY_FILTERS)
   const [openPost, setOpenPost] = useState<string | null>(null)
   const [violations, setViolations] = useState<RuleViolation[]>([])
   const [violationMessage, setViolationMessage] = useState('')
 
-  const query = useCalendar(workspaceId, range ? { ...range, brand_id: selectedBrand?.id, timezone: timeZone } : null)
+  const query = useCalendar(workspaceId, { ...range, brand_id: selectedBrand?.id, timezone: timeZone })
   const campaigns = useCampaigns(workspaceId, selectedBrand?.id)
   // Posts this person may no longer see do not stay on the page.
   const loaded = unreadable(query) ? undefined : query.data
@@ -136,8 +143,14 @@ function CalendarBoard() {
   const onDatesSet = useCallback((info: { start: Date; end: Date; view: { type: string } }) => {
     setTimeGrid(info.view.type.startsWith('timeGrid'))
     const next = clampRange(info.start, info.end)
-    setRange((previous) => (previous && previous.from === next.from && previous.to === next.to ? previous : next))
+    setRange((previous) => (previous.from === next.from && previous.to === next.to ? previous : next))
   }, [])
+
+  // The posts on the page are still those of the range or brand left behind.
+  const stale = query.isPlaceholderData
+  // Looking again at the same days is silent, and so is a short wait; only a long one is said.
+  const slow = useSlow(query.isPending || stale)
+  const counted = useAnswered(query.isPending ? '' : visibleCount === 0 ? dict.calendarPage.empty : t(dict.calendarPage.count, { count: visibleCount }), stale)
 
   const setFilter = (patch: Partial<CalendarFilters>) => setFilters((previous) => ({ ...previous, ...patch }))
   const statusLabels = dict.statuses as Record<string, string>
@@ -180,8 +193,8 @@ function CalendarBoard() {
       </fieldset>
 
       <div className="flex flex-wrap items-center justify-between gap-2 text-sm text-muted-foreground">
-        <p role="status" aria-live="polite">
-          {query.isPending || query.isFetching ? dict.calendarPage.loadingRange : visibleCount === 0 ? dict.calendarPage.empty : t(dict.calendarPage.count, { count: visibleCount })}
+        <p role="status" aria-live="polite" className="min-h-5">
+          {slow ? dict.calendarPage.loadingRange : counted}
         </p>
         {shownBrands.length > 0 ? (
           <ul className="flex flex-wrap gap-3" aria-label={dict.calendarPage.legend}>
@@ -198,14 +211,18 @@ function CalendarBoard() {
 
       {unreadable(query) ? <ErrorState error={query.error} onRetry={() => void query.refetch()} /> : null}
       <RuleViolationList violations={violations} message={violationMessage} accountNames={accountNames} />
-      {query.isPending && range === null ? <LoadingState rows={2} /> : null}
 
-      <div className="ds-calendar rounded-lg border border-border bg-card p-2 sm:p-3" aria-busy={query.isFetching || reschedule.isPending}>
+      {/* A server drawing holds the month, which a phone does not open with: there its room is held instead. */}
+      {wide === null ? <div className="h-96 rounded-lg border border-border bg-card md:hidden" aria-hidden /> : null}
+      <div
+        className={cn('ds-calendar rounded-lg border border-border bg-card p-2 sm:p-3', wide === null && 'hidden md:block', slow && stale && 'opacity-60 transition-opacity')}
+        aria-busy={query.isFetching || reschedule.isPending}
+      >
         <FullCalendar
-          key={wide ? 'wide' : 'narrow'}
+          key={narrow ? 'narrow' : 'wide'}
           plugins={PLUGINS}
-          initialView={wide ? 'dayGridMonth' : 'listWeek'}
-          headerToolbar={{ start: 'prev,next today', center: 'title', end: wide ? 'dayGridMonth,timeGridWeek,timeGridDay,listWeek' : 'listWeek,timeGridDay' }}
+          initialView={narrow ? 'listWeek' : 'dayGridMonth'}
+          headerToolbar={{ start: 'prev,next today', center: 'title', end: narrow ? 'listWeek,timeGridDay' : 'dayGridMonth,timeGridWeek,timeGridDay,listWeek' }}
           // The library writes some titles and hours in its own way (2026/12/28, 오후 03:46): here they are like every other page's.
           titleFormat={({ start, end }) => formatPlainRange(isoDay(start), isoDay(end ?? start), locale)}
           slotHeaderFormat={clock}
@@ -238,6 +255,7 @@ function CalendarBoard() {
             dayGridMonth: { titleFormat: ({ start }) => formatPlainDate(isoDay(start), locale, 'month-year') },
           }}
           dayMaxEvents={4}
+          dayRowClass="ds-day-row"
           // The "+N more" box is drawn outside the calendar: give it the theme and keep it inside the window.
           popoverClass="ds-calendar ds-popover"
           nowIndicator

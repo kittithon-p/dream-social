@@ -19,6 +19,20 @@
   overflow-x: auto;
 }
 
+/*
+ * The library gives a month's rows their height only after it has measured itself, and they grow then.
+ * Here they have it from the first drawing: a sixth of the width over the library's aspect ratio (1.35),
+ * less the view's own border. The measured height takes over, inline.
+ */
+.ds-calendar:not(.ds-popover) {
+  container-type: inline-size;
+}
+/* Until then it writes a basis of 0 into the row itself ("0px" once drawn here, "0" when the server drew it). */
+.ds-calendar .ds-day-row[style*='flex-basis: 0px'],
+.ds-calendar .ds-day-row[style*='flex-basis:0'] {
+  min-height: calc((100cqw - 2px) / 8.1);
+}
+
 .ds-calendar .ds-event {
   cursor: pointer;
 }

@@ -2,8 +2,13 @@
 
 import { useCallback, useSyncExternalStore } from 'react'
 
-/** Subscribes to a CSS media query without setState-in-effect. `serverValue` is used during SSR/hydration. */
-export function useMediaQuery(query: string, serverValue = true): boolean {
+/**
+ * Subscribes to a CSS media query without setState-in-effect. `serverValue` is used during SSR/hydration;
+ * pass null to learn there that the answer is not known yet.
+ */
+export function useMediaQuery(query: string, serverValue?: boolean): boolean
+export function useMediaQuery(query: string, serverValue: null): boolean | null
+export function useMediaQuery(query: string, serverValue: boolean | null = true): boolean | null {
   const subscribe = useCallback(
     (onChange: () => void) => {
       const list = window.matchMedia(query)
@@ -12,7 +17,7 @@ export function useMediaQuery(query: string, serverValue = true): boolean {
     },
     [query],
   )
-  return useSyncExternalStore(
+  return useSyncExternalStore<boolean | null>(
     subscribe,
     () => window.matchMedia(query).matches,
     () => serverValue,
