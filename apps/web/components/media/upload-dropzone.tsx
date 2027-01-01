@@ -43,7 +43,7 @@ export function UploadDropzone({
           if (!disabled) onFiles(Array.from(event.dataTransfer.files))
         }}
         className={cn(
-          'flex w-full flex-col items-center justify-center gap-1.5 rounded-lg border border-dashed border-input px-4 text-center text-sm transition-colors hover:bg-muted disabled:cursor-not-allowed disabled:opacity-50',
+          'flex w-full flex-col items-center justify-center gap-1.5 rounded-lg border border-dashed border-input px-4 text-center text-sm transition-colors hover:bg-muted disabled:cursor-not-allowed disabled:transition-opacity disabled:delay-400 disabled:opacity-50',
           compact ? 'py-4' : 'py-8',
           over && 'border-primary bg-accent',
         )}

@@ -173,6 +173,27 @@
   }
 }
 
+/*
+ * A placeholder for something that is on its way is drawn only when the wait is long enough to need one:
+ * most answers arrive sooner, and a block that appears and is replaced at once is only a flash.
+ */
+@keyframes ds-late {
+  from {
+    visibility: hidden;
+  }
+  to {
+    visibility: visible;
+  }
+}
+[data-slot='loading-state'] {
+  animation: ds-late 0s linear 250ms both;
+}
+[data-slot='skeleton'] {
+  animation:
+    ds-late 0s linear 250ms both,
+    pulse 2s cubic-bezier(0.4, 0, 0.6, 1) 250ms infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
   *,
   *::before,
