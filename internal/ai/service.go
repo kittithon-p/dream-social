@@ -386,7 +386,7 @@ func (s *Service) alertBudget(ctx context.Context, q *store.Queries, req Request
 	}
 	brand := req.BrandID
 	_, err = s.Notifier.Send(ctx, q, notify.Message{WorkspaceID: req.WorkspaceID, BrandID: &brand, Type: "ai_budget", Severity: notify.SeverityWarning,
-		Code: "ai_budget", Params: map[string]any{"brand": brandName, "task": fmt.Sprint(req.Task)}, LinkPath: "/settings/ai",
+		Code: "ai_budget", Params: map[string]any{"brand": brandName, "task": fmt.Sprint(req.Task)}, LinkPath: "/ai",
 		Data: map[string]any{"brand_id": req.BrandID}}, users)
 	return err
 }
@@ -406,7 +406,7 @@ func (s *Service) warnBudget(ctx context.Context, q *store.Queries, req Request,
 	}
 	brand := req.BrandID
 	_, err = s.Notifier.Send(ctx, q, notify.Message{WorkspaceID: req.WorkspaceID, BrandID: &brand, Type: "ai_budget", Severity: notify.SeverityWarning,
-		Code: "ai_budget_80", Params: map[string]any{"brand": brandName}, LinkPath: "/settings/ai", Data: map[string]any{"brand_id": req.BrandID}}, users)
+		Code: "ai_budget_80", Params: map[string]any{"brand": brandName}, LinkPath: "/ai", Data: map[string]any{"brand_id": req.BrandID}}, users)
 	return err
 }
 

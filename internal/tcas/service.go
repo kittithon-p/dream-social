@@ -607,7 +607,7 @@ func (r *run) notify(ctx context.Context) error {
 	}
 	brand := r.prog.BrandID
 	_, err = r.s.Notifier.Send(ctx, r.q, notify.Message{WorkspaceID: r.prog.WorkspaceID, BrandID: &brand, Type: notify.TypeApprovalRequested,
-		Severity: notify.SeverityWarning, Code: "tcas_update", Params: map[string]any{"university": r.prog.University, "notes": r.notes}, LinkPath: "/tcas/" + r.prog.ID.String(),
+		Severity: notify.SeverityWarning, Code: "tcas_update", Params: map[string]any{"university": r.prog.University, "notes": r.notes}, // no link: the web app has no TCAS page
 		Data: map[string]any{"tcas_program_id": r.prog.ID}}, users)
 	return err
 }
