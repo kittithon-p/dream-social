@@ -12,8 +12,7 @@ import { PasswordsOffScreen } from '@/components/common/password-input'
 import { useI18n } from '@/components/providers/i18n-provider'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { showAddress } from '@/lib/address'
-import { plansApi } from '@/lib/api/plans'
-import { billingQuery, grantsQuery, preferencesQuery, sessionsQuery, setupStatusQuery } from '@/lib/api/queries'
+import { billingQuery, grantsQuery, operatorWorkspacesQuery, preferencesQuery, sessionsQuery, setupStatusQuery } from '@/lib/api/queries'
 import { useKeptTabs } from '@/lib/hooks/use-kept-tabs'
 import { onReach } from '@/lib/reach'
 
@@ -47,7 +46,7 @@ export function SettingsView() {
     notifications: () => queryClient.prefetchQuery(preferencesQuery(workspaceId)),
     plan: () => (can('billing.manage') ? queryClient.prefetchQuery(billingQuery(workspaceId)) : undefined),
     setup: () => queryClient.prefetchQuery(setupStatusQuery()),
-    operator: () => queryClient.prefetchQuery({ queryKey: ['operator', 'workspaces', ''], queryFn: () => plansApi.workspaces('') }),
+    operator: () => queryClient.prefetchQuery(operatorWorkspacesQuery('')),
   }
 
   return (
@@ -70,10 +69,11 @@ export function SettingsView() {
           </PasswordsOffScreen>
         </TabsContent>
         <TabsContent {...kept('notifications')}>
-          <NotificationsTab />
+          {/* What is typed about a workspace goes with it; what is about the person stays. */}
+          <NotificationsTab key={workspaceId} />
         </TabsContent>
         <TabsContent {...kept('workspace')}>
-          <WorkspaceTab />
+          <WorkspaceTab key={workspaceId} />
         </TabsContent>
         {user.is_super_admin ? (
           <TabsContent value="setup" className="mt-6">
