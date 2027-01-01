@@ -98,7 +98,8 @@ func TestSessionOnlyActionsRefuseNonSessionPrincipals(t *testing.T) {
 		t.Fatal(err)
 	}
 	if _, err := env.Q().CreateInvitation(t.Context(), store.CreateInvitationParams{WorkspaceID: owner.WS, Email: "invited@example.com", RoleID: role.ID,
-		AllBrands: true, BrandIds: []uuid.UUID{}, TokenHash: security.HashToken("invite-token"), ExpiresAt: time.Now().Add(time.Hour)}); err != nil {
+		AllBrands: true, BrandIds: []uuid.UUID{}, TokenHash: security.HashToken("invite-token"), InvitedBy: &owner.UserID,
+		ExpiresAt: time.Now().Add(time.Hour)}); err != nil {
 		t.Fatal(err)
 	}
 	for _, p := range []*identity.Principal{{Kind: identity.KindMCP, UserID: invited}, {Kind: identity.KindAPIKey, UserID: invited}} {
