@@ -313,6 +313,9 @@ func TestAdapterSettingsMatchTheAdapters(t *testing.T) {
 	kind := map[string]any{"Bool": true, "Time": "2027-01-15T08:00:00Z", "Strings": []string{"a"}, "String": "a"}
 	for provider, settings := range adapterSettings {
 		dir := filepath.Join("..", "..", "social", strings.ReplaceAll(provider, "_", ""))
+		if provider == social.BufferIG {
+			dir = filepath.Join("..", "..", "social", "buffer") // one adapter for every network behind Buffer
+		}
 		files, err := filepath.Glob(filepath.Join(dir, "*.go"))
 		if err != nil || len(files) == 0 {
 			t.Fatalf("%s: no adapter in %s (%v)", provider, dir, err)

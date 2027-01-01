@@ -259,7 +259,7 @@ func (e *Engine) ResumeRecoveredAccounts(ctx context.Context) error {
 
 // flagRefused marks the account for reconnection when the refused token is still the one it uses: a person may have
 // connected it anew while the post was being sent.
-func (e *Engine) flagRefused(ctx context.Context, accountID uuid.UUID, refused string) error {
+func (e *Engine) flagRefused(ctx context.Context, accountID uuid.UUID, refused, code string) error {
 	return pgx.BeginFunc(ctx, e.pool, func(tx pgx.Tx) error {
 		q := store.New(tx)
 		if _, err := q.LockSocialCredential(ctx, accountID); err != nil {
@@ -269,7 +269,7 @@ func (e *Engine) flagRefused(ctx context.Context, accountID uuid.UUID, refused s
 		if err != nil || cred.AccessToken != refused {
 			return err
 		}
-		return MarkNeedsReconnect(ctx, q, accountID, CodeAuthExpired)
+		return MarkNeedsReconnect(ctx, q, accountID, code)
 	})
 }
 

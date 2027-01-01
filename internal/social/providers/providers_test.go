@@ -17,7 +17,7 @@ func keys(ps []social.Provider) []string {
 
 func TestOnlyConfiguredProviders(t *testing.T) {
 	got := keys(FromEnv(map[string]string{"THREADS_APP_ID": "only-id"}, "https://app.example", nil))
-	if !slices.Equal(got, []string{social.LineOA, social.Bluesky, social.Mastodon}) {
+	if !slices.Equal(got, []string{social.LineOA, social.Bluesky, social.Mastodon, social.BufferIG}) {
 		t.Fatal(got)
 	}
 }

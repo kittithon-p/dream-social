@@ -107,7 +107,8 @@
       "x_weighted": "X weighting (links = 23, emoji = 2)",
       "threads": "Threads counting (emoji = bytes)",
       "graphemes": "Visible characters (Thai vowels/tones not counted separately)",
-      "mastodon": "Mastodon counting (links = 23)"
+      "mastodon": "Mastodon counting (links = 23)",
+      "utf16 (line break = 2)": "Counting UTF-16 units (a line break counts as 2)"
     },
     "emoji": "Insert emoji",
     "emojiGroups": {
@@ -266,7 +267,8 @@
       "audienceGone": "{account} no longer offers this audience. Choose again who can see the post.",
       "unread": "The settings of {account} have not arrived yet. Until then the post can only be saved as a draft."
     },
-    "overrideNone": "The main text is left out here. That was set through the API; write a text, or go back to the main caption."
+    "overrideNone": "The main text is left out here. That was set through the API; write a text, or go back to the main caption.",
+    "sameAccountTwice": "{accounts}: this Instagram account is also chosen directly, so the post would appear twice."
   },
   "scheduleDialog": {
     "title": "Schedule post",
@@ -706,7 +708,9 @@
       "button": "Connect {platform}",
       "brandFirst": "Choose a brand in the filter above before connecting an account",
       "notConfigured": "Waiting for the platform app setup",
-      "redirecting": "Redirecting to {platform}…"
+      "redirecting": "Redirecting to {platform}…",
+      "relayTitle": "Through Buffer",
+      "relayBody": "These channels are reached through your Buffer account, with an API key you type yourself. Statistics, first comments and deleting are not available for them."
     },
     "capabilityTitle": "API capabilities",
     "capabilityNote": "From official platform docs, last verified {date}",
@@ -807,7 +811,8 @@
     "help": {
       "line_oa": "LINE: enter the Channel ID and secret from LINE Developers. They are stored encrypted.",
       "bluesky": "Bluesky: use an app password (Settings, App passwords), never your main password.",
-      "mastodon": "Mastodon: enter your server, then approve on that server."
+      "mastodon": "Mastodon: enter your server, then approve on that server.",
+      "buffer_ig": "Buffer: create an API key in your Buffer settings with these permissions: account:read, posts:read, posts:write, assets:read, assets:write. It is stored encrypted."
     },
     "fields": {
       "channel_id": "Channel ID",
@@ -815,7 +820,8 @@
       "server": "Server",
       "handle": "Handle",
       "app_password": "App password",
-      "instance": "Server"
+      "instance": "Server",
+      "api_key": "API key"
     },
     "submit": "Connect",
     "connected": "Account connected",
@@ -1326,7 +1332,9 @@
       "account_maybe_same_hidden": "This may be an account that is already connected in a brand you cannot see. Ask somebody with access to all brands to connect it.",
       "series_limit": "This brand already has {max} recurring posts with times still to come. Stop one first.",
       "not_tiktok": "This account is not a TikTok account.",
-      "creator_unavailable": "{reason, select, reconnect {The connection has expired or was revoked. Reconnect the account.} rate_limited {The platform is limiting requests for now. Try again later.} temporary {The platform could not be reached. Try again.} other {The platform refused.}}"
+      "creator_unavailable": "{reason, select, reconnect {The connection has expired or was revoked. Reconnect the account.} rate_limited {The platform is limiting requests for now. Try again later.} temporary {The platform could not be reached. Try again.} other {The platform refused.}}",
+      "buffer_key_scope": "The Buffer API key lacks these permissions: {permissions}. Create a new key at Buffer with all the permissions named in the guide.",
+      "buffer_personal_profile": "Buffer can only send a reminder to your phone for a personal Instagram profile. Change the profile to a professional account at Instagram, then connect it again at Buffer."
     },
     "google": {
       "google_disabled": "Google sign-in is not enabled.",
@@ -2253,7 +2261,16 @@
     "approved_late": "approved later than the planned day",
     "no_allowed_time": "no time that day follows the posting rules",
     "account_unhealthy": "This account can no longer post. The post waits until the account is connected again.",
-    "overdue_needs_decision": "More than {hours, plural, one {# hour} other {# hours}} late. Publish it now, give it a new time or cancel it."
+    "overdue_needs_decision": "More than {hours, plural, one {# hour} other {# hours}} late. Publish it now, give it a new time or cancel it.",
+    "buffer_key_refused": "Buffer refused the API key. Create a new key at Buffer and enter it under Social accounts.",
+    "buffer_key_scope": "The Buffer API key lacks a permission. Create a key with all the permissions named in the guide and enter it under Social accounts.",
+    "buffer_channel_disconnected": "Buffer has lost this channel (disconnected, locked or removed). Reconnect it at Buffer, then use Check connection here.",
+    "buffer_queue_paused": "The queue of this channel is paused at Buffer, so nothing was sent. Resume it at Buffer, then send again.",
+    "buffer_daily_limit": "The daily posting limit of this channel is used up, so nothing was sent. Send again tomorrow.",
+    "buffer_not_automatic": "Buffer cannot publish to this channel by itself (a personal Instagram profile), so nothing was sent.",
+    "buffer_approval_needed": "The post waits at Buffer as a draft or for approval. Approve it or delete it at Buffer, then confirm the result here.",
+    "buffer_reminder_only": "Buffer did not publish the post by itself: it sent a reminder, or the post was marked by hand. Check Instagram, then confirm the result here.",
+    "buffer_post_missing": "The post is no longer at Buffer. Check Instagram, then confirm the result here."
   },
   "capabilityReasons": {
     "facebook.token_refresh": "Facebook has no refresh token. A long-lived token is exchanged; if it is revoked (password change, Page permission removed) reconnect the account.",
@@ -2355,7 +2372,18 @@
     "mastodon.reels_short": "Mastodon has no Reels format; a vertical video is posted as an ordinary attachment.",
     "mastodon.stories": "Mastodon has no Stories.",
     "mastodon.analytics": "Mastodon only gives replies, boosts, favourites and quotes, no reach or impressions.",
-    "mastodon.sandbox_test_mode": "Mastodon has no sandbox. Test with direct visibility on a test account, or your own server."
+    "mastodon.sandbox_test_mode": "Mastodon has no sandbox. Test with direct visibility on a test account, or your own server.",
+    "buffer_ig.oauth": "There is no sign-in with Buffer: you enter your own Buffer API key.",
+    "buffer_ig.token_refresh": "A Buffer API key is not refreshed; it works until you revoke it.",
+    "buffer_ig.token_lifetime": "Buffer does not document how long an API key lasts.",
+    "buffer_ig.pricing": "A free Buffer plan allows only a few requests a day and a month, and a limited number of channels.",
+    "buffer_ig.text": "Every Instagram post needs a picture or a video; text-only posts are not possible.",
+    "buffer_ig.first_comment": "Through Buffer, {app} does not send a first comment: Buffer’s Free plan has none, and Buffer does not tell whether it was posted.",
+    "buffer_ig.analytics": "Through Buffer, {app} reads no statistics.",
+    "buffer_ig.delete": "Through Buffer, {app} cannot delete: deleting at Buffer would not remove the post from Instagram.",
+    "buffer_ig.edit": "A published post cannot be edited through Buffer.",
+    "buffer_ig.native_schedule": "{app} keeps the schedule and hands the post to Buffer at the time you set.",
+    "buffer_ig.sandbox_test_mode": "Buffer has no test mode."
   },
   "problemKinds": {
     "auth_expired": "Access to the account has expired or was withdrawn. Reconnect it.",
@@ -3438,5 +3466,8 @@
     "body": "What you changed on this page has not been saved and will be lost.",
     "leave": "Leave",
     "codes": "The recovery codes on this page are shown only once. Keep them before you leave."
+  },
+  "providerNames": {
+    "buffer_ig": "Instagram through Buffer"
   }
 }

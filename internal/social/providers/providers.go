@@ -7,6 +7,7 @@ import (
 	"github.com/kittithon-p/dream-social/internal/social"
 	"github.com/kittithon-p/dream-social/internal/social/adapterkit"
 	"github.com/kittithon-p/dream-social/internal/social/bluesky"
+	"github.com/kittithon-p/dream-social/internal/social/buffer"
 	"github.com/kittithon-p/dream-social/internal/social/facebook"
 	"github.com/kittithon-p/dream-social/internal/social/googlebusiness"
 	"github.com/kittithon-p/dream-social/internal/social/instagram"
@@ -39,12 +40,13 @@ var apps = []app{
 }
 
 // Configs reads the adapter configuration per provider key. A provider whose app id or secret is missing has no entry,
-// except LINE, Bluesky and Mastodon, which need no app keys.
+// except LINE, Bluesky, Mastodon and the Buffer channel, which need no app keys.
 func Configs(env map[string]string, appURL string) map[string]adapterkit.Config {
 	out := map[string]adapterkit.Config{
 		social.LineOA:   {RedirectBase: appURL},
 		social.Bluesky:  {RedirectBase: appURL},
 		social.Mastodon: {RedirectBase: appURL, Extra: map[string]string{ExtraDefaultInstance: env["MASTODON_DEFAULT_INSTANCE"]}},
+		social.BufferIG: {RedirectBase: appURL},
 	}
 	for _, a := range apps {
 		if env[a.id] == "" || env[a.secret] == "" {
@@ -71,6 +73,7 @@ func All(cfgs map[string]adapterkit.Config, client *http.Client) []social.Provid
 		social.GoogleBusiness: func(c adapterkit.Config) social.Provider { return googlebusiness.New(c, client) },
 		social.Bluesky:        func(c adapterkit.Config) social.Provider { return bluesky.New(c) },
 		social.Mastodon:       func(c adapterkit.Config) social.Provider { return mastodon.New(c) },
+		social.BufferIG:       func(c adapterkit.Config) social.Provider { return buffer.New(social.BufferIG, c, client) },
 	}
 	var out []social.Provider
 	for _, key := range social.AllProviders {

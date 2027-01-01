@@ -36,10 +36,15 @@ type fakeAI struct {
 	text   string
 	calls  atomic.Int32
 	during func() // runs while the model is "writing"
+	mu     sync.Mutex
+	asked  []string // the platform of each request
 }
 
 func (f *fakeAI) Generate(_ context.Context, req ai.Request) (ai.Result, error) {
 	f.calls.Add(1)
+	f.mu.Lock()
+	f.asked = append(f.asked, req.Platform)
+	f.mu.Unlock()
 	if f.during != nil {
 		f.during()
 	}

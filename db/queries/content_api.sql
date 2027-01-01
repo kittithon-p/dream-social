@@ -38,7 +38,8 @@ SELECT * FROM social_accounts WHERE workspace_id = @workspace_id AND provider = 
 
 -- name: UpdateSocialAccountProfile :one
 UPDATE social_accounts SET display_name = @display_name, username = sqlc.narg(username), avatar_url = sqlc.narg(avatar_url),
-  account_type = sqlc.narg(account_type), status = 'active', last_error_code = NULL, last_validated_at = now(), health_failures = 0, health_failed_at = NULL
+  account_type = sqlc.narg(account_type), status = 'active', last_error_code = NULL, last_validated_at = now(), health_failures = 0, health_failed_at = NULL,
+  network_account_id = COALESCE(sqlc.narg(network_account_id), network_account_id)
 WHERE workspace_id = @workspace_id AND id = @id AND deleted_at IS NULL RETURNING *;
 
 -- name: CountActiveTargetsForAccount :one

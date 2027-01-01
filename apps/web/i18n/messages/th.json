@@ -107,7 +107,8 @@
       "x_weighted": "นับแบบ X (ลิงก์ = 23, อีโมจิ = 2)",
       "threads": "นับแบบ Threads (อีโมจิ = จำนวนไบต์)",
       "graphemes": "นับตัวอักษรที่มองเห็น (สระ/วรรณยุกต์ไม่นับแยก)",
-      "mastodon": "นับแบบ Mastodon (ลิงก์ = 23)"
+      "mastodon": "นับแบบ Mastodon (ลิงก์ = 23)",
+      "utf16 (line break = 2)": "นับเป็นหน่วย UTF-16 (ขึ้นบรรทัดใหม่นับเป็น 2)"
     },
     "emoji": "แทรกอีโมจิ",
     "emojiGroups": {
@@ -266,7 +267,8 @@
       "audienceGone": "{account} ไม่มีตัวเลือกผู้ชมนี้แล้ว เลือกใหม่ว่าใครเห็นโพสต์ได้",
       "unread": "ยังไม่ได้รับการตั้งค่าของ {account} ระหว่างนี้บันทึกโพสต์เป็นแบบร่างได้เท่านั้น"
     },
-    "overrideNone": "ตรงนี้ไม่ส่งข้อความหลัก ตั้งไว้ผ่าน API ถ้าต้องการให้มีข้อความ ให้เขียนใหม่หรือกลับไปใช้แคปชันหลัก"
+    "overrideNone": "ตรงนี้ไม่ส่งข้อความหลัก ตั้งไว้ผ่าน API ถ้าต้องการให้มีข้อความ ให้เขียนใหม่หรือกลับไปใช้แคปชันหลัก",
+    "sameAccountTwice": "{accounts}: เลือกบัญชี Instagram นี้แบบเชื่อมตรงไว้ด้วย โพสต์จะขึ้นซ้ำสองครั้ง"
   },
   "scheduleDialog": {
     "title": "ตั้งเวลาโพสต์",
@@ -706,7 +708,9 @@
       "button": "เชื่อมต่อ {platform}",
       "brandFirst": "เลือกแบรนด์จากตัวกรองด้านบนก่อนเชื่อมต่อบัญชี",
       "notConfigured": "รอตั้งค่าแอปของแพลตฟอร์ม",
-      "redirecting": "กำลังพาไปยัง {platform}…"
+      "redirecting": "กำลังพาไปยัง {platform}…",
+      "relayTitle": "ผ่าน Buffer",
+      "relayBody": "ช่องทางเหล่านี้โพสต์ผ่านบัญชี Buffer ของคุณ โดยคุณกรอก API key เอง ไม่มีสถิติ คอมเมนต์แรก และการลบโพสต์"
     },
     "capabilityTitle": "ความสามารถของ API",
     "capabilityNote": "จากเอกสารทางการของแพลตฟอร์ม ตรวจล่าสุด {date}",
@@ -807,7 +811,8 @@
     "help": {
       "line_oa": "LINE: ใส่ Channel ID และ Channel secret จาก LINE Developers ระบบเก็บแบบเข้ารหัส",
       "bluesky": "Bluesky: ใช้ App password (Settings แล้ว App passwords) อย่าใช้รหัสผ่านหลัก",
-      "mastodon": "Mastodon: ใส่ชื่อเซิร์ฟเวอร์ของคุณ แล้วกดอนุญาตบนเซิร์ฟเวอร์นั้น"
+      "mastodon": "Mastodon: ใส่ชื่อเซิร์ฟเวอร์ของคุณ แล้วกดอนุญาตบนเซิร์ฟเวอร์นั้น",
+      "buffer_ig": "Buffer: สร้าง API key ในหน้าตั้งค่าของ Buffer โดยเลือกสิทธิ์ account:read, posts:read, posts:write, assets:read, assets:write ระบบเก็บ key แบบเข้ารหัส"
     },
     "fields": {
       "channel_id": "Channel ID",
@@ -815,7 +820,8 @@
       "server": "เซิร์ฟเวอร์",
       "handle": "Handle",
       "app_password": "App password",
-      "instance": "เซิร์ฟเวอร์"
+      "instance": "เซิร์ฟเวอร์",
+      "api_key": "API key"
     },
     "submit": "เชื่อมต่อ",
     "connected": "เชื่อมต่อบัญชีแล้ว",
@@ -1326,7 +1332,9 @@
       "account_maybe_same_hidden": "บัญชีนี้อาจเชื่อมต่อไว้แล้วในแบรนด์ที่คุณมองไม่เห็น ให้ผู้ที่เข้าถึงได้ทุกแบรนด์เป็นผู้เชื่อมต่อ",
       "series_limit": "แบรนด์นี้มีโพสต์ซ้ำที่ยังมีรอบเหลืออยู่ครบ {max} ชุดแล้ว หยุดสักชุดก่อน",
       "not_tiktok": "บัญชีนี้ไม่ใช่บัญชี TikTok",
-      "creator_unavailable": "{reason, select, reconnect {การเชื่อมต่อหมดอายุหรือถูกยกเลิก กรุณาเชื่อมต่อบัญชีใหม่} rate_limited {แพลตฟอร์มจำกัดจำนวนคำขอชั่วคราว กรุณาลองใหม่ภายหลัง} temporary {ติดต่อแพลตฟอร์มไม่สำเร็จชั่วคราว กรุณาลองใหม่} other {แพลตฟอร์มปฏิเสธคำขอ}}"
+      "creator_unavailable": "{reason, select, reconnect {การเชื่อมต่อหมดอายุหรือถูกยกเลิก กรุณาเชื่อมต่อบัญชีใหม่} rate_limited {แพลตฟอร์มจำกัดจำนวนคำขอชั่วคราว กรุณาลองใหม่ภายหลัง} temporary {ติดต่อแพลตฟอร์มไม่สำเร็จชั่วคราว กรุณาลองใหม่} other {แพลตฟอร์มปฏิเสธคำขอ}}",
+      "buffer_key_scope": "API key ของ Buffer ขาดสิทธิ์เหล่านี้: {permissions} สร้าง key ใหม่ที่ Buffer โดยเลือกสิทธิ์ให้ครบตามคู่มือ",
+      "buffer_personal_profile": "สำหรับโปรไฟล์ Instagram ส่วนตัว Buffer ส่งได้แค่การแจ้งเตือนไปที่โทรศัพท์ ให้เปลี่ยนโปรไฟล์เป็นบัญชีมืออาชีพที่ Instagram แล้วเชื่อมใหม่ที่ Buffer"
     },
     "google": {
       "google_disabled": "ยังไม่ได้เปิดใช้การเข้าสู่ระบบด้วย Google",
@@ -2253,7 +2261,16 @@
     "approved_late": "อนุมัติช้าเกินวันที่วางแผนไว้",
     "no_allowed_time": "ไม่มีเวลาที่ผ่านกฎการโพสต์ในวันนั้น",
     "account_unhealthy": "บัญชีนี้โพสต์ไม่ได้แล้ว โพสต์จะรอจนกว่าจะเชื่อมบัญชีใหม่",
-    "overdue_needs_decision": "เลยเวลาเกิน {hours} ชั่วโมง เลือกเผยแพร่เลย ตั้งเวลาใหม่ หรือยกเลิก"
+    "overdue_needs_decision": "เลยเวลาเกิน {hours} ชั่วโมง เลือกเผยแพร่เลย ตั้งเวลาใหม่ หรือยกเลิก",
+    "buffer_key_refused": "Buffer ไม่รับ API key นี้ สร้าง key ใหม่ที่ Buffer แล้วใส่ในหน้าบัญชีโซเชียล",
+    "buffer_key_scope": "API key ของ Buffer ขาดสิทธิ์บางข้อ สร้าง key ที่มีสิทธิ์ครบตามคู่มือ แล้วใส่ในหน้าบัญชีโซเชียล",
+    "buffer_channel_disconnected": "Buffer เข้าถึงช่องนี้ไม่ได้แล้ว (หลุดการเชื่อมต่อ ถูกล็อก หรือถูกลบ) เชื่อมต่อใหม่ที่ Buffer แล้วกดตรวจสอบการเชื่อมต่อที่นี่",
+    "buffer_queue_paused": "คิวของช่องนี้ถูกพักไว้ที่ Buffer จึงยังไม่ได้ส่งอะไร เปิดคิวที่ Buffer แล้วส่งใหม่",
+    "buffer_daily_limit": "ช่องนี้โพสต์ครบโควตาของวันแล้ว จึงยังไม่ได้ส่งอะไร ส่งใหม่พรุ่งนี้",
+    "buffer_not_automatic": "Buffer เผยแพร่ลงช่องนี้เองไม่ได้ (บัญชี Instagram ส่วนตัว) จึงยังไม่ได้ส่งอะไร",
+    "buffer_approval_needed": "โพสต์ค้างอยู่ที่ Buffer เป็นฉบับร่างหรือรออนุมัติ อนุมัติหรือลบที่ Buffer แล้วมายืนยันผลที่นี่",
+    "buffer_reminder_only": "Buffer ไม่ได้เผยแพร่โพสต์เอง: ส่งเพียงการแจ้งเตือน หรือมีคนกดว่าเผยแพร่แล้ว ตรวจที่ Instagram แล้วมายืนยันผลที่นี่",
+    "buffer_post_missing": "ไม่พบโพสต์ที่ Buffer แล้ว ตรวจที่ Instagram แล้วมายืนยันผลที่นี่"
   },
   "capabilityReasons": {
     "facebook.token_refresh": "Facebook ไม่มี refresh token ระบบจะแลกเป็น long-lived token ให้ ถ้า token ถูกยกเลิก (เช่น เปลี่ยนรหัสผ่านหรือถอดสิทธิ์ Page) ต้องเชื่อมต่อใหม่",
@@ -2355,7 +2372,18 @@
     "mastodon.reels_short": "Mastodon ไม่มีรูปแบบ Reels วิดีโอแนวตั้งจะถูกโพสต์เป็นไฟล์แนบปกติ",
     "mastodon.stories": "Mastodon ไม่มีฟีเจอร์ Stories",
     "mastodon.analytics": "Mastodon ให้เฉพาะจำนวนตอบกลับ boost favourite และ quote ไม่มี reach หรือ impressions",
-    "mastodon.sandbox_test_mode": "Mastodon ไม่มี sandbox ทดสอบด้วย visibility=direct บนบัญชีทดสอบ หรือ instance ที่ติดตั้งเอง"
+    "mastodon.sandbox_test_mode": "Mastodon ไม่มี sandbox ทดสอบด้วย visibility=direct บนบัญชีทดสอบ หรือ instance ที่ติดตั้งเอง",
+    "buffer_ig.oauth": "Buffer ไม่มีการล็อกอินให้แอป: ใส่ API key ของคุณเอง",
+    "buffer_ig.token_refresh": "API key ของ Buffer ไม่ต้องต่ออายุ ใช้ได้จนกว่าคุณจะยกเลิก",
+    "buffer_ig.token_lifetime": "Buffer ไม่ได้ระบุอายุของ API key ในเอกสาร",
+    "buffer_ig.pricing": "แผนฟรีของ Buffer จำกัดจำนวนคำขอต่อวันและต่อเดือน และจำนวนช่อง",
+    "buffer_ig.text": "โพสต์ Instagram ต้องมีรูปหรือวิดีโอ โพสต์ข้อความอย่างเดียวไม่ได้",
+    "buffer_ig.first_comment": "เมื่อโพสต์ผ่าน Buffer {app} จะไม่ส่งคอมเมนต์แรก เพราะแพ็กเกจ Free ของ Buffer ไม่มีคอมเมนต์แรก และ Buffer ไม่บอกว่าคอมเมนต์ขึ้นแล้วหรือไม่",
+    "buffer_ig.analytics": "เมื่อโพสต์ผ่าน Buffer {app} จะไม่อ่านสถิติ",
+    "buffer_ig.delete": "ผ่าน Buffer {app} ลบโพสต์ไม่ได้: การลบที่ Buffer ไม่ได้ลบโพสต์ออกจาก Instagram",
+    "buffer_ig.edit": "แก้โพสต์ที่เผยแพร่แล้วผ่าน Buffer ไม่ได้",
+    "buffer_ig.native_schedule": "{app} เก็บกำหนดเวลาไว้เอง แล้วส่งให้ Buffer เมื่อถึงเวลา",
+    "buffer_ig.sandbox_test_mode": "Buffer ไม่มีโหมดทดสอบ"
   },
   "problemKinds": {
     "auth_expired": "สิทธิ์เข้าถึงบัญชีหมดอายุหรือถูกยกเลิก กรุณาเชื่อมต่อบัญชีใหม่",
@@ -3438,5 +3466,8 @@
     "body": "สิ่งที่แก้ไว้ในหน้านี้ยังไม่ได้บันทึก และจะหายไป",
     "leave": "ออกจากหน้านี้",
     "codes": "รหัสกู้คืนในหน้านี้แสดงให้เห็นครั้งเดียว กรุณาเก็บไว้ก่อนออกจากหน้านี้"
+  },
+  "providerNames": {
+    "buffer_ig": "Instagram ผ่าน Buffer"
   }
 }

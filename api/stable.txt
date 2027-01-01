@@ -28,6 +28,7 @@ error body_too_large
 error brand_inactive
 error brand_mismatch
 error brand_scope
+error buffer_key_scope
 error bulk_not_processed
 error confirmation_required
 error connect_failed
@@ -1192,6 +1193,7 @@ response GET /api/v1/workspaces/{workspaceID}/social-accounts 200 data[].id stri
 response GET /api/v1/workspaces/{workspaceID}/social-accounts 200 data[].instance_url string|null
 response GET /api/v1/workspaces/{workspaceID}/social-accounts 200 data[].last_error_code string|null
 response GET /api/v1/workspaces/{workspaceID}/social-accounts 200 data[].last_validated_at string|null (date-time)
+response GET /api/v1/workspaces/{workspaceID}/social-accounts 200 data[].network_account_id string|null
 response GET /api/v1/workspaces/{workspaceID}/social-accounts 200 data[].provider string
 response GET /api/v1/workspaces/{workspaceID}/social-accounts 200 data[].provider_available boolean
 response GET /api/v1/workspaces/{workspaceID}/social-accounts 200 data[].publish_mode string [validate_only, live]
@@ -1239,6 +1241,7 @@ response GET /api/v1/workspaces/{workspaceID}/social-accounts/{accountID} 200 da
 response GET /api/v1/workspaces/{workspaceID}/social-accounts/{accountID} 200 data.instance_url string|null
 response GET /api/v1/workspaces/{workspaceID}/social-accounts/{accountID} 200 data.last_error_code string|null
 response GET /api/v1/workspaces/{workspaceID}/social-accounts/{accountID} 200 data.last_validated_at string|null (date-time)
+response GET /api/v1/workspaces/{workspaceID}/social-accounts/{accountID} 200 data.network_account_id string|null
 response GET /api/v1/workspaces/{workspaceID}/social-accounts/{accountID} 200 data.provider string
 response GET /api/v1/workspaces/{workspaceID}/social-accounts/{accountID} 200 data.provider_available boolean
 response GET /api/v1/workspaces/{workspaceID}/social-accounts/{accountID} 200 data.publish_mode string [validate_only, live]

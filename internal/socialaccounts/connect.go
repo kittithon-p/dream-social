@@ -2,6 +2,8 @@ package socialaccounts
 
 import (
 	"context"
+	"errors"
+	"log/slog"
 	"math"
 	"net/http"
 	"strings"
@@ -18,6 +20,7 @@ import (
 	"github.com/kittithon-p/dream-social/internal/posts/compose"
 	"github.com/kittithon-p/dream-social/internal/publishing"
 	"github.com/kittithon-p/dream-social/internal/social"
+	"github.com/kittithon-p/dream-social/internal/social/buffer"
 	"github.com/kittithon-p/dream-social/internal/social/mastodon"
 	"github.com/kittithon-p/dream-social/internal/social/pinterest"
 	"github.com/kittithon-p/dream-social/internal/social/tiktok"
@@ -26,6 +29,8 @@ import (
 
 // Platforms without a plain OAuth flow:
 //
+//	Buffer    POST …/social-accounts/connect/buffer_ig {brand_id, api_key} answers like the OAuth callback: the channels
+//	          the key reaches, to choose from at …/finish.
 //	LINE      POST …/social-accounts/connect/line_oa   {brand_id, channel_id, channel_secret}
 //	Bluesky   POST …/social-accounts/connect/bluesky   {brand_id, server?, handle, app_password}
 //	Mastodon  POST …/social-accounts/connect/mastodon/start {brand_id, instance} registers Dream Social on that server
@@ -39,6 +44,11 @@ type channelConnector interface {
 
 type appPasswordConnector interface {
 	Connect(ctx context.Context, server, identifier, appPassword string) (social.Credential, social.AccountInfo, error)
+}
+
+// apiKeyConnector reads what a key typed by a person can publish to: several accounts, chosen at the finish step.
+type apiKeyConnector interface {
+	Connect(ctx context.Context, apiKey string) (social.Credential, []social.AccountInfo, error)
 }
 
 type instanceConnector interface {
@@ -112,6 +122,8 @@ type manualConnectRequest struct {
 	Server      string `json:"server"`
 	Handle      string `json:"handle"`
 	AppPassword string `json:"app_password"`
+	// Buffer
+	APIKey string `json:"api_key"`
 }
 
 func (s *Service) handleConnectManual(w http.ResponseWriter, r *http.Request) error {
@@ -125,6 +137,9 @@ func (s *Service) handleConnectManual(w http.ResponseWriter, r *http.Request) er
 	var req manualConnectRequest
 	if err := httpx.DecodeJSON(w, r, &req); err != nil {
 		return err
+	}
+	if c, ok := p.(apiKeyConnector); ok {
+		return s.connectWithKey(w, r, key, c, req)
 	}
 	var connect func(context.Context) (social.Credential, social.AccountInfo, error)
 	v := httpx.Validation{}
@@ -198,6 +213,43 @@ func (s *Service) handleConnectManual(w http.ResponseWriter, r *http.Request) er
 	}
 	httpx.Data(w, http.StatusCreated, out)
 	return nil
+}
+
+// connectWithKey reads the accounts of a typed key and hands them to the finish step, which takes the brand and the
+// choice. The key travels there only inside the sealed connection token.
+func (s *Service) connectWithKey(w http.ResponseWriter, r *http.Request, key string, c apiKeyConnector, req manualConnectRequest) error {
+	ctx, a, p := r.Context(), identity.AccessFrom(r.Context()), identity.PrincipalFrom(r.Context())
+	apiKey := strings.TrimSpace(req.APIKey)
+	v := httpx.Validation{}
+	v.Check(req.BrandID != uuid.Nil, "brand_id", "required")
+	v.Check(apiKey != "" && len(apiKey) <= 512, "api_key", "required")
+	if err := v.Err(); err != nil {
+		return err
+	}
+	if _, err := loadActiveBrand(r, s.q(), req.BrandID); err != nil {
+		return err
+	}
+	if err := s.limitConnect(ctx); err != nil {
+		return err
+	}
+	cctx, cancel := context.WithTimeout(ctx, 30*time.Second)
+	cred, accounts, err := c.Connect(cctx, apiKey)
+	cancel()
+	if err != nil {
+		// The reason only, never the key.
+		slog.WarnContext(ctx, "connecting an account failed", "provider", key, "reason", social.AsError(err).Code)
+		var lacking interface{ MissingScopes() []string }
+		if errors.As(err, &lacking) {
+			return apiError(http.StatusUnprocessableEntity, buffer.CodeKeyScope, map[string]any{"permissions": strings.Join(lacking.MissingScopes(), ", ")})
+		}
+		return connectError(err)
+	}
+	if len(accounts) == 0 {
+		slog.WarnContext(ctx, "connecting an account failed", "provider", key, "reason", "no_accounts_found")
+		return apiError(http.StatusUnprocessableEntity, "no_accounts_found", nil)
+	}
+	return s.offer(w, r, pendingConnection{Provider: key, WorkspaceID: a.WorkspaceID, BrandID: req.BrandID, UserID: p.UserID,
+		Credential: fromCredential(cred), Accounts: accounts})
 }
 
 type instanceStartRequest struct {

@@ -141,6 +141,7 @@ Requirement อ้างอิง FR ใน [docs/FUNCTIONAL_REQUIREMENTS.md](do
 
 ## หลัง release
 
+- 🧪 Instagram through Buffer (`buffer_ig`, ADR-024, migration 00050): โค้ดและ test ครบกับ fake server (ตามที่เจ้าของตัดสิน: ไม่มี first comment; โปรไฟล์ส่วนตัวแสดงแต่เลือกไม่ได้) · 🔑 ⏳ ยังไม่ได้ลองกับ API key และบัญชี Buffer จริง (ต้องเป็นเจ้าของที่ลอง: สิทธิ์ของ key, ลำดับการตรวจของ Buffer, `shareNow` ตอนคิวถูกพัก)
 - ให้คนทำเครื่องหมายว่าโพสต์ถูกลบแล้ว (Facebook, Instagram, Threads อาจไม่ตอบว่า "ไม่พบ")
 - เปรียบเทียบ/กู้คืนเวอร์ชันบนเว็บ, หน้าแจ้งเตือนและการตั้งค่า, ตัวเลือกช่วงวันที่ของสถิติ
 - รายการที่เหลือทั้งหมดอยู่ใน [docs/REQUIREMENTS_STATUS.md](docs/REQUIREMENTS_STATUS.md)

@@ -956,6 +956,7 @@ type SocialAccount struct {
 	NextHealthCheckAt *time.Time      `json:"next_health_check_at"`
 	HealthFailures    int16           `json:"health_failures"`
 	HealthFailedAt    *time.Time      `json:"health_failed_at"`
+	NetworkAccountID  *string         `json:"network_account_id"`
 }
 
 type SocialAccountLock struct {

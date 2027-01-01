@@ -100,6 +100,8 @@ type candidateInfo struct {
 	AccountType       string `json:"account_type"`
 	InstanceURL       string `json:"instance_url"`
 	AlreadyConnected  bool   `json:"already_connected"`
+	// UnavailableReason is the error code saying why it cannot be chosen.
+	UnavailableReason string `json:"unavailable_reason,omitempty"`
 	// ConnectedBrandID is where it already is, when the caller may see that brand.
 	ConnectedBrandID *uuid.UUID `json:"connected_brand_id"`
 	// SameAs is an account under the same name that has another id: some platforms give each app its own ids.
@@ -292,17 +294,22 @@ func (s *Service) handleCallback(w http.ResponseWriter, r *http.Request) error {
 		slog.WarnContext(ctx, "connecting an account failed", "provider", key, "reason", "no_accounts_found")
 		return apiError(http.StatusUnprocessableEntity, "no_accounts_found", nil)
 	}
-	pc := pendingConnection{Provider: key, WorkspaceID: st.WorkspaceID, BrandID: st.BrandID, UserID: p.UserID, Exp: s.now().Add(connectTTL).Unix(),
-		Credential: fromCredential(cred), Accounts: accounts, AppID: st.AppID}
-	token, err := sealJSON(s.Keys, pc, "oauth_pending:"+p.UserID.String())
+	return s.offer(w, r, pendingConnection{Provider: key, WorkspaceID: st.WorkspaceID, BrandID: st.BrandID, UserID: p.UserID,
+		Credential: fromCredential(cred), Accounts: accounts, AppID: st.AppID})
+}
+
+// offer seals what was found and lists it, for the finish step.
+func (s *Service) offer(w http.ResponseWriter, r *http.Request, pc pendingConnection) error {
+	pc.Exp = s.now().Add(connectTTL).Unix()
+	token, err := sealJSON(s.Keys, pc, "oauth_pending:"+pc.UserID.String())
 	if err != nil {
 		return err
 	}
-	cands, err := s.candidates(r, st, key, accounts)
+	cands, err := s.candidates(r, oauthState{WorkspaceID: pc.WorkspaceID, UserID: pc.UserID, AppID: pc.AppID}, pc.Provider, pc.Accounts)
 	if err != nil {
 		return err
 	}
-	httpx.Data(w, http.StatusOK, map[string]any{"provider": key, "workspace_id": st.WorkspaceID, "brand_id": st.BrandID, "candidates": cands,
+	httpx.Data(w, http.StatusOK, map[string]any{"provider": pc.Provider, "workspace_id": pc.WorkspaceID, "brand_id": pc.BrandID, "candidates": cands,
 		"connection_token": token, "expires_at": time.Unix(pc.Exp, 0).UTC()})
 	return nil
 }
@@ -330,7 +337,7 @@ func (s *Service) candidates(r *http.Request, st oauthState, key string, account
 	out := make([]candidateInfo, 0, len(accounts))
 	for _, a := range accounts {
 		c := candidateInfo{ExternalAccountID: a.ExternalAccountID, DisplayName: a.DisplayName, Username: a.Username, AvatarURL: a.AvatarURL,
-			AccountType: a.AccountType, InstanceURL: a.InstanceURL}
+			AccountType: a.AccountType, InstanceURL: a.InstanceURL, UnavailableReason: a.Unavailable}
 		for _, h := range have {
 			if h.ExternalAccountID == a.ExternalAccountID {
 				c.AlreadyConnected = true
@@ -395,6 +402,8 @@ func authTypeFor(provider string) string {
 		return AuthChannelToken
 	case social.Bluesky:
 		return AuthAppPassword
+	case social.BufferIG:
+		return AuthAPIKey
 	}
 	return AuthOAuth2
 }
@@ -471,6 +480,9 @@ func (s *Service) handleConnectFinish(w http.ResponseWriter, r *http.Request) er
 			i := slices.IndexFunc(pc.Accounts, func(x social.AccountInfo) bool { return x.ExternalAccountID == item.ExternalAccountID })
 			if i < 0 {
 				return httpx.Validation{field: "unknown account " + item.ExternalAccountID}.Err()
+			}
+			if reason := pc.Accounts[i].Unavailable; reason != "" {
+				return apiError(http.StatusUnprocessableEntity, reason, nil)
 			}
 			dto, err := s.finishOne(r, q, pc, item, pc.Accounts[i])
 			if err != nil {
@@ -617,7 +629,7 @@ func (s *Service) upsertAccount(ctx context.Context, q *store.Queries, wsID, bra
 			name = existing.DisplayName
 		}
 		upd, err := q.UpdateSocialAccountProfile(ctx, store.UpdateSocialAccountProfileParams{DisplayName: clipName(name), Username: strPtr(info.Username, existing.Username),
-			AvatarUrl: strPtr(info.AvatarURL, existing.AvatarUrl), AccountType: strPtr(info.AccountType, existing.AccountType), WorkspaceID: wsID, ID: existing.ID})
+			AvatarUrl: strPtr(info.AvatarURL, existing.AvatarUrl), AccountType: strPtr(info.AccountType, existing.AccountType), WorkspaceID: wsID, ID: existing.ID, NetworkAccountID: strPtr(info.NetworkAccountID, nil)})
 		return upd, true, err
 	case !db.IsNotFound(err):
 		return existing, false, err
@@ -632,7 +644,8 @@ func (s *Service) upsertAccount(ctx context.Context, q *store.Queries, wsID, bra
 	}
 	acct, err := q.CreateSocialAccount(ctx, store.CreateSocialAccountParams{WorkspaceID: wsID, BrandID: brandID, Provider: provider, ExternalAccountID: info.ExternalAccountID,
 		InstanceUrl: inst, DisplayName: clipName(info.DisplayName), Username: strPtr(info.Username, nil), AvatarUrl: strPtr(info.AvatarURL, nil),
-		AccountType: strPtr(info.AccountType, nil), PublishMode: "validate_only", CapabilityFlags: []byte("{}"), ConnectedBy: by})
+		AccountType: strPtr(info.AccountType, nil), PublishMode: "validate_only", CapabilityFlags: []byte("{}"), ConnectedBy: by,
+		NetworkAccountID: strPtr(info.NetworkAccountID, nil)})
 	return acct, false, err
 }
 

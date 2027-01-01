@@ -7,10 +7,10 @@ func TestEmbeddedMatrixIsValid(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if len(m.Platforms) != 13 {
-		t.Fatalf("platforms = %d, want 13 (master prompt §6.3)", len(m.Platforms))
+	if len(m.Platforms) != 14 {
+		t.Fatalf("platforms = %d, want the 13 of master prompt §6.3 and buffer_ig", len(m.Platforms))
 	}
-	for _, p := range []string{"facebook", "instagram", "threads", "x", "tiktok", "youtube", "youtube_shorts", "linkedin", "pinterest", "line_oa", "google_business", "bluesky", "mastodon"} {
+	for _, p := range []string{"facebook", "instagram", "threads", "x", "tiktok", "youtube", "youtube_shorts", "linkedin", "pinterest", "line_oa", "google_business", "bluesky", "mastodon", "buffer_ig"} {
 		if _, ok := m.Platforms[p]; !ok {
 			t.Errorf("missing platform %s", p)
 		}

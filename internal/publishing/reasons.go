@@ -4,6 +4,7 @@ import (
 	"github.com/kittithon-p/dream-social/internal/locales"
 	"github.com/kittithon-p/dream-social/internal/scheduling"
 	"github.com/kittithon-p/dream-social/internal/social"
+	"github.com/kittithon-p/dream-social/internal/social/buffer"
 	"github.com/kittithon-p/dream-social/internal/store"
 )
 
@@ -11,7 +12,12 @@ const reasonNamespace = "statusReasons"
 
 // adapterReasons are the adapter error codes that have their own status reason. The list is explicit because adapter
 // codes and status reasons are separate sets of names: "publish_failed" from an adapter carries the platform's words.
-var adapterReasons = map[string]bool{"preview_image_required": true}
+var adapterReasons = map[string]bool{"preview_image_required": true,
+	buffer.CodeQueuePaused: true, buffer.CodeDailyLimit: true, buffer.CodeNotAutomatic: true}
+
+// accountReasons are the adapter codes that say why an account must be connected again. The account and the post then
+// carry that code instead of the general "access expired", which would not tell what to do.
+var accountReasons = map[string]bool{buffer.CodeKeyRefused: true, buffer.CodeKeyScope: true, buffer.CodeChannelLost: true}
 
 func statusKnown(code string) bool { return locales.Has(reasonNamespace, code) }
 

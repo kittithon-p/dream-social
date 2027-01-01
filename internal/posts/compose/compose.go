@@ -401,6 +401,7 @@ const anyVideo, anyPhoto = "video reels_short", "image carousel"
 var adapterSettings = map[string]map[string]setting{
 	social.Facebook:  {"scheduled_publish_time": {moment, "text carousel reels_short"}, "title": {text, "video"}},
 	social.Instagram: {"share_to_feed": {choice, anyVideo}, "cover_url": {text, anyVideo}},
+	social.BufferIG:  {"share_to_feed": {choice, anyVideo}},
 	social.Threads:   {"topic_tag": {text, ""}, "reply_control": {text, ""}},
 	social.X:         {},
 	social.TikTok: {"privacy_level": {text, ""}, "allow_comment": {flag, ""}, "brand_content": {flag, ""}, "brand_organic": {flag, ""},
@@ -519,7 +520,7 @@ func RenderTarget(c Content, t Target, campaignUTM string) Rendered {
 		}
 		caption += strings.Join(add, " ")
 	}
-	if link, err := BuildLink(c.LinkURL, c.UTM, t.Provider, campaignUTM); err == nil {
+	if link, err := BuildLink(c.LinkURL, c.UTM, social.Network(t.Provider), campaignUTM); err == nil {
 		r.LinkURL = link
 	}
 	if t.Provider == social.GoogleBusiness {
@@ -531,7 +532,7 @@ func RenderTarget(c Content, t Target, campaignUTM string) Rendered {
 			r.LinkURL = ""
 		}
 	}
-	if r.LinkURL != "" && linkInline[t.Provider] {
+	if r.LinkURL != "" && linkInline[social.Network(t.Provider)] {
 		if strings.Contains(caption, c.LinkURL) {
 			r.LinkURL = c.LinkURL // written in the text already: it is not added a second time
 		} else {
@@ -563,6 +564,8 @@ type charLimit struct {
 func runes(s string) int { return utf8.RuneCountInString(s) }
 
 func utf16Units(s string) int { return len(utf16.Encode([]rune(s))) }
+
+func bufferInstagramUnits(s string) int { return utf16Units(s) + strings.Count(s, "\n") }
 
 // Graphemes approximates user-perceived characters: combining marks (Thai vowels and tone marks above/below,
 // variation selectors, ZWJ sequences) do not count separately.
@@ -629,6 +632,8 @@ func limitFor(provider, format string) charLimit {
 		return charLimit{63206, "characters", runes}
 	case social.Instagram:
 		return charLimit{2200, "characters", runes}
+	case social.BufferIG: // Buffer counts an Instagram caption its own way, and refuses by that count
+		return charLimit{2200, "utf16 (line break = 2)", bufferInstagramUnits}
 	case social.Threads:
 		return charLimit{500, "characters (emoji = UTF-8 bytes)", ThreadsCount}
 	case social.X:
@@ -712,7 +717,7 @@ func Check(c Content, campaignUTM string, strict bool) ([]Rendered, []Issue) {
 		if (t.Format == social.FormatReel || t.Format == social.FormatShort) && (videos != 1 || len(media) != 1) {
 			add(&r, SeverityError, "video_required", "reels_short", nil)
 		}
-		if lim, ok := mediaLimits[t.Provider]; ok {
+		if lim, ok := mediaLimits[social.Network(t.Provider)]; ok {
 			// A LINE broadcast takes five messages, and the text with its link is one of them.
 			if t.Provider == social.LineOA && (r.Caption != "" || r.LinkURL != "") {
 				lim.max--
@@ -730,7 +735,7 @@ func Check(c Content, campaignUTM string, strict bool) ([]Rendered, []Issue) {
 		if r.CharCount > r.CharLimit {
 			add(&r, SeverityError, "caption_too_long", "text", map[string]any{"count": r.CharCount, "limit": r.CharLimit, "method": r.CountMethod})
 		}
-		if mx, ok := maxHashtags[t.Provider]; ok && r.HashtagCount > mx {
+		if mx, ok := maxHashtags[social.Network(t.Provider)]; ok && r.HashtagCount > mx {
 			add(&r, SeverityError, "too_many_hashtags", "text", map[string]any{"max": mx, "count": r.HashtagCount})
 		}
 		later := SeverityWarning // a draft may still lack it
@@ -880,7 +885,7 @@ func LoadVersion(ctx context.Context, q *store.Queries, p store.Post, v store.Po
 
 // DefaultFormat is the format a text post takes on a platform.
 func DefaultFormat(provider string) string {
-	switch provider {
+	switch social.Network(provider) {
 	case social.LineOA:
 		return "broadcast"
 	case social.Pinterest:

@@ -6,6 +6,7 @@ import (
 	"regexp"
 	"strings"
 
+	"github.com/kittithon-p/dream-social/internal/social"
 	"github.com/kittithon-p/dream-social/internal/store"
 	"github.com/kittithon-p/dream-social/internal/workspace"
 )
@@ -67,7 +68,7 @@ func buildPrompt(s workspace.AISettings, task taskSpec, req Request) Prompt {
 	add("Never use these words", strings.Join(s.ForbiddenWords, ", "))
 	user := task.instruction
 	if req.Platform != "" {
-		user += "\nPlatform: " + clip(req.Platform, 40)
+		user += "\nPlatform: " + clip(social.Network(req.Platform), 40)
 	}
 	if req.Instructions != "" {
 		user += "\nRequest: " + clip(req.Instructions, 2000)

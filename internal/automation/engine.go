@@ -31,6 +31,7 @@ import (
 	"github.com/kittithon-p/dream-social/internal/posts/compose"
 	"github.com/kittithon-p/dream-social/internal/publishing"
 	"github.com/kittithon-p/dream-social/internal/rbac"
+	"github.com/kittithon-p/dream-social/internal/social"
 	"github.com/kittithon-p/dream-social/internal/store"
 )
 
@@ -408,7 +409,7 @@ func expand(tmpl string, sit situation) string {
 }
 
 type written struct {
-	captions map[string]string // by platform
+	captions map[string]string // by social network
 	issues   []ai.Issue
 	review   bool
 }
@@ -423,11 +424,11 @@ func (s *Service) write(ctx context.Context, a store.Automation, act Action, sit
 	if sit.article != nil {
 		req.Sources = []string{ai.ArticleSource(*sit.article)}
 	}
-	// One call per platform, side by side: the whole run has to fit in one background task.
+	// One call per network, side by side: the whole run has to fit in one background task.
 	var platforms []string
 	for _, acct := range targetsOf(act, sit) {
-		if !slices.Contains(platforms, acct.Provider) {
-			platforms = append(platforms, acct.Provider)
+		if network := social.Network(acct.Provider); !slices.Contains(platforms, network) {
+			platforms = append(platforms, network)
 		}
 	}
 	results := make([]ai.Result, len(platforms))
@@ -494,7 +495,7 @@ func (s *Service) createDraft(ctx context.Context, q *store.Queries, a store.Aut
 	for _, acct := range targetsOf(act, sit) {
 		t := compose.Target{SocialAccountID: acct.ID, Provider: acct.Provider, Format: FormatOf(acct.Provider), Options: map[string]any{}}
 		if w != nil {
-			text := w.captions[acct.Provider]
+			text := w.captions[social.Network(acct.Provider)]
 			t.Caption = &text
 			content.Caption = text
 		}

@@ -107,7 +107,8 @@
       "x_weighted": "Bobot X (tautan = 23, emoji = 2)",
       "threads": "Hitungan Threads (emoji = byte)",
       "graphemes": "Karakter terlihat (vokal/nada Thai tidak dihitung terpisah)",
-      "mastodon": "Hitungan Mastodon (tautan = 23)"
+      "mastodon": "Hitungan Mastodon (tautan = 23)",
+      "utf16 (line break = 2)": "Menghitung unit UTF-16 (baris baru dihitung 2)"
     },
     "emoji": "Sisipkan emoji",
     "emojiGroups": {
@@ -266,7 +267,8 @@
       "audienceGone": "{account} tidak lagi menyediakan audiens ini. Pilih lagi siapa yang bisa melihat postingan.",
       "unread": "Pengaturan {account} belum diterima. Sementara itu postingan hanya bisa disimpan sebagai draf."
     },
-    "overrideNone": "Keterangan utama tidak dikirim di sini, sesuai pengaturan lewat API. Tulis teks, atau kembali ke keterangan utama."
+    "overrideNone": "Keterangan utama tidak dikirim di sini, sesuai pengaturan lewat API. Tulis teks, atau kembali ke keterangan utama.",
+    "sameAccountTwice": "{accounts}: akun Instagram ini juga dipilih secara langsung, sehingga postingan akan muncul dua kali."
   },
   "scheduleDialog": {
     "title": "Jadwalkan postingan",
@@ -706,7 +708,9 @@
       "button": "Hubungkan {platform}",
       "brandFirst": "Pilih merek di filter atas sebelum menghubungkan akun",
       "notConfigured": "Menunggu penyiapan aplikasi platform",
-      "redirecting": "Mengalihkan ke {platform}…"
+      "redirecting": "Mengalihkan ke {platform}…",
+      "relayTitle": "Melalui Buffer",
+      "relayBody": "Kanal ini dijangkau lewat akun Buffer Anda, dengan kunci API yang Anda ketik sendiri. Statistik, komentar pertama, dan penghapusan tidak tersedia."
     },
     "capabilityTitle": "Kemampuan API",
     "capabilityNote": "Dari dokumentasi resmi platform, terakhir diverifikasi {date}",
@@ -807,7 +811,8 @@
     "help": {
       "line_oa": "LINE: masukkan Channel ID dan secret dari LINE Developers. Disimpan terenkripsi.",
       "bluesky": "Bluesky: gunakan app password (Settings, App passwords), jangan pernah kata sandi utama.",
-      "mastodon": "Mastodon: masukkan server Anda, lalu setujui di server itu."
+      "mastodon": "Mastodon: masukkan server Anda, lalu setujui di server itu.",
+      "buffer_ig": "Buffer: buat kunci API di pengaturan Buffer dengan izin berikut: account:read, posts:read, posts:write, assets:read, assets:write. Kunci disimpan terenkripsi."
     },
     "fields": {
       "channel_id": "Channel ID",
@@ -815,7 +820,8 @@
       "server": "Server",
       "handle": "Handle",
       "app_password": "App password",
-      "instance": "Server"
+      "instance": "Server",
+      "api_key": "Kunci API"
     },
     "submit": "Hubungkan",
     "connected": "Akun terhubung",
@@ -1326,7 +1332,9 @@
       "account_maybe_same_hidden": "Akun ini mungkin sudah terhubung di merek yang tidak bisa Anda lihat. Minta orang dengan akses ke semua merek untuk menghubungkannya.",
       "series_limit": "Merek ini sudah memiliki {max} postingan berulang yang masih terjadwal. Hentikan satu dulu.",
       "not_tiktok": "Akun ini bukan akun TikTok.",
-      "creator_unavailable": "{reason, select, reconnect {Koneksi sudah kedaluwarsa atau dicabut. Hubungkan ulang akunnya.} rate_limited {Platform sedang membatasi permintaan. Coba lagi nanti.} temporary {Platform tidak dapat dijangkau. Coba lagi.} other {Platform menolak permintaan.}}"
+      "creator_unavailable": "{reason, select, reconnect {Koneksi sudah kedaluwarsa atau dicabut. Hubungkan ulang akunnya.} rate_limited {Platform sedang membatasi permintaan. Coba lagi nanti.} temporary {Platform tidak dapat dijangkau. Coba lagi.} other {Platform menolak permintaan.}}",
+      "buffer_key_scope": "Kunci API Buffer kekurangan izin berikut: {permissions}. Buat kunci baru di Buffer dengan semua izin yang disebut di panduan.",
+      "buffer_personal_profile": "Untuk profil Instagram pribadi, Buffer hanya bisa mengirim pengingat ke ponsel Anda. Ubah profil menjadi akun profesional di Instagram, lalu hubungkan lagi di Buffer."
     },
     "google": {
       "google_disabled": "Masuk dengan Google tidak diaktifkan.",
@@ -2253,7 +2261,16 @@
     "approved_late": "disetujui setelah hari yang direncanakan",
     "no_allowed_time": "tidak ada jam pada hari itu yang memenuhi aturan posting",
     "account_unhealthy": "Akun ini tidak bisa memposting lagi. Postingan menunggu sampai akun dihubungkan kembali.",
-    "overdue_needs_decision": "Terlambat lebih dari {hours, plural, other {# jam}}. Terbitkan sekarang, beri waktu baru, atau batalkan."
+    "overdue_needs_decision": "Terlambat lebih dari {hours, plural, other {# jam}}. Terbitkan sekarang, beri waktu baru, atau batalkan.",
+    "buffer_key_refused": "Buffer menolak kunci API. Buat kunci baru di Buffer lalu masukkan di Akun sosial.",
+    "buffer_key_scope": "Kunci API Buffer kekurangan izin. Buat kunci dengan semua izin yang disebut di panduan lalu masukkan di Akun sosial.",
+    "buffer_channel_disconnected": "Buffer tidak dapat lagi memakai kanal ini (terputus, terkunci, atau dihapus). Hubungkan kembali di Buffer, lalu periksa koneksi di sini.",
+    "buffer_queue_paused": "Antrean kanal ini dijeda di Buffer, jadi tidak ada yang dikirim. Lanjutkan di Buffer, lalu kirim lagi.",
+    "buffer_daily_limit": "Batas posting harian kanal ini sudah habis, jadi tidak ada yang dikirim. Kirim lagi besok.",
+    "buffer_not_automatic": "Buffer tidak dapat menerbitkan sendiri ke kanal ini (profil pribadi Instagram), jadi tidak ada yang dikirim.",
+    "buffer_approval_needed": "Postingan menunggu di Buffer sebagai draf atau menunggu persetujuan. Setujui atau hapus di Buffer, lalu konfirmasi hasilnya di sini.",
+    "buffer_reminder_only": "Buffer tidak menerbitkan postingan sendiri: hanya mengirim pengingat, atau ditandai secara manual. Periksa Instagram, lalu konfirmasi hasilnya di sini.",
+    "buffer_post_missing": "Postingan sudah tidak ada di Buffer. Periksa Instagram, lalu konfirmasi hasilnya di sini."
   },
   "capabilityReasons": {
     "facebook.token_refresh": "Facebook tidak punya refresh token. Token berumur panjang ditukar; jika dicabut (ganti kata sandi, izin Halaman dihapus), hubungkan ulang akun.",
@@ -2355,7 +2372,18 @@
     "mastodon.reels_short": "Mastodon tidak punya format Reels; video vertikal diposting sebagai lampiran biasa.",
     "mastodon.stories": "Mastodon tidak punya Stories.",
     "mastodon.analytics": "Mastodon hanya memberikan balasan, boost, favorit, dan kutipan, tanpa jangkauan atau impresi.",
-    "mastodon.sandbox_test_mode": "Mastodon tidak punya sandbox. Uji dengan visibilitas direct di akun uji, atau server sendiri."
+    "mastodon.sandbox_test_mode": "Mastodon tidak punya sandbox. Uji dengan visibilitas direct di akun uji, atau server sendiri.",
+    "buffer_ig.oauth": "Tidak ada masuk lewat Buffer: Anda memasukkan kunci API Buffer milik sendiri.",
+    "buffer_ig.token_refresh": "Kunci API Buffer tidak diperbarui; berlaku sampai Anda mencabutnya.",
+    "buffer_ig.token_lifetime": "Buffer tidak menjelaskan masa berlaku kunci API.",
+    "buffer_ig.pricing": "Paket gratis Buffer membatasi jumlah permintaan per hari dan per bulan serta jumlah kanal.",
+    "buffer_ig.text": "Setiap postingan Instagram perlu gambar atau video; postingan teks saja tidak bisa.",
+    "buffer_ig.first_comment": "Lewat Buffer, {app} tidak mengirim komentar pertama: paket Free Buffer tidak menyediakannya, dan Buffer tidak memberi tahu apakah komentar itu terbit.",
+    "buffer_ig.analytics": "Lewat Buffer, {app} tidak membaca statistik.",
+    "buffer_ig.delete": "Lewat Buffer, {app} tidak bisa menghapus: menghapus di Buffer tidak menghapus postingan dari Instagram.",
+    "buffer_ig.edit": "Postingan yang sudah terbit tidak bisa diedit lewat Buffer.",
+    "buffer_ig.native_schedule": "{app} menyimpan jadwal dan menyerahkan postingan ke Buffer pada waktu yang ditentukan.",
+    "buffer_ig.sandbox_test_mode": "Buffer tidak punya mode uji."
   },
   "problemKinds": {
     "auth_expired": "Akses ke akun sudah berakhir atau ditarik. Hubungkan ulang.",
@@ -3438,5 +3466,8 @@
     "body": "Perubahan di halaman ini belum disimpan dan akan hilang.",
     "leave": "Keluar",
     "codes": "Kode pemulihan di halaman ini hanya ditampilkan sekali. Simpan dulu sebelum keluar."
+  },
+  "providerNames": {
+    "buffer_ig": "Instagram melalui Buffer"
   }
 }

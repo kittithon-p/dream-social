@@ -28,11 +28,22 @@ const (
 	GoogleBusiness = "google_business"
 	Bluesky        = "bluesky"
 	Mastodon       = "mastodon"
-	Mock           = "mock"
+	// BufferIG is an Instagram account reached through a Buffer channel.
+	BufferIG = "buffer_ig"
+	Mock     = "mock"
 )
 
+// Network is the social network a provider posts to. The rules of a post (length, media, hashtags, links) are the
+// network's, whichever way the account is connected.
+func Network(provider string) string {
+	if provider == BufferIG {
+		return Instagram
+	}
+	return provider
+}
+
 // AllProviders lists every real provider key (mock excluded).
-var AllProviders = []string{Facebook, Instagram, Threads, X, TikTok, YouTube, LinkedIn, Pinterest, LineOA, GoogleBusiness, Bluesky, Mastodon}
+var AllProviders = []string{Facebook, Instagram, Threads, X, TikTok, YouTube, LinkedIn, Pinterest, LineOA, GoogleBusiness, Bluesky, Mastodon, BufferIG}
 
 // Content formats of a post target.
 const (
@@ -155,6 +166,9 @@ type ReconcileResult struct {
 	RepeatSafe bool
 	// PublishedAt is the platform's own time of the found post; zero when it does not say.
 	PublishedAt time.Time
+	// Reason is a status code for a person when the platform answered but nothing is settled, so the target stays
+	// UNKNOWN (e.g. the post waits for an approval there). Empty keeps the engine's own wording.
+	Reason string
 }
 
 // AccountInfo is returned when connecting or validating an account.
@@ -165,7 +179,11 @@ type AccountInfo struct {
 	AvatarURL         string
 	AccountType       string
 	InstanceURL       string
-	Credential        *Credential // per-account credential when the provider issues one (Facebook page tokens)
+	// NetworkAccountID is the id of the account at the network, where ExternalAccountID is a relay's id of it.
+	NetworkAccountID string
+	// Unavailable is the error code saying why this account is shown but cannot be connected; empty when it can be.
+	Unavailable string
+	Credential  *Credential // per-account credential when the provider issues one (Facebook page tokens)
 }
 
 // HealthCheckCosts are the platforms left out of the periodic account check because reading an account costs money.

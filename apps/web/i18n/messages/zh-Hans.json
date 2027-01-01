@@ -107,7 +107,8 @@
       "x_weighted": "X 加权计数（链接 = 23，表情符号 = 2）",
       "threads": "Threads 计数（表情符号按字节）",
       "graphemes": "按可见字符计数（泰文元音和声调不单独计算）",
-      "mastodon": "Mastodon 计数（链接 = 23）"
+      "mastodon": "Mastodon 计数（链接 = 23）",
+      "utf16 (line break = 2)": "按 UTF-16 单位计数（换行计 2）"
     },
     "emoji": "插入表情符号",
     "emojiGroups": {
@@ -266,7 +267,8 @@
       "audienceGone": "{account} 已不再提供此可见范围。请重新选择谁可以看到该帖子。",
       "unread": "尚未收到 {account} 的设置。在此之前，帖子只能保存为草稿。"
     },
-    "overrideNone": "此处不发送主文案，这是通过 API 设置的。你可以写一段文字，或改用主文案。"
+    "overrideNone": "此处不发送主文案，这是通过 API 设置的。你可以写一段文字，或改用主文案。",
+    "sameAccountTwice": "{accounts}：该 Instagram 账号同时以直连方式被选中，帖子会出现两次。"
   },
   "scheduleDialog": {
     "title": "定时发布",
@@ -706,7 +708,9 @@
       "button": "连接 {platform}",
       "brandFirst": "请先在上方筛选器中选择品牌，再连接账号",
       "notConfigured": "等待配置平台应用",
-      "redirecting": "正在跳转到 {platform}…"
+      "redirecting": "正在跳转到 {platform}…",
+      "relayTitle": "通过 Buffer",
+      "relayBody": "这些频道通过您的 Buffer 账号发布，使用您自己输入的 API 密钥。不支持统计、首条评论和删除。"
     },
     "capabilityTitle": "API 功能支持情况",
     "capabilityNote": "依据平台官方文档，最后核实于 {date}",
@@ -807,7 +811,8 @@
     "help": {
       "line_oa": "LINE：填写 LINE Developers 中的 Channel ID 和密钥。它们会加密保存。",
       "bluesky": "Bluesky：请使用应用密码（设置 → 应用密码），切勿使用主密码。",
-      "mastodon": "Mastodon：填写您的服务器，然后在该服务器上确认授权。"
+      "mastodon": "Mastodon：填写您的服务器，然后在该服务器上确认授权。",
+      "buffer_ig": "Buffer：在 Buffer 设置中创建具有以下权限的 API 密钥：account:read, posts:read, posts:write, assets:read, assets:write。密钥会加密存储。"
     },
     "fields": {
       "channel_id": "Channel ID",
@@ -815,7 +820,8 @@
       "server": "服务器",
       "handle": "账号名（handle）",
       "app_password": "应用密码",
-      "instance": "服务器"
+      "instance": "服务器",
+      "api_key": "API 密钥"
     },
     "submit": "连接",
     "connected": "账号已连接",
@@ -1326,7 +1332,9 @@
       "account_maybe_same_hidden": "该账号可能已在您无法查看的品牌中连接。请让有权访问所有品牌的人进行连接。",
       "series_limit": "此品牌已有 {max} 个尚有后续时间的定期帖子。请先停止一个。",
       "not_tiktok": "该账号不是 TikTok 账号。",
-      "creator_unavailable": "{reason, select, reconnect {连接已过期或已被撤销。请重新连接账号。} rate_limited {平台目前正在限制请求。请稍后再试。} temporary {无法连接到该平台。请重试。} other {平台拒绝了请求。}}"
+      "creator_unavailable": "{reason, select, reconnect {连接已过期或已被撤销。请重新连接账号。} rate_limited {平台目前正在限制请求。请稍后再试。} temporary {无法连接到该平台。请重试。} other {平台拒绝了请求。}}",
+      "buffer_key_scope": "Buffer API 密钥缺少以下权限：{permissions}。请在 Buffer 创建一个包含指南所列全部权限的新密钥。",
+      "buffer_personal_profile": "对于 Instagram 个人主页，Buffer 只能向你的手机发送提醒。请在 Instagram 将其改为专业账户，然后在 Buffer 重新连接。"
     },
     "google": {
       "google_disabled": "未启用 Google 登录。",
@@ -2253,7 +2261,16 @@
     "approved_late": "批准时间晚于计划日期",
     "no_allowed_time": "当天没有符合发帖规则的时间",
     "account_unhealthy": "此账号已无法发布。帖子会等到账号重新连接后发出。",
-    "overdue_needs_decision": "已迟到超过 {hours, plural, other {# 小时}}。请立即发布、设定新时间或取消。"
+    "overdue_needs_decision": "已迟到超过 {hours, plural, other {# 小时}}。请立即发布、设定新时间或取消。",
+    "buffer_key_refused": "Buffer 拒绝了该 API 密钥。请在 Buffer 创建新密钥，并在“社交账号”中输入。",
+    "buffer_key_scope": "Buffer API 密钥缺少权限。请创建一个包含指南所列全部权限的密钥，并在“社交账号”中输入。",
+    "buffer_channel_disconnected": "Buffer 无法再使用该频道（已断开、被锁定或已删除）。请在 Buffer 重新连接，然后在此检查连接。",
+    "buffer_queue_paused": "该频道的队列在 Buffer 中已暂停，因此未发送任何内容。请在 Buffer 恢复后重新发送。",
+    "buffer_daily_limit": "该频道今日发布额度已用完，因此未发送任何内容。请明天重新发送。",
+    "buffer_not_automatic": "Buffer 无法自动发布到该频道（Instagram 个人账号），因此未发送任何内容。",
+    "buffer_approval_needed": "帖子在 Buffer 中为草稿或等待审批。请在 Buffer 批准或删除，然后在此确认结果。",
+    "buffer_reminder_only": "Buffer 没有自行发布该帖子：它只发送了提醒，或帖子被手动标记为已发布。请检查 Instagram，然后在此确认结果。",
+    "buffer_post_missing": "该帖子已不在 Buffer 中。请检查 Instagram，然后在此确认结果。"
   },
   "capabilityReasons": {
     "facebook.token_refresh": "Facebook 没有刷新令牌，而是换取长期令牌；如果令牌被撤销（修改密码、主页权限被移除），请重新连接账号。",
@@ -2355,7 +2372,18 @@
     "mastodon.reels_short": "Mastodon 没有 Reels 格式；竖版视频会作为普通附件发布。",
     "mastodon.stories": "Mastodon 没有快拍。",
     "mastodon.analytics": "Mastodon 只提供回复、转嘟、喜欢和引用数，没有触达或展示次数。",
-    "mastodon.sandbox_test_mode": "Mastodon 没有沙盒环境。请在测试账号上用私信可见性测试，或使用您自己的服务器。"
+    "mastodon.sandbox_test_mode": "Mastodon 没有沙盒环境。请在测试账号上用私信可见性测试，或使用您自己的服务器。",
+    "buffer_ig.oauth": "Buffer 不提供登录授权：请输入您自己的 Buffer API 密钥。",
+    "buffer_ig.token_refresh": "Buffer API 密钥无需刷新，撤销前一直有效。",
+    "buffer_ig.token_lifetime": "Buffer 未说明 API 密钥的有效期。",
+    "buffer_ig.pricing": "Buffer 免费套餐限制每天和每月的请求次数以及频道数量。",
+    "buffer_ig.text": "Instagram 帖子必须包含图片或视频，无法发布纯文字帖子。",
+    "buffer_ig.first_comment": "通过 Buffer 发布时，{app} 不发送首条评论：Buffer 的 Free 套餐没有此功能，而且 Buffer 不会告知评论是否已发布。",
+    "buffer_ig.analytics": "通过 Buffer 发布时，{app} 不读取数据统计。",
+    "buffer_ig.delete": "通过 Buffer 时 {app} 无法删除：在 Buffer 删除不会从 Instagram 移除帖子。",
+    "buffer_ig.edit": "已发布的帖子无法通过 Buffer 编辑。",
+    "buffer_ig.native_schedule": "{app} 负责排期，到时间后把帖子交给 Buffer。",
+    "buffer_ig.sandbox_test_mode": "Buffer 没有测试模式。"
   },
   "problemKinds": {
     "auth_expired": "账号的访问授权已过期或被撤回。请重新连接。",
@@ -3438,5 +3466,8 @@
     "body": "此页面上的更改尚未保存，离开后会丢失。",
     "leave": "离开",
     "codes": "此页面上的恢复代码只显示一次。离开前请先保存好。"
+  },
+  "providerNames": {
+    "buffer_ig": "通过 Buffer 的 Instagram"
   }
 }

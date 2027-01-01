@@ -107,7 +107,8 @@
       "x_weighted": "X の重み付き（リンク = 23、絵文字 = 2）",
       "threads": "Threads 方式（絵文字はバイト数）",
       "graphemes": "見た目の文字数（タイ語の母音・声調記号は数えません）",
-      "mastodon": "Mastodon 方式（リンク = 23）"
+      "mastodon": "Mastodon 方式（リンク = 23）",
+      "utf16 (line break = 2)": "UTF-16 の単位で数えます（改行は 2）"
     },
     "emoji": "絵文字を挿入",
     "emojiGroups": {
@@ -266,7 +267,8 @@
       "audienceGone": "{account} ではこの公開範囲を選べなくなりました。投稿の公開範囲を選び直してください。",
       "unread": "{account} の設定をまだ受け取っていません。それまでは下書きとしてのみ保存できます。"
     },
-    "overrideNone": "ここでは共通キャプションを送りません（API で設定）。文章を書くか、共通キャプションに戻してください。"
+    "overrideNone": "ここでは共通キャプションを送りません（API で設定）。文章を書くか、共通キャプションに戻してください。",
+    "sameAccountTwice": "{accounts}: この Instagram アカウントは直接接続でも選択されているため、投稿が二重になります。"
   },
   "scheduleDialog": {
     "title": "投稿を予約",
@@ -706,7 +708,9 @@
       "button": "{platform} を接続",
       "brandFirst": "アカウントを接続する前に、上の絞り込みでブランドを選んでください",
       "notConfigured": "プラットフォームのアプリ設定待ち",
-      "redirecting": "{platform} に移動しています…"
+      "redirecting": "{platform} に移動しています…",
+      "relayTitle": "Buffer 経由",
+      "relayBody": "これらのチャンネルには、ご自身で入力する API キーを使い、Buffer アカウント経由で投稿します。統計、最初のコメント、削除は利用できません。"
     },
     "capabilityTitle": "API の対応機能",
     "capabilityNote": "各プラットフォームの公式ドキュメントより（最終確認 {date}）",
@@ -807,7 +811,8 @@
     "help": {
       "line_oa": "LINE：LINE Developers の Channel ID とシークレットを入力してください。暗号化して保存します。",
       "bluesky": "Bluesky：アプリパスワード（設定 → アプリパスワード）を使い、メインのパスワードは使わないでください。",
-      "mastodon": "Mastodon：サーバーを入力し、そのサーバー上で許可してください。"
+      "mastodon": "Mastodon：サーバーを入力し、そのサーバー上で許可してください。",
+      "buffer_ig": "Buffer: Buffer の設定で次の権限を付けた API キーを作成してください: account:read, posts:read, posts:write, assets:read, assets:write。キーは暗号化して保存されます。"
     },
     "fields": {
       "channel_id": "Channel ID",
@@ -815,7 +820,8 @@
       "server": "サーバー",
       "handle": "ハンドル",
       "app_password": "アプリパスワード",
-      "instance": "サーバー"
+      "instance": "サーバー",
+      "api_key": "API キー"
     },
     "submit": "接続",
     "connected": "アカウントを接続しました",
@@ -1326,7 +1332,9 @@
       "account_maybe_same_hidden": "このアカウントは、あなたが閲覧できないブランドに接続済みの可能性があります。すべてのブランドにアクセスできる人に接続を依頼してください。",
       "series_limit": "このブランドには今後の予定がある繰り返し投稿がすでに {max} 件あります。先にどれかを停止してください。",
       "not_tiktok": "このアカウントは TikTok アカウントではありません。",
-      "creator_unavailable": "{reason, select, reconnect {接続の有効期限が切れたか、取り消されました。アカウントを再接続してください。} rate_limited {現在プラットフォームがリクエストを制限しています。後でもう一度お試しください。} temporary {プラットフォームに接続できませんでした。もう一度お試しください。} other {プラットフォームに拒否されました。}}"
+      "creator_unavailable": "{reason, select, reconnect {接続の有効期限が切れたか、取り消されました。アカウントを再接続してください。} rate_limited {現在プラットフォームがリクエストを制限しています。後でもう一度お試しください。} temporary {プラットフォームに接続できませんでした。もう一度お試しください。} other {プラットフォームに拒否されました。}}",
+      "buffer_key_scope": "Buffer の API キーに次の権限がありません: {permissions}。ガイドにあるすべての権限を付けて Buffer で新しいキーを作成してください。",
+      "buffer_personal_profile": "個人用の Instagram プロフィールでは、Buffer はスマートフォンにリマインダーを送ることしかできません。Instagram でプロアカウントに切り替えてから、Buffer で接続し直してください。"
     },
     "google": {
       "google_disabled": "Google サインインは無効です。",
@@ -2253,7 +2261,16 @@
     "approved_late": "予定日より後に承認されました",
     "no_allowed_time": "その日は投稿ルールに合う時間がありません",
     "account_unhealthy": "このアカウントは投稿できなくなりました。再接続されるまで投稿は待機します。",
-    "overdue_needs_decision": "{hours, plural, other {# 時間}}以上遅れています。今すぐ公開するか、新しい時刻を指定するか、取り消してください。"
+    "overdue_needs_decision": "{hours, plural, other {# 時間}}以上遅れています。今すぐ公開するか、新しい時刻を指定するか、取り消してください。",
+    "buffer_key_refused": "Buffer が API キーを受け付けませんでした。Buffer で新しいキーを作成し、「ソーシャルアカウント」で入力してください。",
+    "buffer_key_scope": "Buffer の API キーに権限が足りません。ガイドにあるすべての権限を持つキーを作成し、「ソーシャルアカウント」で入力してください。",
+    "buffer_channel_disconnected": "Buffer がこのチャンネルを使えなくなりました（接続解除、ロック、または削除）。Buffer で再接続してから、ここで接続を確認してください。",
+    "buffer_queue_paused": "このチャンネルのキューは Buffer で一時停止されているため、何も送信していません。Buffer で再開してから再送信してください。",
+    "buffer_daily_limit": "このチャンネルの 1 日の投稿上限に達したため、何も送信していません。明日もう一度送信してください。",
+    "buffer_not_automatic": "Buffer はこのチャンネル（Instagram の個人アカウント）に自動で公開できないため、何も送信していません。",
+    "buffer_approval_needed": "投稿は Buffer で下書きか承認待ちになっています。Buffer で承認するか削除してから、ここで結果を確定してください。",
+    "buffer_reminder_only": "Buffer は投稿を自分では公開していません（リマインダーを送ったか、手動で公開済みにされました）。Instagram を確認してから、ここで結果を確定してください。",
+    "buffer_post_missing": "投稿は Buffer にもうありません。Instagram を確認してから、ここで結果を確定してください。"
   },
   "capabilityReasons": {
     "facebook.token_refresh": "Facebook にはリフレッシュトークンがありません。長期トークンに交換します。取り消された場合（パスワード変更、ページ権限の削除）はアカウントを再接続してください。",
@@ -2355,7 +2372,18 @@
     "mastodon.reels_short": "Mastodon にはリール形式がなく、縦長動画は通常の添付として投稿します。",
     "mastodon.stories": "Mastodon にストーリーズはありません。",
     "mastodon.analytics": "Mastodon が提供するのは返信、ブースト、お気に入り、引用のみで、リーチやインプレッションはありません。",
-    "mastodon.sandbox_test_mode": "Mastodon にサンドボックスはありません。テストアカウントでダイレクト公開範囲を使うか、自分のサーバーでテストしてください。"
+    "mastodon.sandbox_test_mode": "Mastodon にサンドボックスはありません。テストアカウントでダイレクト公開範囲を使うか、自分のサーバーでテストしてください。",
+    "buffer_ig.oauth": "Buffer でのサインインはありません。ご自身の Buffer API キーを入力します。",
+    "buffer_ig.token_refresh": "Buffer の API キーは更新されません。取り消すまで使えます。",
+    "buffer_ig.token_lifetime": "Buffer は API キーの有効期間を公開していません。",
+    "buffer_ig.pricing": "Buffer の無料プランは 1 日と 1 か月のリクエスト数、およびチャンネル数に制限があります。",
+    "buffer_ig.text": "Instagram の投稿には画像か動画が必要です。テキストのみの投稿はできません。",
+    "buffer_ig.first_comment": "Buffer 経由では、{app} は最初のコメントを送信しません。Buffer の Free プランにはこの機能がなく、投稿されたかどうかも Buffer から通知されないためです。",
+    "buffer_ig.analytics": "Buffer 経由では、{app} は分析データを取得しません。",
+    "buffer_ig.delete": "Buffer 経由では {app} は削除できません。Buffer で削除しても Instagram の投稿は消えません。",
+    "buffer_ig.edit": "公開済みの投稿は Buffer 経由で編集できません。",
+    "buffer_ig.native_schedule": "{app} が予定を管理し、指定の時刻に Buffer へ渡します。",
+    "buffer_ig.sandbox_test_mode": "Buffer にテストモードはありません。"
   },
   "problemKinds": {
     "auth_expired": "アカウントへのアクセス許可が期限切れか、取り消されています。再接続してください。",
@@ -3438,5 +3466,8 @@
     "body": "このページの変更は保存されておらず、失われます。",
     "leave": "移動する",
     "codes": "このページのリカバリーコードは一度しか表示されません。移動する前に保管してください。"
+  },
+  "providerNames": {
+    "buffer_ig": "Buffer 経由の Instagram"
   }
 }

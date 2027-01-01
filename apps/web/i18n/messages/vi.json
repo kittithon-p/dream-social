@@ -107,7 +107,8 @@
       "x_weighted": "Cách tính của X (liên kết = 23, emoji = 2)",
       "threads": "Cách tính của Threads (emoji tính theo byte)",
       "graphemes": "Đếm ký tự nhìn thấy (không đếm riêng nguyên âm và dấu thanh tiếng Thái)",
-      "mastodon": "Cách tính của Mastodon (liên kết = 23)"
+      "mastodon": "Cách tính của Mastodon (liên kết = 23)",
+      "utf16 (line break = 2)": "Đếm theo đơn vị UTF-16 (xuống dòng tính là 2)"
     },
     "emoji": "Chèn emoji",
     "emojiGroups": {
@@ -266,7 +267,8 @@
       "audienceGone": "{account} không còn cung cấp nhóm người xem này. Hãy chọn lại ai có thể xem bài viết.",
       "unread": "Chưa nhận được cài đặt của {account}. Trong lúc này chỉ có thể lưu bài đăng dưới dạng bản nháp."
     },
-    "overrideNone": "Chú thích chính không được gửi ở đây, do được đặt qua API. Hãy viết nội dung hoặc quay lại chú thích chính."
+    "overrideNone": "Chú thích chính không được gửi ở đây, do được đặt qua API. Hãy viết nội dung hoặc quay lại chú thích chính.",
+    "sameAccountTwice": "{accounts}: tài khoản Instagram này cũng đang được chọn trực tiếp, nên bài sẽ xuất hiện hai lần."
   },
   "scheduleDialog": {
     "title": "Lên lịch đăng",
@@ -706,7 +708,9 @@
       "button": "Kết nối {platform}",
       "brandFirst": "Chọn thương hiệu ở bộ lọc phía trên trước khi kết nối",
       "notConfigured": "Đang chờ thiết lập ứng dụng nền tảng",
-      "redirecting": "Đang chuyển đến {platform}…"
+      "redirecting": "Đang chuyển đến {platform}…",
+      "relayTitle": "Qua Buffer",
+      "relayBody": "Các kênh này được đăng qua tài khoản Buffer của bạn, bằng khóa API do bạn tự nhập. Không có thống kê, bình luận đầu tiên hay xóa bài."
     },
     "capabilityTitle": "Khả năng của API",
     "capabilityNote": "Theo tài liệu chính thức của nền tảng, xác minh lần cuối {date}",
@@ -807,7 +811,8 @@
     "help": {
       "line_oa": "LINE: nhập Channel ID và secret từ LINE Developers. Chúng được lưu mã hóa.",
       "bluesky": "Bluesky: dùng mật khẩu ứng dụng (Cài đặt → Mật khẩu ứng dụng), tuyệt đối không dùng mật khẩu chính.",
-      "mastodon": "Mastodon: nhập máy chủ của bạn, rồi cho phép truy cập trên máy chủ đó."
+      "mastodon": "Mastodon: nhập máy chủ của bạn, rồi cho phép truy cập trên máy chủ đó.",
+      "buffer_ig": "Buffer: tạo khóa API trong phần cài đặt của Buffer với các quyền: account:read, posts:read, posts:write, assets:read, assets:write. Khóa được lưu ở dạng mã hóa."
     },
     "fields": {
       "channel_id": "Channel ID",
@@ -815,7 +820,8 @@
       "server": "Máy chủ",
       "handle": "Tên người dùng (handle)",
       "app_password": "Mật khẩu ứng dụng",
-      "instance": "Máy chủ"
+      "instance": "Máy chủ",
+      "api_key": "Khóa API"
     },
     "submit": "Kết nối",
     "connected": "Đã kết nối tài khoản",
@@ -1326,7 +1332,9 @@
       "account_maybe_same_hidden": "Tài khoản này có thể đã được kết nối ở một thương hiệu bạn không xem được. Hãy nhờ người có quyền với mọi thương hiệu kết nối.",
       "series_limit": "Thương hiệu này đã có {max} bài lặp lại còn lịch sắp tới. Hãy dừng một bài trước.",
       "not_tiktok": "Tài khoản này không phải là tài khoản TikTok.",
-      "creator_unavailable": "{reason, select, reconnect {Kết nối đã hết hạn hoặc bị thu hồi. Hãy kết nối lại tài khoản.} rate_limited {Nền tảng đang giới hạn yêu cầu. Hãy thử lại sau.} temporary {Không kết nối được với nền tảng. Hãy thử lại.} other {Nền tảng đã từ chối yêu cầu.}}"
+      "creator_unavailable": "{reason, select, reconnect {Kết nối đã hết hạn hoặc bị thu hồi. Hãy kết nối lại tài khoản.} rate_limited {Nền tảng đang giới hạn yêu cầu. Hãy thử lại sau.} temporary {Không kết nối được với nền tảng. Hãy thử lại.} other {Nền tảng đã từ chối yêu cầu.}}",
+      "buffer_key_scope": "Khóa API Buffer thiếu các quyền sau: {permissions}. Hãy tạo khóa mới tại Buffer với đủ các quyền nêu trong hướng dẫn.",
+      "buffer_personal_profile": "Với hồ sơ Instagram cá nhân, Buffer chỉ có thể gửi lời nhắc đến điện thoại của bạn. Hãy chuyển hồ sơ sang tài khoản chuyên nghiệp trên Instagram rồi kết nối lại tại Buffer."
     },
     "google": {
       "google_disabled": "Đăng nhập bằng Google chưa được bật.",
@@ -2253,7 +2261,16 @@
     "approved_late": "được duyệt sau ngày dự kiến",
     "no_allowed_time": "hôm đó không có giờ nào đúng quy tắc đăng",
     "account_unhealthy": "Tài khoản này không còn đăng được. Bài sẽ chờ đến khi tài khoản được kết nối lại.",
-    "overdue_needs_decision": "Trễ hơn {hours, plural, other {# giờ}}. Hãy đăng ngay, đặt giờ mới hoặc hủy."
+    "overdue_needs_decision": "Trễ hơn {hours, plural, other {# giờ}}. Hãy đăng ngay, đặt giờ mới hoặc hủy.",
+    "buffer_key_refused": "Buffer từ chối khóa API. Hãy tạo khóa mới tại Buffer và nhập trong mục Tài khoản mạng xã hội.",
+    "buffer_key_scope": "Khóa API Buffer thiếu một quyền. Hãy tạo khóa có đủ các quyền nêu trong hướng dẫn và nhập trong mục Tài khoản mạng xã hội.",
+    "buffer_channel_disconnected": "Buffer không còn dùng được kênh này (bị ngắt kết nối, bị khóa hoặc đã xóa). Hãy kết nối lại tại Buffer rồi kiểm tra kết nối ở đây.",
+    "buffer_queue_paused": "Hàng đợi của kênh này đang tạm dừng tại Buffer nên chưa gửi gì. Hãy tiếp tục tại Buffer rồi gửi lại.",
+    "buffer_daily_limit": "Kênh này đã hết hạn mức đăng trong ngày nên chưa gửi gì. Hãy gửi lại vào ngày mai.",
+    "buffer_not_automatic": "Buffer không thể tự đăng lên kênh này (trang cá nhân Instagram) nên chưa gửi gì.",
+    "buffer_approval_needed": "Bài đang chờ tại Buffer dưới dạng bản nháp hoặc chờ duyệt. Hãy duyệt hoặc xóa tại Buffer rồi xác nhận kết quả ở đây.",
+    "buffer_reminder_only": "Buffer không tự đăng bài: chỉ gửi lời nhắc, hoặc bài được đánh dấu thủ công. Hãy kiểm tra Instagram rồi xác nhận kết quả ở đây.",
+    "buffer_post_missing": "Bài không còn trên Buffer. Hãy kiểm tra Instagram rồi xác nhận kết quả ở đây."
   },
   "capabilityReasons": {
     "facebook.token_refresh": "Facebook không có refresh token. Token dài hạn được đổi lấy; nếu bị thu hồi (đổi mật khẩu, gỡ quyền Trang), hãy kết nối lại tài khoản.",
@@ -2355,7 +2372,18 @@
     "mastodon.reels_short": "Mastodon không có định dạng Reel; video dọc được đăng như tệp đính kèm thường.",
     "mastodon.stories": "Mastodon không có Story.",
     "mastodon.analytics": "Mastodon chỉ cung cấp lượt trả lời, boost, yêu thích và trích dẫn, không có tiếp cận hay hiển thị.",
-    "mastodon.sandbox_test_mode": "Mastodon không có sandbox. Hãy thử ở chế độ nhắn trực tiếp trên tài khoản thử, hoặc máy chủ riêng."
+    "mastodon.sandbox_test_mode": "Mastodon không có sandbox. Hãy thử ở chế độ nhắn trực tiếp trên tài khoản thử, hoặc máy chủ riêng.",
+    "buffer_ig.oauth": "Không có đăng nhập qua Buffer: bạn nhập khóa API Buffer của mình.",
+    "buffer_ig.token_refresh": "Khóa API Buffer không cần làm mới; dùng được đến khi bạn thu hồi.",
+    "buffer_ig.token_lifetime": "Buffer không công bố thời hạn của khóa API.",
+    "buffer_ig.pricing": "Gói miễn phí của Buffer giới hạn số yêu cầu mỗi ngày, mỗi tháng và số kênh.",
+    "buffer_ig.text": "Mỗi bài Instagram cần có ảnh hoặc video; không đăng được bài chỉ có chữ.",
+    "buffer_ig.first_comment": "Khi đăng qua Buffer, {app} không gửi bình luận đầu tiên: gói Free của Buffer không có tính năng này và Buffer không cho biết bình luận đã được đăng hay chưa.",
+    "buffer_ig.analytics": "Khi đăng qua Buffer, {app} không đọc số liệu thống kê.",
+    "buffer_ig.delete": "Qua Buffer, {app} không xóa được: xóa tại Buffer không gỡ bài khỏi Instagram.",
+    "buffer_ig.edit": "Không thể sửa bài đã đăng qua Buffer.",
+    "buffer_ig.native_schedule": "{app} giữ lịch đăng và chuyển bài cho Buffer đúng giờ bạn đặt.",
+    "buffer_ig.sandbox_test_mode": "Buffer không có chế độ thử."
   },
   "problemKinds": {
     "auth_expired": "Quyền truy cập tài khoản đã hết hạn hoặc bị rút. Hãy kết nối lại.",
@@ -3438,5 +3466,8 @@
     "body": "Thay đổi trên trang này chưa được lưu và sẽ bị mất.",
     "leave": "Rời đi",
     "codes": "Mã khôi phục trên trang này chỉ hiển thị một lần. Hãy lưu lại trước khi rời đi."
+  },
+  "providerNames": {
+    "buffer_ig": "Instagram qua Buffer"
   }
 }

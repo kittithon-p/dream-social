@@ -22,6 +22,7 @@ const (
 	AuthOAuth2DPoP   = "oauth2_dpop"
 	AuthChannelToken = "channel_token"
 	AuthAppPassword  = "app_password"
+	AuthAPIKey       = "api_key"
 	AuthMock         = "mock"
 )
 

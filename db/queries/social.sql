@@ -1,6 +1,6 @@
 -- name: CreateSocialAccount :one
-INSERT INTO social_accounts (workspace_id, brand_id, provider, external_account_id, instance_url, display_name, username, avatar_url, account_type, publish_mode, capability_flags, connected_by)
-VALUES (@workspace_id, @brand_id, @provider, @external_account_id, sqlc.narg(instance_url), @display_name, sqlc.narg(username), sqlc.narg(avatar_url), sqlc.narg(account_type), @publish_mode, @capability_flags, sqlc.narg(connected_by))
+INSERT INTO social_accounts (workspace_id, brand_id, provider, external_account_id, instance_url, display_name, username, avatar_url, account_type, publish_mode, capability_flags, connected_by, network_account_id)
+VALUES (@workspace_id, @brand_id, @provider, @external_account_id, sqlc.narg(instance_url), @display_name, sqlc.narg(username), sqlc.narg(avatar_url), sqlc.narg(account_type), @publish_mode, @capability_flags, sqlc.narg(connected_by), sqlc.narg(network_account_id))
 RETURNING *;
 
 -- name: GetSocialAccount :one

@@ -16,6 +16,7 @@ import (
 	"github.com/kittithon-p/dream-social/internal/integrations"
 	"github.com/kittithon-p/dream-social/internal/oauthserver"
 	"github.com/kittithon-p/dream-social/internal/rbac"
+	"github.com/kittithon-p/dream-social/internal/social"
 	"github.com/kittithon-p/dream-social/internal/store"
 )
 
@@ -313,7 +314,7 @@ type generation struct {
 	brand    store.Brand
 	accounts []store.SocialAccount
 	article  *store.Article
-	// platforms maps each distinct platform to one request.
+	// platforms holds each distinct social network of the accounts: one request each.
 	platforms []string
 }
 
@@ -342,8 +343,8 @@ func (s *Server) generation(ctx context.Context, g *grant, in generateArgs) (gen
 			continue
 		}
 		out.accounts = append(out.accounts, a)
-		if !slices.Contains(out.platforms, a.Provider) {
-			out.platforms = append(out.platforms, a.Provider)
+		if network := social.Network(a.Provider); !slices.Contains(out.platforms, network) {
+			out.platforms = append(out.platforms, network)
 		}
 	}
 	if len(out.platforms) > maxGeneratedPlatforms {
@@ -449,7 +450,7 @@ func (s *Server) generate(ctx context.Context, g *grant, in generateArgs) (Resul
 	}
 	var targets []map[string]any
 	for _, a := range gen.accounts {
-		if c, ok := captions[a.Provider]; ok {
+		if c, ok := captions[social.Network(a.Provider)]; ok {
 			targets = append(targets, map[string]any{"social_account_id": a.ID, "content_format": automation.FormatOf(a.Provider), "caption": c.Text})
 		}
 	}

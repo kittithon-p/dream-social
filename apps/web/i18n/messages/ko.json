@@ -107,7 +107,8 @@
       "x_weighted": "X 가중치 계산(링크 = 23, 이모지 = 2)",
       "threads": "Threads 방식(이모지는 바이트 수)",
       "graphemes": "보이는 글자 수로 계산(태국어 모음·성조 부호는 따로 세지 않음)",
-      "mastodon": "Mastodon 방식(링크 = 23)"
+      "mastodon": "Mastodon 방식(링크 = 23)",
+      "utf16 (line break = 2)": "UTF-16 단위로 계산(줄 바꿈은 2)"
     },
     "emoji": "이모지 삽입",
     "emojiGroups": {
@@ -266,7 +267,8 @@
       "audienceGone": "{account}에서 이 공개 범위를 더 이상 제공하지 않습니다. 게시물을 볼 수 있는 사람을 다시 선택하세요.",
       "unread": "{account} 설정을 아직 받지 못했습니다. 그때까지는 게시물을 초안으로만 저장할 수 있습니다."
     },
-    "overrideNone": "여기에는 기본 문구를 보내지 않습니다(API로 설정됨). 문구를 쓰거나 기본 문구로 되돌리세요."
+    "overrideNone": "여기에는 기본 문구를 보내지 않습니다(API로 설정됨). 문구를 쓰거나 기본 문구로 되돌리세요.",
+    "sameAccountTwice": "{accounts}: 이 Instagram 계정은 직접 연결로도 선택되어 있어 게시물이 두 번 올라갑니다."
   },
   "scheduleDialog": {
     "title": "게시 예약",
@@ -706,7 +708,9 @@
       "button": "{platform} 연결",
       "brandFirst": "계정을 연결하기 전에 위의 필터에서 브랜드를 선택하세요",
       "notConfigured": "플랫폼 앱 설정 대기",
-      "redirecting": "{platform}(으)로 이동하는 중…"
+      "redirecting": "{platform}(으)로 이동하는 중…",
+      "relayTitle": "Buffer를 통해",
+      "relayBody": "이 채널은 직접 입력한 API 키로 Buffer 계정을 거쳐 게시합니다. 통계, 첫 댓글, 삭제는 지원되지 않습니다."
     },
     "capabilityTitle": "API 지원 기능",
     "capabilityNote": "플랫폼 공식 문서 기준, 마지막 확인 {date}",
@@ -807,7 +811,8 @@
     "help": {
       "line_oa": "LINE: LINE Developers의 Channel ID와 시크릿을 입력하세요. 암호화해 저장합니다.",
       "bluesky": "Bluesky: 앱 비밀번호(설정 → 앱 비밀번호)를 사용하고, 기본 비밀번호는 절대 사용하지 마세요.",
-      "mastodon": "Mastodon: 서버를 입력한 뒤 해당 서버에서 허용하세요."
+      "mastodon": "Mastodon: 서버를 입력한 뒤 해당 서버에서 허용하세요.",
+      "buffer_ig": "Buffer: Buffer 설정에서 다음 권한을 넣어 API 키를 만드세요: account:read, posts:read, posts:write, assets:read, assets:write. 키는 암호화되어 저장됩니다."
     },
     "fields": {
       "channel_id": "Channel ID",
@@ -815,7 +820,8 @@
       "server": "서버",
       "handle": "핸들",
       "app_password": "앱 비밀번호",
-      "instance": "서버"
+      "instance": "서버",
+      "api_key": "API 키"
     },
     "submit": "연결",
     "connected": "계정을 연결했습니다",
@@ -1326,7 +1332,9 @@
       "account_maybe_same_hidden": "이 계정은 볼 수 없는 브랜드에 이미 연결되어 있을 수 있습니다. 모든 브랜드에 접근할 수 있는 사람에게 연결을 요청하세요.",
       "series_limit": "이 브랜드에는 남은 일정이 있는 반복 게시물이 이미 {max}개 있습니다. 먼저 하나를 중지하세요.",
       "not_tiktok": "이 계정은 TikTok 계정이 아닙니다.",
-      "creator_unavailable": "{reason, select, reconnect {연결이 만료되었거나 취소되었습니다. 계정을 다시 연결하세요.} rate_limited {지금은 플랫폼이 요청을 제한하고 있습니다. 나중에 다시 시도하세요.} temporary {플랫폼에 연결할 수 없습니다. 다시 시도하세요.} other {플랫폼이 요청을 거부했습니다.}}"
+      "creator_unavailable": "{reason, select, reconnect {연결이 만료되었거나 취소되었습니다. 계정을 다시 연결하세요.} rate_limited {지금은 플랫폼이 요청을 제한하고 있습니다. 나중에 다시 시도하세요.} temporary {플랫폼에 연결할 수 없습니다. 다시 시도하세요.} other {플랫폼이 요청을 거부했습니다.}}",
+      "buffer_key_scope": "Buffer API 키에 다음 권한이 없습니다: {permissions}. 안내에 있는 모든 권한을 넣어 Buffer에서 새 키를 만드세요.",
+      "buffer_personal_profile": "개인 Instagram 프로필은 Buffer가 휴대전화로 알림만 보낼 수 있습니다. Instagram에서 프로페셔널 계정으로 전환한 다음 Buffer에서 다시 연결하세요."
     },
     "google": {
       "google_disabled": "Google 로그인을 사용할 수 없습니다.",
@@ -2253,7 +2261,16 @@
     "approved_late": "예정일이 지난 뒤에 승인되었습니다",
     "no_allowed_time": "그날에는 게시 규칙에 맞는 시간이 없습니다",
     "account_unhealthy": "이 계정으로 더 이상 게시할 수 없습니다. 계정을 다시 연결할 때까지 게시물이 대기합니다.",
-    "overdue_needs_decision": "{hours, plural, other {#시간}} 넘게 늦었습니다. 지금 게시하거나 새 시간을 정하거나 취소하세요."
+    "overdue_needs_decision": "{hours, plural, other {#시간}} 넘게 늦었습니다. 지금 게시하거나 새 시간을 정하거나 취소하세요.",
+    "buffer_key_refused": "Buffer가 API 키를 거부했습니다. Buffer에서 새 키를 만들어 소셜 계정에 입력하세요.",
+    "buffer_key_scope": "Buffer API 키에 필요한 권한이 없습니다. 안내에 있는 모든 권한을 가진 키를 만들어 소셜 계정에 입력하세요.",
+    "buffer_channel_disconnected": "Buffer에서 이 채널을 더 이상 사용할 수 없습니다(연결 끊김, 잠김 또는 삭제). Buffer에서 다시 연결한 뒤 여기에서 연결을 확인하세요.",
+    "buffer_queue_paused": "Buffer에서 이 채널의 대기열이 일시 중지되어 아무것도 보내지 않았습니다. Buffer에서 재개한 뒤 다시 보내세요.",
+    "buffer_daily_limit": "이 채널의 일일 게시 한도가 모두 사용되어 아무것도 보내지 않았습니다. 내일 다시 보내세요.",
+    "buffer_not_automatic": "Buffer는 이 채널(Instagram 개인 프로필)에 자동으로 게시할 수 없어 아무것도 보내지 않았습니다.",
+    "buffer_approval_needed": "게시물이 Buffer에 초안 또는 승인 대기 상태로 있습니다. Buffer에서 승인하거나 삭제한 뒤 여기에서 결과를 확인하세요.",
+    "buffer_reminder_only": "Buffer가 게시물을 직접 게시하지 않았습니다. 알림만 보냈거나 수동으로 게시됨 처리되었습니다. Instagram을 확인한 뒤 여기에서 결과를 확인하세요.",
+    "buffer_post_missing": "게시물이 더 이상 Buffer에 없습니다. Instagram을 확인한 뒤 여기에서 결과를 확인하세요."
   },
   "capabilityReasons": {
     "facebook.token_refresh": "Facebook에는 리프레시 토큰이 없습니다. 장기 토큰으로 교환하며, 폐기되면(비밀번호 변경, 페이지 권한 삭제) 계정을 다시 연결하세요.",
@@ -2355,7 +2372,18 @@
     "mastodon.reels_short": "Mastodon에는 릴스 형식이 없어 세로 동영상은 일반 첨부로 게시합니다.",
     "mastodon.stories": "Mastodon에는 스토리가 없습니다.",
     "mastodon.analytics": "Mastodon은 답글, 부스트, 즐겨찾기, 인용만 제공하며 도달이나 노출은 없습니다.",
-    "mastodon.sandbox_test_mode": "Mastodon에는 샌드박스가 없습니다. 테스트 계정에서 다이렉트 공개 범위로 시험하거나 자체 서버를 사용하세요."
+    "mastodon.sandbox_test_mode": "Mastodon에는 샌드박스가 없습니다. 테스트 계정에서 다이렉트 공개 범위로 시험하거나 자체 서버를 사용하세요.",
+    "buffer_ig.oauth": "Buffer 로그인 방식은 없습니다. 본인의 Buffer API 키를 입력합니다.",
+    "buffer_ig.token_refresh": "Buffer API 키는 갱신하지 않으며, 해지할 때까지 작동합니다.",
+    "buffer_ig.token_lifetime": "Buffer는 API 키의 유효 기간을 안내하지 않습니다.",
+    "buffer_ig.pricing": "Buffer 무료 요금제는 일일·월간 요청 수와 채널 수가 제한됩니다.",
+    "buffer_ig.text": "Instagram 게시물에는 사진이나 동영상이 필요합니다. 텍스트만 있는 게시물은 만들 수 없습니다.",
+    "buffer_ig.first_comment": "Buffer를 통할 때 {app}은(는) 첫 댓글을 보내지 않습니다. Buffer 무료 요금제에는 이 기능이 없고, Buffer는 댓글이 게시되었는지 알려 주지 않습니다.",
+    "buffer_ig.analytics": "Buffer를 통할 때 {app}은(는) 통계를 읽지 않습니다.",
+    "buffer_ig.delete": "Buffer를 통해서는 {app}에서 삭제할 수 없습니다. Buffer에서 삭제해도 Instagram에서는 지워지지 않습니다.",
+    "buffer_ig.edit": "게시된 게시물은 Buffer를 통해 수정할 수 없습니다.",
+    "buffer_ig.native_schedule": "{app}이(가) 일정을 관리하고 설정한 시간에 Buffer로 넘깁니다.",
+    "buffer_ig.sandbox_test_mode": "Buffer에는 테스트 모드가 없습니다."
   },
   "problemKinds": {
     "auth_expired": "계정 접근 권한이 만료되었거나 철회되었습니다. 다시 연결하세요.",
@@ -3438,5 +3466,8 @@
     "body": "이 페이지에서 바꾼 내용이 저장되지 않아 사라집니다.",
     "leave": "나가기",
     "codes": "이 페이지의 복구 코드는 한 번만 표시됩니다. 나가기 전에 보관하세요."
+  },
+  "providerNames": {
+    "buffer_ig": "Buffer를 통한 Instagram"
   }
 }

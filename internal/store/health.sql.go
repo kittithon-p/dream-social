@@ -199,7 +199,7 @@ func (q *Queries) ListRecoveredHealthPauses(ctx context.Context) ([]uuid.UUID, e
 }
 
 const lockSocialAccount = `-- name: LockSocialAccount :one
-SELECT id, workspace_id, brand_id, provider, external_account_id, instance_url, display_name, username, avatar_url, account_type, status, publish_mode, capability_flags, timezone, rate_limited_until, last_validated_at, last_error_code, connected_by, created_at, updated_at, deleted_at, next_health_check_at, health_failures, health_failed_at FROM social_accounts WHERE id = $1 AND deleted_at IS NULL FOR UPDATE
+SELECT id, workspace_id, brand_id, provider, external_account_id, instance_url, display_name, username, avatar_url, account_type, status, publish_mode, capability_flags, timezone, rate_limited_until, last_validated_at, last_error_code, connected_by, created_at, updated_at, deleted_at, next_health_check_at, health_failures, health_failed_at, network_account_id FROM social_accounts WHERE id = $1 AND deleted_at IS NULL FOR UPDATE
 `
 
 func (q *Queries) LockSocialAccount(ctx context.Context, id uuid.UUID) (SocialAccount, error) {
@@ -230,6 +230,7 @@ func (q *Queries) LockSocialAccount(ctx context.Context, id uuid.UUID) (SocialAc
 		&i.NextHealthCheckAt,
 		&i.HealthFailures,
 		&i.HealthFailedAt,
+		&i.NetworkAccountID,
 	)
 	return i, err
 }

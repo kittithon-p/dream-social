@@ -107,7 +107,8 @@
       "x_weighted": "Ponderación de X (enlaces = 23, emoji = 2)",
       "threads": "Cuenta de Threads (emoji = bytes)",
       "graphemes": "Caracteres visibles (las vocales y tonos tailandeses no cuentan aparte)",
-      "mastodon": "Cuenta de Mastodon (enlaces = 23)"
+      "mastodon": "Cuenta de Mastodon (enlaces = 23)",
+      "utf16 (line break = 2)": "Recuento en unidades UTF-16 (un salto de línea cuenta como 2)"
     },
     "emoji": "Insertar emoji",
     "emojiGroups": {
@@ -266,7 +267,8 @@
       "audienceGone": "{account} ya no ofrece esta audiencia. Vuelve a elegir quién puede ver la publicación.",
       "unread": "Todavía no han llegado los ajustes de {account}. Mientras tanto, la publicación solo se puede guardar como borrador."
     },
-    "overrideNone": "Aquí no se envía el texto principal, así se configuró por la API. Escribe un texto o vuelve al texto principal."
+    "overrideNone": "Aquí no se envía el texto principal, así se configuró por la API. Escribe un texto o vuelve al texto principal.",
+    "sameAccountTwice": "{accounts}: esta cuenta de Instagram también está elegida de forma directa, así que la publicación aparecería dos veces."
   },
   "scheduleDialog": {
     "title": "Programar publicación",
@@ -706,7 +708,9 @@
       "button": "Conectar {platform}",
       "brandFirst": "Elige una marca en el filtro de arriba antes de conectar una cuenta",
       "notConfigured": "Falta configurar la app de la plataforma",
-      "redirecting": "Redirigiendo a {platform}…"
+      "redirecting": "Redirigiendo a {platform}…",
+      "relayTitle": "A través de Buffer",
+      "relayBody": "A estos canales se llega a través de su cuenta de Buffer, con una clave de API que usted escribe. No tienen estadísticas, primer comentario ni borrado."
     },
     "capabilityTitle": "Funciones de la API",
     "capabilityNote": "Según la documentación oficial de las plataformas, verificada el {date}",
@@ -807,7 +811,8 @@
     "help": {
       "line_oa": "LINE: introduce el Channel ID y el secreto de LINE Developers. Se guardan cifrados.",
       "bluesky": "Bluesky: usa una contraseña de aplicación (Settings, App passwords), nunca tu contraseña principal.",
-      "mastodon": "Mastodon: introduce tu servidor y aprueba el acceso allí."
+      "mastodon": "Mastodon: introduce tu servidor y aprueba el acceso allí.",
+      "buffer_ig": "Buffer: cree una clave de API en los ajustes de Buffer con estos permisos: account:read, posts:read, posts:write, assets:read, assets:write. Se guarda cifrada."
     },
     "fields": {
       "channel_id": "Channel ID",
@@ -815,7 +820,8 @@
       "server": "Servidor",
       "handle": "Identificador",
       "app_password": "Contraseña de aplicación",
-      "instance": "Servidor"
+      "instance": "Servidor",
+      "api_key": "Clave de API"
     },
     "submit": "Conectar",
     "connected": "Cuenta conectada",
@@ -1326,7 +1332,9 @@
       "series_limit": "Esta marca ya tiene {max} publicaciones recurrentes con fechas pendientes. Detén una primero.",
       "preference_locked": "Esta notificación no se puede desactivar.",
       "not_tiktok": "Esta cuenta no es una cuenta de TikTok.",
-      "creator_unavailable": "{reason, select, reconnect {La conexión ha caducado o se ha revocado. Vuelve a conectar la cuenta.} rate_limited {La plataforma está limitando las peticiones por ahora. Inténtalo más tarde.} temporary {No se pudo contactar con la plataforma. Vuelve a intentarlo.} other {La plataforma ha rechazado la petición.}}"
+      "creator_unavailable": "{reason, select, reconnect {La conexión ha caducado o se ha revocado. Vuelve a conectar la cuenta.} rate_limited {La plataforma está limitando las peticiones por ahora. Inténtalo más tarde.} temporary {No se pudo contactar con la plataforma. Vuelve a intentarlo.} other {La plataforma ha rechazado la petición.}}",
+      "buffer_key_scope": "A la clave de API de Buffer le faltan estos permisos: {permissions}. Cree en Buffer una clave nueva con todos los permisos indicados en la guía.",
+      "buffer_personal_profile": "Con un perfil personal de Instagram, Buffer solo puede enviar un recordatorio a su teléfono. Convierta el perfil en una cuenta profesional en Instagram y vuelva a conectarlo en Buffer."
     },
     "google": {
       "google_disabled": "El acceso con Google no está activado.",
@@ -2253,7 +2261,16 @@
     "approved_late": "aprobada después del día previsto",
     "no_allowed_time": "ninguna hora de ese día cumple las reglas de publicación",
     "account_unhealthy": "Esta cuenta ya no puede publicar. La publicación espera hasta que se vuelva a conectar.",
-    "overdue_needs_decision": "Con más de {hours, plural, one {# hora} other {# horas}} de retraso. Publícala ahora, ponle otra hora o cancélala."
+    "overdue_needs_decision": "Con más de {hours, plural, one {# hora} other {# horas}} de retraso. Publícala ahora, ponle otra hora o cancélala.",
+    "buffer_key_refused": "Buffer rechazó la clave de API. Cree una nueva en Buffer e introdúzcala en Cuentas sociales.",
+    "buffer_key_scope": "A la clave de API de Buffer le falta un permiso. Cree una clave con todos los permisos indicados en la guía e introdúzcala en Cuentas sociales.",
+    "buffer_channel_disconnected": "Buffer ya no puede usar este canal (desconectado, bloqueado o eliminado). Vuelva a conectarlo en Buffer y compruebe la conexión aquí.",
+    "buffer_queue_paused": "La cola de este canal está en pausa en Buffer, así que no se envió nada. Reanúdela en Buffer y vuelva a enviar.",
+    "buffer_daily_limit": "Se agotó el límite diario de publicaciones de este canal, así que no se envió nada. Vuelva a enviar mañana.",
+    "buffer_not_automatic": "Buffer no puede publicar por sí mismo en este canal (perfil personal de Instagram), así que no se envió nada.",
+    "buffer_approval_needed": "La publicación espera en Buffer como borrador o pendiente de aprobación. Apruébela o elimínela en Buffer y confirme el resultado aquí.",
+    "buffer_reminder_only": "Buffer no publicó por sí mismo: envió un recordatorio o la publicación se marcó a mano. Revise Instagram y confirme el resultado aquí.",
+    "buffer_post_missing": "La publicación ya no está en Buffer. Revise Instagram y confirme el resultado aquí."
   },
   "capabilityReasons": {
     "facebook.token_refresh": "Facebook no tiene token de actualización. Se canjea un token de larga duración; si se revoca (cambio de contraseña, permiso de la página retirado), vuelve a conectar la cuenta.",
@@ -2355,7 +2372,18 @@
     "mastodon.reels_short": "Mastodon no tiene formato Reels; un vídeo vertical se publica como archivo adjunto normal.",
     "mastodon.stories": "Mastodon no tiene historias.",
     "mastodon.analytics": "Mastodon solo da respuestas, impulsos, favoritos y citas; no hay alcance ni impresiones.",
-    "mastodon.sandbox_test_mode": "Mastodon no tiene entorno de pruebas. Prueba con visibilidad directa en una cuenta de prueba o en tu propio servidor."
+    "mastodon.sandbox_test_mode": "Mastodon no tiene entorno de pruebas. Prueba con visibilidad directa en una cuenta de prueba o en tu propio servidor.",
+    "buffer_ig.oauth": "No hay inicio de sesión con Buffer: introduzca su propia clave de API de Buffer.",
+    "buffer_ig.token_refresh": "Una clave de API de Buffer no se renueva; funciona hasta que la revoque.",
+    "buffer_ig.token_lifetime": "Buffer no documenta cuánto dura una clave de API.",
+    "buffer_ig.pricing": "El plan gratuito de Buffer permite pocas solicitudes al día y al mes, y un número limitado de canales.",
+    "buffer_ig.text": "Toda publicación de Instagram necesita una imagen o un vídeo; no se puede publicar solo texto.",
+    "buffer_ig.first_comment": "A través de Buffer, {app} no envía un primer comentario: el plan gratuito de Buffer no lo incluye y Buffer no indica si se publicó.",
+    "buffer_ig.analytics": "A través de Buffer, {app} no lee estadísticas.",
+    "buffer_ig.delete": "A través de Buffer, {app} no puede eliminar: eliminar en Buffer no quita la publicación de Instagram.",
+    "buffer_ig.edit": "Una publicación ya publicada no se puede editar a través de Buffer.",
+    "buffer_ig.native_schedule": "{app} mantiene la programación y entrega la publicación a Buffer a la hora fijada.",
+    "buffer_ig.sandbox_test_mode": "Buffer no tiene modo de prueba."
   },
   "problemKinds": {
     "auth_expired": "El acceso a la cuenta ha caducado o se ha retirado. Vuelve a conectarla.",
@@ -3438,5 +3466,8 @@
     "body": "Los cambios de esta página no se han guardado y se perderán.",
     "leave": "Salir",
     "codes": "Los códigos de recuperación de esta página se muestran una sola vez. Guárdalos antes de salir."
+  },
+  "providerNames": {
+    "buffer_ig": "Instagram a través de Buffer"
   }
 }

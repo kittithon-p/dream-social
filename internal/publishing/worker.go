@@ -894,11 +894,15 @@ func (e *Engine) handleOutcome(ctx context.Context, r *run, res social.PublishRe
 			f.reason = "token_rejected_refreshing"
 			return e.finishTx(ctx, r, f)
 		}
-		if err := e.flagRefused(context.WithoutCancel(ctx), r.account.ID, r.cred.AccessToken); err != nil {
+		code, reason := CodeAuthExpired, msgAuthExpired
+		if accountReasons[se.Code] {
+			code, reason = se.Code, se.Code
+		}
+		if err := e.flagRefused(context.WithoutCancel(ctx), r.account.ID, r.cred.AccessToken, code); err != nil {
 			return err
 		}
 		f := base
-		f.targetStatus, f.jobStatus, f.level, f.notify, f.code, f.message, f.reason = StatusFailed, JobFailed, "error", true, CodeAuthExpired, msgAuthExpired, msgAuthExpired
+		f.targetStatus, f.jobStatus, f.level, f.notify, f.code, f.message, f.reason = StatusFailed, JobFailed, "error", true, code, reason, reason
 		f.logMsg = "auth expired, account needs reconnect"
 		return e.finishTx(ctx, r, f)
 	default: // Unknown: the request may have been applied. Reconcile before anything else.
@@ -919,7 +923,8 @@ const checkPause = 5 * time.Minute
 // checkDelay is when to try a failed check again. A check does not raise the attempt count, so the usual backoff stays
 // within the first minute for as long as the checks go on.
 func (e *Engine) checkDelay(provider, code string, attempt int) time.Duration {
-	if code == "processing_timeout" || provider == social.X {
+	// Buffer allows a free account 600 requests a day, so every look there is worth waiting for as well.
+	if code == "processing_timeout" || provider == social.X || provider == social.BufferIG {
 		return checkPause + Backoff(1, checkPause, checkPause) // 5 to 10 minutes
 	}
 	return e.backoff(attempt)
@@ -1014,7 +1019,10 @@ func (e *Engine) reconcile(ctx context.Context, r *run) error {
 			logMsg: "reconcile: definitively not published, safe to retry", answerSettled: true})
 	default:
 		code, message := CodeReconcileInconclusive, msgInconclusive
-		if r.attempt.ErrorCode != nil && *r.attempt.ErrorCode == social.CodeResendNeedsConfirmation {
+		switch {
+		case res.Reason != "": // the adapter saw the post and says what it waits for
+			code, message = res.Reason, res.Reason
+		case r.attempt.ErrorCode != nil && *r.attempt.ErrorCode == social.CodeResendNeedsConfirmation:
 			// Keep the code that tells the UI to offer a retry of this one target.
 			code, message = social.CodeResendNeedsConfirmation, msgResendNeedsConfirmation
 		}

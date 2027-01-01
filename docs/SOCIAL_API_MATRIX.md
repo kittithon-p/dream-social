@@ -788,6 +788,37 @@
 | Analytics | ⚠️ `partial` | แสดงเฉพาะ metric ที่ API ให้ · metric อื่นแสดง `N/A` พร้อม tooltip (ห้ามสร้างตัวเลขจำลอง) | Mastodon ให้เฉพาะจำนวนตอบกลับ boost favourite และ quote ไม่มี reach หรือ impressions | https://docs.joinmastodon.org/entities/Status/ |
 | Sandbox/test mode | ⚠️ `partial` | ปุ่ม "Dry run" ใช้วิธีทดสอบที่ไม่เผยแพร่สาธารณะ: `tests use visibility=direct` | Mastodon ไม่มี sandbox ทดสอบด้วย visibility=direct บนบัญชีทดสอบ หรือ instance ที่ติดตั้งเอง | https://docs.joinmastodon.org/entities/Status/ |
 
+### 3.14 Instagram through Buffer (`buffer_ig`)
+
+- **API:** Buffer GraphQL API `https://api.buffer.com` (ไม่มีเลขรุ่น) · อัปโหลดไฟล์ที่ `https://uploads.buffer.com/uploads` (tus)
+- **การส่งสื่อ:** `upload_bytes` (ไม่ต้องมี public URL) ≤100MB ต่อ request ไฟล์ใหญ่กว่านั้นส่งเป็นส่วน
+- **Idempotency / ตัวระบุสำหรับ reconcile:** ไม่มี idempotency key · เก็บ `post_id` ที่ Buffer ตอบ ถ้าคำตอบหาย ค้นจาก asset id ของไฟล์ที่อัปโหลด (หนึ่งชุดไฟล์ใช้กับ `createPost` ครั้งเดียว)
+
+**ที่มาของข้อมูล:** เอกสารนักพัฒนาของ Buffer (อ่านเมื่อ 2027-01-01) ไม่ได้อยู่ในงานวิจัยชุด 2026-12-21 และ **ยังไม่เคยลองกับ key จริง** หัวข้อนี้ไม่อยู่ในตาราง §2 และบล็อก §4 ให้ดู capability จริงที่ `internal/social/capabilities.yaml`
+
+**สรุป:** ช่องทางแยกจาก `instagram` (เครือข่ายเดียวกัน) เชื่อมด้วย personal API key ที่ผู้ใช้สร้างเอง · สิทธิ์ `account:read`, `posts:read`, `posts:write`, `assets:read`, `assets:write` (key ที่สร้างก่อน 2026-12-03 ไม่มีสอง scope หลัง) · เฉพาะ channel Instagram แบบ business/creator (บัญชีส่วนตัวทำได้แค่ reminder จึงแสดงตอนเชื่อมแต่เลือกไม่ได้) · `createPost` ใช้ `mode: shareNow`, `schedulingType: automatic` (Dream Social เป็นผู้นัดเวลา)
+
+**Rate limits** (ใช้ร่วมกันทุก key; Free / Essentials / Team)
+
+- 15 นาที 150 / 450 / 1,500 · 24 ชม. 600 / 1,800 / 6,000
+- 30 วัน: ต่อ channel 1,000 / 3,000 / 10,000 สูงสุด 3,000 / 30,000 / 100,000
+- อัปโหลด 30 ครั้ง/นาที 300 ครั้ง/ชม. · ไฟล์ที่ไม่มีโพสต์ใช้ถูกลบใน 7 วัน
+- Instagram จำกัดต่อวันตาม `dailyPostingLimits`
+
+**Media requirements:** ใช้กฎของ Instagram · caption ≤2,200 นับแบบ UTF-16 และการขึ้นบรรทัดใหม่นับ 2 · วิดีโอเดี่ยวเผยแพร่เป็น reel (`shouldShareToFeed`) · story ไม่มี caption
+
+**สิ่งที่ไม่รองรับ:** first comment (แพ็กเกจ Free ไม่มี และ API ไม่บอกว่าขึ้นแล้วหรือไม่), analytics, แก้ไข, ลบ, โพสต์ข้อความล้วน, ภาพปกวิดีโอ
+
+**สถานะของโพสต์:** `sent` + `automatic` + `notificationStatus` ว่าง = เผยแพร่แล้ว · `error` = ล้มเหลว · `draft` / `needs_approval` / reminder = UNKNOWN (ยังอาจออกได้ ให้คนจัดการที่ Buffer)
+
+**App review / audit:** ไม่มี (ใช้ key ของบัญชีตัวเอง)
+
+**Test strategy (ไม่โพสต์สาธารณะ):** fake server ในเทส · การลองจริงครั้งแรกใช้บัญชี Instagram ทดสอบ และให้เจ้าของเป็นผู้ทำ
+
+**UNVERIFIED:** ลำดับการตรวจสิทธิ์กับ input ของ Buffer · `shareNow` เมื่อคิวถูกพัก · อายุของ key
+
+Source: https://developers.buffer.com/guides/authentication.md · https://developers.buffer.com/guides/api-limits.md · https://developers.buffer.com/guides/posts-and-scheduling.md · https://developers.buffer.com/guides/hosting-media.md
+
 ## 4. Machine-readable capabilities (capabilities.yaml)
 
 บล็อกด้านล่างคือเนื้อหาที่จะคัดลอกไปเป็น `internal/social/capabilities.yaml` เพื่อขับทั้ง backend validator (ตรวจก่อนสร้างคิว) และ UI (disable + tooltip)

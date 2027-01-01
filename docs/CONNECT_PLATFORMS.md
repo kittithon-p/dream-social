@@ -2,7 +2,7 @@
 
 [ภาษาไทย](CONNECT_PLATFORMS.th.md) · Checked against the official pages on **2026-12-23**. Platforms change their screens and rules often.
 
-Facebook, Instagram, Threads, X, TikTok, YouTube, LinkedIn, Pinterest and Google Business only let a program post through an **app** that you register with them. You register once per installation; after that you connect as many accounts as you like. Bluesky, Mastodon and LINE need no app of this kind.
+Facebook, Instagram, Threads, X, TikTok, YouTube, LinkedIn, Pinterest and Google Business only let a program post through an **app** that you register with them. You register once per installation; after that you connect as many accounts as you like. Bluesky, Mastodon, LINE and [Instagram through Buffer](#instagram-through-buffer) need no app of this kind.
 
 **Read this first: what you can realistically do on your own**
 
@@ -16,6 +16,7 @@ Facebook, Instagram, Threads, X, TikTok, YouTube, LinkedIn, Pinterest and Google
 | LinkedIn (company Pages) | **No**: access is requested and reviewed | Only for registered companies | none stated (unverified) |
 | Pinterest | **Only privately**: pins made with trial access are visible only to you | Public pins need "Standard access" (video demo) | none stated (unverified) |
 | Google Business | **No**: access to the API is requested | Needs a Business Profile verified for 60 days and a website | none stated (unverified) |
+| [Instagram through Buffer](#instagram-through-buffer) | Yes, with your own Buffer account and API key: no Meta app, no review | Nothing | Your Buffer plan. The Free plan has 3 channels and a small request quota |
 
 ## Before you start
 
@@ -33,6 +34,7 @@ The platform usually remembers who is signed in in your browser.
 |---|---|
 | Facebook, Instagram | One sign-in can grant **many Pages at once**: tick them all. For another person, that person signs in; sign out of facebook.com first or use a private window |
 | Google (YouTube, Business) | Google asks which account to use |
+| Instagram through Buffer | One key shows every Instagram channel of that Buffer account. For another Buffer account, create a key there and connect with it |
 | TikTok | Dream Social asks TikTok to show its page again. Sign out of tiktok.com if it offers no other account (not stated in the documentation) |
 | Threads, X, LinkedIn, Pinterest | No documented way to ask. **Sign out on the platform first, or use a private window** |
 
@@ -171,3 +173,40 @@ Sources: [connect app](https://developers.pinterest.com/docs/getting-started/con
 6. Copy **Client ID** and **Client secret**.
 
 Sources: [prerequisites](https://developers.google.com/my-business/content/prereqs), [basic setup](https://developers.google.com/my-business/content/basic-setup).
+
+## Instagram through Buffer
+
+A second way to reach Instagram: Dream Social hands the post to [Buffer](https://buffer.com), which publishes it. You need no Meta app and no review. It is a separate channel from the direct Instagram connection above; you may use both for different accounts.
+
+**This has not been tried with a real Buffer account yet.** It is built from Buffer's documentation and tested against a stand-in.
+
+**Before you start**
+
+- A Buffer account with your Instagram account connected **at Buffer** as a business or creator account. A personal profile is listed when you connect but cannot be chosen, because Buffer can only send a reminder to your phone for it: change the profile to a professional account at Instagram, then connect it again at Buffer. If a connected profile becomes a personal one later, its posts fail and nothing is sent.
+- Your pictures, videos and captions are sent to Buffer and kept there. No public address for Dream Social is needed.
+
+**Create the key**
+
+1. At Buffer open **Settings → API**: <https://publish.buffer.com/settings/api>.
+2. Create a new API key and tick these five permissions: `account:read`, `posts:read`, `posts:write`, `assets:read`, `assets:write`.
+3. A key keeps the permissions it was created with. A key made before 3 December 2026 lacks the two `assets` permissions: create a new one. The Free plan allows one key; regenerating it stops every other program that uses the old one.
+4. In Dream Social open **Social accounts**, choose Instagram in the **Through Buffer** group, paste the key, then tick the channels and choose a brand. Type the key only there. It is stored encrypted and never shown again.
+
+Buffer names no way to ask what a key is allowed to do. Dream Social refuses a key when Buffer clearly says a permission is missing; a missing permission can still show up at the first post, which then fails with that reason. To use a new key, connect again with it: channels already here are reconnected.
+
+**What does not work through Buffer**
+
+- No first comment: Buffer’s Free plan has none, and Buffer’s API does not tell whether it was posted. The composer says so, and a post that has one cannot be scheduled or published to this channel. To keep it for other platforms, leave the main first-comment field empty and write it in their own tabs.
+- No statistics: these posts are left out of the reports.
+- No editing or deleting a published post from Dream Social. Do it in Instagram, then mark the post as removed by hand.
+- No text-only post, and no cover picture for a video.
+
+**Things that behave differently**
+
+- Captions are counted the way Buffer counts them: up to 2,200, where an emoji counts 2 and a line break counts 2.
+- Dream Social keeps the schedule and asks Buffer to publish at that moment. Nothing waits in your Buffer queue. If the queue of the channel is paused at Buffer, or its daily limit is used up, the post fails and nothing is sent.
+- If Buffer holds the post for approval, or only sends a reminder, the result is **unknown**: finish or delete it at Buffer, then confirm the result in Dream Social. The same happens when Buffer's answer is lost: Dream Social looks for the post first and never sends it twice on its own.
+- Buffer limits requests per plan. Free: 150 per 15 minutes, 600 per day and 1,000 per channel per 30 days (at most 3,000), shared by all your keys. One post uses several requests. When the quota is used up, posts wait or fail until it resets.
+- The same Instagram account connected both directly and through Buffer can be chosen twice in one post. Dream Social warns you; the post would appear twice.
+
+Sources: [authentication and permissions](https://developers.buffer.com/guides/authentication.md), [rate limits](https://developers.buffer.com/guides/api-limits.md), [posts and scheduling](https://developers.buffer.com/guides/posts-and-scheduling.md), [uploading media](https://developers.buffer.com/guides/hosting-media.md), [pricing](https://buffer.com/pricing).

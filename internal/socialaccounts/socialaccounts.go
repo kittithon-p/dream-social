@@ -107,11 +107,13 @@ type AccountDTO struct {
 	BrandID           uuid.UUID `json:"brand_id"`
 	Provider          string    `json:"provider"`
 	ExternalAccountID string    `json:"external_account_id"`
-	InstanceURL       *string   `json:"instance_url"`
-	DisplayName       string    `json:"display_name"`
-	Username          *string   `json:"username"`
-	AvatarURL         *string   `json:"avatar_url"`
-	AccountType       *string   `json:"account_type"`
+	// NetworkAccountID is the id at the network itself, where external_account_id belongs to a relay such as Buffer.
+	NetworkAccountID *string `json:"network_account_id"`
+	InstanceURL      *string `json:"instance_url"`
+	DisplayName      string  `json:"display_name"`
+	Username         *string `json:"username"`
+	AvatarURL        *string `json:"avatar_url"`
+	AccountType      *string `json:"account_type"`
 	// DailyCheck is false for platforms whose account check costs money.
 	DailyCheck      bool            `json:"daily_check"`
 	Status          string          `json:"status"`
@@ -141,7 +143,7 @@ type CredentialInfo struct {
 
 func (s *Service) toDTO(a store.SocialAccount) AccountDTO {
 	_, avail := s.provider(a.Provider)
-	return AccountDTO{ID: a.ID, BrandID: a.BrandID, Provider: a.Provider, ExternalAccountID: a.ExternalAccountID, InstanceURL: a.InstanceUrl, DisplayName: a.DisplayName,
+	return AccountDTO{ID: a.ID, BrandID: a.BrandID, Provider: a.Provider, ExternalAccountID: a.ExternalAccountID, NetworkAccountID: a.NetworkAccountID, InstanceURL: a.InstanceUrl, DisplayName: a.DisplayName,
 		Username: a.Username, AvatarURL: a.AvatarUrl, AccountType: a.AccountType, Status: a.Status, PublishMode: a.PublishMode, CapabilityFlags: a.CapabilityFlags,
 		Timezone: a.Timezone, RateLimitedUntil: a.RateLimitedUntil, LastValidatedAt: a.LastValidatedAt, LastErrorCode: a.LastErrorCode, ProviderAvailable: avail,
 		CreatedAt: a.CreatedAt, UpdatedAt: a.UpdatedAt, DailyCheck: !slices.Contains(social.HealthCheckCosts, a.Provider)}
@@ -523,7 +525,7 @@ func (s *Service) handleValidate(w http.ResponseWriter, r *http.Request) error {
 				name = info.DisplayName
 			}
 			upd, err := q.UpdateSocialAccountProfile(ctx, store.UpdateSocialAccountProfileParams{DisplayName: name, Username: strPtr(info.Username, acct.Username),
-				AvatarUrl: strPtr(info.AvatarURL, acct.AvatarUrl), AccountType: strPtr(info.AccountType, acct.AccountType), WorkspaceID: a.WorkspaceID, ID: acct.ID})
+				AvatarUrl: strPtr(info.AvatarURL, acct.AvatarUrl), AccountType: strPtr(info.AccountType, acct.AccountType), WorkspaceID: a.WorkspaceID, ID: acct.ID, NetworkAccountID: strPtr(info.NetworkAccountID, nil)})
 			if err != nil {
 				return err
 			}

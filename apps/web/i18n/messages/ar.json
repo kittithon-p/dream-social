@@ -107,7 +107,8 @@
       "x_weighted": "أوزان X (الرابط = 23، الإيموجي = 2)",
       "threads": "عدّ Threads (الإيموجي = بايتات)",
       "graphemes": "الأحرف المرئية (لا تُعدّ حركات ونغمات التايلندية منفصلة)",
-      "mastodon": "عدّ Mastodon (الرابط = 23)"
+      "mastodon": "عدّ Mastodon (الرابط = 23)",
+      "utf16 (line break = 2)": "العدّ بوحدات UTF-16 (سطر جديد يُحسب 2)"
     },
     "emoji": "إدراج إيموجي",
     "emojiGroups": {
@@ -266,7 +267,8 @@
       "audienceGone": "لم يعد {account} يوفّر هذا الجمهور. اختر من جديد من يمكنه رؤية المنشور.",
       "unread": "لم تصل إعدادات {account} بعد. حتى ذلك الحين يمكن حفظ المنشور كمسودة فقط."
     },
-    "overrideNone": "لا يُرسل النص الرئيسي هنا، وقد ضُبط ذلك عبر واجهة API. اكتب نصًا أو عُد إلى النص الرئيسي."
+    "overrideNone": "لا يُرسل النص الرئيسي هنا، وقد ضُبط ذلك عبر واجهة API. اكتب نصًا أو عُد إلى النص الرئيسي.",
+    "sameAccountTwice": "{accounts}: حساب Instagram هذا محدد أيضًا بالربط المباشر، لذا سيظهر المنشور مرتين."
   },
   "scheduleDialog": {
     "title": "جدولة المنشور",
@@ -706,7 +708,9 @@
       "button": "ربط {platform}",
       "brandFirst": "اختر علامة من عامل التصفية أعلاه قبل ربط الحساب",
       "notConfigured": "بانتظار إعداد تطبيق المنصة",
-      "redirecting": "جارٍ التحويل إلى {platform}…"
+      "redirecting": "جارٍ التحويل إلى {platform}…",
+      "relayTitle": "عبر Buffer",
+      "relayBody": "يُنشر إلى هذه القنوات من خلال حسابك في Buffer، بمفتاح API تكتبه بنفسك. لا تتوفر لها الإحصاءات ولا التعليق الأول ولا الحذف."
     },
     "capabilityTitle": "قدرات API",
     "capabilityNote": "من وثائق المنصة الرسمية، آخر تحقق {date}",
@@ -807,7 +811,8 @@
     "help": {
       "line_oa": "LINE: أدخل Channel ID والمفتاح السري من LINE Developers. يُخزنان مشفرين.",
       "bluesky": "Bluesky: استخدم كلمة مرور للتطبيقات (Settings, App passwords) لا كلمتك الرئيسية أبدًا.",
-      "mastodon": "Mastodon: أدخل خادمك ثم وافق على ذلك الخادم."
+      "mastodon": "Mastodon: أدخل خادمك ثم وافق على ذلك الخادم.",
+      "buffer_ig": "Buffer: أنشئ مفتاح API في إعدادات Buffer بهذه الأذونات: account:read, posts:read, posts:write, assets:read, assets:write. يُحفظ مشفّرًا."
     },
     "fields": {
       "channel_id": "Channel ID",
@@ -815,7 +820,8 @@
       "server": "الخادم",
       "handle": "Handle",
       "app_password": "كلمة مرور التطبيق",
-      "instance": "الخادم"
+      "instance": "الخادم",
+      "api_key": "مفتاح API"
     },
     "submit": "ربط",
     "connected": "تم ربط الحساب",
@@ -1326,7 +1332,9 @@
       "account_maybe_same_hidden": "قد يكون هذا الحساب مرتبطًا بالفعل بعلامة تجارية لا يمكنك رؤيتها. اطلب ممن لديه وصول إلى جميع العلامات ربطه.",
       "series_limit": "لدى هذه العلامة بالفعل {max} من المنشورات المتكررة ذات المواعيد القادمة. أوقف أحدها أولًا.",
       "not_tiktok": "هذا الحساب ليس حساب TikTok.",
-      "creator_unavailable": "{reason, select, reconnect {انتهت صلاحية الاتصال أو أُلغي. أعد ربط الحساب.} rate_limited {المنصة تحدّ الطلبات حاليًا. حاول لاحقًا.} temporary {تعذر الوصول إلى المنصة. أعد المحاولة.} other {رفضت المنصة الطلب.}}"
+      "creator_unavailable": "{reason, select, reconnect {انتهت صلاحية الاتصال أو أُلغي. أعد ربط الحساب.} rate_limited {المنصة تحدّ الطلبات حاليًا. حاول لاحقًا.} temporary {تعذر الوصول إلى المنصة. أعد المحاولة.} other {رفضت المنصة الطلب.}}",
+      "buffer_key_scope": "تنقص مفتاح API الخاص بـ Buffer هذه الأذونات: {permissions}. أنشئ مفتاحًا جديدًا في Buffer بكل الأذونات المذكورة في الدليل.",
+      "buffer_personal_profile": "لا يستطيع Buffer للملف الشخصي على Instagram سوى إرسال تذكير إلى هاتفك. حوّل الملف إلى حساب احترافي في Instagram ثم أعد ربطه في Buffer."
     },
     "google": {
       "google_disabled": "تسجيل الدخول عبر Google غير مفعّل.",
@@ -2253,7 +2261,16 @@
     "approved_late": "تمت الموافقة بعد اليوم المخطط",
     "no_allowed_time": "لا يوجد وقت في ذلك اليوم يطابق قواعد النشر",
     "account_unhealthy": "لم يعد هذا الحساب قادرًا على النشر. ينتظر المنشور حتى يُعاد ربط الحساب.",
-    "overdue_needs_decision": "متأخر أكثر من {hours, plural, zero {# ساعة} one {ساعة واحدة} two {ساعتين} few {# ساعات} many {# ساعة} other {# ساعة}}. انشره الآن أو حدد وقتًا جديدًا أو ألغه."
+    "overdue_needs_decision": "متأخر أكثر من {hours, plural, zero {# ساعة} one {ساعة واحدة} two {ساعتين} few {# ساعات} many {# ساعة} other {# ساعة}}. انشره الآن أو حدد وقتًا جديدًا أو ألغه.",
+    "buffer_key_refused": "رفض Buffer مفتاح API. أنشئ مفتاحًا جديدًا في Buffer وأدخله في الحسابات الاجتماعية.",
+    "buffer_key_scope": "ينقص مفتاح API الخاص بـ Buffer إذنٌ. أنشئ مفتاحًا بكل الأذونات المذكورة في الدليل وأدخله في الحسابات الاجتماعية.",
+    "buffer_channel_disconnected": "لم يعد Buffer قادرًا على استخدام هذه القناة (مفصولة أو مقفلة أو محذوفة). أعد ربطها في Buffer ثم تحقق من الاتصال هنا.",
+    "buffer_queue_paused": "قائمة انتظار هذه القناة متوقفة مؤقتًا في Buffer، لذا لم يُرسل شيء. استأنفها في Buffer ثم أعد الإرسال.",
+    "buffer_daily_limit": "استُنفد حد النشر اليومي لهذه القناة، لذا لم يُرسل شيء. أعد الإرسال غدًا.",
+    "buffer_not_automatic": "لا يستطيع Buffer النشر تلقائيًا على هذه القناة (ملف Instagram شخصي)، لذا لم يُرسل شيء.",
+    "buffer_approval_needed": "المنشور ينتظر في Buffer كمسودة أو بانتظار الموافقة. وافق عليه أو احذفه في Buffer ثم أكّد النتيجة هنا.",
+    "buffer_reminder_only": "لم ينشر Buffer المنشور بنفسه: أرسل تذكيرًا أو عُلّم يدويًا. تحقق من Instagram ثم أكّد النتيجة هنا.",
+    "buffer_post_missing": "لم يعد المنشور في Buffer. تحقق من Instagram ثم أكّد النتيجة هنا."
   },
   "capabilityReasons": {
     "facebook.token_refresh": "لا يملك Facebook رمز تحديث. يُستبدل رمز طويل الأمد؛ وإذا أُلغي (تغيير كلمة المرور أو إزالة صلاحية الصفحة) فأعد ربط الحساب.",
@@ -2355,7 +2372,18 @@
     "mastodon.reels_short": "ليس في Mastodon تنسيق Reels؛ يُنشر الفيديو العمودي كمرفق عادي.",
     "mastodon.stories": "ليست في Mastodon قصص.",
     "mastodon.analytics": "يقدم Mastodon الردود والتعزيزات والمفضلة والاقتباسات فقط، بلا وصول أو مرات ظهور.",
-    "mastodon.sandbox_test_mode": "ليس في Mastodon بيئة تجريبية. اختبر بظهور direct على حساب اختبار أو على خادمك."
+    "mastodon.sandbox_test_mode": "ليس في Mastodon بيئة تجريبية. اختبر بظهور direct على حساب اختبار أو على خادمك.",
+    "buffer_ig.oauth": "لا يوجد تسجيل دخول عبر Buffer: تدخل مفتاح API الخاص بك في Buffer.",
+    "buffer_ig.token_refresh": "مفتاح API في Buffer لا يُجدَّد؛ يعمل حتى تلغيه.",
+    "buffer_ig.token_lifetime": "لا يوثّق Buffer مدة صلاحية مفتاح API.",
+    "buffer_ig.pricing": "الخطة المجانية في Buffer تحدّ عدد الطلبات يوميًا وشهريًا وعدد القنوات.",
+    "buffer_ig.text": "يحتاج كل منشور Instagram إلى صورة أو فيديو؛ لا يمكن نشر نص فقط.",
+    "buffer_ig.first_comment": "عبر Buffer لا يرسل {app} التعليق الأول: خطة Buffer المجانية لا تتضمنه، ولا يُعلِم Buffer ما إذا كان قد نُشر.",
+    "buffer_ig.analytics": "عبر Buffer لا يقرأ {app} الإحصاءات.",
+    "buffer_ig.delete": "عبر Buffer لا يستطيع {app} الحذف: الحذف في Buffer لا يزيل المنشور من Instagram.",
+    "buffer_ig.edit": "لا يمكن تعديل منشور منشور عبر Buffer.",
+    "buffer_ig.native_schedule": "يحتفظ {app} بالجدولة ويسلّم المنشور إلى Buffer في الوقت المحدد.",
+    "buffer_ig.sandbox_test_mode": "لا يوفّر Buffer وضع اختبار."
   },
   "problemKinds": {
     "auth_expired": "انتهى الوصول إلى الحساب أو سُحب. أعد ربطه.",
@@ -3438,5 +3466,8 @@
     "body": "لم تُحفظ التغييرات في هذه الصفحة وستُفقد.",
     "leave": "مغادرة",
     "codes": "تُعرض رموز الاسترداد في هذه الصفحة مرة واحدة فقط. احتفظ بها قبل المغادرة."
+  },
+  "providerNames": {
+    "buffer_ig": "Instagram عبر Buffer"
   }
 }

@@ -107,7 +107,8 @@
       "x_weighted": "X-Gewichtung (Links = 23, Emoji = 2)",
       "threads": "Threads-Zählung (Emoji = Bytes)",
       "graphemes": "Sichtbare Zeichen (thailändische Vokale und Töne zählen nicht extra)",
-      "mastodon": "Mastodon-Zählung (Links = 23)"
+      "mastodon": "Mastodon-Zählung (Links = 23)",
+      "utf16 (line break = 2)": "Zählung in UTF-16-Einheiten (ein Zeilenumbruch zählt 2)"
     },
     "emoji": "Emoji einfügen",
     "emojiGroups": {
@@ -266,7 +267,8 @@
       "audienceGone": "{account} bietet diese Zielgruppe nicht mehr an. Wähle neu, wer den Beitrag sehen kann.",
       "unread": "Die Einstellungen von {account} sind noch nicht da. Bis dahin lässt sich der Beitrag nur als Entwurf speichern."
     },
-    "overrideNone": "Der Haupttext wird hier weggelassen, so wurde es über die API eingestellt. Schreibe einen Text oder verwende wieder den Haupttext."
+    "overrideNone": "Der Haupttext wird hier weggelassen, so wurde es über die API eingestellt. Schreibe einen Text oder verwende wieder den Haupttext.",
+    "sameAccountTwice": "{accounts}: Dieses Instagram-Konto ist auch direkt ausgewählt, der Beitrag würde also zweimal erscheinen."
   },
   "scheduleDialog": {
     "title": "Beitrag planen",
@@ -706,7 +708,9 @@
       "button": "{platform} verbinden",
       "brandFirst": "Wählen Sie oben im Filter eine Marke, bevor Sie ein Konto verbinden",
       "notConfigured": "Wartet auf die Einrichtung der Plattform-App",
-      "redirecting": "Weiterleitung zu {platform}…"
+      "redirecting": "Weiterleitung zu {platform}…",
+      "relayTitle": "Über Buffer",
+      "relayBody": "Diese Kanäle werden über Ihr Buffer-Konto erreicht, mit einem API-Schlüssel, den Sie selbst eingeben. Statistiken, erster Kommentar und Löschen sind für sie nicht verfügbar."
     },
     "capabilityTitle": "API-Funktionen",
     "capabilityNote": "Laut offizieller Plattformdokumentation, geprüft am {date}",
@@ -807,7 +811,8 @@
     "help": {
       "line_oa": "LINE: Geben Sie Channel ID und Secret aus LINE Developers ein. Sie werden verschlüsselt gespeichert.",
       "bluesky": "Bluesky: Verwenden Sie ein App-Passwort (Settings, App passwords), nie Ihr Hauptpasswort.",
-      "mastodon": "Mastodon: Geben Sie Ihren Server ein und bestätigen Sie dort."
+      "mastodon": "Mastodon: Geben Sie Ihren Server ein und bestätigen Sie dort.",
+      "buffer_ig": "Buffer: Erstellen Sie in Ihren Buffer-Einstellungen einen API-Schlüssel mit diesen Berechtigungen: account:read, posts:read, posts:write, assets:read, assets:write. Er wird verschlüsselt gespeichert."
     },
     "fields": {
       "channel_id": "Channel ID",
@@ -815,7 +820,8 @@
       "server": "Server",
       "handle": "Handle",
       "app_password": "App-Passwort",
-      "instance": "Server"
+      "instance": "Server",
+      "api_key": "API-Schlüssel"
     },
     "submit": "Verbinden",
     "connected": "Konto verbunden",
@@ -1326,7 +1332,9 @@
       "series_limit": "Diese Marke hat bereits {max} wiederkehrende Beiträge mit ausstehenden Terminen. Beenden Sie zuerst einen.",
       "preference_locked": "Diese Benachrichtigung kann nicht abgeschaltet werden.",
       "not_tiktok": "Dieses Konto ist kein TikTok-Konto.",
-      "creator_unavailable": "{reason, select, reconnect {Die Verbindung ist abgelaufen oder wurde widerrufen. Verbinden Sie das Konto neu.} rate_limited {Die Plattform begrenzt derzeit die Anfragen. Versuchen Sie es später erneut.} temporary {Die Plattform war nicht erreichbar. Versuchen Sie es erneut.} other {Die Plattform hat abgelehnt.}}"
+      "creator_unavailable": "{reason, select, reconnect {Die Verbindung ist abgelaufen oder wurde widerrufen. Verbinden Sie das Konto neu.} rate_limited {Die Plattform begrenzt derzeit die Anfragen. Versuchen Sie es später erneut.} temporary {Die Plattform war nicht erreichbar. Versuchen Sie es erneut.} other {Die Plattform hat abgelehnt.}}",
+      "buffer_key_scope": "Dem Buffer-API-Schlüssel fehlen diese Berechtigungen: {permissions}. Erstellen Sie bei Buffer einen neuen Schlüssel mit allen in der Anleitung genannten Berechtigungen.",
+      "buffer_personal_profile": "Für ein privates Instagram-Profil kann Buffer nur eine Erinnerung an Ihr Telefon senden. Stellen Sie das Profil bei Instagram auf ein professionelles Konto um und verbinden Sie es danach bei Buffer erneut."
     },
     "google": {
       "google_disabled": "Die Google-Anmeldung ist nicht aktiviert.",
@@ -2253,7 +2261,16 @@
     "approved_late": "nach dem geplanten Tag freigegeben",
     "no_allowed_time": "kein Zeitpunkt an diesem Tag erfüllt die Veröffentlichungsregeln",
     "account_unhealthy": "Dieses Konto kann nicht mehr veröffentlichen. Der Beitrag wartet, bis das Konto neu verbunden ist.",
-    "overdue_needs_decision": "Mehr als {hours, plural, one {# Stunde} other {# Stunden}} zu spät. Jetzt veröffentlichen, neu planen oder abbrechen."
+    "overdue_needs_decision": "Mehr als {hours, plural, one {# Stunde} other {# Stunden}} zu spät. Jetzt veröffentlichen, neu planen oder abbrechen.",
+    "buffer_key_refused": "Buffer hat den API-Schlüssel abgelehnt. Erstellen Sie bei Buffer einen neuen Schlüssel und geben Sie ihn unter Social-Media-Konten ein.",
+    "buffer_key_scope": "Dem Buffer-API-Schlüssel fehlt eine Berechtigung. Erstellen Sie einen Schlüssel mit allen in der Anleitung genannten Berechtigungen und geben Sie ihn unter Social-Media-Konten ein.",
+    "buffer_channel_disconnected": "Buffer kann diesen Kanal nicht mehr nutzen (getrennt, gesperrt oder entfernt). Verbinden Sie ihn bei Buffer neu und prüfen Sie dann hier die Verbindung.",
+    "buffer_queue_paused": "Die Warteschlange dieses Kanals ist bei Buffer angehalten, daher wurde nichts gesendet. Setzen Sie sie bei Buffer fort und senden Sie erneut.",
+    "buffer_daily_limit": "Das Tageslimit dieses Kanals ist aufgebraucht, daher wurde nichts gesendet. Senden Sie morgen erneut.",
+    "buffer_not_automatic": "Buffer kann auf diesem Kanal (privates Instagram-Profil) nicht selbst veröffentlichen, daher wurde nichts gesendet.",
+    "buffer_approval_needed": "Der Beitrag wartet bei Buffer als Entwurf oder auf Freigabe. Geben Sie ihn bei Buffer frei oder löschen Sie ihn, und bestätigen Sie dann hier das Ergebnis.",
+    "buffer_reminder_only": "Buffer hat den Beitrag nicht selbst veröffentlicht: Es wurde nur eine Erinnerung gesendet oder der Beitrag von Hand markiert. Prüfen Sie Instagram und bestätigen Sie dann hier das Ergebnis.",
+    "buffer_post_missing": "Der Beitrag ist nicht mehr bei Buffer. Prüfen Sie Instagram und bestätigen Sie dann hier das Ergebnis."
   },
   "capabilityReasons": {
     "facebook.token_refresh": "Facebook hat kein Refresh-Token. Es wird ein langlebiges Token eingetauscht; wird es widerrufen (Passwort geändert, Seitenberechtigung entfernt), verbinden Sie das Konto neu.",
@@ -2355,7 +2372,18 @@
     "mastodon.reels_short": "Mastodon hat kein Reels-Format; ein Hochkantvideo wird als normaler Anhang veröffentlicht.",
     "mastodon.stories": "Mastodon hat keine Stories.",
     "mastodon.analytics": "Mastodon liefert nur Antworten, Boosts, Favoriten und Zitate, weder Reichweite noch Impressionen.",
-    "mastodon.sandbox_test_mode": "Mastodon hat keine Sandbox. Testen Sie mit Sichtbarkeit „direct“ auf einem Testkonto oder auf einem eigenen Server."
+    "mastodon.sandbox_test_mode": "Mastodon hat keine Sandbox. Testen Sie mit Sichtbarkeit „direct“ auf einem Testkonto oder auf einem eigenen Server.",
+    "buffer_ig.oauth": "Es gibt keine Anmeldung über Buffer: Sie geben Ihren eigenen Buffer-API-Schlüssel ein.",
+    "buffer_ig.token_refresh": "Ein Buffer-API-Schlüssel wird nicht erneuert; er gilt, bis Sie ihn widerrufen.",
+    "buffer_ig.token_lifetime": "Buffer dokumentiert nicht, wie lange ein API-Schlüssel gilt.",
+    "buffer_ig.pricing": "Der kostenlose Buffer-Tarif erlaubt nur wenige Anfragen pro Tag und Monat und eine begrenzte Zahl von Kanälen.",
+    "buffer_ig.text": "Jeder Instagram-Beitrag braucht ein Bild oder Video; reine Textbeiträge sind nicht möglich.",
+    "buffer_ig.first_comment": "Über Buffer sendet {app} keinen ersten Kommentar: Der kostenlose Tarif von Buffer hat keinen, und Buffer meldet nicht, ob er veröffentlicht wurde.",
+    "buffer_ig.analytics": "Über Buffer liest {app} keine Statistiken.",
+    "buffer_ig.delete": "Über Buffer kann {app} nicht löschen: Löschen bei Buffer entfernt den Beitrag nicht von Instagram.",
+    "buffer_ig.edit": "Ein veröffentlichter Beitrag lässt sich über Buffer nicht bearbeiten.",
+    "buffer_ig.native_schedule": "{app} verwaltet den Zeitplan und übergibt den Beitrag zur eingestellten Zeit an Buffer.",
+    "buffer_ig.sandbox_test_mode": "Buffer hat keinen Testmodus."
   },
   "problemKinds": {
     "auth_expired": "Der Kontozugriff ist abgelaufen oder wurde entzogen. Verbinden Sie das Konto neu.",
@@ -3438,5 +3466,8 @@
     "body": "Die Änderungen auf dieser Seite sind nicht gespeichert und gehen verloren.",
     "leave": "Verlassen",
     "codes": "Die Wiederherstellungscodes auf dieser Seite werden nur einmal angezeigt. Bewahren Sie sie auf, bevor Sie die Seite verlassen."
+  },
+  "providerNames": {
+    "buffer_ig": "Instagram über Buffer"
   }
 }

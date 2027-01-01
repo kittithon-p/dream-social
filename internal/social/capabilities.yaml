@@ -182,6 +182,85 @@ platforms:
         status: supported
         source: "https://developers.facebook.com/terms/"
         note: "ฟรี*"
+  buffer_ig:
+    display_name: "Instagram through Buffer"
+    api_version: "Buffer GraphQL API"
+    media_delivery: ["upload_bytes"]
+    idempotency: "none (reconcile by the uploaded asset ids)"
+    capabilities:
+      oauth:
+        status: partial
+        source: "https://developers.buffer.com/guides/authentication.md"
+        note: "a person types their own Buffer API key"
+        ui_hint: "show credential form instead of OAuth button"
+      token_refresh:
+        status: not_supported
+        source: "https://developers.buffer.com/guides/authentication.md"
+        note: "API key: nothing to refresh"
+      token_lifetime:
+        status: unverified
+        source: "https://developers.buffer.com/guides/authentication.md"
+        note: "the key works until it is revoked at Buffer; lifetime not documented"
+      account_validation:
+        status: supported
+        source: "https://developers.buffer.com/guides/data-model.md"
+        note: "channel(id): isDisconnected, isLocked"
+      text:
+        status: not_supported
+        source: "https://developers.buffer.com/guides/posts-and-scheduling.md"
+        note: "Instagram posts need media"
+      image:
+        status: supported
+        source: "https://developers.buffer.com/guides/hosting-media.md"
+        note: "uploaded to Buffer"
+      video:
+        status: supported
+        source: "https://developers.buffer.com/guides/hosting-media.md"
+        note: "published as Reels"
+      carousel:
+        status: supported
+        source: "https://developers.buffer.com/guides/posts-and-scheduling.md"
+        note: "post type post with several assets"
+      reels_short:
+        status: supported
+        source: "https://developers.buffer.com/guides/posts-and-scheduling.md"
+        note: "InstagramPostMetadataInput type reel"
+      stories:
+        status: supported
+        source: "https://developers.buffer.com/guides/posts-and-scheduling.md"
+        note: "InstagramPostMetadataInput type story"
+      first_comment:
+        status: not_supported
+        source: "https://developers.buffer.com/guides/posts-and-scheduling.md"
+        note: "not sent: Buffer's Free plan has none, and the API does not tell whether it was posted"
+      analytics:
+        status: not_supported
+        source: "https://developers.buffer.com/guides/post-metrics.md"
+        note: "not read"
+      delete:
+        status: not_supported
+        source: "https://developers.buffer.com/guides/posts-and-scheduling.md"
+        note: "deletePost removes the post from Buffer only, not from Instagram"
+      edit:
+        status: not_supported
+        source: "https://developers.buffer.com/guides/posts-and-scheduling.md"
+        note: "editPost is not for published posts"
+      native_schedule:
+        status: not_supported
+        source: "https://developers.buffer.com/guides/posts-and-scheduling.md"
+        note: "this app keeps the schedule and sends at the time"
+      sandbox_test_mode:
+        status: not_supported
+        source: "https://developers.buffer.com/guides/posts-and-scheduling.md"
+        note: "none documented"
+      app_review:
+        status: supported
+        source: "https://developers.buffer.com/guides/authentication.md"
+        note: "no app: the personal API key of the account owner"
+      pricing:
+        status: partial
+        source: "https://developers.buffer.com/guides/api-limits.md"
+        note: "Free plan: few requests a day and month"
   threads:
     display_name: "Threads"
     api_version: "Threads API v1.0 (graph.threads.com)"
