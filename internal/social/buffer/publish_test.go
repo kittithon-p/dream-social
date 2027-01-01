@@ -69,8 +69,14 @@ func (r *run) request() social.PublishRequest {
 }
 
 func (r *run) publish() (social.PublishResult, error) {
-	return r.p.Publish(context.Background(), r.cred, r.request())
+	res, err := r.p.Publish(context.Background(), r.cred, r.request())
+	r.settled()
+	return res, err
 }
+
+// settled waits until the fake has let go of a request whose connection it cut: the adapter returns before that, and a
+// test that then reads or changes the stored posts would race with it.
+func (r *run) settled() { r.s.Lock(func() {}) }
 
 // again is a person choosing to send the target once more: the engine stamps resend_for.
 func (r *run) again() (social.PublishResult, error) {
@@ -79,7 +85,9 @@ func (r *run) again() (social.PublishResult, error) {
 }
 
 func (r *run) reconcile() (social.ReconcileResult, error) {
-	return r.p.Reconcile(context.Background(), r.cred, r.request())
+	res, err := r.p.Reconcile(context.Background(), r.cred, r.request())
+	r.settled()
+	return res, err
 }
 
 func wantErr(t *testing.T, err error, kind social.ErrorKind, code string) {
