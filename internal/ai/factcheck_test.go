@@ -36,6 +36,8 @@ func TestCheckFacts(t *testing.T) {
 		"fullwidth digits, wrong":     {"รับ ３００ คน", []Issue{{IssueNumber, "300"}}},
 		"arabic digits, wrong":        {"رسوم ٣٠٠", []Issue{{IssueNumber, "300"}}},
 		"devanagari digits, wrong":    {"शुल्क ३००", []Issue{{IssueNumber, "300"}}},
+		"arabic thousands, same":      {"يقبل ١٬٢٠٠", nil},
+		"arabic thousands, wrong":     {"يقبل ٣٬٥٠٠", []Issue{{IssueNumber, "3,500"}}},
 	} {
 		if got := CheckFacts(c.out, source); !reflect.DeepEqual(got, c.want) {
 			t.Errorf("%s: %+v, want %+v", name, got, c.want)
@@ -43,6 +45,15 @@ func TestCheckFacts(t *testing.T) {
 	}
 	if got := CheckFacts("31 ม.ค. 2570", []string{"ปิดรับ 31 ม.ค."}); len(got) != 1 {
 		t.Errorf("a year the source lacks must be flagged: %+v", got)
+	}
+	// The Arabic decimal and thousands separators read as the ones the source was written with.
+	for out, src := range map[string]string{"٣٬٠٠٠": "3,000", "٣٫٥": "3.5"} {
+		if got := CheckFacts(out, []string{src}); len(got) != 0 {
+			t.Errorf("%s for %s: %+v", out, src, got)
+		}
+	}
+	if got := CheckFacts("٣٬٥٠٠", []string{"3,000"}); !reflect.DeepEqual(got, []Issue{{IssueNumber, "3,500"}}) {
+		t.Errorf("another figure: %+v", got)
 	}
 	if got := CheckForbidden("การันตีติดแน่นอน", []string{"การันตี", ""}); len(got) != 1 {
 		t.Errorf("forbidden = %+v", got)

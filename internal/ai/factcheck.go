@@ -24,23 +24,24 @@ type Issue struct {
 	Text string `json:"text"`
 }
 
-// asciiDigit writes a digit of any script (Thai, Arabic, Devanagari, fullwidth ...) as 0-9. The digits of a script are
-// ten code points in a row from its zero.
+// asciiDigit writes a digit of any script (Thai, Arabic, Devanagari, fullwidth ...) as 0-9, and the Arabic thousands
+// and decimal separators as "," and ".". The digits of a script are ten code points in a row from its zero, and sets
+// of digits that follow each other are whole tens, so the digits right before r tell its value.
 func asciiDigit(r rune) rune {
+	switch r {
+	case '\u066c':
+		return ','
+	case '\u066b':
+		return '.'
+	}
 	if r < 0x80 || !unicode.IsDigit(r) {
 		return r
 	}
-	for _, t := range unicode.Nd.R16 {
-		if r >= rune(t.Lo) && r <= rune(t.Hi) {
-			return '0' + (r-rune(t.Lo))%10
-		}
+	var before rune
+	for unicode.IsDigit(r - before - 1) {
+		before++
 	}
-	for _, t := range unicode.Nd.R32 {
-		if r >= rune(t.Lo) && r <= rune(t.Hi) {
-			return '0' + (r-rune(t.Lo))%10
-		}
-	}
-	return r
+	return '0' + before%10
 }
 
 // months maps every spelling to its number. Longer spellings come first in monthPattern.
