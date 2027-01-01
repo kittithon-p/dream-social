@@ -1303,6 +1303,7 @@
       "ai_price_unknown": "Le prix de ce modèle n’est pas défini, le budget ne peut donc pas être respecté.",
       "ai_provider_error": "Le fournisseur du modèle n’a pas répondu correctement. Réessayez plus tard.",
       "ai_self_approval_forbidden": "L’IA ne peut ni approuver ni refuser un contenu que l’IA a écrit, modifié ou envoyé. Une personne doit le relire.",
+      "person_approval_required": "Une personne doit approuver ceci : la marque retient les publications envoyées avec une clé API jusqu’à leur approbation.",
       "not_revocable": "L’approbation ne peut être retirée que d’une publication approuvée et pas encore publiée.",
       "permission_denied": "Vous n’avez pas l’autorisation nécessaire.",
       "automation_paused": "Reprenez d’abord l’automatisation.",
@@ -1662,8 +1663,9 @@
       "approvalMode": "Mode d’approbation",
       "approvalLevels": "Niveaux d’approbation",
       "approvalLevelsHint": "De 0 à 5 niveaux",
+      "viaApiKey": "Publications qu’un programme envoie avec une clé API",
       "aiSelfApproval": "Autoriser l’IA à approuver son propre travail",
-      "aiSelfApprovalHint": "Désactivé en permanence par mesure de sécurité : ce que l’IA crée exige toujours une approbation humaine.",
+      "aiSelfApprovalHint": "Désactivé en permanence par mesure de sécurité : les agents IA et les applications connectées via MCP ne peuvent jamais approuver leur propre travail.",
       "requireDifferentApprover": "L’auteur de l’envoi ne peut pas approuver ses propres publications (une autre personne doit le faire)",
       "requireDifferentApproverHint": "Activez pour que personne n’approuve une publication qu’il a lui-même soumise. Les personnes qui peuvent publier n’ont pas besoin d’approbation.",
       "monthlyBudgetHint": "0 = aucun appel d’IA payant."
@@ -1677,6 +1679,14 @@
       "manual": "Les publications des personnes qui ne peuvent pas publier exigent un approbateur",
       "automatic": "Les publications conformes aux règles de la marque partent immédiatement",
       "risk_based": "Des personnes n’approuvent que les publications signalées à risque"
+    },
+    "viaApiKeyOptions": {
+      "approve": "Approuver immédiatement",
+      "wait": "Attendre l’approbation"
+    },
+    "viaApiKeyHints": {
+      "approve": "Une clé autorisée à publier les envoie sans aucune relecture. Les clés pour agent IA ne sont pas concernées.",
+      "wait": "Toute publication envoyée avec une clé attend qu’une personne l’approuve ici. Une clé ne peut programmer ou publier qu’un texte déjà approuvé."
     },
     "approvalSummary": "{mode} · niveaux : {levels}",
     "languages": {

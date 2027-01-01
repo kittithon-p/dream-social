@@ -1304,6 +1304,7 @@
       "ai_price_unknown": "The price of this model is not set, so the budget cannot be enforced.",
       "ai_provider_error": "The model provider did not answer properly. Try again later.",
       "ai_self_approval_forbidden": "AI cannot approve or reject content that AI wrote, edited or submitted. A person has to review it.",
+      "person_approval_required": "A person has to approve this: the brand holds posts sent with an API key until someone approves them.",
       "not_revocable": "Approval can only be withdrawn from an approved post that is not published yet.",
       "permission_denied": "You do not have the permission needed for this.",
       "automation_paused": "Resume the automation first.",
@@ -1662,8 +1663,9 @@
       "approvalMode": "Approval mode",
       "approvalLevels": "Approval levels",
       "approvalLevelsHint": "0–5 levels",
+      "viaApiKey": "Posts that a program sends with an API key",
       "aiSelfApproval": "Allow AI to approve its own work",
-      "aiSelfApprovalHint": "Permanently off by security policy: AI-created work always needs human approval.",
+      "aiSelfApprovalHint": "Permanently off by security policy: AI agents and apps connected through MCP can never approve their own work.",
       "requireDifferentApprover": "Submitters cannot approve their own posts (someone else must approve)",
       "requireDifferentApproverHint": "Turn on so that nobody approves a post they sent for approval themselves. People who may publish need no approval.",
       "monthlyBudgetHint": "0 means no paid AI calls."
@@ -1677,6 +1679,14 @@
       "manual": "Posts by people who may not publish need an approver",
       "automatic": "Posts that pass the brand rules publish immediately",
       "risk_based": "Humans approve only posts flagged as risky"
+    },
+    "viaApiKeyOptions": {
+      "approve": "Approve at once",
+      "wait": "Wait for approval"
+    },
+    "viaApiKeyHints": {
+      "approve": "A key that may publish sends it out with no one checking it. AI agent keys are not affected.",
+      "wait": "Every post sent with a key waits until a person approves it here. A key can schedule or publish only text that is already approved."
     },
     "approvalSummary": "{mode} · {levels} levels",
     "languages": {

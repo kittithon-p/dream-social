@@ -195,6 +195,7 @@ export const createBrandSchema = (dict: Dictionary) =>
         levels: intInRange(dict, 0, 5),
         allow_ai_self_approval: z.literal(false),
         require_different_approver: z.boolean(),
+        via_api_key: z.enum(['approve', 'wait']),
       }),
     })
     .superRefine((value, ctx) => {
@@ -235,6 +236,7 @@ export const BRAND_FORM_FIELDS = [
   'approval_policy.levels',
   'approval_policy.allow_ai_self_approval',
   'approval_policy.require_different_approver',
+  'approval_policy.via_api_key',
 ] as const
 
 /** Defaults for a new brand (match the backend defaults); language follows the person creating it. */
@@ -272,6 +274,7 @@ export function defaultBrandValues(timezoneValue: string = DEFAULT_TIMEZONE, lan
       levels: 1,
       allow_ai_self_approval: false,
       require_different_approver: false,
+      via_api_key: 'approve',
     },
   }
 }
@@ -304,6 +307,7 @@ export function brandToFormValues(brand: Brand): BrandFormValues {
       levels: brand.approval_policy.levels,
       allow_ai_self_approval: false,
       require_different_approver: brand.approval_policy.require_different_approver,
+      via_api_key: brand.approval_policy.via_api_key,
     },
   }
 }

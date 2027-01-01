@@ -153,6 +153,7 @@ export function BrandForm({ mode, brand, workspaceId, workspaceTimezone, readOnl
   useUnsaved(isDirty && !readOnly)
   const err = (path: BrandPath) => getError(errors as Record<string, unknown>, path)
   const approvalMode = useWatch({ control: form.control, name: 'approval_policy.mode' })
+  const viaApiKey = useWatch({ control: form.control, name: 'approval_policy.via_api_key' })
   const color = useWatch({ control: form.control, name: 'color' })
   const { brands } = useApp()
   const sharing = brandsUsingColor(brands.filter((other) => other.status === 'active'), color ?? '', brand?.id)
@@ -396,6 +397,27 @@ export function BrandForm({ mode, brand, workspaceId, workspaceTimezone, readOnl
           <Field label={dict.brands.fields.approvalLevels} hint={dict.brands.fields.approvalLevelsHint} error={err('approval_policy.levels')} required>
             {(props) => <NumberInput {...props} control={form.control} name="approval_policy.levels" min={0} max={5} step={1} />}
           </Field>
+          <fieldset className="grid gap-2" disabled={readOnly}>
+            <legend className="mb-1.5 text-sm font-medium">{dict.brands.fields.viaApiKey}</legend>
+            <div className="grid gap-2 sm:grid-cols-2">
+              {(['approve', 'wait'] as const).map((option) => (
+                <label
+                  key={option}
+                  className={cn(
+                    'flex cursor-pointer flex-col gap-1 rounded-md border p-3 text-sm transition-colors has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-ring has-[:disabled]:cursor-not-allowed',
+                    viaApiKey === option ? 'border-primary bg-accent text-accent-foreground' : 'border-border hover:bg-muted',
+                  )}
+                >
+                  <span className="flex items-center gap-2 font-medium">
+                    <input type="radio" value={option} className="size-4 accent-[var(--primary)]" {...form.register('approval_policy.via_api_key')} />
+                    {dict.brands.viaApiKeyOptions[option]}
+                  </span>
+                  <span className={cn('text-xs', viaApiKey === option ? 'text-accent-foreground/80' : 'text-muted-foreground')}>{dict.brands.viaApiKeyHints[option]}</span>
+                </label>
+              ))}
+            </div>
+            {err('approval_policy.via_api_key') ? <p className="text-sm text-destructive">{err('approval_policy.via_api_key')}</p> : null}
+          </fieldset>
           <div className="flex items-start justify-between gap-4 rounded-md border border-border bg-muted/50 px-4 py-3">
             <div className="space-y-0.5">
               <p id="ai-self-approval-label" className="flex items-center gap-2 text-sm font-medium">

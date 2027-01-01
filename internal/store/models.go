@@ -248,6 +248,7 @@ type Automation struct {
 	WebhookSecretEnc           *string         `json:"webhook_secret_enc"`
 	WebhookSecretPrevEnc       *string         `json:"webhook_secret_prev_enc"`
 	WebhookSecretPrevExpiresAt *time.Time      `json:"webhook_secret_prev_expires_at"`
+	ByApiKey                   bool            `json:"by_api_key"`
 }
 
 type AutomationRun struct {
@@ -666,6 +667,7 @@ type Post struct {
 	StatusReasonCode   *string         `json:"status_reason_code"`
 	StatusReasonParams json.RawMessage `json:"status_reason_params"`
 	StrictExpiry       bool            `json:"strict_expiry"`
+	ByKeyRule          bool            `json:"by_key_rule"`
 }
 
 type PostMedium struct {
@@ -729,6 +731,7 @@ type PostSeries struct {
 	CreatedAt       time.Time       `json:"created_at"`
 	UpdatedAt       time.Time       `json:"updated_at"`
 	SkipsApproval   bool            `json:"skips_approval"`
+	ByApiKey        bool            `json:"by_api_key"`
 }
 
 type PostTarget struct {

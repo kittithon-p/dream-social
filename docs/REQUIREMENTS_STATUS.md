@@ -10,12 +10,12 @@ States: **done** · **done with stubs** (works, but the outside service was only
 
 | State | Count |
 |---|---|
-| done | 329 |
+| done | 330 |
 | done with stubs | 74 |
 | partly | 23 |
 | missing | 15 |
 | left out | 1 |
-| all | 442 |
+| all | 443 |
 
 **Done with stubs is not done for real.** Bluesky is the only outside service tried with a real account (docs/REAL_ACCOUNT_TRIAL.md); no other social platform, AI provider, Stripe or Google service has been called. Real publishing is off by default. Translations other than English and Thai are machine written and not reviewed by native speakers. The browser smoke scripts are not run in CI.
 
@@ -358,6 +358,7 @@ Known limits of what is done: a picture too large to turn in memory keeps an ori
 | FR-APR-013 | Approval bound to content version | done | publishing TestApprovalRequired (version and content hash) |
 | FR-APR-014 | Re-approval after material change | done | posts TestApprovalReapprovalAfterEdit |
 | FR-APR-015 | AI agent cannot approve its own work by default | done | posts TestAIAgentCannotApprove |
+| FR-APR-016 | Posts sent with an API key: approve at once or wait for a person | done | posts TestWhatAKeySendsWaitsForAPerson |
 
 ### Analytics
 

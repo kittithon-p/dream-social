@@ -122,6 +122,7 @@ const API_ONLY = [
   'cannot be set on create',
   'must be active or archived',
   'must be manual, automatic or risk_based',
+  'must be approve or wait',
   'must be at least 1 unless mode is automatic',
   'must be none, ghost, wordpress, custom or rss',
   'must be active or suspended',

@@ -268,20 +268,26 @@ func TestAnAIClientCannotSlipTextPastApprovalThroughASeries(t *testing.T) {
 	}
 }
 
-// What an AI agent's key wrote stays the text of an AI, also when a person or an ordinary key repeats it.
+// What an AI agent's key wrote stays the text of an AI, also when a person or an ordinary key repeats it. What an ordinary
+// key repeats waits for a person where the brand says so, whoever wrote it, and also where AI may approve its own work.
 func TestASeriesOfATextFromAnAIKeyAsksForApproval(t *testing.T) {
 	perms := []string{"posts.read", "posts.draft", "posts.schedule"}
 	for name, tc := range map[string]struct {
-		aiWrites, allowed bool
-		want              string
+		aiWrites, allowed, wait bool
+		want                    string
 	}{
-		"written by an AI key":               {aiWrites: true, want: "waiting"},
-		"written by an AI key, brand allows": {aiWrites: true, allowed: true, want: "scheduled"},
-		"written by an ordinary key":         {want: "scheduled"},
+		"written by an AI key":                          {aiWrites: true, wait: true, want: "waiting"},
+		"written by an AI key, AI may approve":          {aiWrites: true, allowed: true, wait: true, want: "waiting"},
+		"written by an ordinary key":                    {wait: true, want: "waiting"},
+		"written by an AI key, brand approves at once":  {aiWrites: true, want: "scheduled"},
+		"written by an ordinary key, approving at once": {want: "scheduled"},
 	} {
 		t.Run(name, func(t *testing.T) {
 			e := newEnv(t)
 			o := e.NewOwner("owner@example.com", map[string]any{"mode": "automatic", "allow_ai_self_approval": tc.allowed})
+			if tc.wait {
+				e.viaKey(o.BrandA, "wait")
+			}
 			post := e.source(o)
 			e.AsKey(o.WS, o.UserID, perms, tc.aiWrites).Do("PATCH", apitest.WS(o.WS, "/posts/"+post.String()), map[string]any{"caption": "Another tip"}).Expect(200)
 			day := time.Now().UTC().AddDate(0, 0, 3).Format(time.DateOnly)
@@ -293,8 +299,8 @@ func TestASeriesOfATextFromAnAIKeyAsksForApproval(t *testing.T) {
 	}
 }
 
-// A copy that an AI agent set up or wrote waits for a person: an ordinary key cannot release it, and a series made from it
-// asks again.
+// A copy that an AI agent set up or wrote waits for a person: where the brand says so, an ordinary key cannot release it,
+// and a series made from it asks again.
 func TestAnOrdinaryKeyDoesNotReleaseWhatAnAISetUp(t *testing.T) {
 	perms := []string{"posts.read", "posts.draft", "posts.schedule"}
 	day := time.Now().UTC().AddDate(0, 0, 3).Format(time.DateOnly)
@@ -302,6 +308,7 @@ func TestAnOrdinaryKeyDoesNotReleaseWhatAnAISetUp(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			e := newEnv(t)
 			o := e.NewOwner("owner@example.com", map[string]any{"mode": "automatic", "allow_ai_self_approval": false})
+			e.viaKey(o.BrandA, "wait")
 			post := e.source(o)
 			ai := e.AsKey(o.WS, o.UserID, perms, true)
 			if aiWrites {
@@ -531,6 +538,7 @@ func TestADisconnectedAccountIsLeftOutOfACopy(t *testing.T) {
 }
 
 // A person who names the version they saw decides about it, also when an AI wrote it; nobody else's right is borrowed.
+// A key does so too, unless the brand waits for a person for what a key sends.
 func TestWhoDecidesAboutASeries(t *testing.T) {
 	strict := map[string]any{"mode": "manual", "levels": 1}
 	soon := time.Now().UTC().AddDate(0, 0, 3).Format(time.DateOnly) + " 10:00"
@@ -538,20 +546,28 @@ func TestWhoDecidesAboutASeries(t *testing.T) {
 	for name, tc := range map[string]struct {
 		byAI  bool // the source is written by an AI agent
 		named bool // the request names the version
+		wait  bool // the brand waits for a person for what an API key sends
 		as    func(e *env, o apitest.Owner) *apitest.Client
 		want  string
 	}{
-		"a publisher who saw it":                 {named: true, as: func(_ *env, o apitest.Owner) *apitest.Client { return o.C }, want: "scheduled"},
-		"a publisher who names nothing":          {as: func(_ *env, o apitest.Owner) *apitest.Client { return o.C }, want: "waiting"},
-		"a publisher who saw what an AI wrote":   {byAI: true, named: true, as: func(_ *env, o apitest.Owner) *apitest.Client { return o.C }, want: "scheduled"},
-		"a publisher's key, written by an AI":    {byAI: true, named: true, as: func(e *env, o apitest.Owner) *apitest.Client { return e.AsKey(o.WS, o.UserID, scopes, false) }, want: "waiting"},
-		"a publisher's key, written by a person": {named: true, as: func(e *env, o apitest.Owner) *apitest.Client { return e.AsKey(o.WS, o.UserID, scopes, false) }, want: "scheduled"},
-		"an AI agent with every scope":           {named: true, as: func(e *env, o apitest.Owner) *apitest.Client { return e.AsKey(o.WS, o.UserID, scopes, true) }, want: "waiting"},
-		"a writer":                               {named: true, as: func(e *env, o apitest.Owner) *apitest.Client { return e.member(o, "writer", writer...) }, want: "waiting"},
+		"a publisher who saw it":                      {named: true, as: func(_ *env, o apitest.Owner) *apitest.Client { return o.C }, want: "scheduled"},
+		"a publisher who names nothing":               {as: func(_ *env, o apitest.Owner) *apitest.Client { return o.C }, want: "waiting"},
+		"a publisher who saw what an AI wrote":        {byAI: true, named: true, wait: true, as: func(_ *env, o apitest.Owner) *apitest.Client { return o.C }, want: "scheduled"},
+		"a publisher's key, written by an AI":         {byAI: true, named: true, wait: true, as: func(e *env, o apitest.Owner) *apitest.Client { return e.AsKey(o.WS, o.UserID, scopes, false) }, want: "waiting"},
+		"a publisher's key, AI text goes out at once": {byAI: true, named: true, as: func(e *env, o apitest.Owner) *apitest.Client { return e.AsKey(o.WS, o.UserID, scopes, false) }, want: "scheduled"},
+		"a writer's key, AI text goes out at once":    {byAI: true, named: true, as: func(e *env, o apitest.Owner) *apitest.Client { return e.AsKey(o.WS, o.UserID, writer, false) }, want: "waiting"},
+		"a publisher's key, written by a person":      {named: true, as: func(e *env, o apitest.Owner) *apitest.Client { return e.AsKey(o.WS, o.UserID, scopes, false) }, want: "scheduled"},
+		"a publisher's key, the brand waits":          {named: true, wait: true, as: func(e *env, o apitest.Owner) *apitest.Client { return e.AsKey(o.WS, o.UserID, scopes, false) }, want: "waiting"},
+		"a person where the brand waits":              {named: true, wait: true, as: func(_ *env, o apitest.Owner) *apitest.Client { return o.C }, want: "scheduled"},
+		"an AI agent with every scope":                {named: true, as: func(e *env, o apitest.Owner) *apitest.Client { return e.AsKey(o.WS, o.UserID, scopes, true) }, want: "waiting"},
+		"a writer":                                    {named: true, as: func(e *env, o apitest.Owner) *apitest.Client { return e.member(o, "writer", writer...) }, want: "waiting"},
 	} {
 		t.Run(name, func(t *testing.T) {
 			e := newEnv(t)
 			o := e.NewOwner("owner@example.com", strict)
+			if tc.wait {
+				e.viaKey(o.BrandA, "wait")
+			}
 			post := e.source(o)
 			if tc.byAI {
 				e.AsKey(o.WS, o.UserID, scopes, true).Do("PATCH", apitest.WS(o.WS, "/posts/"+post.String()), map[string]any{"caption": "Written by an AI"}).Expect(200)

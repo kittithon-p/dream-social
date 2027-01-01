@@ -265,6 +265,11 @@ func (s *Service) handleUpdatePost(ctx context.Context, ev store.OutboxEvent) er
 		if err != nil {
 			return err
 		}
+		if a.ByApiKey {
+			if err := q.MarkPostByKeyRule(ctx, store.MarkPostByKeyRuleParams{WorkspaceID: a.WorkspaceID, ID: post.ID}); err != nil {
+				return err
+			}
+		}
 		if !wasDraft {
 			editor := a.UpdatedByUserID
 			if editor == nil {

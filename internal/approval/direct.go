@@ -17,31 +17,36 @@ import (
 	"github.com/kittithon-p/dream-social/internal/posts/compose"
 	"github.com/kittithon-p/dream-social/internal/rbac"
 	"github.com/kittithon-p/dream-social/internal/store"
+	"github.com/kittithon-p/dream-social/internal/workspace"
 )
 
 // MayPublishDirectly reports whether the caller may publish or schedule the post without an approval. AI agents and MCP
-// clients never do, even with a publish scope: what an AI does waits for a person. An API key does unless an AI wrote,
-// edited or submitted the post, because no person looks at it then.
+// clients never do, even with a publish scope: what an AI does waits for a person. An ordinary API key does, unless the
+// brand waits for a person for whatever such a key sends (ADR-023).
 func MayPublishDirectly(ctx context.Context, q *store.Queries, post store.Post) (bool, error) {
 	a, p := identity.AccessFrom(ctx), identity.PrincipalFrom(ctx)
 	if a == nil || p == nil || p.IsAIAgent || p.IsMCP() || !a.Has(rbac.PermPostsPublish) || a.WorkspaceID != post.WorkspaceID || !a.CanAccessBrand(post.BrandID) {
 		return false, nil
 	}
-	ai, err := ActsForAI(ctx, q, post)
-	return err == nil && !ai, err
-}
-
-// ActsForAI reports whether what the caller does with the post counts as done by an AI: the caller is one, or an API key
-// passes on a post an AI wrote, edited or submitted, which no person looks at then.
-func ActsForAI(ctx context.Context, q *store.Queries, post store.Post) (bool, error) {
-	p := identity.PrincipalFrom(ctx)
-	if p == nil || p.IsSessionUser() {
-		return false, nil
-	}
-	if p.IsAIAgent || p.IsMCP() {
+	if !ByOrdinaryKey(p) {
 		return true, nil
 	}
-	return q.PostTouchedByAI(ctx, store.PostTouchedByAIParams{WorkspaceID: post.WorkspaceID, PostID: post.ID})
+	wait, err := KeysWaitForAPerson(ctx, q, post.WorkspaceID, post.BrandID)
+	return err == nil && !wait, err
+}
+
+// ByOrdinaryKey reports whether the caller is an API key that is not marked as an AI agent.
+func ByOrdinaryKey(p *identity.Principal) bool { return p != nil && p.IsAPIKey() && !p.IsAIAgent }
+
+// KeysWaitForAPerson reports whether nothing an ordinary API key does releases a post of the brand: only the approval of a
+// signed-in person does. It asks who acts, not who wrote the text. Every action asks the brand as it is then, never the
+// snapshot of an approval request.
+func KeysWaitForAPerson(ctx context.Context, q *store.Queries, workspaceID, brandID uuid.UUID) (bool, error) {
+	b, err := q.GetBrand(ctx, store.GetBrandParams{WorkspaceID: workspaceID, ID: brandID})
+	if err != nil {
+		return false, err
+	}
+	return PolicyFor(b).ViaAPIKey == workspace.ViaKeyWait, nil
 }
 
 // CheckSeen refuses to go on when the version the caller looked at is no longer the current one, so that nobody publishes a

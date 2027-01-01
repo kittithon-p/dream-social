@@ -225,19 +225,32 @@ func (s *Service) create(ctx context.Context, tx pgx.Tx, seriesID, occurrenceID 
 		}
 		creator := ser.CreatedBy
 		actor := approval.Actor{Type: "user", UserID: &creator, Person: &creator, Via: "automation", IsAI: ser.MadeByAi || aiText}
+		var opts []approval.SubmitOption
+		// A series an API key set up or changed does what the brand says for such a key at this moment (ADR-023).
+		held := false
+		if ser.ByApiKey {
+			if held, err = approval.KeysWaitForAPerson(ctx, q, ser.WorkspaceID, ser.BrandID); err != nil {
+				return err
+			}
+			// AI text of such a series is like a person's where the brand does not wait; what an AI set up stays its work.
+			actor.IsAI = ser.MadeByAi
+			if held {
+				opts = append(opts, approval.ForceReview())
+			}
+		}
 		// Whoever set the series up and may still publish needs no approval for its posts, as for a single one. A
 		// campaign or expiry that was changed since is not what they saw, so such a copy asks like any other.
-		if direct && asSeen {
+		if direct && asSeen && !held {
 			if err := s.Approval.Release(ctx, q, locked, v, content, actor); err != nil {
 				return err
 			}
 			state = stateScheduled
 			return s.scheduleAt(ctx, q, ser, occ, post.ID, v.ID, true)
 		}
-		if actor.IsAI {
+		if actor.IsAI || aiText {
 			actor.Type = "automation" // kept with the request: an ordinary API key does not release what an AI set up
 		}
-		res, err := s.Approval.SubmitVersion(ctx, q, locked, v, content, actor, "")
+		res, err := s.Approval.SubmitVersion(ctx, q, locked, v, content, actor, "", opts...)
 		if err != nil {
 			return err
 		}

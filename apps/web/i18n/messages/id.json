@@ -1304,6 +1304,7 @@
       "ai_price_unknown": "Harga model ini belum ditetapkan, jadi anggaran tidak bisa diberlakukan.",
       "ai_provider_error": "Penyedia model tidak menjawab dengan benar. Coba lagi nanti.",
       "ai_self_approval_forbidden": "AI tidak boleh menyetujui atau menolak konten yang ditulis, diedit, atau diajukan AI. Harus ditinjau manusia.",
+      "person_approval_required": "Ini harus disetujui orang: merek ini menahan postingan yang dikirim dengan API key sampai ada yang menyetujuinya.",
       "not_revocable": "Persetujuan hanya bisa ditarik dari postingan yang disetujui dan belum terbit.",
       "permission_denied": "Anda tidak punya izin yang diperlukan untuk ini.",
       "automation_paused": "Lanjutkan dulu otomatisasinya.",
@@ -1662,8 +1663,9 @@
       "approvalMode": "Mode persetujuan",
       "approvalLevels": "Tingkat persetujuan",
       "approvalLevelsHint": "0–5 tingkat",
+      "viaApiKey": "Postingan yang dikirim program dengan API key",
       "aiSelfApproval": "Izinkan AI menyetujui karyanya sendiri",
-      "aiSelfApprovalHint": "Dimatikan permanen oleh kebijakan keamanan: karya AI selalu butuh persetujuan manusia.",
+      "aiSelfApprovalHint": "Dimatikan permanen oleh kebijakan keamanan: agen AI dan aplikasi yang terhubung lewat MCP tidak pernah bisa menyetujui karyanya sendiri.",
       "requireDifferentApprover": "Pengaju tidak boleh menyetujui postingannya sendiri (harus orang lain)",
       "requireDifferentApproverHint": "Nyalakan agar tidak ada yang menyetujui postingan yang ia ajukan sendiri. Orang yang boleh menerbitkan tidak butuh persetujuan.",
       "monthlyBudgetHint": "0 berarti tidak ada panggilan AI berbayar."
@@ -1677,6 +1679,14 @@
       "manual": "Postingan dari orang yang tidak boleh menerbitkan butuh penyetuju",
       "automatic": "Postingan yang lolos aturan merek langsung terbit",
       "risk_based": "Manusia hanya menyetujui postingan yang ditandai berisiko"
+    },
+    "viaApiKeyOptions": {
+      "approve": "Langsung disetujui",
+      "wait": "Tunggu persetujuan"
+    },
+    "viaApiKeyHints": {
+      "approve": "Kunci yang boleh menerbitkan mengirimnya tanpa ada yang memeriksa. Kunci agen AI tidak terpengaruh.",
+      "wait": "Setiap postingan yang dikirim dengan kunci menunggu sampai seseorang menyetujuinya di sini. Kunci hanya bisa menjadwalkan atau menerbitkan teks yang sudah disetujui."
     },
     "approvalSummary": "{mode} · {levels} tingkat",
     "languages": {

@@ -191,6 +191,22 @@ describe('brand form schema', () => {
     expect(schema.safeParse({ ...base, approval_policy: { ...base.approval_policy, allow_ai_self_approval: true } }).success).toBe(false)
   })
 
+  it('approves what an API key sends at once by default, and knows only two choices', () => {
+    const base = { ...defaultBrandValues(), name: 'X', slug: 'x' }
+    expect(base.approval_policy.via_api_key).toBe('approve')
+    expect(schema.safeParse({ ...base, approval_policy: { ...base.approval_policy, via_api_key: 'wait' } }).success).toBe(true)
+    expect(schema.safeParse({ ...base, approval_policy: { ...base.approval_policy, via_api_key: 'sometimes' } }).success).toBe(false)
+    // An answer without the field is a brand nobody has chosen for.
+    expect(brandSchema.parse(brand).approval_policy.via_api_key).toBe('approve')
+  })
+
+  it('keeps what the brand chose for what an API key sends', () => {
+    const waiting = brandSchema.parse({ ...brand, approval_policy: { ...brand.approval_policy, via_api_key: 'wait' } })
+    const values = brandToFormValues(waiting)
+    expect(values.approval_policy.via_api_key).toBe('wait')
+    expect(brandFormToInput(schema.parse(values), 'edit').approval_policy.via_api_key).toBe('wait')
+  })
+
   it('round-trips a brand and omits status on create', () => {
     const parsedBrand = brandSchema.parse({ ...brand, ai_settings: { ...brand.ai_settings, forbidden_words: ['spam', 'ฟรี'] } })
     const values = brandToFormValues(parsedBrand)

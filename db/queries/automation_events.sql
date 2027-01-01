@@ -39,7 +39,10 @@ SELECT * FROM automation_runs WHERE workspace_id = @workspace_id AND id = @id;
 UPDATE automation_runs SET status = 'running', started_at = now(), finished_at = NULL, error = NULL WHERE id = @id AND status = 'failed' RETURNING *;
 
 -- name: AutoSetAuthor :one
-UPDATE automations SET updated_by_user_id = sqlc.narg(user_id), ai_authored = @ai_authored WHERE id = @id RETURNING *;
+UPDATE automations SET updated_by_user_id = sqlc.narg(user_id), ai_authored = @ai_authored, by_api_key = @by_api_key WHERE id = @id RETURNING *;
+
+-- name: MarkPostByKeyRule :exec
+UPDATE posts SET by_key_rule = true WHERE workspace_id = @workspace_id AND id = @id;
 
 -- name: AutoLockRunningRun :one
 -- Taken before a run's effects are written, so two executions of one run cannot both commit.

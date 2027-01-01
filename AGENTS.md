@@ -41,7 +41,7 @@ make dev-up        # postgres + redis + mailpit สำหรับพัฒน�
 1. ทุก Database change ต้องเป็น migration ใหม่ใน `db/migrations` (ห้ามแก้ migration ที่ deploy แล้ว) และต้องมี `-- +goose Down` ที่ย้อนกลับได้ (`TestMigrationsRoundTrip` ตรวจ)
 2. ทุก endpoint ใหม่ต้องเพิ่มใน `api/openapi.yaml` — `TestOpenAPICoversEveryRoute` จะ fail ถ้าไม่ตรงกัน
 3. ทุก handler ใน workspace ต้องผ่าน `workspace.Resolve` + `Require(perm)` และ query ต้องมี `workspace_id` เสมอ; ข้อมูลของแบรนด์ต้องผ่าน `Access.CanAccessBrand` (ตอบ 404 ไม่ใช่ 403)
-4. ห้ามให้ใครมอบสิทธิ์ที่ตัวเองไม่มี (`Access.Covers`) และ AI Agent ห้ามได้ `posts.approve` / `posts.publish` โดยค่าเริ่มต้น; คนที่มี `posts.publish` เผยแพร่ได้โดยไม่ต้องขออนุมัติ ตรวจที่ `approval.MayPublishDirectly` เท่านั้น (ADR-022)
+4. ห้ามให้ใครมอบสิทธิ์ที่ตัวเองไม่มี (`Access.Covers`) และ AI Agent ห้ามได้ `posts.approve` / `posts.publish` โดยค่าเริ่มต้น; คนที่มี `posts.publish` และ API key ที่ไม่ใช่ AI agent เผยแพร่ได้โดยไม่ต้องขออนุมัติ (ยกเว้นในแบรนด์ที่ตั้ง `via_api_key = wait` ซึ่ง key ปล่อยโพสต์เองไม่ได้เลย) ตรวจที่ `approval.MayPublishDirectly` เท่านั้น (ADR-022, ADR-023)
 5. การเปลี่ยนข้อมูลต้องอยู่ใน transaction เดียวกับ `audit.Record(...)`; งานเบื้องหลังต้องผ่าน `outbox.Enqueue` ใน transaction เดียวกัน (ห้ามเรียก Redis ตรงจาก handler)
 6. Secret ที่ต้องเก็บ (token, TOTP, credential) ต้องเข้ารหัสด้วย `security.Keyring` พร้อม AAD ที่ผูกกับเจ้าของ; ห้าม log ค่า secret (logger redact ตามชื่อ key แต่ห้ามพึ่งอย่างเดียว)
 7. ห้ามใช้ Production credential ใน test; integration test ใช้ `testdb.New(t)` ซึ่งยอมเฉพาะ loopback

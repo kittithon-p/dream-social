@@ -1303,6 +1303,7 @@
       "ai_price_unknown": "El precio de este modelo no está definido, así que no se puede controlar el presupuesto.",
       "ai_provider_error": "El proveedor del modelo no respondió correctamente. Inténtalo más tarde.",
       "ai_self_approval_forbidden": "La IA no puede aprobar ni rechazar contenido que la IA escribió, editó o envió. Debe revisarlo una persona.",
+      "person_approval_required": "Tiene que aprobarlo una persona: la marca retiene las publicaciones enviadas con una clave de API hasta que alguien las apruebe.",
       "not_revocable": "Solo se puede retirar la aprobación de una publicación aprobada que aún no se haya publicado.",
       "permission_denied": "No tienes el permiso necesario para esto.",
       "automation_paused": "Reanuda primero la automatización.",
@@ -1662,8 +1663,9 @@
       "approvalMode": "Modo de aprobación",
       "approvalLevels": "Niveles de aprobación",
       "approvalLevelsHint": "De 0 a 5 niveles",
+      "viaApiKey": "Publicaciones que un programa envía con una clave de API",
       "aiSelfApproval": "Permitir que la IA apruebe su propio trabajo",
-      "aiSelfApprovalHint": "Desactivado permanentemente por seguridad: lo creado por IA siempre necesita aprobación humana.",
+      "aiSelfApprovalHint": "Desactivado permanentemente por seguridad: los agentes de IA y las apps conectadas por MCP nunca pueden aprobar su propio trabajo.",
       "requireDifferentApprover": "Quien envía no puede aprobar sus propias publicaciones (debe hacerlo otra persona)",
       "requireDifferentApproverHint": "Actívalo para que nadie apruebe una publicación que envió a aprobación. Quien puede publicar no necesita aprobación.",
       "monthlyBudgetHint": "0 = ninguna llamada de IA de pago."
@@ -1677,6 +1679,14 @@
       "manual": "Las publicaciones de quien no puede publicar necesitan un aprobador",
       "automatic": "Las publicaciones que cumplen las reglas de la marca salen al momento",
       "risk_based": "Una persona aprueba solo las marcadas como de riesgo"
+    },
+    "viaApiKeyOptions": {
+      "approve": "Aprobar al momento",
+      "wait": "Esperar aprobación"
+    },
+    "viaApiKeyHints": {
+      "approve": "Una clave con permiso de publicar los envía sin que nadie los revise. No afecta a las claves para agentes de IA.",
+      "wait": "Toda publicación enviada con una clave espera hasta que una persona la apruebe aquí. Una clave solo puede programar o publicar texto ya aprobado."
     },
     "approvalSummary": "{mode} · niveles: {levels}",
     "languages": {

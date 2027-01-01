@@ -1303,6 +1303,7 @@
       "ai_price_unknown": "Für dieses Modell ist kein Preis hinterlegt, daher lässt sich das Budget nicht einhalten.",
       "ai_provider_error": "Der Modellanbieter hat nicht korrekt geantwortet. Versuchen Sie es später erneut.",
       "ai_self_approval_forbidden": "Die KI darf keine Inhalte freigeben oder ablehnen, die eine KI geschrieben, bearbeitet oder eingereicht hat. Ein Mensch muss sie prüfen.",
+      "person_approval_required": "Das muss ein Mensch freigeben: Die Marke hält Beiträge, die mit einem API-Schlüssel gesendet werden, bis zur Freigabe zurück.",
       "not_revocable": "Die Freigabe kann nur bei einem freigegebenen, noch nicht veröffentlichten Beitrag zurückgezogen werden.",
       "permission_denied": "Dafür fehlt Ihnen die nötige Berechtigung.",
       "automation_paused": "Setzen Sie zuerst die Automatisierung fort.",
@@ -1662,8 +1663,9 @@
       "approvalMode": "Freigabemodus",
       "approvalLevels": "Freigabestufen",
       "approvalLevelsHint": "0 bis 5 Stufen",
+      "viaApiKey": "Beiträge, die ein Programm mit einem API-Schlüssel sendet",
       "aiSelfApproval": "Der KI erlauben, ihre eigene Arbeit freizugeben",
-      "aiSelfApprovalHint": "Aus Sicherheitsgründen dauerhaft aus: Von der KI Erstelltes braucht immer die Freigabe eines Menschen.",
+      "aiSelfApprovalHint": "Aus Sicherheitsgründen dauerhaft aus: KI-Agenten und über MCP verbundene Apps dürfen ihre eigene Arbeit nie freigeben.",
       "requireDifferentApprover": "Einreichende dürfen eigene Beiträge nicht freigeben (jemand anderes muss es tun)",
       "requireDifferentApproverHint": "Einschalten, damit niemand einen Beitrag freigibt, den er selbst eingereicht hat. Wer veröffentlichen darf, braucht keine Freigabe.",
       "monthlyBudgetHint": "0 = keine kostenpflichtigen KI-Aufrufe."
@@ -1677,6 +1679,14 @@
       "manual": "Beiträge von Personen, die nicht veröffentlichen dürfen, brauchen eine Freigabe",
       "automatic": "Beiträge, die die Markenregeln erfüllen, erscheinen sofort",
       "risk_based": "Menschen geben nur als riskant markierte Beiträge frei"
+    },
+    "viaApiKeyOptions": {
+      "approve": "Sofort freigeben",
+      "wait": "Auf Freigabe warten"
+    },
+    "viaApiKeyHints": {
+      "approve": "Ein Schlüssel mit Veröffentlichungsrecht sendet sie ohne Prüfung. Schlüssel für KI-Agenten sind nicht betroffen.",
+      "wait": "Jeder mit einem Schlüssel gesendete Beitrag wartet, bis ein Mensch ihn hier freigibt. Nur bereits freigegebenen Text kann ein Schlüssel planen oder veröffentlichen."
     },
     "approvalSummary": "{mode} · Stufen: {levels}",
     "languages": {

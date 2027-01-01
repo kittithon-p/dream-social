@@ -110,6 +110,7 @@ error oauth_state_invalid
 error origin_mismatch
 error payload_too_large
 error permission_denied
+error person_approval_required
 error person_required
 error plan_feature_off
 error plan_limit_reached
@@ -641,6 +642,7 @@ response GET /api/v1/workspaces/{workspaceID}/brands 200 data[].approval_policy.
 response GET /api/v1/workspaces/{workspaceID}/brands 200 data[].approval_policy.levels integer
 response GET /api/v1/workspaces/{workspaceID}/brands 200 data[].approval_policy.mode string [manual, automatic, risk_based]
 response GET /api/v1/workspaces/{workspaceID}/brands 200 data[].approval_policy.require_different_approver boolean default false
+response GET /api/v1/workspaces/{workspaceID}/brands 200 data[].approval_policy.via_api_key string [approve, wait] default approve
 response GET /api/v1/workspaces/{workspaceID}/brands 200 data[].color string
 response GET /api/v1/workspaces/{workspaceID}/brands 200 data[].created_at string (date-time)
 response GET /api/v1/workspaces/{workspaceID}/brands 200 data[].default_language string
@@ -678,6 +680,7 @@ response GET /api/v1/workspaces/{workspaceID}/brands/{brandID} 200 data.approval
 response GET /api/v1/workspaces/{workspaceID}/brands/{brandID} 200 data.approval_policy.levels integer
 response GET /api/v1/workspaces/{workspaceID}/brands/{brandID} 200 data.approval_policy.mode string [manual, automatic, risk_based]
 response GET /api/v1/workspaces/{workspaceID}/brands/{brandID} 200 data.approval_policy.require_different_approver boolean default false
+response GET /api/v1/workspaces/{workspaceID}/brands/{brandID} 200 data.approval_policy.via_api_key string [approve, wait] default approve
 response GET /api/v1/workspaces/{workspaceID}/brands/{brandID} 200 data.color string
 response GET /api/v1/workspaces/{workspaceID}/brands/{brandID} 200 data.created_at string (date-time)
 response GET /api/v1/workspaces/{workspaceID}/brands/{brandID} 200 data.default_language string

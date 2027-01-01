@@ -166,6 +166,7 @@ The volume names start with the project name (`dream-social` unless you changed 
 
 1. `git checkout <previous commit> && docker compose build && docker compose up -d`
 2. Only if the newer database does not work with the older code: restore the backup made before the update (below). `docker compose run --rm api migrate down` undoes one migration at a time and can lose what the newer version stored.
+3. After going back past migration 00051, look at every brand that chose to hold what an API key sends until a person approves it. Saving a brand on the older version drops that choice, and running the Down of 00051 also forgets which series, automations and posts of those rules a key made, so they can go out without an approval after the next update. Check the setting of each brand, and the series and automations that keys set up.
 
 ## File storage
 

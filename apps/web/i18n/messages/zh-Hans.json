@@ -1304,6 +1304,7 @@
       "ai_price_unknown": "未设置此模型的价格，因此无法控制预算。",
       "ai_provider_error": "模型服务商没有正常响应。请稍后再试。",
       "ai_self_approval_forbidden": "对于 AI 撰写、编辑或提交的内容，AI 不能批准或拒绝，必须由真人审核。",
+      "person_approval_required": "需要真人批准：该品牌会保留用 API 密钥发送的帖子，直到有人批准。",
       "not_revocable": "只有已批准且尚未发布的帖子才能撤销批准。",
       "permission_denied": "您没有执行此操作所需的权限。",
       "automation_paused": "请先恢复该自动化规则。",
@@ -1662,8 +1663,9 @@
       "approvalMode": "审批模式",
       "approvalLevels": "审批级数",
       "approvalLevelsHint": "0–5 级",
+      "viaApiKey": "程序用 API 密钥发送的帖子",
       "aiSelfApproval": "允许 AI 批准自己的作品",
-      "aiSelfApprovalHint": "按安全政策永久关闭：AI 创作的内容始终需要真人批准。",
+      "aiSelfApprovalHint": "按安全政策永久关闭：AI 代理和通过 MCP 连接的应用永远不能批准自己的作品。",
       "requireDifferentApprover": "提交者不能批准自己的帖子（必须由他人批准）",
       "requireDifferentApproverHint": "开启后，任何人都不能批准自己提交的帖子。有发布权限的人无需审批。",
       "monthlyBudgetHint": "0 表示不调用付费 AI。"
@@ -1677,6 +1679,14 @@
       "manual": "没有发布权限的人，帖子需要审批人",
       "automatic": "通过品牌规则的帖子直接发布",
       "risk_based": "仅被标记为有风险的帖子需要真人批准"
+    },
+    "viaApiKeyOptions": {
+      "approve": "直接批准",
+      "wait": "等待批准"
+    },
+    "viaApiKeyHints": {
+      "approve": "有发布权限的密钥会直接发出，无人检查。不适用于 AI 代理密钥。",
+      "wait": "用密钥发送的每条帖子都会一直等到有人在这里批准。密钥只能排期或发布已批准的文字。"
     },
     "approvalSummary": "{mode} · {levels} 级",
     "languages": {

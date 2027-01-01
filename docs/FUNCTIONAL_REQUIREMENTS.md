@@ -31,7 +31,7 @@ Test ของ Phase 1 รันด้วย `make test` (integration test ต�
 | [SCH](#fr-sch) | Smart Scheduling Engine | §6.6 | 26 | 18 | 6 | 2 | 3 | 0 |
 | [PUB](#fr-pub) | Publishing Engine | §6.7 | 31 | 31 | 0 | 0 | 8 | 1 |
 | [MED](#fr-med) | Media Library | §6.8 | 27 | 21 | 5 | 1 | 0 | 0 |
-| [APR](#fr-apr) | Approval Workflow | §6.9 | 15 | 10 | 2 | 3 | 1 | 0 |
+| [APR](#fr-apr) | Approval Workflow | §6.9 | 16 | 10 | 3 | 3 | 2 | 1 |
 | [ANL](#fr-anl) | Analytics Dashboard | §6.10 | 25 | 2 | 2 | 21 | 0 | 0 |
 | [AI](#fr-ai) | AI Content Management | §7 | 30 | 1 | 22 | 7 | 10 | 0 |
 | [CMS](#fr-cms) | CMS Integration | §8 | 24 | 19 | 3 | 2 | 0 | 0 |
@@ -41,13 +41,13 @@ Test ของ Phase 1 รันด้วย `make test` (integration test ต�
 | [NOTI](#fr-noti) | Notifications | §6.9/§11/§12 (ข้ามโมดูล) | 7 | 4 | 2 | 1 | 0 | 0 |
 | [UI](#fr-ui) | UI/UX Requirements | §12 | 5 | 5 | 0 | 0 | 0 | 0 |
 | [SET](#fr-set) | Settings | §12 เมนู Settings / §15 | 5 | 3 | 0 | 2 | 3 | 0 |
-| **รวม** | | | **442** | **254** | **85** | **103** | **60** | **28** |
+| **รวม** | | | **443** | **254** | **86** | **103** | **61** | **29** |
 
 ```mermaid
 pie showData
   title FR by priority
   "MVP" : 254
-  "Should" : 85
+  "Should" : 86
   "Later" : 103
 ```
 
@@ -427,7 +427,7 @@ Gap ที่พบระหว่างทำ traceability (ควรเพิ�
 
 - **ที่มา:** "Brand-specific Approval Workflow" · **Priority:** MVP · **Phase:** 1 / 2
 - **สถานะ:** ✅ Implemented (Phase 1) การจัดเก็บ/validate · `TestBrandCRUDAndValidation` · ⏳ Planned (Phase 2) การบังคับใช้
-- **รายละเอียด:** เก็บ `approval_policy` ต่อแบรนด์: `mode` (`manual`, `automatic`, `risk_based`), `levels` (0-5, ต้อง ≥ 1 ถ้าไม่ใช่ automatic), `allow_ai_self_approval` (ค่าเริ่มต้น false) workflow ใช้ policy ของแบรนด์ของโพสต์
+- **รายละเอียด:** เก็บ `approval_policy` ต่อแบรนด์: `mode` (`manual`, `automatic`, `risk_based`), `levels` (0-5, ต้อง ≥ 1 ถ้าไม่ใช่ automatic), `allow_ai_self_approval` (ค่าเริ่มต้น false), `via_api_key` (`approve` ค่าเริ่มต้น หรือ `wait`, FR-APR-016) workflow ใช้ policy ของแบรนด์ของโพสต์
 - **Acceptance criteria:**
   1. **Given** Owner **When** ตั้ง `approval_policy.mode = yolo` **Then** ได้ 422
   2. **Given** แบรนด์ mode `manual` levels 1 (Phase 2) **When** Content Creator กดตั้งเวลาโดยยังไม่อนุมัติ **Then** ระบบบังคับให้ส่งอนุมัติก่อน
@@ -2007,7 +2007,7 @@ stateDiagram-v2
 
 - **ที่มา:** "Automatic Approval" · **Priority:** Should · **Phase:** 2
 - **สถานะ:** ⏳ Planned (Phase 2)
-- **รายละเอียด:** แบรนด์ที่ตั้ง `mode = automatic` ข้ามขั้นอนุมัติ (บันทึกว่าอนุมัติโดยระบบ) ยกเว้นงานที่ AI สร้างเมื่อ `allow_ai_self_approval = false` ซึ่งยังต้องมีคนอนุมัติ
+- **รายละเอียด:** แบรนด์ที่ตั้ง `mode = automatic` ข้ามขั้นอนุมัติ (บันทึกว่าอนุมัติโดยระบบ) ยกเว้นงานที่ AI สร้างเมื่อ `allow_ai_self_approval = false` ซึ่งยังต้องมีคนอนุมัติ · สิ่งที่ส่งด้วย API key ธรรมดาขึ้นกับ `via_api_key` ของแบรนด์ด้วย (FR-APR-016)
 - **Acceptance criteria:**
   1. **Given** แบรนด์ mode automatic และ editor สร้างโพสต์ **When** กดตั้งเวลา **Then** ได้ `APPROVED` โดย actor = system และตั้งเวลาได้ทันที
   2. **Given** แบรนด์ mode automatic แต่ draft สร้างโดย AI agent **When** AI เรียก schedule **Then** ระบบบังคับส่งเข้า `PENDING_REVIEW`
@@ -2120,6 +2120,18 @@ stateDiagram-v2
   1. **Given** key แบบ AI agent **When** สร้างด้วย scope `posts.approve` **Then** ได้ 422 `validation_failed`
   2. **Given** role `ai_agent` **When** ตรวจสิทธิ์ `posts.approve`, `posts.publish` **Then** ไม่มีทั้งคู่
   3. **Given** Phase 2: draft ที่ AI สร้าง **When** AI พยายามเรียก approve ผ่านช่องทางใด ๆ **Then** ถูกปฏิเสธ
+
+#### FR-APR-016 · AI text sent with an API key: approve at once or wait for a person
+
+- **ที่มา:** การตัดสินใจของเจ้าของโครงการ 2027-01-01 ([ADR-023](ARCHITECTURE.md), ต่างจาก §6.9) · **Priority:** Should · **Phase:** 2
+- **สถานะ:** ✅ Implemented · `TestAITextThroughAnOrdinaryKeyGoesOutAtOnce`, `TestOnlyASubmitThatNamesWhatItSendsIsApprovedAtOnce`, `TestWhatAKeySendsWaitsForAPerson`, `TestChangingWhatHappensToAITextThroughAKey`, `TestARuleOfAnOrdinaryKeyWaitsForAPerson`, `TestASeriesOfAnOrdinaryKeyFollowsTheChoiceOfTheBrand`, `TestWhatHappensToAITextThroughAKeyIsChosenByAPerson`
+- **รายละเอียด:** แบรนด์เลือก `approval_policy.via_api_key` สำหรับโพสต์ที่โปรแกรมส่งด้วย API key ธรรมดา: `approve` (ค่าเริ่มต้น) ออกได้ทันทีตามสิทธิ์ของ key หรือ `wait` ทุกโพสต์รอจนคนกดอนุมัติ และ key ข้ามหรืออนุมัติเองไม่ได้ ไม่ว่าใครเขียน
+- **Acceptance criteria:**
+  1. **Given** แบรนด์ที่ยังไม่เคยเลือก **When** อ่านนโยบาย **Then** ได้ `via_api_key = approve`
+  2. **Given** `approve` และ key มี `posts.publish` **When** เผยแพร่พร้อม `version_id` หรือส่งอนุมัติข้อความของ AI โดยระบุ `version_id`/`content_hash` **Then** ออกได้โดยไม่ต้องมีคนอนุมัติ และประวัติไม่บันทึกว่าคนอนุมัติ
+  3. **Given** `wait` **When** key ตั้งเวลาหรือเผยแพร่เวอร์ชันที่ยังไม่อนุมัติ **Then** ถูกปฏิเสธ การส่งหรือแก้โดย key เข้า `PENDING_REVIEW` และการกดอนุมัติด้วย key ได้ 403 `person_approval_required` รวมถึงโพสต์ที่คนเขียนและส่ง; MCP client อนุมัติสิ่งที่ key ส่งไม่ได้
+  4. **Given** `wait` **When** คนอนุมัติแล้ว **Then** key ตั้งเวลาหรือเผยแพร่เวอร์ชันนั้นได้ และชุดโพสต์ซ้ำหรือกฎอัตโนมัติที่ key สร้างรอคนทุกครั้ง
+  5. **Given** แบรนด์เลือก `wait` **When** แก้นโยบายโดยไม่ส่ง `via_api_key` **Then** ค่ายังเป็น `wait`; API key แก้นโยบายไม่ได้
 
 <a id="fr-anl"></a>
 

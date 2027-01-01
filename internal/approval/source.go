@@ -15,7 +15,7 @@ import (
 // SubmitOption changes how one submission is handled.
 type SubmitOption func(*submitOptions)
 
-type submitOptions struct{ forceReview, onlyAutomatic bool }
+type submitOptions struct{ forceReview, onlyAutomatic, namesVersion bool }
 
 // ForceReview requires a person to decide this submission whatever the brand policy says.
 func ForceReview() SubmitOption { return func(o *submitOptions) { o.forceReview = true } }
@@ -23,6 +23,10 @@ func ForceReview() SubmitOption { return func(o *submitOptions) { o.forceReview 
 // OnlyAutomatic approves the version when the policy does so by itself and otherwise asks nobody: the post stays as it is
 // and the Result is empty.
 func OnlyAutomatic() SubmitOption { return func(o *submitOptions) { o.onlyAutomatic = true } }
+
+// NamesVersion says that this is a request to submit which names the version or the content it means. Only such a request
+// of an ordinary API key has the text of an AI approved at once (ADR-023), as publishing it directly needs the version.
+func NamesVersion() SubmitOption { return func(o *submitOptions) { o.namesVersion = true } }
 
 func systemActor() Actor { return Actor{Type: "system", Via: "automation"} }
 

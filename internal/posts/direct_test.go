@@ -317,11 +317,12 @@ func TestEditingAScheduledPost(t *testing.T) {
 	}
 }
 
-// What an AI does waits for a person, whatever its key may do (MCP: TestConfirmationAndPublish). A person's own key publishes, unless an AI wrote the
-// post and nobody looked at it.
+// What an AI does waits for a person, whatever its key may do (MCP: TestConfirmationAndPublish). A person's own key
+// publishes, unless the brand waits for a person for what a key sends. (At once: TestAITextThroughAnOrdinaryKeyGoesOutAtOnce.)
 func TestAIAndKeysWithoutAPersonLooking(t *testing.T) {
 	pe := newPostEnv(t)
 	o := pe.NewOwner("owner@example.com", strict)
+	pe.viaKey(o.BrandA, "wait")
 	acct := pe.account(o.WS, o.BrandA, "mock", "Mock")
 	body := map[string]any{"brand_id": o.BrandA, "caption": "Open house", "targets": []map[string]any{{"social_account_id": acct}}}
 	scopes := []string{"posts.read", "posts.draft", "posts.schedule", "posts.publish"}
@@ -333,7 +334,10 @@ func TestAIAndKeysWithoutAPersonLooking(t *testing.T) {
 		ai.Do("POST", postPath(o.WS, p.Post.ID, "/schedule"), map[string]any{"mode": "queue", "version_id": p.Version.ID}).ExpectErr(409, "approval_required")
 	}
 	key.Do("POST", postPath(o.WS, byAI.Post.ID, "/publish-now"), seen(byAI)).ExpectErr(409, "approval_required")
+	key.Do("POST", postPath(o.WS, byKey.Post.ID, "/publish-now"), seen(byKey)).ExpectErr(409, "approval_required")
+	pe.viaKey(o.BrandA, "approve")
 	key.Do("POST", postPath(o.WS, byKey.Post.ID, "/publish-now"), seen(byKey)).Expect(200)
+	pe.viaKey(o.BrandA, "wait")
 	// The key cannot do more than its scopes or than the person who made it.
 	pe.AsKey(o.WS, o.UserID, []string{"posts.read", "posts.draft", "posts.schedule"}, false).Do("POST", postPath(o.WS, byPerson.Post.ID, "/schedule"), map[string]any{"mode": "queue", "version_id": byPerson.Version.ID}).ExpectErr(409, "approval_required")
 	_, editorID := pe.member(o, apitest.RoleEditor)
@@ -342,11 +346,12 @@ func TestAIAndKeysWithoutAPersonLooking(t *testing.T) {
 	o.C.Do("POST", postPath(o.WS, byAI.Post.ID, "/publish-now"), seen(byAI)).Expect(200)
 }
 
-// Where the brand approves by itself but not what an AI made, an ordinary key that submits an AI's text changes nothing:
-// a person has to look at it.
+// Where the brand approves by itself but not what an AI made, and waits for a person for what comes through a key, an
+// ordinary key that submits changes nothing, whoever wrote the text: a person has to look at it.
 func TestAKeyDoesNotSubmitTheTextOfAnAIAsItsOwn(t *testing.T) {
 	pe := newPostEnv(t)
 	o := pe.NewOwner("owner@example.com", map[string]any{"mode": "automatic", "allow_ai_self_approval": false})
+	pe.viaKey(o.BrandA, "wait")
 	acct := pe.account(o.WS, o.BrandA, "mock", "Mock")
 	scopes := []string{"posts.read", "posts.draft", "posts.schedule"}
 	ai, key := pe.AsKey(o.WS, o.UserID, scopes, true), pe.AsKey(o.WS, o.UserID, scopes, false)
@@ -354,7 +359,7 @@ func TestAKeyDoesNotSubmitTheTextOfAnAIAsItsOwn(t *testing.T) {
 		name         string
 		writes, asks *apitest.Client
 		approved     bool
-	}{{"key submits the AI's text", ai, key, false}, {"key submits its own text", key, key, true}, {"person submits the AI's text", ai, o.C, true}} {
+	}{{"key submits the AI's text", ai, key, false}, {"key submits its own text", key, key, false}, {"person submits the AI's text", ai, o.C, true}} {
 		p := pe.create(tc.writes, o.WS, map[string]any{"brand_id": o.BrandA, "caption": tc.name, "targets": []map[string]any{{"social_account_id": acct}}})
 		got := apitest.Data[approval.SubmitResponse](tc.asks.Do("POST", postPath(o.WS, p.Post.ID, "/submit"), nil).Expect(200))
 		if got.AutoApproved != tc.approved {

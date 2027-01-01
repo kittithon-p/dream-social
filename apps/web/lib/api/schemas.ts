@@ -168,6 +168,8 @@ export const approvalPolicySchema = z.object({
   levels: z.number().int(),
   allow_ai_self_approval: z.boolean(),
   require_different_approver: z.boolean().default(false),
+  /** What happens to the posts a program sends with an ordinary API key (ADR-023). */
+  via_api_key: z.enum(['approve', 'wait']).default('approve'),
 })
 export type ApprovalPolicy = z.infer<typeof approvalPolicySchema>
 

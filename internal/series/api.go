@@ -225,12 +225,9 @@ func (s *Service) handleCreate(w http.ResponseWriter, r *http.Request) error {
 		if err != nil {
 			return err
 		}
-		byAI, err := approval.ActsForAI(ctx, q, post)
-		if err != nil {
-			return err
-		}
 		ser, err = q.CreateSeries(ctx, store.CreateSeriesParams{WorkspaceID: access.WorkspaceID, BrandID: post.BrandID, SourcePostID: post.ID, SourceVersionID: v.ID,
-			Timezone: zone, Rule: marshalRule(rule), CreatedBy: p.UserID, MadeByAi: byAI, SkipsApproval: direct && req.VersionID != nil})
+			Timezone: zone, Rule: marshalRule(rule), CreatedBy: p.UserID, MadeByAi: approval.ActorFrom(ctx).IsAI, SkipsApproval: direct && req.VersionID != nil,
+			ByApiKey: approval.ByOrdinaryKey(p)})
 		if err != nil {
 			return err
 		}
@@ -278,9 +275,17 @@ func toDTOs(ctx context.Context, q *store.Queries, rows []store.PostSeries) ([]D
 		if err != nil && !db.IsNotFound(err) {
 			return nil, err
 		}
+		skips := s.SkipsApproval && !s.MadeByAi
+		if skips && s.ByApiKey {
+			held, err := approval.KeysWaitForAPerson(ctx, q, s.WorkspaceID, s.BrandID)
+			if err != nil {
+				return nil, err
+			}
+			skips = !held
+		}
 		out = append(out, DTO{ID: s.ID, BrandID: s.BrandID, SourcePostID: s.SourcePostID, Timezone: s.Timezone, Rule: rule, State: s.State,
 			PauseReason: s.PauseReason, Counts: map[string]int{}, CreatedAt: s.CreatedAt,
-			ContentChanged: src.CurrentVersionID != nil && *src.CurrentVersionID != s.SourceVersionID, SkipsApproval: s.SkipsApproval && !s.MadeByAi, MadeByAI: s.MadeByAi})
+			ContentChanged: src.CurrentVersionID != nil && *src.CurrentVersionID != s.SourceVersionID, SkipsApproval: skips, MadeByAI: s.MadeByAi})
 		ids = append(ids, s.ID)
 	}
 	counts, err := q.CountOccurrences(ctx, ids)
@@ -382,11 +387,11 @@ func (s *Service) stateChange(state, action string) httpx.HandlerFunc {
 			// Continuing a series whose creator lost the right to schedule makes the caller responsible for it. The text is not
 			// shown to them, so it still waits for an approval if it did before.
 			if p := identity.PrincipalFrom(ctx); state == "active" && ser.PauseReason == "creator_lost_access" && p != nil {
-				direct, byAI, err := takesOver(ctx, q, ser)
+				direct, err := takesOver(ctx, q, ser)
 				if err != nil {
 					return err
 				}
-				if err := q.SetSeriesOwner(ctx, store.SetSeriesOwnerParams{CreatedBy: p.UserID, SkipsApproval: direct && ser.SkipsApproval, ByAi: byAI, ID: ser.ID}); err != nil {
+				if err := q.SetSeriesOwner(ctx, store.SetSeriesOwnerParams{CreatedBy: p.UserID, SkipsApproval: direct && ser.SkipsApproval, ByAi: approval.ActorFrom(ctx).IsAI, ByApiKey: approval.ByOrdinaryKey(p), ID: ser.ID}); err != nil {
 					return err
 				}
 			}
@@ -418,18 +423,14 @@ func (s *Service) stateChange(state, action string) httpx.HandlerFunc {
 	}
 }
 
-// takesOver reports what a caller who continues the series of somebody else brings along: whether they may publish its
-// source without an approval, and whether an AI is behind them.
-func takesOver(ctx context.Context, q *store.Queries, ser store.PostSeries) (direct, byAI bool, err error) {
+// takesOver reports whether a caller who continues the series of somebody else may publish its source without an
+// approval.
+func takesOver(ctx context.Context, q *store.Queries, ser store.PostSeries) (bool, error) {
 	src, err := q.GetPost(ctx, store.GetPostParams{WorkspaceID: ser.WorkspaceID, ID: ser.SourcePostID})
 	if err != nil {
-		return false, false, ignoreNoRows(err)
+		return false, ignoreNoRows(err)
 	}
-	if direct, err = approval.MayPublishDirectly(ctx, q, src); err != nil {
-		return false, false, err
-	}
-	byAI, err = approval.ActsForAI(ctx, q, src)
-	return direct, byAI, err
+	return approval.MayPublishDirectly(ctx, q, src)
 }
 
 // cancelPosts stops the posts of the series that have not gone out: scheduled ones are cancelled, copies still waiting
@@ -501,11 +502,7 @@ func (s *Service) handleUpdateContent(w http.ResponseWriter, r *http.Request) er
 		if err != nil {
 			return err
 		}
-		byAI, err := approval.ActsForAI(ctx, q, src)
-		if err != nil {
-			return err
-		}
-		if err := q.SetSeriesSource(ctx, store.SetSeriesSourceParams{SourceVersionID: *src.CurrentVersionID, CreatedBy: p.UserID, SkipsApproval: direct && req.VersionID != nil, ByAi: byAI, ID: ser.ID}); err != nil {
+		if err := q.SetSeriesSource(ctx, store.SetSeriesSourceParams{SourceVersionID: *src.CurrentVersionID, CreatedBy: p.UserID, SkipsApproval: direct && req.VersionID != nil, ByAi: approval.ActorFrom(ctx).IsAI, ByApiKey: approval.ByOrdinaryKey(p), ID: ser.ID}); err != nil {
 			return err
 		}
 		return audit.Record(ctx, q, r.UserAgent(), audit.Entry{WorkspaceID: &ser.WorkspaceID, BrandID: &ser.BrandID, Action: "post.series_update",

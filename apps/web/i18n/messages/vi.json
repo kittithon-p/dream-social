@@ -1304,6 +1304,7 @@
       "ai_price_unknown": "Chưa đặt giá cho mô hình này nên không kiểm soát được ngân sách.",
       "ai_provider_error": "Nhà cung cấp mô hình không phản hồi đúng. Hãy thử lại sau.",
       "ai_self_approval_forbidden": "AI không được duyệt hay từ chối nội dung do AI viết, sửa hoặc gửi. Phải có người xem xét.",
+      "person_approval_required": "Cần có người duyệt: thương hiệu này giữ bài gửi bằng khóa API cho đến khi có người duyệt.",
       "not_revocable": "Chỉ thu hồi phê duyệt được với bài đã duyệt và chưa đăng.",
       "permission_denied": "Bạn không có quyền cần thiết cho việc này.",
       "automation_paused": "Hãy tiếp tục quy tắc tự động trước.",
@@ -1662,8 +1663,9 @@
       "approvalMode": "Chế độ phê duyệt",
       "approvalLevels": "Số cấp phê duyệt",
       "approvalLevelsHint": "0–5 cấp",
+      "viaApiKey": "Bài đăng mà chương trình gửi bằng khóa API",
       "aiSelfApproval": "Cho phép AI tự duyệt bài của nó",
-      "aiSelfApprovalHint": "Luôn tắt theo chính sách bảo mật: nội dung do AI tạo luôn cần con người duyệt.",
+      "aiSelfApprovalHint": "Luôn tắt theo chính sách bảo mật: tác nhân AI và ứng dụng kết nối qua MCP không bao giờ được tự duyệt bài của mình.",
       "requireDifferentApprover": "Người gửi không được tự duyệt (phải là người khác)",
       "requireDifferentApproverHint": "Bật để không ai tự duyệt bài do mình gửi duyệt. Người có quyền đăng bài không cần duyệt.",
       "monthlyBudgetHint": "0 nghĩa là không gọi AI trả phí."
@@ -1677,6 +1679,14 @@
       "manual": "Bài của người không có quyền đăng cần người duyệt",
       "automatic": "Bài đạt quy tắc thương hiệu được đăng thẳng",
       "risk_based": "Chỉ bài bị đánh dấu rủi ro cần người duyệt"
+    },
+    "viaApiKeyOptions": {
+      "approve": "Duyệt ngay",
+      "wait": "Chờ phê duyệt"
+    },
+    "viaApiKeyHints": {
+      "approve": "Khóa có quyền đăng gửi đi mà không ai kiểm tra. Không áp dụng cho khóa của tác nhân AI.",
+      "wait": "Mọi bài gửi bằng khóa đều chờ đến khi có người duyệt tại đây. Khóa chỉ có thể lên lịch hoặc đăng nội dung đã được duyệt."
     },
     "approvalSummary": "{mode} · {levels} cấp",
     "languages": {

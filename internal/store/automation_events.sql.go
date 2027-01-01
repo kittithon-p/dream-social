@@ -13,7 +13,7 @@ import (
 )
 
 const autoGetByID = `-- name: AutoGetByID :one
-SELECT id, workspace_id, brand_id, name, description, trigger_type, trigger_config, conditions, actions, status, max_runs_per_hour, version, created_by_type, created_by_user_id, last_run_at, created_at, updated_at, deleted_at, updated_by_user_id, ai_authored, webhook_secret_enc, webhook_secret_prev_enc, webhook_secret_prev_expires_at FROM automations WHERE id = $1 AND deleted_at IS NULL
+SELECT id, workspace_id, brand_id, name, description, trigger_type, trigger_config, conditions, actions, status, max_runs_per_hour, version, created_by_type, created_by_user_id, last_run_at, created_at, updated_at, deleted_at, updated_by_user_id, ai_authored, webhook_secret_enc, webhook_secret_prev_enc, webhook_secret_prev_expires_at, by_api_key FROM automations WHERE id = $1 AND deleted_at IS NULL
 `
 
 // Inbound webhooks only: the rule id selects the secret, the workspace comes from the row.
@@ -44,6 +44,7 @@ func (q *Queries) AutoGetByID(ctx context.Context, id uuid.UUID) (Automation, er
 		&i.WebhookSecretEnc,
 		&i.WebhookSecretPrevEnc,
 		&i.WebhookSecretPrevExpiresAt,
+		&i.ByApiKey,
 	)
 	return i, err
 }
@@ -81,7 +82,7 @@ func (q *Queries) AutoGetRun(ctx context.Context, arg AutoGetRunParams) (Automat
 
 const autoListByTrigger = `-- name: AutoListByTrigger :many
 
-SELECT id, workspace_id, brand_id, name, description, trigger_type, trigger_config, conditions, actions, status, max_runs_per_hour, version, created_by_type, created_by_user_id, last_run_at, created_at, updated_at, deleted_at, updated_by_user_id, ai_authored, webhook_secret_enc, webhook_secret_prev_enc, webhook_secret_prev_expires_at FROM automations WHERE trigger_type = $1 AND status = 'active' AND deleted_at IS NULL ORDER BY id
+SELECT id, workspace_id, brand_id, name, description, trigger_type, trigger_config, conditions, actions, status, max_runs_per_hour, version, created_by_type, created_by_user_id, last_run_at, created_at, updated_at, deleted_at, updated_by_user_id, ai_authored, webhook_secret_enc, webhook_secret_prev_enc, webhook_secret_prev_expires_at, by_api_key FROM automations WHERE trigger_type = $1 AND status = 'active' AND deleted_at IS NULL ORDER BY id
 `
 
 // Event sources and helpers of internal/automation.
@@ -118,6 +119,7 @@ func (q *Queries) AutoListByTrigger(ctx context.Context, triggerType string) ([]
 			&i.WebhookSecretEnc,
 			&i.WebhookSecretPrevEnc,
 			&i.WebhookSecretPrevExpiresAt,
+			&i.ByApiKey,
 		); err != nil {
 			return nil, err
 		}
@@ -552,17 +554,23 @@ func (q *Queries) AutoRunByPost(ctx context.Context, arg AutoRunByPostParams) (A
 }
 
 const autoSetAuthor = `-- name: AutoSetAuthor :one
-UPDATE automations SET updated_by_user_id = $1, ai_authored = $2 WHERE id = $3 RETURNING id, workspace_id, brand_id, name, description, trigger_type, trigger_config, conditions, actions, status, max_runs_per_hour, version, created_by_type, created_by_user_id, last_run_at, created_at, updated_at, deleted_at, updated_by_user_id, ai_authored, webhook_secret_enc, webhook_secret_prev_enc, webhook_secret_prev_expires_at
+UPDATE automations SET updated_by_user_id = $1, ai_authored = $2, by_api_key = $3 WHERE id = $4 RETURNING id, workspace_id, brand_id, name, description, trigger_type, trigger_config, conditions, actions, status, max_runs_per_hour, version, created_by_type, created_by_user_id, last_run_at, created_at, updated_at, deleted_at, updated_by_user_id, ai_authored, webhook_secret_enc, webhook_secret_prev_enc, webhook_secret_prev_expires_at, by_api_key
 `
 
 type AutoSetAuthorParams struct {
 	UserID     *uuid.UUID `json:"user_id"`
 	AiAuthored bool       `json:"ai_authored"`
+	ByApiKey   bool       `json:"by_api_key"`
 	ID         uuid.UUID  `json:"id"`
 }
 
 func (q *Queries) AutoSetAuthor(ctx context.Context, arg AutoSetAuthorParams) (Automation, error) {
-	row := q.db.QueryRow(ctx, autoSetAuthor, arg.UserID, arg.AiAuthored, arg.ID)
+	row := q.db.QueryRow(ctx, autoSetAuthor,
+		arg.UserID,
+		arg.AiAuthored,
+		arg.ByApiKey,
+		arg.ID,
+	)
 	var i Automation
 	err := row.Scan(
 		&i.ID,
@@ -588,6 +596,7 @@ func (q *Queries) AutoSetAuthor(ctx context.Context, arg AutoSetAuthorParams) (A
 		&i.WebhookSecretEnc,
 		&i.WebhookSecretPrevEnc,
 		&i.WebhookSecretPrevExpiresAt,
+		&i.ByApiKey,
 	)
 	return i, err
 }
@@ -605,5 +614,19 @@ type AutoSetWebhookSecretParams struct {
 
 func (q *Queries) AutoSetWebhookSecret(ctx context.Context, arg AutoSetWebhookSecretParams) error {
 	_, err := q.db.Exec(ctx, autoSetWebhookSecret, arg.PreviousExpiresAt, arg.WebhookSecretEnc, arg.ID)
+	return err
+}
+
+const markPostByKeyRule = `-- name: MarkPostByKeyRule :exec
+UPDATE posts SET by_key_rule = true WHERE workspace_id = $1 AND id = $2
+`
+
+type MarkPostByKeyRuleParams struct {
+	WorkspaceID uuid.UUID `json:"workspace_id"`
+	ID          uuid.UUID `json:"id"`
+}
+
+func (q *Queries) MarkPostByKeyRule(ctx context.Context, arg MarkPostByKeyRuleParams) error {
+	_, err := q.db.Exec(ctx, markPostByKeyRule, arg.WorkspaceID, arg.ID)
 	return err
 }

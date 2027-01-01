@@ -1304,6 +1304,7 @@
       "ai_price_unknown": "このモデルの価格が未設定のため、予算を管理できません。",
       "ai_provider_error": "モデルの提供元から正しい応答がありません。後でもう一度お試しください。",
       "ai_self_approval_forbidden": "AI が作成・編集・申請した内容を、AI が承認・却下することはできません。人が確認してください。",
+      "person_approval_required": "人の承認が必要です。このブランドは、API キーで送られた投稿を誰かが承認するまで保留します。",
       "not_revocable": "承認を取り消せるのは、承認済みでまだ公開されていない投稿だけです。",
       "permission_denied": "この操作に必要な権限がありません。",
       "automation_paused": "先に自動化ルールを再開してください。",
@@ -1662,8 +1663,9 @@
       "approvalMode": "承認モード",
       "approvalLevels": "承認の段階数",
       "approvalLevelsHint": "0〜5段階",
+      "viaApiKey": "プログラムが API キーで送る投稿",
       "aiSelfApproval": "AI が自分の作成物を承認できるようにする",
-      "aiSelfApprovalHint": "セキュリティ方針により常にオフ：AI が作成した内容には必ず人の承認が必要です。",
+      "aiSelfApprovalHint": "セキュリティ方針により常にオフ：AI エージェントと MCP で接続したアプリは、自分の作成物を承認できません。",
       "requireDifferentApprover": "申請者は自分の投稿を承認できない（他の人の承認が必要）",
       "requireDifferentApproverHint": "オンにすると、自分で申請した投稿を自分で承認できなくなります。公開の権限がある人には承認は不要です。",
       "monthlyBudgetHint": "0 は有料の AI を呼び出さないことを意味します。"
@@ -1677,6 +1679,14 @@
       "manual": "公開の権限がない人の投稿には承認者が必要",
       "automatic": "ブランドのルールを満たす投稿はすぐ公開",
       "risk_based": "リスクありと判定された投稿だけ人が承認"
+    },
+    "viaApiKeyOptions": {
+      "approve": "すぐに承認",
+      "wait": "承認を待つ"
+    },
+    "viaApiKeyHints": {
+      "approve": "公開権限のあるキーは、誰の確認もなく送り出します。AI エージェント用キーには適用されません。",
+      "wait": "キーで送られた投稿はすべて、ここで人が承認するまで待ちます。キーで予約や公開ができるのは、承認済みの文章だけです。"
     },
     "approvalSummary": "{mode} · {levels} 段階",
     "languages": {

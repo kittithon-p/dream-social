@@ -262,7 +262,7 @@ func (q *Queries) CreateCampaign(ctx context.Context, arg CreateCampaignParams) 
 const createPost = `-- name: CreatePost :one
 INSERT INTO posts (strict_expiry, workspace_id, brand_id, campaign_id, title, content_kind, expires_at, source, duplicated_from, created_by_type, created_by_user_id, created_by_api_key_id)
 VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12)
-RETURNING id, workspace_id, brand_id, campaign_id, article_id, title, content_kind, status, status_reason, status_changed_at, current_version_id, approved_version_id, expires_at, source, duplicated_from, created_by_type, created_by_user_id, created_by_api_key_id, first_published_at, lock_version, created_at, updated_at, deleted_at, status_reason_code, status_reason_params, strict_expiry
+RETURNING id, workspace_id, brand_id, campaign_id, article_id, title, content_kind, status, status_reason, status_changed_at, current_version_id, approved_version_id, expires_at, source, duplicated_from, created_by_type, created_by_user_id, created_by_api_key_id, first_published_at, lock_version, created_at, updated_at, deleted_at, status_reason_code, status_reason_params, strict_expiry, by_key_rule
 `
 
 type CreatePostParams struct {
@@ -323,6 +323,7 @@ func (q *Queries) CreatePost(ctx context.Context, arg CreatePostParams) (Post, e
 		&i.StatusReasonCode,
 		&i.StatusReasonParams,
 		&i.StrictExpiry,
+		&i.ByKeyRule,
 	)
 	return i, err
 }
@@ -542,7 +543,7 @@ func (q *Queries) GetCampaign(ctx context.Context, arg GetCampaignParams) (Campa
 }
 
 const getPost = `-- name: GetPost :one
-SELECT id, workspace_id, brand_id, campaign_id, article_id, title, content_kind, status, status_reason, status_changed_at, current_version_id, approved_version_id, expires_at, source, duplicated_from, created_by_type, created_by_user_id, created_by_api_key_id, first_published_at, lock_version, created_at, updated_at, deleted_at, status_reason_code, status_reason_params, strict_expiry FROM posts WHERE workspace_id = $1 AND id = $2 AND deleted_at IS NULL
+SELECT id, workspace_id, brand_id, campaign_id, article_id, title, content_kind, status, status_reason, status_changed_at, current_version_id, approved_version_id, expires_at, source, duplicated_from, created_by_type, created_by_user_id, created_by_api_key_id, first_published_at, lock_version, created_at, updated_at, deleted_at, status_reason_code, status_reason_params, strict_expiry, by_key_rule FROM posts WHERE workspace_id = $1 AND id = $2 AND deleted_at IS NULL
 `
 
 type GetPostParams struct {
@@ -580,12 +581,13 @@ func (q *Queries) GetPost(ctx context.Context, arg GetPostParams) (Post, error) 
 		&i.StatusReasonCode,
 		&i.StatusReasonParams,
 		&i.StrictExpiry,
+		&i.ByKeyRule,
 	)
 	return i, err
 }
 
 const getPostByIDForUpdate = `-- name: GetPostByIDForUpdate :one
-SELECT id, workspace_id, brand_id, campaign_id, article_id, title, content_kind, status, status_reason, status_changed_at, current_version_id, approved_version_id, expires_at, source, duplicated_from, created_by_type, created_by_user_id, created_by_api_key_id, first_published_at, lock_version, created_at, updated_at, deleted_at, status_reason_code, status_reason_params, strict_expiry FROM posts WHERE id = $1 FOR UPDATE
+SELECT id, workspace_id, brand_id, campaign_id, article_id, title, content_kind, status, status_reason, status_changed_at, current_version_id, approved_version_id, expires_at, source, duplicated_from, created_by_type, created_by_user_id, created_by_api_key_id, first_published_at, lock_version, created_at, updated_at, deleted_at, status_reason_code, status_reason_params, strict_expiry, by_key_rule FROM posts WHERE id = $1 FOR UPDATE
 `
 
 func (q *Queries) GetPostByIDForUpdate(ctx context.Context, id uuid.UUID) (Post, error) {
@@ -618,12 +620,13 @@ func (q *Queries) GetPostByIDForUpdate(ctx context.Context, id uuid.UUID) (Post,
 		&i.StatusReasonCode,
 		&i.StatusReasonParams,
 		&i.StrictExpiry,
+		&i.ByKeyRule,
 	)
 	return i, err
 }
 
 const getPostForUpdate = `-- name: GetPostForUpdate :one
-SELECT id, workspace_id, brand_id, campaign_id, article_id, title, content_kind, status, status_reason, status_changed_at, current_version_id, approved_version_id, expires_at, source, duplicated_from, created_by_type, created_by_user_id, created_by_api_key_id, first_published_at, lock_version, created_at, updated_at, deleted_at, status_reason_code, status_reason_params, strict_expiry FROM posts WHERE workspace_id = $1 AND id = $2 AND deleted_at IS NULL FOR UPDATE
+SELECT id, workspace_id, brand_id, campaign_id, article_id, title, content_kind, status, status_reason, status_changed_at, current_version_id, approved_version_id, expires_at, source, duplicated_from, created_by_type, created_by_user_id, created_by_api_key_id, first_published_at, lock_version, created_at, updated_at, deleted_at, status_reason_code, status_reason_params, strict_expiry, by_key_rule FROM posts WHERE workspace_id = $1 AND id = $2 AND deleted_at IS NULL FOR UPDATE
 `
 
 type GetPostForUpdateParams struct {
@@ -661,6 +664,7 @@ func (q *Queries) GetPostForUpdate(ctx context.Context, arg GetPostForUpdatePara
 		&i.StatusReasonCode,
 		&i.StatusReasonParams,
 		&i.StrictExpiry,
+		&i.ByKeyRule,
 	)
 	return i, err
 }
@@ -976,7 +980,7 @@ func (q *Queries) ListPostVersions(ctx context.Context, postID uuid.UUID) ([]Pos
 }
 
 const listPosts = `-- name: ListPosts :many
-SELECT id, workspace_id, brand_id, campaign_id, article_id, title, content_kind, status, status_reason, status_changed_at, current_version_id, approved_version_id, expires_at, source, duplicated_from, created_by_type, created_by_user_id, created_by_api_key_id, first_published_at, lock_version, created_at, updated_at, deleted_at, status_reason_code, status_reason_params, strict_expiry FROM posts WHERE workspace_id = $1 AND deleted_at IS NULL
+SELECT id, workspace_id, brand_id, campaign_id, article_id, title, content_kind, status, status_reason, status_changed_at, current_version_id, approved_version_id, expires_at, source, duplicated_from, created_by_type, created_by_user_id, created_by_api_key_id, first_published_at, lock_version, created_at, updated_at, deleted_at, status_reason_code, status_reason_params, strict_expiry, by_key_rule FROM posts WHERE workspace_id = $1 AND deleted_at IS NULL
   AND ($2::uuid[] IS NULL OR brand_id = ANY($2::uuid[]))
   AND ($3::uuid IS NULL OR brand_id = $3::uuid)
   AND ($4::text[] IS NULL OR status = ANY($4::text[]))
@@ -1042,6 +1046,7 @@ func (q *Queries) ListPosts(ctx context.Context, arg ListPostsParams) ([]Post, e
 			&i.StatusReasonCode,
 			&i.StatusReasonParams,
 			&i.StrictExpiry,
+			&i.ByKeyRule,
 		); err != nil {
 			return nil, err
 		}
@@ -1598,7 +1603,7 @@ func (q *Queries) UpdateCampaign(ctx context.Context, arg UpdateCampaignParams) 
 
 const updatePostMeta = `-- name: UpdatePostMeta :one
 UPDATE posts SET title = $1, content_kind = $2, campaign_id = $3, expires_at = $4, lock_version = lock_version + 1
-WHERE id = $5 RETURNING id, workspace_id, brand_id, campaign_id, article_id, title, content_kind, status, status_reason, status_changed_at, current_version_id, approved_version_id, expires_at, source, duplicated_from, created_by_type, created_by_user_id, created_by_api_key_id, first_published_at, lock_version, created_at, updated_at, deleted_at, status_reason_code, status_reason_params, strict_expiry
+WHERE id = $5 RETURNING id, workspace_id, brand_id, campaign_id, article_id, title, content_kind, status, status_reason, status_changed_at, current_version_id, approved_version_id, expires_at, source, duplicated_from, created_by_type, created_by_user_id, created_by_api_key_id, first_published_at, lock_version, created_at, updated_at, deleted_at, status_reason_code, status_reason_params, strict_expiry, by_key_rule
 `
 
 type UpdatePostMetaParams struct {
@@ -1645,6 +1650,7 @@ func (q *Queries) UpdatePostMeta(ctx context.Context, arg UpdatePostMetaParams) 
 		&i.StatusReasonCode,
 		&i.StatusReasonParams,
 		&i.StrictExpiry,
+		&i.ByKeyRule,
 	)
 	return i, err
 }

@@ -1,8 +1,8 @@
 -- Recurring posts.
 
 -- name: CreateSeries :one
-INSERT INTO post_series (workspace_id, brand_id, source_post_id, source_version_id, timezone, rule, created_by, made_by_ai, skips_approval)
-VALUES (@workspace_id, @brand_id, @source_post_id, @source_version_id, @timezone, @rule, @created_by, @made_by_ai, @skips_approval) RETURNING *;
+INSERT INTO post_series (workspace_id, brand_id, source_post_id, source_version_id, timezone, rule, created_by, made_by_ai, skips_approval, by_api_key)
+VALUES (@workspace_id, @brand_id, @source_post_id, @source_version_id, @timezone, @rule, @created_by, @made_by_ai, @skips_approval, @by_api_key) RETURNING *;
 
 -- name: CreateOccurrence :exec
 INSERT INTO post_occurrences (series_id, workspace_id, local_at, due_at) VALUES (@series_id, @workspace_id, @local_at, @due_at)
@@ -64,10 +64,10 @@ UPDATE post_series SET state = @state, pause_reason = @pause_reason WHERE id = @
 -- compare against that person, only that person's own right to publish spares its posts an approval, and a series an AI
 -- touched stays one.
 -- name: SetSeriesSource :exec
-UPDATE post_series SET source_version_id = @source_version_id, created_by = @created_by, skips_approval = @skips_approval, made_by_ai = made_by_ai OR @by_ai::boolean WHERE id = @id;
+UPDATE post_series SET source_version_id = @source_version_id, created_by = @created_by, skips_approval = @skips_approval, made_by_ai = made_by_ai OR @by_ai::boolean, by_api_key = @by_api_key WHERE id = @id;
 
 -- name: SetSeriesOwner :exec
-UPDATE post_series SET created_by = @created_by, skips_approval = @skips_approval, made_by_ai = made_by_ai OR @by_ai::boolean WHERE id = @id;
+UPDATE post_series SET created_by = @created_by, skips_approval = @skips_approval, made_by_ai = made_by_ai OR @by_ai::boolean, by_api_key = by_api_key OR @by_api_key::boolean WHERE id = @id;
 
 -- name: SetOccurrence :exec
 UPDATE post_occurrences SET state = @state, reason_code = @reason_code, post_id = COALESCE(sqlc.narg(post_id), post_id) WHERE id = @id;

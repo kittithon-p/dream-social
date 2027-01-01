@@ -200,7 +200,7 @@ func (s *Service) assess(ctx context.Context, q *store.Queries, post store.Post,
 // open writes the approval request of a version.
 func (s *Service) open(ctx context.Context, q *store.Queries, post store.Post, v store.PostVersion, a assessment, levels int, actor Actor) (store.ApprovalRequest, error) {
 	snap, _ := json.Marshal(map[string]any{"mode": a.policy.Mode, "levels": a.policy.Levels, "require_different_approver": a.policy.RequireDifferentApprover,
-		"allow_ai_self_approval": a.policy.AllowAISelfApproval, "risk_level": a.level, "risk_reasons": a.reasons, "auto_approved": a.auto})
+		"allow_ai_self_approval": a.policy.AllowAISelfApproval, "via_api_key": a.policy.ViaAPIKey, "risk_level": a.level, "risk_reasons": a.reasons, "auto_approved": a.auto})
 	arg := store.CreateApprovalRequestParams{WorkspaceID: post.WorkspaceID, BrandID: post.BrandID, PostID: post.ID, PostVersionID: v.ID, ContentHash: v.ContentHash,
 		PolicySnapshot: snap, RiskLevel: a.level, LevelsRequired: int16(levels), SubmittedByType: actor.Type, SubmittedByUserID: actor.Person, //nolint:gosec // G115: 0-5
 		SubmittedByApiKeyID: actor.APIKeyID}
@@ -209,24 +209,51 @@ func (s *Service) open(ctx context.Context, q *store.Queries, post store.Post, v
 
 // SubmitVersion creates the approval request for the post's current version (the post row must be locked by the
 // caller's transaction). Automatic policies and low-risk content under risk_based approve immediately, except for
-// AI-agent submissions unless the policy allows AI self-approval.
+// AI-agent submissions unless the policy allows AI self-approval. Where the brand waits for a person for what an ordinary
+// API key sends (KeysWaitForAPerson), such a key's submission or edit gets a review in every mode. Elsewhere text an AI
+// wrote is treated like a person's, and a key that may publish has it approved at once when its request names what it
+// submits (ADR-023).
 func (s *Service) SubmitVersion(ctx context.Context, q *store.Queries, post store.Post, v store.PostVersion, c compose.Content, actor Actor, comment string, opts ...SubmitOption) (Result, error) {
 	var so submitOptions
 	for _, o := range opts {
 		o(&so)
 	}
-	if actor.APIKeyID != nil && !actor.IsAI {
-		// An ordinary key that submits or edits the text of an AI is no person who read it (as in MayPublishDirectly).
-		touched, err := q.PostTouchedByAI(ctx, store.PostTouchedByAIParams{WorkspaceID: post.WorkspaceID, PostID: post.ID})
+	atOnce := false
+	byKey := actor.APIKeyID != nil && !actor.IsAI
+	byAI := actor.IsAI && (actor.Type == "api_key" || actor.Type == "mcp_oauth") // an AI agent's key or an MCP client
+	if byKey || byAI {
+		wait, err := KeysWaitForAPerson(ctx, q, post.WorkspaceID, post.BrandID)
 		if err != nil {
 			return Result{}, err
 		}
-		actor.IsAI = touched
+		switch {
+		case wait && byKey:
+			so.forceReview = true
+		case wait:
+			// Submitting what an ordinary key sent does not let an AI release it where the mode would approve it.
+			sent, err := q.PostSentByOrdinaryKey(ctx, store.PostSentByOrdinaryKeyParams{WorkspaceID: post.WorkspaceID, PostID: post.ID})
+			if err != nil {
+				return Result{}, err
+			}
+			so.forceReview = so.forceReview || sent
+		case byKey && actor.Type == "api_key" && so.namesVersion:
+			// Submitting is all a key that may publish would need to do: no review holds what it could publish.
+			touched, err := q.PostTouchedByAI(ctx, store.PostTouchedByAIParams{WorkspaceID: post.WorkspaceID, PostID: post.ID})
+			if err != nil {
+				return Result{}, err
+			}
+			if touched {
+				if atOnce, err = MayPublishDirectly(ctx, q, post); err != nil {
+					return Result{}, err
+				}
+			}
+		}
 	}
 	a, err := s.assess(ctx, q, post, c, actor)
 	if err != nil {
 		return Result{}, err
 	}
+	a.auto = a.auto || atOnce
 	if so.forceReview {
 		a.auto = false
 	}
@@ -537,7 +564,11 @@ func (s *Service) handleSubmit(w http.ResponseWriter, r *http.Request) error {
 		if compose.HasErrors(issues) {
 			return ValidationError(issues)
 		}
-		res, err := s.SubmitVersion(ctx, q, p, v, c, ActorFrom(ctx), req.Comment)
+		var opts []SubmitOption
+		if req.VersionID != nil || req.ContentHash != "" {
+			opts = append(opts, NamesVersion())
+		}
+		res, err := s.SubmitVersion(ctx, q, p, v, c, ActorFrom(ctx), req.Comment, opts...)
 		if err != nil {
 			return err
 		}
@@ -621,6 +652,11 @@ func (s *Service) decision(action string) httpx.HandlerFunc {
 			policy := parsePolicy(req.PolicySnapshot)
 			if actor.IsAI && !policy.AllowAISelfApproval {
 				if err := checkAIDecision(ctx, q, p, actor); err != nil {
+					return err
+				}
+			}
+			if action == actionApprove {
+				if err := checkPersonApproval(ctx, q, p, req, actor); err != nil {
 					return err
 				}
 			}
@@ -717,6 +753,35 @@ func checkAIDecision(ctx context.Context, q *store.Queries, p store.Post, actor 
 }
 
 func itoa(n int) string { return strconv.Itoa(n) }
+
+// checkPersonApproval keeps the approval for a signed-in person where the brand waits for one for what an ordinary API key
+// sends, whatever the request was opened under (ADR-023). Such a key approves nothing there. An AI that may approve still
+// decides neither on what an ordinary key had a hand in nor on text an AI wrote, except that an MCP client may, where
+// checkAIDecision lets it, decide on what MCP clients created and submitted: no API key sent that.
+func checkPersonApproval(ctx context.Context, q *store.Queries, p store.Post, req store.ApprovalRequest, actor Actor) error {
+	if actor.Type == "user" {
+		return nil
+	}
+	if wait, err := KeysWaitForAPerson(ctx, q, p.WorkspaceID, p.BrandID); err != nil || !wait {
+		return err
+	}
+	refused := httpx.Coded(http.StatusForbidden, "person_approval_required", nil)
+	if !actor.IsAI {
+		return refused
+	}
+	if sent, err := q.PostSentByOrdinaryKey(ctx, store.PostSentByOrdinaryKeyParams{WorkspaceID: p.WorkspaceID, PostID: p.ID}); err != nil {
+		return err
+	} else if sent {
+		return refused
+	}
+	if actor.Type == "mcp_oauth" && req.SubmittedByType == "mcp_oauth" && p.CreatedByType != "api_key" {
+		return nil
+	}
+	if touched, err := q.PostTouchedByAI(ctx, store.PostTouchedByAIParams{WorkspaceID: p.WorkspaceID, PostID: p.ID}); err != nil || !touched {
+		return err
+	}
+	return refused
+}
 
 var revocable = []string{"APPROVED", "SCHEDULED", "QUEUED", "PAUSED"}
 

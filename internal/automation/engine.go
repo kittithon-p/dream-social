@@ -550,6 +550,11 @@ func (s *Service) createDraft(ctx context.Context, q *store.Queries, a store.Aut
 	if err != nil {
 		return post, step, err
 	}
+	if a.ByApiKey {
+		if err := q.MarkPostByKeyRule(ctx, store.MarkPostByKeyRuleParams{WorkspaceID: a.WorkspaceID, ID: post.ID}); err != nil {
+			return post, step, err
+		}
+	}
 	if sit.article != nil {
 		if err := integrations.LinkPost(ctx, q, *sit.article, post.ID); err != nil {
 			return post, step, err
@@ -577,6 +582,14 @@ func (s *Service) submit(ctx context.Context, q *store.Queries, a store.Automati
 	// Whoever last wrote the rule counts as the author, so "different approver" policies hold. Text an AI client put
 	// into the rule is AI text too, and always gets a person.
 	aiText, review = aiText || a.AiAuthored, review || a.AiAuthored
+	// Nothing an ordinary API key does releases a post where the brand waits for a person: a rule it wrote asks too (ADR-023).
+	if a.ByApiKey {
+		wait, err := approval.KeysWaitForAPerson(ctx, q, a.WorkspaceID, a.BrandID)
+		if err != nil {
+			return "", err
+		}
+		review = review || wait
+	}
 	editor := a.UpdatedByUserID
 	if editor == nil {
 		editor = a.CreatedByUserID

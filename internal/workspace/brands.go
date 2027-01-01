@@ -51,21 +51,32 @@ type PublishingRules struct {
 // RequireDifferentApprover defaults to false because the primary operator is a solo developer who must be able to
 // approve their own posts; teams can turn it on so a submitter never approves their own work. AI-agent principals
 // can never approve their own submissions unless AllowAISelfApproval is explicitly enabled (master prompt §6.9).
-// With Levels > 1 every level must be approved by a different person.
+// With Levels > 1 every level must be approved by a different person. ViaAPIKey says what happens to a post a program
+// sends with an ordinary API key, one that is not marked as an AI agent (ADR-023).
 type ApprovalPolicy struct {
 	Mode                     string `json:"mode"` // manual | automatic | risk_based
 	Levels                   int    `json:"levels"`
 	RequireDifferentApprover bool   `json:"require_different_approver"`
 	AllowAISelfApproval      bool   `json:"allow_ai_self_approval"`
+	ViaAPIKey                string `json:"via_api_key"` // approve | wait
 }
+
+// The values of ApprovalPolicy.ViaAPIKey.
+const (
+	ViaKeyApprove = "approve" // the key does what its scopes allow, also with text an AI wrote
+	ViaKeyWait    = "wait"    // nothing the key does releases a post: a signed-in person approves it
+)
 
 // DefaultPublishingRules apply to a new brand until it sets its own (master prompt §6.6).
 func DefaultPublishingRules() PublishingRules {
 	return PublishingRules{MinIntervalMinutes: 120, DailyPostLimit: 0, ReelsMinLeadMinutes: 45, DuplicateCheck: true, BlockExpiredContent: true}
 }
 
-// DefaultApprovalPolicy requires one manual approval; AI agents never approve their own work.
-func DefaultApprovalPolicy() ApprovalPolicy { return ApprovalPolicy{Mode: "manual", Levels: 1} }
+// DefaultApprovalPolicy requires one manual approval; AI agents never approve their own work. What an ordinary API key
+// sends is not held.
+func DefaultApprovalPolicy() ApprovalPolicy {
+	return ApprovalPolicy{Mode: "manual", Levels: 1, ViaAPIKey: ViaKeyApprove}
+}
 
 // BrandDTO is the API view of a brand.
 type BrandDTO struct {
@@ -144,7 +155,11 @@ func (req brandRequest) apply(dto *BrandDTO, creating bool) error {
 		dto.PublishingRules = *req.PublishingRules
 	}
 	if req.ApprovalPolicy != nil {
-		dto.ApprovalPolicy = *req.ApprovalPolicy
+		p := *req.ApprovalPolicy
+		if p.ViaAPIKey == "" { // a page or program that does not know the choice keeps what was chosen
+			p.ViaAPIKey = dto.ApprovalPolicy.ViaAPIKey
+		}
+		dto.ApprovalPolicy = p
 	}
 	if creating && dto.Slug == "" {
 		dto.Slug = slug.Make(dto.Name)
@@ -178,6 +193,7 @@ func (req brandRequest) apply(dto *BrandDTO, creating bool) error {
 	v.Check(ap.Mode == "manual" || ap.Mode == "automatic" || ap.Mode == "risk_based", "approval_policy.mode", "must be manual, automatic or risk_based")
 	v.Check(ap.Levels >= 0 && ap.Levels <= 5, "approval_policy.levels", "must be 0-5")
 	v.Check(ap.Mode == "automatic" || ap.Levels >= 1, "approval_policy.levels", "must be at least 1 unless mode is automatic")
+	v.Check(ap.ViaAPIKey == ViaKeyApprove || ap.ViaAPIKey == ViaKeyWait, "approval_policy.via_api_key", "must be approve or wait")
 	return v.Err()
 }
 

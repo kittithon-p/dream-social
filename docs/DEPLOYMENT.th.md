@@ -178,6 +178,7 @@ Container เป็น read-only จึงต้องใช้ S3 หรือ�
 
 1. `git checkout <tag ก่อนหน้า> && docker compose build && docker compose up -d`
 2. ถ้า migration ใหม่ไม่ compatible: `docker compose run --rm api migrate down` (ทีละ 1 version) **หลัง** backup
+3. ถ้าย้อนไปก่อน migration 00051: การบันทึกแบรนด์บนรุ่นเก่าจะทำให้ค่า “รอมาให้อนุมัติ” (โพสต์ที่ส่งด้วย API Key) หายไป และการรัน Down ของ 00051 จะลืมว่าชุดโพสต์ซ้ำ กฎอัตโนมัติ และโพสต์ของกฎไหนที่ Key สร้าง สิ่งเหล่านั้นจึงอาจออกได้โดยไม่ต้องอนุมัติหลังอัปเดตอีกครั้ง ให้ตรวจการตั้งค่าของทุกแบรนด์ ชุดโพสต์ซ้ำ และกฎอัตโนมัติที่ Key สร้าง
 
 ## Backup & Restore
 

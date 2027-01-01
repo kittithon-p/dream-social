@@ -292,7 +292,7 @@ func (s *Service) handleCreate(w http.ResponseWriter, r *http.Request) error {
 			CreatedByType: creator, CreatedByUserID: &uid}); err != nil {
 			return err
 		}
-		if out, err = q.AutoSetAuthor(ctx, store.AutoSetAuthorParams{UserID: &uid, AiAuthored: approval.ActorFrom(ctx).IsAI, ID: out.ID}); err != nil {
+		if out, err = q.AutoSetAuthor(ctx, store.AutoSetAuthorParams{UserID: &uid, AiAuthored: approval.ActorFrom(ctx).IsAI, ByApiKey: approval.ByOrdinaryKey(identity.PrincipalFrom(ctx)), ID: out.ID}); err != nil {
 			return err
 		}
 		if secret, err = s.ensureSecret(ctx, q, &out); err != nil {
@@ -335,7 +335,7 @@ func (s *Service) handleReplace(w http.ResponseWriter, r *http.Request) error {
 			return err
 		}
 		uid := identity.PrincipalFrom(ctx).UserID
-		if out, err = q.AutoSetAuthor(ctx, store.AutoSetAuthorParams{UserID: &uid, AiAuthored: approval.ActorFrom(ctx).IsAI, ID: out.ID}); err != nil {
+		if out, err = q.AutoSetAuthor(ctx, store.AutoSetAuthorParams{UserID: &uid, AiAuthored: approval.ActorFrom(ctx).IsAI, ByApiKey: approval.ByOrdinaryKey(identity.PrincipalFrom(ctx)), ID: out.ID}); err != nil {
 			return err
 		}
 		if secret, err = s.ensureSecret(ctx, q, &out); err != nil {
