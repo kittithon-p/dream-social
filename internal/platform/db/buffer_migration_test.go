@@ -9,7 +9,7 @@ import (
 	"github.com/kittithon-p/dream-social/internal/testutil/testdb"
 )
 
-// Going back over 00050 with accounts connected through Buffer must leave nothing an old version would send, and going
+// Going back over 00052 with accounts connected through Buffer must leave nothing an old version would send, and going
 // up again must bring them back as they were.
 func TestBufferChannelDownKeepsRows(t *testing.T) {
 	pool := testdb.New(t)
@@ -58,13 +58,13 @@ func TestBufferChannelDownKeepsRows(t *testing.T) {
 		return out
 	}
 	for range 2 { // twice: Up must take back exactly what Down wrote
-		if v, err := db.MigrateDown(ctx, pool); err != nil || v != 49 && v != 48 {
+		if v, err := db.MigrateDown(ctx, pool); err != nil || v != 51 {
 			t.Fatalf("down: v=%d err=%v", v, err)
 		}
 		down := rows()
 		want := []string{
-			`gone mock app_password true {"migration00050.buffer_ig": true}`,
-			`kept mock app_password true {"migration00050.removed": true, "migration00050.buffer_ig": true}`,
+			`gone mock app_password true {"migration00052.buffer_ig": true}`,
+			`kept mock app_password true {"migration00052.removed": true, "migration00052.buffer_ig": true}`,
 		}
 		if len(down) != 2 || down[0] != want[0] || down[1] != want[1] {
 			t.Fatalf("after down: %q", down)

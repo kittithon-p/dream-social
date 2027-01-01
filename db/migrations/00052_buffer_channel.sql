@@ -12,9 +12,9 @@ ALTER TABLE social_credentials ADD CONSTRAINT social_credentials_auth_type_check
 ALTER TABLE social_accounts ADD COLUMN network_account_id text;
 -- Back again after a Down: see there.
 UPDATE social_accounts SET provider = 'buffer_ig',
-    deleted_at = CASE WHEN capability_flags ? 'migration00050.removed' THEN NULL ELSE deleted_at END,
-    capability_flags = capability_flags - 'migration00050.buffer_ig' - 'migration00050.removed'
-  WHERE provider = 'mock' AND capability_flags ? 'migration00050.buffer_ig';
+    deleted_at = CASE WHEN capability_flags ? 'migration00052.removed' THEN NULL ELSE deleted_at END,
+    capability_flags = capability_flags - 'migration00052.buffer_ig' - 'migration00052.removed'
+  WHERE provider = 'mock' AND capability_flags ? 'migration00052.buffer_ig';
 UPDATE social_credentials c SET auth_type = 'api_key' FROM social_accounts a
   WHERE a.id = c.social_account_id AND a.provider = 'buffer_ig' AND c.auth_type = 'app_password';
 
@@ -23,8 +23,8 @@ UPDATE social_credentials c SET auth_type = 'api_key' FROM social_accounts a
 -- removed account, and never to Instagram directly, whose ids and tokens are other ones. The flags tell them apart for
 -- the next Up, which also brings back those that were not removed before.
 UPDATE social_accounts SET
-    capability_flags = capability_flags || jsonb_build_object('migration00050.buffer_ig', true)
-      || CASE WHEN deleted_at IS NULL THEN jsonb_build_object('migration00050.removed', true) ELSE '{}'::jsonb END,
+    capability_flags = capability_flags || jsonb_build_object('migration00052.buffer_ig', true)
+      || CASE WHEN deleted_at IS NULL THEN jsonb_build_object('migration00052.removed', true) ELSE '{}'::jsonb END,
     provider = 'mock', deleted_at = COALESCE(deleted_at, now())
   WHERE provider = 'buffer_ig';
 UPDATE social_credentials SET auth_type = 'app_password' WHERE auth_type = 'api_key';

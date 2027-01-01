@@ -1061,7 +1061,7 @@ CREATE TABLE system_settings (
 
 ### 5.1 `social_accounts` ⏳ Phase 2 (`00003_social_accounts`)
 
-migration `00050_buffer_channel` เพิ่ม provider `buffer_ig` (Instagram ผ่าน Buffer, ADR-024), `auth_type = api_key` และคอลัมน์ `network_account_id`; ตอน Down แถว `buffer_ig` กลายเป็น `mock` ที่ถูก soft-delete และติดป้ายใน `capability_flags` เพื่อให้ Up คืนค่า (รุ่นเก่าจึงไม่เห็นและไม่เผยแพร่)
+migration `00052_buffer_channel` เพิ่ม provider `buffer_ig` (Instagram ผ่าน Buffer, ADR-024), `auth_type = api_key` และคอลัมน์ `network_account_id`; ตอน Down แถว `buffer_ig` กลายเป็น `mock` ที่ถูก soft-delete และติดป้ายใน `capability_flags` เพื่อให้ Up คืนค่า (รุ่นเก่าจึงไม่เห็นและไม่เผยแพร่)
 
 บัญชีโซเชียลที่เชื่อมต่อ หนึ่งบัญชีเป็นของ **แบรนด์เดียว** (unique ต่อ workspace + provider + external id) จึงเอาบัญชีเดียวไปผูกสองแบรนด์ไม่ได้ `publish_mode = validate_only` เป็นค่าเริ่มต้น (ARCHITECTURE ADR-016) provider `mock` ใช้ได้เฉพาะนอก production (บังคับในโค้ด เพราะ CHECK มองไม่เห็น environment)
 
@@ -1071,9 +1071,9 @@ CREATE TABLE social_accounts (
   workspace_id        uuid NOT NULL,
   brand_id            uuid NOT NULL,
   provider            text NOT NULL CHECK (provider IN ('facebook_page', 'instagram', 'threads', 'x', 'tiktok', 'youtube', 'linkedin',
-                                                       'pinterest', 'line_oa', 'google_business', 'bluesky', 'mastodon', 'mock', 'buffer_ig')), -- buffer_ig: 00050
+                                                       'pinterest', 'line_oa', 'google_business', 'bluesky', 'mastodon', 'mock', 'buffer_ig')), -- buffer_ig: 00052
   external_account_id text NOT NULL,                 -- page id, ig user id, channel id, DID, acct@instance ...
-  network_account_id  text,                          -- 00050: id of the account on the social network when the channel goes through another service (Buffer serviceId)
+  network_account_id  text,                          -- 00052: id of the account on the social network when the channel goes through another service (Buffer serviceId)
   instance_url        text CHECK (instance_url IS NULL OR instance_url ~ '^https://'), -- Mastodon instance / Bluesky PDS
   display_name        text NOT NULL CHECK (char_length(display_name) BETWEEN 1 AND 200),
   username            text,
@@ -1107,7 +1107,7 @@ CREATE TABLE social_credentials (
   id                 uuid PRIMARY KEY DEFAULT uuidv7(),
   workspace_id       uuid NOT NULL,
   social_account_id  uuid NOT NULL UNIQUE,
-  auth_type          text NOT NULL CHECK (auth_type IN ('oauth2', 'oauth2_dpop', 'channel_token', 'app_password', 'mock', 'api_key')), -- api_key: 00050
+  auth_type          text NOT NULL CHECK (auth_type IN ('oauth2', 'oauth2_dpop', 'channel_token', 'app_password', 'mock', 'api_key')), -- api_key: 00052
   access_token_enc   text,
   refresh_token_enc  text,
   extra_enc          text,                  -- page token, DPoP private key, LINE channel secret, Mastodon client secret
