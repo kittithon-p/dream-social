@@ -933,7 +933,7 @@ func (s *Service) handleList(w http.ResponseWriter, r *http.Request) error {
 	}
 	if q := strings.TrimSpace(qs.Get("q")); q != "" {
 		v.Check(utf8.RuneCountInString(q) <= 100, "q", "max 100 characters")
-		q = strings.NewReplacer("%", "\\%", "_", "\\_").Replace(q)
+		q = strings.NewReplacer(`\`, `\\`, "%", `\%`, "_", `\_`).Replace(q)
 		arg.Search = &q
 	}
 	if err := v.Err(); err != nil {

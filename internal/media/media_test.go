@@ -10,6 +10,7 @@ import (
 	"io"
 	"log/slog"
 	"net/http"
+	"net/url"
 	"os/exec"
 	"strings"
 	"testing"
@@ -231,6 +232,12 @@ func TestMediaUploadProcessDuplicateAndQuarantine(t *testing.T) {
 	}
 	if l := list("?brand_id=" + o.BrandA.String() + "&q=copy"); len(l) != 1 || l[0].OriginalName != "copy.png" {
 		t.Fatalf("search = %+v", l)
+	}
+	// A backslash in the query is an ordinary character, not the escape of the pattern. A file name has none (the upload
+	// keeps the base name only), a description may.
+	o.C.Do("PATCH", apitest.WS(o.WS, "/media/"+a.ID.String()), map[string]any{"alt_text": `C:\new`}).Expect(200)
+	if l := list("?brand_id=" + o.BrandA.String() + "&q=" + url.QueryEscape(`C:\new`)); len(l) != 1 || l[0].ID != a.ID {
+		t.Fatalf("search with a backslash = %+v", l)
 	}
 	if l := list("?tag=tcas&kind=image&brand_id=" + o.BrandB.String()); len(l) != 1 {
 		t.Fatalf("tag filter = %d", len(l))
