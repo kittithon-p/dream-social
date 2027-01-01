@@ -244,7 +244,8 @@ function ComposerForm({ initialDetail, onCreated }: { initialDetail: PostDetail 
   // "Checked" stays on the line up to 1.3s after the text changed: the 900ms before it is sent, during which the line
   // said so already, and the time of a quick answer. Nothing is released by that line: sending, planning and publishing
   // ask the server about the saved version. A first check says "checking" at once, there is nothing it could keep.
-  const checkingLong = useSlow(unchecked, 1300)
+  // Once "checking" is said it stays until the text on the page has been checked.
+  const checkingLong = useSlow(unchecked, checked === undefined ? 0 : 1300)
   const checking = checkingLong || (unchecked && checked === undefined)
   const checkLine = view.accountIds.length === 0 ? null : checking ? 'checking' : checked && !previewFailed ? 'checked' : null
   const linkPreview = useLinkPreview(view.linkUrl)
