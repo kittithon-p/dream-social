@@ -1752,7 +1752,7 @@
       "removeBody": "O acesso é perdido imediatamente. Você pode convidar de novo depois. Os convites que essa pessoa enviou e ainda estão pendentes também são cancelados.",
       "removed": "{name} foi removido",
       "updated": "Membro atualizado",
-      "suspendedToast": "{name}: acesso suspenso",
+      "suspendedToast": "{name}: acesso suspenso. Os convites que essa pessoa enviou e ainda estão pendentes também são cancelados.",
       "activatedToast": "{name}: acesso reativado",
       "twoFactorOn": "Ativada",
       "twoFactorOff": "Desativada"

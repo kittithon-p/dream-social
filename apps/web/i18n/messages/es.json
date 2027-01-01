@@ -1752,7 +1752,7 @@
       "removeBody": "Pierde el acceso de inmediato. Puedes volver a invitarle más tarde. Las invitaciones que envió y siguen pendientes también se cancelan.",
       "removed": "Se ha quitado a {name}",
       "updated": "Miembro actualizado",
-      "suspendedToast": "{name}: acceso suspendido",
+      "suspendedToast": "{name}: acceso suspendido. Las invitaciones que envió y siguen pendientes también se cancelan.",
       "activatedToast": "{name}: acceso reactivado",
       "twoFactorOn": "Activada",
       "twoFactorOff": "Desactivada"

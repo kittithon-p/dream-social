@@ -1752,7 +1752,7 @@
       "removeBody": "They lose access to this workspace immediately. You can invite them again later. The open invitations they sent are cancelled too.",
       "removed": "{name} removed",
       "updated": "Member updated",
-      "suspendedToast": "{name} suspended",
+      "suspendedToast": "{name} suspended. The open invitations they sent are cancelled too.",
       "activatedToast": "{name} reactivated",
       "twoFactorOn": "On",
       "twoFactorOff": "Off"

@@ -1752,7 +1752,7 @@
       "removeBody": "Người này mất quyền truy cập ngay. Có thể mời lại sau. Các lời mời người này đã gửi mà chưa được chấp nhận cũng bị hủy.",
       "removed": "Đã xóa {name}",
       "updated": "Đã cập nhật thành viên",
-      "suspendedToast": "Đã đình chỉ {name}",
+      "suspendedToast": "Đã đình chỉ {name}. Các lời mời người này đã gửi mà chưa được chấp nhận cũng bị hủy.",
       "activatedToast": "Đã kích hoạt lại {name}",
       "twoFactorOn": "Bật",
       "twoFactorOff": "Tắt"

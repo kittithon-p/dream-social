@@ -1752,7 +1752,7 @@
       "removeBody": "Der Zugriff endet sofort. Sie können die Person später erneut einladen. Auch die noch offenen Einladungen dieser Person werden zurückgezogen.",
       "removed": "{name} entfernt",
       "updated": "Mitglied aktualisiert",
-      "suspendedToast": "{name} gesperrt",
+      "suspendedToast": "{name} gesperrt. Auch die noch offenen Einladungen dieser Person werden zurückgezogen.",
       "activatedToast": "{name} reaktiviert",
       "twoFactorOn": "Ein",
       "twoFactorOff": "Aus"

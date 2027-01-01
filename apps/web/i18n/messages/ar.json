@@ -1752,7 +1752,7 @@
       "removeBody": "يفقد الوصول إلى مساحة العمل فورًا. يمكنك دعوته لاحقًا. تُلغى أيضًا الدعوات المفتوحة التي أرسلها.",
       "removed": "أُزيل {name}",
       "updated": "حُدّث العضو",
-      "suspendedToast": "أُوقف {name}",
+      "suspendedToast": "أُوقف {name}. تُلغى أيضًا الدعوات المفتوحة التي أرسلها.",
       "activatedToast": "أُعيد تفعيل {name}",
       "twoFactorOn": "مفعّل",
       "twoFactorOff": "معطّل"

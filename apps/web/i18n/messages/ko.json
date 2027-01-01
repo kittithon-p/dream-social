@@ -1752,7 +1752,7 @@
       "removeBody": "이 워크스페이스에 대한 접근 권한이 즉시 사라집니다. 나중에 다시 초대할 수 있습니다. 이 사람이 보낸 초대 중 아직 수락되지 않은 초대도 취소됩니다.",
       "removed": "{name}님을 내보냈습니다",
       "updated": "구성원 정보를 수정했습니다",
-      "suspendedToast": "{name}님을 정지했습니다",
+      "suspendedToast": "{name}님을 정지했습니다. 이 사람이 보낸 초대 중 아직 수락되지 않은 초대도 취소됩니다.",
       "activatedToast": "{name}님의 정지를 해제했습니다",
       "twoFactorOn": "켜짐",
       "twoFactorOff": "꺼짐"

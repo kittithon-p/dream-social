@@ -1752,7 +1752,7 @@
       "removeBody": "对方会立即失去此工作区的访问权限。以后可以再次邀请。对方发出且尚未被接受的邀请也会一并取消。",
       "removed": "已移除 {name}",
       "updated": "成员已更新",
-      "suspendedToast": "已停权 {name}",
+      "suspendedToast": "已停权 {name}。对方发出且尚未被接受的邀请也已一并取消。",
       "activatedToast": "已恢复启用 {name}",
       "twoFactorOn": "开",
       "twoFactorOff": "关"

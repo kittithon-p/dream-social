@@ -1752,7 +1752,7 @@
       "removeBody": "Aksesnya ke ruang kerja ini langsung hilang. Anda bisa mengundangnya lagi nanti. Undangan yang ia kirim dan belum diterima juga dibatalkan.",
       "removed": "{name} dikeluarkan",
       "updated": "Anggota diperbarui",
-      "suspendedToast": "{name} ditangguhkan",
+      "suspendedToast": "{name} ditangguhkan. Undangan yang ia kirim dan belum diterima juga dibatalkan.",
       "activatedToast": "{name} diaktifkan lagi",
       "twoFactorOn": "Aktif",
       "twoFactorOff": "Mati"
