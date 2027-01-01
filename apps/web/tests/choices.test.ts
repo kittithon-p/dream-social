@@ -12,6 +12,7 @@ describe('the choices kept in cookies', () => {
   it('reads back the workspace, the brand and the width of the menu', () => {
     expect(parseChoices(jar({ ds_workspace: encodeWorkspaceChoice('w1', 'b1'), ds_sidebar: '1' }))).toEqual({ workspaceId: 'w1', brandId: 'b1', sidebarCollapsed: true })
     expect(parseChoices(jar({}))).toEqual({ workspaceId: null, brandId: ALL_BRANDS, sidebarCollapsed: false })
+    expect(parseChoices(jar({ ds_workspace: encodeWorkspaceChoice(null, 'b1') }))).toMatchObject({ workspaceId: null, brandId: 'b1' })
   })
 
   it('takes nothing from a value that is not an id', () => {

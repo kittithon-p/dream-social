@@ -23,8 +23,10 @@ export interface WorkspaceState extends Chosen {
   reset: () => void
 }
 
-function keep({ workspaceId, brandId }: Chosen): void {
-  if (workspaceId) writeCookie(WORKSPACE_COOKIE, encodeWorkspaceChoice(workspaceId, brandId))
+const isChoice = ({ workspaceId, brandId }: Chosen) => workspaceId !== null || brandId !== ALL_BRANDS
+
+function keep(chosen: Chosen): void {
+  if (isChoice(chosen)) writeCookie(WORKSPACE_COOKIE, encodeWorkspaceChoice(chosen.workspaceId, chosen.brandId))
   else removeCookie(WORKSPACE_COOKIE)
 }
 
@@ -32,8 +34,8 @@ function initial(): Chosen {
   if (typeof window === 'undefined') return { workspaceId: null, brandId: ALL_BRANDS }
   const cookie = readCookie(WORKSPACE_COOKIE)
   const old = takeOverStored<Chosen>('dream-social:workspace')
-  if (cookie !== undefined || !old?.workspaceId) return parseWorkspaceChoice(cookie)
-  const taken = parseWorkspaceChoice(encodeWorkspaceChoice(old.workspaceId, old.brandId ?? ALL_BRANDS))
+  if (cookie !== undefined || !old) return parseWorkspaceChoice(cookie)
+  const taken = parseWorkspaceChoice(encodeWorkspaceChoice(old.workspaceId ?? null, old.brandId ?? ALL_BRANDS))
   keep(taken)
   return taken
 }
@@ -67,4 +69,9 @@ export function askAsShown(): void {
 }
 
 // The tab in front decides what the server draws next; each tab keeps its own choice while it is open.
-if (typeof window !== 'undefined') window.addEventListener('focus', () => useWorkspaceStore.getState().workspaceId && keep(useWorkspaceStore.getState()))
+if (typeof window !== 'undefined') {
+  window.addEventListener('focus', () => {
+    const chosen = useWorkspaceStore.getState()
+    if (isChoice(chosen)) keep(chosen)
+  })
+}

@@ -21,14 +21,15 @@ export const NO_CHOICES: Choices = { workspaceId: null, brandId: ALL_BRANDS, sid
 // A cookie is whatever the browser sends: anything that is not shaped like an id is ignored.
 const id = z.string().regex(/^[A-Za-z0-9_-]{1,64}$/)
 
-export function encodeWorkspaceChoice(workspaceId: string, brandId: BrandSelection): string {
-  return `${workspaceId}:${brandId}`
+/** Without a workspace the brand stands alone: somebody who never chose a workspace is in the first one. */
+export function encodeWorkspaceChoice(workspaceId: string | null, brandId: BrandSelection): string {
+  return `${workspaceId ?? ''}:${brandId}`
 }
 
 export function parseWorkspaceChoice(value: string | undefined): Pick<Choices, 'workspaceId' | 'brandId'> {
   const [workspaceId, brandId] = (value ?? '').split(':')
-  if (!workspaceId || !id.safeParse(workspaceId).success) return { workspaceId: null, brandId: ALL_BRANDS }
-  return { workspaceId, brandId: id.safeParse(brandId).data ?? ALL_BRANDS }
+  if (workspaceId && !id.safeParse(workspaceId).success) return { workspaceId: null, brandId: ALL_BRANDS }
+  return { workspaceId: workspaceId || null, brandId: id.safeParse(brandId).data ?? ALL_BRANDS }
 }
 
 export function parseChoices(read: (name: string) => string | undefined): Choices {
