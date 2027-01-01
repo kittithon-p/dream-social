@@ -1,3 +1,5 @@
+import { z } from 'zod'
+
 /**
  * What the person chose and expects to find again when a page opens: the workspace, the brand filter and the width of the
  * menu. They are cookies so that the server draws the page with them; nothing here is secret or trusted.
@@ -16,7 +18,8 @@ export interface Choices {
 
 export const NO_CHOICES: Choices = { workspaceId: null, brandId: ALL_BRANDS, sidebarCollapsed: false }
 
-const ID = /^[A-Za-z0-9_-]{1,64}$/
+// A cookie is whatever the browser sends: anything that is not shaped like an id is ignored.
+const id = z.string().regex(/^[A-Za-z0-9_-]{1,64}$/)
 
 export function encodeWorkspaceChoice(workspaceId: string, brandId: BrandSelection): string {
   return `${workspaceId}:${brandId}`
@@ -24,8 +27,8 @@ export function encodeWorkspaceChoice(workspaceId: string, brandId: BrandSelecti
 
 export function parseWorkspaceChoice(value: string | undefined): Pick<Choices, 'workspaceId' | 'brandId'> {
   const [workspaceId, brandId] = (value ?? '').split(':')
-  if (!workspaceId || !ID.test(workspaceId)) return { workspaceId: null, brandId: ALL_BRANDS }
-  return { workspaceId, brandId: brandId && ID.test(brandId) ? brandId : ALL_BRANDS }
+  if (!workspaceId || !id.safeParse(workspaceId).success) return { workspaceId: null, brandId: ALL_BRANDS }
+  return { workspaceId, brandId: id.safeParse(brandId).data ?? ALL_BRANDS }
 }
 
 export function parseChoices(read: (name: string) => string | undefined): Choices {
