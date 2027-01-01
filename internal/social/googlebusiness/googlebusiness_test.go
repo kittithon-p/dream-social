@@ -58,7 +58,9 @@ func TestImagePostPollsUntilLive(t *testing.T) {
 	pt.Equal(t, "url", res.URL, "https://search.example/p9")
 	body := s.Last("POST", posts).JSON(t)
 	pt.Equal(t, "topic", body["topicType"].(string), "STANDARD")
-	pt.Equal(t, "lang", body["languageCode"].(string), "th")
+	if lang, ok := body["languageCode"]; ok {
+		t.Errorf("no language was chosen, but the post says %v", lang)
+	}
 	pt.Equal(t, "cta", body["callToAction"].(map[string]any)["actionType"].(string), "LEARN_MORE")
 	pt.Equal(t, "image", body["media"].([]any)[0].(map[string]any)["sourceUrl"].(string), "https://cdn.example/a.jpg")
 }

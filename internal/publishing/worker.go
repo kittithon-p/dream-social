@@ -584,6 +584,10 @@ func (e *Engine) buildRequest(ctx context.Context, r *run) error {
 	if len(r.target.Options) > 0 {
 		_ = json.Unmarshal(r.target.Options, &opts)
 	}
+	// A Business Profile post is labelled with a language: without a choice it is the brand's content language.
+	if code, _ := opts["language_code"].(string); r.target.Provider == social.GoogleBusiness && code == "" && r.brand.DefaultLanguage != "" {
+		opts["language_code"] = r.brand.DefaultLanguage
+	}
 	// The same rendering as the preview somebody read before this version was released.
 	c := compose.Content{Caption: v.Caption, FirstComment: v.FirstComment, Hashtags: v.Hashtags}
 	if v.LinkUrl != nil {

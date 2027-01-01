@@ -200,11 +200,11 @@ func (p *Provider) newCall(cred social.Credential, req social.PublishRequest) *c
 }
 
 func (c *call) body() (map[string]any, error) {
-	lang := adapterkit.OptString(c.req.Options, "language_code")
-	if lang == "" {
-		lang = "th"
+	body := map[string]any{"summary": c.req.Caption, "topicType": "STANDARD"}
+	// No guess at a language: the engine fills in the brand's when nothing was chosen.
+	if lang := adapterkit.OptString(c.req.Options, "language_code"); lang != "" {
+		body["languageCode"] = lang
 	}
-	body := map[string]any{"languageCode": lang, "summary": c.req.Caption, "topicType": "STANDARD"}
 	cta := strings.ToUpper(adapterkit.OptString(c.req.Options, "cta_type"))
 	link := adapterkit.OptString(c.req.Options, "cta_url")
 	if link == "" {
