@@ -29,6 +29,8 @@ import { storePrefill } from '@/lib/pages/prefill'
 
 import { TemplatesPanel } from '@/components/templates/templates-panel'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { campaignsQuery, templatesQuery } from '@/lib/api/queries'
+import { onReach } from '@/lib/reach'
 
 import { CampaignForm } from './campaign-form'
 
@@ -40,11 +42,17 @@ export function CampaignsView() {
 
 function CampaignsAndTemplates() {
   const { dict } = useI18n()
+  const { workspaceId, selectedBrand } = useApp()
+  const queryClient = useQueryClient()
   return (
     <Tabs defaultValue="campaigns">
       <TabsList>
-        <TabsTrigger value="campaigns">{dict.campaigns.title}</TabsTrigger>
-        <TabsTrigger value="templates">{dict.templates.title}</TabsTrigger>
+        <TabsTrigger value="campaigns" {...onReach(() => queryClient.prefetchQuery(campaignsQuery(workspaceId, selectedBrand?.id)))}>
+          {dict.campaigns.title}
+        </TabsTrigger>
+        <TabsTrigger value="templates" {...onReach(() => queryClient.prefetchQuery(templatesQuery(workspaceId, selectedBrand?.id)))}>
+          {dict.templates.title}
+        </TabsTrigger>
       </TabsList>
       <TabsContent value="campaigns" className="pt-4">
         <Campaigns />

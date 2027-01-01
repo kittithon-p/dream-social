@@ -1,5 +1,6 @@
 'use client'
 
+import { useQueryClient } from '@tanstack/react-query'
 import { useRouter, useSearchParams } from 'next/navigation'
 
 import { useApp } from '@/components/app/app-context'
@@ -10,7 +11,10 @@ import { PageHeader } from '@/components/common/page-header'
 import { PasswordsOffScreen } from '@/components/common/password-input'
 import { useI18n } from '@/components/providers/i18n-provider'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { plansApi } from '@/lib/api/plans'
+import { billingQuery, grantsQuery, preferencesQuery, sessionsQuery, setupStatusQuery } from '@/lib/api/queries'
 import { useKeptTabs } from '@/lib/hooks/use-kept-tabs'
+import { onReach } from '@/lib/reach'
 
 import { NotificationsTab } from './notifications-tab'
 import { ProfileTab } from './profile-tab'
@@ -25,7 +29,8 @@ export function SettingsView() {
   const { dict } = useI18n()
   const router = useRouter()
   const requested = useSearchParams().get('tab')
-  const { user, workspaceQuery } = useApp()
+  const { user, workspaceId, workspaceQuery, can } = useApp()
+  const queryClient = useQueryClient()
   // Plans show only where the server has them switched on (it answers 404 otherwise).
   const plans = usePlan().data?.enabled === true
   const operator = useOperatorPlans(user.is_super_admin && workspaceQuery.data?.plans_enabled === true).data !== undefined
@@ -36,13 +41,22 @@ export function SettingsView() {
   const kept = (item: SettingsTab) => ({ ...keptTab(item), className: 'mt-6 data-[state=inactive]:hidden' })
   const label = (item: SettingsTab) => (item === 'notifications' ? dict.notifications.title : item === 'setup' ? dict.setupPage.tab : item === 'plan' ? dict.planPage.tab : item === 'operator' ? dict.planPage.operator.tab : dict.settings.tabs[item])
 
+  // What each tab asks for when it opens; the profile and the workspace are there with the page.
+  const ahead: Partial<Record<SettingsTab, () => unknown>> = {
+    security: () => [queryClient.prefetchQuery(sessionsQuery()), queryClient.prefetchQuery(grantsQuery())],
+    notifications: () => queryClient.prefetchQuery(preferencesQuery(workspaceId)),
+    plan: () => (can('billing.manage') ? queryClient.prefetchQuery(billingQuery(workspaceId)) : undefined),
+    setup: () => queryClient.prefetchQuery(setupStatusQuery()),
+    operator: () => queryClient.prefetchQuery({ queryKey: ['operator', 'workspaces', ''], queryFn: () => plansApi.workspaces('') }),
+  }
+
   return (
     <div className="space-y-6">
       <PageHeader title={dict.settings.title} description={dict.settings.subtitle} />
       <Tabs value={tab} onValueChange={(next) => router.replace(`/settings?tab=${next}`, { scroll: false })}>
         <TabsList className="max-w-full overflow-x-auto">
           {tabs.map((item) => (
-            <TabsTrigger key={item} value={item} className="px-3">
+            <TabsTrigger key={item} value={item} className="px-3" {...onReach(() => ahead[item]?.())}>
               {label(item)}
             </TabsTrigger>
           ))}

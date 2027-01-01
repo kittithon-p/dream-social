@@ -22,9 +22,10 @@ import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } f
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { automationApi, type Automation } from '@/lib/api/automation'
 import { unreadable } from '@/lib/api/query-state'
-import { automationsQuery } from '@/lib/api/queries'
+import { automationsQuery, automationWebhooksQuery } from '@/lib/api/queries'
 import { errorMessage } from '@/lib/errors'
 import { useKeptTabs } from '@/lib/hooks/use-kept-tabs'
+import { onReach } from '@/lib/reach'
 
 import { RuleForm } from './rule-form'
 import { DryRunDialog, RunsDialog } from './run-dialogs'
@@ -34,7 +35,8 @@ import { WebhooksPanel } from './webhooks-panel'
 export function AutomationView() {
   const { dict } = useI18n()
   const copy = dict.automationPage
-  const { can } = useApp()
+  const { workspaceId, can } = useApp()
+  const queryClient = useQueryClient()
   const [tab, setTab] = useState<'rules' | 'webhooks'>(useSearchParams().get('tab') === 'webhooks' ? 'webhooks' : 'rules')
   const kept = useKeptTabs(tab)
   if (!can('automation.read')) return <ForbiddenState permission="automation.read" />
@@ -45,8 +47,12 @@ export function AutomationView() {
       {can('automation.manage') ? (
         <Tabs value={tab} onValueChange={(next) => setTab(next === 'webhooks' ? 'webhooks' : 'rules')}>
           <TabsList>
-            <TabsTrigger value="rules">{copy.tabs.rules}</TabsTrigger>
-            <TabsTrigger value="webhooks">{copy.tabs.webhooks}</TabsTrigger>
+            <TabsTrigger value="rules" {...onReach(() => queryClient.prefetchQuery(automationsQuery(workspaceId)))}>
+              {copy.tabs.rules}
+            </TabsTrigger>
+            <TabsTrigger value="webhooks" {...onReach(() => queryClient.prefetchQuery(automationWebhooksQuery(workspaceId)))}>
+              {copy.tabs.webhooks}
+            </TabsTrigger>
           </TabsList>
           <TabsContent value="rules" className="pt-4">
             <Rules />

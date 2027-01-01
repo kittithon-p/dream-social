@@ -1,5 +1,6 @@
 'use client'
 
+import { useQueryClient } from '@tanstack/react-query'
 import { CalendarX as CalendarXIcon, Download } from 'lucide-react'
 import { useId, useState } from 'react'
 
@@ -14,10 +15,11 @@ import { NativeSelect, NativeSelectOption } from '@/components/ui/native-select'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
 import { analyticsApi, type AnalyticsFilter } from '@/lib/api/analytics'
 import { useCapabilities } from '@/lib/api/content-hooks'
+import { onReach } from '@/lib/reach'
 import { providerLabel } from '@/lib/composer/capabilities'
 import { lastDays } from '@/lib/pages/analytics'
 
-import { AccountsPanel, BestTimesPanel, ComparePanel, OverviewPanel, TopPostsPanel, UsagePanel } from './panels'
+import { AccountsPanel, BestTimesPanel, ComparePanel, OverviewPanel, prefetchReport, TopPostsPanel, UsagePanel } from './panels'
 
 const TABS = ['overview', 'topPosts', 'bestTimes', 'compare', 'accounts', 'usage'] as const
 
@@ -38,6 +40,7 @@ function Reports() {
   const copy = dict.analyticsPage
   const id = useId()
   const { workspaceId, selectedBrand } = useApp()
+  const queryClient = useQueryClient()
   const timeZone = useViewerTimeZone()
   const [range, setRange] = useState(() => lastDays(new Date(), timeZone))
   const [provider, setProvider] = useState('')
@@ -92,7 +95,7 @@ function Reports() {
         <Tabs defaultValue="overview">
           <TabsList>
             {TABS.map((tab) => (
-              <TabsTrigger key={tab} value={tab} className="px-3">
+              <TabsTrigger key={tab} value={tab} className="px-3" {...onReach(() => prefetchReport(queryClient, workspaceId, tab, filter))}>
                 {copy.tabs[tab]}
               </TabsTrigger>
             ))}

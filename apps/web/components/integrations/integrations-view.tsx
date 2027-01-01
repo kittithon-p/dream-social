@@ -1,11 +1,15 @@
 'use client'
 
+import { useQueryClient } from '@tanstack/react-query'
+
 import { useApp } from '@/components/app/app-context'
 import { PlanNotice } from '@/components/billing/plan-notice'
 import { PageHeader } from '@/components/common/page-header'
 import { ForbiddenState } from '@/components/common/states'
 import { useI18n } from '@/components/providers/i18n-provider'
 import { Tabs, TabsContent, TabsList, TabsTrigger } from '@/components/ui/tabs'
+import { articlesQuery, eventWebhooksQuery, integrationsQuery } from '@/lib/api/queries'
+import { onReach } from '@/lib/reach'
 
 import { ArticlesPanel } from './articles-panel'
 import { ConnectionsPanel } from './connections-panel'
@@ -13,7 +17,8 @@ import { EventWebhooksPanel } from './event-webhooks-panel'
 
 export function IntegrationsView() {
   const { dict } = useI18n()
-  const { can } = useApp()
+  const { workspaceId, selectedBrand, can } = useApp()
+  const queryClient = useQueryClient()
   const canManage = can('integrations.manage')
   const canRead = can('posts.read')
   if (!canManage && !canRead) return <ForbiddenState permission="integrations.manage" />
@@ -24,9 +29,9 @@ export function IntegrationsView() {
       <PlanNotice feature="integrations" />
       <Tabs defaultValue={canManage ? 'connections' : 'articles'}>
         <TabsList>
-          {canManage ? <TabsTrigger value="connections">{copy.tabs.connections}</TabsTrigger> : null}
-          {canRead ? <TabsTrigger value="articles">{copy.tabs.articles}</TabsTrigger> : null}
-          {canManage ? <TabsTrigger value="webhooks">{dict.eventWebhooks.tab}</TabsTrigger> : null}
+          {canManage ? <TabsTrigger value="connections" {...onReach(() => queryClient.prefetchQuery(integrationsQuery(workspaceId)))}>{copy.tabs.connections}</TabsTrigger> : null}
+          {canRead ? <TabsTrigger value="articles" {...onReach(() => queryClient.prefetchInfiniteQuery(articlesQuery(workspaceId, { brand_id: selectedBrand?.id, status: '' })))}>{copy.tabs.articles}</TabsTrigger> : null}
+          {canManage ? <TabsTrigger value="webhooks" {...onReach(() => queryClient.prefetchQuery(eventWebhooksQuery(workspaceId)))}>{dict.eventWebhooks.tab}</TabsTrigger> : null}
         </TabsList>
         {canManage ? (
           <TabsContent value="connections" className="pt-4">
