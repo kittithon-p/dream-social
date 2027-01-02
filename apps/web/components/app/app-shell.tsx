@@ -2,7 +2,7 @@
 
 import { useQueryClient } from '@tanstack/react-query'
 import { Loader2 } from 'lucide-react'
-import { useCallback, useEffect, useMemo, useState, useSyncExternalStore } from 'react'
+import { useCallback, useEffect, useMemo, useState } from 'react'
 
 import { ErrorState } from '@/components/common/states'
 import { BillingBanner } from '@/components/billing/billing-banner'
@@ -12,6 +12,7 @@ import { isApiError } from '@/lib/api/client'
 import { markAppShown, newDocument, redirectToLogin } from '@/lib/auth-redirect'
 import { queryKeys } from '@/lib/api/query-keys'
 import { unreadable } from '@/lib/api/query-state'
+import { useTakenOver } from '@/lib/hooks/use-taken-over'
 import { accessState, hasPermission } from '@/lib/permissions'
 import { watchSession } from '@/lib/session-signal'
 import {
@@ -29,10 +30,6 @@ import { StaleNotice } from './stale-notice'
 import { Topbar } from './topbar'
 import { UnsavedGuard } from './unsaved-guard'
 import { useWorkspaceSwitch } from './use-workspace-switch'
-
-const NEVER = () => () => {}
-/** False on the page the server drew and until React has taken it over: before that, a click or a key would be lost. */
-const useTakenOver = () => useSyncExternalStore(NEVER, () => true, () => false)
 
 function FullPageStatus({ label }: { label: string }) {
   return (
@@ -171,6 +168,7 @@ function WorkspaceScope({ me, workspaceId, children }: { me: AppContextValue['me
 
 function ShellChrome({ children }: { children: React.ReactNode }) {
   const { dict } = useI18n()
+  // Before React has taken the page over, a click or a key would be lost.
   const takenOver = useTakenOver()
   return (
     <div className="flex min-h-dvh bg-background" inert={!takenOver}>

@@ -50,9 +50,9 @@ import { useDebouncedValue } from '@/lib/hooks/use-debounced-value'
 import { useKeptStep } from '@/lib/hooks/use-kept-step'
 import { useSlow } from '@/lib/hooks/use-slow'
 import { useLeft } from '@/lib/hooks/use-left'
+import { usePrefill } from '@/lib/hooks/use-prefill'
 import { useUnsaved } from '@/lib/hooks/use-unsaved'
 import { reviewNote } from '@/lib/pages/post-review'
-import { clearPrefill, readPrefill } from '@/lib/pages/prefill'
 import { adoptPost, composerTarget, followUrl, INITIAL_COMPOSER_SESSION } from '@/lib/pages/composer-session'
 import { showCreatedPost } from '@/lib/pages/show-created'
 import { cn } from '@/lib/utils'
@@ -135,14 +135,10 @@ function ComposerForm({ initialDetail, onCreated }: { initialDetail: PostDetail 
   const invalidate = useInvalidateContent()
   const activeBrands = brands.filter((brand) => brand.status === 'active')
 
-  const [state, setState] = useState<ComposerState>(() => {
-    if (initialDetail) return stateFromDetail(initialDetail, timeZone)
-    const prefill = readPrefill()
-    const empty = emptyComposerState(prefill?.brandId ?? selectedBrand?.id ?? '')
-    return prefill ? { ...empty, caption: prefill.caption, linkUrl: prefill.linkUrl, campaignId: prefill.campaignId ?? '' } : empty
+  const [state, setState] = useState<ComposerState>(() => (initialDetail ? stateFromDetail(initialDetail, timeZone) : emptyComposerState(selectedBrand?.id ?? '')))
+  usePrefill(({ brandId, caption, linkUrl, campaignId }) => {
+    if (!initialDetail) setState({ ...emptyComposerState(brandId), caption, linkUrl, campaignId: campaignId ?? '' })
   })
-  // Used once: a later new post starts blank.
-  useEffect(() => clearPrefill(), [])
   const [saved, setSaved] = useState<Saved | null>(() =>
     initialDetail
       ? { post: initialDetail.post, version: initialDetail.version, signature: composerSignature(stateFromDetail(initialDetail, timeZone)), savedAt: initialDetail.post.updated_at }
