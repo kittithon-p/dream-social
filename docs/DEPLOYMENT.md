@@ -127,6 +127,7 @@ scripts/ops/backup.sh                  # always first
 git pull
 docker compose build
 docker compose up -d                   # migrations run before the api starts
+docker compose restart caddy           # it reads a changed Caddyfile only when it starts
 docker compose ps -a
 ```
 

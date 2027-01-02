@@ -114,6 +114,7 @@ storage ในเครื่องจะสร้าง bucket เมื่อ�
 ```bash
 scripts/ops/backup.sh                                       # สำรองก่อนทุกครั้ง
 git pull && docker compose build && docker compose up -d    # migrate รันก่อน api อัตโนมัติ
+docker compose restart caddy                                # Caddy อ่าน Caddyfile ที่เปลี่ยนตอนเริ่มทำงานเท่านั้น
 ```
 
 ถ้าอัปเดตทีละบริการ ให้อัปเดต `api` ทุกตัวก่อน `web` เพราะหน้าเว็บใหม่อาจต้องใช้คำตอบที่เซิร์ฟเวอร์เก่ายังไม่มี

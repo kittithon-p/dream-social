@@ -218,6 +218,7 @@ sudo scripts/ops/backup.sh
 sudo git pull
 sudo docker compose build
 sudo docker compose up -d
+sudo docker compose restart caddy
 ```
 
 Read the [changelog](../CHANGELOG.md) before every update.

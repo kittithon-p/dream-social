@@ -218,6 +218,7 @@ sudo scripts/ops/backup.sh
 sudo git pull
 sudo docker compose build
 sudo docker compose up -d
+sudo docker compose restart caddy
 ```
 
 อ่าน [CHANGELOG](../CHANGELOG.md) ก่อนอัปเดตทุกครั้ง
