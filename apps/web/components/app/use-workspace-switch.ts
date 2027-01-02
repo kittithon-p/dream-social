@@ -6,21 +6,22 @@ import { startTransition, useCallback, useState } from 'react'
 
 import { workspaceQuery } from '@/lib/api/queries'
 import { askAsFor, askAsShown, useWorkspaceStore } from '@/lib/stores/workspace-store'
-import { beforeLeaving, typedInWorkspace } from '@/lib/unsaved'
+import { beforeLeaving, typedInWorkspace, type UnsavedForm } from '@/lib/unsaved'
 
 import { drawnFor } from './choices'
 
 /** A switch that takes longer than this shows that it is under way. */
 const SLOW_SWITCH = 400
+const nothing = (): ReadonlySet<UnsavedForm> => new Set()
 /**
  * The workspace asked for last while a switch is under way, and what the person has agreed to lose for it. An earlier
  * choice that answers late is dropped.
  */
-const wanted = { id: null as string | null, agreed: typedInWorkspace() }
+const wanted = { id: null as string | null, agreed: nothing() }
 
-/** A later question about the same values, such as for a link, counts more than what was agreed to for the switch. */
+/** A later question about the same values, such as for a link or signing out, counts more than what was agreed to for the switch. */
 export function askAgainOnArrival(): void {
-  wanted.agreed = new Set()
+  wanted.agreed = nothing()
 }
 
 /**
@@ -73,7 +74,7 @@ export function useWorkspaceSwitch(workspaceId: string) {
         beforeLeaving(apply, { inPlace: true, keepsUser: readable, agreed })
       }
       const underway = wanted.id !== null
-      const asks = beforeLeaving(() => void start(), { inPlace: true, keepsUser: true, agreed: underway ? wanted.agreed : undefined })
+      const asks = beforeLeaving(() => void start(), { inPlace: true, keepsUser: true, agreed: underway ? wanted.agreed : nothing() })
       // Whoever stays then gives up the earlier choice as well, and its answer must not come into this question.
       if (asks && underway) giveUp()
     },

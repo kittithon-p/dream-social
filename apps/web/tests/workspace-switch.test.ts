@@ -11,7 +11,7 @@ import { I18nProvider } from '@/components/providers/i18n-provider'
 import { setTransport } from '@/lib/api/client'
 import { workspaceQuery } from '@/lib/api/queries'
 import { useWorkspaceStore } from '@/lib/stores/workspace-store'
-import { registerUnsaved, releaseUnsaved, type UnsavedForm } from '@/lib/unsaved'
+import { beforeLeaving, registerUnsaved, releaseUnsaved, type UnsavedForm } from '@/lib/unsaved'
 
 import { enDict } from './dicts'
 
@@ -51,6 +51,8 @@ const button = (label: string) => [...document.querySelectorAll('button')].find(
 const asked = () => document.body.textContent!.includes(enDict.unsaved.title)
 const leave = () => act(async () => button(enDict.unsaved.leave)!.click())
 const stay = () => act(async () => button(enDict.common.cancel)!.click())
+const signOut = vi.fn()
+const askToSignOut = () => act(async () => void beforeLeaving(signOut, { inPlace: true }))
 const follow = async (href: string) => {
   const link = document.body.appendChild(Object.assign(document.createElement('a'), { href }))
   await act(async () => link.click())
@@ -61,6 +63,7 @@ beforeEach(async () => {
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
   router.refresh.mockClear()
   router.push.mockClear()
+  signOut.mockClear()
   // Workspaces 'b' and 'c' can be read; anything else is refused.
   client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   for (const id of ['a', 'b', 'c']) client.setQueryData(workspaceQuery(id).queryKey, {} as never)
@@ -173,6 +176,35 @@ describe('what is typed while the other workspace is on its way', () => {
     await stay()
     expect(chosen()).toBe('a')
     expect(cookie()).toBe('a:all')
+  })
+
+  it('is asked about again after the person stayed signed in, whatever was agreed to before', async () => {
+    type()
+    await choose('b')
+    await leave()
+    await askToSignOut()
+    await stay()
+    await drawn('b')
+    expect(asked()).toBe(true)
+    expect(chosen()).toBe('a')
+    await stay()
+    expect(chosen()).toBe('a')
+    expect(signOut).not.toHaveBeenCalled()
+  })
+
+  it('does not change the page under the question of signing out', async () => {
+    type()
+    await choose('b')
+    await leave()
+    await askToSignOut()
+    await drawn('b')
+    expect(asked()).toBe(true)
+    expect(chosen()).toBe('a')
+    await stay()
+    expect(asked()).toBe(false)
+    expect(chosen()).toBe('a')
+    expect(cookie()).toBe('a:all')
+    expect(signOut).not.toHaveBeenCalled()
   })
 
   it('stays with the page while the question for a link is open, and staying keeps both', async () => {

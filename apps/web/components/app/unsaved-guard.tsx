@@ -78,10 +78,11 @@ export function UnsavedGuard() {
       event.preventDefault()
       ask(loss, () => leave(() => void navigation?.traverseTo(destination.key).finished.catch(() => undefined)))
     }
-    // Another workspace can arrive while a question is open: the answer is for both steps.
-    const removeAsker = setAsker((go, loss) =>
-      setStep((open) => (open ? { loss: open.loss === 'codes' ? 'codes' : loss, go: () => [open.go, go].forEach((each) => each()) } : { go, loss })),
-    )
+    const removeAsker = setAsker((go, loss, ofSwitch) => {
+      if (!ofSwitch) askAgainOnArrival()
+      // Another workspace can arrive while a question is open: the answer is for both steps.
+      setStep((open) => (open ? { loss: open.loss === 'codes' ? 'codes' : loss, go: () => [open.go, go].forEach((each) => each()) } : { go, loss }))
+    })
     window.addEventListener('beforeunload', onUnload)
     window.addEventListener('click', onClick, true)
     navigation?.addEventListener('navigate', onNavigate)

@@ -20,7 +20,7 @@ export const STAYED_AFTER_ALL = 10_000
 const forms = new Set<UnsavedForm>()
 let released = false
 let timer: ReturnType<typeof setTimeout> | undefined
-let asker: ((go: () => void, loss: Loss) => void) | null = null
+let asker: ((go: () => void, loss: Loss, ofSwitch: boolean) => void) | null = null
 /** How often the page was set out to be left, and the number of the departure that may still happen (0: none). */
 let departures = 0
 let underway = 0
@@ -118,17 +118,16 @@ export function typedInWorkspace(): ReadonlySet<UnsavedForm> {
   return new Set([...forms].filter((form) => !form.ofUser))
 }
 
-const NOTHING: ReadonlySet<UnsavedForm> = new Set()
-
 /**
  * Runs a step that may lose something, after asking, and says whether it asked. A step `inPlace`, such as another
  * workspace, loads no other page: a form can still be there after it, so questions do not pause for it. With `keepsUser`
- * the forms of the person stay. The loss of the forms in `agreed` was agreed to before.
+ * the forms of the person stay. Only another workspace passes `agreed`: the forms whose loss was agreed to before.
  */
-export function beforeLeaving(go: () => void, { inPlace = false, keepsUser = false, agreed = NOTHING } = {}): boolean {
-  const loss = lossOf((form) => !(keepsUser && form.ofUser) && !agreed.has(form))
+export function beforeLeaving(go: () => void, options: { inPlace?: boolean; keepsUser?: boolean; agreed?: ReadonlySet<UnsavedForm> } = {}): boolean {
+  const { inPlace = false, keepsUser = false, agreed } = options
+  const loss = lossOf((form) => !(keepsUser && form.ofUser) && !agreed?.has(form))
   if (asker && loss) {
-    asker(inPlace ? go : () => leave(go), loss)
+    asker(inPlace ? go : () => leave(go), loss, agreed !== undefined)
     return true
   }
   if (!inPlace) depart()
