@@ -51,10 +51,16 @@ const button = (label: string) => [...document.querySelectorAll('button')].find(
 const asked = () => document.body.textContent!.includes(enDict.unsaved.title)
 const leave = () => act(async () => button(enDict.unsaved.leave)!.click())
 const stay = () => act(async () => button(enDict.common.cancel)!.click())
+const follow = async (href: string) => {
+  const link = document.body.appendChild(Object.assign(document.createElement('a'), { href }))
+  await act(async () => link.click())
+  link.remove()
+}
 
 beforeEach(async () => {
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
   router.refresh.mockClear()
+  router.push.mockClear()
   // Workspaces 'b' and 'c' can be read; anything else is refused.
   client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
   for (const id of ['a', 'b', 'c']) client.setQueryData(workspaceQuery(id).queryKey, {} as never)
@@ -145,9 +151,7 @@ describe('what is typed while the other workspace is on its way', () => {
   it('goes along with the answer to a question that is open already', async () => {
     await choose('b')
     type()
-    const link = document.body.appendChild(Object.assign(document.createElement('a'), { href: '/media' }))
-    await act(async () => link.click())
-    link.remove()
+    await follow('/media')
     expect(asked()).toBe(true)
     await drawn('b')
     expect(chosen()).toBe('a')
@@ -155,6 +159,34 @@ describe('what is typed while the other workspace is on its way', () => {
     expect(router.push).toHaveBeenCalledWith('/media')
     expect(chosen()).toBe('b')
     expect(asked()).toBe(false)
+  })
+
+  it('is asked about again after the person stayed for a link, whatever was agreed to before', async () => {
+    type()
+    await choose('b')
+    await leave()
+    await follow('/media')
+    await stay()
+    await drawn('b')
+    expect(asked()).toBe(true)
+    expect(chosen()).toBe('a')
+    await stay()
+    expect(chosen()).toBe('a')
+    expect(cookie()).toBe('a:all')
+  })
+
+  it('stays with the page while the question for a link is open, and staying keeps both', async () => {
+    type()
+    await choose('b')
+    await leave()
+    await follow('/media')
+    await drawn('b')
+    expect(chosen()).toBe('a')
+    await stay()
+    expect(asked()).toBe(false)
+    expect(chosen()).toBe('a')
+    expect(cookie()).toBe('a:all')
+    expect(router.push).not.toHaveBeenCalled()
   })
 })
 

@@ -7,6 +7,8 @@ import { ConfirmDialog } from '@/components/common/confirm-dialog'
 import { useI18n } from '@/components/providers/i18n-provider'
 import { depart, leave, lossOnLeaving, setAsker, type Loss } from '@/lib/unsaved'
 
+import { askAgainOnArrival } from './use-workspace-switch'
+
 /** The parts of the Navigation API used here; browsers without it go back without a question. */
 interface NavigateEvent extends Event {
   navigationType: string
@@ -39,6 +41,10 @@ export function UnsavedGuard() {
   if (step && step.loss !== loss) setLoss(step.loss)
 
   useEffect(() => {
+    const ask = (loss: Loss, go: () => void) => {
+      askAgainOnArrival()
+      setStep({ loss, go })
+    }
     const onUnload = (event: BeforeUnloadEvent) => {
       if (lossOnLeaving(null, window.location)) event.preventDefault()
     }
@@ -57,7 +63,7 @@ export function UnsavedGuard() {
       event.stopPropagation()
       // A menu closes by itself only when its link was followed.
       if (link.closest('[role="menu"]')) document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape', bubbles: true }))
-      setStep({ loss, go: () => leave(() => (link.isConnected ? link.click() : router.push(`${url.pathname}${url.search}${url.hash}`))) })
+      ask(loss, () => leave(() => (link.isConnected ? link.click() : router.push(`${url.pathname}${url.search}${url.hash}`))))
     }
     const navigation = (window as unknown as { navigation?: NavigationApi }).navigation
     const onNavigate = (event: Event) => {
@@ -70,7 +76,7 @@ export function UnsavedGuard() {
         return
       }
       event.preventDefault()
-      setStep({ loss, go: () => leave(() => void navigation?.traverseTo(destination.key).finished.catch(() => undefined)) })
+      ask(loss, () => leave(() => void navigation?.traverseTo(destination.key).finished.catch(() => undefined)))
     }
     // Another workspace can arrive while a question is open: the answer is for both steps.
     const removeAsker = setAsker((go, loss) =>

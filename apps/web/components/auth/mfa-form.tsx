@@ -16,6 +16,7 @@ import { isApiError } from '@/lib/api/client'
 import { enterSignedIn, safeNextPath } from '@/lib/auth-redirect'
 import { errorMessage } from '@/lib/errors'
 import { createMfaCodeSchema, createRecoveryCodeSchema } from '@/lib/forms/schemas'
+import { useOnce } from '@/lib/hooks/use-once'
 
 import { AuthHeading } from './auth-frame'
 import { SubmitButton } from './submit-button'
@@ -45,8 +46,9 @@ export function MfaForm() {
 function useVerify(next: string, onFailure: (message: string) => void) {
   const { dict } = useI18n()
   const router = useRouter()
+  const verify = useOnce(api.auth.verifyMfa)
   const mutation = useMutation({
-    mutationFn: api.auth.verifyMfa,
+    mutationFn: verify,
     gcTime: 0,
     onSettled: (): void => mutation.reset(), // the code is not kept with a finished request
     meta: { skipAuthRedirect: true },

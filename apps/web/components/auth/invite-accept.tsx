@@ -26,6 +26,7 @@ import { enterSignedIn, loginUrl, sameEmail } from '@/lib/auth-redirect'
 import { formatDateTime } from '@/lib/datetime'
 import { applyFieldErrors, errorMessage } from '@/lib/errors'
 import { createInviteExistingSchema, createInviteNewUserSchema } from '@/lib/forms/schemas'
+import { useOnce } from '@/lib/hooks/use-once'
 import { useWorkspaceStore } from '@/lib/stores/workspace-store'
 
 import { AuthFallback } from './auth-fallback'
@@ -81,8 +82,9 @@ function useAccept(token: string, onFieldError: (error: unknown) => boolean) {
   const router = useRouter()
   const setWorkspace = useWorkspaceStore((state) => state.setWorkspace)
   const [formError, setFormError] = useState<string | null>(null)
+  const accept = useOnce((body: AcceptBody) => api.invitations.accept(body))
   const mutation = useMutation({
-    mutationFn: (body: AcceptBody) => api.invitations.accept(body),
+    mutationFn: accept,
     gcTime: 0,
     onSettled: (): void => mutation.reset(), // the password is not kept with a finished request
     meta: { skipAuthRedirect: true },

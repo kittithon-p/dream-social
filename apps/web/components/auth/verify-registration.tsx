@@ -18,6 +18,7 @@ import { unreadable } from '@/lib/api/query-state'
 import { enterSignedIn } from '@/lib/auth-redirect'
 import { applyFieldErrors, errorMessage } from '@/lib/errors'
 import { createVerifyRegistrationSchema } from '@/lib/forms/schemas'
+import { useOnce } from '@/lib/hooks/use-once'
 
 import { AuthFallback } from './auth-fallback'
 import { AuthHeading } from './auth-frame'
@@ -31,10 +32,11 @@ export function VerifyRegistration() {
   const form = useForm({ resolver: zodResolver(createVerifyRegistrationSchema(dict)), defaultValues: { display_name: '', workspace_name: '', password: '', confirm: '' } })
   // Shown before anything is chosen, so a link meant for someone else is recognised.
   const account = useQuery({ queryKey: ['auth', 'registration', token], queryFn: () => api.auth.lookupRegistration(token), enabled: token !== '', retry: false, gcTime: 0, meta: { skipAuthRedirect: true } })
+  const verify = useOnce((values: { display_name: string; workspace_name: string; password: string }) => api.auth.verifyRegistration({ token, ...values }))
   const mutation = useMutation({
     gcTime: 0,
     onSettled: (): void => mutation.reset(), // the password is not kept with a finished request
-    mutationFn: (values: { display_name: string; workspace_name: string; password: string }) => api.auth.verifyRegistration({ token, ...values }),
+    mutationFn: verify,
     meta: { skipAuthRedirect: true },
     onSuccess: async () => {
       // Keep the language the person signed up in.

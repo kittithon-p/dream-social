@@ -1,11 +1,12 @@
 // @vitest-environment jsdom
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { act, createElement, type ComponentProps } from 'react'
+import { act, createElement, type ComponentProps, type ComponentType } from 'react'
 import { createRoot } from 'react-dom/client'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type * as Redirect from '@/lib/auth-redirect'
 import { LoginForm } from '@/components/auth/login-form'
+import { MfaForm } from '@/components/auth/mfa-form'
 import { I18nProvider } from '@/components/providers/i18n-provider'
 import { api } from '@/lib/api/endpoints'
 import { fetchMe } from '@/lib/api/hooks'
@@ -25,6 +26,22 @@ vi.mock('@/lib/auth-redirect', async (original) => ({
 }))
 
 const person = (id: string) => ({ user: { id, locale: 'en', timezone: 'UTC' }, workspaces: [] }) as never
+
+/** A form of the sign-in pages in the page, with what a person does there. */
+async function shown(form: ComponentType) {
+  const host = document.body.appendChild(document.createElement('div'))
+  const root = createRoot(host)
+  const i18n = createElement(I18nProvider, { initialLocale: 'en', initialDict: enDict } as ComponentProps<typeof I18nProvider>, createElement(form))
+  await act(async () => root.render(createElement(QueryClientProvider, { client: new QueryClient() } as ComponentProps<typeof QueryClientProvider>, i18n)))
+  const type = (name: string, value: string) =>
+    act(async () => {
+      const input = host.querySelector<HTMLInputElement>(`input[name="${name}"]`)!
+      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(input, value)
+      input.dispatchEvent(new Event('input', { bubbles: true }))
+    })
+  const send = () => act(async () => host.querySelector('form')!.requestSubmit())
+  return { type, send, remove: () => act(() => root.unmount()) }
+}
 
 beforeEach(() => {
   vi.stubGlobal('IS_REACT_ACT_ENVIRONMENT', true)
@@ -68,23 +85,31 @@ describe('a change of the person in a tab', () => {
   it('signs in with a new document, not with a move inside the one that is there', async () => {
     vi.spyOn(api.auth, 'config').mockResolvedValue({ google_enabled: false } as never)
     vi.spyOn(api.auth, 'login').mockResolvedValue({ mfa_required: false } as never)
-    const host = document.body.appendChild(document.createElement('div'))
-    const root = createRoot(host)
-    const i18n = createElement(I18nProvider, { initialLocale: 'en', initialDict: enDict } as ComponentProps<typeof I18nProvider>, createElement(LoginForm))
-    await act(async () => root.render(createElement(QueryClientProvider, { client: new QueryClient() } as ComponentProps<typeof QueryClientProvider>, i18n)))
-    const type = (name: string, value: string) => {
-      const input = host.querySelector<HTMLInputElement>(`input[name="${name}"]`)!
-      Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value')!.set!.call(input, value)
-      input.dispatchEvent(new Event('input', { bubbles: true }))
-    }
-    await act(async () => {
-      type('email', 'manager@example.com')
-      type('password', 'a long enough password')
-    })
-    await act(async () => host.querySelector('form')!.requestSubmit())
+    const page = await shown(LoginForm)
+    await page.type('email', 'manager@example.com')
+    await page.type('password', 'a long enough password')
+    await page.send()
     await vi.waitFor(() => expect(enterSignedIn).toHaveBeenCalledWith('/drafts'))
     expect(router.replace).not.toHaveBeenCalled()
     expect(router.push).not.toHaveBeenCalled()
-    act(() => root.unmount())
+    page.remove()
+  })
+
+  it('opens the page again when its loading was stopped, without sending a code that is used up', async () => {
+    const verify = vi.spyOn(api.auth, 'verifyMfa').mockRejectedValueOnce(new Error('no network')).mockResolvedValue(undefined as never)
+    vi.mocked(enterSignedIn).mockClear()
+    vi.mocked(enterSignedIn).mockResolvedValueOnce(undefined)
+    const page = await shown(MfaForm)
+    await page.type('code', '123456')
+    await page.send()
+    await vi.waitFor(() => expect(verify).toHaveBeenCalledTimes(1))
+    expect(enterSignedIn).not.toHaveBeenCalled()
+    await page.type('code', '234567')
+    await page.send()
+    await vi.waitFor(() => expect(enterSignedIn).toHaveBeenCalledTimes(1))
+    await page.send()
+    await vi.waitFor(() => expect(enterSignedIn).toHaveBeenCalledTimes(2))
+    expect(verify).toHaveBeenCalledTimes(2)
+    page.remove()
   })
 })

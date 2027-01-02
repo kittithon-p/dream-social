@@ -18,6 +18,11 @@ const SLOW_SWITCH = 400
  */
 const wanted = { id: null as string | null, agreed: typedInWorkspace() }
 
+/** A later question about the same values, such as for a link, counts more than what was agreed to for the switch. */
+export function askAgainOnArrival(): void {
+  wanted.agreed = new Set()
+}
+
 /**
  * Typed values that the other workspace would take away are asked about at the choice, before anything is asked of the
  * server. The present screen then stays, and can be used, until the server has sent this page as the other workspace
