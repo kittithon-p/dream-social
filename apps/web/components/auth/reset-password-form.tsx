@@ -67,6 +67,7 @@ export function ResetPasswordForm() {
     <div>
       <AuthHeading title={dict.auth.resetTitle} description={dict.auth.resetSubtitle} />
       <form
+        method="post"
         noValidate
         className="space-y-4"
         onSubmit={form.handleSubmit((values) => {

@@ -193,7 +193,7 @@ function ExistingUserAccept({ token, email }: { token: string; email: string }) 
   return (
     <div className="space-y-4">
       <p className="text-sm text-muted-foreground">{dict.auth.inviteExistingUser}</p>
-      <form noValidate className="space-y-4" onSubmit={form.handleSubmit((values) => mutation.mutate({ token, password: values.password }))}>
+      <form method="post" noValidate className="space-y-4" onSubmit={form.handleSubmit((values) => mutation.mutate({ token, password: values.password }))}>
         <FormError message={formError} />
         <input type="email" name="username" autoComplete="username" value={email} readOnly hidden />
         <Field label={dict.auth.password} error={form.formState.errors.password?.message} required>
@@ -219,6 +219,7 @@ function NewUserAccept({ token, email }: { token: string; email: string }) {
     <div className="space-y-4">
       <p className="text-sm text-muted-foreground">{dict.auth.inviteNewUser}</p>
       <form
+        method="post"
         noValidate
         className="space-y-4"
         onSubmit={form.handleSubmit((values) => mutation.mutate({ token, display_name: values.display_name, password: values.password }))}

@@ -48,6 +48,7 @@ export function ForgotPasswordForm() {
     <div>
       <AuthHeading title={dict.auth.forgotTitle} description={dict.auth.forgotSubtitle} />
       <form
+        method="post"
         noValidate
         className="space-y-4"
         onSubmit={form.handleSubmit((values) => {

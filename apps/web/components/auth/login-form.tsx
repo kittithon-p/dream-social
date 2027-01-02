@@ -106,6 +106,7 @@ export function LoginForm() {
         {config.isError ? <p className="text-xs text-muted-foreground">{dict.auth.configError}</p> : null}
 
         <form
+          method="post"
           noValidate
           className="space-y-4"
           onSubmit={form.handleSubmit((values) => {

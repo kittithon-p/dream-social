@@ -75,6 +75,7 @@ function RegisterFormInner() {
     <div>
       <AuthHeading title={dict.auth.registerTitle} description={dict.signUp.emailSubtitle} />
       <form
+        method="post"
         noValidate
         className="space-y-4"
         onSubmit={form.handleSubmit((values) => {

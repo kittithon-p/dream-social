@@ -76,6 +76,7 @@ export function VerifyRegistration() {
     <div>
       <AuthHeading title={dict.signUp.verifyTitle} description={dict.signUp.verifySubtitle} />
       <form
+        method="post"
         noValidate
         className="space-y-4"
         onSubmit={form.handleSubmit(({ confirm: _confirm, ...values }) => {

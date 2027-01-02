@@ -77,6 +77,7 @@ function CodeForm({ next }: { next: string }) {
   })
   return (
     <form
+      method="post"
       noValidate
       className="space-y-4"
       onSubmit={form.handleSubmit((values) => {
@@ -116,6 +117,7 @@ function RecoveryForm({ next }: { next: string }) {
   })
   return (
     <form
+      method="post"
       noValidate
       className="space-y-4"
       onSubmit={form.handleSubmit((values) => {

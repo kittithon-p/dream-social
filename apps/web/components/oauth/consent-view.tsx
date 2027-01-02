@@ -17,6 +17,7 @@ import { isApiError } from '@/lib/api/client'
 import { useMe } from '@/lib/api/hooks'
 import { oauthApi, type ConsentData, type ConsentWorkspace, type Decision, type ScopeOption } from '@/lib/api/oauth'
 import { unreadable } from '@/lib/api/query-state'
+import { useTakenOver } from '@/lib/hooks/use-taken-over'
 import { redirectToLogin } from '@/lib/auth-redirect'
 import { errorMessage } from '@/lib/errors'
 import { authorizeParams, initialScopes, isSafeRedirect, redirectDestination } from '@/lib/pages/consent'
@@ -74,9 +75,11 @@ function ConsentForm({ data }: { data: ConsentData }) {
     },
   })
   const busy = decide.isPending || leaving
+  // Before that the browser would send the form itself and lose the request the other program came with.
+  const takenOver = useTakenOver()
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-6" inert={!takenOver}>
       <header className="space-y-2">
         <h1 className="text-xl font-semibold">{copy.title}</h1>
         <p className="text-sm break-words">{t(copy.intro, { app })}</p>
