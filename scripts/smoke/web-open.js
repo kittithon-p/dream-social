@@ -5,6 +5,7 @@
 // A page fails when a spinner, a grey block or a loading state is drawn, when its picture (text and places of
 // elements) changes after the document was read, or when the console reports an error. Every page is opened on a
 // desktop and a phone, in the light and the dark theme. Of a closed select only the chosen entry counts.
+// On phones, also a narrow one, a page fails too when it can be pushed sideways or when a control lies under another one.
 // One thing is left out: in the month view of /calendar the posts appear only when the calendar library has measured
 // its cells (it places them by those sizes). The grid around them may not move.
 // A web font that arrives after the first frame changes widths by a pixel or two (the fonts use `swap`, and a routed
@@ -30,6 +31,7 @@ const VIEWS = [
   { name: 'desktop, all brands', viewport: { width: 1366, height: 900 } },
   { name: 'desktop, one brand, folded menu', viewport: { width: 1366, height: 900 }, brand: true, folded: true },
   { name: 'phone, one brand', viewport: { width: 390, height: 844 }, brand: true },
+  { name: 'narrow phone', viewport: { width: 360, height: 740 }, brand: true },
   { name: 'desktop, dark theme', viewport: { width: 1366, height: 900 }, brand: true, dark: true },
   { name: 'phone, dark theme, all brands', viewport: { width: 390, height: 844 }, dark: true },
 ];
@@ -71,6 +73,29 @@ function watch() {
   requestAnimationFrame(read);
 }
 
+// Runs in the page: what does not fit on the part of it that can be seen now.
+function misfits() {
+  const out = [];
+  const name = (e) => (e.getAttribute('aria-label') || e.innerText || e.id || e.tagName).trim().split('\n')[0].slice(0, 50);
+  const wide = document.documentElement.scrollWidth - document.documentElement.clientWidth;
+  if (wide > 1) out.push(`the page is ${wide} px too wide`);
+  const bar = (e) => e.closest('header, .sticky, .fixed');
+  for (const e of document.querySelectorAll('button, a[href], select, input:not([type=hidden]), textarea, [role=button], [role=tab], [role=switch]')) {
+    const r = e.getBoundingClientRect(), style = getComputedStyle(e);
+    const y = r.top + r.height / 2;
+    if (r.width < 4 || r.height < 4 || y < 0 || y > innerHeight || style.visibility === 'hidden' || style.opacity === '0' || e.closest('[inert], [aria-hidden=true], .sr-only')) continue;
+    for (const x of [r.left + 3, r.left + r.width / 2, r.right - 3]) {
+      if (x < 0 || x > innerWidth) continue;
+      const top = document.elementFromPoint(x, y);
+      // Its own button at the end of a field is fine, and so is content that passes below a bar which stays in place.
+      if (!top || top.contains(e) || e.parentElement.contains(top) || top.closest('label')?.control === e || (bar(top) && bar(top) !== bar(e))) continue;
+      out.push(`"${name(e)}" lies under "${name(top.closest('button, a, select, input') ?? top)}"`);
+      break;
+    }
+  }
+  return out;
+}
+
 const difference = (a, b) => {
   const lines = (picture) => picture.text.split('\n').concat((picture.places ?? []).map((place) => place.map((value) => (typeof value === 'number' ? Math.round(value) : value)).join(',')));
   const [before, after] = [lines(a), lines(b)];
@@ -79,7 +104,7 @@ const difference = (a, b) => {
   return `gone ${JSON.stringify(gone)} came ${JSON.stringify(came)}`;
 };
 
-async function open(context, path) {
+async function open(context, path, narrow) {
   const page = await context.newPage();
   const errors = [], held = [];
   page.on('pageerror', (e) => errors.push('pageerror ' + e.message));
@@ -94,9 +119,18 @@ async function open(context, path) {
   await page.waitForFunction(() => !document.querySelector('[inert]'), null, { timeout: 15000 }).catch(() => errors.push('never became usable'));
   await page.waitForTimeout(1200);
   const seen = await page.evaluate(() => ({ pictures: window.__pictures, busy: window.__busy, url: location.pathname + location.search }));
+  const unfit = new Set();
+  if (narrow) {
+    const { height, screen } = await page.evaluate(() => ({ height: document.documentElement.scrollHeight, screen: innerHeight }));
+    for (let y = 0; y < Math.min(height, 12 * screen); y += screen - 100) {
+      await page.evaluate((to) => scrollTo(0, to), y);
+      await page.waitForTimeout(50);
+      for (const problem of await page.evaluate(misfits)) unfit.add(problem);
+    }
+  }
   await page.unrouteAll({ behavior: 'ignoreErrors' });
   await page.close();
-  const problems = [...errors];
+  const problems = [...errors, ...unfit];
   if (seen.busy) problems.push('loading state drawn: ' + seen.busy);
   if (!seen.pictures.length) problems.push('nothing drawn');
   if (seen.pictures.length > 1) problems.push(`${seen.pictures.length} pictures: ${difference(seen.pictures[0], seen.pictures.at(-1))}`);
@@ -145,7 +179,7 @@ async function open(context, path) {
     console.log(`\n== ${view.name}`);
     for (const path of paths) {
       if (ONLY && !ONLY.test(path)) continue;
-      const { problems, held } = await open(context, path);
+      const { problems, held } = await open(context, path, view.viewport.width < 640);
       if (problems.length) failed += 1;
       console.log(`${problems.length ? 'FAIL' : 'ok  '} ${path.split('?client_id')[0]}${held.length ? '  (held back: ' + [...new Set(held)].join(' ').replaceAll(ids.ws, ':ws') + ')' : ''}`);
       for (const problem of problems) console.log('       ' + problem.slice(0, 600));
@@ -153,6 +187,6 @@ async function open(context, path) {
     await context.close();
   }
   await browser.close();
-  console.log(failed ? `\n${failed} page opens failed` : '\nevery page opened complete');
+  console.log(failed ? `\n${failed} page opens failed` : '\nevery page opened complete and fits');
   process.exit(failed ? 1 : 0);
 })().catch((error) => { console.error(error); process.exit(1); });
