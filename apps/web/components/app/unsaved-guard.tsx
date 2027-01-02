@@ -72,7 +72,10 @@ export function UnsavedGuard() {
       event.preventDefault()
       setStep({ loss, go: () => leave(() => void navigation?.traverseTo(destination.key).finished.catch(() => undefined)) })
     }
-    const removeAsker = setAsker((go, loss) => setStep({ go, loss }))
+    // Another workspace can arrive while a question is open: the answer is for both steps.
+    const removeAsker = setAsker((go, loss) =>
+      setStep((open) => (open ? { loss: open.loss === 'codes' ? 'codes' : loss, go: () => [open.go, go].forEach((each) => each()) } : { go, loss })),
+    )
     window.addEventListener('beforeunload', onUnload)
     window.addEventListener('click', onClick, true)
     navigation?.addEventListener('navigate', onNavigate)

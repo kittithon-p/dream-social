@@ -1,6 +1,6 @@
 import { clearPrefill } from '@/lib/pages/prefill'
 import { safePath } from '@/lib/safe-path'
-import { releaseUnsaved } from '@/lib/unsaved'
+import { releaseUnsaved, STAYED_AFTER_ALL } from '@/lib/unsaved'
 
 export const AUTH_ROUTES = ['/login', '/forgot-password', '/reset-password', '/invite', '/register'] as const
 
@@ -56,14 +56,14 @@ export function newDocument(): void {
 }
 
 /**
- * After a sign-in: the first screen of that person, as a new document in place of this one. It never resolves, so the
- * button stays locked until the page is gone.
+ * After a sign-in: the first screen of that person, as a new document in place of this one. The button stays locked
+ * until the page is gone; if somebody stops the loading, it can be used again after a while.
  */
-export function enterSignedIn(path: string): Promise<never> {
+export function enterSignedIn(path: string): Promise<void> {
   releaseUnsaved()
   clearPrefill()
   window.location.replace(path)
-  return new Promise<never>(() => {})
+  return new Promise((resolve) => setTimeout(resolve, STAYED_AFTER_ALL))
 }
 
 let appShown = false

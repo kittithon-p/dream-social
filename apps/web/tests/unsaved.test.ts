@@ -1,6 +1,6 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 
-import { beforeLeaving, leave, lossOnLeaving, registerUnsaved, setAsker } from '@/lib/unsaved'
+import { beforeLeaving, leave, lossOnLeaving, registerUnsaved, releaseUnsaved, setAsker, typedInWorkspace } from '@/lib/unsaved'
 
 const at = { pathname: '/settings', search: '?tab=profile' }
 const url = (path: string) => new URL(path, 'https://app.test')
@@ -54,6 +54,32 @@ describe('unsaved input', () => {
     clean.push(registerUnsaved({}))
     expect(lossOnLeaving(null, at)).toBe('input')
     vi.useRealTimers()
+  })
+
+  it('is asked about again when the page of an ended session stays after all', () => {
+    vi.useFakeTimers()
+    clean = [registerUnsaved({})]
+    releaseUnsaved()
+    vi.advanceTimersByTime(9_000)
+    expect(lossOnLeaving(null, at)).toBeNull()
+    vi.advanceTimersByTime(1_000)
+    expect(lossOnLeaving(null, at)).toBe('input')
+    vi.useRealTimers()
+  })
+
+  it('is not asked about twice, but what came after the answer is', () => {
+    const ask = vi.fn()
+    const go = vi.fn()
+    clean = [setAsker(ask), registerUnsaved({}), registerUnsaved({ ofUser: true })]
+    const agreed = typedInWorkspace()
+    expect(beforeLeaving(go, { inPlace: true, keepsUser: true, agreed })).toBe(false)
+    expect(go).toHaveBeenCalledOnce()
+    // A step that takes the forms of the person too was not agreed to.
+    expect(beforeLeaving(go, { inPlace: true, agreed })).toBe(true)
+    clean.push(registerUnsaved({}))
+    expect(beforeLeaving(go, { inPlace: true, keepsUser: true, agreed })).toBe(true)
+    expect(ask).toHaveBeenCalledTimes(2)
+    expect(go).toHaveBeenCalledOnce()
   })
 
   it('keeps asking after a step that leaves the page where it is', () => {

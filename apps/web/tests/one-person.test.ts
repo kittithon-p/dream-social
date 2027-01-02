@@ -21,7 +21,7 @@ vi.mock('next/navigation', () => ({ useRouter: () => router, useSearchParams: ()
 vi.mock('@/lib/auth-redirect', async (original) => ({
   ...(await original<typeof Redirect>()),
   newDocument: vi.fn(),
-  enterSignedIn: vi.fn(() => new Promise<never>(() => {})),
+  enterSignedIn: vi.fn(() => new Promise<void>(() => {})),
 }))
 
 const person = (id: string) => ({ user: { id, locale: 'en', timezone: 'UTC' }, workspaces: [] }) as never
@@ -51,6 +51,18 @@ describe('a change of the person in a tab', () => {
     // jsdom does not load documents, and says so in the output.
     void real.enterSignedIn('/drafts')
     expect(readPrefill()).toBeNull()
+  })
+
+  it('gives the button back when the loading was stopped', async () => {
+    vi.useFakeTimers()
+    const real = await vi.importActual<typeof Redirect>('@/lib/auth-redirect')
+    const done = vi.fn()
+    void real.enterSignedIn('/drafts').then(done)
+    await vi.advanceTimersByTimeAsync(9_000)
+    expect(done).not.toHaveBeenCalled()
+    await vi.advanceTimersByTimeAsync(1_000)
+    expect(done).toHaveBeenCalled()
+    vi.useRealTimers()
   })
 
   it('signs in with a new document, not with a move inside the one that is there', async () => {

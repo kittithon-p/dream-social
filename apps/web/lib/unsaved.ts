@@ -14,7 +14,8 @@ export interface UnsavedForm {
 /** What a step would take away, for the words of the question. */
 export type Loss = 'input' | 'codes' | null
 
-const STAYED_AFTER_ALL = 10_000
+/** A page that is still here this long after it set out to be left stays after all. */
+export const STAYED_AFTER_ALL = 10_000
 
 const forms = new Set<UnsavedForm>()
 let released = false
@@ -85,10 +86,15 @@ export function leavingNow(): boolean {
   return released
 }
 
-/** For a session that has ended: the page goes at once and without a question. */
+/**
+ * For a session that has ended: the page goes at once and without a question. If it stays after all, because somebody
+ * stopped the loading, questions return.
+ */
 export function releaseUnsaved(): void {
   depart()
+  hold()
   released = true
+  timer = setTimeout(hold, STAYED_AFTER_ALL)
 }
 
 /**
@@ -96,10 +102,7 @@ export function releaseUnsaved(): void {
  * fetched, the router loads it in full, and the browser would ask again. If the page stays after all, questions return.
  */
 export function leave(step: () => void): void {
-  depart()
-  hold()
-  released = true
-  timer = setTimeout(hold, STAYED_AFTER_ALL)
+  releaseUnsaved()
   step()
 }
 
@@ -110,16 +113,25 @@ export function setAsker(next: typeof asker): () => void {
   }
 }
 
+/** What is typed now and would go with another workspace; the forms of the person stay. */
+export function typedInWorkspace(): ReadonlySet<UnsavedForm> {
+  return new Set([...forms].filter((form) => !form.ofUser))
+}
+
+const NOTHING: ReadonlySet<UnsavedForm> = new Set()
+
 /**
- * Runs a step that may lose something, after asking. A step `inPlace`, such as another workspace, loads no other page:
- * a form can still be there after it, so questions do not pause for it. With `keepsUser` the forms of the person stay.
- * `ofUserOnly` asks about those alone, when the rest was agreed to before.
+ * Runs a step that may lose something, after asking, and says whether it asked. A step `inPlace`, such as another
+ * workspace, loads no other page: a form can still be there after it, so questions do not pause for it. With `keepsUser`
+ * the forms of the person stay. The loss of the forms in `agreed` was agreed to before.
  */
-export function beforeLeaving(go: () => void, { inPlace = false, keepsUser = false, ofUserOnly = false } = {}): void {
-  const loss = lossOf((form) => (ofUserOnly ? form.ofUser === true : !(keepsUser && form.ofUser)))
-  if (asker && loss) asker(inPlace ? go : () => leave(go), loss)
-  else {
-    if (!inPlace) depart()
-    go()
+export function beforeLeaving(go: () => void, { inPlace = false, keepsUser = false, agreed = NOTHING } = {}): boolean {
+  const loss = lossOf((form) => !(keepsUser && form.ofUser) && !agreed.has(form))
+  if (asker && loss) {
+    asker(inPlace ? go : () => leave(go), loss)
+    return true
   }
+  if (!inPlace) depart()
+  go()
+  return false
 }

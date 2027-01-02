@@ -6,19 +6,22 @@ import { startTransition, useCallback, useState } from 'react'
 
 import { workspaceQuery } from '@/lib/api/queries'
 import { askAsFor, askAsShown, useWorkspaceStore } from '@/lib/stores/workspace-store'
-import { beforeLeaving } from '@/lib/unsaved'
+import { beforeLeaving, typedInWorkspace } from '@/lib/unsaved'
 
 import { drawnFor } from './choices'
 
 /** A switch that takes longer than this shows that it is under way. */
 const SLOW_SWITCH = 400
-/** The workspace asked for last while a switch is under way: an earlier choice that answers late is dropped. */
-const wanted = { id: null as string | null }
+/**
+ * The workspace asked for last while a switch is under way, and what the person has agreed to lose for it. An earlier
+ * choice that answers late is dropped.
+ */
+const wanted = { id: null as string | null, agreed: typedInWorkspace() }
 
 /**
  * Typed values that the other workspace would take away are asked about at the choice, before anything is asked of the
- * server. The present screen then stays until the server has sent this page as the other workspace shows it, and changes
- * once.
+ * server. The present screen then stays, and can be used, until the server has sent this page as the other workspace
+ * shows it, and changes once. What was typed meanwhile is asked about before that change.
  */
 export function useWorkspaceSwitch(workspaceId: string) {
   const queryClient = useQueryClient()
@@ -28,10 +31,13 @@ export function useWorkspaceSwitch(workspaceId: string) {
 
   const setWorkspace = useCallback(
     (nextId: string, then?: () => void) => {
-      if (nextId === workspaceId) {
+      const giveUp = () => {
         wanted.id = null
         askAsShown()
         setSwitchingSlowly(false)
+      }
+      if (nextId === workspaceId) {
+        giveUp()
         then?.()
         return
       }
@@ -41,6 +47,7 @@ export function useWorkspaceSwitch(workspaceId: string) {
       }
       const start = async () => {
         wanted.id = nextId
+        wanted.agreed = typedInWorkspace()
         const slow = setTimeout(() => wanted.id === nextId && setSwitchingSlowly(true), SLOW_SWITCH)
         const drawn = drawnFor(nextId)
         await queryClient.invalidateQueries({ queryKey: ['workspaces', nextId] }).catch(() => {})
@@ -54,17 +61,16 @@ export function useWorkspaceSwitch(workspaceId: string) {
         )
         clearTimeout(slow)
         if (wanted.id !== nextId) return
-        wanted.id = null
-        setSwitchingSlowly(false)
-        if (readable) return apply()
-        // A workspace that cannot be read takes the whole page with it, the forms of the person too. Whoever stays must
-        // not have the next page drawn for it.
-        askAsShown()
-        beforeLeaving(apply, { inPlace: true, ofUserOnly: true })
+        const { agreed } = wanted
+        // Whoever stays must not have the next page drawn for the other workspace.
+        giveUp()
+        // A workspace that cannot be read takes the whole page with it, the forms of the person too.
+        beforeLeaving(apply, { inPlace: true, keepsUser: readable, agreed })
       }
-      // Whoever changes their mind while a switch is under way has agreed to the loss already.
-      if (wanted.id !== null && wanted.id !== workspaceId) void start()
-      else beforeLeaving(() => void start(), { inPlace: true, keepsUser: true })
+      const underway = wanted.id !== null
+      const asks = beforeLeaving(() => void start(), { inPlace: true, keepsUser: true, agreed: underway ? wanted.agreed : undefined })
+      // Whoever stays then gives up the earlier choice as well, and its answer must not come into this question.
+      if (asks && underway) giveUp()
     },
     [queryClient, router, setWorkspaceInStore, workspaceId],
   )

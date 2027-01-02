@@ -119,6 +119,45 @@ describe('another workspace chosen while something typed is not saved', () => {
   })
 })
 
+describe('what is typed while the other workspace is on its way', () => {
+  it('is asked about before the page changes; staying keeps it, and the next page is drawn for it', async () => {
+    await choose('b')
+    type()
+    expect(asked()).toBe(false)
+    await drawn('b')
+    expect(asked()).toBe(true)
+    expect(chosen()).toBe('a')
+    await stay()
+    expect(chosen()).toBe('a')
+    expect(cookie()).toBe('a:all')
+  })
+
+  it('goes when the person agrees, without another look at the server', async () => {
+    await choose('b')
+    type()
+    await drawn('b')
+    await leave()
+    expect(chosen()).toBe('b')
+    expect(cookie()).toBe('b:all')
+    expect(router.refresh).toHaveBeenCalledTimes(1)
+  })
+
+  it('goes along with the answer to a question that is open already', async () => {
+    await choose('b')
+    type()
+    const link = document.body.appendChild(Object.assign(document.createElement('a'), { href: '/media' }))
+    await act(async () => link.click())
+    link.remove()
+    expect(asked()).toBe(true)
+    await drawn('b')
+    expect(chosen()).toBe('a')
+    await leave()
+    expect(router.push).toHaveBeenCalledWith('/media')
+    expect(chosen()).toBe('b')
+    expect(asked()).toBe(false)
+  })
+})
+
 describe('a choice made while an earlier one is on its way', () => {
   it('wins, and the late answer for the earlier one changes nothing', async () => {
     type()
@@ -131,6 +170,32 @@ describe('a choice made while an earlier one is on its way', () => {
     expect(chosen()).toBe('a')
     await drawn('c')
     expect(chosen()).toBe('c')
+  })
+
+  it('asks about what was typed since the first one, and staying gives up both', async () => {
+    await choose('b')
+    type()
+    await choose('c')
+    expect(asked()).toBe(true)
+    await drawn('b')
+    expect(chosen()).toBe('a')
+    await stay()
+    expect(asked()).toBe(false)
+    expect(cookie()).toBe('a:all')
+    await drawn('c')
+    expect(chosen()).toBe('a')
+  })
+
+  it('goes on after the question when the person agrees', async () => {
+    type()
+    await choose('b')
+    await leave()
+    type()
+    await choose('c')
+    await leave()
+    await drawn('c')
+    expect(chosen()).toBe('c')
+    expect(asked()).toBe(false)
   })
 
   it('may go back to the present workspace', async () => {
