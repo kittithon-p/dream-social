@@ -80,7 +80,7 @@ export function ProviderForm({ provider, onDone }: { provider: AiProvider | null
   const setRow = (index: number, patch: Partial<ModelRow>) => setRows((current) => current.map((row, i) => (i === index ? { ...row, ...patch } : row)))
 
   return (
-    <form ref={formRef} noValidate className="grid gap-4" onSubmit={submit}>
+    <form method="post" ref={formRef} noValidate className="grid gap-4" onSubmit={submit}>
       <Field label={copy.type} required>
         {(control) => (
           <NativeSelect {...control} className="w-full" value={type} disabled={provider !== null} onChange={(event) => {

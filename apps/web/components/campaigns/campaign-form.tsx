@@ -74,6 +74,7 @@ export function CampaignForm({ campaign, onDone }: { campaign: Campaign | null; 
   const fields = dict.campaigns.fields
   return (
     <form
+      method="post"
       noValidate
       className="grid gap-4"
       onSubmit={handleSubmit((values) => {

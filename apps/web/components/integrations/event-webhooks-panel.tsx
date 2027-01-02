@@ -108,6 +108,7 @@ function HookForm({ onDone, onSecret }: { onDone: () => void; onSecret: (hook: E
   }
   return (
     <form
+      method="post"
       noValidate
       className="grid gap-4"
       onSubmit={(event) => {

@@ -7,7 +7,7 @@ import { cn } from '@/lib/utils'
  * The button of the pages before the sign-in. These pages can be typed on as soon as they are drawn, but until React
  * has taken them over the browser would send the form by itself: the page is loaded again and what was typed, the
  * password too, ends up in its address. A form whose button is off sends nothing, neither by a click nor by Enter,
- * and what was typed stays. Forms with a secret are method="post" besides, for programs that send without the button.
+ * and what was typed stays. Every form is method="post" besides, for programs that send it without the button.
  */
 export function SubmitButton({ pending, children, pendingLabel, className }: { pending: boolean; children: React.ReactNode; pendingLabel: string; className?: string }) {
   const takenOver = useTakenOver()

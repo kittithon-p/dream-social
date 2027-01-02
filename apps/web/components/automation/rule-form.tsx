@@ -71,6 +71,7 @@ export function RuleForm({ rule, onDone, onSecret }: { rule: Automation | null; 
 
   return (
     <form
+      method="post"
       ref={formRef}
       noValidate
       className="grid gap-4"

@@ -199,6 +199,7 @@ function Slots({ workspaceId, brandId, data, canManage }: PartProps) {
       )}
       {canManage ? (
         <form
+          method="post"
           className="grid gap-3 rounded-md border border-border p-3"
           onSubmit={(event) => {
             event.preventDefault()

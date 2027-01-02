@@ -67,6 +67,7 @@ function SaveForm({ brandId, content, onDone }: { brandId: string; content: Pick
   })
   return (
     <form
+      method="post"
       className="grid gap-4"
       onSubmit={(event) => {
         event.preventDefault()

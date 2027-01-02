@@ -152,6 +152,7 @@ function SignedInAccept({ token, email }: { token: string; email: string }) {
       <p className="text-sm text-muted-foreground">{t(dict.auth.inviteSignedInAs, { email })}</p>
       <FormError message={formError} />
       <form
+        method="post"
         onSubmit={(event) => {
           event.preventDefault()
           mutation.mutate({ token })
@@ -173,6 +174,7 @@ function OtherAccount({ token, invited, signedIn }: { token: string; invited: st
     <div className="space-y-4">
       <p className="text-sm break-words text-muted-foreground">{t(dict.auth.inviteOtherAccount, { invited, email: signedIn })}</p>
       <form
+        method="post"
         onSubmit={(event) => {
           event.preventDefault()
           signOut.mutate()

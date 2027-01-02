@@ -205,6 +205,7 @@ export function BrandForm({ mode, brand, workspaceId, workspaceTimezone, readOnl
 
   return (
     <form
+      method="post"
       ref={formRef}
       noValidate
       onSubmit={form.handleSubmit((values) => {

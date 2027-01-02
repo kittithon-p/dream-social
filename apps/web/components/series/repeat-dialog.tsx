@@ -116,6 +116,7 @@ function RepeatForm({ postId, versionId, onClose, onCreated, onSending }: Props 
 
   return (
     <form
+      method="post"
       className="grid gap-4"
       onSubmit={(event) => {
         event.preventDefault()

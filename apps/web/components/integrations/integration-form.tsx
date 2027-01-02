@@ -64,6 +64,7 @@ export function IntegrationForm({ integration, onDone, onSecret }: { integration
 
   return (
     <form
+      method="post"
       ref={formRef}
       noValidate
       className="grid gap-4"

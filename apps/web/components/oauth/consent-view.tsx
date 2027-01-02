@@ -126,6 +126,7 @@ function Grant({ workspace, busy, onDecide }: { workspace: ConsentWorkspace; bus
 
   return (
     <form
+      method="post"
       className="space-y-6"
       onSubmit={(event) => {
         event.preventDefault()

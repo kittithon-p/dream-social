@@ -61,6 +61,7 @@ export function ActivityView() {
 
       <div className="space-y-3">
         <form
+          method="post"
           role="search"
           className="flex flex-col gap-2 sm:flex-row sm:items-end"
           onSubmit={(event) => {

@@ -60,6 +60,7 @@ export function CreateWorkspaceForm({ onCreated, inDialog = true }: { onCreated:
 
   return (
     <form
+      method="post"
       noValidate
       onSubmit={form.handleSubmit((values) => {
         setFormError(null)

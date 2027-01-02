@@ -6,6 +6,8 @@ const SESSION_COOKIE = 'ds_session'
 /** Never sent to /login, but still given the policy: a missing file answers with an HTML page. */
 const STATIC_FILE = /\.(?:svg|png|jpg|jpeg|gif|webp|ico|txt)$/
 const PUBLIC_PREFIXES = ['/login', '/forgot-password', '/reset-password', '/invite', '/register', '/unsubscribe']
+/** Fields of the forms with a password or a code. No page reads them from its address, but older versions could put them there. */
+const SECRET_FIELDS = ['password', 'confirm', 'current_password', 'new_password', 'recovery_code']
 
 /**
  * Two jobs: a fresh CSP nonce for every page, and a cheap first line of defence that sends visitors without a
@@ -32,6 +34,14 @@ function route(request: NextRequest, nonce: string, policy: string): NextRespons
   const pass = () => NextResponse.next({ request: { headers } })
 
   const { pathname, search } = request.nextUrl
+  // An address from the history of the browser would send the secret again with every file of the page.
+  const secrets = pathname === '/login/mfa' ? [...SECRET_FIELDS, 'code'] : SECRET_FIELDS
+  if (secrets.some((name) => request.nextUrl.searchParams.has(name))) {
+    const clean = request.nextUrl.clone()
+    for (const name of secrets) clean.searchParams.delete(name)
+    return NextResponse.redirect(clean)
+  }
+
   if (PUBLIC_PREFIXES.some((prefix) => pathname === prefix || pathname.startsWith(`${prefix}/`))) return pass()
   if (request.cookies.has(SESSION_COOKIE) || STATIC_FILE.test(pathname)) return pass()
 

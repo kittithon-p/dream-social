@@ -73,6 +73,7 @@ function WorkspaceForm({ workspace }: { workspace: Workspace }) {
           </Alert>
         )}
         <form
+          method="post"
           noValidate
           className="grid gap-5"
           onSubmit={form.handleSubmit((values) => {

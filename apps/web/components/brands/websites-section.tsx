@@ -159,6 +159,7 @@ function WebsiteForm({ workspaceId, brandId, website, onDone }: { workspaceId: s
   const { errors } = form.formState
   return (
     <form
+      method="post"
       noValidate
       className="grid gap-4"
       onSubmit={form.handleSubmit((values) => {

@@ -299,6 +299,7 @@ function CreateKeyForm({ onCreated, onClose }: { onCreated: (result: ApiKeyCreat
 
   return (
     <form
+      method="post"
       ref={formRef}
       noValidate
       className="grid gap-5"

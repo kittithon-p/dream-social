@@ -65,6 +65,7 @@ export function WebhooksPanel() {
       <p className="text-sm text-muted-foreground">{copy.webhooksIntro}</p>
       {brands.length > 0 ? (
         <form
+          method="post"
           noValidate
           className="grid gap-3 rounded-lg border border-border bg-card p-4 sm:grid-cols-[10rem_1fr_2fr_auto] sm:items-start"
           onSubmit={(event) => {

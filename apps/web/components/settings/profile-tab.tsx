@@ -60,6 +60,7 @@ export function ProfileTab() {
   return (
     <SettingsCard id="profile-card" title={dict.settings.profile.title} description={dict.settings.profile.description}>
       <form
+        method="post"
         noValidate
         className="grid max-w-xl gap-5"
         onSubmit={form.handleSubmit((values) => {

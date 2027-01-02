@@ -130,6 +130,7 @@ function TemplateForm({ template, onDone }: { template: Template | null; onDone:
   })
   return (
     <form
+      method="post"
       ref={formRef}
       noValidate
       className="grid gap-4"

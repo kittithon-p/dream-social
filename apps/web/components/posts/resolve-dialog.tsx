@@ -67,7 +67,7 @@ export function ResolveDialog({
             {accountName} · {dict.postDetail.resolve.description}
           </DialogDescription>
         </DialogHeader>
-        <form onSubmit={submit} className="space-y-4" noValidate>
+        <form method="post" onSubmit={submit} className="space-y-4" noValidate>
           <fieldset className="grid gap-2">
             <legend className="sr-only">{dict.postDetail.resolve.title}</legend>
             <label className="flex items-center gap-2 text-sm">

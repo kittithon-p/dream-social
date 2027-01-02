@@ -88,6 +88,7 @@ function RulesForm({ workspaceId, brandId, accountId, onOpenChange, schedule }: 
 
   return (
     <form
+      method="post"
       className="grid gap-5"
       onSubmit={(event) => {
         event.preventDefault()

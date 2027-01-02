@@ -68,6 +68,7 @@ function Preferences({ saved }: { saved: NotificationPreferences }) {
 
   return (
     <form
+      method="post"
       className="max-w-3xl space-y-8"
       onSubmit={(event) => {
         event.preventDefault()

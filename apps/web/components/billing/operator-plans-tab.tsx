@@ -115,6 +115,7 @@ function PlanForm({ plan, onDone }: { plan: Plan | null; onDone: () => void }) {
   })
   return (
     <form
+      method="post"
       className="grid gap-4"
       onSubmit={(event) => {
         event.preventDefault()

@@ -187,6 +187,7 @@ function KeysForm({ app, scope, name, connectName, onClose, onConnect }: { app: 
   const inUse = app.effective !== 'none' && !app.own ? copy.sources[app.effective] : null
   return (
     <form
+      method="post"
       className="grid gap-4"
       onSubmit={(event) => {
         event.preventDefault()

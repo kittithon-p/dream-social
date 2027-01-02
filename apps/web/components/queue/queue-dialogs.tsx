@@ -69,7 +69,7 @@ function PauseForm({ accounts, pending, onSubmit }: PauseDialogProps) {
 
   const kinds = dict.contentKinds as Record<string, string>
   return (
-    <form onSubmit={submit} noValidate className="grid gap-4">
+    <form method="post" onSubmit={submit} noValidate className="grid gap-4">
       <Field label={dict.queuePage.scope}>
         {(control) => (
           <NativeSelect {...control} value={scope} onChange={(event) => setScope(event.target.value as typeof scope)}>

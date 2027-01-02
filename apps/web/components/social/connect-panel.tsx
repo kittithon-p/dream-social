@@ -138,7 +138,7 @@ function MockForm() {
   })
   const errors = formState.errors
   return (
-    <form noValidate className="grid gap-3" onSubmit={handleSubmit((values) => create.mutate(values))}>
+    <form method="post" noValidate className="grid gap-3" onSubmit={handleSubmit((values) => create.mutate(values))}>
       <Field label={copy.brand} error={errors.brand_id?.message} required>
         {(control) => (
           <NativeSelect {...control} {...register('brand_id')}>

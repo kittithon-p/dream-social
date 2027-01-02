@@ -126,6 +126,7 @@ function ImportForm({ onDone }: { onDone: () => void }) {
   })
   return (
     <form
+      method="post"
       noValidate
       className="grid gap-4"
       onSubmit={(event) => {

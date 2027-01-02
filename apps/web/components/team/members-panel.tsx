@@ -234,6 +234,7 @@ function MemberBrandsForm({ member, pending, onSubmit }: { member: Member; pendi
   const [error, setError] = useState<string | undefined>()
   return (
     <form
+      method="post"
       className="grid gap-4"
       onSubmit={(event) => {
         event.preventDefault()

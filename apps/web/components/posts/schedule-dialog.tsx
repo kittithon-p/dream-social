@@ -144,7 +144,7 @@ function ScheduleForm({ postId, versionId, notice, read, targets, accountNames, 
 
   const modes: ScheduleMode[] = ['at', 'next_slot', 'queue']
   return (
-    <form onSubmit={submit} className="space-y-4" noValidate>
+    <form method="post" onSubmit={submit} className="space-y-4" noValidate>
       {notice ? <p className="rounded-md border border-warning/30 bg-warning-subtle px-3 py-2 text-sm text-warning-subtle-foreground">{notice}</p> : null}
       {read ? (
         <div className="max-h-56 overflow-y-auto">

@@ -162,6 +162,7 @@ export function Candidates({ result, onDone }: { result: ConnectCallback; onDone
   if (result.candidates.length === 0) return <p className="text-sm text-muted-foreground">{copy.noCandidates}</p>
   return (
     <form
+      method="post"
       className="space-y-4"
       onSubmit={(event) => {
         event.preventDefault()

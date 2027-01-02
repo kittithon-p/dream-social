@@ -178,6 +178,7 @@ function RoleEditor({ state, onDone }: { state: NonNullable<DialogState>; onDone
 
   return (
     <form
+      method="post"
       noValidate
       className="grid gap-4"
       onSubmit={form.handleSubmit((values) => {

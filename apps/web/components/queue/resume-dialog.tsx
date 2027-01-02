@@ -41,6 +41,7 @@ function Choices({ pauseId, pending, onClose, onResume }: { pauseId: string; pen
   const options: Overdue[] = can('posts.publish') ? ['spread', 'publish_now', 'draft'] : ['spread', 'draft']
   return (
     <form
+      method="post"
       className="grid gap-4"
       onSubmit={(event) => {
         event.preventDefault()

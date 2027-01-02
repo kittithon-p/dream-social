@@ -154,6 +154,7 @@ function DetailForm({ asset, folders, onClose }: { asset: MediaAsset; folders: M
       </dl>
 
       <form
+        method="post"
         className="grid gap-3"
         onSubmit={(event) => {
           event.preventDefault()

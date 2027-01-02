@@ -4,8 +4,7 @@ import { VerifyRegistration } from '@/components/auth/verify-registration'
 import { pageTitle } from '@/lib/server-locale'
 
 export async function generateMetadata(): Promise<Metadata> {
-  // The address carries a one-time token: never send it on as a referrer.
-  return { ...(await pageTitle('verifyRegistration')), referrer: 'no-referrer' }
+  return pageTitle('verifyRegistration')
 }
 
 export default function Page() {

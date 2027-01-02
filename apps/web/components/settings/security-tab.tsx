@@ -89,6 +89,7 @@ function PasswordCard() {
         <p className="text-sm text-muted-foreground">{dict.settings.password.googleOnly}</p>
       ) : (
         <form
+          method="post"
           noValidate
           className="grid max-w-md gap-4"
           onSubmit={form.handleSubmit(({ current_password, new_password }) => {
@@ -280,6 +281,7 @@ function EnableTotp({ setup, onCancel, onEnabled }: { setup: TotpSetup; onCancel
           </div>
         </div>
         <form
+          method="post"
           noValidate
           className="grid gap-3"
           onSubmit={form.handleSubmit((values) => {
@@ -399,6 +401,7 @@ function RegenerateForm({ onDone }: { onDone: (made: RecoveryCodeSet) => void })
   })
   return (
     <form
+      method="post"
       noValidate
       className="grid gap-4"
       onSubmit={form.handleSubmit((values) => {
@@ -445,6 +448,7 @@ function DisableForm({ onDone }: { onDone: () => void }) {
   const { errors } = form.formState
   return (
     <form
+      method="post"
       noValidate
       className="grid gap-4"
       onSubmit={form.handleSubmit((values) => {
